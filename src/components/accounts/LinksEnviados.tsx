@@ -8,6 +8,7 @@ import { useExternalClients } from "@/hooks/useCriaPost";
 import { useCrmClients } from "@/hooks/useCrm";
 import { nomeExibidoCliente } from "@/lib/cliente-nome";
 import { cn } from "@/lib/utils";
+import { origemPublica } from "@/lib/nativo";
 
 /* LINKS ENVIADOS (Walter, 12/11/2026; mockup aprovado). Etapa 1.
    Um lugar só com todos os links que a social mídia mandou pros clientes:
@@ -21,7 +22,7 @@ import { cn } from "@/lib/utils";
 
 type AnyTable = (table: string) => ReturnType<typeof supabase.from>;
 const sbFrom = supabase.from.bind(supabase) as unknown as AnyTable;
-const ORIGEM = ((import.meta.env as Record<string, string | undefined>).VITE_CRIAPOST_ORIGIN) ?? window.location.origin;
+const ORIGEM = ((import.meta.env as Record<string, string | undefined>).VITE_CRIAPOST_ORIGIN) ?? origemPublica();
 
 type Tipo = "aprovacao" | "cronograma" | "roteiros" | "captacao";
 type Linha = {

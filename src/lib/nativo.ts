@@ -13,3 +13,16 @@ export function ehAppNativo(): boolean {
     return false;
   }
 }
+
+/* ENDEREÇO PÚBLICO DO CRIA (25/11/2026). Todo link que sai pra outra pessoa
+   (aprovação, cronograma, cadastro, proposta, bio, confirmação por e-mail) era
+   montado com window.location.origin. No app de loja isso vira
+   "capacitor://localhost", que não abre pra ninguém. Dentro do app, usa o
+   endereço do site; no navegador e no PWA, continua o endereço atual (inclusive
+   em prévia e em teste local), então nada muda lá. */
+const SITE_DO_APP = "https://app.criasocialclub.com.br";
+
+export function origemPublica(): string {
+  if (typeof window === "undefined") return SITE_DO_APP;
+  return ehAppNativo() ? SITE_DO_APP : window.location.origin;
+}

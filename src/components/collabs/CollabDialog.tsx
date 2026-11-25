@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
+import { origemPublica } from "@/lib/nativo";
 
 export function CollabDialog({ open, onOpenChange, collabId }: {
   open: boolean; onOpenChange: (o: boolean) => void; collabId: string | null;
@@ -84,13 +85,13 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
     setNewDeliv("");
   }
 
-  const proposalUrl = editing?.proposal_token ? `${window.location.origin}/proposta/${editing.proposal_token}` : "";
+  const proposalUrl = editing?.proposal_token ? `${origemPublica()}/proposta/${editing.proposal_token}` : "";
   const copyLink = () => { if (proposalUrl) navigator.clipboard?.writeText(proposalUrl).then(() => toast.success("Link copiado.")).catch(() => {}); };
   const genProposal = () => {
     if (!editing) return;
     generateProposal.mutate(
       { collabId: editing.id, brand: editing.brand, validUntil: pValid || null, terms: pTerms.trim() || null },
-      { onSuccess: (token) => { navigator.clipboard?.writeText(`${window.location.origin}/proposta/${token}`).catch(() => {}); } },
+      { onSuccess: (token) => { navigator.clipboard?.writeText(`${origemPublica()}/proposta/${token}`).catch(() => {}); } },
     );
   };
 

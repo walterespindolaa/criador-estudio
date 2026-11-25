@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePartner } from "@/hooks/usePartner";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
 import { cn } from "@/lib/utils";
+import { origemPublica } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    INDIQUE O CRIA, O PAINEL DA PARCEIRA (Walter, 07/11/2026, mockup aprovado)
@@ -73,7 +74,7 @@ export function PainelParceira() {
 
   const r = data?.regra;
   const cupom = r?.cupom ?? partner?.coupon_code ?? null;
-  const link = cupom ? `${window.location.origin.replace(/^https?:\/\/app\./, "https://")}/p/${cupom}` : null;
+  const link = cupom ? `${origemPublica().replace(/^https?:\/\/app\./, "https://")}/p/${cupom}` : null;
   const desconto = partner?.coupon_type === "client_discount" && partner?.coupon_discount_pct ? partner.coupon_discount_pct : null;
   const mensagem = useMemo(() => {
     if (!link) return "";

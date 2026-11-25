@@ -4,6 +4,7 @@ import { Loader2, ShieldCheck, AlertCircle, Mail } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { origemPublica } from "@/lib/nativo";
 
 type OtpType = "invite" | "magiclink" | "recovery" | "email";
 
@@ -31,7 +32,7 @@ export default function Ativar() {
   // Só caminho interno: "/algo". "//site.com" e "/\\site.com" viram endereço
   // de outro site no navegador (open redirect), então caem no /app.
   const toBruto = params.get("to") || "/app";
-  const to = /^\/(?![\/\\])/.test(toBruto) ? toBruto : "/app";
+  const to = /^\/(?![/\\])/.test(toBruto) ? toBruto : "/app";
 
   useEffect(() => {
     if (ran.current) return;
@@ -71,7 +72,7 @@ export default function Ativar() {
       email: alvo,
       options: {
         shouldCreateUser: false,
-        emailRedirectTo: `${window.location.origin}${to.startsWith("/") ? to : "/app"}`,
+        emailRedirectTo: `${origemPublica()}${to.startsWith("/") ? to : "/app"}`,
       },
     });
     setSending(false);

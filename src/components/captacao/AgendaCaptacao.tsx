@@ -19,6 +19,7 @@ import { clientesParaEscolher } from "@/lib/cliente-status";
 import { hojeBR } from "@/lib/date-br";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
 import { confirmar } from "@/components/shared/Confirm";
+import { origemPublica } from "@/lib/nativo";
 import {
   CHECKLIST_PADRAO, OPCOES_PADRAO, copiarLinkDoCliente, dataLonga, dataPorExtenso, faixaDeHorario, horaCurta, linkDoCliente,
   livresDoCliente, montarMensagemGrupo, pedidoAtivo,
@@ -912,7 +913,7 @@ function MensagemGrupo({ pedido, slot, onFechar }: { pedido: PedidoCaptacao | nu
         .eq("crm_client_id", crmId).order("created_at", { ascending: false }).limit(5);
       const lista = (ap ?? []) as { token: string | null; month: string | null }[];
       const doMes = lista.find((a) => (a.month ?? "").slice(0, 7) === dia.slice(0, 7)) ?? lista[0];
-      if (doMes?.token) linkRoteiros = `${window.location.origin}/roteiros/${doMes.token}`;
+      if (doMes?.token) linkRoteiros = `${origemPublica()}/roteiros/${doMes.token}`;
       return { roteiros, linkRoteiros };
     },
   });

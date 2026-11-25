@@ -3,12 +3,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { toast } from "sonner";
 import { hojeBR, parseDateOnly, toISODateBR } from "@/lib/date-br";
+import { origemPublica } from "@/lib/nativo";
 
 type AnyTable = (table: string) => ReturnType<typeof supabase.from>;
 const sbFrom = supabase.from.bind(supabase) as unknown as AnyTable;
 
 const PORTAL_ORIGIN =
-  ((import.meta.env as Record<string, string | undefined>).VITE_CRIAPOST_ORIGIN) ?? window.location.origin;
+  ((import.meta.env as Record<string, string | undefined>).VITE_CRIAPOST_ORIGIN) ?? origemPublica();
 
 // Abas extras do portal do cliente. O portal já sabe renderizar as duas;
 // isto aqui é o interruptor que a gestora liga por cliente.

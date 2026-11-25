@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, R
 import { User, Session, AuthError } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { origemPublica } from "@/lib/nativo";
 
 interface AuthContextType {
   user: User | null;
@@ -66,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
       options: {
         data: { name, ...(meta ?? {}) },
-        emailRedirectTo: `${window.location.origin}${destino}`,
+        emailRedirectTo: `${origemPublica()}${destino}`,
       },
     });
     // Sem sessão de volta = o projeto exige confirmação por e-mail. Com sessão, a

@@ -11,6 +11,7 @@ import {
   mudancasDoItem, itemFoiTocado, type ScriptApproval, type ScriptApprovalItem,
 } from "@/hooks/useScriptApprovals";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
+import { origemPublica } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ENVIAR OS ROTEIROS PRO CLIENTE E RECEBER DE VOLTA
@@ -60,7 +61,7 @@ export function BotaoEnviarAprovacao({
     }
     try {
       const a = await criar.mutateAsync({ month, crmClientId, clientName, roteiros, title: titulo });
-      const url = `${window.location.origin}/roteiros/${a.token}`;
+      const url = `${origemPublica()}/roteiros/${a.token}`;
       const quantos = `${roteiros.length} ${roteiros.length === 1 ? "roteiro" : "roteiros"}`;
       try { await navigator.clipboard.writeText(url); toast.success(`Link copiado com ${quantos}. Mande pro cliente revisar.`); }
       catch { toast.success(`Link gerado com ${quantos}.`); }
@@ -146,7 +147,7 @@ export function BotaoEnviarEscolhendo({
       const a = await criar.mutateAsync({
         month, crmClientId, clientName, roteiros: atual.lista, title: atual.titulo,
       });
-      const url = `${window.location.origin}/roteiros/${a.token}`;
+      const url = `${origemPublica()}/roteiros/${a.token}`;
       const quantos = `${atual.lista.length} ${atual.lista.length === 1 ? "roteiro" : "roteiros"}`;
       try { await navigator.clipboard.writeText(url); toast.success(`Link copiado com ${quantos}. Mande pro cliente revisar.`); }
       catch { toast.success(`Link gerado com ${quantos}.`); }
@@ -227,7 +228,7 @@ export function PainelAprovacoes({
   if (envios.length === 0) return null;
 
   const copiarLink = async (a: ScriptApproval) => {
-    const url = `${window.location.origin}/roteiros/${a.token}`;
+    const url = `${origemPublica()}/roteiros/${a.token}`;
     try { await navigator.clipboard.writeText(url); toast.success("Link copiado."); }
     catch { toast.error("Copie manualmente: " + url); }
   };
@@ -278,7 +279,7 @@ export function PainelAprovacoes({
                       <Link2 className="h-3.5 w-3.5 mr-1" /> Link
                     </Button>
                   )}
-                  {!feito && <PreviaWhatsApp url={`${window.location.origin}/roteiros/${a.token}`} />}
+                  {!feito && <PreviaWhatsApp url={`${origemPublica()}/roteiros/${a.token}`} />}
                   <button type="button" aria-label="Excluir este envio" title="Excluir este envio"
                     onClick={async () => {
                       const ok = await confirmar({

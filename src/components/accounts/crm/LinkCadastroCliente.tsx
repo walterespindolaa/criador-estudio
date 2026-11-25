@@ -15,6 +15,7 @@ import {
 } from "@/lib/formularioCadastro";
 import { useCrmClient, type CrmClient } from "@/hooks/useCrm";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
+import { origemPublica } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    PEDIR OS DADOS PRO CLIENTE
@@ -67,7 +68,7 @@ export function LinkCadastroCliente({ crmClientId, clienteNome, temCria = false 
   const alternar = (i: number) =>
     setMarcadas((m) => (m.includes(i) ? m.filter((x) => x !== i) : [...m, i].sort((a, b) => a - b)));
 
-  const linkDe = (t: string) => `${window.location.origin}/cadastro/${t}`;
+  const linkDe = (t: string) => `${origemPublica()}/cadastro/${t}`;
 
   const copiar = async (t: string) => {
     const url = linkDe(t);

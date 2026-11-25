@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
+import { origemPublica } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    O PAINEL DA PARCEIRA  (Walter, 22/09/2026)
@@ -99,7 +100,7 @@ export function PartnerCommissions() {
 
   const { regra, totais, clientes, fechamentos } = data;
   const link = regra.cupom
-    ? `${window.location.origin.replace(/^https?:\/\/app\./, "https://")}/p/${regra.cupom}`
+    ? `${origemPublica().replace(/^https?:\/\/app\./, "https://")}/p/${regra.cupom}`
     : null;
   const emCarencia = clientes.filter((c) => c.em_carencia && c.ativo).length;
   const rendendo = clientes.filter((c) => !c.em_carencia && c.ativo).length;

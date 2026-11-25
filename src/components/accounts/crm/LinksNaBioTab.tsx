@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useCrmClients, type CrmClient } from "@/hooks/useCrm";
 import { useBioPages, useBioPageLeadCounts, useBiosDasContas } from "@/hooks/useBioPages";
 import { cn } from "@/lib/utils";
+import { origemPublica } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    TODAS AS PÁGINAS DE LINK NA BIO NUM LUGAR SÓ
@@ -51,7 +52,7 @@ export function LinksNaBioTab() {
   }, [clientes, porCliente, biosDasContas, leadsPorPagina, busca]);
 
   const copiar = async (slug: string) => {
-    await navigator.clipboard.writeText(`${window.location.origin}/bio/${slug}`);
+    await navigator.clipboard.writeText(`${origemPublica()}/bio/${slug}`);
     toast.success("Link copiado!");
   };
 

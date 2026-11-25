@@ -29,6 +29,7 @@ import { parseRefLinks, serializeRefLinks, refLinkHref, refLinkLabel, isRefLink 
 import { ROTULO_CRONOGRAMA } from "@/lib/labels";
 import { ResumoCronograma } from "@/components/accounts/ResumoCronograma";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
+import { origemPublica } from "@/lib/nativo";
 
 const TYPE_COLOR: Record<string, string> = {
   "Reels": "bg-red-600", "Carrossel": "bg-green-700", "Feed": "bg-blue-700",
@@ -486,7 +487,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
     }
   };
 
-  const link = `${window.location.origin}/cronograma/${c.token}`;
+  const link = `${origemPublica()}/cronograma/${c.token}`;
   const sendForApproval = () => {
     // enviado_em: o banco carimba a hora certa e conta os reenvios (resumo do cronograma).
     onUpdate({ id: c.id, status: "enviado", enviado_em: new Date().toISOString() });

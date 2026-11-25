@@ -23,6 +23,7 @@ import { mascarar } from "@/hooks/useValoresOcultos";
 import { hojeBR } from "@/lib/date-br";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useCrmClients } from "@/hooks/useCrm";
+import { origemPublica } from "@/lib/nativo";
 import {
   ROTULO_FECHAMENTO, dentro, periodoDoFechamento, rotuloPeriodo,
   type Fechamento, type Periodo,
@@ -285,7 +286,7 @@ function Ficha({ t, linhas, nomeCliente, clientes, ehDono, hoje }: {
         `<tr><td class="d">${dm(l.date)}</td><td>${esc(nomeDaPeca(l, t.nome))}${!l.post_id ? ' <span class="av">materiais</span>' : ""}</td><td class="st ${l.status === "pago" ? "ok" : "pend"}">${l.status === "pago" ? `pago${l.pago_em ? " " + dm(l.pago_em) : ""}` : "a pagar"}</td><td class="v">${reais(l.amount)}</td></tr>`).join("")}</table>`;
     }).join("");
     const pagosTxt = pagamentos.map((pg) => `<li>Pago em ${dm(pg.pago_em)} · ${reais(pg.total)} · ${pg.contestado ? "avisou que não recebeu" : pg.recebido ? `${esc(t.nome)} confirmou em ${dm(pg.recebido.slice(0, 10))}` : `esperando o OK de ${esc(t.nome)}`}</li>`).join("");
-    const origem = window.location.origin;
+    const origem = origemPublica();
     const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Fechamento · ${esc(t.nome)} · ${rotuloPeriodo(periodo)}</title>
 <style>
 @page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
