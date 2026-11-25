@@ -7,11 +7,15 @@ import { installGlobalErrorLogging } from "./lib/logError";
 import { applyTheme, applyAccent, applyHero } from "./lib/applyTheme";
 import { applySidebarColor } from "./lib/sidebarTheme";
 import { estaInstalado } from "./lib/pwa";
+import { ehAppNativo } from "./lib/nativo";
 import { carregarFontesDoTema } from "./lib/fontesSobDemanda";
 
 /* App instalado (tela de início): liga a faixa laranja da barra de status e o
-   recuo do topo. No navegador a classe não existe e nada muda. */
-if (estaInstalado()) document.documentElement.classList.add("pwa");
+   recuo do topo. No navegador a classe não existe e nada muda.
+   O app de loja (Capacitor) também entra (Walter, 25/11/2026): sem a classe, o
+   topo fixo parava abaixo do relógio mas a página começava atrás dele, e o
+   começo do card do Início ficava coberto. */
+if (estaInstalado() || ehAppNativo()) document.documentElement.classList.add("pwa");
 
 // Sentry: monitoramento de erros. Convive com o app_logs (o Admin → Logs continua
 // funcionando); o Sentry agrupa/alerta/mostra a linha real via source map. Só liga

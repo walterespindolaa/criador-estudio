@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ScanFace, LockKeyhole } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ehAppNativo } from "@/lib/nativo";
+import { lerBiometria, pedirRosto, lerPrefFaceId as lerPref, gravarPrefFaceId as gravarPref, type Biometria } from "@/lib/faceId";
 
 /* TRAVA COM FACE ID (Walter, 25/11/2026: "colocar no sistema também é face ID
    para entrar"). O app já continua logado ao fechar; o Face ID não troca a
@@ -17,47 +18,7 @@ import { ehAppNativo } from "@/lib/nativo";
    - Se o rosto falhar, o próprio iPhone oferece o código do aparelho. Se nem
      assim, "Entrar com a senha" sai da conta e volta pro login. */
 
-const CHAVE = "cria-faceid";
 const FORA_MAX_MS = 5 * 60 * 1000;
-
-type Biometria = { disponivel: boolean; nome: string };
-
-const lerPref = (): string | null => { try { return localStorage.getItem(CHAVE); } catch { return null; } };
-const gravarPref = (v: "on" | "off") => { try { localStorage.setItem(CHAVE, v); } catch { /* sem armazenamento: pergunta de novo */ } };
-
-// Import sob demanda: o plugin só é baixado dentro do app, nunca no site.
-// O plugin volta EMBRULHADO num objeto de propósito: ele é um Proxy do
-// Capacitor, e uma promessa que devolve o Proxy direto faz o JavaScript chamar
-// `.then` nele, o que vira uma chamada ao iPhone que nunca responde (a trava
-// ficava muda pra sempre; achado no simulador em 25/11/2026).
-const plugin = () => import("@aparajita/capacitor-biometric-auth").then((m) => ({ bio: m.BiometricAuth }));
-
-async function lerBiometria(): Promise<Biometria> {
-  try {
-    const { bio: b } = await plugin();
-    const r = await b.checkBiometry();
-    // biometryType: 1 Touch ID, 2 Face ID (enum do plugin).
-    const nome = r.biometryType === 1 ? "Touch ID" : "Face ID";
-    return { disponivel: r.isAvailable, nome };
-  } catch {
-    return { disponivel: false, nome: "Face ID" };
-  }
-}
-
-async function pedirRosto(motivo: string): Promise<boolean> {
-  try {
-    const { bio: b } = await plugin();
-    await b.authenticate({
-      reason: motivo,
-      cancelTitle: "Cancelar",
-      allowDeviceCredential: true,
-      iosFallbackTitle: "Usar código do iPhone",
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export function TravaFaceId() {
   const nativo = ehAppNativo();
