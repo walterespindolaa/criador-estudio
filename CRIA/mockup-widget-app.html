@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widget do Cria</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --laranja: #EA4918; --creme: #F5F3E7; --rosa: #FF77B9; --verde: #01A652;
+    --azul: #0061EE; --amarelo: #FFCF03; --tinta: #0A0A0A; --cinza: #5B574E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #E9E6DA; font-family: Roboto, sans-serif; color: var(--tinta); padding: 24px 16px 60px; }
+  h1 { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 28px; line-height: 1.05; }
+  .intro { max-width: 390px; margin: 0 auto 20px; }
+  .intro p { margin-top: 8px; font-size: 14.5px; color: var(--cinza); line-height: 1.4; }
+  .opcao { max-width: 390px; margin: 28px auto 0; }
+  .opcao h2 { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 21px; display: flex; align-items: center; gap: 8px; }
+  .opcao h2 span { background: var(--laranja); color: #fff; font-size: 13px; border-radius: 999px; padding: 2px 10px; }
+  .opcao .nota { font-size: 13.5px; color: var(--cinza); margin: 4px 0 12px; line-height: 1.4; }
+
+  /* Tela de início do iPhone, 390 de largura */
+  .tela { width: 100%; max-width: 390px; border-radius: 44px; padding: 26px 22px 30px;
+    background: linear-gradient(160deg, #F3C9A8 0%, #EFA6C4 45%, #9FB6F5 100%); }
+  .grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 18px; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: #fff; font-weight: 500; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .app i { width: 62px; height: 62px; border-radius: 15px; background: rgba(255,255,255,.55); display: block; }
+  .app i.cria { background: var(--laranja); display: grid; place-items: center; font-family: "Baloo 2"; font-weight: 800; color: var(--amarelo); font-size: 18px; }
+  .w { border-radius: 24px; padding: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.10); }
+  .w2 { grid-column: span 2; aspect-ratio: 1; }
+  .w4 { grid-column: span 4; aspect-ratio: 2.15; }
+  .rot { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; display: flex; align-items: center; gap: 5px; }
+  .tit { font-family: "Baloo 2", sans-serif; font-weight: 800; line-height: 1.05; }
+  .barra { height: 8px; border-radius: 99px; background: rgba(10,10,10,.08); overflow: hidden; }
+  .barra b { display: block; height: 100%; border-radius: 99px; background: var(--laranja); }
+  .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; border-radius: 99px; padding: 3px 9px; }
+  svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .legenda { font-size: 12px; color: var(--cinza); margin-top: 10px; line-height: 1.4; }
+  .pergunta { max-width: 390px; margin: 32px auto 0; background: #fff; border-radius: 24px; padding: 18px; }
+  .pergunta h2 { font-family: "Baloo 2"; font-weight: 800; font-size: 19px; }
+  .pergunta li { margin: 8px 0 0 18px; font-size: 14px; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>Widget do Cria na tela de início</h1>
+  <p>O post de hoje e a meta da semana sem abrir o app. Tocar no widget abre direto o roteiro do post. Três caminhos pra você escolher; os ícones são Lucide, nunca os do iPhone. Tela de 390.</p>
+</div>
+
+<!-- OPÇÃO A -->
+<div class="opcao">
+  <h2><span>A</span> Creme com o laranja de destaque</h2>
+  <p class="nota">Pequeno (2x2) com o post de hoje e médio (4x2) com post e meta juntos. O mais calmo, combina com qualquer papel de parede.</p>
+  <div class="tela">
+    <div class="grade">
+      <div class="w w2" style="background:var(--creme)">
+        <div class="rot" style="color:var(--laranja)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Hoje</div>
+        <p class="tit" style="font-size:19px;margin-top:8px">3 erros que travam seu Reels</p>
+        <div style="margin-top:10px;display:flex;gap:5px;flex-wrap:wrap">
+          <span class="chip" style="background:#FFE3D9;color:var(--laranja)">Reels</span>
+          <span class="chip" style="background:#FFF6C7;color:#8A6D00">Produzindo</span>
+        </div>
+      </div>
+      <div class="app"><i></i>Fotos</div><div class="app"><i></i>Câmera</div>
+      <div class="app"><i class="cria">Cria</i>Cria</div><div class="app"><i></i>Notas</div>
+
+      <div class="w w4" style="background:var(--creme);display:grid;grid-template-columns:1.25fr 1fr;gap:14px">
+        <div>
+          <div class="rot" style="color:var(--laranja)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Post de hoje · 18h</div>
+          <p class="tit" style="font-size:18px;margin-top:6px">3 erros que travam seu Reels</p>
+          <span class="chip" style="margin-top:8px;background:var(--laranja);color:#fff"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>Abrir roteiro</span>
+        </div>
+        <div style="border-left:1.5px dashed rgba(10,10,10,.12);padding-left:14px;display:flex;flex-direction:column;justify-content:center">
+          <div class="rot" style="color:var(--cinza)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Meta da semana</div>
+          <p class="tit" style="font-size:30px;margin-top:2px">2<span style="font-size:18px;color:var(--cinza)"> de 4</span></p>
+          <div class="barra" style="margin-top:6px"><b style="width:50%"></b></div>
+          <p style="font-size:11.5px;color:var(--cinza);margin-top:6px">posts publicados</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- OPÇÃO B -->
+<div class="opcao">
+  <h2><span>B</span> Laranja cheio, cara de Cria</h2>
+  <p class="nota">O widget vira o ícone da marca maior. Chama mais atenção na tela, com a meta em anel amarelo.</p>
+  <div class="tela">
+    <div class="grade">
+      <div class="w w2" style="background:var(--laranja);color:#fff">
+        <div class="rot" style="color:var(--amarelo)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Hoje · 18h</div>
+        <p class="tit" style="font-size:19px;margin-top:8px">3 erros que travam seu Reels</p>
+        <p style="font-size:12px;margin-top:8px;opacity:.9">Reels · Produzindo</p>
+      </div>
+      <div class="w w2" style="background:var(--laranja);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">
+        <div style="position:relative;width:92px;height:92px">
+          <svg viewBox="0 0 36 36" style="width:92px;height:92px;stroke-width:3.6"><circle cx="18" cy="18" r="15" stroke="rgba(255,255,255,.25)"/><circle cx="18" cy="18" r="15" stroke="#FFCF03" stroke-dasharray="47 94" transform="rotate(-90 18 18)"/></svg>
+          <p class="tit" style="position:absolute;inset:0;display:grid;place-items:center;font-size:26px">2/4</p>
+        </div>
+        <p style="font-size:12px;font-weight:700">Meta da semana</p>
+      </div>
+      <div class="app"><i></i>Fotos</div><div class="app"><i></i>Câmera</div>
+      <div class="app"><i class="cria">Cria</i>Cria</div><div class="app"><i></i>Notas</div>
+    </div>
+  </div>
+</div>
+
+<!-- OPÇÃO C -->
+<div class="opcao">
+  <h2><span>C</span> Semana inteira em tiras</h2>
+  <p class="nota">Médio (4x2) com os 7 dias: bolinha verde no dia postado, laranja no dia de hoje. Mostra o ritmo, não só o post do dia.</p>
+  <div class="tela">
+    <div class="grade">
+      <div class="w w4" style="background:#fff">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="rot" style="color:var(--laranja)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Sua semana</div>
+          <span class="chip" style="background:#E1F5E9;color:var(--verde)">2 de 4 posts</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px;text-align:center;font-size:11px;font-weight:700;color:var(--cinza)">
+          <div>S<b style="display:block;margin:5px auto 0;width:22px;height:22px;border-radius:50%;background:var(--verde)"></b></div>
+          <div>T<b style="display:block;margin:5px auto 0;width:22px;height:22px;border-radius:50%;background:rgba(10,10,10,.08)"></b></div>
+          <div>Q<b style="display:block;margin:5px auto 0;width:22px;height:22px;border-radius:50%;background:var(--verde)"></b></div>
+          <div style="color:var(--laranja)">Q<b style="display:block;margin:5px auto 0;width:22px;height:22px;border-radius:50%;background:var(--laranja)"></b></div>
+          <div>S<b style="display:block;margin:5px auto 0;width:22px;height:22px;border-radius:50%;border:2px dashed rgba(10,10,10,.2)"></b></div>
+          <div>S<b style="display:block;margin:5px auto 0;width:22px;height:22px;border-radius:50%;background:rgba(10,10,10,.08)"></b></div>
+          <div>D<b style="display:block;margin:5px auto 0;width:22px;height:22px;border-radius:50%;background:rgba(10,10,10,.08)"></b></div>
+        </div>
+        <p style="margin-top:10px;font-size:13px"><b style="color:var(--laranja)">Hoje:</b> 3 erros que travam seu Reels</p>
+      </div>
+      <div class="app"><i></i>Fotos</div><div class="app"><i></i>Câmera</div>
+      <div class="app"><i class="cria">Cria</i>Cria</div><div class="app"><i></i>Notas</div>
+    </div>
+  </div>
+</div>
+
+<!-- SEM POST HOJE -->
+<div class="opcao">
+  <h2><span>+</span> Dia sem post marcado (vale pras três)</h2>
+  <p class="nota">Em vez de ficar vazio, o widget puxa pra uma ação. Tocar abre a Nova ideia.</p>
+  <div class="tela">
+    <div class="grade">
+      <div class="w w2" style="background:var(--creme)">
+        <div class="rot" style="color:var(--laranja)"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>Hoje está livre</div>
+        <p class="tit" style="font-size:19px;margin-top:8px">Que tal anotar uma ideia?</p>
+        <span class="chip" style="margin-top:10px;background:var(--laranja);color:#fff"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nova ideia</span>
+      </div>
+      <div class="app"><i></i>Fotos</div><div class="app"><i></i>Câmera</div>
+      <div class="app"><i class="cria">Cria</i>Cria</div><div class="app"><i></i>Notas</div>
+    </div>
+  </div>
+</div>
+
+<div class="pergunta">
+  <h2>Pra você decidir</h2>
+  <ul>
+    <li>Qual opção: A, B ou C (ou mistura, como o pequeno da B com o médio da A)?</li>
+    <li>Fonte do widget: Baloo 2 e Roboto embutidas (igual ao app) ou a fonte do sistema? Embutir deixa igual ao app e pesa pouco.</li>
+    <li>A meta conta posts publicados na semana (segunda a domingo). Serve assim ou é outra meta?</li>
+    <li>No Android o desenho é o mesmo, adaptado ao canto mais quadrado do sistema.</li>
+  </ul>
+</div>
+
+</body>
+</html>
