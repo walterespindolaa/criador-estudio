@@ -14,7 +14,7 @@
     <string name="widget_desc_hoje_meta">O post de hoje e a meta da semana.</string>
     <string name="widget_desc_meta">Quantos posts você publicou nesta semana, da sua meta.</string>
     <string name="widget_desc_semana">Os 7 dias: verde no dia postado, laranja no de hoje.</string>
-    <string name="widget_nome_voz">Nova ideia por voz</string>
+    <string name="widget_nome_voz">Falar uma ideia</string>
     <string name="widget_nome_post">Post de hoje</string>
     <string name="widget_nome_post_laranja">Post de hoje laranja</string>
     <string name="widget_nome_hoje_meta">Hoje e meta</string>
