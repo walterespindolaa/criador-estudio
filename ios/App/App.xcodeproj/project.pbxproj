@@ -24,6 +24,7 @@
 		C41A00022FF0000100A1B2C3 /* EntrarComApple.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41A00012FF0000100A1B2C3 /* EntrarComApple.swift */; };
 		C41A00042FF0000100A1B2C3 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41A00032FF0000100A1B2C3 /* MainViewController.swift */; };
 		D882B5600C0AF9FB815854A2 /* AtalhosSiri.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26AA6333B8246C8D41462099 /* AtalhosSiri.swift */; };
+		FA439970FC4D1AB309F97096 /* SegundoPlano.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67F6EF51D77F7393048399FD /* SegundoPlano.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -65,6 +66,7 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		50B7BAB880ECB1C7BD8A2114 /* AtalhoDoApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AtalhoDoApp.swift; sourceTree = "<group>"; };
 		5E53A389DB533F8E4CF7B85C /* CompartilharComCria.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CompartilharComCria.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		67F6EF51D77F7393048399FD /* SegundoPlano.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SegundoPlano.swift; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A574E5B1093313A92A2ED13D /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -141,6 +143,7 @@
 				FE7ECD62299E6641D878281F /* Compartilhado.swift */,
 				50B7BAB880ECB1C7BD8A2114 /* AtalhoDoApp.swift */,
 				26AA6333B8246C8D41462099 /* AtalhosSiri.swift */,
+				67F6EF51D77F7393048399FD /* SegundoPlano.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -280,6 +283,7 @@
 				7C9F1C5E7F904225B7E6C0B7 /* Compartilhado.swift in Sources */,
 				28A6605DAC10906FF4C83493 /* AtalhoDoApp.swift in Sources */,
 				D882B5600C0AF9FB815854A2 /* AtalhosSiri.swift in Sources */,
+				FA439970FC4D1AB309F97096 /* SegundoPlano.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

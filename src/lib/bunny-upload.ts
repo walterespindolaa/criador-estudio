@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import * as tus from "tus-js-client";
+import { comSegundoPlano, esperasDoEnvio } from "@/lib/segundoPlano";
 import { BUNNY_CRIAPOST_CDN_HOSTNAME } from "@/lib/constants";
 
 // RPC sem tipos gerados (criapost_add_media não está no schema tipado do client).
@@ -43,10 +44,11 @@ export async function uploadFileToBunnyStream(file: File): Promise<BunnyStreamRe
   const { videoGuid, libraryId, signature, expiration } = sig as {
     videoGuid: string; libraryId: string | number; signature: string; expiration: number;
   };
-  await new Promise<void>((resolve, reject) => {
+  // App de loja: continua subindo quando a pessoa sai do app (lib/segundoPlano).
+  await comSegundoPlano(() => new Promise<void>((resolve, reject) => {
     const upload = new tus.Upload(file, {
       endpoint: "https://video.bunnycdn.com/tusupload",
-      retryDelays: [0, 1000, 3000, 5000],
+      retryDelays: esperasDoEnvio(),
       headers: {
         AuthorizationSignature: signature,
         AuthorizationExpire: String(expiration),
@@ -58,7 +60,7 @@ export async function uploadFileToBunnyStream(file: File): Promise<BunnyStreamRe
       onSuccess: () => resolve(),
     });
     upload.start();
-  });
+  }));
   const view_url = `https://iframe.mediadelivery.net/embed/${libraryId}/${videoGuid}`;
   /* A MINIATURA VEM DO CDN DA MESMA LIBRARY onde o vídeo foi criado, senão dá
      404 eterno e o card fica preto. Como a peça do Cria Post passa a viver na

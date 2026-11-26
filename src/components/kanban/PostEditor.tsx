@@ -130,6 +130,8 @@ import { BaixarMidiasDoPost } from "./BaixarMidiasDoPost";
 import { sanitizeText } from "@/lib/sanitize";
 import { confirmar } from "@/components/shared/Confirm";
 import { SeletorDeGanchos } from "@/components/shared/SeletorDeGanchos";
+import { comSegundoPlano, esperasDoEnvio } from "@/lib/segundoPlano";
+import { ehAppNativo } from "@/lib/nativo";
 
 
 interface Post {
@@ -946,10 +948,12 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
             startUpload(videoGuid, raw.name);
             trackedUploadId = videoGuid;
 
-            await new Promise<void>((resolve, reject) => {
+            // App de loja (26/11/2026): segue subindo ao sair do app e retoma
+            // com mais tentativas ao voltar (lib/segundoPlano). No site, igual.
+            await comSegundoPlano(() => new Promise<void>((resolve, reject) => {
               const upload = new tus.Upload(raw, {
                 endpoint: "https://video.bunnycdn.com/tusupload",
-                retryDelays: [0, 3000, 5000, 10000, 20000],
+                retryDelays: ehAppNativo() ? esperasDoEnvio() : [0, 3000, 5000, 10000, 20000],
                 headers: {
                   AuthorizationSignature: signature,
                   AuthorizationExpire: String(expiration),
@@ -966,7 +970,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                 onSuccess: () => resolve(),
               });
               upload.start();
-            });
+            }));
 
             // 4) Envio concluído → conta cota e finaliza.
             const { error: incErr } = await (supabase.rpc as unknown as (
