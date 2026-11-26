@@ -11,6 +11,7 @@ export async function rotaDoAtalho(endereco: string): Promise<string | null> {
     case "nova-ideia": return "/app?captura=1";
     case "ideia-por-voz": return "/app?captura=voz";
     case "prompter": return "/app/prompter";
+    case "inicio": return "/app";
     case "post-de-hoje": {
       // Com o app abrindo do zero a sessão ainda pode estar chegando: lê dela.
       const userId = (await supabase.auth.getSession()).data.session?.user.id;
