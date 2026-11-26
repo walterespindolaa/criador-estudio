@@ -15,12 +15,42 @@
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		7C9F1C5E7F904225B7E6C0B7 /* Compartilhado.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE7ECD62299E6641D878281F /* Compartilhado.swift */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		9E0E57A45DF309C95F78C238 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 050EF87FD634BE01825B0236 /* Foundation.framework */; };
+		A441982FAD4A69DA16D2EF65 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8E146BAA02F445CAECA0A9A /* ShareViewController.swift */; };
+		A957F46EC9A4486636BC4E61 /* CompartilharComCria.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5E53A389DB533F8E4CF7B85C /* CompartilharComCria.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C41A00022FF0000100A1B2C3 /* EntrarComApple.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41A00012FF0000100A1B2C3 /* EntrarComApple.swift */; };
 		C41A00042FF0000100A1B2C3 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41A00032FF0000100A1B2C3 /* MainViewController.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		CCA0C1817F4EAC674A44C07D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E7E6E3D27A193FF291216912;
+			remoteInfo = CompartilharComCria;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F82018D88E9C81CFE5FC1178 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A957F46EC9A4486636BC4E61 /* CompartilharComCria.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		050EF87FD634BE01825B0236 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		218F313FED3D6F0BB4C2DC41 /* CompartilharComCria.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CompartilharComCria.entitlements; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -30,11 +60,15 @@
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
+		5E53A389DB533F8E4CF7B85C /* CompartilharComCria.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CompartilharComCria.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		A574E5B1093313A92A2ED13D /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B8E146BAA02F445CAECA0A9A /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		C41A00012FF0000100A1B2C3 /* EntrarComApple.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntrarComApple.swift; sourceTree = "<group>"; };
 		C41A00032FF0000100A1B2C3 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		C41A00052FF0000100A1B2C3 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		FE7ECD62299E6641D878281F /* Compartilhado.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Compartilhado.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -46,15 +80,33 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DDA7361951D220F1F8245041 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9E0E57A45DF309C95F78C238 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		2D3DE40AEE572F88BC58AED6 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				050EF87FD634BE01825B0236 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
+				E6D806F802A344F37B6A534D /* Frameworks */,
+				63EFCE6809B7252507832C2F /* CompartilharComCria */,
 			);
 			sourceTree = "<group>";
 		};
@@ -62,6 +114,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				5E53A389DB533F8E4CF7B85C /* CompartilharComCria.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -81,8 +134,28 @@
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
+				FE7ECD62299E6641D878281F /* Compartilhado.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		63EFCE6809B7252507832C2F /* CompartilharComCria */ = {
+			isa = PBXGroup;
+			children = (
+				B8E146BAA02F445CAECA0A9A /* ShareViewController.swift */,
+				A574E5B1093313A92A2ED13D /* Info.plist */,
+				218F313FED3D6F0BB4C2DC41 /* CompartilharComCria.entitlements */,
+			);
+			name = CompartilharComCria;
+			path = CompartilharComCria;
+			sourceTree = "<group>";
+		};
+		E6D806F802A344F37B6A534D /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				2D3DE40AEE572F88BC58AED6 /* iOS */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -95,10 +168,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				F82018D88E9C81CFE5FC1178 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				D971590A71EACA16A58FF563 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -107,6 +182,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		E7E6E3D27A193FF291216912 /* CompartilharComCria */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F79EF100837229BEAA3D7E35 /* Build configuration list for PBXNativeTarget "CompartilharComCria" */;
+			buildPhases = (
+				5174BC9F6328954AFE29F54F /* Sources */,
+				DDA7361951D220F1F8245041 /* Frameworks */,
+				678AD7ED3350692E7160E94D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CompartilharComCria;
+			productName = CompartilharComCria;
+			productReference = 5E53A389DB533F8E4CF7B85C /* CompartilharComCria.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -141,6 +233,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				E7E6E3D27A193FF291216912 /* CompartilharComCria */,
 			);
 		};
 /* End PBXProject section */
@@ -159,6 +252,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		678AD7ED3350692E7160E94D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -170,10 +270,28 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				C41A00022FF0000100A1B2C3 /* EntrarComApple.swift in Sources */,
 				C41A00042FF0000100A1B2C3 /* MainViewController.swift in Sources */,
+				7C9F1C5E7F904225B7E6C0B7 /* Compartilhado.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5174BC9F6328954AFE29F54F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A441982FAD4A69DA16D2EF65 /* ShareViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D971590A71EACA16A58FF563 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = CompartilharComCria;
+			target = E7E6E3D27A193FF291216912 /* CompartilharComCria */;
+			targetProxy = CCA0C1817F4EAC674A44C07D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
@@ -195,6 +313,55 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		11157DC29308788B44F420EF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = CompartilharComCria/CompartilharComCria.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CompartilharComCria/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = br.com.criasocialclub.app.compartilhar;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1C725A139D3565375CC4AE7C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = CompartilharComCria/CompartilharComCria.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CompartilharComCria/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = br.com.criasocialclub.app.compartilhar;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		504EC3141FED79650016851F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
@@ -309,9 +476,9 @@
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -332,9 +499,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -367,6 +534,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F79EF100837229BEAA3D7E35 /* Build configuration list for PBXNativeTarget "CompartilharComCria" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1C725A139D3565375CC4AE7C /* Release */,
+				11157DC29308788B44F420EF /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

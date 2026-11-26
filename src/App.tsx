@@ -116,6 +116,7 @@ import { SoOperacao } from "./components/accounts/SoOperacao";
 import { ehAppNativo } from "@/lib/nativo";
 import { TravaFaceId } from "@/components/nativo/TravaFaceId";
 import { VoltaDoApp } from "@/components/nativo/VoltaDoApp";
+import { RecebeCompartilhado } from "@/components/nativo/RecebeCompartilhado";
 const ManagerHome = lazy(() => import("./pages/socialmidia/ManagerHome"));
 const CriaPost = lazy(() => import("./pages/socialmidia/CriaPost"));
 const CriaCrm = lazy(() => import("./pages/socialmidia/CriaCrm"));
@@ -308,6 +309,8 @@ const App = () => (
           <ScrollRestore />
           {/* App de loja: volta do Google pelo endereço do app (26/11/2026). */}
           <VoltaDoApp />
+          {/* App de loja: o que chegou pelo Compartilhar (26/11/2026). */}
+          <RecebeCompartilhado />
           <MetaPixelTracker />
           <RastroDeTelas />
           <ConsentBanner />
