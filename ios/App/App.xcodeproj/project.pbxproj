@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0BB7808EBDCAD72DF6BF3FB3 /* Contador.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B567F20F598E1BC9DDD3C5A /* Contador.swift */; };
+		1AFBD20036D220EE9ED6C5CE /* CompraApple.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E4780D8EC979B7995581FC5 /* CompraApple.swift */; };
 		28A6605DAC10906FF4C83493 /* AtalhoDoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50B7BAB880ECB1C7BD8A2114 /* AtalhoDoApp.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
@@ -55,6 +56,7 @@
 /* Begin PBXFileReference section */
 		050EF87FD634BE01825B0236 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		0B567F20F598E1BC9DDD3C5A /* Contador.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Contador.swift; sourceTree = "<group>"; };
+		0E4780D8EC979B7995581FC5 /* CompraApple.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompraApple.swift; sourceTree = "<group>"; };
 		218F313FED3D6F0BB4C2DC41 /* CompartilharComCria.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CompartilharComCria.entitlements; sourceTree = "<group>"; };
 		26AA6333B8246C8D41462099 /* AtalhosSiri.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AtalhosSiri.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -147,6 +149,7 @@
 				26AA6333B8246C8D41462099 /* AtalhosSiri.swift */,
 				67F6EF51D77F7393048399FD /* SegundoPlano.swift */,
 				0B567F20F598E1BC9DDD3C5A /* Contador.swift */,
+				0E4780D8EC979B7995581FC5 /* CompraApple.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -288,6 +291,7 @@
 				D882B5600C0AF9FB815854A2 /* AtalhosSiri.swift in Sources */,
 				FA439970FC4D1AB309F97096 /* SegundoPlano.swift in Sources */,
 				0BB7808EBDCAD72DF6BF3FB3 /* Contador.swift in Sources */,
+				1AFBD20036D220EE9ED6C5CE /* CompraApple.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
