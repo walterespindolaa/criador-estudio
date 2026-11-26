@@ -92,6 +92,8 @@
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>O Cria usa o microfone pra você falar uma ideia e pra gravar vídeo com o Prompter.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>O Cria salva nas suas Fotos o vídeo que você gravou com o Prompter.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>O Cria usa a câmera pra você gravar vídeo com o Prompter.</string>
 	<key>NSFaceIDUsageDescription</key>
