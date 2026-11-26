@@ -19,6 +19,7 @@ import {
   RefreshCw, Minus, Plus, SmilePlus, Briefcase, StickyNote,
   GripVertical,
   Play, Video, ExternalLink,
+  Send,
 } from "lucide-react";
 import { useTour } from "@/components/tour/TourProvider";
 import { cn } from "@/lib/utils";
@@ -50,7 +51,10 @@ import { toast } from "sonner";
 import { downloadMediaFile, mediaDownloadName } from "@/lib/driveMedia";
 import { fireConfetti, primeiraPublicacaoDaSemana } from "@/lib/confetti";
 import { StickerCelebration } from "@/components/shared/StickerCelebration";
-import { FORMAT_LABELS, PLATFORMS, FORMATS, STATUS_OPTIONS, BUNNY_CRIAPOST_CDN_HOSTNAME } from "@/lib/constants";
+import { FORMAT_LABELS, PLATFORMS, FORMATS, STATUS_OPTIONS, BUNNY_CRIAPOST_CDN_HOSTNAME, PLATAFORMAS_EXTRAS, FORMATS_BY_PLATFORM, LINKEDIN_FORMAT_LABELS, LINKEDIN_FORMAT_DICA, LINKEDIN_TEXTO_MAX } from "@/lib/constants";
+import { ChecagemLinkedIn, CorteVerMais } from "./LinkedInLegenda";
+import { ChecagemYouTube, ExtrasYouTube, TituloYouTube } from "./YouTubeCampos";
+import { YT_CORTE_MAIS, YT_DESCRICAO_MAX, capitulosDoRoteiro, categoriaDoNicho, descricaoComCapitulos, lerYoutube, type YoutubeDoPost } from "@/lib/youtube";
 import * as tus from "tus-js-client";
 
 const VIDEO_EXTS = ["mov", "mp4", "m4v", "webm", "avi", "mkv", "hevc", "3gp"];
@@ -104,8 +108,12 @@ import { RepurposeSheet } from "./RepurposeSheet";
 import { BestTimesHint } from "@/components/shared/BestTimesHint";
 import { PostPreviewModal, PostPreviewContent } from "./PostPreviewModal";
 import { PublicarNoInstagram } from "@/components/shared/PublicarNoInstagram";
+import { RedesSoMaster } from "@/components/shared/RedesSoMaster";
+import { ResultadoLinkedIn } from "@/components/shared/ResultadoLinkedIn";
 import { PublishButton } from "./PublishButton";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { useProfile } from "@/hooks/useProfile";
+import { NOME_REDE, redeLiberada, type RedeNova } from "@/hooks/usePublicarRedes";
 import { usePostPreviewIdentity } from "@/hooks/usePostPreviewIdentity";
 import { useGoogleDrive } from "@/hooks/useGoogleDrive";
 import { useUploadProgress } from "@/contexts/UploadProgressContext";
@@ -170,6 +178,8 @@ interface PostEditorProps {
   userId: string;
   onSaved: () => void;
   initialFormat?: string;
+  /** Post novo já nasce nesta rede (passo 1 do "Começar um post", 25/11/2026). */
+  initialPlatform?: string;
   /** Post novo já nasce neste status (o + no cabeçalho da coluna do board). */
   initialStatus?: string;
   /** Post novo já nasce com esta data (o + no dia do calendário). */
@@ -237,7 +247,7 @@ const FALLBACK_PROMPTS = [
   { title: "Carrossel", text: "Monte carrossel de 8 slides sobre [TEMA]. Slide 1 = hook. Último = CTA.", category: "roteiro" },
 ];
 
-export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved, initialFormat, initialStatus, initialDate }: PostEditorProps) {
+export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved, initialFormat, initialPlatform, initialStatus, initialDate }: PostEditorProps) {
   // lg do Tailwind (1024px): é onde a coluna da prévia aparece.
   const [telaLarga, setTelaLarga] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches);
   useEffect(() => {
@@ -248,6 +258,15 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
   }, []);
   const { startTour } = useTour();
   const isNew = !post;
+  /* PUBLICAR SEM FECHAR E ABRIR DE NOVO (Walter, 26/11/2026: "ele só deixa eu
+     postar depois que eu crio o arquivo, e aí ... tenho que abrir ele de novo").
+     Post novo ganha o botão "Criar e publicar": cria o post, o editor continua
+     aberto e a caixa de publicar aparece no lugar. `criado` guarda o id até o
+     editor fechar; daí em diante salvar atualiza esse post em vez de criar outro. */
+  const [criado, setCriado] = useState<string | null>(null);
+  const criadoRef = useRef<string | null>(null);
+  useEffect(() => { criadoRef.current = null; setCriado(null); }, [open, post?.id]);
+  const idDoPost = post?.id ?? criado;
   /* ENVIAR PRA PARCEIRO NO POST DO CLIENTE (Walter, 19/10/2026). Quando a
      agência está dentro do Cria de um cliente (Kanban do cliente ou a conta
      dele aberta), o post é do cliente e o parceiro é da agência: o botão
@@ -273,6 +292,8 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
   const [hook, setHook] = useState("");
   const [script, setScript] = useState("");
   const [caption, setCaption] = useState("");
+  // Campos só do YouTube (posts.youtube, 25/11/2026): título do vídeo, tags, miniatura, categoria e idioma.
+  const [yt, setYt] = useState<YoutubeDoPost>({});
   const captionRef = useRef<HTMLTextAreaElement>(null);
   // Insere o emoji na posição do cursor da legenda (não só no fim).
   const insertEmoji = (emoji: string) => {
@@ -388,6 +409,43 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
   const initialLoadCompleteRef = useRef(false);
 
   const { profile } = useActiveProfile();
+  // Quem está logado (não a conta aberta): é por ele que YouTube e TikTok liberam.
+  const { profile: meuPerfil } = useProfile();
+  // LinkedIn como plataforma do post: só o master enquanto está em teste (Walter, 25/11/2026).
+  // Liberado pra todos em 25/11/2026 (antes só o master via LinkedIn aqui).
+  const plataformas: string[] = [...PLATFORMS, ...PLATAFORMAS_EXTRAS];
+  const ehLinkedIn = platform === "linkedin";
+  /* Post de YouTube, TikTok ou LinkedIn não é do Instagram (Walter, 26/11/2026:
+     "se eu selecionei o YouTube, por que lá em cima tá aparecendo o Instagram e
+     do lado a capa do Reels"). Some a caixa do Instagram e a capa do Reels. */
+  const redeDeFora = platform === "youtube" || platform === "tiktok" || platform === "linkedin";
+  // Post de YouTube com cara de YouTube (Walter, 25/11/2026, mockup aprovado).
+  const ehYouTube = platform === "youtube";
+  const ehVideoYt = ehYouTube && format === "video";
+  // No YouTube a descrição já abre: é o texto que vai pro ar (26/11/2026).
+  useEffect(() => { if (open && ehYouTube) setLegendaAberta(true); }, [open, ehYouTube, post?.id]);
+  /* ORDEM PELA FASE DO KANBAN (Walter, 26/11/2026: "se a pessoa ta na ideia ...
+     a parte de roteiro com gancho e cta vai estar em cima ... e depois conforme
+     passar no kanban vai pra baixo"). Ideia, Planejamento e Produzindo: o roteiro
+     fica em cima, é o que a pessoa está fazendo. De Pronto em diante: em cima o
+     que vai pro ar (título, legenda, tags, capa) e o roteiro desce pro fim.
+     A fase é lida só quando o post abre, pra os blocos não pularem de lugar
+     enquanto a pessoa troca o status lá dentro. Só no editor do criador. */
+  const [vaiProAr, setVaiProAr] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const fase = post?.status ?? initialStatus ?? "ideia";
+    const pronto = fase === "editando" || fase === "agendado" || fase === "publicado";
+    setVaiProAr(pronto);
+    if (pronto) setLegendaAberta(true);
+  }, [open, post?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Trocar de rede ajusta o formato: o LinkedIn tem lista própria (texto,
+  // documento) e esses dois não existem nas outras redes.
+  const trocarPlataforma = (p: string) => {
+    setPlatform(p);
+    if (p === "linkedin" && !FORMATS_BY_PLATFORM.linkedin.includes(format)) setFormat("foto");
+    if (p !== "linkedin" && (format === "texto" || format === "documento")) setFormat("foto");
+  };
   // Mapa invertido pilarId -> dias da semana, a partir da linha editorial das
   // Configuracoes (profile.editorial_line: CHAVE = dia "SEG"/"TER"..., VALOR = pilar.id).
   // Serve so de enfeite visual: ao lado de cada pilar mostramos o(s) dia(s) sugerido(s).
@@ -580,6 +638,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
       setHook(post.hook || "");
       setScript(post.script || "");
       setCaption(post.caption || "");
+      setYt(lerYoutube((post as unknown as { youtube?: unknown }).youtube));
       setCta(post.cta || "");
       setScheduledDate(post.scheduled_date || "");
       setScheduledTime(post.scheduled_time || "");
@@ -607,9 +666,9 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
         setSections(Array(5).fill(null).map(emptySection));
       }
     } else {
-      setTitle(""); setPlatform("instagram"); setFormat(initialFormat || "reels");
+      setTitle(""); setPlatform(initialPlatform || "instagram"); setFormat(initialFormat || "reels");
       setPillarId(""); setStatus(initialStatus || "ideia"); setHook(""); setScript("");
-      setCaption(""); setCta(""); setScheduledDate(initialDate || ""); setScheduledTime(""); setNotes("");
+      setCaption(""); setYt({}); setCta(""); setScheduledDate(initialDate || ""); setScheduledTime(""); setNotes("");
       setWeekNumber(null);
       
       setViews(""); setSaves(""); setComments(""); setReach(""); setShares(""); setShowResults(false); setReferenceLink(""); setContentLink("");
@@ -682,8 +741,17 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
     reference_link: referenceLink || null,
     // Link do conteúdo final (Drive/Canva). Reaproveita drive_folder_url.
     drive_folder_url: contentLink || null,
+    // Só post de YouTube grava a coluna youtube; categoria e idioma já saem com o padrão.
+    ...(platform === "youtube" ? {
+      youtube: {
+        ...yt,
+        titulo: yt.titulo?.trim() ? sanitizeText(yt.titulo.trim()) : null,
+        categoria: yt.categoria ?? categoriaDoNicho(profile?.niche),
+        idioma: yt.idioma ?? "pt-BR",
+      },
+    } : {}),
     user_id: userId,
-  }), [title, platform, format, pillarId, status, hook, script, caption, cta,
+  }), [title, platform, format, pillarId, status, hook, script, caption, cta, yt, profile?.niche,
        scheduledDate, scheduledTime, notes, weekNumber, views, saves, comments, reach, shares, sections, referenceLink, contentLink, userId]);
 
   // Debounced auto-save for existing posts.
@@ -722,12 +790,12 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
   const gravarPendente = useCallback(async () => {
     // Agendar/publicar é uma ação explícita: grava tudo, inclusive data e hora
     // (que o auto-save não grava mais), pra conferência usar o que está na tela.
-    if (!post?.id) return;
+    if (!idDoPost) return;
     if (autoSaveTimerRef.current) { clearTimeout(autoSaveTimerRef.current); autoSaveTimerRef.current = null; }
-    await updatePost.mutateAsync({ id: post.id, updates: buildSavePayload() });
+    await updatePost.mutateAsync({ id: idDoPost, updates: buildSavePayload() });
     setAutoSaveStatus("saved");
     setTimeout(() => setAutoSaveStatus(null), 1500);
-  }, [post?.id, updatePost, buildSavePayload]);
+  }, [idDoPost, updatePost, buildSavePayload]);
 
   const handleAiReferences = async () => {
     if (aiHookCategories.length > 0 || isRefAiLoading) return;
@@ -1089,7 +1157,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
   };
 
 
-  const handleSave = async () => {
+  const handleSave = async (opts?: { ficarAberto?: boolean }) => {
     if (!title.trim() || saving) return; // trava double-submit (inclui a etapa de IA)
     setSaving(true);
     try {
@@ -1109,12 +1177,15 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
 
     let newPostId: string | undefined;
     try {
-      if (post) {
-        await updatePost.mutateAsync({ id: post.id, updates: data });
-        newPostId = post.id;
+      const jaExiste = post?.id ?? criadoRef.current;
+      if (jaExiste) {
+        await updatePost.mutateAsync({ id: jaExiste, updates: data });
+        newPostId = jaExiste;
       } else {
         const created = await createPost.mutateAsync(data as never);
         newPostId = created.id;
+        criadoRef.current = created.id;
+        setCriado(created.id);
       }
     } catch {
       toast.error("Erro ao salvar post.");
@@ -1180,7 +1251,9 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
               : supabase.from("external_media_refs").update({ position: idx }).eq("id", id),
           ),
         );
-        setPendingDriveFiles([]);
+        /* Criou e ficou aberto pra publicar: a tira continua mostrando a mídia,
+           já com os ids de verdade (o post ainda está no modo "novo" na tela). */
+        setPendingDriveFiles(opts?.ficarAberto ? pendingDriveFiles.map((f) => ({ ...f, id: trocaId.get(f.id) ?? f.id })) : []);
         setPendingSectionRefIds([]);
       }
     }
@@ -1197,8 +1270,10 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
          ela tinha que fechar na mão. Agora fecha como qualquer save; os campos
          de resultado aparecem quando ela reabrir o post (status publicado). */
       onOpenChange(false);
+    } else if (opts?.ficarAberto) {
+      toast.success("Post criado. Agora é só publicar.");
     } else {
-      toast.success(post ? "Post atualizado!" : "Post criado!");
+      toast.success(post || criado ? "Post atualizado!" : "Post criado!");
       onOpenChange(false);
     }
     onSaved();
@@ -1353,6 +1428,8 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
 
   // Mídia da PRÉVIA (mockup do feed/Instagram). Derivada da mídia primária do post,
   // reaproveitada tanto na prévia fixa do desktop quanto no modal fullscreen do mobile.
+  const linkDriveId = contentLink.match(/\/file\/d\/([^/?#]+)/)?.[1] ?? null;
+  const linkEhVideo = /reel|stor|v[ií]deo|video|tiktok|short/i.test(format ?? "");
   const previewMediaUrl = mediaList.length > 0
     ? (() => {
         const first = mediaList[0];
@@ -1369,10 +1446,20 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
        (/file/d/ID), a gente monta a miniatura pelo id e a prévia enche.
        Link de PASTA não tem miniatura, então continua no placeholder. */
     : (() => {
-        const id = contentLink.match(/\/file\/d\/([^/?#]+)/)?.[1];
-        return id ? `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w800` : undefined;
+        const id = linkDriveId;
+        if (!id) return undefined;
+        /* LINK DO DRIVE EM POST DE VÍDEO (Gabriela, 25/11/2026: "o link ali do
+           drive parece que não pega"). A miniatura lh3 só abre com o arquivo
+           público, e mesmo aberta era foto parada. Em formato de vídeo a prévia
+           agora recebe o link do arquivo e mostra o player do próprio Drive,
+           que toca pra quem tem acesso. */
+        return linkEhVideo
+          ? `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`
+          : `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w800`;
       })();
-  const previewMediaType = mediaList.length > 0 ? (mediaList[0].file_type?.includes("video") ? "video" : "image") : "image";
+  const previewMediaType = mediaList.length > 0
+    ? (mediaList[0].file_type?.includes("video") ? "video" : "image")
+    : linkDriveId && linkEhVideo ? "video" : "image";
   /* Carrossel: cada mídia da tira vira a lâmina na mesma posição da prévia.
      VÍDEO NO CARROSSEL (Walter, 24/11/2026: "aqui nao aparece a visualizacao,
      aqui eu tenho vídeo dentro de carrossel"). Antes os vídeos eram filtrados
@@ -1455,8 +1542,16 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
   };
 
   const formatStructure = getFormatStructure(format);
+  // Roteiro desce pro fim só se o formato tiver roteiro (ver vaiProAr).
+  const roteiroEmBaixo = vaiProAr && (formatStructure.fields.some((f) => f.key !== "caption") || !!formatStructure.hasDynamicSections);
   const captionLen = caption.length;
-  const captionMax = 2200;
+  // LinkedIn aceita 3.000 caracteres; descrição do YouTube, 5.000; Instagram e TikTok, 2.200.
+  const captionMax = ehLinkedIn ? LINKEDIN_TEXTO_MAX : ehYouTube ? YT_DESCRICAO_MAX : 2200;
+  const capitulosYt = ehVideoYt ? capitulosDoRoteiro(sections) : [];
+  const ctxYt = {
+    userId, formato: format, nicho: profile?.niche, pilar: pillars.find((p) => p.id === pillarId)?.name ?? null,
+    descricao: caption, roteiro: sections.map((s) => s.text).filter(Boolean).join(" | "),
+  };
 
   // Re-usable pill class helper
   const pillClass = (selected: boolean) =>
@@ -1510,9 +1605,22 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   abaixo da data, porque "publicar sozinho na data e hora" é a
                   continuação natural dela. Só aparece pra conta que pode
                   publicar pelo Cria; pros outros a tela fica igual. */}
-              {post?.id && (
+              {/* Post de LinkedIn não sai no Instagram (25/11/2026): a caixa some. */}
+              {/* Post novo de rede que publica pelo Cria: um clique cria e a caixa
+                  de publicar aparece aqui mesmo (Walter, 26/11/2026). */}
+              {!idDoPost && redeDeFora && redeLiberada(platform as RedeNova, meuPerfil?.role === "admin") && (
+                <div className="rounded-2xl border border-border bg-card p-3 space-y-2">
+                  <p className="text-[13px] font-body font-bold text-foreground">Publicar no {NOME_REDE[platform as RedeNova]}</p>
+                  <p className="text-xs font-body text-muted-foreground">Crie o post e a publicação abre aqui mesmo, sem fechar o editor.</p>
+                  <Button variant="hero" size="sm" className="w-full min-h-[40px]" disabled={!title.trim() || saving} onClick={() => handleSave({ ficarAberto: true })}>
+                    <Send className="h-4 w-4 mr-1.5" /> {saving ? "Criando…" : "Criar e publicar"}
+                  </Button>
+                  {!title.trim() && <p className="text-[11px] font-body text-muted-foreground">Dê um título ao post primeiro.</p>}
+                </div>
+              )}
+              {idDoPost && !redeDeFora && (
                 <PublicarNoInstagram
-                  postId={post.id}
+                  postId={idDoPost}
                   // O banco já move o card (ig_agendar_publicacao); aqui só alinha o
                   // status da tela pra o próximo salvar não desfazer.
                   onAgendou={(ligado) => setStatus((s) => (ligado ? "agendado" : s === "agendado" ? "editando" : s))}
@@ -1523,6 +1631,14 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   antesDeAgir={gravarPendente}
                 />
               )}
+              {/* Publicar também em outras redes (só master): LinkedIn, YouTube e
+                  TikTok, de volta em 25/11/2026. */}
+              {idDoPost && <RedesSoMaster postId={idDoPost} legenda={caption} titulo={title} plataforma={platform}
+                aoVivo={{ data: scheduledDate || null, hora: scheduledTime || null }} antesDeAgir={gravarPendente}
+                onAgendou={(ligado) => setStatus((s) => (ligado ? "agendado" : s === "agendado" ? "editando" : s))}
+                onPublicou={() => setStatus("publicado")} />}
+              {/* Resultado do post no LinkedIn, digitado à mão (só master, 25/11/2026). */}
+              {idDoPost && ehLinkedIn && <ResultadoLinkedIn postId={idDoPost} />}
 
     </>
   );
@@ -1538,9 +1654,9 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
      publicação já manda a capa junto; faltava o lugar de escolher aqui. */
   /* Post novo (05/11/2026): a capa já aparece antes do primeiro salvar e fica
      em `capaNova` até o post ser criado (ver handleSave). */
-  const comCapa = temCapa(format);
-  const { capa: capaSalva } = useCapaDoPost(comCapa && post?.id ? post.id : null);
-  const capaDoPost = post?.id ? capaSalva : capaNova;
+  const comCapa = temCapa(format) && !redeDeFora;
+  const { capa: capaSalva } = useCapaDoPost(comCapa && idDoPost ? idDoPost : null);
+  const capaDoPost = idDoPost ? capaSalva : capaNova;
 
   const blocoMidia = (
     <>
@@ -1908,461 +2024,15 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                     carouselVideos={previewCarouselVideos}
                     capa={comCapa ? capaDoPost : null}
                     envioPct={activeUpload?.pct ?? null}
+                    youtube={platform === "youtube" ? yt : null}
                   />
   );
 
-  return (
-    <>
-      <StickerCelebration
-        show={showPublishCeleb}
-        title="Publicado!"
-        subtitle="Mais uma da ideia ao post."
-        onDone={() => setShowPublishCeleb(false)}
-      />
-
-      <Dialog
-        open={open}
-        onOpenChange={async (o) => {
-          if (!o && hasActiveUpload) {
-            // Confirma fechar enquanto há upload rolando, TUS continua via context, mas
-            // o ref insert do vídeo depende deste componente estar montado. Melhor avisar.
-            const ok = await confirmar({
-              titulo: "Tem um vídeo subindo agora",
-              descricao: "Se você fechar, o upload pode se perder e vai ter que começar de novo.",
-              acao: "Fechar mesmo assim",
-              cancelar: "Esperar o upload",
-            });
-            if (!ok) return;
-          }
-          onOpenChange(o);
-        }}
-      >
-        <DialogContent
-          onOpenAutoFocus={(e) => e.preventDefault()}
-          onPointerDownOutside={(e) => e.preventDefault()}
-          onInteractOutside={(e) => {
-            // Permite fechar via ESC, mas bloqueia "clique fora", que é falsamente
-            // disparado pelo file picker nativo do SO ao abrir <input type="file">.
-            // Issue conhecida: radix-ui/primitives#1280.
-            e.preventDefault();
-          }}
-          // No mobile o editor era um retângulo reto colado nas bordas: cara de
-          // página quebrada, não de app. Agora ele desce um pouco do topo e ganha
-          // canto arredondado em cima e embaixo, como uma folha sobre a tela.
-          className="[&>button:last-child]:hidden top-2 translate-y-0 sm:top-1/2 sm:-translate-y-1/2 max-w-none w-[calc(100vw-0.75rem)] h-[calc(100dvh-1rem)] sm:w-[92vw] sm:h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-1.5rem)] sm:max-w-[1240px] p-0 overflow-hidden overflow-x-hidden flex flex-col bg-background rounded-3xl sm:rounded-2xl"
-        >
-          {/* CABEÇALHO
-              No mobile o título disputava espaço com 6 botões e virava "O gargalo qu…".
-              Agora são duas faixas: em cima SÓ as ações (fechar, tutorial, excluir,
-              PDF, prévia, salvar), embaixo o título com a linha inteira pra ele.
-              No desktop volta pra uma faixa só, com o título no meio. */}
-          <DialogHeader className="px-3 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1.5 shrink-0 border-b border-border gap-1.5">
-            <DialogTitle className="sr-only">{isNew ? "Novo Post" : "Editar Post"}</DialogTitle>
-
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-
-              {/* Título inline: só no desktop, onde sobra largura.
-                  Virou textarea auto-crescente (pedido do Walter, 31/08): título
-                  longo QUEBRA pra baixo em vez de escorrer por cima dos botões,
-                  e a fonte diminuiu um degrau. */}
-              <div className="hidden sm:flex flex-1 min-w-0 items-start gap-3">
-                <textarea
-                  value={title}
-                  rows={1}
-                  onChange={(e) => {
-                    setTitle(e.target.value);
-                    e.currentTarget.style.height = "auto";
-                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
-                  }}
-                  ref={(el) => {
-                    if (el) { el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; }
-                  }}
-                  placeholder={isNew ? "Sobre o que é esse post?" : "Sem título"}
-                  className="flex-1 min-w-0 bg-transparent border-none outline-none focus:outline-none focus:ring-0 font-display text-lg md:text-xl font-extrabold text-foreground placeholder:text-muted-foreground/40 resize-none leading-snug max-h-[3.4em] overflow-hidden"
-                />
-                {autoSaveStatus && (
-                  <span
-                    className={cn(
-                      "text-[10px] font-body font-medium whitespace-nowrap transition-opacity",
-                      autoSaveStatus === "saving" ? "text-muted-foreground" : autoSaveStatus === "error" ? "text-destructive" : "text-secondary"
-                    )}
-                  >
-                    {autoSaveStatus === "saving" ? "Salvando…" : autoSaveStatus === "error" ? "Não salvo, salve manualmente" : "Salvo ✓"}
-                  </span>
-                )}
-              </div>
-
-              {/* ml-auto empurra as ações pra direita; flex-wrap deixa elas caírem
-                  pra segunda linha no mobile em vez de estourar a tela e cortar o
-                  botão Salvar. */}
-              <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto min-w-0">
-                {!isNew && post && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    aria-label="Excluir post"
-                    onClick={handleDelete}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Excluir</span>
-                  </Button>
-                )}
-                {!isNew && post && agenciaDoPost && (
-                  <EnviarParaParceiro key={post.id} postId={post.id} agenciaId={agenciaDoPost}
-                    assigneeId={producaoDoPost?.assignee_id ?? null} producaoStatus={producaoDoPost?.producao_status ?? null}
-                    prazo={producaoDoPost?.prazo_producao ?? null} cache={producaoDoPost?.cache_parceiro ?? null}
-                    urgente={!!producaoDoPost?.urgente} onObsSalva={(t) => setNotes(t)} />
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5"
-                  aria-label="Prévia do post"
-                  onClick={() => setPreviewOpen(true)}
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Prévia</span>
-                </Button>
-                {!isNew && post && status === "publicado" && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5"
-                    aria-label="Reciclar conteúdo (repostar com ângulo novo)"
-                    title="Reciclar conteúdo (repostar com ângulo novo)"
-                    onClick={() => { setRepurposeMode("recycle"); setRepurposeOpen(true); }}
-                  >
-                    <Recycle className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Reciclar</span>
-                  </Button>
-                )}
-                {!isNew && post && (status === "publicado" || status === "agendado") && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5"
-                    aria-label="Reaproveitar (adaptar para outra plataforma)"
-                    title="Reaproveitar (adaptar para outra plataforma)"
-                    onClick={() => { setRepurposeMode("repurpose"); setRepurposeOpen(true); }}
-                  >
-                    <Repeat2 className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Reaproveitar</span>
-                  </Button>
-                )}
-                {/* Publicar é fluxo de CELULAR (copia a legenda e abre o app do
-                   Instagram); no computador o botão só confundia (Walter, 31/08). */}
-                {(status === "editando" || status === "agendado") && (
-                  <span className="sm:hidden"><PublishButton
-                    caption={caption}
-                    mediaUrl={
-                      mediaList.length > 0
-                        ? (() => {
-                            const first = mediaList[0];
-                            const fid = first.external_file_id || first.id;
-                            if (first.file_type?.includes("video")) {
-                              return first.view_url || `https://drive.google.com/uc?id=${encodeURIComponent(fid)}`;
-                            }
-                            return first.thumbnail_url || first.view_url || `https://lh3.googleusercontent.com/d/${encodeURIComponent(fid)}=w800`;
-                          })()
-                        : undefined
-                    }
-                    mediaType={mediaList.length > 0 ? (mediaList[0].file_type?.includes("video") ? "video" : "image") : "image"}
-                  /></span>
-                )}
-                <Button variant="hero" size="sm" onClick={handleSave} disabled={!title.trim() || saving}>
-                  {saving ? "Salvando…" : isNew ? "Criar" : "Salvar"}
-                </Button>
-                {/* O "?" do tutorial e o X moram na DIREITA (Walter, 01/09). */}
-                <button
-                  type="button"
-                  onClick={() => startTour("post-editor")}
-                  className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-primary shrink-0"
-                  aria-label="Ver tutorial do editor"
-                >
-                  <CircleHelp className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenChange(false)}
-                  className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground shrink-0"
-                  aria-label="Fechar"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* MOBILE: o título ganha a linha inteira, como campo de verdade. */}
-            <div className="sm:hidden">
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={isNew ? "Sobre o que é esse post?" : "Sem título"}
-                className="w-full bg-card shadow-sm rounded-2xl px-3.5 py-2.5 border border-border outline-none focus:border-primary/50 focus:ring-0 font-display text-lg font-extrabold text-foreground placeholder:text-muted-foreground/40 placeholder:font-body placeholder:font-normal"
-              />
-              {autoSaveStatus && (
-                <p className={cn(
-                  "mt-1 text-[11px] font-body font-medium",
-                  autoSaveStatus === "saving" ? "text-muted-foreground" : autoSaveStatus === "error" ? "text-destructive" : "text-secondary",
-                )}>
-                  {autoSaveStatus === "saving" ? "Salvando…" : autoSaveStatus === "error" ? "Não salvo, salve manualmente" : "Salvo ✓"}
-                </p>
-              )}
-            </div>
-
-          </DialogHeader>
-
-          {/* CORPO: FLUXO NUMERADO + PRÉVIA
-              No celular: uma coluna só, de cima pra baixo, na ordem que a cabeça
-              pensa (1 conteúdo, 2 legenda, 3 arte, 4 quando publicar); a prévia
-              abre pelo botão "Prévia" do topo, em tela cheia.
-              No desktop (lg pra cima): duas colunas. À esquerda (~60%) o fluxo
-              numerado rolável; à direita (~40%) a prévia do post fixa (sticky),
-              sempre visível enquanto a pessoa escreve. */}
-          <div ref={ligarMain} className="flex-1 overflow-y-auto overflow-x-hidden bg-background">
-            {/* Coluna da direita agora tem largura FIXA (a da prévia): antes era
-               2fr e a prévia de 380px boiava no meio dela, deixando faixas
-               vazias dos dois lados (pedido do Walter, 31/08: menos margem). */}
-            <div className="mx-auto w-full max-w-3xl lg:max-w-none px-2.5 sm:px-4 py-3 sm:py-4 pb-[calc(3rem+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[minmax(0,1fr)_460px] lg:gap-5 lg:items-start">
-
-              {/* ABAS DO CELULAR (Walter, 19/10/2026): Texto, Mídia e Prévia
-                  fixas no topo, em vez de rolar procurando. */}
-              {!telaLarga && (
-                <div className="sticky top-0 z-20 -mx-2.5 sm:-mx-4 -mt-3 sm:-mt-4 mb-3 px-2.5 sm:px-4 pt-2.5 pb-2 bg-background/95 backdrop-blur border-b border-border/60">
-                  <div className="flex gap-1 rounded-full bg-muted p-1">
-                    {([
-                      { k: "texto", label: "Texto" },
-                      { k: "midia", label: "Mídia", n: mediaList.length },
-                      { k: "previa", label: "Prévia" },
-                    ] as const).map((t) => (
-                      <button key={t.k} type="button" onClick={() => irPraAba(t.k)}
-                        className={cn(
-                          "flex-1 rounded-full py-1.5 text-xs font-body font-semibold transition-colors",
-                          abaMobile === t.k ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground",
-                        )}>
-                        {t.label}
-                        {"n" in t && t.n > 0 && <span className={cn("ml-1 font-normal", abaMobile === t.k ? "text-primary-foreground/80" : "text-muted-foreground")}>{t.n}</span>}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* COLUNA ESQUERDA: o fluxo numerado (no mobile, a aba Texto). */}
-              <div className={cn("space-y-4 min-w-0", !telaLarga && abaMobile !== "texto" && "hidden")}>
-              {/* Data, hora e Instagram numa faixa no topo da esquerda (Walter,
-                  19/10/2026): na direita eles tiravam 150px da prévia e numa
-                  tela de notebook ela virava um selo. A direita ficou só com
-                  Mídia + Prévia. */}
-              {telaLarga && (
-                <div className="grid grid-cols-[330px_minmax(0,1fr)] gap-3 items-start [&>*]:min-w-0">{blocoAgenda}</div>
-              )}
-              {/* 2. O CONTEUDO DO POST */}
-              <section ref={conteudoRef} className="scroll-mt-4 rounded-3xl border border-border bg-card shadow-sm p-4 sm:p-5 space-y-4">
-                {/* Pilar no cabeçalho do bloco (Walter, 19/10/2026): antes ficava
-                    numa linha solta em cima e desalinhava o começo das colunas. */}
-                <BlocoCabecalho numero={1} titulo="O conteúdo do post" subtitulo="Escolha o formato e escreva a estrutura." extra={<>
-            {pillars.length > 0 && (
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    {(() => {
-                      const p = pillars.find((x) => x.id === pillarId);
-                      return p ? (
-                        <button type="button"
-                          className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-body font-semibold transition-colors"
-                          style={{ backgroundColor: `${p.color}1c`, color: p.color, borderColor: `${p.color}66` }}>
-                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color }} />
-                          {p.name}
-                          {pillarDays[p.id]?.length > 0 && (
-                            <span className="text-[10px] font-bold px-1.5 py-px rounded bg-white/60">{pillarDays[p.id].join(" · ")}</span>
-                          )}
-                        </button>
-                      ) : (
-                        <button type="button"
-                          className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1 text-xs font-body text-muted-foreground hover:text-primary hover:border-primary/50 transition-colors">
-                          + Pilar
-                        </button>
-                      );
-                    })()}
-                  </PopoverTrigger>
-                  <PopoverContent align="start" className="w-60 p-1.5">
-                    <button type="button" onClick={() => setPillarId("")}
-                      className={cn("w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm font-body hover:bg-muted text-left", !pillarId && "font-semibold")}>
-                      <span className="w-2 h-2 rounded-full bg-muted-foreground/40" /> Sem pilar
-                    </button>
-                    {/* O COMBINADO JUNTO DA ESCOLHA (circuito 13, 16/09/2026).
-                        O pilar ganhou descrição no Brandbook, e é aqui que ela
-                        serve: é neste instante que a pessoa decide se a ideia
-                        cabe naquele pilar. Descrição guardada numa tela que
-                        ninguém abre na hora de escrever não muda nada. */}
-                    {pillars.map((p) => (
-                      <button key={p.id} type="button" onClick={() => setPillarId(p.id)}
-                        className={cn("w-full flex items-start gap-2 px-2.5 py-2 rounded-lg text-sm font-body hover:bg-muted text-left", pillarId === p.id && "font-semibold")}>
-                        <span className="w-2 h-2 rounded-full shrink-0 mt-1.5" style={{ backgroundColor: p.color }} />
-                        <span className="flex-1 min-w-0">
-                          <span className="block truncate">{p.name}</span>
-                          {p.descricao?.trim() && (
-                            <span className="block text-[10.5px] font-normal text-muted-foreground leading-snug line-clamp-2 mt-0.5">
-                              {p.descricao}
-                            </span>
-                          )}
-                        </span>
-                        {pillarDays[p.id]?.length > 0 && (
-                          <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded shrink-0 mt-0.5">{pillarDays[p.id].join(" · ")}</span>
-                        )}
-                      </button>
-                    ))}
-                  </PopoverContent>
-                </Popover>
-              </div>
-            )}
-                </>} />
-
-              {/* Data: no celular fica aqui, no começo do bloco 1 (a mídia tem
-                  aba própria). Na tela larga sobe pro painel da direita. */}
-              {!telaLarga && blocoAgenda}
-
-                <div data-tour="editor-plataforma" className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_170px] gap-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
-                      Plataforma
-                    </Label>
-                    <Select value={platform} onValueChange={setPlatform}>
-                      <SelectTrigger className="rounded-xl h-10 bg-card">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PLATFORMS.map((p) => (
-                          <SelectItem key={p} value={p}>
-                            <span className="flex items-center gap-2">
-                              <PlatformIcon platform={p} size="sm" />
-                              <span className="capitalize">{p}</span>
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
-                      Formato
-                    </Label>
-                    <Select value={format} onValueChange={setFormat}>
-                      <SelectTrigger className="rounded-xl h-10 bg-card">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {FORMATS.map((f) => (
-                          <SelectItem key={f} value={f}>{FORMAT_LABELS[f] || f}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
-                      Semana
-                    </Label>
-                    <Select
-                      value={weekNumber === null ? "none" : String(weekNumber)}
-                      onValueChange={(val) => setWeekNumber(val === "none" ? null : Number(val))}
-                    >
-                      <SelectTrigger className="rounded-xl h-10 text-sm bg-card">
-                        <SelectValue placeholder="Sem semana" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">
-                          <span className="text-muted-foreground">Sem semana</span>
-                        </SelectItem>
-                        {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
-                          <SelectItem key={n} value={String(n)}>
-                            Semana {n}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {/* DETALHES (pilar, status, semana): decisões importantes, ficam
-                    VISÍVEIS e no topo do passo 1, logo depois de plataforma/formato.
-                    Antes estavam escondidas num recolhível apagado no fim do passo. */}
-                {/* Sem a caixa dentro da caixa (Walter, 01/09: "baita quadradão"):
-                    os detalhes ficam soltos e densos, semana/data/hora numa linha. */}
-                <div className="space-y-2.5">
-                  {/* O PILAR saiu daqui: subiu pro topo do editor, logo abaixo
-                     do título, no estilo do "+ Etiqueta" do Cria Post
-                     (pedido do Walter, 31/08). */}
-
-                  <div data-tour="editor-status" className="space-y-1.5">
-                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
-                      Status
-                    </Label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {STATUS_OPTIONS.map((s) => {
-                        const active = status === s.key;
-                        return (
-                          <button
-                            key={s.key}
-                            type="button"
-                            onClick={() => handleStatusChange(s.key)}
-                            className={cn(
-                              "px-3 py-1.5 rounded-full text-xs font-body font-medium border transition-all whitespace-nowrap",
-                              active
-                                ? getStatusClasses(s.key).replace("bg-", "bg-").replace("/10", "/20") + " font-semibold"
-                                : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/30"
-                            )}
-                          >
-                            {s.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-
-                  {/* Data e hora SUBIRAM pro topo do passo 1 (bloco destacado
-                      logo abaixo do cabeçalho). Aqui ficou o que é organização
-                      interna: semana, link de referência e os melhores horários. */}
-                  <div className="space-y-2">
-                    {/* Semana subiu pra linha de plataforma e formato (Walter,
-                        19/10/2026: menos coisa espalhada). Aqui fica o link. */}
-                    <div>
-                      <div className="space-y-1.5">
-                        <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75 flex items-center gap-1.5">
-                          <LinkIcon className="h-3 w-3" /> Link de referência
-                        </Label>
-                        {/* VÁRIAS REFERÊNCIAS (Gabriela, 04/11/2026): o campo de uma
-                            linha só guardava um link, e colar outro apagava o
-                            anterior. Agora é a mesma lista do roteiro (um link
-                            por linha na mesma coluna), com prévia de cada um. */}
-                        <CampoReferencias key={post?.id ?? "novo"} valor={referenceLink} onChange={setReferenceLink} />
-                      </div>
-                    </div>
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => setShowBestTimes((v) => !v)}
-                        className="inline-flex items-center gap-1.5 text-[11px] font-body font-semibold text-primary hover:underline"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        {showBestTimes ? "Ocultar melhores horários" : "Ver melhores horários pra postar"}
-                        <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", showBestTimes && "rotate-180")} />
-                      </button>
-                      {showBestTimes && (
-                        <div className="mt-2">
-                          <BestTimesHint platform={platform} niche={profile?.niche} onPick={setScheduledTime} />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Roteiro/estrutura (muda conforme o formato). A LEGENDA saiu daqui
-                    de proposito: agora tem lugar unico no passo 2, pra ninguem mais
-                    procurar "onde escrevo a legenda". */}
-                {(() => {
+  /* ESTRUTURA DO POST (hook, roteiro, CTA, cenas). No YouTube ela desce pro
+     fim, depois do que vai pro ar (Walter, 26/11/2026: "ta confuso deixar ali o
+     hook e cta em cima e a parte do texto mesmo ... la pra baixo no ponto 2").
+     Nos outros formatos continua dentro do passo 1, como sempre. */
+  const renderEstrutura = () => {
                   const iconMap: Record<string, React.ElementType> = {
                     Anchor, Layers, Type, Radio, MousePointerClick, MessageSquare, PenLine,
                   };
@@ -2426,6 +2096,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                           sections={sections}
                           onChange={setSections}
                           sectionLabel={formatStructure.sectionLabel ?? "Seção"}
+                          comMinuto={ehVideoYt}
                           picking={picking}
                           uploadingLocal={uploadingLocal}
                           onUploadLocalForSection={(index) => {
@@ -2602,7 +2273,470 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                       )}
                     </div>
                   );
-                })()}
+  };
+
+  return (
+    <>
+      <StickerCelebration
+        show={showPublishCeleb}
+        title="Publicado!"
+        subtitle="Mais uma da ideia ao post."
+        onDone={() => setShowPublishCeleb(false)}
+      />
+
+      <Dialog
+        open={open}
+        onOpenChange={async (o) => {
+          if (!o && hasActiveUpload) {
+            // Confirma fechar enquanto há upload rolando, TUS continua via context, mas
+            // o ref insert do vídeo depende deste componente estar montado. Melhor avisar.
+            const ok = await confirmar({
+              titulo: "Tem um vídeo subindo agora",
+              descricao: "Se você fechar, o upload pode se perder e vai ter que começar de novo.",
+              acao: "Fechar mesmo assim",
+              cancelar: "Esperar o upload",
+            });
+            if (!ok) return;
+          }
+          onOpenChange(o);
+        }}
+      >
+        <DialogContent
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => {
+            // Permite fechar via ESC, mas bloqueia "clique fora", que é falsamente
+            // disparado pelo file picker nativo do SO ao abrir <input type="file">.
+            // Issue conhecida: radix-ui/primitives#1280.
+            e.preventDefault();
+          }}
+          // No mobile o editor era um retângulo reto colado nas bordas: cara de
+          // página quebrada, não de app. Agora ele desce um pouco do topo e ganha
+          // canto arredondado em cima e embaixo, como uma folha sobre a tela.
+          className="[&>button:last-child]:hidden top-2 translate-y-0 sm:top-1/2 sm:-translate-y-1/2 max-w-none w-[calc(100vw-0.75rem)] h-[calc(100dvh-1rem)] sm:w-[92vw] sm:h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-1.5rem)] sm:max-w-[1240px] p-0 overflow-hidden overflow-x-hidden flex flex-col bg-background rounded-3xl sm:rounded-2xl"
+        >
+          {/* CABEÇALHO
+              No mobile o título disputava espaço com 6 botões e virava "O gargalo qu…".
+              Agora são duas faixas: em cima SÓ as ações (fechar, tutorial, excluir,
+              PDF, prévia, salvar), embaixo o título com a linha inteira pra ele.
+              No desktop volta pra uma faixa só, com o título no meio. */}
+          <DialogHeader className="px-3 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1.5 shrink-0 border-b border-border gap-1.5">
+            <DialogTitle className="sr-only">{isNew ? "Novo Post" : "Editar Post"}</DialogTitle>
+
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+
+              {/* Título inline: só no desktop, onde sobra largura.
+                  Virou textarea auto-crescente (pedido do Walter, 31/08): título
+                  longo QUEBRA pra baixo em vez de escorrer por cima dos botões,
+                  e a fonte diminuiu um degrau. */}
+              <div className="hidden sm:flex flex-1 min-w-0 items-start gap-3">
+                <textarea
+                  value={title}
+                  rows={1}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    e.currentTarget.style.height = "auto";
+                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+                  }}
+                  ref={(el) => {
+                    if (el) { el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; }
+                  }}
+                  placeholder={isNew ? "Sobre o que é esse post?" : "Sem título"}
+                  className="flex-1 min-w-0 bg-transparent border-none outline-none focus:outline-none focus:ring-0 font-display text-lg md:text-xl font-extrabold text-foreground placeholder:text-muted-foreground/40 resize-none leading-snug max-h-[3.4em] overflow-hidden"
+                />
+                {autoSaveStatus && (
+                  <span
+                    className={cn(
+                      "text-[10px] font-body font-medium whitespace-nowrap transition-opacity",
+                      autoSaveStatus === "saving" ? "text-muted-foreground" : autoSaveStatus === "error" ? "text-destructive" : "text-secondary"
+                    )}
+                  >
+                    {autoSaveStatus === "saving" ? "Salvando…" : autoSaveStatus === "error" ? "Não salvo, salve manualmente" : "Salvo ✓"}
+                  </span>
+                )}
+              </div>
+
+              {/* ml-auto empurra as ações pra direita; flex-wrap deixa elas caírem
+                  pra segunda linha no mobile em vez de estourar a tela e cortar o
+                  botão Salvar. */}
+              <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto min-w-0">
+                {!isNew && post && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    aria-label="Excluir post"
+                    onClick={handleDelete}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Excluir</span>
+                  </Button>
+                )}
+                {!isNew && post && agenciaDoPost && (
+                  <EnviarParaParceiro key={post.id} postId={post.id} agenciaId={agenciaDoPost}
+                    assigneeId={producaoDoPost?.assignee_id ?? null} producaoStatus={producaoDoPost?.producao_status ?? null}
+                    prazo={producaoDoPost?.prazo_producao ?? null} cache={producaoDoPost?.cache_parceiro ?? null}
+                    urgente={!!producaoDoPost?.urgente} onObsSalva={(t) => setNotes(t)} />
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  aria-label="Prévia do post"
+                  onClick={() => setPreviewOpen(true)}
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Prévia</span>
+                </Button>
+                {!isNew && post && status === "publicado" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    aria-label="Reciclar conteúdo (repostar com ângulo novo)"
+                    title="Reciclar conteúdo (repostar com ângulo novo)"
+                    onClick={() => { setRepurposeMode("recycle"); setRepurposeOpen(true); }}
+                  >
+                    <Recycle className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Reciclar</span>
+                  </Button>
+                )}
+                {!isNew && post && (status === "publicado" || status === "agendado") && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    aria-label="Reaproveitar (adaptar para outra plataforma)"
+                    title="Reaproveitar (adaptar para outra plataforma)"
+                    onClick={() => { setRepurposeMode("repurpose"); setRepurposeOpen(true); }}
+                  >
+                    <Repeat2 className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Reaproveitar</span>
+                  </Button>
+                )}
+                {/* Publicar é fluxo de CELULAR (copia a legenda e abre o app do
+                   Instagram); no computador o botão só confundia (Walter, 31/08). */}
+                {(status === "editando" || status === "agendado") && (
+                  <span className="sm:hidden"><PublishButton
+                    caption={caption}
+                    mediaUrl={
+                      mediaList.length > 0
+                        ? (() => {
+                            const first = mediaList[0];
+                            const fid = first.external_file_id || first.id;
+                            if (first.file_type?.includes("video")) {
+                              return first.view_url || `https://drive.google.com/uc?id=${encodeURIComponent(fid)}`;
+                            }
+                            return first.thumbnail_url || first.view_url || `https://lh3.googleusercontent.com/d/${encodeURIComponent(fid)}=w800`;
+                          })()
+                        : undefined
+                    }
+                    mediaType={mediaList.length > 0 ? (mediaList[0].file_type?.includes("video") ? "video" : "image") : "image"}
+                  /></span>
+                )}
+                <Button variant="hero" size="sm" onClick={() => handleSave()} disabled={!title.trim() || saving}>
+                  {saving ? "Salvando…" : isNew && !criado ? "Criar" : "Salvar"}
+                </Button>
+                {/* O "?" do tutorial e o X moram na DIREITA (Walter, 01/09). */}
+                <button
+                  type="button"
+                  onClick={() => startTour("post-editor")}
+                  className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-primary shrink-0"
+                  aria-label="Ver tutorial do editor"
+                >
+                  <CircleHelp className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenChange(false)}
+                  className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground shrink-0"
+                  aria-label="Fechar"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* MOBILE: o título ganha a linha inteira, como campo de verdade. */}
+            <div className="sm:hidden">
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={isNew ? "Sobre o que é esse post?" : "Sem título"}
+                className="w-full bg-card shadow-sm rounded-2xl px-3.5 py-2.5 border border-border outline-none focus:border-primary/50 focus:ring-0 font-display text-lg font-extrabold text-foreground placeholder:text-muted-foreground/40 placeholder:font-body placeholder:font-normal"
+              />
+              {autoSaveStatus && (
+                <p className={cn(
+                  "mt-1 text-[11px] font-body font-medium",
+                  autoSaveStatus === "saving" ? "text-muted-foreground" : autoSaveStatus === "error" ? "text-destructive" : "text-secondary",
+                )}>
+                  {autoSaveStatus === "saving" ? "Salvando…" : autoSaveStatus === "error" ? "Não salvo, salve manualmente" : "Salvo ✓"}
+                </p>
+              )}
+            </div>
+
+          </DialogHeader>
+
+          {/* CORPO: FLUXO NUMERADO + PRÉVIA
+              No celular: uma coluna só, de cima pra baixo, na ordem que a cabeça
+              pensa (1 conteúdo, 2 legenda, 3 arte, 4 quando publicar); a prévia
+              abre pelo botão "Prévia" do topo, em tela cheia.
+              No desktop (lg pra cima): duas colunas. À esquerda (~60%) o fluxo
+              numerado rolável; à direita (~40%) a prévia do post fixa (sticky),
+              sempre visível enquanto a pessoa escreve. */}
+          <div ref={ligarMain} className="flex-1 overflow-y-auto overflow-x-hidden bg-background">
+            {/* Coluna da direita agora tem largura FIXA (a da prévia): antes era
+               2fr e a prévia de 380px boiava no meio dela, deixando faixas
+               vazias dos dois lados (pedido do Walter, 31/08: menos margem). */}
+            <div className="mx-auto w-full max-w-3xl lg:max-w-none px-2.5 sm:px-4 py-3 sm:py-4 pb-[calc(3rem+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[minmax(0,1fr)_460px] lg:gap-5 lg:items-start">
+
+              {/* ABAS DO CELULAR (Walter, 19/10/2026): Texto, Mídia e Prévia
+                  fixas no topo, em vez de rolar procurando. */}
+              {!telaLarga && (
+                <div className="sticky top-0 z-20 -mx-2.5 sm:-mx-4 -mt-3 sm:-mt-4 mb-3 px-2.5 sm:px-4 pt-2.5 pb-2 bg-background/95 backdrop-blur border-b border-border/60">
+                  <div className="flex gap-1 rounded-full bg-muted p-1">
+                    {([
+                      { k: "texto", label: "Texto" },
+                      { k: "midia", label: "Mídia", n: mediaList.length },
+                      { k: "previa", label: "Prévia" },
+                    ] as const).map((t) => (
+                      <button key={t.k} type="button" onClick={() => irPraAba(t.k)}
+                        className={cn(
+                          "flex-1 rounded-full py-1.5 text-xs font-body font-semibold transition-colors",
+                          abaMobile === t.k ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground",
+                        )}>
+                        {t.label}
+                        {"n" in t && t.n > 0 && <span className={cn("ml-1 font-normal", abaMobile === t.k ? "text-primary-foreground/80" : "text-muted-foreground")}>{t.n}</span>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* COLUNA ESQUERDA: o fluxo numerado (no mobile, a aba Texto). */}
+              <div className={cn("space-y-4 min-w-0", !telaLarga && abaMobile !== "texto" && "hidden")}>
+              {/* Data, hora e Instagram numa faixa no topo da esquerda (Walter,
+                  19/10/2026): na direita eles tiravam 150px da prévia e numa
+                  tela de notebook ela virava um selo. A direita ficou só com
+                  Mídia + Prévia. */}
+              {telaLarga && (
+                <div className="grid grid-cols-[330px_minmax(0,1fr)] gap-3 items-start [&>*]:min-w-0">{blocoAgenda}</div>
+              )}
+              {/* 2. O CONTEUDO DO POST */}
+              <section ref={conteudoRef} className="scroll-mt-4 rounded-3xl border border-border bg-card shadow-sm p-4 sm:p-5 space-y-4">
+                {/* Pilar no cabeçalho do bloco (Walter, 19/10/2026): antes ficava
+                    numa linha solta em cima e desalinhava o começo das colunas. */}
+                <BlocoCabecalho numero={1} titulo={ehYouTube ? "O vídeo" : "O conteúdo do post"} subtitulo={vaiProAr ? (ehYouTube ? "Formato e título. O resto vem embaixo, na ordem do YouTube." : "Formato e detalhes. O roteiro está lá embaixo.") : ehYouTube ? "Formato, título e o roteiro pra gravar." : "Escolha o formato e escreva a estrutura."} extra={<>
+            {pillars.length > 0 && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    {(() => {
+                      const p = pillars.find((x) => x.id === pillarId);
+                      return p ? (
+                        <button type="button"
+                          className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-body font-semibold transition-colors"
+                          style={{ backgroundColor: `${p.color}1c`, color: p.color, borderColor: `${p.color}66` }}>
+                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color }} />
+                          {p.name}
+                          {pillarDays[p.id]?.length > 0 && (
+                            <span className="text-[10px] font-bold px-1.5 py-px rounded bg-white/60">{pillarDays[p.id].join(" · ")}</span>
+                          )}
+                        </button>
+                      ) : (
+                        <button type="button"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1 text-xs font-body text-muted-foreground hover:text-primary hover:border-primary/50 transition-colors">
+                          + Pilar
+                        </button>
+                      );
+                    })()}
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-60 p-1.5">
+                    <button type="button" onClick={() => setPillarId("")}
+                      className={cn("w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm font-body hover:bg-muted text-left", !pillarId && "font-semibold")}>
+                      <span className="w-2 h-2 rounded-full bg-muted-foreground/40" /> Sem pilar
+                    </button>
+                    {/* O COMBINADO JUNTO DA ESCOLHA (circuito 13, 16/09/2026).
+                        O pilar ganhou descrição no Brandbook, e é aqui que ela
+                        serve: é neste instante que a pessoa decide se a ideia
+                        cabe naquele pilar. Descrição guardada numa tela que
+                        ninguém abre na hora de escrever não muda nada. */}
+                    {pillars.map((p) => (
+                      <button key={p.id} type="button" onClick={() => setPillarId(p.id)}
+                        className={cn("w-full flex items-start gap-2 px-2.5 py-2 rounded-lg text-sm font-body hover:bg-muted text-left", pillarId === p.id && "font-semibold")}>
+                        <span className="w-2 h-2 rounded-full shrink-0 mt-1.5" style={{ backgroundColor: p.color }} />
+                        <span className="flex-1 min-w-0">
+                          <span className="block truncate">{p.name}</span>
+                          {p.descricao?.trim() && (
+                            <span className="block text-[10.5px] font-normal text-muted-foreground leading-snug line-clamp-2 mt-0.5">
+                              {p.descricao}
+                            </span>
+                          )}
+                        </span>
+                        {pillarDays[p.id]?.length > 0 && (
+                          <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded shrink-0 mt-0.5">{pillarDays[p.id].join(" · ")}</span>
+                        )}
+                      </button>
+                    ))}
+                  </PopoverContent>
+                </Popover>
+              </div>
+            )}
+                </>} />
+
+              {/* Data: no celular fica aqui, no começo do bloco 1 (a mídia tem
+                  aba própria). Na tela larga sobe pro painel da direita. */}
+              {!telaLarga && blocoAgenda}
+
+                <div data-tour="editor-plataforma" className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_170px] gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
+                      Plataforma
+                    </Label>
+                    <Select value={platform} onValueChange={trocarPlataforma}>
+                      <SelectTrigger className="rounded-xl h-10 bg-card">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {plataformas.map((p) => (
+                          <SelectItem key={p} value={p}>
+                            <span className="flex items-center gap-2">
+                              <PlatformIcon platform={p} size="sm" className={p === "linkedin" ? "text-[#0A66C2]" : undefined} />
+                              <span className="capitalize">{p === "linkedin" ? "LinkedIn" : p}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
+                      Formato
+                    </Label>
+                    <Select value={format} onValueChange={setFormat}>
+                      <SelectTrigger className="rounded-xl h-10 bg-card">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ehLinkedIn
+                          ? FORMATS_BY_PLATFORM.linkedin.map((f) => (
+                            <SelectItem key={f} value={f}>
+                              <span className="flex w-full items-center justify-between gap-3">
+                                {LINKEDIN_FORMAT_LABELS[f] || f}
+                                <span className="text-[11px] text-muted-foreground">{LINKEDIN_FORMAT_DICA[f]}</span>
+                              </span>
+                            </SelectItem>
+                          ))
+                          : FORMATS.map((f) => (
+                            <SelectItem key={f} value={f}>{FORMAT_LABELS[f] || f}</SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
+                      Semana
+                    </Label>
+                    <Select
+                      value={weekNumber === null ? "none" : String(weekNumber)}
+                      onValueChange={(val) => setWeekNumber(val === "none" ? null : Number(val))}
+                    >
+                      <SelectTrigger className="rounded-xl h-10 text-sm bg-card">
+                        <SelectValue placeholder="Sem semana" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">
+                          <span className="text-muted-foreground">Sem semana</span>
+                        </SelectItem>
+                        {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                          <SelectItem key={n} value={String(n)}>
+                            Semana {n}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                {/* DETALHES (pilar, status, semana): decisões importantes, ficam
+                    VISÍVEIS e no topo do passo 1, logo depois de plataforma/formato.
+                    Antes estavam escondidas num recolhível apagado no fim do passo. */}
+                {/* Sem a caixa dentro da caixa (Walter, 01/09: "baita quadradão"):
+                    os detalhes ficam soltos e densos, semana/data/hora numa linha. */}
+                <div className="space-y-2.5">
+                  {/* O PILAR saiu daqui: subiu pro topo do editor, logo abaixo
+                     do título, no estilo do "+ Etiqueta" do Cria Post
+                     (pedido do Walter, 31/08). */}
+
+                  <div data-tour="editor-status" className="space-y-1.5">
+                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
+                      Status
+                    </Label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {STATUS_OPTIONS.map((s) => {
+                        const active = status === s.key;
+                        return (
+                          <button
+                            key={s.key}
+                            type="button"
+                            onClick={() => handleStatusChange(s.key)}
+                            className={cn(
+                              "px-3 py-1.5 rounded-full text-xs font-body font-medium border transition-all whitespace-nowrap",
+                              active
+                                ? getStatusClasses(s.key).replace("bg-", "bg-").replace("/10", "/20") + " font-semibold"
+                                : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/30"
+                            )}
+                          >
+                            {s.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+
+                  {/* Data e hora SUBIRAM pro topo do passo 1 (bloco destacado
+                      logo abaixo do cabeçalho). Aqui ficou o que é organização
+                      interna: semana, link de referência e os melhores horários. */}
+                  <div className="space-y-2">
+                    {/* Semana subiu pra linha de plataforma e formato (Walter,
+                        19/10/2026: menos coisa espalhada). Aqui fica o link. */}
+                    <div>
+                      <div className="space-y-1.5">
+                        <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75 flex items-center gap-1.5">
+                          <LinkIcon className="h-3 w-3" /> Link de referência
+                        </Label>
+                        {/* VÁRIAS REFERÊNCIAS (Gabriela, 04/11/2026): o campo de uma
+                            linha só guardava um link, e colar outro apagava o
+                            anterior. Agora é a mesma lista do roteiro (um link
+                            por linha na mesma coluna), com prévia de cada um. */}
+                        <CampoReferencias key={post?.id ?? "novo"} valor={referenceLink} onChange={setReferenceLink} />
+                      </div>
+                    </div>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setShowBestTimes((v) => !v)}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-body font-semibold text-primary hover:underline"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        {showBestTimes ? "Ocultar melhores horários" : "Ver melhores horários pra postar"}
+                        <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", showBestTimes && "rotate-180")} />
+                      </button>
+                      {showBestTimes && (
+                        <div className="mt-2">
+                          <BestTimesHint platform={platform} niche={profile?.niche} onPick={setScheduledTime} />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Roteiro/estrutura (muda conforme o formato). A LEGENDA saiu daqui
+                    de proposito: agora tem lugar unico no passo 2, pra ninguem mais
+                    procurar "onde escrevo a legenda". */}
+                {ehYouTube && <TituloYouTube valor={yt.titulo ?? ""} onChange={(v) => setYt((o) => ({ ...o, titulo: v }))} tituloPost={title} ctx={ctxYt} />}
+                {!roteiroEmBaixo && renderEstrutura()}
 
               </section>
 
@@ -2617,9 +2751,13 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                 >
                   <BlocoCabecalho
                     numero={2}
-                    titulo="A legenda"
+                    titulo={ehLinkedIn ? "O texto do post" : ehYouTube ? "A descrição" : "A legenda"}
                     subtitulo={legendaAberta
-                      ? "Escreva aqui. A Cria IA te ajuda a gerar, encurtar e melhorar. É o único lugar da legenda."
+                      ? ehLinkedIn
+                        ? "No LinkedIn só as primeiras linhas aparecem. O gancho vem antes da linha azul."
+                        : ehYouTube
+                        ? "Só as primeiras linhas aparecem antes do \"mais\". As 3 primeiras hashtags vão pra cima do título."
+                        : "Escreva aqui. A Cria IA te ajuda a gerar, encurtar e melhorar. É o único lugar da legenda."
                       : caption.trim()
                         ? `${caption.trim().split("\n")[0].slice(0, 90)}${caption.trim().length > 90 ? "…" : ""} · ${caption.length} caracteres`
                         : "Ainda sem legenda. Toque pra escrever ou gerar com a Cria IA."}
@@ -2634,9 +2772,12 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   <div className="absolute top-2 right-2 z-10 rounded-full bg-card/90 backdrop-blur-sm shadow-sm border border-border">
                     <EmojiPicker onPick={insertEmoji} />
                   </div>
+                  {ehLinkedIn && <CorteVerMais texto={caption} textareaRef={captionRef} />}
+                  {ehYouTube && <CorteVerMais texto={caption} textareaRef={captionRef} limite={YT_CORTE_MAIS} linhas={2} rotulo={'antes do "mais"'} cor="#065fd4" fundo="#e8f0fe" />}
                   <textarea
                     ref={captionRef}
-                    placeholder="Escreva sua legenda aqui ou gere com a Cria IA..."
+                    maxLength={ehLinkedIn ? LINKEDIN_TEXTO_MAX : ehYouTube ? YT_DESCRICAO_MAX : undefined}
+                    placeholder={ehLinkedIn ? "Escreva o post aqui. O gancho vem nas primeiras linhas, antes do corte do \"ver mais\"." : ehYouTube ? "O que a pessoa ganha assistindo, nas 2 primeiras linhas. Depois, detalhes, links e 3 hashtags no fim." : "Escreva sua legenda aqui ou gere com a Cria IA..."}
                     value={caption}
                     onChange={(e) => setCaption(e.target.value)}
                     className="w-full min-h-[220px] bg-transparent border-none outline-none focus:outline-none focus:ring-0 font-body text-base text-foreground placeholder:text-muted-foreground/40 resize-none leading-relaxed pr-10"
@@ -2646,9 +2787,24 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   </span>
                 </div>
 
+                {ehLinkedIn && <ChecagemLinkedIn texto={caption} />}
+                {ehYouTube && (
+                  <ChecagemYouTube texto={caption} capitulos={capitulosYt} ehVideo={ehVideoYt}
+                    onPorCapitulos={() => setCaption((c) => descricaoComCapitulos(c, capitulosYt).slice(0, YT_DESCRICAO_MAX))} />
+                )}
+
                 {caption.length > 10 && (
                   <div className="flex flex-wrap gap-1.5">
                     {([
+                      // Só no LinkedIn (mockup aprovado em 25/11/2026): a estrutura do post lá é outra.
+                      ...(ehLinkedIn ? [
+                        { key: "li-adaptar", label: "Adaptar do Instagram", icon: Sparkles, instruction: "Reescreva este texto no estilo de post de LinkedIn: gancho forte nas 2 primeiras linhas (até 200 caracteres, antes do 'ver mais'), paragrafos curtos de 1 a 2 frases com linha em branco entre eles, tom profissional e pessoal, sem girias de Instagram, no maximo 3 hashtags no final e uma pergunta ou chamada pra comentar no fim. Mantenha a mensagem e o idioma." },
+                        { key: "li-gancho", label: "Gancho pro LinkedIn", icon: Sparkles, instruction: "Reescreva so a abertura deste texto pra virar um gancho de LinkedIn que caiba em ate 200 caracteres e em no maximo 2 linhas, e mantenha o resto do texto igual." },
+                      ] as const : []),
+                      // Só no YouTube (mockup aprovado em 25/11/2026): descrição não é legenda.
+                      ...(ehYouTube ? [
+                        { key: "yt-adaptar", label: "Adaptar pro YouTube", icon: Sparkles, instruction: "Reescreva este texto como descricao de video do YouTube: as 2 primeiras linhas (ate 150 caracteres) dizem o que a pessoa ganha assistindo, com a palavra que ela buscaria; depois 1 ou 2 paragrafos curtos; sem giria de Instagram; convite pra se inscrever ou comentar; exatamente 3 hashtags no fim. Se houver um bloco 'Capitulos' com minutos, mantenha igual. Mantenha a mensagem e o idioma." },
+                      ] as const : []),
                       { key: "rephrase", label: "Reescrever", icon: RefreshCw, instruction: "Reescreva essa legenda mantendo a mesma mensagem mas com palavras completamente diferentes." },
                       { key: "shorten", label: "Encurtar", icon: Minus, instruction: "Encurte essa legenda pra no maximo 2 linhas mantendo a essencia e o CTA." },
                       { key: "expand", label: "Expandir", icon: Plus, instruction: "Expanda essa legenda com mais detalhes, storytelling e contexto. Mantenha o tom." },
@@ -2914,6 +3070,24 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                 </>)}
               </section>
 
+              {/* YouTube na ordem do que vai pro ar (Walter, 26/11/2026): título,
+                  descrição, depois tags, miniatura e categoria. O roteiro sobe ou
+                  desce conforme a fase (ver vaiProAr). */}
+              {ehYouTube && (
+                <section className="rounded-3xl border border-border bg-card shadow-sm p-4 sm:p-5 space-y-4">
+                  <BlocoCabecalho numero={3} titulo="Tags, miniatura e categoria" subtitulo="Vai junto com o vídeo no YouTube." />
+                  <ExtrasYouTube yt={yt} onChange={(patch) => setYt((o) => ({ ...o, ...patch }))} ctx={ctxYt} tituloAtual={yt.titulo || title}
+                    categoriaPadrao={categoriaDoNicho(profile?.niche)} />
+                </section>
+              )}
+              {roteiroEmBaixo && (
+                <section className="rounded-3xl border border-border bg-card shadow-sm p-4 sm:p-5 space-y-4">
+                  <BlocoCabecalho numero={ehYouTube ? 4 : 3} titulo="O roteiro"
+                    subtitulo={`Gancho, cenas e CTA de quando você criou. Não aparece no ${ehYouTube ? "YouTube" : ehLinkedIn ? "LinkedIn" : "post"}.`} />
+                  {renderEstrutura()}
+                </section>
+              )}
+
               {/* O antigo passo 4 "Quando publicar" saiu daqui: data e hora agora
                   vivem compactos no topo (bloco de detalhes do passo 1), e o widget
                   de melhores horarios virou um "ver melhores horarios" ao lado da
@@ -3155,8 +3329,8 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
             <Button variant="outline" size="sm" className="min-h-[44px] flex-1" onClick={() => irPraAba(abaMobile === "previa" ? "texto" : "previa")}>
               <Eye className="h-4 w-4 mr-1.5" /> {abaMobile === "previa" ? "Voltar ao texto" : "Prévia"}
             </Button>
-            <Button variant="hero" size="sm" className="min-h-[44px] flex-[2]" onClick={handleSave} disabled={!title.trim() || saving}>
-              {saving ? "Salvando…" : isNew ? "Criar post" : "Salvar"}
+            <Button variant="hero" size="sm" className="min-h-[44px] flex-[2]" onClick={() => handleSave()} disabled={!title.trim() || saving}>
+              {saving ? "Salvando…" : isNew && !criado ? "Criar post" : "Salvar"}
             </Button>
           </div>
         </DialogContent>

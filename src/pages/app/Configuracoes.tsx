@@ -27,6 +27,9 @@ import { rotuloPlanoMeuPerfil } from "@/hooks/useMeuPerfil";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 import { useGoogleDriveConnection } from "@/hooks/useGoogleDriveConnection";
+import { RedesParaPublicar } from "@/components/shared/RedesParaPublicar";
+import { LogoRede } from "@/components/shared/LogoRede";
+import { estadoConexaoRede, NOME_REDE, redeLiberada, useConexoesProprias } from "@/hooks/usePublicarRedes";
 import { useManageSubscription } from "@/hooks/useManageSubscription";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { SettingsVisual } from "@/components/settings/SettingsVisual";
@@ -39,6 +42,9 @@ import { cn } from "@/lib/utils";
 import { ConfigShell, CartaoResumo, CartaoSair, Selo, Barra, haQuanto, type ItemConfig } from "@/components/settings/ConfigShell";
 import { useAiUsage } from "@/hooks/useAiUsage";
 import { THEME_PRESETS } from "@/lib/themes";
+
+// Tipo de conta do Instagram como a Meta manda (MEDIA_CREATOR, BUSINESS) em português.
+const TIPO_CONTA_IG: Record<string, string> = { MEDIA_CREATOR: "Criador", CREATOR: "Criador", BUSINESS: "Empresa" };
 import { isPushEnabled } from "@/lib/push";
 
 const NICHE_OPTIONS = ["Lifestyle", "Moda", "Beleza", "Fitness", "Culinária", "Educação", "Negócios", "Entretenimento", "Saúde", "Tecnologia"];
@@ -172,6 +178,10 @@ const Configuracoes = () => {
 
   const { data: igConnection } = useSocialConnection();
   const igDisconnect = useDisconnectInstagram();
+  // Redes pra publicar: LinkedIn pra todos desde 25/11/2026 ("linkedin acho que
+  // ja da pra liberar pra todos"); YouTube e TikTok só o master.
+  const masterRedes = perfilSessao?.role === "admin";
+  const redesProprias = useConexoesProprias(user?.id).data ?? [];
 
   /* PERFIL NOVO (Walter, 19/10/2026; mockup aprovado). Bio pode vir do
      Instagram conectado; Pix fica mascarado até a pessoa pedir pra ver. */
@@ -502,7 +512,7 @@ const Configuracoes = () => {
       { id: "conexoes", label: "Conexões", grupo: "ligacoes", cor: "#0061EE",
         estado: igVencido ? "reconectar" : ligadas ? `${ligadas} ${ligadas === 1 ? "ligada" : "ligadas"}` : "nenhuma",
         tom: igVencido ? "alerta" : ligadas ? "ok" : "neutro",
-        palavras: ["instagram", "google drive", "drive", "conectar", "desconectar", "reconectar"] },
+        palavras: ["instagram", "google drive", "drive", "youtube", "linkedin", "tiktok", "redes", "conectar", "desconectar", "reconectar"] },
       { id: "notificacoes", label: "Notificações", grupo: "ligacoes", cor: "#FFCF03",
         estado: pushLigado === null ? undefined : pushLigado ? "ligadas" : "desligadas", tom: pushLigado ? "ok" : "neutro",
         palavras: ["aviso", "avisos", "push", "notificação", "testar aviso"] },
@@ -589,6 +599,12 @@ const Configuracoes = () => {
               {igConnection
                 ? <Selo tom={igVencido ? "alerta" : "ok"}>{igVencido ? "Instagram: reconectar" : `Instagram ligado${igConnection.username ? ` · @${igConnection.username}` : ""}`}</Selo>
                 : <Selo tom="neutro">Instagram não ligado</Selo>}
+              {(["youtube", "tiktok", "linkedin"] as const).filter((r) => redeLiberada(r, masterRedes)).map((r) => {
+                const c = redesProprias.find((x) => x.provider === r);
+                if (!c) return <Selo key={r} tom="neutro">{NOME_REDE[r]} não ligado</Selo>;
+                const e = estadoConexaoRede(c);
+                return <Selo key={r} tom={e.vencida || e.perto ? "alerta" : "ok"}>{e.vencida || e.perto ? `${NOME_REDE[r]}: reconectar` : `${NOME_REDE[r]} ligado`}</Selo>;
+              })}
               {driveConnection ? <Selo>Google Drive ligado</Selo> : <Selo tom="neutro">Drive não ligado</Selo>}
             </div>
             {igConnection?.updated_at && <p>Dados do Instagram atualizados {haQuanto(igConnection.updated_at)}.</p>}
@@ -932,7 +948,7 @@ const Configuracoes = () => {
                 <SectionHeader title="Conexões" desc="Serviços externos ligados à sua conta. Só leitura, você desconecta quando quiser." />
                 <div className="bg-card rounded-xl p-6 shadow-[var(--shadow-warm)] border border-border space-y-4">
                   <h3 className="font-display font-semibold text-foreground flex items-center gap-2"><Instagram className="h-5 w-5 text-primary" /> Instagram</h3>
-                  <p className="text-sm text-muted-foreground font-body leading-relaxed">Conecte sua conta Business ou Creator pra ver seus insights (alcance, seguidores, desempenho) na página de Insights. Só leitura, o CRIA não publica por você.</p>
+                  <p className="text-sm text-muted-foreground font-body leading-relaxed">Conecte sua conta Business ou Creator pra ver seus insights (alcance, seguidores, desempenho) e publicar pelo Cria.</p>
                   {igConnection ? (
                     <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-primary/5 rounded-xl border border-primary/20">
                       <div className="flex items-center gap-3 min-w-0">
@@ -941,7 +957,9 @@ const Configuracoes = () => {
                           <p className="text-sm font-body font-semibold text-foreground truncate">{igConnection.username ? `@${igConnection.username}` : "Conta conectada"}</p>
                           <p className="text-xs font-body text-muted-foreground">
                             {estadoConexaoIg(igConnection).reconectar ? "Conexão vencida" : "Conectado"}
-                            {igConnection.account_type ? ` · ${igConnection.account_type}` : ""}
+                            {/* Walter, 25/11/2026: "pra nao ficar aparecendo aquele MEDIA_CREATOR".
+                                O tipo vem cru da Meta; só os dois conhecidos viram rótulo. */}
+                            {TIPO_CONTA_IG[igConnection.account_type ?? ""] ? ` · ${TIPO_CONTA_IG[igConnection.account_type ?? ""]}` : ""}
                             {/* Selo de teste da publicação (ciclo 2): confirma que a
                                 Meta deu a permissão de publicar nesta conexão. */}
                             {estadoConexaoIg(igConnection).podePublicar ? " · Publicação pelo Cria liberada" : ""}
@@ -960,13 +978,16 @@ const Configuracoes = () => {
                   )}
                 </div>
 
+                <RedesParaPublicar userId={user?.id} master={masterRedes} />
+
                 <div className="bg-card rounded-xl p-6 shadow-[var(--shadow-warm)] border border-border space-y-4">
                   <h3 className="font-display font-semibold text-foreground flex items-center gap-2"><HardDrive className="h-5 w-5 text-primary" /> Google Drive</h3>
                   <p className="text-sm text-muted-foreground font-body leading-relaxed">Conecte seu Google Drive para buscar imagens e vídeos diretamente para o moodboard e brandbook.</p>
                   {driveConnection ? (
                     <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-primary/5 rounded-xl border border-primary/20 overflow-hidden">
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold shrink-0">G</div>
+                        {/* Logo do Google Drive no lugar do "G" (Walter, 25/11/2026). */}
+                        <LogoRede marca="drive" />
                         <div className="min-w-0">
                           <p className="text-sm font-body font-semibold text-foreground truncate max-w-[200px] sm:max-w-none" title={driveConnection.google_email || undefined}>
                             {driveConnection.google_email || "Conectado"}
@@ -983,6 +1004,7 @@ const Configuracoes = () => {
                     </Button>
                   )}
                 </div>
+
               </div>
             </TabsContent>
             )}

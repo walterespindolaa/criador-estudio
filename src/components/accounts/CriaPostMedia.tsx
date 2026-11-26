@@ -11,6 +11,8 @@ import { StoryPreview } from "@/components/accounts/StoryPreview";
 import { CriaPostPublishButton } from "@/components/accounts/CriaPostPublishButton";
 import { SalvarNoCelular } from "@/components/accounts/SalvarNoCelular";
 import { PublicarNoInstagram } from "@/components/shared/PublicarNoInstagram";
+import { RedesSoMaster } from "@/components/shared/RedesSoMaster";
+import { MolduraLinkedIn } from "@/components/shared/MolduraLinkedIn";
 import { CapaSobreVideo, EditorDeCapa, temCapa, useCapaDoPost } from "@/components/accounts/CapaDoReels";
 import { postAspect } from "@/lib/post-aspect";
 import { getDisplayImageUrl, getDriveFileId, getDriveImageFallbackUrl, getDriveViewPageUrl, isDriveMedia, isUnknownDriveMedia, isVideoMedia, downloadMediaFile, mediaDownloadName } from "@/lib/driveMedia";
@@ -124,7 +126,10 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
   const dirty = useRef(false);
   const busy = uploadImage.isPending || uploadVideo.isPending || addDriveLink.isPending;
   // Capa do Reels (28/09/2026): só formatos de vídeo têm capa no Instagram.
-  const comCapa = temCapa(format);
+  /* Capa do Reels só em post do Instagram (Walter, 26/11/2026): YouTube,
+     TikTok e LinkedIn não usam essa capa. */
+  const redeDeFora = platform === "youtube" || platform === "tiktok" || platform === "linkedin";
+  const comCapa = temCapa(format) && !redeDeFora;
   const { capa } = useCapaDoPost(comCapa ? postId : null);
 
   const media = list.data ?? [];
@@ -383,7 +388,9 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
     <div className="space-y-3">
       {/* Publicar direto pelo Cria (ciclo 5). Só aparece pra conta que pode;
           antes da aprovação do cliente mostra que libera depois. */}
-      <PublicarNoInstagram postId={postId} formato={format} aoVivo={aoVivo} antesDeAgir={antesDeAgir} />
+      {!redeDeFora && <PublicarNoInstagram postId={postId} formato={format} aoVivo={aoVivo} antesDeAgir={antesDeAgir} />}
+      {/* Outras redes (só master): LinkedIn, YouTube e TikTok (25/11/2026). */}
+      <RedesSoMaster postId={postId} legenda={caption} titulo={title} plataforma={platform} aoVivo={aoVivo} antesDeAgir={antesDeAgir} />
       {approved && (
         <div className="rounded-2xl border border-green-200 bg-green-50 p-3 space-y-2">
           <p className="text-xs font-body font-bold text-green-800">Aprovado pelo cliente, pronto pra publicar.</p>
@@ -640,7 +647,18 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
         </div>
       )}
 
-      {isStory ? (
+      {platform === "linkedin" ? (
+        /* Post de LinkedIn com cara de LinkedIn (Walter, 25/11/2026). */
+        <div className="mx-auto w-full max-w-[440px] overflow-hidden rounded-2xl border border-border">
+          <MolduraLinkedIn nome={(handle ?? "").replace(/^@/, "") || "Perfil"} texto={cap}>
+            {visiveis.length > 0 && (
+              <CapaSobreVideo capa={comCapa && visiveis.length <= 1 ? capa : null}>
+                <PostMediaCarousel media={visiveis} aspect={aspect} onRemove={onRemoveMedia} onVideoReady={onReady} />
+              </CapaSobreVideo>
+            )}
+          </MolduraLinkedIn>
+        </div>
+      ) : isStory ? (
         <div className="mx-auto w-full max-w-[300px]">
           <StoryPreview media={visiveis} handle={handle} onRemove={onRemoveMedia} />
         </div>

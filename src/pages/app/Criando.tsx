@@ -141,6 +141,11 @@ function SeloParceiro({ nome, etapa, mini, pilula }: { nome: string; etapa?: str
   );
 }
 
+// Filtro de rede no topo do Criando. Walter, 25/11/2026: "nao tem filtro por
+// plataforma (linkedin nao ta)". LinkedIn entra junto, já que liberou pra todos.
+const PLATAFORMAS_FILTRO = ["instagram", "tiktok", "youtube", "linkedin"] as const;
+const NOME_PLATAFORMA: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", linkedin: "LinkedIn" };
+
 const Criando = () => {
   const { user } = useAuth();
   const { activeAccountId } = useActiveAccount();
@@ -437,6 +442,8 @@ const Criando = () => {
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pendingFormat, setPendingFormat] = useState<string | null>(null);
+  // Rede escolhida no passo 1 do "Começar um post" (protótipo aprovado em 25/11/2026).
+  const [pendingRede, setPendingRede] = useState<string | null>(null);
   // Coluna de nascimento do post: o + no cabeçalho de cada coluna cria o post
   // já naquele status (pedido do Walter, 31/08: "adicionar direto no quadro
   // que eu quero"). O Novo Post geral zera e nasce em Ideia.
@@ -448,8 +455,8 @@ const Criando = () => {
   const openNew = () => { setPendingStatus(null); setPendingDate(null); setPickerOpen(true); };
   const openNewInColumn = (statusKey: string) => { setPendingStatus(statusKey); setPendingDate(null); setPickerOpen(true); };
   const openNewAtDay = (dateKey: string) => { setPendingStatus(null); setPendingDate(dateKey); setPickerOpen(true); };
-  const startFromFormat = (fmt: string) => { setPendingFormat(fmt); setPickerOpen(false); setSelectedPost(null); setDrawerOpen(true); };
-  const startBlank = () => { setPendingFormat(null); setPickerOpen(false); setSelectedPost(null); setDrawerOpen(true); };
+  const startFromFormat = (fmt: string, rede: string) => { setPendingFormat(fmt); setPendingRede(rede); setPickerOpen(false); setSelectedPost(null); setDrawerOpen(true); };
+  const startBlank = (rede?: string, formato?: string) => { setPendingFormat(formato ?? null); setPendingRede(rede ?? null); setPickerOpen(false); setSelectedPost(null); setDrawerOpen(true); };
   const openEdit = (post: Post) => { setSelectedPost(post); setDrawerOpen(true); };
 
   const movePostStatus = async (postId: string, newStatus: string) => {
@@ -648,7 +655,7 @@ const Criando = () => {
           {activeFilterCount > 0 && (
             <div className="flex items-center gap-1.5 mt-2 overflow-x-auto scrollbar-none">
               {period !== "tudo" && activeChip("p", PERIOD_OPTIONS.find(o => o.key === period)?.label ?? "Período", () => handlePeriodChange("tudo"))}
-              {filterPlatform && activeChip("pl", filterPlatform === "instagram" ? "Instagram" : filterPlatform === "tiktok" ? "TikTok" : "YouTube", () => setFilterPlatform(null))}
+              {filterPlatform && activeChip("pl", NOME_PLATAFORMA[filterPlatform] ?? filterPlatform, () => setFilterPlatform(null))}
               {filterPillar && activeChip("pi", pillars.find(p => p.id === filterPillar)?.name ?? "Pilar", () => setFilterPillar(null))}
               {filterWeek != null && activeChip("w", `Semana ${filterWeek}`, () => setFilterWeek(null))}
               {filterFormats.map((f) => activeChip("f-" + f, FORMAT_LABELS[f] ?? f, () => alternarFormato(f)))}
@@ -683,9 +690,9 @@ const Criando = () => {
                 <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Rede</p>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => setFilterPlatform(null)} className={sheetChip(!filterPlatform)}>Todas</button>
-                  {(["instagram", "tiktok", "youtube"] as const).map(p => (
+                  {PLATAFORMAS_FILTRO.map(p => (
                     <button key={p} type="button" onClick={() => setFilterPlatform(filterPlatform === p ? null : p)} className={sheetChip(filterPlatform === p)}>
-                      <PlatformIcon platform={p} size="sm" /> <span className="ml-1.5">{p === "instagram" ? "Instagram" : p === "tiktok" ? "TikTok" : "YouTube"}</span>
+                      <PlatformIcon platform={p} size="sm" /> <span className="ml-1.5">{NOME_PLATAFORMA[p]}</span>
                     </button>
                   ))}
                 </div>
@@ -754,7 +761,7 @@ const Criando = () => {
                 className={`px-3 py-1.5 rounded-xl text-xs font-body border transition-colors ${!filterPlatform ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border"}`}>
                 Todas
               </button>
-              {(["instagram", "tiktok", "youtube"] as const).map(p => (
+              {PLATAFORMAS_FILTRO.map(p => (
                 <button key={p} onClick={() => setFilterPlatform(filterPlatform === p ? null : p)}
                   className={`px-2 py-1.5 rounded-xl border transition-colors flex items-center gap-1 ${filterPlatform === p ? "bg-primary/10 border-primary" : "bg-card border-border"}`}>
                   <PlatformIcon platform={p} size="sm" />
@@ -1523,7 +1530,7 @@ const Criando = () => {
         </div>
         ))}
       </motion.div>
-      <PostEditor open={drawerOpen} onOpenChange={setDrawerOpen} post={selectedPost} pillars={pillars} userId={activeAccountId || user?.id || ""} onSaved={() => { /* invalidations */ }} initialFormat={pendingFormat ?? undefined} initialStatus={pendingStatus ?? undefined} initialDate={pendingDate ?? undefined} />
+      <PostEditor open={drawerOpen} onOpenChange={setDrawerOpen} post={selectedPost} pillars={pillars} userId={activeAccountId || user?.id || ""} onSaved={() => { /* invalidations */ }} initialFormat={pendingFormat ?? undefined} initialPlatform={pendingRede ?? undefined} initialStatus={pendingStatus ?? undefined} initialDate={pendingDate ?? undefined} />
 
       <FormatPicker open={pickerOpen} onPick={startFromFormat} onBlank={startBlank} onOpenChange={setPickerOpen} />
 

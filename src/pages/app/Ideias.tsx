@@ -78,6 +78,12 @@ const FORMATOS_SUGESTAO = [
   { value: "reels", label: "Reels", postFormat: "reels", platform: "instagram" },
   { value: "story", label: "Story", postFormat: "story", platform: "instagram" },
   { value: "youtube", label: "YouTube", postFormat: "video", platform: "youtube" },
+  // Ideia que vira Short (Walter, 25/11/2026, mockup do post de YouTube aprovado).
+  { value: "shorts", label: "Shorts", postFormat: "shorts", platform: "youtube" },
+  // LinkedIn como destino da ideia (Walter, 25/11/2026: "na hora de pegar e
+  // transformar uma ideia"). Só o master vê enquanto o LinkedIn está em teste.
+  { value: "linkedin", label: "LinkedIn", postFormat: "texto", platform: "linkedin" },
+  { value: "linkedin_documento", label: "LinkedIn documento", postFormat: "documento", platform: "linkedin" },
 ];
 
 const AI_LIMIT = 10;
@@ -137,6 +143,8 @@ const Ideias = () => {
   const { ideas, createIdea, updateIdea, deleteIdea, promoteToPost, isLoading: ideasLoading } = useIdeas();
   const { pillars } = usePillars();
   const { profile } = useActiveProfile();
+  // LinkedIn liberado pra todos em 25/11/2026 (antes só o master via esses formatos).
+  const formatosVisiveis = FORMATOS_SUGESTAO;
   const { brandContext, hasBrandContext } = useBrandContext();
   const desempenho = useResumoDesempenho();
   const { createPost } = usePosts();
@@ -476,7 +484,7 @@ const Ideias = () => {
         <div>
           <p className="text-[10px] font-display font-bold uppercase tracking-wider text-primary/75 mb-1.5">Formato</p>
           <div className="flex flex-wrap gap-1.5">
-            {FORMATOS_SUGESTAO.map((f) => (
+            {formatosVisiveis.map((f) => (
               <button
                 key={f.value}
                 type="button"
@@ -993,7 +1001,7 @@ const Ideias = () => {
             const nova = await criarPasta.mutateAsync({ name: nome, color: CORES_PASTA[folders.length % CORES_PASTA.length] });
             await moverIdeia.mutateAsync({ ideaId: folhaAberta.id, folderId: nova.id });
           }}
-          formatos={FORMATOS_SUGESTAO.map((f) => ({ value: f.value, label: f.label }))}
+          formatos={formatosVisiveis.map((f) => ({ value: f.value, label: f.label }))}
           restantes={Math.max(0, AI_LIMIT - aiUsed)}
           onSalvar={async (d) => {
             const updates: { title?: string; notes?: string | null } = {};

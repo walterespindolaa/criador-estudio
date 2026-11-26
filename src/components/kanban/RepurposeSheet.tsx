@@ -40,6 +40,8 @@ const FORMATS_BY_PLATFORM: Record<string, string[]> = {
   instagram: ["reels", "carrossel", "foto", "story"],
   tiktok: ["video", "carrossel", "foto"],
   youtube: ["video", "shorts"],
+  // Reaproveitar pro LinkedIn (Walter, 25/11/2026). Só o master vê.
+  linkedin: ["texto", "documento", "carrossel", "foto", "video"],
 };
 
 const TONES: { id: string; label: string }[] = [
@@ -211,7 +213,7 @@ export function RepurposeSheet({ open, onOpenChange, originalPost, mode = "repur
               Plataforma destino
             </Label>
             <div className="flex flex-wrap gap-2">
-              {PLATFORMS.map((p) => (
+              {[...PLATFORMS, { id: "linkedin", label: "LinkedIn" }].map((p) => ( /* LinkedIn pra todos desde 25/11/2026 */
                 <button
                   key={p.id}
                   type="button"
