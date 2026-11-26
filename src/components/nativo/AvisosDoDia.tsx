@@ -3,15 +3,20 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { ehAppNativo } from "@/lib/nativo";
-import { marcarAvisos, type PostParaAviso } from "@/lib/avisosNativos";
+import { contarParaIcone, definirContador, marcarAvisos, type PostParaAviso } from "@/lib/avisosNativos";
 
-/* Marca os avisos do dia no celular (26/11/2026) ao abrir o app e ao voltar
+/* Marca os avisos do dia e o número do ícone (26/11/2026) ao abrir o app e ao voltar
    pra ele, e abre o post certo quando a pessoa toca no aviso ou no botão dele.
    Lê só os posts da própria pessoa marcados nos próximos 7 dias. Fora do app
    não faz nada. */
 export function AvisosDoDia() {
   const navigate = useNavigate();
   const { user } = useAuth();
+
+  // Saiu da conta: zera o número no ícone.
+  useEffect(() => {
+    if (ehAppNativo() && !user) void definirContador(0).catch(() => {});
+  }, [user]);
 
   useEffect(() => {
     if (!ehAppNativo() || !user) return;
@@ -28,7 +33,13 @@ export function AvisosDoDia() {
         .lte("scheduled_date", iso(fim))
         .order("scheduled_date", { ascending: true });
       if (error || !vivo) return;
-      try { await marcarAvisos((data ?? []) as PostParaAviso[]); } catch { /* sem permissão ou sem plugin */ }
+      const posts = (data ?? []) as PostParaAviso[];
+      try { await marcarAvisos(posts); } catch { /* sem permissão ou sem plugin */ }
+      // Aprovações pendentes: a mesma fila da tela de Aprovações (status editando).
+      const { count } = await supabase.from("posts").select("id", { count: "exact", head: true })
+        .eq("user_id", user.id).eq("status", "editando").is("deleted_at", null);
+      if (!vivo) return;
+      try { await definirContador(contarParaIcone(posts, count ?? 0)); } catch { /* sem plugin */ }
     };
     void atualizar();
 

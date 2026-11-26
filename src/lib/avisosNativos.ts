@@ -109,3 +109,20 @@ export async function marcarAvisos(posts: PostParaAviso[]): Promise<void> {
   });
   await LocalNotifications.schedule({ notifications: avisos });
 }
+
+/* CONTADOR NO ÍCONE (26/11/2026, item 8): posts de hoje ainda não publicados
+   + aprovações pendentes. Só no iPhone (ios/App/App/Contador.swift); no
+   Android o número no ícone depende do aparelho e vem dos próprios avisos. */
+export function contarParaIcone(posts: PostParaAviso[], aprovacoesPendentes: number, agora = new Date()): number {
+  const hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
+  const deHoje = posts.filter((p) => p.scheduled_date === hoje && !PUBLICADO.has((p.status ?? "").toLowerCase())).length;
+  return deHoje + Math.max(0, aprovacoesPendentes);
+}
+
+const contador: { p?: { definir(o: { n: number }): Promise<void> } } = {};
+export async function definirContador(n: number): Promise<void> {
+  const { registerPlugin, Capacitor } = await import("@capacitor/core");
+  if (Capacitor.getPlatform() !== "ios") return;
+  contador.p ??= registerPlugin<{ definir(o: { n: number }): Promise<void> }>("Contador");
+  await contador.p.definir({ n });
+}
