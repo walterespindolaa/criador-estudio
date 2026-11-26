@@ -12,8 +12,8 @@ import { useT } from "@/lib/i18n";
 import { useForceLightTheme } from "@/hooks/useForceLightTheme";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { BotaoGoogle, DivisorOuEmail } from "@/components/auth/BotaoGoogle";
-import { ehAppNativo, mostrarGoogle } from "@/lib/nativo";
+import { BotaoApple, BotaoGoogle, DivisorOuEmail } from "@/components/auth/BotaoGoogle";
+import { ehAppNativo, mostrarApple, mostrarGoogle } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    LOGIN NOVO (Walter, 12/10/2026: "mais criativa, bonita, de fácil acesso",
@@ -127,8 +127,9 @@ const Login = () => {
   useForceLightTheme();
   const navigate = useNavigate();
   const t = useT();
-  const { signIn, entrarComGoogle } = useAuth();
+  const { signIn, entrarComGoogle, entrarComApple } = useAuth();
   const [abrindoGoogle, setAbrindoGoogle] = useState(false);
+  const [abrindoApple, setAbrindoApple] = useState(false);
   const [tela, setTela] = useState<Tela>("entrar");
   const [loading, setLoading] = useState(false);
   const [erroLogin, setErroLogin] = useState(false);
@@ -270,6 +271,16 @@ const Login = () => {
                 if (error) { setAbrindoGoogle(false); toast.error("Não deu pra abrir o Google. Tenta de novo ou entra com e-mail."); }
                 else if (ehAppNativo()) setAbrindoGoogle(false);
               }} />
+              {/* Entrar com a Apple: só no app do iPhone (26/11/2026). */}
+              {mostrarApple() && (
+                <BotaoApple texto="Continuar com a Apple" carregando={abrindoApple} onClick={async () => {
+                  setAbrindoApple(true);
+                  const r = await entrarComApple();
+                  setAbrindoApple(false);
+                  if (r.ok) navigate("/entrar-google", { replace: true });
+                  else if (!r.cancelado) toast.error("Não deu pra entrar com a Apple. Tenta de novo ou entra com e-mail.");
+                }} />
+              )}
               <DivisorOuEmail />
               </>)}
 

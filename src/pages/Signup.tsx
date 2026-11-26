@@ -13,8 +13,8 @@ import { Logo } from "@/components/shared/Logo";
 import { useT } from "@/lib/i18n";
 import { useForceLightTheme } from "@/hooks/useForceLightTheme";
 import { cn } from "@/lib/utils";
-import { BotaoGoogle, DivisorOuEmail } from "@/components/auth/BotaoGoogle";
-import { ehAppNativo, mostrarGoogle } from "@/lib/nativo";
+import { BotaoApple, BotaoGoogle, DivisorOuEmail } from "@/components/auth/BotaoGoogle";
+import { ehAppNativo, mostrarApple, mostrarGoogle } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CADASTRO NA LINGUAGEM DO LOGIN NOVO (Walter, 12/10/2026: "essa página de
@@ -59,8 +59,9 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
   useForceLightTheme();
   const navigate = useNavigate();
   const t = useT();
-  const { signUp, entrarComGoogle } = useAuth();
+  const { signUp, entrarComGoogle, entrarComApple } = useAuth();
   const [abrindoGoogle, setAbrindoGoogle] = useState(false);
+  const [abrindoApple, setAbrindoApple] = useState(false);
   /* ?tipo=parceiro ou ?tipo=manager já abre no tipo certo (LP, seção "Produz pra
      social mídia? sua conta é de graça", 15/10/2026). */
   const [accountType, setAccountType] = useState<Tipo>(() => {
@@ -433,6 +434,16 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
                 if (error) { setAbrindoGoogle(false); toast.error("Não deu pra abrir o Google. Tenta de novo ou cria com e-mail."); }
                 else if (ehAppNativo()) setAbrindoGoogle(false);
               }} />
+              {/* Entrar com a Apple: só no app do iPhone (26/11/2026). */}
+              {mostrarApple() && (
+                <BotaoApple texto="Continuar com a Apple" carregando={abrindoApple} onClick={async () => {
+                  setAbrindoApple(true);
+                  const r = await entrarComApple(escolhasDaTela());
+                  setAbrindoApple(false);
+                  if (r.ok) navigate("/entrar-google", { replace: true });
+                  else if (!r.cancelado) toast.error("Não deu pra entrar com a Apple. Tenta de novo ou cria com e-mail.");
+                }} />
+              )}
               <p className="text-center text-[13px] leading-snug text-[#6A665D]">
                 Ao continuar, você aceita os{" "}
                 <Link to="/termos" target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>.

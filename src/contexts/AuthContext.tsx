@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ehAppNativo, origemPublica, VOLTA_GOOGLE_NO_APP } from "@/lib/nativo";
 import { abrirNoNavegadorDoAparelho } from "@/lib/oauthNativo";
+import type { ResultadoApple } from "@/lib/appleNativo";
 
 interface AuthContextType {
   user: User | null;
@@ -20,6 +21,9 @@ interface AuthContextType {
   /** Entrar ou criar conta pelo Google. No cadastro, `meta` leva as escolhas da
    *  tela (tipo de conta, plano, origem), aplicadas na volta em /entrar-google. */
   entrarComGoogle: (meta?: Record<string, string>) => Promise<{ error: AuthError | null }>;
+  /** Entrar ou criar conta com a Apple (só no app do iPhone). Com ok, a tela
+   *  segue pra /entrar-google, que aplica as escolhas do cadastro igual ao Google. */
+  entrarComApple: (meta?: Record<string, string>) => Promise<ResultadoApple>;
   signOut: () => Promise<void>;
 }
 
@@ -123,6 +127,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error };
   }, []);
 
+  /* ENTRAR COM A APPLE (Walter, 26/11/2026: "Sim, faz o Apple"). Só no app do
+     iPhone, exigido pela Apple por existir o Google. Mesmo caminho do Google:
+     escolhas do cadastro guardadas no aparelho, aplicadas em /entrar-google. */
+  const entrarComApple = useCallback(async (meta?: Record<string, string>) => {
+    try {
+      if (meta) localStorage.setItem(CHAVE_CADASTRO_GOOGLE, JSON.stringify({ meta, em: Date.now() }));
+      else localStorage.removeItem(CHAVE_CADASTRO_GOOGLE);
+      localStorage.removeItem("cf_active_account");
+    } catch { /* modo privado: a conta nasce como criador */ }
+    const { entrarComAppleNoApp } = await import("@/lib/appleNativo");
+    return entrarComAppleNoApp();
+  }, []);
+
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     try { localStorage.removeItem("cf_active_account"); } catch { /* ignore */ }
@@ -131,7 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Valor memoizado: sem isto o Provider criava um objeto novo a cada render
   // e todo consumidor re-renderizava junto, mesmo sem nada ter mudado.
-  const value = useMemo(() => ({ user, session, loading, signUp, signIn, entrarComGoogle, signOut }), [user, session, loading, signUp, signIn, entrarComGoogle, signOut]);
+  const value = useMemo(() => ({ user, session, loading, signUp, signIn, entrarComGoogle, entrarComApple, signOut }), [user, session, loading, signUp, signIn, entrarComGoogle, entrarComApple, signOut]);
 
   return (
     <AuthContext.Provider value={value}>

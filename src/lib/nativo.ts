@@ -36,10 +36,22 @@ export const VOLTA_GOOGLE_NO_APP = `${ESQUEMA_DO_APP}://entrar-google`;
 
 /* GOOGLE DENTRO DO APP DE LOJA (decisão de 2026-11-25): o botão só aparece no
    app junto com o Entrar com Apple, porque a Apple exige um quando há o outro
-   (diretriz 4.8). O caminho já funciona; liga trocando pra true quando o Entrar
-   com Apple existir. No site e no PWA o botão continua sempre. */
-export const GOOGLE_NO_APP_LIGADO = false;
+   (diretriz 4.8). Ligado em 26/11/2026, junto com o Entrar com a Apple no iPhone
+   (Walter: "Sim, faz o Apple"). No site e no PWA o botão continua sempre. */
+export const GOOGLE_NO_APP_LIGADO = true;
 
 export function mostrarGoogle(): boolean {
   return !ehAppNativo() || GOOGLE_NO_APP_LIGADO;
+}
+
+/* Qual aparelho: "ios", "android" ou "web" (26/11/2026). O Entrar com a Apple
+   só existe no app do iPhone: a Google Play não exige e no site não entrou. */
+type JanelaComPlataforma = Window & { Capacitor?: { getPlatform?: () => string } };
+export function plataformaDoApp(): string {
+  if (typeof window === "undefined") return "web";
+  try { return (window as JanelaComPlataforma).Capacitor?.getPlatform?.() ?? "web"; } catch { return "web"; }
+}
+
+export function mostrarApple(): boolean {
+  return ehAppNativo() && plataformaDoApp() === "ios";
 }

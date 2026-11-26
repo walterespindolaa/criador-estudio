@@ -50,7 +50,8 @@ export default function EntrarGoogle() {
     feito.current = true;
     void (async () => {
       const meta = lerGuardado();
-      const temGoogle = (user.identities ?? []).some((i) => i.provider === "google");
+      // Apple (app do iPhone, 26/11/2026) segue o mesmo caminho do Google.
+      const temGoogle = (user.identities ?? []).some((i) => i.provider === "google" || i.provider === "apple");
       const nova = temGoogle && Date.now() - new Date(user.created_at).getTime() < NOVA_MS;
       if (!nova) { navigate("/", { replace: true }); return; }
 
