@@ -479,11 +479,12 @@ struct IdeiaPorVozControle: ControlWidget {
 @main
 struct WidgetsDoCria: WidgetBundle {
     var body: some Widget {
+        // Nova ideia por voz em primeiro na galeria (Walter, 26/11/2026).
+        VozWidget()
         PostDeHojeWidget()
         PostLaranjaWidget()
         MetaWidget()
         SemanaWidget()
-        VozWidget()
         BloqueadaWidget()
         if #available(iOS 18.0, *) { IdeiaPorVozControle() }
     }
