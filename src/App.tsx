@@ -118,6 +118,7 @@ import { TravaFaceId } from "@/components/nativo/TravaFaceId";
 import { VoltaDoApp } from "@/components/nativo/VoltaDoApp";
 import { RecebeCompartilhado } from "@/components/nativo/RecebeCompartilhado";
 import { AvisosDoDia } from "@/components/nativo/AvisosDoDia";
+import { SobeFilaOffline } from "@/components/nativo/SobeFilaOffline";
 const ManagerHome = lazy(() => import("./pages/socialmidia/ManagerHome"));
 const CriaPost = lazy(() => import("./pages/socialmidia/CriaPost"));
 const CriaCrm = lazy(() => import("./pages/socialmidia/CriaCrm"));
@@ -314,6 +315,8 @@ const App = () => (
           <RecebeCompartilhado />
           {/* App de loja: "Seu post de hoje" e "Hora boa pra postar" (26/11/2026). */}
           <AvisosDoDia />
+          {/* App de loja: ideias guardadas sem internet sobem depois (26/11/2026). */}
+          <SobeFilaOffline />
           <MetaPixelTracker />
           <RastroDeTelas />
           <ConsentBanner />
