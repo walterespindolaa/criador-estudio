@@ -4,4 +4,8 @@
     <string name="title_activity_main">Cria</string>
     <string name="package_name">br.com.criasocialclub.app</string>
     <string name="custom_url_scheme">br.com.criasocialclub.app</string>
+    <string name="atalho_nova_ideia">Nova ideia</string>
+    <string name="atalho_ideia_por_voz">Ideia por voz</string>
+    <string name="atalho_prompter">Gravar com o Prompter</string>
+    <string name="atalho_post_de_hoje">Post de hoje</string>
 </resources>

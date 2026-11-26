@@ -32,6 +32,7 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { AppRail } from "@/components/AppRail";
 import { BarraSuperior, CartaoInicioMobile } from "@/components/BarraSuperior";
 import { CapturaRapidaDialog } from "@/components/dashboard/CapturaRapidaDialog";
+import { ehAppNativo } from "@/lib/nativo";
 import { TituloCriakut } from "@/components/criakut/TituloCriakut";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SidebarProvider } from "@/components/ui/sidebar";
@@ -123,6 +124,19 @@ const AppLayout = () => {
   useLastSeen();
   // Janela de captura do botão "Nova ideia" (topo do dashboard).
   const [capturaAberta, setCapturaAberta] = useState(false);
+  // App de loja (26/11/2026): atalho do ícone, Siri e Android abrem a mesma
+  // janela por ?captura=1 (Nova ideia) ou ?captura=voz (já ouvindo).
+  const [capturaVoz, setCapturaVoz] = useState(false);
+  useEffect(() => {
+    if (!ehAppNativo()) return;
+    const q = new URLSearchParams(location.search);
+    const c = q.get("captura");
+    if (!c) return;
+    setCapturaVoz(c === "voz");
+    setCapturaAberta(true);
+    q.delete("captura");
+    navigate({ pathname: location.pathname, search: q.toString() ? `?${q}` : "" }, { replace: true });
+  }, [location.search, location.pathname, navigate]);
 
   // ── Compra direta pela LP (Payment Link): quem pagou ANTES de criar a conta
   //    tem a assinatura esperando em pending_purchases. No primeiro load logado
@@ -497,7 +511,8 @@ const AppLayout = () => {
       {/* O + flutuante do celular saiu em 09/11/2026 (Walter: "no criador de
           conteúdo não tem necessidade"). Nova ideia e Novo post seguem nas
           próprias telas (Ideias, Estou Criando) e no topo do computador. */}
-      <CapturaRapidaDialog open={capturaAberta} onOpenChange={setCapturaAberta} />
+      <CapturaRapidaDialog open={capturaAberta} vozAoAbrir={capturaVoz}
+        onOpenChange={(v) => { setCapturaAberta(v); if (!v) setCapturaVoz(false); }} />
     </SidebarProvider>
     </UploadProgressProvider>
     </VideoPublicConfirmProvider>

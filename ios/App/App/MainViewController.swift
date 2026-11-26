@@ -8,4 +8,9 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(EntrarComApple())
         bridge?.registerPluginInstance(Compartilhado())
     }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        AtalhoDoApp.shared.telaPronta()
+    }
 }

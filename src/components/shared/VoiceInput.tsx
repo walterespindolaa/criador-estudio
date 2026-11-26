@@ -33,6 +33,7 @@ export function VoiceInput({
   className,
   title = "Falar e transcrever",
   comRotulo = false,
+  autoIniciar = false,
 }: {
   onTranscript: (text: string) => void;
   lang?: string;
@@ -40,6 +41,8 @@ export function VoiceInput({
   title?: string;
   /** Botão em pílula com o texto "Falar" ao lado do microfone (Nova ideia). */
   comRotulo?: boolean;
+  /** Começa a ouvir sozinho quando vira true (ideia por voz pela Siri ou atalho). */
+  autoIniciar?: boolean;
 }) {
   const [listening, setListening] = useState(false);
   const [nativo, setNativo] = useState(false);
@@ -82,6 +85,15 @@ export function VoiceInput({
     setListening(true);
     try { rec.start(); } catch { setListening(false); }
   };
+
+  // Liga uma vez por abertura, quando o atalho pede (26/11/2026).
+  const jaLigou = useRef(false);
+  useEffect(() => {
+    if (!autoIniciar) { jaLigou.current = false; return; }
+    if (!disponivel || jaLigou.current) return;
+    jaLigou.current = true;
+    if (nativo) toggleNativo(); else void nuvem.iniciar();
+  }, [autoIniciar, disponivel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!disponivel) return null;
 

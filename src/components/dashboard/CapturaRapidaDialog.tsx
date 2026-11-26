@@ -11,7 +11,7 @@ import { NovaIdeiaFolha } from "@/components/ideas/NovaIdeiaFolha";
    janela, com a mesma gravação (useIdeas.createIdea) e o mesmo aviso.
    07/11/2026: a janela virou a folha do caderno (NovaIdeiaFolha), a mesma da
    aba Ideias. "Abrir a folha completa" guarda e abre a folha lá. */
-export function CapturaRapidaDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+export function CapturaRapidaDialog({ open, onOpenChange, vozAoAbrir }: { open: boolean; onOpenChange: (v: boolean) => void; vozAoAbrir?: boolean }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { ideas, createIdea } = useIdeas({ limit: 20, enabled: open });
@@ -22,6 +22,7 @@ export function CapturaRapidaDialog({ open, onOpenChange }: { open: boolean; onO
     <NovaIdeiaFolha
       open={open}
       onOpenChange={onOpenChange}
+      vozAoAbrir={vozAoAbrir}
       pilares={pillars.map((p) => ({ id: p.id, name: p.name, color: p.color }))}
       pastas={folders.map((f) => ({ id: f.id, name: f.name, color: f.color }))}
       // A busca daqui traz no máximo 20: com 20 ou mais, não mostra um número errado.
