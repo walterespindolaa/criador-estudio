@@ -281,6 +281,12 @@ const Login = () => {
                   else if (!r.cancelado) toast.error("Não deu pra entrar com a Apple. Tenta de novo ou entra com e-mail.");
                 }} />
               )}
+              {/* Quem não tem conta e entra pelo Google aqui ganha uma conta
+                  nova: o aviso é o aceite dos termos dela (Walter, 26/11/2026). */}
+              <p className="-mt-1 text-center text-[13px] leading-snug text-[#6A665D]">
+                Conta nova pelo Google{mostrarApple() ? " ou pela Apple" : ""} aceita os{" "}
+                <Link to="/termos" target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>.
+              </p>
               <DivisorOuEmail />
               </>)}
 
