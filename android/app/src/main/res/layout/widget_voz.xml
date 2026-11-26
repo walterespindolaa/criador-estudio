@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget Nova ideia por voz (26/11/2026): toque e o Cria abre ouvindo. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/raiz" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="14dp" android:background="@drawable/fundo_widget_amarelo">
+    <FrameLayout android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/circulo_laranja">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:src="@drawable/w_mic" android:tint="#FFFFFF" />
+    </FrameLayout>
+    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Falar uma ideia" android:textColor="@color/cria_tinta" android:textSize="18sp" android:maxLines="1" android:fontFamily="@font/baloo2" android:fontVariationSettings="'wght' 800" android:textStyle="bold" android:includeFontPadding="false" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Toca e fala. Vai pras suas Ideias." android:textColor="@color/cria_cinza" android:textSize="11.5sp" android:maxLines="2" android:fontFamily="@font/roboto" />
+</LinearLayout>

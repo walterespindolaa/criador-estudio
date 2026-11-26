@@ -8,4 +8,16 @@
     <string name="atalho_ideia_por_voz">Ideia por voz</string>
     <string name="atalho_prompter">Gravar com o Prompter</string>
     <string name="atalho_post_de_hoje">Post de hoje</string>
+    <string name="widget_desc_voz">Um toque e o Cria abre ouvindo. A ideia vai pras suas Ideias.</string>
+    <string name="widget_desc_post">O post marcado pra hoje.</string>
+    <string name="widget_desc_post_laranja">O post de hoje com a cara do Cria.</string>
+    <string name="widget_desc_hoje_meta">O post de hoje e a meta da semana.</string>
+    <string name="widget_desc_meta">Quantos posts você publicou nesta semana, da sua meta.</string>
+    <string name="widget_desc_semana">Os 7 dias: verde no dia postado, laranja no de hoje.</string>
+    <string name="widget_nome_voz">Nova ideia por voz</string>
+    <string name="widget_nome_post">Post de hoje</string>
+    <string name="widget_nome_post_laranja">Post de hoje laranja</string>
+    <string name="widget_nome_hoje_meta">Hoje e meta</string>
+    <string name="widget_nome_meta">Meta da semana</string>
+    <string name="widget_nome_semana">Sua semana</string>
 </resources>

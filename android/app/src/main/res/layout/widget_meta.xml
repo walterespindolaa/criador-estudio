@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget Meta da semana em anel (opção B, 26/11/2026). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/raiz" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="12dp" android:background="@drawable/fundo_widget_laranja">
+    <FrameLayout android:layout_width="92dp" android:layout_height="92dp">
+        <ProgressBar android:id="@+id/meta_anel" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="match_parent" android:max="3" android:progressDrawable="@drawable/anel_meta" />
+        <TextView android:id="@+id/meta_texto" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:textColor="#FFFFFF" android:textSize="24sp" android:fontFamily="@font/baloo2" android:fontVariationSettings="'wght' 800" android:textStyle="bold" android:includeFontPadding="false" />
+    </FrameLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Meta da semana" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" android:fontFamily="@font/roboto" />
+</LinearLayout>

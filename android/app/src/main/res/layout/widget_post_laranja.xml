@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget Post de hoje (26/11/2026), igual ao mockup e ao iPhone. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/raiz" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="14dp" android:background="@drawable/fundo_widget_laranja">
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/w_calendario" android:tint="@color/cria_amarelo" />
+        <TextView android:id="@+id/rotulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="HOJE" android:textColor="@color/cria_amarelo" android:textSize="10.5sp" android:textStyle="bold" android:letterSpacing="0.06" android:maxLines="1" android:fontFamily="@font/roboto" />
+    </LinearLayout>
+    <TextView android:id="@+id/titulo" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp" android:textColor="#FFFFFF" android:textSize="17sp" android:maxLines="3" android:ellipsize="end" android:fontFamily="@font/baloo2" android:fontVariationSettings="'wght' 800" android:textStyle="bold" android:includeFontPadding="false" />
+    <LinearLayout android:id="@+id/chips" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+        <TextView android:id="@+id/chip_formato" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/chip_amarelo" android:paddingHorizontal="8dp" android:paddingVertical="3dp" android:textColor="@color/cria_tinta" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" android:fontFamily="@font/roboto" />
+        <TextView android:id="@+id/chip_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:background="@drawable/chip_amarelo_claro" android:paddingHorizontal="8dp" android:paddingVertical="3dp" android:textColor="@color/cria_amarelo_escuro" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" android:fontFamily="@font/roboto" />
+    </LinearLayout>
+    <TextView android:id="@+id/botao_ideia" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" android:background="@drawable/chip_amarelo" android:paddingHorizontal="10dp" android:paddingVertical="4dp" android:text="+  Nova ideia" android:textColor="@color/cria_tinta" android:textSize="11.5sp" android:textStyle="bold" android:fontFamily="@font/roboto" />
+</LinearLayout>

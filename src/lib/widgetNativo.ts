@@ -91,10 +91,10 @@ export function montarDadosWidget(posts: PostDaSemana[], metaSemanal: number | n
 }
 
 const guardado: { p?: { salvar(o: { dados: string }): Promise<void> } } = {};
-/* Grava o retrato e pede pro iPhone redesenhar os widgets. Só no iPhone. */
+/* Grava o retrato e pede pro aparelho redesenhar os widgets (iPhone e Android). */
 export async function salvarDadosWidget(dados: DadosWidget | { logado: false }): Promise<void> {
   const { registerPlugin, Capacitor } = await import("@capacitor/core");
-  if (Capacitor.getPlatform() !== "ios") return;
+  if (!Capacitor.isNativePlatform()) return;
   guardado.p ??= registerPlugin<{ salvar(o: { dados: string }): Promise<void> }>("DadosWidget");
   await guardado.p.salvar({ dados: JSON.stringify(dados) });
 }

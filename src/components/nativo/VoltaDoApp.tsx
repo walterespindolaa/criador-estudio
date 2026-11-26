@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ehAppNativo } from "@/lib/nativo";
+import { ehAppNativo, plataformaDoApp } from "@/lib/nativo";
 import { tratarVoltaDoApp } from "@/lib/oauthNativo";
 import { rotaDoAtalho } from "@/lib/atalhosNativos";
 
@@ -24,6 +24,14 @@ export function VoltaDoApp() {
         })();
       });
       tirar = () => { void h.then((x) => x.remove()); };
+      // Android com o app fechado: o atalho e o widget chegam como endereço de
+      // abertura. Só atalhos (a volta do Google não passa por aqui duas vezes).
+      if (plataformaDoApp() === "android") {
+        void App.getLaunchUrl().then(async (r) => {
+          const atalho = r?.url ? await rotaDoAtalho(r.url) : null;
+          if (atalho && vivo) navigate(atalho);
+        }).catch(() => {});
+      }
       if (!vivo) tirar();
     }).catch(() => { /* fora do app o plugin não existe */ });
     return () => { vivo = false; tirar?.(); };

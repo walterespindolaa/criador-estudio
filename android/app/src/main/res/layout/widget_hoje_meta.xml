@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget Post de hoje e meta (opção A, médio, 26/11/2026). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/raiz" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:padding="14dp" android:background="@drawable/fundo_widget_creme">
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/w_calendario" android:tint="@color/cria_laranja" />
+        <TextView android:id="@+id/rotulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="POST DE HOJE" android:textColor="@color/cria_laranja" android:textSize="10.5sp" android:textStyle="bold" android:letterSpacing="0.06" android:maxLines="1" android:fontFamily="@font/roboto" />
+    </LinearLayout>
+        <TextView android:id="@+id/titulo" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp" android:textColor="@color/cria_tinta" android:textSize="17sp" android:maxLines="3" android:ellipsize="end" android:fontFamily="@font/baloo2" android:fontVariationSettings="'wght' 800" android:textStyle="bold" android:includeFontPadding="false" />
+        <TextView android:id="@+id/botao" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/chip_laranja" android:paddingHorizontal="10dp" android:paddingVertical="4dp" android:text="Abrir roteiro" android:textColor="#FFFFFF" android:textSize="11.5sp" android:textStyle="bold" android:fontFamily="@font/roboto" />
+    </LinearLayout>
+    <View android:layout_width="1.5dp" android:layout_height="match_parent" android:layout_marginHorizontal="12dp" android:background="@color/cria_apagado" />
+    <LinearLayout android:layout_width="118dp" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical">
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/w_alvo" android:tint="@color/cria_cinza" />
+        <TextView android:id="@+id/rotulo_meta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="META DA SEMANA" android:textColor="@color/cria_cinza" android:textSize="10.5sp" android:textStyle="bold" android:letterSpacing="0.06" android:maxLines="1" android:fontFamily="@font/roboto" />
+    </LinearLayout>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="bottom">
+            <TextView android:id="@+id/meta_feitos" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/cria_tinta" android:textSize="30sp" android:fontFamily="@font/baloo2" android:fontVariationSettings="'wght' 800" android:textStyle="bold" android:includeFontPadding="false" />
+            <TextView android:id="@+id/meta_total" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="3dp" android:textColor="@color/cria_cinza" android:textSize="17sp" android:fontFamily="@font/baloo2" android:fontVariationSettings="'wght' 800" android:textStyle="bold" android:includeFontPadding="false" />
+        </LinearLayout>
+        <ProgressBar android:id="@+id/meta_barra" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="7dp" android:layout_marginTop="4dp" android:max="3" android:progressDrawable="@drawable/barra_meta" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="posts publicados" android:textColor="@color/cria_cinza" android:textSize="11sp" android:fontFamily="@font/roboto" />
+    </LinearLayout>
+</LinearLayout>

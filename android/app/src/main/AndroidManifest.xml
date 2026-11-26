@@ -44,6 +44,44 @@
             </intent-filter>
         </activity>
 
+        <!-- Widgets do Cria (26/11/2026), o de voz em primeiro. -->
+        <receiver android:name=".WidgetVoz" android:label="@string/widget_nome_voz" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_voz" />
+        </receiver>
+        <receiver android:name=".WidgetPostHoje" android:label="@string/widget_nome_post" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_post" />
+        </receiver>
+        <receiver android:name=".WidgetPostLaranja" android:label="@string/widget_nome_post_laranja" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_post_laranja" />
+        </receiver>
+        <receiver android:name=".WidgetHojeEMeta" android:label="@string/widget_nome_hoje_meta" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_hoje_meta" />
+        </receiver>
+        <receiver android:name=".WidgetMeta" android:label="@string/widget_nome_meta" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_meta" />
+        </receiver>
+        <receiver android:name=".WidgetSemana" android:label="@string/widget_nome_semana" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_semana" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

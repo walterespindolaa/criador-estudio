@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget Sua semana (opção C, 26/11/2026). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/raiz" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="14dp" android:background="@drawable/fundo_widget_branco">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/w_alvo" android:tint="@color/cria_laranja" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="SUA SEMANA" android:textColor="@color/cria_laranja" android:textSize="10.5sp" android:textStyle="bold" android:letterSpacing="0.06" android:fontFamily="@font/roboto" />
+        </LinearLayout>
+        <TextView android:id="@+id/chip_meta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/chip_verde_claro" android:paddingHorizontal="8dp" android:paddingVertical="3dp" android:textColor="@color/cria_verde" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/roboto" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
+            <TextView android:id="@+id/letra0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="S" android:textColor="@color/cria_cinza" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/roboto" />
+            <ImageView android:id="@+id/dia0" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginTop="5dp" android:src="@drawable/bolinha_vazio" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
+            <TextView android:id="@+id/letra1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T" android:textColor="@color/cria_cinza" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/roboto" />
+            <ImageView android:id="@+id/dia1" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginTop="5dp" android:src="@drawable/bolinha_vazio" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
+            <TextView android:id="@+id/letra2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Q" android:textColor="@color/cria_cinza" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/roboto" />
+            <ImageView android:id="@+id/dia2" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginTop="5dp" android:src="@drawable/bolinha_vazio" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
+            <TextView android:id="@+id/letra3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Q" android:textColor="@color/cria_cinza" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/roboto" />
+            <ImageView android:id="@+id/dia3" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginTop="5dp" android:src="@drawable/bolinha_vazio" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
+            <TextView android:id="@+id/letra4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="S" android:textColor="@color/cria_cinza" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/roboto" />
+            <ImageView android:id="@+id/dia4" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginTop="5dp" android:src="@drawable/bolinha_vazio" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
+            <TextView android:id="@+id/letra5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="S" android:textColor="@color/cria_cinza" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/roboto" />
+            <ImageView android:id="@+id/dia5" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginTop="5dp" android:src="@drawable/bolinha_vazio" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
+            <TextView android:id="@+id/letra6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="D" android:textColor="@color/cria_cinza" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/roboto" />
+            <ImageView android:id="@+id/dia6" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginTop="5dp" android:src="@drawable/bolinha_vazio" />
+        </LinearLayout>
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hoje: " android:textColor="@color/cria_laranja" android:textSize="13sp" android:textStyle="bold" android:fontFamily="@font/roboto" />
+        <TextView android:id="@+id/hoje_texto" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="@color/cria_tinta" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:fontFamily="@font/roboto" />
+    </LinearLayout>
+</LinearLayout>
