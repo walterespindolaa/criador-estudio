@@ -1,0 +1,111 @@
+/* AVISOS DO APP DE LOJA (Walter, 26/11/2026, item 3 aprovado). Notificação
+   local, marcada no próprio celular: não depende de servidor, de APNs nem de
+   Firebase, então funciona já. Dois avisos por dia com post marcado:
+   - 9h: "Seu post de hoje", com o botão "Abrir roteiro".
+   - No melhor horário (lib/bestTimes): "Hora boa pra postar", com "Abrir o post".
+   Toda vez que o app abre, apaga os avisos antigos do Cria e marca de novo os
+   próximos 7 dias, então post mudado de dia não deixa aviso errado. */
+
+import { bestTimes } from "@/lib/bestTimes";
+
+export type PostParaAviso = {
+  id: string;
+  title: string;
+  platform: string | null;
+  scheduled_date: string | null;
+  status: string | null;
+};
+
+type AvisoMarcado = {
+  id: number;
+  title: string;
+  body: string;
+  schedule: { at: Date; allowWhileIdle: boolean };
+  actionTypeId: string;
+  extra: { rota: string };
+};
+
+const BASE_ID = 7_000_000;
+const PUBLICADO = new Set(["publicado", "postado"]);
+
+function dataLocal(iso: string, hora: number, minuto = 0): Date {
+  const [a, m, d] = iso.split("-").map(Number);
+  return new Date(a, m - 1, d, hora, minuto, 0, 0);
+}
+
+/* Monta os avisos (função pura, testada à parte). */
+export function montarAvisos(posts: PostParaAviso[], agora = new Date()): AvisoMarcado[] {
+  const porDia = new Map<string, PostParaAviso[]>();
+  for (const p of posts) {
+    if (!p.scheduled_date || PUBLICADO.has((p.status ?? "").toLowerCase())) continue;
+    const lista = porDia.get(p.scheduled_date) ?? [];
+    lista.push(p);
+    porDia.set(p.scheduled_date, lista);
+  }
+  const avisos: AvisoMarcado[] = [];
+  const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+  for (let i = 0; i < 7; i++) {
+    const dia = new Date(hoje.getTime() + i * 86_400_000);
+    const iso = `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, "0")}-${String(dia.getDate()).padStart(2, "0")}`;
+    const doDia = porDia.get(iso);
+    if (!doDia?.length) continue;
+    const primeiro = doDia[0];
+    const rota = `/app/criando?post=${primeiro.id}`;
+
+    const manha = dataLocal(iso, 9);
+    if (manha > agora) {
+      avisos.push({
+        id: BASE_ID + i * 10 + 1,
+        title: doDia.length > 1 ? `Seus ${doDia.length} posts de hoje` : "Seu post de hoje",
+        body: primeiro.title || "Sem título ainda",
+        schedule: { at: manha, allowWhileIdle: true },
+        actionTypeId: "POST_DE_HOJE",
+        extra: { rota },
+      });
+    }
+
+    // Próximo horário bom depois das 10h que ainda não passou (o das 9h já
+    // lembrou do post).
+    const slot = bestTimes(primeiro.platform).slots.map((s) => s.split(":").map(Number))
+      .find(([h, m]) => h >= 10 && dataLocal(iso, h, m ?? 0) > agora);
+    if (slot) {
+      const hora = dataLocal(iso, slot[0], slot[1] ?? 0);
+      avisos.push({
+        id: BASE_ID + i * 10 + 2,
+        title: "Hora boa pra postar",
+        body: `${String(slot[0]).padStart(2, "0")}h é quando mais gente aparece. "${primeiro.title || "Seu post"}" está esperando.`,
+        schedule: { at: hora, allowWhileIdle: true },
+        actionTypeId: "HORA_BOA",
+        extra: { rota },
+      });
+    }
+  }
+  return avisos;
+}
+
+export function ehAvisoDoCria(id: number): boolean {
+  return id >= BASE_ID && id < BASE_ID + 100;
+}
+
+export async function marcarAvisos(posts: PostParaAviso[]): Promise<void> {
+  const { LocalNotifications } = await import("@capacitor/local-notifications");
+  const avisos = montarAvisos(posts);
+
+  const pendentes = await LocalNotifications.getPending();
+  const nossos = pendentes.notifications.filter((n) => ehAvisoDoCria(n.id));
+  if (nossos.length) await LocalNotifications.cancel({ notifications: nossos.map((n) => ({ id: n.id })) });
+  if (!avisos.length) return;
+
+  // Pede a permissão só quando tem o que avisar (o iPhone mostra o pedido dele).
+  let perm = await LocalNotifications.checkPermissions();
+  if (perm.display === "prompt" || perm.display === "prompt-with-rationale") perm = await LocalNotifications.requestPermissions();
+  if (perm.display !== "granted") return;
+
+  await LocalNotifications.registerActionTypes({
+    types: [
+      { id: "POST_DE_HOJE", actions: [{ id: "abrir", title: "Abrir roteiro", foreground: true }] },
+      { id: "HORA_BOA", actions: [{ id: "abrir", title: "Abrir o post", foreground: true }] },
+    ],
+  });
+  await LocalNotifications.schedule({ notifications: avisos });
+}
