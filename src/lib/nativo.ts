@@ -26,3 +26,20 @@ export function origemPublica(): string {
   if (typeof window === "undefined") return SITE_DO_APP;
   return ehAppNativo() ? SITE_DO_APP : window.location.origin;
 }
+
+/* VOLTA PRO APP (26/11/2026). Endereço próprio do app de loja, registrado no
+   iPhone (Info.plist) e no Android (AndroidManifest). O Google devolve a pessoa
+   em "br.com.criasocialclub.app://entrar-google" e o aparelho abre o Cria. No
+   Supabase esse endereço precisa estar na lista de "Redirect URLs". */
+export const ESQUEMA_DO_APP = "br.com.criasocialclub.app";
+export const VOLTA_GOOGLE_NO_APP = `${ESQUEMA_DO_APP}://entrar-google`;
+
+/* GOOGLE DENTRO DO APP DE LOJA (decisão de 2026-11-25): o botão só aparece no
+   app junto com o Entrar com Apple, porque a Apple exige um quando há o outro
+   (diretriz 4.8). O caminho já funciona; liga trocando pra true quando o Entrar
+   com Apple existir. No site e no PWA o botão continua sempre. */
+export const GOOGLE_NO_APP_LIGADO = false;
+
+export function mostrarGoogle(): boolean {
+  return !ehAppNativo() || GOOGLE_NO_APP_LIGADO;
+}

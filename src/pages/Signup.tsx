@@ -14,6 +14,7 @@ import { useT } from "@/lib/i18n";
 import { useForceLightTheme } from "@/hooks/useForceLightTheme";
 import { cn } from "@/lib/utils";
 import { BotaoGoogle, DivisorOuEmail } from "@/components/auth/BotaoGoogle";
+import { ehAppNativo, mostrarGoogle } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CADASTRO NA LINGUAGEM DO LOGIN NOVO (Walter, 12/10/2026: "essa página de
@@ -423,11 +424,14 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
                 Vem depois do "Você é" pra levar o tipo de conta junto. Quem vai
                 pelo Google aceita os termos pelo aviso embaixo do botão; a
                 caixinha continua valendo pro cadastro por e-mail. */}
+            {/* No app de loja só aparece junto com o Entrar com Apple (lib/nativo). */}
+            {mostrarGoogle() && (<>
             <div className="flex flex-col gap-2.5">
               <BotaoGoogle texto="Criar conta com o Google" carregando={abrindoGoogle} onClick={async () => {
                 setAbrindoGoogle(true);
                 const { error } = await entrarComGoogle(escolhasDaTela());
                 if (error) { setAbrindoGoogle(false); toast.error("Não deu pra abrir o Google. Tenta de novo ou cria com e-mail."); }
+                else if (ehAppNativo()) setAbrindoGoogle(false);
               }} />
               <p className="text-center text-[13px] leading-snug text-[#6A665D]">
                 Ao continuar, você aceita os{" "}
@@ -435,6 +439,7 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
               </p>
             </div>
             <DivisorOuEmail />
+            </>)}
 
             {/* Duas colunas no computador, uma no celular. */}
             <div className="grid grid-cols-1 gap-x-3 gap-y-3.5 lg:grid-cols-2">

@@ -115,6 +115,7 @@ const ManagerLayout = lazy(() => import("./components/accounts/ManagerLayout"));
 import { SoOperacao } from "./components/accounts/SoOperacao";
 import { ehAppNativo } from "@/lib/nativo";
 import { TravaFaceId } from "@/components/nativo/TravaFaceId";
+import { VoltaDoApp } from "@/components/nativo/VoltaDoApp";
 const ManagerHome = lazy(() => import("./pages/socialmidia/ManagerHome"));
 const CriaPost = lazy(() => import("./pages/socialmidia/CriaPost"));
 const CriaCrm = lazy(() => import("./pages/socialmidia/CriaCrm"));
@@ -305,6 +306,8 @@ const App = () => (
         <RoutePrefetch />
         <BrowserRouter>
           <ScrollRestore />
+          {/* App de loja: volta do Google pelo endereço do app (26/11/2026). */}
+          <VoltaDoApp />
           <MetaPixelTracker />
           <RastroDeTelas />
           <ConsentBanner />

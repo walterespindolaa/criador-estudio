@@ -8,6 +8,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { useNotifications, type Notification } from "@/hooks/useNotifications";
 import { generateNotifications } from "@/lib/notifications";
 import { confirmar } from "@/components/shared/Confirm";
+import { abrirDestino } from "@/lib/abrirDestino";
 
 const TYPE_ICONS: Record<string, { icon: typeof Bell; color: string }> = {
   lead: { icon: UserPlus, color: "text-green-600" },
@@ -308,7 +309,7 @@ export function NotificationsBell() {
     if (!n.read) markAsRead.mutate(n.id);
     if (!n.link) return;
     setOpen(false);
-    navigate(n.link);
+    abrirDestino(navigate, n.link);
   };
 
   return (

@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, R
 import { User, Session, AuthError } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { origemPublica } from "@/lib/nativo";
+import { ehAppNativo, origemPublica, VOLTA_GOOGLE_NO_APP } from "@/lib/nativo";
+import { abrirNoNavegadorDoAparelho } from "@/lib/oauthNativo";
 
 interface AuthContextType {
   user: User | null;
@@ -103,6 +104,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Igual ao login por senha: entrar de novo sempre abre na própria conta.
       localStorage.removeItem("cf_active_account");
     } catch { /* modo privado: a conta nasce como criador, que é o padrão */ }
+    /* No app de loja o Google abre no navegador do aparelho e volta pelo
+       endereço do app (ver lib/oauthNativo). No site, igual a antes. */
+    if (ehAppNativo()) {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: VOLTA_GOOGLE_NO_APP, skipBrowserRedirect: true },
+      });
+      if (error || !data?.url) return { error };
+      try { await abrirNoNavegadorDoAparelho(data.url); }
+      catch (e) { return { error: e as AuthError }; }
+      return { error: null };
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/entrar-google` },
