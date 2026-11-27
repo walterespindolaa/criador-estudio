@@ -38,6 +38,14 @@ export function compraPorFora(): boolean {
   return !ehAppNativo();
 }
 
+/* PIXEL DA META NO APP DE LOJA (27/11/2026): DESLIGADO, esperando o Walter.
+   Dentro do app o Pixel e o CAPI não rodam (o endereço lá é "localhost", fora
+   da lista do metaPixel.ts) e o aviso de cookies, que só fala do Pixel, some.
+   Ligar exige o pedido de rastreamento da Apple (App Tracking Transparency) e
+   a declaração de rastreamento na App Store; sem isso a Apple recusa o app.
+   Trocar pra true só depois dessa decisão. */
+export const PIXEL_NO_APP = false;
+
 /* VOLTA PRO APP (26/11/2026). Endereço próprio do app de loja, registrado no
    iPhone (Info.plist) e no Android (AndroidManifest). O Google devolve a pessoa
    em "br.com.criasocialclub.app://entrar-google" e o aparelho abre o Cria. No

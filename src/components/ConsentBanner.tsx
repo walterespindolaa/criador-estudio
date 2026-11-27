@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { lerConsentimento, guardarConsentimento } from "@/lib/consent";
+import { ehAppNativo, PIXEL_NO_APP } from "@/lib/nativo";
 
 /* BANNER DE CONSENTIMENTO (pente fino 23/09/2026, LGPD)
    Compacto, no rodapé, duas escolhas de verdade: aceitar ou só o essencial.
@@ -23,6 +24,8 @@ export function ConsentBanner() {
   }, []);
 
   if (decidido || !visivel) return null;
+  // App de loja: o Pixel não roda lá (PIXEL_NO_APP), então não há o que perguntar.
+  if (ehAppNativo() && !PIXEL_NO_APP) return null;
   if (ROTAS_SEM_BANNER.some((r) => pathname.startsWith(r))) return null;
 
   const decidir = (v: "aceito" | "recusado") => { guardarConsentimento(v); setDecidido(true); };
