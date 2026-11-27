@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect } from "react";
+import { irParaConexao } from "@/lib/oauthNativo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -142,7 +143,7 @@ export async function conectarRede(rede: RedeNova, crmClientId: string | null) {
   });
   const url = (data as { url?: string } | null)?.url;
   if (error || !url) { toast.error(await erroDaFuncao(error, data)); return; }
-  window.location.href = url;
+  await irParaConexao(url);
 }
 
 export function useCriadorTikTok(postId: string | null | undefined, ativo: boolean) {

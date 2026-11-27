@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { irParaConexao } from "@/lib/oauthNativo";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Eye, Instagram, Loader2, Lock, ShieldCheck, AlertTriangle, BarChart3 } from "lucide-react";
@@ -77,7 +78,7 @@ export default function ConectarInstagram() {
       const { data, error } = await supabase.functions.invoke("ig-convite-iniciar", { body: { token } });
       const url = (data as { url?: string } | null)?.url;
       if (error || !url) throw new Error((data as { error?: string } | null)?.error ?? "falhou");
-      window.location.href = url;
+      await irParaConexao(url);
     } catch (e) {
       const cod = e instanceof Error ? e.message : "";
       setErroInicio(

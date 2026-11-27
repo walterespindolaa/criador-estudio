@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { ehAppNativo } from "@/lib/nativo";
 
 /* LOGIN COM GOOGLE NO APP DE LOJA (26/11/2026). Dentro do app o endereço da
    página é "capacitor://localhost", e o Google não aceita voltar pra ele (o
@@ -12,6 +13,23 @@ import { supabase } from "@/integrations/supabase/client";
 
 export async function abrirNoNavegadorDoAparelho(url: string) {
   const { Browser } = await import("@capacitor/browser");
+  await Browser.open({ url, presentationStyle: "popover" });
+}
+
+/* CONECTAR UMA REDE DE DENTRO DO APP (27/11/2026). Instagram, YouTube, TikTok
+   e LinkedIn mandam a pessoa pro login da rede e devolvem no site. No site isso
+   é uma troca de página; dentro do app, trocar a página tirava a pessoa do Cria
+   e jogava no Safari, sem volta. Aqui o login abre numa folha do navegador por
+   cima do app; a conexão fica gravada no servidor de qualquer jeito, e quando a
+   pessoa fecha a folha o app recarrega e já mostra a rede conectada. No site e
+   no PWA continua a troca de página de sempre. */
+export async function irParaConexao(url: string) {
+  if (!ehAppNativo()) { window.location.href = url; return; }
+  const { Browser } = await import("@capacitor/browser");
+  const ouvinte = await Browser.addListener("browserFinished", () => {
+    void ouvinte.remove();
+    window.location.reload();
+  });
   await Browser.open({ url, presentationStyle: "popover" });
 }
 
