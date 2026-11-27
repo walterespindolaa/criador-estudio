@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { ehAppNativo } from "@/lib/nativo";
+import { ehAppNativo, origemPublica } from "@/lib/nativo";
 
 /* LOGIN COM GOOGLE NO APP DE LOJA (26/11/2026). Dentro do app o endereço da
    página é "capacitor://localhost", e o Google não aceita voltar pra ele (o
@@ -14,6 +14,18 @@ import { ehAppNativo } from "@/lib/nativo";
 export async function abrirNoNavegadorDoAparelho(url: string) {
   const { Browser } = await import("@capacitor/browser");
   await Browser.open({ url, presentationStyle: "popover" });
+}
+
+/* TERMOS E PRIVACIDADE DENTRO DO APP (27/11/2026). No site esses links abrem
+   numa aba nova. Dentro do app, "aba nova" de um caminho do próprio app não
+   abre nada (link morto, motivo de recusa na Apple). No app a página abre numa
+   folha do navegador por cima, sem perder o que a pessoa estava preenchendo.
+   Uso: onClick={(e) => abrirPaginaDoSite(e, "/termos")}. No site não faz nada
+   e o link segue normal. */
+export function abrirPaginaDoSite(e: { preventDefault: () => void }, caminho: string) {
+  if (!ehAppNativo()) return;
+  e.preventDefault();
+  void abrirNoNavegadorDoAparelho(`${origemPublica()}${caminho}`);
 }
 
 /* CONECTAR UMA REDE DE DENTRO DO APP (27/11/2026). Instagram, YouTube, TikTok

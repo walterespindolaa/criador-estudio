@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { abrirPaginaDoSite } from "@/lib/oauthNativo";
 import { compraPorFora } from "@/lib/nativo";
+import { assinaturaPelaApple } from "@/lib/compraApple";
 import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1236,6 +1238,7 @@ const Configuracoes = () => {
                     sobre como tratamos seus dados, consulte nossa{" "}
                     <a
                       href="/privacidade"
+                      onClick={(e) => abrirPaginaDoSite(e, "/privacidade")}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary underline underline-offset-2"
@@ -1276,6 +1279,11 @@ const Configuracoes = () => {
               </DialogTitle>
               <DialogDescription className="font-body">
                 Esta ação <strong>não pode ser desfeita</strong>. Todos os seus dados serão apagados permanentemente.
+                {/* App do iPhone (27/11/2026): a Apple pede pra avisar que apagar a
+                    conta não cancela a assinatura feita pela App Store. */}
+                {assinaturaPelaApple() && (
+                  <><br /><br />Se você assina pela App Store, excluir a conta não cancela a cobrança da Apple. Cancele em Ajustes, no seu nome, em Assinaturas.</>
+                )}
                 <br /><br />
                 Pra confirmar, digite seu email: <strong>{user?.email}</strong>
               </DialogDescription>

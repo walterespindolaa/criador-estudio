@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { abrirPaginaDoSite } from "@/lib/oauthNativo";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -446,7 +447,7 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
               )}
               <p className="text-center text-[13px] leading-snug text-[#6A665D]">
                 Ao continuar, você aceita os{" "}
-                <Link to="/termos" target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>.
+                <Link to="/termos" onClick={(e) => abrirPaginaDoSite(e, "/termos")} target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>.
               </p>
             </div>
             <DivisorOuEmail />
@@ -520,9 +521,9 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
                   className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-[#0A0A0A]/30 accent-[#EA4918]" />
                 <span className="text-[13.5px] leading-snug text-[#3D3A33]">
                   Li e aceito os{" "}
-                  <Link to="/termos" target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>
+                  <Link to="/termos" onClick={(e) => abrirPaginaDoSite(e, "/termos")} target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>
                   {" "}e a{" "}
-                  <Link to="/privacidade" target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Política de Privacidade</Link>.
+                  <Link to="/privacidade" onClick={(e) => abrirPaginaDoSite(e, "/privacidade")} target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Política de Privacidade</Link>.
                 </span>
               </label>
               {erroTermos && <p className={cn(erroTxt, "mt-1.5")}>Pra criar a conta, precisa aceitar os termos.</p>}

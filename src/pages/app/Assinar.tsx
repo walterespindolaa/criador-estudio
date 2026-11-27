@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { abrirPaginaDoSite } from "@/lib/oauthNativo";
 import { compraPorFora } from "@/lib/nativo";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Check, ArrowLeft, Shield, UserCircle, ShieldCheck } from "lucide-react";
@@ -735,8 +736,8 @@ export default function Assinar() {
           <p className="text-xs text-muted-foreground font-body mt-4 leading-relaxed">
             Assinatura mensal pela App Store, renova sozinha todo mês pelo mesmo valor até você cancelar nos Ajustes do
             iPhone, pelo menos 24 horas antes da renovação. A cobrança vai na sua Conta Apple.{" "}
-            <a href="/termos" className="underline underline-offset-2">Termos de Uso</a> ·{" "}
-            <a href="/privacidade" className="underline underline-offset-2">Política de Privacidade</a>
+            <a href="/termos" onClick={(e) => abrirPaginaDoSite(e, "/termos")} className="underline underline-offset-2">Termos de Uso</a> ·{" "}
+            <a href="/privacidade" onClick={(e) => abrirPaginaDoSite(e, "/privacidade")} className="underline underline-offset-2">Política de Privacidade</a>
           </p>
         ) : (
           <p className="text-xs text-muted-foreground font-body mt-4">

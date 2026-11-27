@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { abrirPaginaDoSite } from "@/lib/oauthNativo";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -214,7 +215,7 @@ export function PartnerApplyDrawer({ open, onOpenChange }: Props) {
               className="mt-0.5"
             />
             <Label htmlFor="accept-terms" className="text-xs font-body text-muted-foreground leading-relaxed cursor-pointer">
-              Li e aceito os <a href="/termos" target="_blank" rel="noreferrer" className="text-primary hover:underline">termos do programa de parceiras</a>.
+              Li e aceito os <a href="/termos" onClick={(e) => abrirPaginaDoSite(e, "/termos")} target="_blank" rel="noreferrer" className="text-primary hover:underline">termos do programa de parceiras</a>.
             </Label>
           </div>
           {errors.accept && <p className="text-xs text-destructive">{errors.accept.message}</p>}

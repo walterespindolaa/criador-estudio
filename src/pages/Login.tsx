@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { abrirPaginaDoSite } from "@/lib/oauthNativo";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -285,7 +286,7 @@ const Login = () => {
                   nova: o aviso é o aceite dos termos dela (Walter, 26/11/2026). */}
               <p className="-mt-1 text-center text-[13px] leading-snug text-[#6A665D]">
                 Conta nova pelo Google{mostrarApple() ? " ou pela Apple" : ""} aceita os{" "}
-                <Link to="/termos" target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>.
+                <Link to="/termos" onClick={(e) => abrirPaginaDoSite(e, "/termos")} target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>.
               </p>
               <DivisorOuEmail />
               </>)}
