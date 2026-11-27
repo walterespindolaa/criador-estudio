@@ -1,4 +1,5 @@
 /* Utilitários de PWA compartilhados (instalação, plataforma, badge, haptics). */
+import { ehAppNativo } from "@/lib/nativo";
 
 /** O app está rodando instalado (ícone na tela de início), não numa aba? */
 export function estaInstalado(): boolean {
@@ -32,6 +33,8 @@ export function ehMobile(): boolean {
  * pergunta: o usuário nega uma vez e não dá pra pedir de novo.
  */
 export function podePedirPushAgora(): boolean {
+  // App de loja: o push da web não existe lá; os avisos saem do aparelho (AvisosDoDia).
+  if (ehAppNativo()) return false;
   if (ehIOS() && !estaInstalado()) return false;
   return true;
 }
