@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { compraPorFora } from "@/lib/nativo";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Check, ArrowLeft, Shield, UserCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -707,7 +708,7 @@ export default function Assinar() {
         </div>
       )}
 
-      {profile?.stripe_customer_id && !pelaApple && (
+      {profile?.stripe_customer_id && !pelaApple && compraPorFora() && (
         <div className="mt-6">
           <Button
             variant="outline"

@@ -27,6 +27,17 @@ export function origemPublica(): string {
   return ehAppNativo() ? SITE_DO_APP : window.location.origin;
 }
 
+/* COMPRA POR FORA DA LOJA (27/11/2026). A Apple (diretriz 3.1.1) e o Google Play
+   não aceitam vender recurso digital pelo Stripe de dentro do app, nem mandar a
+   pessoa pagar no site. Então, dentro do app de loja, some todo botão de comprar
+   ou gerenciar pelo Stripe (módulos, créditos extras, assentos, pacotes de
+   clientes, Destaque do Criakut, portal de assinatura) e o preço junto. O plano
+   em si é vendido pela Apple no iPhone (tela Assinar). No site e no PWA nada
+   muda. */
+export function compraPorFora(): boolean {
+  return !ehAppNativo();
+}
+
 /* VOLTA PRO APP (26/11/2026). Endereço próprio do app de loja, registrado no
    iPhone (Info.plist) e no Android (AndroidManifest). O Google devolve a pessoa
    em "br.com.criasocialclub.app://entrar-google" e o aparelho abre o Cria. No

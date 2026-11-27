@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { compraPorFora } from "@/lib/nativo";
 import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1043,6 +1044,7 @@ const Configuracoes = () => {
                         </p>
                       );
                     })()}
+                    {compraPorFora() && (
                     <Button
                       variant="outline"
                       onClick={openPortal}
@@ -1052,6 +1054,7 @@ const Configuracoes = () => {
                       <ExternalLink className="h-4 w-4 mr-2" />
                       {portalLoading ? "Abrindo..." : "Gerenciar assinatura"}
                     </Button>
+                    )}
                   </div>
                 )}
                 <AiUsageCard />

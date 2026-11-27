@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { compraPorFora } from "@/lib/nativo";
 import {
   Loader2, Sparkles, X, Instagram, Play, LayoutGrid, FileText, User, AtSign, Hash,
   Megaphone, TrendingUp, Plus, HelpCircle, Clock, CheckCircle2, AlertTriangle, ArrowRight, Target,
@@ -269,7 +270,7 @@ export function CriativoTab({ clientId, clientName }: { clientId?: string; clien
                   style={{ width: `${100 - pctUso}%` }}
                 />
               </div>
-              {pctUso >= 80 && (
+              {pctUso >= 80 && compraPorFora() && (
                 <button
                   onClick={comprarExtra}
                   disabled={comprandoExtra}

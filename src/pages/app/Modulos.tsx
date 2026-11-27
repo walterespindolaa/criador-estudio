@@ -5,6 +5,7 @@ import {
   type ModuleWithStatus, type ManagerProfileInput, type ManagerProfile,
 } from "@/hooks/useModules";
 import { useManageSubscription } from "@/hooks/useManageSubscription";
+import { compraPorFora } from "@/lib/nativo";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -52,7 +53,9 @@ export default function Modulos() {
       <header data-tour="modulos-header" className="mb-6">
         <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Módulos</h1>
         <p className="text-sm text-muted-foreground font-body mt-1">
-          Ferramentas extras pra sua operação. Cada módulo é uma assinatura mensal separada, contrate só o que usar, cancele quando quiser.
+          {compraPorFora()
+            ? "Ferramentas extras pra sua operação. Cada módulo é uma assinatura mensal separada, contrate só o que usar, cancele quando quiser."
+            : "Ferramentas extras pra sua operação. Os módulos ativos na sua conta abrem aqui no app."}
         </p>
       </header>
 
@@ -105,10 +108,12 @@ function ModuleCard({ module: m, busy, onContratar, onManage }: {
       </div>
       <p className="text-sm text-muted-foreground font-body flex-1">{m.description}</p>
       <div className="mt-4 flex items-center justify-between">
-        <span className="font-display font-bold text-foreground">
-          {brl(m.price_cents)}<span className="text-xs text-muted-foreground font-body font-normal">/mês</span>
-        </span>
-        {active || pastDue ? (
+        {compraPorFora() ? (
+          <span className="font-display font-bold text-foreground">
+            {brl(m.price_cents)}<span className="text-xs text-muted-foreground font-body font-normal">/mês</span>
+          </span>
+        ) : <span className="text-xs text-muted-foreground font-body">{active ? "Na sua conta" : "Não está no app"}</span>}
+        {!compraPorFora() ? null : active || pastDue ? (
           <Button variant="outline" size="sm" onClick={onManage} disabled={busy}>
             <Settings2 className="h-4 w-4 mr-1.5" /> Gerenciar
           </Button>

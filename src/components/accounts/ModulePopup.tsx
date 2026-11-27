@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useManagerProfile, useModuleCheckout, type ModuleWithStatus, type ManagerProfileInput } from "@/hooks/useModules";
 import { useManageSubscription } from "@/hooks/useManageSubscription";
+import { compraPorFora } from "@/lib/nativo";
 import { ManagerProfileForm } from "@/components/accounts/ManagerProfileForm";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -187,7 +188,7 @@ export function ModulePopup({ module: m, onClose }: { module: ModuleWithStatus |
                   <h2 className="text-2xl font-display font-extrabold text-[#1a1a2e]">{m.name}</h2>
                   <p className="text-sm font-body font-semibold mt-1" style={{ color: cor }}>{TAGLINES[m.code] ?? ""}</p>
                   <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-body font-bold px-3 py-1.5 rounded-full text-white" style={{ background: active ? "#01A652" : "#1a1a2e" }}>
-                    {active ? <><Check className="h-3.5 w-3.5" /> Ativo na sua conta</> : m.coming_soon ? <><Clock className="h-3.5 w-3.5" /> Em breve</> : `${brl(m.price_cents)}/mês`}
+                    {active ? <><Check className="h-3.5 w-3.5" /> Ativo na sua conta</> : m.coming_soon ? <><Clock className="h-3.5 w-3.5" /> Em breve</> : compraPorFora() ? `${brl(m.price_cents)}/mês` : "Não está no app"}
                   </span>
                 </div>
               </div>
@@ -232,7 +233,7 @@ export function ModulePopup({ module: m, onClose }: { module: ModuleWithStatus |
                 )}
 
                 <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground font-body mt-4">
-                  <Check className="h-3.5 w-3.5" /> {active ? "Assinatura ativa" : m.coming_soon ? "Avisamos quando estiver disponível" : "Ativa na hora · cobrança separada · cancele quando quiser"}
+                  <Check className="h-3.5 w-3.5" /> {active ? "Assinatura ativa" : m.coming_soon ? "Avisamos quando estiver disponível" : compraPorFora() ? "Ativa na hora · cobrança separada · cancele quando quiser" : "Este módulo não está disponível no app"}
                 </p>
 
                 <div className="mt-3">
@@ -246,11 +247,11 @@ export function ModulePopup({ module: m, onClose }: { module: ModuleWithStatus |
                           Abrir {m.name} <ArrowRight className="h-4 w-4 ml-1.5" />
                         </Button>
                       )}
-                      <Button variant="outline" className="w-full rounded-xl h-12" onClick={openPortal} disabled={busy}>Gerenciar assinatura</Button>
+                      {compraPorFora() && <Button variant="outline" className="w-full rounded-xl h-12" onClick={openPortal} disabled={busy}>Gerenciar assinatura</Button>}
                     </div>
                   ) : m.coming_soon ? (
                     <Button className="w-full rounded-xl h-12" disabled>Em breve</Button>
-                  ) : (
+                  ) : !compraPorFora() ? null : (
                     <Button className="w-full rounded-xl h-12 text-[15px]" onClick={() => onBuy(m.code)} disabled={busy}>
                       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Quero o {m.name} · {brl(m.price_cents)}/mês</>}
                     </Button>

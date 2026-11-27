@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { compraPorFora } from "@/lib/nativo";
+import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Plus, Users, Loader2, Link2, Search, Send, Download } from "lucide-react";
@@ -74,7 +76,11 @@ export default function Clientes() {
   const [packs, setPacks] = useState(1);
   const carteiraCheia = !!lim && lim.usados >= lim.teto;
   // Quantos pacotes PAGOS a pessoa teria ao todo se comprar o que está no stepper.
-  const abrirAmpliar = () => { setPacks(1); setPackOpen(true); };
+  // No app de loja não se vende pacote (ver compraPorFora): só avisa.
+  const abrirAmpliar = () => {
+    if (!compraPorFora()) { toast.info("Sua carteira de clientes está cheia."); return; }
+    setPacks(1); setPackOpen(true);
+  };
 
   // "aguardando" por cliente central: soma dos posts pendentes do external vinculado.
   const pendingByCrm = useMemo(() => {
@@ -120,7 +126,7 @@ export default function Clientes() {
             <button onClick={abrirAmpliar} title="Ampliar carteira"
               className={`mt-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-body transition-colors ${carteiraCheia ? "border-amber-500/50 bg-amber-500/10 text-amber-700" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}>
               <span className="font-semibold">{lim.usados} de {lim.teto}</span> clientes na carteira
-              {carteiraCheia ? <span className="font-semibold">· ampliar</span> : <span className="opacity-70">· +10 por R$19,90/mês</span>}
+              {!compraPorFora() ? null : carteiraCheia ? <span className="font-semibold">· ampliar</span> : <span className="opacity-70">· +10 por R$19,90/mês</span>}
             </button>
           )}
         </div>

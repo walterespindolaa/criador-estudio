@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { compraPorFora } from "@/lib/nativo";
 import { useNavigate } from "react-router-dom";
 import { Flag, Loader2, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -149,7 +150,7 @@ export function CartaoDestaque() {
           <span><b className="block font-display text-[18px]">{d.visitas_30d}</b>visitas em 30 dias</span>
           <span><b className="block font-display text-[18px]">{d.pedidos_30d}</b>pedidos em 30 dias</span>
         </div>
-        {pix ? (
+        {!compraPorFora() ? null : pix ? (
           /* Pix não renova sozinho: dá pra somar mais 3 meses antes de acabar. */
           <Button size="sm" variant="secondary" className="w-full rounded-xl" disabled={stripe.isPending} onClick={() => stripe.mutate("pix")}>
             {stripe.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Somar mais 3 meses no Pix ({PRECO_DESTAQUE_PIX})
@@ -162,7 +163,8 @@ export function CartaoDestaque() {
       </div>
     );
   }
-  if (!d.a_venda || d.motivo === "criadora") return null;
+  // No app de loja o Destaque não é vendido (ver compraPorFora).
+  if (!d.a_venda || d.motivo === "criadora" || !compraPorFora()) return null;
   return (
     <div className="rounded-[22px] bg-gradient-to-br from-primary to-[#c2390f] p-[18px] text-primary-foreground">
       <span className="inline-flex items-center gap-0.5 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-primary"><Star className="h-2.5 w-2.5 fill-current" /> DESTAQUE</span>

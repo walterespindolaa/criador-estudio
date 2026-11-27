@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { compraPorFora } from "@/lib/nativo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Sparkles, Loader2, Users, Plus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -121,14 +122,14 @@ export default function Contas() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setExpandOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Expandir</Button>
+                {compraPorFora() && <Button size="sm" variant="outline" onClick={() => setExpandOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Expandir</Button>}
                 <Button size="sm" onClick={() => setAddOpen(true)} disabled={seatsFree <= 0}><UserPlus className="h-3.5 w-3.5 mr-1" /> Adicionar cliente</Button>
               </div>
             </div>
             <div className="mt-3 h-2 rounded-full bg-muted overflow-hidden">
               <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${seatPct}%` }} />
             </div>
-            {seatsFree <= 0 && <p className="text-[11px] font-body text-muted-foreground mt-2">Assentos esgotados, expanda o plano ou pause um cliente pra liberar assento.</p>}
+            {seatsFree <= 0 && <p className="text-[11px] font-body text-muted-foreground mt-2">{compraPorFora() ? "Assentos esgotados, expanda o plano ou pause um cliente pra liberar assento." : "Assentos esgotados. Pause um cliente pra liberar assento."}</p>}
             <AgencyClients seatsFree={seatsFree} />
           </>
         ) : (
@@ -140,7 +141,7 @@ export default function Contas() {
                 <p className="text-xs font-body text-muted-foreground">Cada cliente seu ganha o Cria Studio completo, conectado à sua conta, sem pagar nada. Você paga por cliente.</p>
               </div>
             </div>
-            <Button size="sm" onClick={() => setExpandOpen(true)}>Assinar</Button>
+            {compraPorFora() && <Button size="sm" onClick={() => setExpandOpen(true)}>Assinar</Button>}
           </div>
         )}
       </div>
@@ -151,14 +152,14 @@ export default function Contas() {
         <ClientsGrid defaultLimit={5} />
       </div>
 
-      <div className="rounded-2xl border border-border bg-card/50 px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 mt-6">
+      {compraPorFora() && <div className="rounded-2xl border border-border bg-card/50 px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 mt-6">
         <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0"><Sparkles className="h-4 w-4 text-primary" /></div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-display font-semibold text-foreground">Quer usar o cria pro seu conteúdo também?</p>
           <p className="text-xs text-muted-foreground font-body mt-0.5">Crie uma conta de criadora pra você (com e-mail PF) e ganhe ideias, calendário e a Cria IA.</p>
         </div>
         <Button size="sm" onClick={() => setSelfSubOpen(true)} className="shrink-0">Assinar pra mim</Button>
-      </div>
+      </div>}
 
       {/* Adicionar cliente (assento) */}
       <AdicionarClienteDialog open={addOpen} onOpenChange={setAddOpen} onDone={handleAdded} />

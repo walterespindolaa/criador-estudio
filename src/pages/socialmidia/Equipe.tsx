@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { compraPorFora } from "@/lib/nativo";
 import { Loader2, UserPlus, Users, Plus, Trash2, Pause, Play, Check, CreditCard, Info, AlertTriangle, Pencil, Palette } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -276,12 +277,12 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Users className="h-5 w-5" /></div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-display font-bold text-foreground">Assentos: {used} de {total} em uso</p>
-          <p className="text-[12px] font-body text-muted-foreground">1 grátis + {seats?.paid ?? 0} pago(s). Cada assento extra é R$ 29,90/mês.</p>
+          <p className="text-[12px] font-body text-muted-foreground">1 grátis + {seats?.paid ?? 0} pago(s).{compraPorFora() ? " Cada assento extra é R$ 29,90/mês." : ""}</p>
         </div>
         {/* COBRANÇA COM CONFIRMAÇÃO (pente fino 23/09/2026, UX 1). Com assinatura
             ativa, um clique aqui alterava o Stripe na hora, com pró-rata, sem
             perguntar. Agora diz o valor e o novo total antes. */}
-        {comoGerente ? (
+        {!compraPorFora() ? null : comoGerente ? (
           <p className="text-[12px] font-body text-muted-foreground">Assento novo quem compra é a dona da conta.</p>
         ) : (
         <Button variant="outline" size="sm" disabled={buySeats.isPending}
@@ -298,7 +299,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
           Adicionar assento (R$ 29,90/mês)
         </Button>
         )}
-        {!comoGerente && (seats?.paid ?? 0) > 0 && (
+        {compraPorFora() && !comoGerente && (seats?.paid ?? 0) > 0 && (
           <Button variant="ghost" size="sm" onClick={() => void openPortal()} disabled={portalLoading}
             className="text-muted-foreground hover:text-foreground">
             {portalLoading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
