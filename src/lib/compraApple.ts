@@ -11,6 +11,7 @@ import type { PlanId } from "@/lib/plans";
    Os produtos são criados pelo Walter no App Store Connect com estes ids.
    Sem eles, a tela avisa que a assinatura pelo iPhone ainda não abriu. */
 export const PRODUTO_APPLE: Partial<Record<PlanId, string>> = {
+  essencial: "br.com.criasocialclub.app.essencial.mensal",
   pro: "br.com.criasocialclub.app.pro.mensal",
   studio: "br.com.criasocialclub.app.studio.mensal",
 };

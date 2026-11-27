@@ -18,12 +18,13 @@ import { verificarJwsApple } from "../_shared/apple-jws.ts";
 import { registrarErro, mensagemDe } from "../_shared/log.ts";
 
 const BUNDLE = "br.com.criasocialclub.app";
-const PLANO_DO_PRODUTO: Record<string, "pro" | "studio"> = {
+const PLANO_DO_PRODUTO: Record<string, "essencial" | "pro" | "studio"> = {
+  "br.com.criasocialclub.app.essencial.mensal": "essencial",
   "br.com.criasocialclub.app.pro.mensal": "pro",
   "br.com.criasocialclub.app.studio.mensal": "studio",
 };
 // Mantém em sincronia com o stripe-webhook e o src/lib/plans.ts.
-const STORAGE_BY_PLAN: Record<string, number> = { pro: 5368709120, studio: 16106127360 };
+const STORAGE_BY_PLAN: Record<string, number> = { essencial: 524288000, pro: 5368709120, studio: 16106127360 };
 
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
