@@ -287,13 +287,14 @@ export function BottomBar() {
             {!termo && maisUsados.length >= 2 && (
               <div className="mb-5">
                 <p className="mb-2.5 text-[15px] font-display font-extrabold text-foreground">Você mais usa</p>
+                {/* Palavra longa ("Configurações") não quebra e vazava da borda em 390px: fonte menor só nela (27/11/2026). */}
                 <div className="grid grid-cols-4 gap-[9px]">
                   {maisUsados.map(({ item, cor }) => (
                     <NavLink key={"mu" + item.url} to={item.url} onClick={() => setMoreOpen(false)}
                       className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] bg-white px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform"
                       style={{ borderColor: cor.borda }}>
                       <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: cor.borda }} />
-                      <span className="text-center text-[11.5px] font-body font-bold leading-[1.15] text-[#0A0A0A]">{item.title}</span>
+                      <span className={`max-w-full text-center ${item.title.length > 11 ? "text-[10px]" : "text-[11.5px]"} font-body font-bold leading-[1.15] text-[#0A0A0A]`}>{item.title}</span>
                     </NavLink>
                   ))}
                 </div>
@@ -339,7 +340,7 @@ export function BottomBar() {
                         isActive(item.url) && "ring-[3px] ring-[#0A0A0A] ring-offset-2 ring-offset-card")}
                       style={{ borderColor: COR_MAIS }}>
                       <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: COR_MAIS }} />
-                      <span className="text-center text-[11.5px] font-body font-bold leading-[1.15] text-[#0A0A0A]">{item.title}</span>
+                      <span className={`max-w-full text-center ${item.title.length > 11 ? "text-[10px]" : "text-[11.5px]"} font-body font-bold leading-[1.15] text-[#0A0A0A]`}>{item.title}</span>
                     </NavLink>
                   ))}
                   {!termo && (
