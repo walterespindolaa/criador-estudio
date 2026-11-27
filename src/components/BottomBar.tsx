@@ -314,7 +314,7 @@ export function BottomBar() {
                         style={{ background: cor.fundo, color: cor.texto }}>
                         <span className="absolute right-1 top-1"><PlanTag to={item.url} /></span>
                         <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
-                        <span className="text-center text-[11.5px] font-body font-semibold leading-[1.15]">{item.title}</span>
+                        <span className={`max-w-full text-center ${item.title.length > 11 ? "text-[10px]" : "text-[11.5px]"} font-body font-semibold leading-[1.15]`}>{item.title}</span>
                       </NavLink>
                     ))}
                   </div>
