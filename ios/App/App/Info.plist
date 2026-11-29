@@ -2,17 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>br.com.criasocialclub.app</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>br.com.criasocialclub.app</string>
-			</array>
-		</dict>
-	</array>
 	<key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
@@ -31,73 +20,29 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>br.com.criasocialclub.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>br.com.criasocialclub.app</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>UIApplicationShortcutItems</key>
-	<array>
-		<dict>
-			<key>UIApplicationShortcutItemType</key>
-			<string>br.com.criasocialclub.app.nova-ideia</string>
-			<key>UIApplicationShortcutItemTitle</key>
-			<string>Nova ideia</string>
-			<key>UIApplicationShortcutItemIconFile</key>
-			<string>atalho-ideia</string>
-			<key>UIApplicationShortcutItemUserInfo</key>
-			<dict>
-				<key>url</key>
-				<string>br.com.criasocialclub.app://atalho/nova-ideia</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>UIApplicationShortcutItemType</key>
-			<string>br.com.criasocialclub.app.ideia-por-voz</string>
-			<key>UIApplicationShortcutItemTitle</key>
-			<string>Ideia por voz</string>
-			<key>UIApplicationShortcutItemIconFile</key>
-			<string>atalho-voz</string>
-			<key>UIApplicationShortcutItemUserInfo</key>
-			<dict>
-				<key>url</key>
-				<string>br.com.criasocialclub.app://atalho/ideia-por-voz</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>UIApplicationShortcutItemType</key>
-			<string>br.com.criasocialclub.app.prompter</string>
-			<key>UIApplicationShortcutItemTitle</key>
-			<string>Gravar com o Prompter</string>
-			<key>UIApplicationShortcutItemIconFile</key>
-			<string>atalho-prompter</string>
-			<key>UIApplicationShortcutItemUserInfo</key>
-			<dict>
-				<key>url</key>
-				<string>br.com.criasocialclub.app://atalho/prompter</string>
-			</dict>
-		</dict>
-		<dict>
-			<key>UIApplicationShortcutItemType</key>
-			<string>br.com.criasocialclub.app.post-de-hoje</string>
-			<key>UIApplicationShortcutItemTitle</key>
-			<string>Post de hoje</string>
-			<key>UIApplicationShortcutItemIconFile</key>
-			<string>atalho-hoje</string>
-			<key>UIApplicationShortcutItemUserInfo</key>
-			<dict>
-				<key>url</key>
-				<string>br.com.criasocialclub.app://atalho/post-de-hoje</string>
-			</dict>
-		</dict>
-	</array>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>O Cria usa o microfone pra você falar uma ideia e pra gravar vídeo com o Prompter.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>O Cria salva nas suas Fotos o vídeo que você gravou com o Prompter.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>O Cria usa a câmera pra você gravar vídeo com o Prompter.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>O Cria usa o Face ID pra abrir o app sem você digitar a senha.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>O Cria usa o microfone pra você falar uma ideia e pra gravar vídeo com o Prompter.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>O Cria salva nas suas Fotos o vídeo que você gravou com o Prompter.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
