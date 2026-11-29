@@ -1631,8 +1631,8 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   antesDeAgir={gravarPendente}
                 />
               )}
-              {/* Publicar também em outras redes (só master): LinkedIn, YouTube e
-                  TikTok, de volta em 25/11/2026. */}
+              {/* Publicar também em outras redes: LinkedIn e YouTube pra todos,
+                  TikTok só master (29/11/2026). */}
               {idDoPost && <RedesSoMaster postId={idDoPost} legenda={caption} titulo={title} plataforma={platform}
                 aoVivo={{ data: scheduledDate || null, hora: scheduledTime || null }} antesDeAgir={gravarPendente}
                 onAgendou={(ligado) => setStatus((s) => (ligado ? "agendado" : s === "agendado" ? "editando" : s))}

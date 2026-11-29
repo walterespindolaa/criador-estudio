@@ -88,7 +88,7 @@ export function PublicarNasRedes({ postId, legenda, titulo, plataforma, aoVivo, 
 }) {
   const { profile } = useProfile();
   const master = profile?.role === "admin";
-  // LinkedIn pra todos desde 25/11/2026; YouTube e TikTok só o master vê.
+  // LinkedIn pra todos desde 25/11/2026, YouTube desde 29/11/2026; TikTok só o master vê.
   const redesDaPessoa = REDES_NA_TELA.filter((r) => redeLiberada(r, master));
   /* Post de TikTok ou YouTube: a caixa já abre na rede dele. Post de Instagram:
      fica fechada numa linha (é opcional, não pode pesar no editor). */
@@ -105,8 +105,8 @@ export function PublicarNasRedes({ postId, legenda, titulo, plataforma, aoVivo, 
     return (
       <button type="button" onClick={() => setAberto(true)}
         className="w-full flex items-center gap-2 rounded-2xl border border-dashed border-border bg-card px-3.5 py-2.5 text-left hover:bg-muted/40">
-        <span className="text-[0.78125rem] font-body font-semibold text-muted-foreground">{master ? "Publicar também no LinkedIn, YouTube ou TikTok" : "Publicar também no LinkedIn"}</span>
-        {master && <span className="ml-auto text-[0.65625rem] font-body font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-900">YouTube e TikTok: só master</span>}
+        <span className="text-[0.78125rem] font-body font-semibold text-muted-foreground">{master ? "Publicar também no LinkedIn, YouTube ou TikTok" : "Publicar também no LinkedIn ou YouTube"}</span>
+        {master && <span className="ml-auto text-[0.65625rem] font-body font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-900">TikTok: só master</span>}
       </button>
     );
   }
@@ -115,7 +115,7 @@ export function PublicarNasRedes({ postId, legenda, titulo, plataforma, aoVivo, 
     <div className="rounded-2xl border border-border bg-card p-3.5 space-y-3">
       <div className="flex items-center gap-2">
         <p className="text-[0.8125rem] font-body font-bold text-foreground">Publicar também em</p>
-        {master && <span className="text-[0.65625rem] font-body font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-900">YouTube e TikTok: só master</span>}
+        {master && <span className="text-[0.65625rem] font-body font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-900">TikTok: só master</span>}
         {!daRede && <button type="button" onClick={() => setAberto(false)} className="ml-auto text-[0.75rem] font-body text-muted-foreground hover:text-foreground">fechar</button>}
       </div>
       {redesDaPessoa.length > 1 && <div className="flex gap-1.5">
