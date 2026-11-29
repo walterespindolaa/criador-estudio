@@ -1950,7 +1950,7 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
           </div>
           {onDeleteExtra && (
             <button type="button"
-              onClick={() => { if (window.confirm(`Remover a pasta de ${pasta.nome}?`)) onDeleteExtra(); }}
+              onClick={async () => { if (await confirmar({ titulo: `Remover a pasta de ${pasta.nome}?`, acao: "Remover" })) onDeleteExtra(); }}
               className="shrink-0 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors"
               aria-label="Remover cliente avulso">
               <Trash2 className="h-4 w-4" />
@@ -2218,7 +2218,7 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
             onRename={(t) => updScript.mutate({ id: s.id, patch: { title: t } })}
             onToggleDone={() => updScript.mutate({ id: s.id, patch: { done: !s.done } })}
             onEditar={() => { setEditando(s); setEditorOpen(true); }}
-            onExcluir={() => { if (window.confirm("Excluir este roteiro?")) { delScript.mutate(s.id); setVerId(null); } }}
+            onExcluir={async () => { if (await confirmar({ titulo: "Excluir este roteiro?" })) { delScript.mutate(s.id); setVerId(null); } }}
             onPrompter={() => onPrompter(s.title?.trim() || pasta.nome, cenasDe(s).length > 0 ? cenasParaTexto(cenasDe(s)) : (s.content || ""))}
             onVirarPost={ext && s.done && !s.source_post_id ? () => virarPost(s) : null}
             onVerPost={s.source_post_id && pasta.crmId ? () => navigate(`/socialmidia/clientes/${pasta.crmId}/posts`) : null}

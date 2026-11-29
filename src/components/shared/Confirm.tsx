@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
 import { AlertTriangle } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -32,7 +33,18 @@ export type ConfirmOpts = {
   destrutivo?: boolean;
 };
 
-type Pedido = ConfirmOpts & { resolve: (ok: boolean) => void };
+/* CAMPO DE TEXTO (Walter, 29/11/2026, plano do app: "botões mortos"). O
+   prompt() nativo some dentro do app do iPhone e do Android, então o "mover
+   pra pasta" e o "motivo da recusa" não faziam nada lá. */
+export type PerguntaOpts = Omit<ConfirmOpts, "destrutivo"> & {
+  valor?: string;
+  placeholder?: string;
+};
+
+type Pedido = ConfirmOpts & {
+  resolve: (ok: boolean) => void;
+  campo?: { valor: string; placeholder?: string; responder: (v: string | null) => void };
+};
 
 const EVENTO = "cria:confirm";
 
@@ -48,18 +60,41 @@ export function confirmar(opts: ConfirmOpts): Promise<boolean> {
   });
 }
 
+/**
+ * Pede um texto (troca o prompt() nativo). Devolve null se cancelar.
+ *
+ *   const pasta = await perguntar({ titulo: "Mover para qual pasta?", valor: atual });
+ */
+export function perguntar(opts: PerguntaOpts): Promise<string | null> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") { resolve(null); return; }
+    const pedido: Pedido = {
+      acao: "Salvar", ...opts, destrutivo: false,
+      resolve: () => {},
+      campo: { valor: opts.valor ?? "", placeholder: opts.placeholder, responder: resolve },
+    };
+    window.dispatchEvent(new CustomEvent<Pedido>(EVENTO, { detail: pedido }));
+  });
+}
+
 /** Fica montado uma vez, na raiz do app. */
 export function ConfirmHost() {
   const [pedido, setPedido] = useState<Pedido | null>(null);
+  const [texto, setTexto] = useState("");
 
   useEffect(() => {
-    const ouvir = (e: Event) => setPedido((e as CustomEvent<Pedido>).detail);
+    const ouvir = (e: Event) => {
+      const p = (e as CustomEvent<Pedido>).detail;
+      setTexto(p.campo?.valor ?? "");
+      setPedido(p);
+    };
     window.addEventListener(EVENTO, ouvir);
     return () => window.removeEventListener(EVENTO, ouvir);
   }, []);
 
   const responder = (ok: boolean) => {
     pedido?.resolve(ok);
+    pedido?.campo?.responder(ok ? texto : null);
     setPedido(null);
   };
 
@@ -69,7 +104,7 @@ export function ConfirmHost() {
 
   return (
     <AlertDialog open onOpenChange={(o) => { if (!o) responder(false); }}>
-      <AlertDialogContent className="rounded-3xl border-2 border-[#0A0A0A] max-w-md">
+      <AlertDialogContent className="rounded-3xl border-2 border-foreground max-w-md">
         <AlertDialogHeader>
           <div className="flex items-start gap-3">
             {destrutivo && (
@@ -89,6 +124,17 @@ export function ConfirmHost() {
             </div>
           </div>
         </AlertDialogHeader>
+        {pedido.campo && (
+          <Input
+            autoFocus
+            value={texto}
+            placeholder={pedido.campo.placeholder}
+            aria-label={pedido.titulo}
+            onChange={(e) => setTexto(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); responder(true); } }}
+            className="rounded-xl"
+          />
+        )}
         <AlertDialogFooter className="mt-2">
           <AlertDialogCancel onClick={() => responder(false)} className="rounded-xl">
             {pedido.cancelar ?? "Cancelar"}

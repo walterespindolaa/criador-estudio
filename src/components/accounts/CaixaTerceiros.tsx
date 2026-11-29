@@ -11,6 +11,7 @@ import { useNavigate } from "react-router-dom";
 import { Plus, Copy, Wallet, Pencil, Archive, FileText, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
 import { RelatorioTerceirosDialog } from "@/components/accounts/RelatorioTerceirosDialog";
 import { toast } from "sonner";
+import { pdfDeHtml, nomeDeArquivo } from "@/lib/pdfDeHtml";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -270,8 +271,11 @@ function Ficha({ t, linhas, nomeCliente, clientes, ehDono, hoje }: {
   /* RELATÓRIO DO FECHAMENTO EM PDF (Walter, 18/10/2026: "podia ser um relatório
      simples, mas fica melhor que copiar o texto"). Mesma lista da tela, agrupada
      por cliente, com total, pago e a pagar. Abre a impressão do navegador
-     ("Salvar como PDF"), igual ao resumo do cronograma. */
-  const baixarPdf = () => {
+     ("Salvar como PDF"), igual ao resumo do cronograma. Desde 29/11/2026 sai
+     como arquivo PDF de verdade, porque a impressão não existe no app de loja. */
+  const [gerandoPdf, setGerandoPdf] = useState(false);
+  const baixarPdf = async () => {
+    if (gerandoPdf) return;
     const esc = (x: string) => x.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch] as string));
     const reais = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const grupos = new Map<string, LinhaTerceiro[]>();
@@ -310,11 +314,11 @@ ul{margin:4px 0 0;padding-left:16px}.nota{color:#77736a;font-size:10.5px;margin-
 ${pagosTxt ? `<h2>Pagamentos</h2><ul>${pagosTxt}</ul>` : ""}
 ${blocos}
 <div class="rod"><img src="${origem}/logo-cria.png" alt=""> Feito com o Cria Social Club · criasocialclub.com.br</div>
-</div><script>window.onload=function(){setTimeout(function(){window.print()},150)}</script></body></html>`;
-    const w = window.open("", "_blank");
-    if (!w) { toast.error("O navegador bloqueou a janela. Libere pop-up pro Cria e tente de novo."); return; }
-    w.document.write(html);
-    w.document.close();
+</div></body></html>`;
+    setGerandoPdf(true);
+    try { await pdfDeHtml(html, nomeDeArquivo("fechamento", t.nome, rotuloPeriodo(periodo))); }
+    catch (e) { console.error("[pdf]", e); toast.error("Não consegui gerar o PDF. Tente de novo."); }
+    finally { setGerandoPdf(false); }
   };
 
   const confirmarPagamento = async () => {
@@ -456,7 +460,7 @@ ${blocos}
                 <p className="font-display font-bold text-base leading-tight">{brl(tot)}</p>
               </div>
               <div className="flex gap-2 flex-wrap items-center w-full md:w-auto md:ml-auto">
-                <Button variant="outline" size="sm" className="flex-1 md:flex-none" onClick={baixarPdf}>
+                <Button variant="outline" size="sm" className="flex-1 md:flex-none" onClick={baixarPdf} disabled={gerandoPdf}>
                   <FileText className="h-3.5 w-3.5 mr-1" /> Baixar relatório (PDF)
                 </Button>
                 <Button variant="outline" size="sm" className="flex-1 md:flex-none" onClick={copiarLista}>

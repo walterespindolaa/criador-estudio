@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { confirmar } from "@/components/shared/Confirm";
 import { addDays, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
@@ -240,7 +241,7 @@ const Tarefas = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Excluir esta tarefa?")) return;
+    if (!(await confirmar({ titulo: "Excluir esta tarefa?" }))) return;
     try {
       await deleteTask.mutateAsync(id);
       toast.success("Tarefa removida.");
