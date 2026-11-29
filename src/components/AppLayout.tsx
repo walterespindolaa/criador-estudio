@@ -347,7 +347,9 @@ const AppLayout = () => {
           <div
             className={cn(
               "flex-1 flex flex-col min-w-0 md:transition-[padding-left] md:duration-200",
-              railPinned ? "md:pl-[288px]" : "md:pl-[104px]",
+              // Tablet (768 a 1279): rail fino de 64px e conteúdo com 88px; o menu
+              // aberto fica por cima. Fixado só empurra no computador (29/11/2026).
+              railPinned ? "md:pl-[88px] xl:pl-[288px]" : "md:pl-[88px] xl:pl-[104px]",
             )}
           >
             {/* TOPO MOBILE: o banner de impersonação e o header ficam GRUDADOS e

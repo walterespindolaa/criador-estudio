@@ -47,8 +47,8 @@ export function BarraSuperior({
 }) {
   const ramp = statusRamp();
   const grad = `linear-gradient(115deg, ${ramp["publicado"].from} 0%, ${ramp["gravando"].from} 100%)`;
-  // Mesma conta do AppLayout (104px solto, 288px fixado), menos a folga e a borda da barra.
-  const esq = cn("pl-[18px] md:transition-[padding-left] md:duration-200", recuo === "menu" && "md:pl-[86px]", recuo === "menu-fixado" && "md:pl-[270px]");
+  // Mesma conta do AppLayout (88px no tablet, 104px solto, 288px fixado), menos a folga e a borda da barra.
+  const esq = cn("pl-[18px] md:transition-[padding-left] md:duration-200", recuo === "menu" && "md:pl-[70px] xl:pl-[86px]", recuo === "menu-fixado" && "md:pl-[70px] xl:pl-[270px]");
   return (
     <header
       className="relative overflow-hidden rounded-[22px] border-2 bg-card text-foreground"

@@ -153,6 +153,8 @@ export default function ManagerLayout() {
      leva pra /socialmidia/configuracoes em vez de abrir a janela antiga. */
   const abrirConfiguracoes = () => navigate("/socialmidia/configuracoes");
   const [railHovered, setRailHovered] = useState(false);
+  // Tocou num item no tablet: a tela troca e o menu aberto por cima fecha.
+  useEffect(() => { setRailHovered(false); }, [location.pathname]);
   const [selectedModule, setSelectedModule] = useState<ModuleWithStatus | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   useTravarRolagem(moreOpen);
@@ -340,11 +342,15 @@ export default function ManagerLayout() {
     <div className="min-h-screen app-canvas relative" data-parceiro-puro={parceiroPuro ? "" : undefined} data-papel-definido={papelDefinido ? "" : undefined} style={{ ["--active-font-display" as string]: "'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif" }}>
       <BgShapes styleKey={(profile as { theme_bg?: string | null } | null | undefined)?.theme_bg} />
       {/* Rail flutuante (desktop), expande no hover mostrando os nomes */}
+      {/* Tablet: aberto por cima, com fundo que fecha ao tocar (29/11/2026). */}
+      {railHovered && (
+        <div aria-hidden className="fixed inset-0 z-30 hidden bg-foreground/20 md:block xl:hidden" onClick={() => setRailHovered(false)} />
+      )}
       <nav
         onMouseEnter={() => setRailHovered(true)}
         onMouseLeave={() => setRailHovered(false)}
         className={cn(
-          "fixed left-5 top-[calc(50%+0.75rem)] z-40 hidden max-h-[calc(100vh-2.5rem)] supports-[height:100dvh]:max-h-[calc(100dvh-2.5rem)] -translate-y-1/2 flex-col overflow-hidden rounded-[24px] border border-[hsl(var(--sidebar-border))] bg-[hsl(var(--sidebar-background))] py-2.5 shadow-[0_22px_60px_-22px_rgba(35,25,70,0.3)] backdrop-blur-xl transition-[width] duration-200 md:flex",
+          "fixed left-3 xl:left-5 top-[calc(50%+0.75rem)] z-40 hidden max-h-[calc(100vh-2.5rem)] supports-[height:100dvh]:max-h-[calc(100dvh-2.5rem)] -translate-y-1/2 flex-col overflow-hidden rounded-[24px] border border-[hsl(var(--sidebar-border))] bg-[hsl(var(--sidebar-background))] py-2.5 shadow-[0_22px_60px_-22px_rgba(35,25,70,0.3)] backdrop-blur-xl transition-[width] duration-200 md:flex",
           railHovered ? "w-[240px] items-stretch" : "w-[64px] items-stretch",
         )}
       >
@@ -544,9 +550,10 @@ export default function ManagerLayout() {
         </div>
       </nav>
 
-      <div className="flex min-h-screen flex-col md:pl-[104px]">
+      {/* Tablet (768 a 1279): rail fino e menos recuo (29/11/2026). */}
+      <div className="flex min-h-screen flex-col md:pl-[88px] xl:pl-[104px]">
         {/* HeroBand (desktop), sangra full-width por trás do rail */}
-        <div className="hidden md:block md:-ml-[104px] md:w-[calc(100%+104px)]">
+        <div className="hidden md:block md:-ml-[88px] md:w-[calc(100%+88px)] xl:-ml-[104px] xl:w-[calc(100%+104px)]">
           <HeroBand eyebrow={heroEyebrow} title={heroTitle} avatar={avatarNode}>
             {/* Indique e ganhe: sempre visível. Parceira vai direto pras comissões. */}
             <button type="button" onClick={onNavComissoes}
