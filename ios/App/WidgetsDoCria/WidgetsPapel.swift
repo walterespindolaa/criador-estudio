@@ -90,7 +90,7 @@ struct NumeroCaixa: View {
             Text("\(numero)").titulo(24).foregroundStyle(destaque ? Cor.laranja : Cor.tinta)
             Text(texto).texto(10.5).foregroundStyle(Cor.cinza).lineLimit(2).minimumScaleFactor(0.85)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, 9).padding(.vertical, 7)
         .background(RoundedRectangle(cornerRadius: 12).fill(Cor.caixa))
     }
@@ -201,11 +201,12 @@ struct OperacaoConteudo: View {
                     }
                     Spacer(minLength: 0)
                 } else {
+                    // Caixas da mesma altura, mesmo com rótulo de uma ou duas linhas.
                     HStack(spacing: 7) {
                         NumeroCaixa(numero: s.aprovacoes, texto: "aprovações paradas", destaque: s.aprovacoes > 0)
                         NumeroCaixa(numero: s.revisar, texto: "entregas pra revisar")
                         NumeroCaixa(numero: s.saemHoje, texto: "posts saem hoje")
-                    }
+                    }.fixedSize(horizontal: false, vertical: true)
                     let n = familia == .systemMedium ? 1 : familia == .systemExtraLarge ? 9 : 5
                     if s.itens.isEmpty {
                         Text("Nada parado. Bom dia de trabalho!").texto(13, 600).foregroundStyle(Cor.cinza)

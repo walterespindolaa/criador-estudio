@@ -16,7 +16,25 @@ public class DadosWidget: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "salvar", returnType: CAPPluginReturnPromise)
     ]
 
+    #if DEBUG
+    // Só no desenvolvimento: "-retratoDeTeste <arquivo.json>" grava um retrato de
+    // exemplo (social mídia e prestador) pra conferir os widgets no simulador, e
+    // o site não sobrescreve enquanto o app estiver aberto assim.
+    private var emTeste = false
+    #endif
+
     override public func load() {
+        #if DEBUG
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "-retratoDeTeste"), i + 1 < args.count,
+           let txt = try? String(contentsOfFile: args[i + 1], encoding: .utf8) {
+            emTeste = true
+            UserDefaults(suiteName: grupoDoApp)?.set(txt, forKey: "widget")
+            WidgetCenter.shared.reloadAllTimelines()
+            let papel = lerRetrato()?.papel ?? "criador"
+            DispatchQueue.main.async { UIApplication.shared.shortcutItems = Self.atalhos(papel: papel) }
+        }
+        #endif
         // Primeira abertura: os atalhos do criador até o login dizer o papel.
         DispatchQueue.main.async {
             if UIApplication.shared.shortcutItems?.isEmpty ?? true {
@@ -26,6 +44,9 @@ public class DadosWidget: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func salvar(_ call: CAPPluginCall) {
+        #if DEBUG
+        if emTeste { call.resolve(); return }
+        #endif
         let dados = call.getString("dados") ?? "{}"
         UserDefaults(suiteName: grupoDoApp)?.set(dados, forKey: "widget")
         WidgetCenter.shared.reloadAllTimelines()
