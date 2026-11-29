@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { limparBadge } from "@/lib/pwa";
+import { useSincroniaAoVivo } from "@/hooks/useSincroniaAoVivo";
 import type { Database } from "@/integrations/supabase/types";
 
 export type Notification = Database["public"]["Tables"]["notifications"]["Row"];
@@ -12,6 +13,8 @@ export function useNotifications() {
   const userId = user?.id;
   const queryKey = ["notifications", userId] as const;
   const unreadKey = ["notifications-unread", userId] as const;
+  // Sino em tempo real (29/11/2026): aviso novo aparece sem recarregar.
+  useSincroniaAoVivo();
 
   const {
     data: notifications = [],
