@@ -1,5 +1,5 @@
 {
-  "originHash" : "29d6c7e0c2a94307d00bd276f4b844f55a07ca789edd5d82939ddada11b365f2",
+  "originHash" : "6a3b3d468647e463832b883c9b48944b2f21d331583b0fafaa9d889fbcd0b746",
   "pins" : [
     {
       "identity" : "capacitor-swift-pm",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "b945758eaf3f034cea377e3138a60611cb40a88b",
         "version" : "8.6.2"
+      }
+    },
+    {
+      "identity" : "ion-ios-filesystem",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ionic-team/ion-ios-filesystem.git",
+      "state" : {
+        "revision" : "549c18ad9d9bb70d05df37cc3f6f7aa7f5d0ee52",
+        "version" : "2.0.1"
       }
     }
   ],
