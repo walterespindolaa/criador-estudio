@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { gravarOuGuardar, linhaNoCache } from "@/lib/filaDeMudancas";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveAccount } from "@/contexts/AccountContext";
@@ -365,15 +366,29 @@ export function useAcoesDoParceiro(postId: string | null) {
     // o final?" que apareceu em toda pesquisa de fluxo com freelancer.
     // Walter e Agatha, 09/11/2026: também aceita 'aguardando' pra devolver o
     // post pra coluna Novo quando pausar pra priorizar outro.
+    // SEM INTERNET (Walter, 29/11/2026, plano do app, fase 4): marcar entrega
+    // sem rede fica guardado no aparelho e sobe quando a conexão volta. Se a
+    // peça mudou depois, vale a mais recente, com aviso (lib/filaDeMudancas).
+    networkMode: "always",
     mutationFn: async (v: { status: "aguardando" | "em_producao" | "entregue"; link?: string }) => {
-      const { error } = await sbRpc("parceiro_marcar", {
-        _post_id: postId, _status: v.status, _link: v.link?.trim() || null,
-      });
-      if (error) throw error;
-      return v.status;
+      if (!postId) throw new Error("Sem peça.");
+      const args = { _post_id: postId, _status: v.status, _link: v.link?.trim() || null };
+      const naTela = linhaNoCache<{ id: string; updated_at?: string | null; title?: string | null }>(
+        [...qc.getQueriesData({ queryKey: ["parceiro-fila"] }), ...qc.getQueriesData({ queryKey: ["parceiro-card", postId] }).map(([k, d]) => [k, [d]] as [unknown, unknown])],
+        postId,
+      );
+      const gravou = await gravarOuGuardar(
+        { tabela: "posts", linha: postId, patch: {}, rpc: { nome: "parceiro_marcar", args }, base: naTela?.updated_at ?? null, rotulo: `a peça "${naTela?.title ?? ""}"` },
+        async () => {
+          const { error } = await sbRpc("parceiro_marcar", args);
+          if (error) throw error;
+        },
+      );
+      return { status: v.status, gravou };
     },
-    onSuccess: (status) => {
+    onSuccess: ({ status, gravou }) => {
       invalidar();
+      if (!gravou) { toast.message("Sem internet: ficou guardado no aparelho", { description: "Sobe sozinho quando a conexão voltar." }); return; }
       toast.success(status === "entregue"
         ? "Entregue! A social mídia recebeu o aviso."
         : status === "aguardando"

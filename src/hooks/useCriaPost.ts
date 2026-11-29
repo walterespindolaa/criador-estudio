@@ -1,4 +1,10 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { gravarOuGuardar, linhaNoCache } from "@/lib/filaDeMudancas";
+
+/* O post como está em qualquer tela do Cria Post (pra base do conflito). */
+function postNaTela(qc: QueryClient, id: string) {
+  return linhaNoCache<{ id: string; updated_at?: string | null; title?: string | null }>(qc.getQueriesData({ queryKey: ["cria-posts"] }), id);
+}
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { toast } from "sonner";
@@ -356,6 +362,7 @@ export function useExternalPosts(clientId: string | null) {
   });
 
   const update = useMutation({
+    networkMode: "always",
     mutationFn: async ({ id, resend, publish, ...input }: ExternalPostInput & { id: string; resend?: boolean; publish?: boolean }) => {
       const patch: Record<string, unknown> = { ...input };
       if (resend) { patch.approval_status = "pendente"; patch.approval_updated_at = new Date().toISOString(); }
@@ -367,7 +374,14 @@ export function useExternalPosts(clientId: string | null) {
         patch.approval_status = "em_producao";
         patch.approval_updated_at = new Date().toISOString();
       }
-      const { error } = await sbFrom("posts").update(patch).eq("id", id); if (error) throw error;
+      // SEM INTERNET (29/11/2026): o post fica guardado no aparelho e sobe
+      // quando a rede volta; vale a mais recente pelo updated_at, com aviso.
+      const naTela = postNaTela(qc, id);
+      const gravou = await gravarOuGuardar(
+        { tabela: "posts", linha: id, patch, base: naTela?.updated_at ?? null, rotulo: `o post "${(input as { title?: string }).title ?? naTela?.title ?? ""}"` },
+        async () => { const { error } = await sbFrom("posts").update(patch).eq("id", id); if (error) throw error; },
+      );
+      if (!gravou) return;
       // Reenvio após ajuste: grava um evento no histórico de aprovação pra não perder
       // o "vai e volta" com o cliente (cada pedido de ajuste dele + cada reenvio nosso
       // ficam registrados em post_approval_comments). Best-effort: se falhar, não trava
@@ -404,11 +418,14 @@ export function useExternalPosts(clientId: string | null) {
   // "pulava" pra nova depois do round-trip + refetch. No 4G isso são segundos.
   // AGORA: update otimista, o card fica onde a pessoa soltou, na hora.
   const moveStatus = useMutation({
+    networkMode: "always",
     mutationFn: async ({ id, approval_status }: { id: string; approval_status: ExternalPost["approval_status"] }) => {
-      const { error } = await sbFrom("posts")
-        .update({ approval_status, approval_updated_at: new Date().toISOString() })
-        .eq("id", id);
-      if (error) throw error;
+      const patch = { approval_status, approval_updated_at: new Date().toISOString() };
+      const naTela = postNaTela(qc, id);
+      await gravarOuGuardar(
+        { tabela: "posts", linha: id, patch, base: naTela?.updated_at ?? null, rotulo: `o post "${naTela?.title ?? ""}"` },
+        async () => { const { error } = await sbFrom("posts").update(patch).eq("id", id); if (error) throw error; },
+      );
     },
     onMutate: async ({ id, approval_status }) => {
       await qc.cancelQueries({ queryKey: key });
@@ -433,9 +450,13 @@ export function useExternalPosts(clientId: string | null) {
 
   // Muda a DATA do post (arrastar no calendário / escolher no card). Otimista pra ser instantâneo.
   const setDate = useMutation({
+    networkMode: "always",
     mutationFn: async ({ id, scheduled_date }: { id: string; scheduled_date: string | null }) => {
-      const { error } = await sbFrom("posts").update({ scheduled_date }).eq("id", id);
-      if (error) throw error;
+      const naTela = postNaTela(qc, id);
+      await gravarOuGuardar(
+        { tabela: "posts", linha: id, patch: { scheduled_date }, base: naTela?.updated_at ?? null, rotulo: `o post "${naTela?.title ?? ""}"` },
+        async () => { const { error } = await sbFrom("posts").update({ scheduled_date }).eq("id", id); if (error) throw error; },
+      );
     },
     onMutate: async ({ id, scheduled_date }: { id: string; scheduled_date: string | null }) => {
       await qc.cancelQueries({ queryKey: key });
