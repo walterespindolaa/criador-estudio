@@ -3,7 +3,6 @@ import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { Contact, Users } from "lucide-react";
 import { ModuleGate } from "@/components/accounts/ModuleGate";
 import { ModuleHero, type SubTab } from "@/components/brand/ModuleHero";
-import { ExternalApprovalsPanel } from "@/components/accounts/ExternalApprovalsPanel";
 import { ManagerCalendar } from "@/components/accounts/ManagerCalendar";
 import { PublicacoesBoard } from "@/components/accounts/PublicacoesBoard";
 import { QuickReportCard } from "@/components/accounts/QuickReportCard";
@@ -24,17 +23,22 @@ export default function CriaPost() {
   const navigate = useNavigate();
   const { search } = useLocation();
   const { data: parceiros = [] } = useMeusParceiros();
-  const ativa = tab === "calendario" ? "calendario" : tab === "publicacoes" ? "publicacoes" : tab === "links" ? "links" : "aprovacoes";
+  const ativa = tab === "publicacoes" ? "publicacoes" : tab === "links" ? "links" : "calendario";
 
-  // /criapost sem aba → cai na de aprovações (senão nenhuma aba fica marcada).
+  /* APROVAÇÕES NUM LUGAR SÓ (Walter, 29/11/2026; plano do Cria completo, fase 3).
+     A aba Aprovações daqui era uma segunda lista, ao lado da central. Agora o
+     endereço antigo (avisos do sino, atalhos) leva pra central /socialmidia/aprovacoes,
+     e /criapost sem aba cai no Calendário geral. */
   useEffect(() => {
     if (tab === "parceiros") navigate(`/socialmidia/equipe/producao${search}`, { replace: true });
-    else if (!tab) navigate("/socialmidia/criapost/aprovacoes", { replace: true });
+    else if (tab === "aprovacoes") navigate(`/socialmidia/aprovacoes${search}`, { replace: true });
+    else if (!tab) navigate("/socialmidia/criapost/calendario", { replace: true });
   }, [tab, navigate, search]);
 
   // Aba = rota. Dá pra favoritar o calendário geral e o "voltar" funciona.
   const tabs: SubTab[] = [
-    { to: "/socialmidia/criapost/aprovacoes", label: "Aprovações" },
+    // Leva pra central de Aprovações (29/11/2026), que agora junta tudo.
+    { to: "/socialmidia/aprovacoes", label: "Aprovações" },
     { to: "/socialmidia/criapost/calendario", label: "Calendário geral" },
     // Publicações (Walter, 28/10/2026): o que sai hoje, o que sai sozinho, o
     // que precisa de conferência e o que já saiu, de todos os clientes.
@@ -48,7 +52,7 @@ export default function CriaPost() {
     <ModuleGate code="aprovapost_externo" nivelCode="cria_post">
       <ModuleHero
         title="Cria Post"
-        subtitle="As aprovações por link de todos os clientes. Pra criar e editar posts, abra o cliente."
+        subtitle="O calendário, os agendamentos e os links de todos os clientes. Pra criar e editar posts, abra o cliente."
         color="laranja"
         tabs={tabs}
         actions={
@@ -66,18 +70,16 @@ export default function CriaPost() {
         }
       />
 
-      {ativa === "aprovacoes" ? (
-        <>
-          {/* Relatório rápido: cliente + período + 1 clique, sem passar pela personalização */}
-          <QuickReportCard />
-          <ExternalApprovalsPanel />
-        </>
-      ) : ativa === "publicacoes" ? (
+      {ativa === "publicacoes" ? (
         <PublicacoesBoard />
       ) : ativa === "links" ? (
         <LinksEnviados />
       ) : (
-        <ManagerCalendar />
+        <>
+          {/* Relatório rápido (cliente + período + 1 clique): veio da antiga aba Aprovações. */}
+          <QuickReportCard />
+          <ManagerCalendar />
+        </>
       )}
     </ModuleGate>
   );

@@ -1,276 +1,361 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { RotateCcw, ChevronRight, CalendarRange, Link2, Users, Package, Inbox } from "lucide-react";
+import { toast } from "sonner";
+import { RotateCcw, ChevronRight, CalendarRange, Link2, Users, Package, Inbox, CheckCircle2, ExternalLink } from "lucide-react";
 import { ManagerSectionTitle } from "@/components/accounts/ManagerSectionTitle";
+import { AcoesDeRevisao } from "@/components/accounts/RevisaoDaEntrega";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { useAllExternalPosts, useExternalClients } from "@/hooks/useCriaPost";
+import { useAllExternalPosts, useExternalClients, useExternalPostCovers } from "@/hooks/useCriaPost";
 import { useCronogramas } from "@/hooks/useCronograma";
 import { useManagerApprovalItems } from "@/hooks/useApprovals";
 import { useManagerPendingMaterials } from "@/hooks/useClientMaterials";
 import { useCrmClients } from "@/hooks/useCrm";
+import { useEntregasPraRevisar, type PecaDaEquipe } from "@/hooks/useEntregasPraRevisar";
+import { useAssumirRevisao } from "@/hooks/useParceiro";
+import { getThumbnailUrl } from "@/lib/driveMedia";
+import { FORMAT_LABELS } from "@/lib/constants";
+import { FORMAT_CHIP_SOFT_CLASS, formatColorVars } from "@/lib/format-colors";
+import { brlReais } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
-// Tipos de pendência que a Central agrupa.
-type PendType = "criapost" | "cronograma" | "conteudo" | "material";
-type PendFilter = PendType | null;
+/* ═══════════════════════════════════════════════════════════════════════════
+   APROVAÇÕES NUM LUGAR SÓ (Walter, 29/11/2026; plano do Cria completo, fase 3,
+   mockup aprovado: https://claude.ai/artifact/BCaCRHdA1ka6mRwiRzTqiP)
 
-// Item normalizado da lista unificada. Cada linha sabe pra onde levar pra resolver.
+   A revisão das entregas da equipe morava só em Equipe > Produção e o Cria
+   Post tinha uma segunda lista de aprovações. Agora tudo cai aqui, em duas
+   abas: "Com você" (entregas da equipe, ajuste pedido pelo cliente, conteúdo
+   pra revisar, material pedido) e "Com o cliente" (o que já foi e espera
+   resposta, do mais parado pro mais novo). As ações da entrega são as mesmas
+   do painel de Produção (AcoesDeRevisao).
+   Celular: cartão por peça com botões grandes, filtros no topo. iPad e
+   computador: lista de um lado e a peça aberta do outro.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+type PendType = "entrega" | "ajuste" | "conteudo" | "material" | "criapost" | "cronograma";
+type Aba = "voce" | "cliente";
+
 type PendItem = {
   key: string;
   type: PendType;
+  aba: Aba;
   clientName: string;
   title: string;
-  ts: number;                       // p/ ordenar por mais recente
-  adjust?: boolean;                 // pediu ajuste (etiqueta laranja)
-  to?: string;                      // rota de destino
-  onClick?: () => void;             // ação alternativa (trocar de conta ativa)
+  sub?: string;
+  quote?: string | null;
+  ts: number;
+  /** Dias parado esperando o cliente (aba "Com o cliente"). */
+  dias?: number;
+  /** Peça da equipe: tem revisão com ações. */
+  peca?: PecaDaEquipe;
+  to?: string;
+  onClick?: () => void;
 };
 
-// Cor/rótulo da etiqueta de tipo.
-const TYPE_META: Record<PendType, { label: string; chip: string; icon: typeof Link2 }> = {
-  criapost: { label: "Cria Post", chip: "bg-amber-100 text-amber-800 border-amber-200", icon: Link2 },
-  cronograma: { label: "Cronograma", chip: "bg-violet-100 text-violet-800 border-violet-200", icon: CalendarRange },
-  conteudo: { label: "Conteúdo", chip: "bg-sky-100 text-sky-800 border-sky-200", icon: Users },
-  material: { label: "Material", chip: "bg-emerald-100 text-emerald-800 border-emerald-200", icon: Package },
+const TYPE_META: Record<PendType, { label: string; icon: typeof Link2 }> = {
+  entrega: { label: "Entregas da equipe", icon: CheckCircle2 },
+  ajuste: { label: "Ajuste do cliente", icon: RotateCcw },
+  conteudo: { label: "Conteúdo do cliente", icon: Users },
+  material: { label: "Materiais", icon: Package },
+  criapost: { label: "Cria Post", icon: Link2 },
+  cronograma: { label: "Cronogramas", icon: CalendarRange },
 };
+const ORDEM: PendType[] = ["entrega", "ajuste", "conteudo", "material", "criapost", "cronograma"];
 
 function initial(name: string) {
   return (name ?? "?").trim().charAt(0).toUpperCase() || "?";
+}
+function diasDesde(iso: string | null | undefined) {
+  if (!iso) return 0;
+  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
+}
+function quandoEntregou(iso: string | null | undefined) {
+  const d = diasDesde(iso);
+  return d === 0 ? "hoje" : d === 1 ? "ontem" : `há ${d} dias`;
+}
+function rotuloFormato(f: string | null) {
+  return f ? (FORMAT_LABELS[f] ?? f.charAt(0).toUpperCase() + f.slice(1)) : "Peça";
+}
+
+/** Capa da peça: a primeira mídia, ou um bloco na cor do formato. */
+function Capa({ format, url, className }: { format: string | null; url: string | null; className?: string }) {
+  if (url) return <img src={url} alt="" loading="lazy" className={cn("object-cover bg-muted", className)} />;
+  return (
+    <span style={formatColorVars(format)}
+      className={cn("grid place-items-center text-[10px] font-body font-bold uppercase tracking-wide", FORMAT_CHIP_SOFT_CLASS, className)}>
+      {rotuloFormato(format)}
+    </span>
+  );
 }
 
 export default function Aprovacoes() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { agencyOwnerId, setActiveAccount } = useActiveAccount();
-  const [filter, setFilter] = useState<PendFilter>(null);
+  const [aba, setAba] = useState<Aba>("voce");
+  const [filter, setFilter] = useState<PendType | null>(null);
+  const [selKey, setSelKey] = useState<string | null>(null);
+  const assumir = useAssumirRevisao();
 
-  // ── Fontes de dados (só hooks existentes; nada de fetch cru novo) ─────────
-  const { clients } = useExternalClients();                 // mapa external_client_id -> cliente
-  const { data: extPosts = [] } = useAllExternalPosts();    // posts de aprovação por link
-  const { cronogramas } = useCronogramas();                 // cronogramas dos clientes
-  const { items: approvalItems } = useManagerApprovalItems(); // conteúdo das contas gerenciadas
-  const { pending: pendingMaterials } = useManagerPendingMaterials(); // materiais pedidos
-  const crmClients = useCrmClients().data ?? [];
+  // ── Fontes de dados (hooks existentes) ────────────────────────────────────
+  const { clients } = useExternalClients();
+  const { data: extPosts = [] } = useAllExternalPosts();
+  const { cronogramas } = useCronogramas();
+  const { items: approvalItems } = useManagerApprovalItems();
+  const { pending: pendingMaterials } = useManagerPendingMaterials();
+  const { data: crmClients = [] } = useCrmClients();
+  const { praRevisar } = useEntregasPraRevisar();
 
-  // Mapa de nomes de cliente (external_client_id -> nome / crm_client_id).
   const extById = useMemo(() => {
     const m = new Map<string, { name: string; crmId: string | null }>();
     for (const c of clients) m.set(c.id, { name: c.name, crmId: c.crm_client_id });
     return m;
   }, [clients]);
-  const crmNameById = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const c of crmClients) m.set(c.id, c.name);
-    return m;
-  }, [crmClients]);
-
-  // Contas que NÃO são clientes gerenciados: a conta pessoal do próprio gestor
-  // (e a do gestor quando um colaborador atua no time). Filtramos p/ não poluir
-  // a Central com posts da conta pessoal.
+  const crmNameById = useMemo(() => new Map(crmClients.map((c) => [c.id, c.name] as const)), [crmClients]);
+  // A conta pessoal do gestor não entra na Central.
   const selfIds = useMemo(() => new Set([user?.id, agencyOwnerId].filter(Boolean) as string[]), [user?.id, agencyOwnerId]);
 
-  // ── 1. CRIA POST (aprovação por link): pendente ou ajuste_solicitado ──────
-  const criapostItems: PendItem[] = useMemo(() => {
-    return extPosts
-      .filter((p) => p.approval_status === "pendente" || p.approval_status === "ajuste_solicitado")
-      .map((p) => {
-        const info = extById.get(p.external_client_id);
-        const crmId = info?.crmId ?? null;
-        return {
-          key: `cp-${p.id}`,
-          type: "criapost" as const,
-          clientName: info?.name ?? "Cliente",
-          title: p.title || "Post sem título",
-          ts: new Date(p.approval_updated_at ?? p.created_at).getTime(),
-          adjust: p.approval_status === "ajuste_solicitado",
-          to: crmId ? `/socialmidia/clientes/${crmId}/posts` : "/socialmidia/criapost",
-        };
+  const allItems: PendItem[] = useMemo(() => {
+    const out: PendItem[] = [];
+    const naRevisao = new Set(praRevisar.map((p) => p.id));
+    // 1. Entregas da equipe (e as que o cliente pediu ajuste depois de entregues).
+    for (const p of praRevisar) {
+      const quem = p.parceiroNome?.split(" ")[0] ?? "A equipe";
+      out.push({
+        key: `en-${p.id}`, type: p.pedido ? "ajuste" : "entrega", aba: "voce",
+        clientName: p.clienteNome, title: p.title || "Peça sem título",
+        sub: p.pedido ? `peça de ${quem}` : `${quem} entregou ${quandoEntregou(p.entregue_em)}`,
+        quote: p.pedido?.texto ?? null,
+        ts: new Date(p.entregue_em ?? p.updated_at ?? 0).getTime(), peca: p, to: p.to,
       });
-  }, [extPosts, extById]);
-  const criapostClients = useMemo(
-    () => new Set(criapostItems.map((i) => i.clientName)).size,
-    [criapostItems],
-  );
-
-  // ── 2. CRONOGRAMAS aguardando o cliente (status = enviado) ────────────────
-  const cronoItems: PendItem[] = useMemo(() => {
-    return cronogramas
-      .filter((c) => c.status === "enviado")
-      .map((c) => {
-        const nome = c.client_label || (c.crm_client_id ? crmNameById.get(c.crm_client_id) : null) || "Cliente";
-        return {
-          key: `cr-${c.id}`,
-          type: "cronograma" as const,
-          clientName: nome,
-          title: c.title || "Cronograma",
-          ts: new Date(c.created_at).getTime(),
-          to: c.crm_client_id ? `/socialmidia/clientes/${c.crm_client_id}/cronograma` : "/socialmidia/clientes",
-        };
+    }
+    // 2. Cria Post por link: ajuste (com você) e pendente (com o cliente).
+    for (const p of extPosts) {
+      if (naRevisao.has(p.id)) continue;
+      if (p.approval_status !== "pendente" && p.approval_status !== "ajuste_solicitado") continue;
+      const info = extById.get(p.external_client_id);
+      const crmId = info?.crmId ?? null;
+      const ajuste = p.approval_status === "ajuste_solicitado";
+      out.push({
+        key: `cp-${p.id}`, type: ajuste ? "ajuste" : "criapost", aba: ajuste ? "voce" : "cliente",
+        clientName: info?.name ?? "Cliente", title: p.title || "Post sem título",
+        sub: ajuste ? "o cliente pediu alteração" : "Cria Post",
+        quote: ajuste ? p.last_comment ?? null : null,
+        ts: new Date(p.approval_updated_at ?? p.created_at).getTime(),
+        dias: ajuste ? undefined : diasDesde(p.approval_updated_at ?? p.created_at),
+        to: crmId ? `/socialmidia/clientes/${crmId}/posts?post=${p.id}` : "/socialmidia/criapost",
       });
-  }, [cronogramas, crmNameById]);
-
-  // ── 3. CONTEÚDO das contas gerenciadas (exclui a conta pessoal do gestor) ─
-  const conteudoItems: PendItem[] = useMemo(() => {
-    return approvalItems
-      .filter((it) => !selfIds.has(it.owner_id))
-      .map((it) => ({
-        key: `co-${it.post_id}`,
-        type: "conteudo" as const,
-        clientName: it.client_name ?? "Cliente",
-        title: it.title || "Conteúdo",
+    }
+    // 3. Cronogramas aguardando o cliente.
+    for (const c of cronogramas) {
+      if (c.status !== "enviado") continue;
+      out.push({
+        key: `cr-${c.id}`, type: "cronograma", aba: "cliente",
+        clientName: c.client_label || (c.crm_client_id ? crmNameById.get(c.crm_client_id) : null) || "Cliente",
+        title: c.title || "Cronograma", sub: "Cronograma",
+        ts: new Date(c.created_at).getTime(), dias: diasDesde(c.created_at),
+        to: c.crm_client_id ? `/socialmidia/clientes/${c.crm_client_id}/cronograma` : "/socialmidia/clientes",
+      });
+    }
+    // 4. Conteúdo das contas gerenciadas, pra revisar.
+    for (const it of approvalItems) {
+      if (selfIds.has(it.owner_id)) continue;
+      out.push({
+        key: `co-${it.post_id}`, type: "conteudo", aba: "voce",
+        clientName: it.client_name ?? "Cliente", title: it.title || "Conteúdo",
+        sub: it.approval_status === "ajuste_solicitado" ? "em ajuste" : "pra você revisar",
         ts: new Date(it.approval_updated_at ?? 0).getTime(),
-        adjust: it.approval_status === "ajuste_solicitado",
         onClick: () => { setActiveAccount(it.owner_id); navigate("/app/aprovacao"); },
-      }));
-  }, [approvalItems, selfIds, setActiveAccount, navigate]);
+      });
+    }
+    // 5. Materiais pedidos pelo cliente.
+    for (const m of pendingMaterials) {
+      out.push({
+        key: `ma-${m.id}`, type: "material", aba: "voce",
+        clientName: (m.crm_client_id ? crmNameById.get(m.crm_client_id) : null) ?? "Cliente",
+        title: m.title || "Material", sub: `pedido ${quandoEntregou(m.created_at)}`,
+        ts: new Date(m.created_at).getTime(),
+        to: m.crm_client_id ? `/socialmidia/clientes/${m.crm_client_id}/materiais` : "/socialmidia/clientes",
+      });
+    }
+    // Com você: por tipo (equipe primeiro), depois o mais antigo. Com o cliente: o mais parado primeiro.
+    return out.sort((a, b) => a.aba === "voce" && b.aba === "voce"
+      ? ORDEM.indexOf(a.type) - ORDEM.indexOf(b.type) || a.ts - b.ts
+      : a.ts - b.ts);
+  }, [praRevisar, extPosts, extById, cronogramas, crmNameById, approvalItems, selfIds, pendingMaterials, setActiveAccount, navigate]);
 
-  // ── 4. MATERIAIS solicitados pelo cliente (status = solicitado) ───────────
-  const materialItems: PendItem[] = useMemo(() => {
-    return pendingMaterials.map((m) => ({
-      key: `ma-${m.id}`,
-      type: "material" as const,
-      clientName: (m.crm_client_id ? crmNameById.get(m.crm_client_id) : null) ?? "Cliente",
-      title: m.title || "Material",
-      ts: new Date(m.created_at).getTime(),
-      to: m.crm_client_id ? `/socialmidia/clientes/${m.crm_client_id}/materiais` : "/socialmidia/clientes",
-    }));
-  }, [pendingMaterials, crmNameById]);
+  const daAba = allItems.filter((i) => i.aba === aba);
+  const totalVoce = allItems.filter((i) => i.aba === "voce").length;
+  const totalCliente = allItems.length - totalVoce;
+  const tipos = ORDEM.filter((t) => daAba.some((i) => i.type === t));
+  const filtroValido = filter && tipos.includes(filter) ? filter : null;
+  const visible = filtroValido ? daAba.filter((i) => i.type === filtroValido) : daAba;
 
-  const counts: Record<PendType, number> = {
-    criapost: criapostItems.length,
-    cronograma: cronoItems.length,
-    conteudo: conteudoItems.length,
-    material: materialItems.length,
-  };
-  const total = counts.criapost + counts.cronograma + counts.conteudo + counts.material;
+  // Capas das peças (uma consulta só pra todas).
+  const pecaIds = visible.filter((i) => i.peca).map((i) => i.peca!.id);
+  const { data: capas } = useExternalPostCovers(pecaIds);
+  const capaDe = (id: string) => { const m = capas?.get(id); return m ? getThumbnailUrl(m as never, 480) : null; };
 
-  // Lista unificada, ordenada por mais recente.
-  const allItems = useMemo(
-    () => [...criapostItems, ...cronoItems, ...conteudoItems, ...materialItems].sort((a, b) => b.ts - a.ts),
-    [criapostItems, cronoItems, conteudoItems, materialItems],
+  // Peça aberta no painel da direita (iPad e computador): a escolhida ou a primeira.
+  const selecionada = visible.find((i) => i.key === selKey && i.peca) ?? visible.find((i) => i.peca) ?? null;
+
+  const abrir = (it: PendItem) => { if (it.onClick) it.onClick(); else if (it.to) navigate(it.to); };
+  const euResolvo = (p: PecaDaEquipe) => assumir.mutate(p.id, {
+    onSuccess: () => toast.success("Ficou com você. A peça saiu da revisão.", { action: { label: "Abrir o post", onClick: () => navigate(p.to) } }),
+  });
+  const acoes = (p: PecaDaEquipe, grande: boolean) => (
+    <AcoesDeRevisao postId={p.id} nomeParceiro={p.parceiroNome} compacto={grande} grande={grande}
+      pedidoCliente={p.pedido} onAbrirPost={() => navigate(p.to)} onEuResolvo={() => euResolvo(p)} />
   );
-  const visible = filter ? allItems.filter((i) => i.type === filter) : allItems;
 
-  // Cards de resumo, um por tipo. Clicar filtra a lista abaixo.
-  const cards: { type: PendType; title: string; count: number; hint: string; tone: string }[] = [
-    { type: "criapost", title: "Cria Post (aprovação por link)", count: counts.criapost, tone: "bg-amber-500/12 text-amber-600",
-      hint: counts.criapost > 0 ? `${counts.criapost} post(s) em ${criapostClients} cliente(s)` : "Tudo em dia" },
-    { type: "cronograma", title: "Cronogramas", count: counts.cronograma, tone: "bg-violet-500/12 text-violet-600",
-      hint: counts.cronograma > 0 ? `${counts.cronograma} aguardando o cliente` : "Nenhum aguardando" },
-    { type: "conteudo", title: "Conteúdo de clientes (Cria)", count: counts.conteudo, tone: "bg-sky-500/12 text-sky-600",
-      hint: counts.conteudo > 0 ? `${counts.conteudo} aguardando revisão` : "Nada pra revisar" },
-    { type: "material", title: "Materiais solicitados", count: counts.material, tone: "bg-emerald-500/12 text-emerald-600",
-      hint: counts.material > 0 ? `${counts.material} pedido(s) do cliente` : "Nenhum pedido" },
-  ];
+  const tag = (it: PendItem) => it.dias !== undefined ? (
+    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums",
+      it.dias >= 5 ? "bg-destructive/12 text-destructive" : "bg-muted text-foreground")}>
+      {it.dias === 0 ? "hoje" : it.dias === 1 ? "1 dia" : `${it.dias} dias`}
+    </span>
+  ) : null;
 
-  const chips: [string, PendFilter][] = [
-    ["Todos", null], ["Cria Post", "criapost"], ["Cronogramas", "cronograma"], ["Conteúdo", "conteudo"], ["Materiais", "material"],
-  ];
+  // Linha simples (item que abre outra tela).
+  const linha = (it: PendItem, sel = false) => (
+    <button key={it.key} type="button" onClick={() => (it.peca ? setSelKey(it.key) : abrir(it))}
+      className={cn("flex min-h-[64px] w-full items-center gap-3 border-b border-border px-3.5 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/40",
+        sel && "bg-primary/10 shadow-[inset_3px_0_0_hsl(var(--primary))]")}>
+      {it.peca
+        ? <Capa format={it.peca.format} url={capaDe(it.peca.id)} className="h-12 w-10 shrink-0 rounded-lg" />
+        : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-sm font-display font-bold text-primary">{initial(it.clientName)}</span>}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[14px] font-body font-bold text-foreground">{it.title}</span>
+        <span className="block truncate text-[12px] font-body text-muted-foreground">
+          <b className="font-bold text-foreground">{it.clientName}</b>{it.sub ? ` · ${it.sub}` : ""}
+        </span>
+        {it.quote && <span className="mt-0.5 block truncate text-[12px] font-body italic text-muted-foreground">"{it.quote}"</span>}
+      </span>
+      {tag(it)}
+      {!it.peca && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
+    </button>
+  );
+
+  // Agrupa por tipo, na ordem fixa, pros títulos de seção.
+  const grupos = ORDEM.map((t) => ({ t, itens: visible.filter((i) => i.type === t) })).filter((g) => g.itens.length > 0);
+  const temPecas = visible.some((i) => i.peca);
 
   return (
     <div>
-      <ManagerSectionTitle t="Aprovações" s="Tudo que está esperando aprovação, num lugar só." />
+      <ManagerSectionTitle t="Aprovações" s="Tudo que espera você ou o cliente, num lugar só." />
 
-      {/* Cards de resumo: um por tipo. Clicar no card filtra a lista. */}
-      <div data-tour="aprov-cards" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-6">
-        {cards.map((c) => {
-          const Icon = TYPE_META[c.type].icon;
-          const active = filter === c.type;
+      {/* Duas abas: o que depende de você e o que depende do cliente. */}
+      <div data-tour="aprov-cards" className="flex gap-1 rounded-2xl bg-muted p-1 md:inline-flex">
+        {([["voce", "Com você", totalVoce], ["cliente", "Com o cliente", totalCliente]] as const).map(([id, label, n]) => (
+          <button key={id} type="button" onClick={() => { setAba(id); setFilter(null); }} aria-pressed={aba === id}
+            className={cn("h-11 flex-1 rounded-xl px-4 text-[14px] font-body font-bold transition-colors md:h-10 md:flex-none",
+              aba === id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+            {label} · {n}
+          </button>
+        ))}
+      </div>
+
+      {/* Filtros por tipo: rolam de lado no celular. */}
+      <div data-tour="aprov-filtros" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:px-0">
+        {([null, ...tipos] as (PendType | null)[]).map((t) => {
+          const n = t ? daAba.filter((i) => i.type === t).length : daAba.length;
+          const on = filtroValido === t;
           return (
-            <button
-              key={c.type}
-              onClick={() => setFilter(active ? null : c.type)}
-              className={cn(
-                "flex items-center justify-between gap-3 rounded-2xl border bg-card p-4 text-left transition-all min-h-[64px]",
-                active ? "border-primary shadow-md" : "border-border hover:border-primary/40 hover:shadow-md",
-              )}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className={cn("grid h-11 w-11 place-items-center rounded-xl shrink-0", c.tone)}>
-                  <Icon className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="font-display font-bold text-foreground text-sm leading-tight">{c.title}</p>
-                  <p className="text-xs text-muted-foreground font-body">{c.hint}</p>
-                </div>
-              </div>
-              <span className={cn(
-                "shrink-0 text-sm font-display font-extrabold px-2.5 py-1 rounded-full min-w-[32px] text-center",
-                c.count > 0 ? "bg-foreground text-background" : "bg-muted text-muted-foreground",
-              )}>{c.count}</span>
+            <button key={t ?? "todos"} type="button" onClick={() => setFilter(t)} aria-pressed={on}
+              className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-body font-bold transition-colors",
+                on ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
+              {t ? TYPE_META[t].label : "Tudo"} <span className={on ? "text-background" : "text-foreground"}>{n}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Lista unificada de pendentes + filtros por tipo. */}
-      <div className="flex items-center gap-2 mb-3 flex-wrap">
-        <Inbox className="h-4 w-4 text-muted-foreground" />
-        <p className="text-sm font-display font-bold text-foreground">Pendentes</p>
-        {total > 0 && <span className="text-xs text-muted-foreground font-body">({total})</span>}
-      </div>
-      <div data-tour="aprov-filtros" className="flex items-center gap-2 mb-4 flex-wrap">
-        {chips.map(([label, val]) => (
-          <button
-            key={label}
-            onClick={() => setFilter(val)}
-            className={cn(
-              "px-3.5 py-1.5 rounded-full text-xs font-body font-bold border transition-colors min-h-[36px]",
-              filter === val ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* O alvo do tour (aprov-lista) fica nos DOIS ramos: só um deles existe no
-          DOM por vez, então o passo acha o alvo com a lista cheia ou vazia. */}
       {visible.length === 0 ? (
-        <div data-tour="aprov-lista" className="rounded-2xl border border-dashed border-border bg-card/40 p-10 text-center">
-          <Inbox className="h-8 w-8 text-muted-foreground/50 mx-auto mb-3" />
-          <p className="text-sm font-body text-foreground font-medium">Nada esperando aprovação por aqui</p>
-          <p className="text-xs text-muted-foreground font-body mt-1">
-            {filter ? "Nenhuma pendência deste tipo." : "Assim que algo precisar de aprovação, aparece nesta lista."}
+        <div data-tour="aprov-lista" className="mt-4 rounded-2xl border border-dashed border-border bg-card/40 p-10 text-center">
+          <Inbox className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />
+          <p className="text-sm font-body font-medium text-foreground">
+            {aba === "voce" ? "Nada esperando você" : "Nada esperando o cliente"}
           </p>
-          {!filter && (
+          <p className="mt-1 text-xs font-body text-muted-foreground">Assim que algo precisar de aprovação, aparece nesta lista.</p>
+          {aba === "voce" && (
             <Button variant="outline" size="sm" className="mt-4 min-h-[44px]" onClick={() => navigate("/socialmidia/clientes")}>
               Ir pros clientes e montar um post
             </Button>
           )}
         </div>
       ) : (
-        <div data-tour="aprov-lista" className="rounded-2xl border border-border bg-card overflow-hidden">
-          {visible.map((it) => {
-            const meta = TYPE_META[it.type];
-            const go = () => { if (it.onClick) it.onClick(); else if (it.to) navigate(it.to); };
-            return (
-              <button
-                key={it.key}
-                onClick={go}
-                className="w-full text-left flex items-center gap-3 px-4 py-3 border-b border-border last:border-b-0 hover:bg-muted/40 transition-colors min-h-[56px]"
-              >
-                <div className="w-9 h-9 rounded-xl bg-muted shrink-0 flex items-center justify-center">
-                  <span className="text-sm font-display font-bold text-primary">{initial(it.clientName)}</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-body font-medium text-foreground truncate">{it.title}</p>
-                  <p className="text-[11px] text-muted-foreground font-body truncate">{it.clientName}</p>
-                </div>
-                {it.adjust && (
-                  <span className="shrink-0 text-[11px] font-body font-semibold px-2 py-1 rounded-full inline-flex items-center gap-1 bg-orange-100 text-orange-800 border border-orange-200">
-                    <RotateCcw className="h-3 w-3" /> Ajuste
-                  </span>
+        <div data-tour="aprov-lista">
+          {/* ── CELULAR: cartão por peça, ações grandes ── */}
+          <div className="md:hidden">
+            {grupos.map((g) => (
+              <section key={g.t}>
+                <p className="mb-2 mt-5 px-0.5 text-[13px] font-display font-extrabold uppercase tracking-wider text-muted-foreground">
+                  {TYPE_META[g.t].label} <span className="font-body text-[11px] normal-case tracking-normal">{g.itens.length}</span>
+                </p>
+                {g.itens[0].peca ? (
+                  <div className="space-y-2.5">
+                    {g.itens.map((it) => (
+                      <div key={it.key} className="rounded-[20px] border border-border bg-card p-3">
+                        <button type="button" onClick={() => abrir(it)} className="flex w-full gap-3 text-left">
+                          <Capa format={it.peca!.format} url={capaDe(it.peca!.id)} className="h-20 w-16 shrink-0 rounded-xl" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[15px] font-body font-bold leading-tight text-foreground">{it.title}</span>
+                            <span className="mt-1 block text-[12.5px] font-body text-muted-foreground">
+                              <b className="font-bold text-foreground">{it.clientName}</b> · {it.sub}
+                            </span>
+                          </span>
+                        </button>
+                        <div className="mt-3">{acoes(it.peca!, true)}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="overflow-hidden rounded-[20px] border border-border bg-card">{g.itens.map((it) => linha(it))}</div>
                 )}
-                <span className={cn("shrink-0 text-[11px] font-body font-semibold px-2 py-1 rounded-full border inline-flex items-center gap-1", meta.chip)}>
-                  <meta.icon className="h-3 w-3" /> {meta.label}
-                </span>
-                <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-              </button>
-            );
-          })}
+              </section>
+            ))}
+          </div>
+
+          {/* ── IPAD E COMPUTADOR: lista de um lado, peça aberta do outro ── */}
+          <div className={cn("mt-4 hidden md:grid md:gap-5", temPecas && "md:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] md:items-start")}>
+            <div>
+              {grupos.map((g) => (
+                <section key={g.t}>
+                  <p className="mb-2 mt-1 px-0.5 text-[12.5px] font-display font-extrabold uppercase tracking-wider text-muted-foreground first:mt-0">
+                    {TYPE_META[g.t].label} <span className="font-body text-[11px] normal-case tracking-normal">{g.itens.length}</span>
+                  </p>
+                  <div className="mb-4 overflow-hidden rounded-[18px] border border-border bg-card">
+                    {g.itens.map((it) => linha(it, it.key === selecionada?.key))}
+                  </div>
+                </section>
+              ))}
+            </div>
+            {temPecas && selecionada?.peca && (
+              <section className="sticky top-4 flex flex-col gap-4 rounded-[22px] border border-border bg-card p-5 xl:grid xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:gap-5">
+                <Capa format={selecionada.peca.format} url={capaDe(selecionada.peca.id)} className="aspect-[4/5] max-h-[420px] w-full rounded-2xl" />
+                <div className="flex min-w-0 flex-col gap-3">
+                  <div>
+                    <p className="text-[12.5px] font-body text-muted-foreground">
+                      <b className="text-foreground">{selecionada.clientName}</b> · {rotuloFormato(selecionada.peca.format)}
+                      {selecionada.peca.scheduled_date ? ` · sai ${selecionada.peca.scheduled_date.slice(8, 10)}/${selecionada.peca.scheduled_date.slice(5, 7)}` : ""}
+                    </p>
+                    <h2 className="mt-1 text-[22px] font-display font-extrabold leading-tight text-foreground">{selecionada.title}</h2>
+                    <p className="mt-1 text-[13px] font-body text-muted-foreground">
+                      {selecionada.sub}
+                      {selecionada.peca.revisoes ? ` · ${selecionada.peca.revisoes + 1}ª versão` : ""}
+                      {selecionada.peca.cache_parceiro ? ` · cachê ${brlReais(Number(selecionada.peca.cache_parceiro))}` : ""}
+                    </p>
+                  </div>
+                  {acoes(selecionada.peca, false)}
+                  <button type="button" onClick={() => navigate(selecionada.peca!.to)}
+                    className="inline-flex items-center gap-1.5 self-start text-[13px] font-body font-bold text-primary hover:underline">
+                    <ExternalLink className="h-3.5 w-3.5" /> Abrir o post completo
+                  </button>
+                </div>
+              </section>
+            )}
+          </div>
         </div>
       )}
     </div>
