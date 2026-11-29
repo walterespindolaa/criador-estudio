@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AvisoSoVer } from "@/components/accounts/ModuleGate";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { DragDropContext, Droppable, Draggable, type DropResult, type DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import { useQueryClient } from "@tanstack/react-query";
@@ -632,6 +632,24 @@ export default function AgendaCriacao() {
      Semeado a cada post que abre, pra não carregar o valor do anterior. */
   const [criaDia, setCriaDia] = useState("");
   const [criaHora, setCriaHora] = useState("");
+
+  /* LINK DIRETO PRO ITEM (Walter, 29/11/2026; Hoje do Início): ?captura=<id> e
+     ?tarefa=<id> abrem a captação ou a tarefa certa assim que a lista carrega.
+     O parâmetro sai do endereço depois, pra o voltar não reabrir o diálogo. */
+  const [linkParams, setLinkParams] = useSearchParams();
+  useEffect(() => {
+    const capId = linkParams.get("captura");
+    const taskId = linkParams.get("tarefa");
+    if (!capId && !taskId) return;
+    const cap = capId ? captures.find((c) => c.id === capId) : undefined;
+    const task = taskId ? crmTasks.find((t) => t.id === taskId) : undefined;
+    if (!cap && !task) return; // ainda carregando
+    if (cap) setEditCap(cap);
+    if (task) setEditTask(task);
+    const next = new URLSearchParams(linkParams);
+    next.delete("captura"); next.delete("tarefa");
+    setLinkParams(next, { replace: true });
+  }, [linkParams, setLinkParams, captures, crmTasks]);
 
   // Itens do dia já ordenados (mesma lista que a grade renderiza).
   const itensDoDia = (iso: string) => buildDayItems(
