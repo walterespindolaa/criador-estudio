@@ -38,10 +38,10 @@ export function BestTimesHint({ platform, niche, onPick, className }: Props) {
 
   return (
     <div className={`rounded-xl border border-primary/15 bg-primary/5 p-3 ${className ?? ""}`}>
-      <p className="text-[11px] font-display font-semibold text-primary flex items-center gap-1.5">
+      <p className="text-[0.6875rem] font-display font-semibold text-primary flex items-center gap-1.5">
         <Sparkles className="h-3.5 w-3.5" /> Melhor horário pra postar
       </p>
-      <p className="text-[11px] font-body text-muted-foreground mt-1">
+      <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">
         Melhores dias: <span className="font-semibold text-foreground">{bt.days}</span>
       </p>
       <div className="flex flex-wrap gap-1.5 mt-2">
@@ -58,11 +58,11 @@ export function BestTimesHint({ platform, niche, onPick, className }: Props) {
         ))}
       </div>
       {daHeuristica ? (
-        <p className="text-[10px] font-body text-muted-foreground/70 mt-2">
+        <p className="text-[0.625rem] font-body text-muted-foreground/70 mt-2">
           Baseado no seu nicho e plataforma. Vai ficar ainda mais preciso quando o Instagram for conectado.
         </p>
       ) : (
-        <p className="text-[10px] font-body text-primary/80 mt-2">
+        <p className="text-[0.625rem] font-body text-primary/80 mt-2">
           {/* A amostra na frase é a prova de que o dado é REAL, não tabela pronta. */}
           Baseado no seu Instagram: {bt.sample ? `analisamos ${bt.sample} posts seus` : "seus posts"} e os dias e horários em que mais engajaram.
         </p>

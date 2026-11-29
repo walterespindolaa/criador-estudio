@@ -189,7 +189,7 @@ export function AppSidebar() {
               {profile?.name || "Criador"}
             </span>
             {profile?.instagram_handle && (
-              <span className="text-[11px] text-muted-foreground truncate">
+              <span className="text-[0.6875rem] text-muted-foreground truncate">
                 @{profile.instagram_handle.replace(/^@/, "")}
               </span>
             )}
@@ -223,7 +223,7 @@ export function AppSidebar() {
           .map((group) => (
           <SidebarGroup key={group.label}>
             {!collapsed && (
-              <SidebarGroupLabel className="mt-5 mb-2 px-1"><span className="inline-flex items-center rounded-lg bg-primary/10 px-2.5 py-1 text-[11px] font-display font-extrabold uppercase tracking-[0.1em] text-primary">
+              <SidebarGroupLabel className="mt-5 mb-2 px-1"><span className="inline-flex items-center rounded-lg bg-primary/10 px-2.5 py-1 text-[0.6875rem] font-display font-extrabold uppercase tracking-[0.1em] text-primary">
                 {group.label}</span>
               </SidebarGroupLabel>
             )}
@@ -255,7 +255,7 @@ export function AppSidebar() {
                             <>
                               <span className="font-body text-sm">{item.title}</span>
                               {travado && selo && (
-                                <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                                <span className="ml-auto text-[0.625rem] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
                                   {selo}
                                 </span>
                               )}
@@ -274,7 +274,7 @@ export function AppSidebar() {
         {profile?.role === "admin" && (
           <SidebarGroup>
             {!collapsed && (
-              <SidebarGroupLabel className="mt-5 mb-2 px-1"><span className="inline-flex items-center rounded-lg bg-primary/10 px-2.5 py-1 text-[11px] font-display font-extrabold uppercase tracking-[0.1em] text-primary">
+              <SidebarGroupLabel className="mt-5 mb-2 px-1"><span className="inline-flex items-center rounded-lg bg-primary/10 px-2.5 py-1 text-[0.6875rem] font-display font-extrabold uppercase tracking-[0.1em] text-primary">
                 Admin</span>
               </SidebarGroupLabel>
             )}

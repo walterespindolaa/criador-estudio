@@ -29,7 +29,7 @@ const NOME_PLANO: Record<string, string> = { essencial: "Essencial", pro: "Pro",
 function Pilula({ on, children, onClick }: { on: boolean; children: React.ReactNode; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick}
-      className={cn("rounded-full px-3.5 py-1.5 text-[13px] font-body font-semibold border transition-colors",
+      className={cn("rounded-full px-3.5 py-1.5 text-[0.8125rem] font-body font-semibold border transition-colors",
         on ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
       {children}
     </button>
@@ -108,21 +108,21 @@ export function AdminFunil({ aoAbrirConta }: { aoAbrirConta: (id: string) => voi
               <div key={t as string} className={cn("rounded-2xl border px-4 py-3",
                 tom === "verde" ? "bg-emerald-50 border-emerald-200" : tom === "ambar" ? "bg-amber-50 border-amber-200" : "bg-card border-border")}>
                 <p className="font-display font-extrabold text-2xl tabular-nums">{n as number}</p>
-                <p className="text-[12px] font-body text-muted-foreground">{t as string}{total && n !== total ? ` · ${pct(n as number)}%` : ""}</p>
+                <p className="text-[0.75rem] font-body text-muted-foreground">{t as string}{total && n !== total ? ` · ${pct(n as number)}%` : ""}</p>
               </div>
             ))}
           </div>
 
           <div className="grid lg:grid-cols-[1.3fr_1fr] gap-4">
             <div className="rounded-2xl border border-border bg-card px-5 py-4">
-              <h3 className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-3">Até onde chegaram</h3>
+              <h3 className="text-[0.6875rem] uppercase tracking-wider font-bold text-muted-foreground mb-3">Até onde chegaram</h3>
               {total === 0 ? <p className="text-sm font-body text-muted-foreground">Ninguém se cadastrou nesse período.</p> : (
                 <div className="space-y-2.5">
                   {funil.map((f, i) => {
                     const perdeu = i > 0 ? funil[i - 1].n - f.n : 0;
                     return (
                       <div key={f.nome}>
-                        <div className="flex justify-between text-[13px] font-body mb-1">
+                        <div className="flex justify-between text-[0.8125rem] font-body mb-1">
                           <span className="font-semibold">{f.nome}</span>
                           <span className="tabular-nums text-muted-foreground">
                             {f.n} · {pct(f.n)}%{perdeu > 0 && <span className="text-red-600 font-semibold"> · perdeu {perdeu}</span>}
@@ -136,13 +136,13 @@ export function AdminFunil({ aoAbrirConta }: { aoAbrirConta: (id: string) => voi
                   })}
                 </div>
               )}
-              <p className="text-[11px] font-body text-muted-foreground mt-3">Horário de onboarding, planos e pagamento só é gravado a partir de 04/11. Antes disso o passo aparece pelo que ficou registrado (tela aberta, cadastro no Stripe).</p>
+              <p className="text-[0.6875rem] font-body text-muted-foreground mt-3">Horário de onboarding, planos e pagamento só é gravado a partir de 04/11. Antes disso o passo aparece pelo que ficou registrado (tela aberta, cadastro no Stripe).</p>
             </div>
 
             <div className="rounded-2xl border border-border bg-card px-5 py-4">
-              <h3 className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-3">De onde vieram</h3>
-              <table className="w-full text-[13px] font-body">
-                <thead><tr className="text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+              <h3 className="text-[0.6875rem] uppercase tracking-wider font-bold text-muted-foreground mb-3">De onde vieram</h3>
+              <table className="w-full text-[0.8125rem] font-body">
+                <thead><tr className="text-left text-[0.6875rem] uppercase tracking-wider text-muted-foreground">
                   <th className="pb-2 font-semibold">Origem</th><th className="pb-2 font-semibold text-right">Cadastros</th>
                   {tipo === "criador" && <><th className="pb-2 font-semibold text-right">Pagamento</th><th className="pb-2 font-semibold text-right">Teste</th></>}
                 </tr></thead>
@@ -160,7 +160,7 @@ export function AdminFunil({ aoAbrirConta }: { aoAbrirConta: (id: string) => voi
 
           <div className="rounded-2xl border border-border bg-card overflow-hidden">
             <div className="px-5 pt-4 pb-3 flex flex-wrap gap-1.5 items-center">
-              <h3 className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mr-2">Onde pararam</h3>
+              <h3 className="text-[0.6875rem] uppercase tracking-wider font-bold text-muted-foreground mr-2">Onde pararam</h3>
               <Pilula on={!filtro} onClick={() => setFiltro(null)}>Todos ({total})</Pilula>
               {grupos.map((g) => <Pilula key={g.onde} on={filtro === g.onde} onClick={() => setFiltro(g.onde)}>{g.onde} ({g.n})</Pilula>)}
             </div>

@@ -44,7 +44,7 @@ export function DriveMediaPreview({ fileName, fileType, thumbnailUrl, viewUrl, s
             )}
             <div className="absolute inset-0 flex items-center justify-center bg-black/15">
               <span className="w-8 h-8 rounded-full bg-white/90 flex items-center justify-center shadow">
-                <Play className="h-4 w-4 text-black ml-0.5" fill="currentColor" />
+                <Play className="h-4 w-4 text-foreground ml-0.5" fill="currentColor" />
               </span>
             </div>
           </>
@@ -65,14 +65,14 @@ export function DriveMediaPreview({ fileName, fileType, thumbnailUrl, viewUrl, s
         )}
       </Wrap>
       {onRemove && (
-        <button
+        <button aria-label="Fechar"
           onClick={(e) => { e.stopPropagation(); onRemove(); }}
           className="absolute -top-1.5 -right-1.5 bg-destructive text-destructive-foreground rounded-full p-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
         >
           <X className="h-3 w-3" />
         </button>
       )}
-      <p className="text-[10px] text-muted-foreground font-body mt-1 max-w-[80px] truncate text-center">{fileName}</p>
+      <p className="text-[0.625rem] text-muted-foreground font-body mt-1 max-w-[80px] truncate text-center">{fileName}</p>
     </div>
   );
 }

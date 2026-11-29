@@ -44,7 +44,7 @@ export function EmojiPicker({ onPick, className }: { onPick: (emoji: string) => 
       <PopoverContent align="start" className="w-[300px] max-h-[320px] overflow-y-auto p-2">
         {GROUPS.map((g) => (
           <div key={g.label} className="mb-1.5">
-            <p className="px-1 py-1 text-[10px] font-display font-bold uppercase tracking-wider text-muted-foreground/70">{g.label}</p>
+            <p className="px-1 py-1 text-[0.625rem] font-display font-bold uppercase tracking-wider text-muted-foreground/70">{g.label}</p>
             <div className="grid grid-cols-8 gap-0.5">
               {g.emojis.map((e, i) => (
                 <button

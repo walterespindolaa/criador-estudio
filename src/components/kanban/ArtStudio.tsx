@@ -158,7 +158,7 @@ export function ArtStudio({ titulo, formato, sections, roteiro, postId, onVoltar
           </button>
           <div className="min-w-0">
             <p className="font-display text-sm font-extrabold text-foreground leading-tight">Cria Estúdio</p>
-            <p className="text-[11px] font-body text-muted-foreground">o prompt da arte deste post</p>
+            <p className="text-[0.6875rem] font-body text-muted-foreground">o prompt da arte deste post</p>
           </div>
         </div>
       )}
@@ -167,7 +167,7 @@ export function ArtStudio({ titulo, formato, sections, roteiro, postId, onVoltar
              achar que o resultado saiu do nada (ou de um chute). ── */}
       <div
         data-tour="estudio-base"
-        className="rounded-2xl border border-dashed border-border bg-muted/30 px-3.5 py-3 text-[13px] font-body leading-relaxed"
+        className="rounded-2xl border border-dashed border-border bg-muted/30 px-3.5 py-3 text-[0.8125rem] font-body leading-relaxed"
       >
         {usaPaginas ? (
           <>
@@ -205,7 +205,7 @@ export function ArtStudio({ titulo, formato, sections, roteiro, postId, onVoltar
       {semMarca && (
         <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] px-3.5 py-3">
           <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-          <div className="text-[13px] font-body leading-relaxed">
+          <div className="text-[0.8125rem] font-body leading-relaxed">
             <b className="font-display">Seu Brandbook está sem cores e fontes.</b> Sem isso o prompt
             sai bonito, mas genérico, com cara de qualquer marca.{" "}
             <button
@@ -247,7 +247,7 @@ export function ArtStudio({ titulo, formato, sections, roteiro, postId, onVoltar
             <><Sparkles className="h-4 w-4 mr-2" /> Gerar {nPaginas > 1 ? `os ${nPaginas} prompts` : "o prompt"}</>
           )}
         </Button>
-        <p className="text-center text-[11px] font-body text-muted-foreground md:text-left">
+        <p className="text-center text-[0.6875rem] font-body text-muted-foreground md:text-left">
           {resultado
             ? "os prompts ficam guardados neste post, reabrir não custa nada"
             : "consome 1 geração da sua cota da Cria IA"}
@@ -261,20 +261,20 @@ export function ArtStudio({ titulo, formato, sections, roteiro, postId, onVoltar
           {/* O bloco de estilo. Ele existe porque é o que dá UNIDADE ao
               carrossel: sem ele, 5 páginas viram 5 imagens de 5 mundos. */}
           <div className="rounded-2xl border border-border bg-muted/40 px-3.5 py-3">
-            <p className="flex items-center gap-1.5 text-[10.5px] font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+            <p className="flex items-center gap-1.5 text-[0.65625rem] font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
               <Palette className="h-3.5 w-3.5" /> O estilo que se repete em todas as páginas
             </p>
-            <p className="text-[13px] font-body text-foreground leading-relaxed">{resultado.estilo.descricao}</p>
+            <p className="text-[0.8125rem] font-body text-foreground leading-relaxed">{resultado.estilo.descricao}</p>
             {(resultado.cores.length > 0 || resultado.fontes.length > 0) && (
               <div className="flex flex-wrap gap-1.5 mt-2.5">
                 {resultado.cores.slice(0, 5).map((c) => (
-                  <span key={c} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-body font-semibold">
+                  <span key={c} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2 py-0.5 text-[0.6875rem] font-body font-semibold">
                     <i className="h-2.5 w-2.5 rounded-sm border border-black/10" style={{ background: c.startsWith("#") ? c : undefined }} />
                     {c}
                   </span>
                 ))}
                 {resultado.fontes.slice(0, 3).map((f) => (
-                  <span key={f} className="rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-body font-semibold">{f}</span>
+                  <span key={f} className="rounded-full border border-border bg-card px-2 py-0.5 text-[0.6875rem] font-body font-semibold">{f}</span>
                 ))}
               </div>
             )}
@@ -292,10 +292,10 @@ export function ArtStudio({ titulo, formato, sections, roteiro, postId, onVoltar
                     onClick={() => setAberta(on ? null : p.n)}
                     className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left"
                   >
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-muted font-display text-[11px] font-extrabold text-muted-foreground">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-muted font-display text-[0.6875rem] font-extrabold text-muted-foreground">
                       {p.n}
                     </span>
-                    <span className="flex-1 min-w-0 truncate font-display text-[13px] font-bold text-foreground">
+                    <span className="flex-1 min-w-0 truncate font-display text-[0.8125rem] font-bold text-foreground">
                       {p.titulo}
                     </span>
                     <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", on && "rotate-180")} />
@@ -303,9 +303,9 @@ export function ArtStudio({ titulo, formato, sections, roteiro, postId, onVoltar
 
                   {on && (
                     <div className="border-t border-border px-3.5 py-3">
-                      <p className="text-[13px] font-body text-foreground leading-relaxed">{p.pt}</p>
+                      <p className="text-[0.8125rem] font-body text-foreground leading-relaxed">{p.pt}</p>
                       {p.en && (
-                        <p className="mt-2 border-t border-dashed border-border pt-2 text-[12px] font-body italic text-muted-foreground leading-relaxed">
+                        <p className="mt-2 border-t border-dashed border-border pt-2 text-[0.75rem] font-body italic text-muted-foreground leading-relaxed">
                           EN: {p.en}
                         </p>
                       )}
@@ -329,7 +329,7 @@ export function ArtStudio({ titulo, formato, sections, roteiro, postId, onVoltar
                  Quando a arte sair errada, a pessoa precisa saber ONDE consertar. ── */}
           <div data-tour="estudio-procedencia" className="flex items-start gap-2.5 rounded-2xl border border-emerald-600/20 bg-emerald-600/[0.06] px-3.5 py-3">
             <Info className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
-            <div className="text-[12.5px] font-body leading-relaxed">
+            <div className="text-[0.78125rem] font-body leading-relaxed">
               <b className="font-display">De onde isso saiu:</b>{" "}
               {resultado.base === "paginas" ? "do texto que você escreveu em cada página" : "do título do post"}
               {resultado.cores.length > 0 ? `, das suas cores (${resultado.cores.slice(0, 2).join(", ")})` : ""}

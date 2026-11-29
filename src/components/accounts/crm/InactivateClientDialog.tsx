@@ -30,7 +30,7 @@ export function InactivateClientDialog({
     <Dialog open={open} onOpenChange={(o) => { if (!o) onCancel(); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader><DialogTitle className="font-display">Encerrar contrato do cliente</DialogTitle></DialogHeader>
-        <p className="text-[13px] font-body text-muted-foreground -mt-1">
+        <p className="text-[0.8125rem] font-body text-muted-foreground -mt-1">
           Informe a <strong>data de encerramento</strong>. A mensalidade conta até o mês dessa data;
           a partir do mês seguinte ela some da carteira e não gera novas cobranças. O que já foi
           lançado antes continua no histórico.

@@ -14,7 +14,7 @@ export function MediaPreparingPlaceholder({ pct, label }: { pct?: number | null;
           <div className="h-full w-1/3 bg-white/70 animate-pulse" />
         )}
       </div>
-      <p className="text-white/70 text-[11px] font-body text-center">
+      <p className="text-white/70 text-[0.6875rem] font-body text-center">
         {label ?? "Preparando pré-visualização…"}
       </p>
     </div>

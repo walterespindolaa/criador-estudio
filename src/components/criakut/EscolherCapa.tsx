@@ -75,7 +75,7 @@ export function EscolherCapa({ open, onOpenChange, atual, urlAtual }: {
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto p-5 sm:p-6">
           <DialogHeader>
-            <DialogTitle className="font-display text-[20px]">Personalizar capa</DialogTitle>
+            <DialogTitle className="font-display text-[1.25rem]">Personalizar capa</DialogTitle>
             <DialogDescription>Toque numa capa do Cria e ela já entra. Ou suba a sua (1600 × 400 px, o pedaço de cima é o que mais aparece).</DialogDescription>
           </DialogHeader>
           <div className="mt-1 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -83,25 +83,25 @@ export function EscolherCapa({ open, onOpenChange, atual, urlAtual }: {
               <button key={c.tipo} type="button" onClick={() => escolher(c.tipo)} disabled={salvar.isPending}
                 className={cn("relative overflow-hidden rounded-2xl text-left ring-offset-2 ring-offset-background transition", atual === c.tipo ? "ring-2 ring-primary" : "hover:ring-2 hover:ring-border")}>
                 <CapaCriakut tipo={c.tipo} className="rounded-2xl" />
-                <span className="absolute bottom-1.5 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[10.5px] font-bold text-foreground">{c.nome}</span>
+                <span className="absolute bottom-1.5 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[0.65625rem] font-bold text-foreground">{c.nome}</span>
                 {atual === c.tipo && <span className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" /></span>}
               </button>
             ))}
             {/* Sexto quadro: a própria capa (ou o botão de subir). */}
             <button type="button" disabled={subindo} onClick={() => input.current?.click()}
-              className={cn("relative grid aspect-[4/1] place-items-center overflow-hidden rounded-2xl border-2 border-dashed text-[12px] font-semibold ring-offset-2 ring-offset-background transition",
+              className={cn("relative grid aspect-[4/1] place-items-center overflow-hidden rounded-2xl border-2 border-dashed text-[0.75rem] font-semibold ring-offset-2 ring-offset-background transition",
                 atual === "propria" ? "border-transparent ring-2 ring-primary" : "border-border text-muted-foreground hover:border-primary hover:text-primary")}>
               {atual === "propria" && urlAtual
                 ? <>
                     <img src={urlAtual} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                    <span className="absolute bottom-1.5 left-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10.5px] font-bold text-foreground"><Upload className="h-3 w-3" /> Trocar a sua</span>
+                    <span className="absolute bottom-1.5 left-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[0.65625rem] font-bold text-foreground"><Upload className="h-3 w-3" /> Trocar a sua</span>
                   </>
                 : <span className="inline-flex items-center gap-1.5">{subindo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} {subindo ? "Subindo…" : "Subir a minha"}</span>}
             </button>
           </div>
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
             onChange={(e) => { aoEscolherArquivo(e.target.files?.[0]); e.target.value = ""; }} />
-          <p className="text-[11.5px] leading-snug text-muted-foreground">
+          <p className="text-[0.71875rem] leading-snug text-muted-foreground">
             JPG, PNG ou WEBP até {MAX_MB} MB. Depois você ajusta o zoom, gira e escolhe o pedaço que aparece. Deixe rosto e texto na parte de cima: a de baixo fica atrás da sua foto.
           </p>
         </DialogContent>

@@ -61,7 +61,7 @@ export function CompartilharSemana({ aprovados, clientes, periodo }: { aprovados
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-[#FFCF03]/25 p-4">
         <div className="min-w-0">
           <p className="text-sm font-display font-bold text-foreground">Sua semana rendeu</p>
-          <p className="text-[13px] font-body text-muted-foreground">
+          <p className="text-[0.8125rem] font-body text-muted-foreground">
             {aprovados} {aprovados === 1 ? "post aprovado" : "posts aprovados"} em {clientes} {clientes === 1 ? "cliente" : "clientes"}.
           </p>
         </div>

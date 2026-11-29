@@ -39,8 +39,44 @@ const SHELL_URLS = ["/", "/index.html", "/manifest.json", "/app-icon-192.png"];
 // sessão pesada (feed + referências) sem estourar a cota do navegador.
 const MAX_IMGS = 120;
 
+// Todos os JS e CSS do build (o vite.config.ts troca o marcador pela lista).
+// Em dev fica a string e vira lista vazia.
+const PRECACHE = "__PRECACHE__";
+
+// Baixa as telas na instalação, 6 por vez, sem derrubar a instalação se uma
+// falhar: abrir sem internet depois funciona até na tela nunca aberta
+// (Walter, 29/11/2026, plano do app, fase 4).
+let guardando = null;
+function guardarTelas() {
+  if (!guardando) guardando = baixarTelas().finally(() => { guardando = null; });
+  return guardando;
+}
+
+async function baixarTelas() {
+  const lista = Array.isArray(PRECACHE) ? PRECACHE : [];
+  if (!lista.length) return;
+  const cache = await caches.open(ASSETS);
+  let i = 0;
+  const trabalhador = async () => {
+    while (i < lista.length) {
+      const url = lista[i++];
+      try {
+        if (await cache.match(url, { ignoreVary: true })) continue;
+        const res = await fetch(url, { credentials: "same-origin" });
+        if (res.ok) await cache.put(url, res);
+      } catch { /* sem rede agora: a tela baixa quando for aberta */ }
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, trabalhador));
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_URLS)).catch(() => {}));
+  event.waitUntil(
+    Promise.allSettled([
+      caches.open(SHELL).then((c) => c.addAll(SHELL_URLS)),
+      guardarTelas(),
+    ]),
+  );
   self.skipWaiting();
 });
 
@@ -68,7 +104,10 @@ async function podar(cacheName, max) {
 
 async function cacheFirst(req, cacheName) {
   const cache = await caches.open(cacheName);
-  const hit = await cache.match(req);
+  // ignoreVary: o arquivo guardado na instalação veio de um fetch comum, e o
+  // script de módulo pede com Origin; com "Vary: Origin" do servidor o cache
+  // não casava e a tela não abria sem internet (29/11/2026).
+  const hit = await cache.match(req, { ignoreVary: true });
   if (hit) return hit;
   try {
     const res = await fetch(req);
@@ -237,6 +276,10 @@ self.addEventListener("fetch", (event) => {
   // O HTML (qualquer rota do SPA).
   if (req.mode === "navigate") {
     event.respondWith(networkFirstNav(req));
+    // A cada abertura, completa as telas que faltam no cache: a tela de erro
+    // (ErrorBoundary) limpa o cache num erro de chunk, e a instalação não roda
+    // de novo até o próximo deploy (29/11/2026).
+    event.waitUntil(guardarTelas());
     return;
   }
 

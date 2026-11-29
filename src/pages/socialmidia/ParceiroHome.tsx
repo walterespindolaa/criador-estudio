@@ -97,14 +97,14 @@ export default function ParceiroHome() {
             </Avatar>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{papel}</span>
+                <span className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">{papel}</span>
                 {agencias.length > 0 && (
-                  <span className="truncate rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-800 max-w-[180px]">
+                  <span className="truncate rounded-full bg-violet-100 px-2 py-0.5 text-[0.6875rem] font-bold text-violet-800 max-w-[180px]">
                     {agencias.length === 1 ? agencias[0].agencia_nome : `${agencias.length} agências`}
                   </span>
                 )}
               </div>
-              <h1 className="font-display font-extrabold text-2xl sm:text-[28px] leading-tight mt-0.5">
+              <h1 className="font-display font-extrabold text-2xl sm:text-[1.75rem] leading-tight mt-0.5">
                 {saudacao()}{primeiroNome ? `, ${primeiroNome}` : ""}.
               </h1>
             </div>
@@ -120,7 +120,7 @@ export default function ParceiroHome() {
             <div className="flex flex-wrap gap-2 mt-3">
               {pendencias.map((p) => (
                 <button key={p.txt} type="button" onClick={() => navigate("/socialmidia/demandas")}
-                  className={cn("text-[12px] font-bold px-3 py-1.5 rounded-full transition-transform hover:scale-[1.03]",
+                  className={cn("text-[0.75rem] font-bold px-3 py-1.5 rounded-full transition-transform hover:scale-[1.03]",
                     p.tom === "vermelho" && "bg-red-100 text-red-800",
                     p.tom === "ambar" && "bg-amber-100 text-amber-800",
                     p.tom === "violeta" && "bg-violet-100 text-violet-800")}>
@@ -149,7 +149,7 @@ export default function ParceiroHome() {
             <span className={cn("h-10 w-10 rounded-xl grid place-items-center shrink-0", k.cor)}><k.Icone className="h-5 w-5" /></span>
             <span className="min-w-0">
               <span className="block font-display font-extrabold text-xl leading-none truncate">{k.v}</span>
-              <span className="block text-[11.5px] font-body font-semibold text-muted-foreground mt-1">{k.l}</span>
+              <span className="block text-[0.71875rem] font-body font-semibold text-muted-foreground mt-1">{k.l}</span>
             </span>
             <ArrowRight className="h-4 w-4 text-muted-foreground ml-auto shrink-0" />
           </button>
@@ -160,8 +160,8 @@ export default function ParceiroHome() {
       {fila.length > 0 && (
         <Card data-tour="ph-fila" className="rounded-2xl border-border overflow-hidden mb-5">
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <p className="font-display font-bold text-[15px] flex items-center gap-2"><Clock className="h-4 w-4 text-violet-600" /> Próximas entregas</p>
-            <button type="button" onClick={() => navigate("/socialmidia/demandas")} className="text-[12px] font-bold text-primary">Ver a fila toda</button>
+            <p className="font-display font-bold text-[0.9375rem] flex items-center gap-2"><Clock className="h-4 w-4 text-violet-600" /> Próximas entregas</p>
+            <button type="button" onClick={() => navigate("/socialmidia/demandas")} className="text-[0.75rem] font-bold text-primary">Ver a fila toda</button>
           </div>
           <ul className="divide-y divide-border">
             {fila.slice(0, 5).map((c) => {
@@ -176,8 +176,8 @@ export default function ParceiroHome() {
                       {c.cliente_logo ? <img src={c.cliente_logo} alt="" className="w-full h-full object-cover" /> : (c.cliente_nome || "C").charAt(0).toUpperCase()}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-display font-bold text-[13.5px] leading-tight truncate">{c.titulo || "Sem título"}</span>
-                      <span className="block text-[11px] font-body text-muted-foreground truncate">
+                      <span className="block font-display font-bold text-[0.84375rem] leading-tight truncate">{c.titulo || "Sem título"}</span>
+                      <span className="block text-[0.6875rem] font-body text-muted-foreground truncate">
                         {c.cliente_nome} · via {c.agencia_nome}
                         {/* HÁ QUANTOS DIAS ESTÁ NA MÃO DELE: o dado existia no
                             banco (assigned_at) e nenhuma tela mostrava. É o que
@@ -188,13 +188,13 @@ export default function ParceiroHome() {
                         })()}
                       </span>
                       <span className="flex items-center gap-1.5 mt-1 flex-wrap">
-                        {c.formato && <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-foreground text-background capitalize">{c.formato}</span>}
-                        {c.plataforma && <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">{c.plataforma}</span>}
-                        {c.prazo_status === "proposto" && <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">confirmar prazo</span>}
-                        {c.producao_status === "ajuste" && <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-700">voltou pra ajuste</span>}
+                        {c.formato && <span className="text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full bg-foreground text-background capitalize">{c.formato}</span>}
+                        {c.plataforma && <span className="text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">{c.plataforma}</span>}
+                        {c.prazo_status === "proposto" && <span className="text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">confirmar prazo</span>}
+                        {c.producao_status === "ajuste" && <span className="text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-700">voltou pra ajuste</span>}
                       </span>
                     </span>
-                    <span className={cn("text-[10.5px] font-bold px-2 py-0.5 rounded-full shrink-0",
+                    <span className={cn("text-[0.65625rem] font-bold px-2 py-0.5 rounded-full shrink-0",
                       atrasado ? "bg-red-600 text-white" : ehHoje ? "bg-red-100 text-red-700" : "bg-muted text-muted-foreground")}>
                       {!c.prazo_producao ? "sem prazo" : atrasado ? "atrasada" : ehHoje ? "hoje" : `${c.prazo_producao.slice(8, 10)}/${c.prazo_producao.slice(5, 7)}`}
                     </span>
@@ -209,7 +209,7 @@ export default function ParceiroHome() {
       {/* ── COMO FUNCIONA (só enquanto a fila está vazia) ── */}
       {fila.length === 0 && (
         <Card data-tour="ph-como" className="rounded-2xl border-dashed border-border p-5 mb-5">
-          <p className="font-display font-bold text-[15px] mb-3">Como funciona o seu lado do Cria</p>
+          <p className="font-display font-bold text-[0.9375rem] mb-3">Como funciona o seu lado do Cria</p>
           <ol className="space-y-2.5">
             {[
               ["A agência delega", "Ela abre o post dela e manda pra você, com prazo, legenda, material e cachê combinado."],
@@ -217,10 +217,10 @@ export default function ParceiroHome() {
               ["A agência revisa e paga", "Ela leva pro cliente aprovar. O cachê nasce no Caixa dela na hora que você entrega e aparece em Meus cachês."],
             ].map(([t, d], i) => (
               <li key={t} className="flex gap-3">
-                <span className="h-6 w-6 rounded-full bg-violet-600 text-white text-[11px] font-bold grid place-items-center shrink-0">{i + 1}</span>
+                <span className="h-6 w-6 rounded-full bg-violet-600 text-white text-[0.6875rem] font-bold grid place-items-center shrink-0">{i + 1}</span>
                 <span>
-                  <span className="block text-[13.5px] font-body font-bold">{t}</span>
-                  <span className="block text-[12.5px] font-body text-muted-foreground leading-relaxed">{d}</span>
+                  <span className="block text-[0.84375rem] font-body font-bold">{t}</span>
+                  <span className="block text-[0.78125rem] font-body text-muted-foreground leading-relaxed">{d}</span>
                 </span>
               </li>
             ))}
@@ -235,10 +235,10 @@ export default function ParceiroHome() {
       {marcas.length > 0 && (
         <section data-tour="ph-marcas" className="mb-5">
           <div className="flex items-center justify-between gap-2 mb-2 px-0.5">
-            <p className="font-display font-bold text-[15px] flex items-center gap-2">
+            <p className="font-display font-bold text-[0.9375rem] flex items-center gap-2">
               <Layers className="h-4 w-4 text-primary" /> Suas marcas
             </p>
-            <button type="button" onClick={() => navigate("/socialmidia/marcas")} className="text-[12px] font-bold text-primary">Ver as fichas</button>
+            <button type="button" onClick={() => navigate("/socialmidia/marcas")} className="text-[0.75rem] font-bold text-primary">Ver as fichas</button>
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {marcas.slice(0, 8).map((m) => (
@@ -250,11 +250,11 @@ export default function ParceiroHome() {
                     style={{ background: m.logo ? undefined : (m.cor || "#4B3FA8") }}>
                     {m.logo
                       ? <img src={m.logo} alt="" className="w-full h-full object-contain" loading="lazy" />
-                      : <span className="text-white font-display font-bold text-[11px]">{m.nome.charAt(0).toUpperCase()}</span>}
+                      : <span className="text-white font-display font-bold text-[0.6875rem]">{m.nome.charAt(0).toUpperCase()}</span>}
                   </span>
                   <span className="min-w-0">
-                    <span className="block font-display font-bold text-[12px] truncate">{m.nome}</span>
-                    <span className="block text-[10px] font-body text-muted-foreground">
+                    <span className="block font-display font-bold text-[0.75rem] truncate">{m.nome}</span>
+                    <span className="block text-[0.625rem] font-body text-muted-foreground">
                       {m.abertos > 0 ? `${m.abertos} na sua mão` : "em dia"}
                     </span>
                   </span>
@@ -281,9 +281,9 @@ export default function ParceiroHome() {
           <div className="relative">
             <p className="flex items-center gap-2 mb-1.5">
               <Boxes className="h-[18px] w-[18px] text-primary" />
-              <span className="font-display font-extrabold text-[17px]">Tem cliente direto também?</span>
+              <span className="font-display font-extrabold text-[1.0625rem]">Tem cliente direto também?</span>
             </p>
-            <p className="text-[12.5px] font-body text-muted-foreground mb-4 max-w-2xl leading-relaxed">
+            <p className="text-[0.78125rem] font-body text-muted-foreground mb-4 max-w-2xl leading-relaxed">
               O trabalho que vem das agências é <b className="text-foreground">sempre grátis</b> pra você.
               Estes módulos são pra quando o cliente é seu: você ativa só o que usa, e cancela quando quiser.
             </p>
@@ -299,19 +299,19 @@ export default function ParceiroHome() {
                         <Icone className="h-[18px] w-[18px]" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block font-display font-extrabold text-[14.5px] leading-tight">{m.name}</span>
-                        <span className="block text-[11.5px] font-body text-muted-foreground mt-1 leading-snug line-clamp-3">
+                        <span className="block font-display font-extrabold text-[0.90625rem] leading-tight">{m.name}</span>
+                        <span className="block text-[0.71875rem] font-body text-muted-foreground mt-1 leading-snug line-clamp-3">
                           {m.description ?? "Conhecer o módulo"}
                         </span>
                       </span>
                     </span>
                     <span className="flex items-center justify-between mt-3 pt-3 border-t border-border/70">
-                      <span className="text-[12px] font-body font-bold text-foreground">
+                      <span className="text-[0.75rem] font-body font-bold text-foreground">
                         {m.price_cents > 0
                           ? <>{brl(m.price_cents / 100)}<span className="font-normal text-muted-foreground">/mês</span></>
                           : "Grátis"}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[11.5px] font-body font-bold text-primary">
+                      <span className="inline-flex items-center gap-1 text-[0.71875rem] font-body font-bold text-primary">
                         conhecer <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </span>
                     </span>

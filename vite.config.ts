@@ -42,7 +42,22 @@ function swBuildId() {
     closeBundle() {
       const alvo = path.resolve(__dirname, "dist/sw.js");
       if (!fs.existsSync(alvo)) return;
-      fs.writeFileSync(alvo, fs.readFileSync(alvo, "utf8").replace(/__BUILD_ID__/g, BUILD_ID));
+      // PRECACHE DOS CHUNKS (Walter, 29/11/2026, plano do app: "as telas do app
+      // ficam guardadas na instalação, não só as que a pessoa já abriu"). Lista
+      // os JS e CSS do build; os gigantes que só servem pra exportar arquivo
+      // (heic, pdf) ficam de fora e continuam baixando na hora do uso.
+      const pasta = path.resolve(__dirname, "dist/assets");
+      const lista = fs.existsSync(pasta)
+        ? fs.readdirSync(pasta)
+            .filter((f) => /\.(js|css)$/.test(f) && fs.statSync(path.join(pasta, f)).size < 600_000)
+            .map((f) => `/assets/${f}`)
+        : [];
+      fs.writeFileSync(
+        alvo,
+        fs.readFileSync(alvo, "utf8")
+          .replace(/__BUILD_ID__/g, BUILD_ID)
+          .replace('"__PRECACHE__"', JSON.stringify(lista)),
+      );
     },
   };
 }

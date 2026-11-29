@@ -1,4 +1,6 @@
 import { THEME_PRESETS } from './themes';
+import { aplicarModo, registrarPaleta } from './tema';
+import { reaplicarBarra } from './sidebarTheme';
 
 export function hexToHsl(hex: string): string {
   const r = parseInt(hex.slice(1, 3), 16) / 255;
@@ -41,14 +43,15 @@ function rgbaToHslAlpha(rgba: string): string {
   return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}% / ${a}`;
 }
 
-export function applyTheme(presetId: string, accent: string) {
+/* O modo (claro, escuro, sistema) é do lib/tema.ts. Aqui só a PALETA: guarda
+   qual é e entrega a pintura pro tema.ts, que pinta o fundo só quando a
+   paleta combina com o modo da tela (Walter, 29/11/2026). */
+let ultimoDestaque = "#EA4918";
+
+function pintarPaleta(presetId: string, modo: "light" | "dark") {
   const preset = THEME_PRESETS.find(t => t.id === presetId);
   if (!preset) return;
   const root = document.documentElement;
-
-  // Apply dark/light mode
-  root.classList.remove('light', 'dark');
-  root.classList.add(preset.mode);
 
   // Convert and apply HSL CSS variables
   const v = preset.vars;
@@ -65,7 +68,7 @@ export function applyTheme(presetId: string, accent: string) {
   // Muted foreground: derive a mid-tone from foreground
   const fgHsl = hexToHsl(v.foreground);
   const parts = fgHsl.split(' ');
-  root.style.setProperty('--muted-foreground', `${parts[0]} ${parseInt(parts[1]) > 10 ? '10%' : parts[1]} ${preset.mode === 'dark' ? '60%' : '40%'}`);
+  root.style.setProperty('--muted-foreground', `${parts[0]} ${parseInt(parts[1]) > 10 ? '10%' : parts[1]} ${modo === 'dark' ? '60%' : '40%'}`);
 
   // Border and input use rgba
   const borderHsl = rgbaToHslAlpha(v.border);
@@ -78,9 +81,23 @@ export function applyTheme(presetId: string, accent: string) {
   root.style.setProperty('--sidebar-accent', hexToHsl(v.muted));
   root.style.setProperty('--sidebar-accent-foreground', hexToHsl(v.foreground));
   root.style.setProperty('--sidebar-border', borderHsl);
+}
 
-  // Apply accent color
-  applyAccent(accent);
+function depoisDoModo() {
+  applyAccent(ultimoDestaque);
+  reaplicarBarra();
+}
+
+export function applyTheme(presetId: string, accent: string) {
+  if (!THEME_PRESETS.some(t => t.id === presetId)) return;
+  iniciarTema(presetId, accent);
+}
+
+/** Boot (main.tsx) e troca de conta: paleta (pode ser nenhuma) + modo. */
+export function iniciarTema(presetId: string | null, accent: string) {
+  ultimoDestaque = accent;
+  registrarPaleta(presetId && THEME_PRESETS.some(t => t.id === presetId) ? presetId : null, pintarPaleta, depoisDoModo);
+  aplicarModo();
 }
 
 /* COR DE TEMA CLARA DEMAIS (designer, 05/11/2026: "o botão de confirmar fica
@@ -118,6 +135,7 @@ export function corLegivelDoTema(hex: string): string {
 
 export function applyAccent(hex: string) {
   const root = document.documentElement;
+  ultimoDestaque = hex;
   const escuro = root.classList.contains('dark');
   const valido = /^#[0-9a-fA-F]{6}$/.test(hex);
   const fraco = valido && contraste(hex, TEXTO_CLARO) < 3;

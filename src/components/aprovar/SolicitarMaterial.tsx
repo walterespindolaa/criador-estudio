@@ -93,8 +93,8 @@ function LinhaPedido({ p, abertoPorPadrao }: { p: MaterialRow; abertoPorPadrao: 
         aria-expanded={aberto}
       >
         <div className="min-w-0 flex-1">
-          <p className="text-[13.5px] font-body font-semibold text-foreground leading-snug">{p.title}</p>
-          <p className="text-[11px] text-muted-foreground font-body flex items-center gap-x-2 gap-y-0.5 flex-wrap mt-0.5">
+          <p className="text-[0.84375rem] font-body font-semibold text-foreground leading-snug">{p.title}</p>
+          <p className="text-[0.6875rem] text-muted-foreground font-body flex items-center gap-x-2 gap-y-0.5 flex-wrap mt-0.5">
             <span>{MAT_KINDS.find((k) => k.key === p.kind)?.label ?? "Material"}</span>
             {p.due_date && (
               <span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3" /> pra {dataBR(p.due_date)}</span>
@@ -105,7 +105,7 @@ function LinhaPedido({ p, abertoPorPadrao }: { p: MaterialRow; abertoPorPadrao: 
             )}
           </p>
         </div>
-        <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 ${st.cls}`}>{st.label}</span>
+        <span className={`text-[0.6875rem] font-bold px-2.5 py-1 rounded-full shrink-0 ${st.cls}`}>{st.label}</span>
         {temDetalhe && (
           <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 mt-0.5 transition-transform ${aberto ? "rotate-180" : ""}`} />
         )}
@@ -114,7 +114,7 @@ function LinhaPedido({ p, abertoPorPadrao }: { p: MaterialRow; abertoPorPadrao: 
       {aberto && temDetalhe && (
         <div className="px-3.5 pb-3.5 pt-0.5 border-t border-border/70 space-y-2.5">
           {p.description?.trim() && (
-            <p className="text-[12.5px] text-foreground/85 font-body whitespace-pre-wrap leading-relaxed pt-2.5">
+            <p className="text-[0.78125rem] text-foreground/85 font-body whitespace-pre-wrap leading-relaxed pt-2.5">
               {p.description}
             </p>
           )}
@@ -122,7 +122,7 @@ function LinhaPedido({ p, abertoPorPadrao }: { p: MaterialRow; abertoPorPadrao: 
             <div className="flex flex-wrap gap-1.5">
               {anexos.map((a, i) => (
                 <a key={i} href={a.url} target="_blank" rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted/40 px-2.5 py-1.5 text-[11.5px] font-body font-semibold text-foreground hover:border-primary/50 hover:text-primary transition-colors">
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted/40 px-2.5 py-1.5 text-[0.71875rem] font-body font-semibold text-foreground hover:border-primary/50 hover:text-primary transition-colors">
                   {a.type?.startsWith("image/") ? <ImageIcon className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />}
                   <span className="max-w-[160px] truncate">{a.name}</span>
                 </a>
@@ -221,8 +221,8 @@ export function SolicitarMaterial({ token, abertoPorPadrao = false, semMoldura =
             <Package className="h-5.5 w-5.5 text-primary" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-[17px] font-display font-extrabold text-foreground leading-tight">Precisa de um material?</h3>
-            <p className="text-[13px] text-muted-foreground font-body leading-snug">
+            <h3 className="text-[1.0625rem] font-display font-extrabold text-foreground leading-tight">Precisa de um material?</h3>
+            <p className="text-[0.8125rem] text-muted-foreground font-body leading-snug">
               Apresentação, flyer, arte avulsa, post, logo. Peça aqui e acompanhe em que pé está.
             </p>
           </div>
@@ -247,7 +247,7 @@ export function SolicitarMaterial({ token, abertoPorPadrao = false, semMoldura =
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {MAT_KINDS.map((k) => (
                 <button key={k.key} type="button" onClick={() => setKind(k.key)}
-                  className={`text-[13px] font-body font-semibold rounded-xl px-3 py-2 border transition-colors ${kind === k.key ? "bg-primary text-primary-foreground border-primary" : "bg-white text-muted-foreground border-border hover:border-primary/40"}`}>
+                  className={`text-[0.8125rem] font-body font-semibold rounded-xl px-3 py-2 border transition-colors ${kind === k.key ? "bg-primary text-primary-foreground border-primary" : "bg-white text-muted-foreground border-border hover:border-primary/40"}`}>
                   {k.label}
                 </button>
               ))}
@@ -256,7 +256,7 @@ export function SolicitarMaterial({ token, abertoPorPadrao = false, semMoldura =
 
           <div>
             <label className="text-xs font-body font-bold text-foreground">Pra quando?</label>
-            <p className="text-[11px] text-muted-foreground font-body">Se deixar em branco, entra pra hoje e a gente combina o prazo.</p>
+            <p className="text-[0.6875rem] text-muted-foreground font-body">Se deixar em branco, entra pra hoje e a gente combina o prazo.</p>
             <input type="date" value={prazo} min={hojeISO()} onChange={(e) => setPrazo(e.target.value)}
               className="mt-1.5 w-full sm:w-56 rounded-2xl border border-border bg-white px-4 py-3 text-sm font-body outline-none focus:ring-2 focus:ring-primary/30" />
           </div>
@@ -269,13 +269,13 @@ export function SolicitarMaterial({ token, abertoPorPadrao = false, semMoldura =
           {/* ANEXO: um exemplo vale dez linhas de explicação. */}
           <div>
             <label className="text-xs font-body font-bold text-foreground">Tem um exemplo? (opcional)</label>
-            <p className="text-[11px] text-muted-foreground font-body">Print, foto ou PDF de algo parecido com o que você quer. Até 8 MB cada.</p>
+            <p className="text-[0.6875rem] text-muted-foreground font-body">Print, foto ou PDF de algo parecido com o que você quer. Até 8 MB cada.</p>
             <input ref={fileRef} type="file" className="hidden"
               accept="image/png,image/jpeg,image/webp,image/gif,image/heic,application/pdf"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) void anexar(f); }} />
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {anexos.map((a, i) => (
-                <span key={i} className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted/40 px-2.5 py-1.5 text-[11.5px] font-body font-semibold text-foreground">
+                <span key={i} className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted/40 px-2.5 py-1.5 text-[0.71875rem] font-body font-semibold text-foreground">
                   {a.type?.startsWith("image/") ? <ImageIcon className="h-3.5 w-3.5 text-primary" /> : <FileText className="h-3.5 w-3.5 text-primary" />}
                   <span className="max-w-[150px] truncate">{a.name}</span>
                   <span className="text-muted-foreground font-normal">{kb(a.size)}</span>
@@ -288,7 +288,7 @@ export function SolicitarMaterial({ token, abertoPorPadrao = false, semMoldura =
               ))}
               {anexos.length < 5 && (
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={subindo}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-border px-3 py-2 text-[12.5px] font-body font-semibold text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors disabled:opacity-60">
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-border px-3 py-2 text-[0.78125rem] font-body font-semibold text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors disabled:opacity-60">
                   {subindo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}
                   {subindo ? "Enviando…" : "Anexar"}
                 </button>
@@ -311,7 +311,7 @@ export function SolicitarMaterial({ token, abertoPorPadrao = false, semMoldura =
         <div className="px-4 pb-5 sm:px-6 border-t border-border pt-4 space-y-4">
           {abertos.length > 0 && (
             <div>
-              <p className="text-[12px] font-body font-bold text-muted-foreground uppercase tracking-wide mb-2.5">
+              <p className="text-[0.75rem] font-body font-bold text-muted-foreground uppercase tracking-wide mb-2.5">
                 Em andamento ({abertos.length})
               </p>
               <div className="space-y-2">
@@ -325,7 +325,7 @@ export function SolicitarMaterial({ token, abertoPorPadrao = false, semMoldura =
           {prontos.length > 0 && (
             <div>
               <button type="button" onClick={() => setVerProntos((v) => !v)}
-                className="w-full flex items-center gap-2 text-[12px] font-body font-bold text-muted-foreground uppercase tracking-wide hover:text-foreground transition-colors">
+                className="w-full flex items-center gap-2 text-[0.75rem] font-body font-bold text-muted-foreground uppercase tracking-wide hover:text-foreground transition-colors">
                 <Check className="h-3.5 w-3.5 text-green-600" />
                 Prontos ({prontos.length})
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${verProntos ? "rotate-180" : ""}`} />
@@ -342,7 +342,7 @@ export function SolicitarMaterial({ token, abertoPorPadrao = false, semMoldura =
 
       {pedidos.length === 0 && !listQ.isLoading && !open && (
         <div className="px-4 pb-5 sm:px-6 pt-1">
-          <p className="text-[12.5px] font-body text-muted-foreground flex items-center gap-1.5">
+          <p className="text-[0.78125rem] font-body text-muted-foreground flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-primary" /> Nenhum pedido ainda. O primeiro leva menos de um minuto.
           </p>
         </div>

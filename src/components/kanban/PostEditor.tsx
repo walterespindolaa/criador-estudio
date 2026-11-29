@@ -1582,7 +1582,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   dos outros detalhes, porque é organização interna, não prazo. */}
               <div data-tour="editor-agendamento" className="flex flex-wrap items-end gap-2.5 rounded-2xl border border-primary/25 bg-primary/5 px-3 py-2.5">
                 <div className="space-y-1.5 min-w-[150px] flex-1">
-                  <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75 flex items-center gap-1.5">
+                  <Label className="text-[0.6875rem] uppercase tracking-wider font-display font-bold text-primary/75 flex items-center gap-1.5">
                     <Calendar className="h-3 w-3" /> Data
                   </Label>
                   <Input
@@ -1593,7 +1593,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   />
                 </div>
                 <div className="space-y-1.5 min-w-[120px] flex-1">
-                  <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75 flex items-center gap-1.5">
+                  <Label className="text-[0.6875rem] uppercase tracking-wider font-display font-bold text-primary/75 flex items-center gap-1.5">
                     <Clock className="h-3 w-3" /> Hora
                   </Label>
                   <Input
@@ -1614,12 +1614,12 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   de publicar aparece aqui mesmo (Walter, 26/11/2026). */}
               {!idDoPost && redeDeFora && redeLiberada(platform as RedeNova, meuPerfil?.role === "admin") && (
                 <div className="rounded-2xl border border-border bg-card p-3 space-y-2">
-                  <p className="text-[13px] font-body font-bold text-foreground">Publicar no {NOME_REDE[platform as RedeNova]}</p>
+                  <p className="text-[0.8125rem] font-body font-bold text-foreground">Publicar no {NOME_REDE[platform as RedeNova]}</p>
                   <p className="text-xs font-body text-muted-foreground">Crie o post e a publicação abre aqui mesmo, sem fechar o editor.</p>
                   <Button variant="hero" size="sm" className="w-full min-h-[40px]" disabled={!title.trim() || saving} onClick={() => handleSave({ ficarAberto: true })}>
                     <Send className="h-4 w-4 mr-1.5" /> {saving ? "Criando…" : "Criar e publicar"}
                   </Button>
-                  {!title.trim() && <p className="text-[11px] font-body text-muted-foreground">Dê um título ao post primeiro.</p>}
+                  {!title.trim() && <p className="text-[0.6875rem] font-body text-muted-foreground">Dê um título ao post primeiro.</p>}
                 </div>
               )}
               {idDoPost && !redeDeFora && (
@@ -1635,8 +1635,8 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   antesDeAgir={gravarPendente}
                 />
               )}
-              {/* Publicar também em outras redes (só master): LinkedIn, YouTube e
-                  TikTok, de volta em 25/11/2026. */}
+              {/* Publicar também em outras redes: LinkedIn e YouTube pra todos,
+                  TikTok só master (29/11/2026). */}
               {idDoPost && <RedesSoMaster postId={idDoPost} legenda={caption} titulo={title} plataforma={platform}
                 aoVivo={{ data: scheduledDate || null, hora: scheduledTime || null }} antesDeAgir={gravarPendente}
                 onAgendou={(ligado) => setStatus((s) => (ligado ? "agendado" : s === "agendado" ? "editando" : s))}
@@ -1670,7 +1670,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                     <ImageIcon className="h-3.5 w-3.5 text-primary" />
                   </span>
                   <span className="text-xs font-display font-semibold text-foreground">Mídia</span>
-                  <span className="text-[11px] font-body text-muted-foreground truncate">
+                  <span className="text-[0.6875rem] font-body text-muted-foreground truncate">
                     {mediaList.length > 0
                       ? `· ${mediaList.length} ${mediaList.length === 1 ? "arquivo" : "arquivos"}`
                       : temMidiaPorCena ? "· vídeo final" : telaLarga ? "· imagem ou vídeo" : "· adicionar imagem ou vídeo"}
@@ -1685,11 +1685,11 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                       {post?.id && driveMedia.length > 0 && <BaixarMidiasDoPost chip postId={post.id} midias={driveMedia} titulo={title} />}
                       {(uploadingLocal || activeUpload) && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
                       <button type="button" onClick={handleDrivePick} disabled={picking}
-                        className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 h-7 text-[11px] font-body text-muted-foreground hover:text-foreground hover:border-primary/40 disabled:opacity-50">
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 h-7 text-[0.6875rem] font-body text-muted-foreground hover:text-foreground hover:border-primary/40 disabled:opacity-50">
                         <Cloud className="h-3.5 w-3.5" /> {picking ? "Abrindo..." : "Drive"}
                       </button>
                       <button type="button" onClick={openLocalFilePicker} disabled={uploadingLocal}
-                        className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 h-7 text-[11px] font-body text-muted-foreground hover:text-foreground hover:border-primary/40 disabled:opacity-50">
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 h-7 text-[0.6875rem] font-body text-muted-foreground hover:text-foreground hover:border-primary/40 disabled:opacity-50">
                         <ImageIcon className="h-3.5 w-3.5" /> {uploadingLocal ? "Enviando..." : "Galeria / PC"}
                       </button>
                       <button type="button" onClick={() => setLinkAberto((v) => !v)}
@@ -1733,7 +1733,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                         <p className="text-xs font-body font-medium text-foreground truncate">
                           {activeUpload ? `Enviando... ${activeUpload.pct}%` : mediaList[0].file_name}
                         </p>
-                        <p className="text-[11px] font-body text-muted-foreground">A prévia logo abaixo mostra como fica.</p>
+                        <p className="text-[0.6875rem] font-body text-muted-foreground">A prévia logo abaixo mostra como fica.</p>
                       </div>
                       {!activeUpload && (
                         <button type="button" onClick={() => handleRemoveAllMedia()} disabled={removingIds.size > 0}
@@ -1789,7 +1789,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                                   <div className="hidden absolute inset-0 bg-muted flex flex-col items-center justify-center gap-2 px-4 text-center">
                                     <Video className="h-10 w-10 text-muted-foreground" />
                                     <span className="text-xs text-muted-foreground font-body truncate max-w-full">{primary.file_name}</span>
-                                    <span className="inline-flex items-center gap-1 text-[11px] text-primary font-body font-semibold">
+                                    <span className="inline-flex items-center gap-1 text-[0.6875rem] text-primary font-body font-semibold">
                                       <ExternalLink className="h-3 w-3" /> Abrir no Drive
                                     </span>
                                   </div>
@@ -1827,9 +1827,9 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                             <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
                               <div className="flex items-center gap-1 bg-black/40 backdrop-blur rounded-full px-2 py-0.5">
                                 <Cloud className="h-2.5 w-2.5 text-white" />
-                                <span className="text-[9px] text-white font-body truncate max-w-[120px]">{mediaList[0].file_name}</span>
+                                <span className="text-[0.5625rem] text-white font-body truncate max-w-[120px]">{mediaList[0].file_name}</span>
                               </div>
-                              <button
+                              <button aria-label="Fechar"
                                 onClick={() => handleRemoveAllMedia()}
                                 disabled={removingIds.size > 0}
                                 className="bg-black/40 backdrop-blur rounded-full p-1 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -1871,7 +1871,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                             <ImageIcon className="h-4 w-4" />
                             {uploadingLocal ? "Enviando..." : "Galeria / PC"}
                           </button>
-                          <span className="text-[10px] text-muted-foreground/60 font-body">
+                          <span className="text-[0.625rem] text-muted-foreground/60 font-body">
                             Prefira o Drive; upload direto dura 30 dias.
                           </span>
                         </div>
@@ -1884,7 +1884,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                      a ordem dos slides. Nada de mídia por lâmina no carrossel. */
                   <div className="space-y-2">
                     {!telaLarga && (<>
-                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
+                    <Label className="text-[0.6875rem] uppercase tracking-wider font-display font-bold text-primary/75">
                       Imagens do carrossel{mediaList.length > 1 && <span className="normal-case tracking-normal font-body font-semibold"> · arraste pra ordenar</span>}
                     </Label>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -1910,7 +1910,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                       )}
                       {mediaList.length > 0 && (
-                        <span className="ml-auto text-[11px] font-body text-muted-foreground tabular-nums">
+                        <span className="ml-auto text-[0.6875rem] font-body text-muted-foreground tabular-nums">
                           {mediaList.length} {mediaList.length === 1 ? "imagem" : "imagens"}
                         </span>
                       )}
@@ -1924,7 +1924,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                         removingIds={removingIds}
                       />
                     ) : telaLarga ? null : (
-                      <p className="text-[11px] font-body text-muted-foreground/70 rounded-xl border border-dashed border-border bg-background px-3 py-1.5 text-center">
+                      <p className="text-[0.6875rem] font-body text-muted-foreground/70 rounded-xl border border-dashed border-border bg-background px-3 py-1.5 text-center">
                         Nenhuma imagem ainda. Suba pelo Drive ou pela galeria.
                       </p>
                     )}
@@ -2351,7 +2351,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                 {autoSaveStatus && (
                   <span
                     className={cn(
-                      "text-[10px] font-body font-medium whitespace-nowrap transition-opacity",
+                      "text-[0.625rem] font-body font-medium whitespace-nowrap transition-opacity",
                       autoSaveStatus === "saving" ? "text-muted-foreground" : autoSaveStatus === "error" ? "text-destructive" : "text-secondary"
                     )}
                   >
@@ -2397,7 +2397,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                     variant="outline"
                     size="sm"
                     className="gap-1.5"
-                    aria-label="Reciclar conteúdo (repostar com ângulo novo)"
+                   
                     title="Reciclar conteúdo (repostar com ângulo novo)"
                     onClick={() => { setRepurposeMode("recycle"); setRepurposeOpen(true); }}
                   >
@@ -2410,7 +2410,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                     variant="outline"
                     size="sm"
                     className="gap-1.5"
-                    aria-label="Reaproveitar (adaptar para outra plataforma)"
+                   
                     title="Reaproveitar (adaptar para outra plataforma)"
                     onClick={() => { setRepurposeMode("repurpose"); setRepurposeOpen(true); }}
                   >
@@ -2471,7 +2471,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
               />
               {autoSaveStatus && (
                 <p className={cn(
-                  "mt-1 text-[11px] font-body font-medium",
+                  "mt-1 text-[0.6875rem] font-body font-medium",
                   autoSaveStatus === "saving" ? "text-muted-foreground" : autoSaveStatus === "error" ? "text-destructive" : "text-secondary",
                 )}>
                   {autoSaveStatus === "saving" ? "Salvando…" : autoSaveStatus === "error" ? "Não salvo, salve manualmente" : "Salvo ✓"}
@@ -2544,7 +2544,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                           <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color }} />
                           {p.name}
                           {pillarDays[p.id]?.length > 0 && (
-                            <span className="text-[10px] font-bold px-1.5 py-px rounded bg-white/60">{pillarDays[p.id].join(" · ")}</span>
+                            <span className="text-[0.625rem] font-bold px-1.5 py-px rounded bg-white/60">{pillarDays[p.id].join(" · ")}</span>
                           )}
                         </button>
                       ) : (
@@ -2572,13 +2572,13 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                         <span className="flex-1 min-w-0">
                           <span className="block truncate">{p.name}</span>
                           {p.descricao?.trim() && (
-                            <span className="block text-[10.5px] font-normal text-muted-foreground leading-snug line-clamp-2 mt-0.5">
+                            <span className="block text-[0.65625rem] font-normal text-muted-foreground leading-snug line-clamp-2 mt-0.5">
                               {p.descricao}
                             </span>
                           )}
                         </span>
                         {pillarDays[p.id]?.length > 0 && (
-                          <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded shrink-0 mt-0.5">{pillarDays[p.id].join(" · ")}</span>
+                          <span className="text-[0.625rem] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded shrink-0 mt-0.5">{pillarDays[p.id].join(" · ")}</span>
                         )}
                       </button>
                     ))}
@@ -2594,7 +2594,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
 
                 <div data-tour="editor-plataforma" className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_170px] gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
+                    <Label className="text-[0.6875rem] uppercase tracking-wider font-display font-bold text-primary/75">
                       Plataforma
                     </Label>
                     <Select value={platform} onValueChange={trocarPlataforma}>
@@ -2614,7 +2614,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
+                    <Label className="text-[0.6875rem] uppercase tracking-wider font-display font-bold text-primary/75">
                       Formato
                     </Label>
                     <Select value={format} onValueChange={setFormat}>
@@ -2627,7 +2627,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                             <SelectItem key={f} value={f}>
                               <span className="flex w-full items-center justify-between gap-3">
                                 {LINKEDIN_FORMAT_LABELS[f] || f}
-                                <span className="text-[11px] text-muted-foreground">{LINKEDIN_FORMAT_DICA[f]}</span>
+                                <span className="text-[0.6875rem] text-muted-foreground">{LINKEDIN_FORMAT_DICA[f]}</span>
                               </span>
                             </SelectItem>
                           ))
@@ -2638,7 +2638,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
+                    <Label className="text-[0.6875rem] uppercase tracking-wider font-display font-bold text-primary/75">
                       Semana
                     </Label>
                     <Select
@@ -2673,7 +2673,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                      (pedido do Walter, 31/08). */}
 
                   <div data-tour="editor-status" className="space-y-1.5">
-                    <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
+                    <Label className="text-[0.6875rem] uppercase tracking-wider font-display font-bold text-primary/75">
                       Status
                     </Label>
                     <div className="flex flex-wrap gap-1.5">
@@ -2707,7 +2707,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                         19/10/2026: menos coisa espalhada). Aqui fica o link. */}
                     <div>
                       <div className="space-y-1.5">
-                        <Label className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75 flex items-center gap-1.5">
+                        <Label className="text-[0.6875rem] uppercase tracking-wider font-display font-bold text-primary/75 flex items-center gap-1.5">
                           <LinkIcon className="h-3 w-3" /> Link de referência
                         </Label>
                         {/* VÁRIAS REFERÊNCIAS (Gabriela, 04/11/2026): o campo de uma
@@ -2721,7 +2721,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                       <button
                         type="button"
                         onClick={() => setShowBestTimes((v) => !v)}
-                        className="inline-flex items-center gap-1.5 text-[11px] font-body font-semibold text-primary hover:underline"
+                        className="inline-flex items-center gap-1.5 text-[0.6875rem] font-body font-semibold text-primary hover:underline"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
                         {showBestTimes ? "Ocultar melhores horários" : "Ver melhores horários pra postar"}
@@ -2786,7 +2786,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                     onChange={(e) => setCaption(e.target.value)}
                     className="w-full min-h-[220px] bg-transparent border-none outline-none focus:outline-none focus:ring-0 font-body text-base text-foreground placeholder:text-muted-foreground/40 resize-none leading-relaxed pr-10"
                   />
-                  <span className="absolute bottom-2 right-2 text-[10px] text-muted-foreground/70 font-mono tabular-nums">
+                  <span className="absolute bottom-2 right-2 text-[0.625rem] text-muted-foreground/70 font-mono tabular-nums">
                     {captionLen}/{captionMax}
                   </span>
                 </div>
@@ -2849,7 +2849,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   <Recolhivel icon={Sparkles} titulo="Ajuda da Cria IA: gerar legenda, escolher tom, hashtags">
                     <div className="space-y-3 pt-1">
                       <div className="space-y-1.5">
-                        <Label className="text-[11px] text-muted-foreground">Tom</Label>
+                        <Label className="text-[0.6875rem] text-muted-foreground">Tom</Label>
                         <div className="flex flex-wrap gap-1.5">
                           {TONE_OPTIONS.map((t) => (
                             <button key={t.key} type="button" onClick={() => setAiTone(t.key)} className={pillClass(aiTone === t.key)}>
@@ -2860,7 +2860,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-[11px] text-muted-foreground">Tamanho</Label>
+                        <Label className="text-[0.6875rem] text-muted-foreground">Tamanho</Label>
                         <div className="flex flex-wrap gap-1.5">
                           {LENGTH_OPTIONS.map((l) => (
                             <button key={l.key} type="button" onClick={() => setAiLength(l.key)} className={pillClass(aiLength === l.key)}>
@@ -2925,12 +2925,12 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                             <span className="text-xl font-display font-extrabold leading-none tabular-nums">
                               {nota.toFixed(1)}
                             </span>
-                            <span className="text-[9px] font-body opacity-70">/ 10</span>
+                            <span className="text-[0.5625rem] font-body opacity-70">/ 10</span>
                           </div>
                         );
                       })()}
                       <div className="min-w-0 flex-1">
-                        <p className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75 mb-0.5">
+                        <p className="text-[0.6875rem] uppercase tracking-wider font-display font-bold text-primary/75 mb-0.5">
                           Nota de gancho
                         </p>
                         <p className="text-sm font-body text-foreground">{scoreResult.veredito}</p>
@@ -2947,7 +2947,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
 
                     {scoreResult.melhorias?.length > 0 && (
                       <div className="space-y-1">
-                        <p className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
+                        <p className="text-[0.6875rem] uppercase tracking-wider font-display font-bold text-primary/75">
                           Como melhorar
                         </p>
                         <ul className="space-y-1">
@@ -2971,7 +2971,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
 
                     {scoreResult.variacoes?.length > 0 && (
                       <div className="space-y-2">
-                        <p className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
+                        <p className="text-[0.6875rem] uppercase tracking-wider font-display font-bold text-primary/75">
                           Variações prontas
                         </p>
                         {scoreResult.variacoes.map((v, i) => (
@@ -3037,7 +3037,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                 {hashSuggested.length > 0 && (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <p className="text-[11px] uppercase tracking-wider font-display font-bold text-primary/75">
+                      <p className="text-[0.6875rem] uppercase tracking-wider font-display font-bold text-primary/75">
                         Hashtags sugeridas
                       </p>
                       {hashSelected.length > 0 && (
@@ -3148,10 +3148,10 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                         )}
                         {aiHookCategories.length > 0 && (
                           <div className="mb-4">
-                            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-2">Sugestões da Cria IA</p>
+                            <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold mb-2">Sugestões da Cria IA</p>
                             <div className="flex flex-wrap gap-2">
                               {aiHookCategories.map((cat) => (
-                                <span key={cat} className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/20 text-primary border border-primary/20">
+                                <span key={cat} className="px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-primary/20 text-primary border border-primary/20">
                                   {cat}
                                 </span>
                               ))}
@@ -3169,7 +3169,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                         ))}
                         {userRefHooks.length > 0 && (
                           <div className="mt-3 pt-3 border-t border-border">
-                            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-2">Meus Hooks</p>
+                            <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold mb-2">Meus Hooks</p>
                             {userRefHooks.map((h, i) => (
                               <div key={`uh-${i}`} className="bg-muted/30 rounded-xl p-3 border border-border mb-2">
                                 <span className="inline-block px-1.5 py-0.5 rounded text-xs font-body bg-secondary/10 text-secondary mb-1 capitalize">
@@ -3199,7 +3199,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                                   <PlatformIcon platform={f.platform} size="sm" />
                                   <span className="font-body font-medium text-sm text-foreground">{f.name}</span>
                                 </div>
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-body bg-secondary/10 text-secondary">{f.format_type}</span>
+                                <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-body bg-secondary/10 text-secondary">{f.format_type}</span>
                               </div>
                               <p className="text-xs text-muted-foreground font-body whitespace-pre-line">{f.structure}</p>
                               {f.tips && <p className="text-xs text-muted-foreground font-body italic">{f.tips}</p>}
@@ -3225,7 +3225,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                         ))}
                         {userRefPrompts.length > 0 && (
                           <div className="mt-3 pt-3 border-t border-border">
-                            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-2">Meus Prompts</p>
+                            <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold mb-2">Meus Prompts</p>
                             {userRefPrompts.map((p, i) => (
                               <div key={i} className="bg-muted/30 rounded-xl p-3 border border-border mb-2">
                                 <span className="inline-block px-1.5 py-0.5 rounded text-xs font-body bg-secondary/10 text-secondary mb-1 capitalize">
@@ -3256,31 +3256,31 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   )}
                   <div className="grid grid-cols-3 gap-2">
                     <div className="space-y-1">
-                      <Label className="font-body text-[10px] flex items-center gap-1">
+                      <Label className="font-body text-[0.625rem] flex items-center gap-1">
                         <Eye className="h-3 w-3" /> Views
                       </Label>
                       <Input type="number" inputMode="numeric" placeholder="0" value={views} onChange={(e) => setViews(e.target.value)} className="rounded-lg h-9 text-sm" />
                     </div>
                     <div className="space-y-1">
-                      <Label className="font-body text-[10px] flex items-center gap-1">
+                      <Label className="font-body text-[0.625rem] flex items-center gap-1">
                         <Bookmark className="h-3 w-3" /> Salvos
                       </Label>
                       <Input type="number" inputMode="numeric" placeholder="0" value={saves} onChange={(e) => setSaves(e.target.value)} className="rounded-lg h-9 text-sm" />
                     </div>
                     <div className="space-y-1">
-                      <Label className="font-body text-[10px] flex items-center gap-1">
+                      <Label className="font-body text-[0.625rem] flex items-center gap-1">
                         <MessageSquare className="h-3 w-3" /> Coment.
                       </Label>
                       <Input type="number" inputMode="numeric" placeholder="0" value={comments} onChange={(e) => setComments(e.target.value)} className="rounded-lg h-9 text-sm" />
                     </div>
                     <div className="space-y-1">
-                      <Label className="font-body text-[10px] flex items-center gap-1">
+                      <Label className="font-body text-[0.625rem] flex items-center gap-1">
                         <Radio className="h-3 w-3" /> Alcance
                       </Label>
                       <Input type="number" inputMode="numeric" placeholder="0" value={reach} onChange={(e) => setReach(e.target.value)} className="rounded-lg h-9 text-sm" />
                     </div>
                     <div className="space-y-1">
-                      <Label className="font-body text-[10px] flex items-center gap-1">
+                      <Label className="font-body text-[0.625rem] flex items-center gap-1">
                         <Repeat2 className="h-3 w-3" /> Compart.
                       </Label>
                       <Input type="number" inputMode="numeric" placeholder="0" value={shares} onChange={(e) => setShares(e.target.value)} className="rounded-lg h-9 text-sm" />
@@ -3542,7 +3542,7 @@ function CarouselMediaStrip({
   };
   return (
     <div className="space-y-2">
-      <p className="text-[11px] font-body text-muted-foreground">Arraste pela barrinha pra mudar a ordem</p>
+      <p className="text-[0.6875rem] font-body text-muted-foreground">Arraste pela barrinha pra mudar a ordem</p>
       <div className="overflow-x-auto overflow-y-hidden pb-2.5 kanban-scroll">
         <DragDropContext onDragEnd={onDragEnd}>
           <Droppable droppableId="carousel-media" direction="horizontal">
@@ -3557,7 +3557,7 @@ function CarouselMediaStrip({
                           className={cn("relative shrink-0 w-16 h-16 mr-2 rounded-xl overflow-hidden border border-border bg-muted select-none",
                             dragS.isDragging && "ring-2 ring-primary/50 shadow-lg")}>
                           {thumb(m, "w-full h-full")}
-                          <span className="absolute top-0.5 left-0.5 z-10 bg-black/65 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">{i + 1}</span>
+                          <span className="absolute top-0.5 left-0.5 z-10 bg-black/65 text-white text-[0.625rem] font-bold w-4 h-4 rounded-full flex items-center justify-center">{i + 1}</span>
                           <button type="button" onClick={() => onRemove(m)} disabled={removingIds.has(m.id)} aria-label="Remover imagem"
                             className="absolute top-1 right-1 z-20 grid place-items-center bg-black/65 text-white rounded-full p-1 disabled:opacity-50">
                             <X className="h-3.5 w-3.5" />
@@ -3577,7 +3577,7 @@ function CarouselMediaStrip({
       </div>
       <div className="rounded-2xl border border-border bg-background">
         <button type="button" onClick={() => setListaAberta((v) => !v)}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">
           <span>Mídias ({media.length})</span>
           <ChevronDown className={cn("h-4 w-4 transition-transform", listaAberta && "rotate-180")} />
         </button>
@@ -3587,11 +3587,11 @@ function CarouselMediaStrip({
               const baixar = m.download_url || m.view_url || m.thumbnail_url || null;
               return (
                 <div key={m.id} className="flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 hover:bg-muted/40">
-                  <span className="w-5 text-center text-[12px] font-display font-extrabold tabular-nums">{i + 1}</span>
+                  <span className="w-5 text-center text-[0.75rem] font-display font-extrabold tabular-nums">{i + 1}</span>
                   {thumb(m, "w-10 h-10 rounded-lg border border-border")}
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[12.5px] font-body text-foreground truncate" title={m.file_name}>{m.file_name || "sem nome"}</span>
-                    <span className="block text-[11px] font-body text-muted-foreground">{m.file_type?.includes("video") ? "Vídeo" : "Imagem"}</span>
+                    <span className="block text-[0.78125rem] font-body text-foreground truncate" title={m.file_name}>{m.file_name || "sem nome"}</span>
+                    <span className="block text-[0.6875rem] font-body text-muted-foreground">{m.file_type?.includes("video") ? "Vídeo" : "Imagem"}</span>
                   </span>
                   {baixar && (
                     <button type="button" onClick={() => baixarUm(m, i)} disabled={baixandoId === m.id} aria-label="Baixar"
@@ -3668,7 +3668,7 @@ function BlocoCabecalho({ numero, titulo, subtitulo, extra }: { numero: number; 
         {numero}
       </span>
       <div className="min-w-0 pt-0.5">
-        <h3 className="font-display font-bold text-[15px] sm:text-base text-foreground leading-tight">{titulo}</h3>
+        <h3 className="font-display font-bold text-[0.9375rem] sm:text-base text-foreground leading-tight">{titulo}</h3>
         <p className="text-xs font-body text-muted-foreground mt-0.5 leading-snug">{subtitulo}</p>
       </div>
       {extra && <div className="ml-auto shrink-0 pt-0.5">{extra}</div>}
@@ -3730,7 +3730,7 @@ function HashGroup({
 }) {
   return (
     <div>
-      <p className={cn("text-[10px] uppercase tracking-wider font-body font-semibold mb-1", color)}>
+      <p className={cn("text-[0.625rem] uppercase tracking-wider font-body font-semibold mb-1", color)}>
         {label}
       </p>
       <div className="flex flex-wrap gap-1">
@@ -3740,7 +3740,7 @@ function HashGroup({
             type="button"
             onClick={() => onToggle(tag)}
             className={cn(
-              "px-2 py-0.5 rounded-full text-[11px] font-body border transition-all",
+              "px-2 py-0.5 rounded-full text-[0.6875rem] font-body border transition-all",
               selected.includes(tag)
                 ? "bg-primary/10 text-primary border-primary/30"
                 : "bg-card border-border text-muted-foreground hover:border-primary/20"

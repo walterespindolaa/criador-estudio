@@ -133,11 +133,11 @@ export function DiaDeGravacao({
             className="absolute right-3 top-3 h-9 w-9 grid place-items-center rounded-full bg-white/15 hover:bg-white/25 transition-colors">
             <X className="h-4 w-4" />
           </button>
-          <DialogTitle className="block font-display font-extrabold text-white text-[20px] leading-tight pr-12">
+          <DialogTitle className="block font-display font-extrabold text-white text-[1.25rem] leading-tight pr-12">
             Dia de gravação · {dia}
           </DialogTitle>
-          <p className="text-[12.5px] font-body text-white/85 mt-0.5 capitalize">{semana}</p>
-          <div className="flex items-center gap-3 mt-3 flex-wrap text-[12.5px] font-body">
+          <p className="text-[0.78125rem] font-body text-white/85 mt-0.5 capitalize">{semana}</p>
+          <div className="flex items-center gap-3 mt-3 flex-wrap text-[0.78125rem] font-body">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-bold">
               <Camera className="h-3.5 w-3.5" /> {gravados} de {todosRoteiros.length} gravados
             </span>
@@ -164,7 +164,7 @@ export function DiaDeGravacao({
               do dia, e antes ela saía do app pra procurar o contato. */}
           {caps.length > 0 && (
             <section>
-              <p className="text-[12px] font-body font-bold uppercase tracking-wider text-muted-foreground mb-2">
+              <p className="text-[0.75rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-2">
                 A rota de hoje
               </p>
               <ol className="rounded-2xl border border-border bg-card divide-y divide-border overflow-hidden">
@@ -176,23 +176,23 @@ export function DiaDeGravacao({
                   const concluida = c.status === "concluida";
                   return (
                     <li key={c.id} className="flex items-center gap-3 px-3.5 py-3">
-                      <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full text-[12px] font-display font-extrabold",
+                      <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full text-[0.75rem] font-display font-extrabold",
                         concluida ? "bg-[hsl(var(--cria-verde)/0.12)] text-[hsl(var(--cria-verde))]" : "bg-primary/10 text-primary")}>
                         {concluida ? <Check className="h-4 w-4" /> : i + 1}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className={cn("text-[13.5px] font-display font-bold text-foreground truncate", concluida && "line-through text-muted-foreground")}>
+                        <p className={cn("text-[0.84375rem] font-display font-bold text-foreground truncate", concluida && "line-through text-muted-foreground")}>
                           {c.capture_time && <span className="tabular-nums mr-1.5">{c.capture_time.slice(0, 5)}</span>}{nomeDe(c)}
                         </p>
-                        <p className="text-[12px] font-body text-muted-foreground truncate">
+                        <p className="text-[0.75rem] font-body text-muted-foreground truncate">
                           {local || "sem local"}{cidade ? ` · ${cidade}` : ""}
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {local && (
                           <a href={`https://waze.com/ul?q=${busca}&navigate=yes`} target="_blank" rel="noopener noreferrer"
-                            className="h-9 px-2.5 grid place-items-center rounded-xl border border-border text-[12px] font-body font-bold text-foreground hover:border-primary/40"
-                            aria-label="Abrir no Waze" title="Abrir no Waze">Waze</a>
+                            className="h-9 px-2.5 grid place-items-center rounded-xl border border-border text-[0.75rem] font-body font-bold text-foreground hover:border-primary/40"
+                            title="Abrir no Waze">Waze</a>
                         )}
                         {local && (
                           <a href={`https://www.google.com/maps/search/?api=1&query=${busca}`} target="_blank" rel="noopener noreferrer"
@@ -216,7 +216,7 @@ export function DiaDeGravacao({
           {/* ── 2. AS TOMADAS, no topo, porque é o que se esquece ────────── */}
           {caps.some((c) => normalizeShotList(c.shot_list).length > 0) && (
             <section>
-              <p className="text-[12px] font-body font-bold uppercase tracking-wider text-muted-foreground mb-2">
+              <p className="text-[0.75rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-2">
                 Não esqueça de gravar
               </p>
               <div className="space-y-2.5">
@@ -228,9 +228,9 @@ export function DiaDeGravacao({
                   const feitas = lista.filter((s) => s.feito).length;
                   return (
                     <div key={c.id} className="rounded-2xl border border-border bg-card p-3">
-                      <p className="flex items-center gap-2 text-[12.5px] font-display font-bold text-foreground mb-2">
+                      <p className="flex items-center gap-2 text-[0.78125rem] font-display font-bold text-foreground mb-2">
                         {nomeDe(c)}
-                        <span className="text-[12px] font-body font-normal text-muted-foreground">
+                        <span className="text-[0.75rem] font-body font-normal text-muted-foreground">
                           {feitas}/{lista.length}
                         </span>
                       </p>
@@ -240,7 +240,7 @@ export function DiaDeGravacao({
                              mão não acerta checkbox de 16px. */
                           <button key={item.id} type="button"
                             onClick={() => aoMarcarTomada(c.id, lista.map((x) => x.id === item.id ? { ...x, feito: !x.feito } : x))}
-                            className={cn("inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[12.5px] font-body transition-colors min-h-[40px]",
+                            className={cn("inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[0.78125rem] font-body transition-colors min-h-[40px]",
                               item.feito
                                 ? "border-[hsl(var(--cria-verde))] bg-[hsl(var(--cria-verde)/0.1)] text-[hsl(var(--cria-verde))] font-semibold"
                                 : "border-border bg-background text-foreground hover:border-primary/40")}>
@@ -259,7 +259,7 @@ export function DiaDeGravacao({
           {/* ── 3. OS ROTEIROS, cliente por cliente, na ordem do dia ─────── */}
           <section>
             <div className="flex items-center justify-between gap-2 mb-2">
-              <p className="text-[12px] font-body font-bold uppercase tracking-wider text-muted-foreground">
+              <p className="text-[0.75rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
                 O que gravar, na ordem
               </p>
               <Button size="sm" variant="outline" className="rounded-xl h-8" onClick={copiarTudo}>
@@ -277,10 +277,10 @@ export function DiaDeGravacao({
                   <Send className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-display font-bold text-foreground">
+                  <p className="text-[0.8125rem] font-display font-bold text-foreground">
                     {prontosPraPost.length} {prontosPraPost.length === 1 ? "roteiro gravado" : "roteiros gravados"} pra virar post
                   </p>
-                  <p className="text-[12px] font-body text-muted-foreground leading-snug">
+                  <p className="text-[0.75rem] font-body text-muted-foreground leading-snug">
                     Cada um vira um reels em Produção, no kanban do cliente, já com o roteiro dentro.
                   </p>
                 </div>
@@ -300,17 +300,17 @@ export function DiaDeGravacao({
                 return (
                   <div key={c.id} className="rounded-2xl border border-border bg-card overflow-hidden">
                     <div className="flex items-center gap-2 px-3.5 py-2.5 border-b border-border bg-muted/30">
-                      <span className="font-display font-bold text-[14px] text-foreground min-w-0 truncate">{nomeDe(c)}</span>
+                      <span className="font-display font-bold text-[0.875rem] text-foreground min-w-0 truncate">{nomeDe(c)}</span>
                       {c.capture_time && (
-                        <span className="inline-flex items-center gap-1 text-[12px] font-body text-muted-foreground shrink-0">
+                        <span className="inline-flex items-center gap-1 text-[0.75rem] font-body text-muted-foreground shrink-0">
                           <Clock className="h-3 w-3" /> {c.capture_time.slice(0, 5)}
                         </span>
                       )}
                       {cidadeDe(c) && (
-                        <span className="text-[12px] font-body text-muted-foreground truncate hidden sm:inline">{cidadeDe(c)}</span>
+                        <span className="text-[0.75rem] font-body text-muted-foreground truncate hidden sm:inline">{cidadeDe(c)}</span>
                       )}
                       <button type="button" onClick={() => aoConcluirCaptacao(c)}
-                        className={cn("ml-auto shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-body font-bold transition-colors",
+                        className={cn("ml-auto shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[0.75rem] font-body font-bold transition-colors",
                           concluida
                             ? "bg-[hsl(var(--cria-verde)/0.12)] text-[hsl(var(--cria-verde))]"
                             : "bg-muted text-muted-foreground hover:bg-muted/70")}>
@@ -319,7 +319,7 @@ export function DiaDeGravacao({
                     </div>
 
                     {lista.length === 0 ? (
-                      <p className="px-3.5 py-3 text-[12.5px] font-body text-muted-foreground">
+                      <p className="px-3.5 py-3 text-[0.78125rem] font-body text-muted-foreground">
                         Sem roteiro escrito. Dá pra gravar mesmo assim, mas as tomadas acima são o que te guia.
                       </p>
                     ) : (
@@ -338,23 +338,23 @@ export function DiaDeGravacao({
                                   s.done
                                     ? "border-[hsl(var(--cria-verde))] bg-[hsl(var(--cria-verde)/0.12)] text-[hsl(var(--cria-verde))]"
                                     : "border-border text-muted-foreground hover:border-primary/50")}>
-                                {s.done ? <Check className="h-4 w-4" /> : <span className="text-[12px] font-display font-bold">{i + 1}</span>}
+                                {s.done ? <Check className="h-4 w-4" /> : <span className="text-[0.75rem] font-display font-bold">{i + 1}</span>}
                               </button>
                               <div className="min-w-0 flex-1">
                                 <button type="button" onClick={() => setAberto(estaAberto ? null : s.id)}
                                   aria-expanded={estaAberto}
                                   className="group flex w-full items-start gap-1.5 text-left">
-                                  <span className={cn("min-w-0 flex-1 text-[13.5px] font-body font-semibold text-foreground group-hover:text-primary",
+                                  <span className={cn("min-w-0 flex-1 text-[0.84375rem] font-body font-semibold text-foreground group-hover:text-primary",
                                     s.done && "line-through text-muted-foreground")}>
                                     {(s.title ?? "").trim() || `Roteiro ${i + 1}`}
                                   </span>
                                   <ChevronDown className={cn("mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform", estaAberto && "rotate-180")} />
                                 </button>
                                 {s.about?.trim() && (
-                                  <p className={cn("text-[12px] font-body text-muted-foreground mt-0.5", !estaAberto && "line-clamp-2")}>{s.about}</p>
+                                  <p className={cn("text-[0.75rem] font-body text-muted-foreground mt-0.5", !estaAberto && "line-clamp-2")}>{s.about}</p>
                                 )}
                                 {s.format?.trim() && (
-                                  <span className="inline-block mt-1 text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">
+                                  <span className="inline-block mt-1 text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">
                                     {s.format}
                                   </span>
                                 )}
@@ -367,21 +367,21 @@ export function DiaDeGravacao({
                                   <div className="mt-2.5 rounded-xl border border-border bg-background p-3 space-y-3">
                                     {cenas.length > 0 ? cenas.map((cena, ci) => (
                                       <div key={ci}>
-                                        <p className="text-[11px] font-body font-bold uppercase tracking-wide text-primary">Cena {ci + 1}</p>
+                                        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-primary">Cena {ci + 1}</p>
                                         {cena.fala.trim() && (
-                                          <p className="text-[13px] font-body text-foreground whitespace-pre-wrap leading-relaxed">{cena.fala.trim()}</p>
+                                          <p className="text-[0.8125rem] font-body text-foreground whitespace-pre-wrap leading-relaxed">{cena.fala.trim()}</p>
                                         )}
                                         {cena.direcao.trim() && (
-                                          <p className="mt-1 text-[12px] font-body italic text-muted-foreground whitespace-pre-wrap">{cena.direcao.trim()}</p>
+                                          <p className="mt-1 text-[0.75rem] font-body italic text-muted-foreground whitespace-pre-wrap">{cena.direcao.trim()}</p>
                                         )}
                                       </div>
                                     )) : texto ? (
-                                      <p className="text-[13px] font-body text-foreground whitespace-pre-wrap leading-relaxed">{texto}</p>
+                                      <p className="text-[0.8125rem] font-body text-foreground whitespace-pre-wrap leading-relaxed">{texto}</p>
                                     ) : (
-                                      <p className="text-[12.5px] font-body text-muted-foreground">Este roteiro ainda não tem texto escrito.</p>
+                                      <p className="text-[0.78125rem] font-body text-muted-foreground">Este roteiro ainda não tem texto escrito.</p>
                                     )}
                                     {texto && (
-                                      <Button size="sm" variant="ghost" className="rounded-xl h-8 px-2 text-[12px]"
+                                      <Button size="sm" variant="ghost" className="rounded-xl h-8 px-2 text-[0.75rem]"
                                         onClick={async () => {
                                           try { await navigator.clipboard.writeText(`${(s.title ?? "").trim() || "Roteiro"}\n${texto}`); toast.success("Roteiro copiado."); }
                                           catch { toast.error("Não consegui copiar. Selecione o texto e copie na mão."); }
@@ -411,7 +411,7 @@ export function DiaDeGravacao({
           </section>
 
           {todosRoteiros.length === 0 && caps.length > 0 && (
-            <p className="text-[12.5px] font-body text-muted-foreground rounded-2xl border border-dashed border-border p-4 text-center">
+            <p className="text-[0.78125rem] font-body text-muted-foreground rounded-2xl border border-dashed border-border p-4 text-center">
               Nenhum roteiro escrito pra este dia ainda. Escreva na agenda do mês ou na pasta do cliente,
               e eles aparecem aqui na ordem.
             </p>
@@ -431,10 +431,10 @@ export function DiaDeGravacao({
           return (
             <div className="sm:hidden shrink-0 border-t border-border bg-card px-4 py-3 flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-body font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="text-[0.75rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
                   {gravados} de {todosRoteiros.length} gravados
                 </p>
-                <p className="text-[13px] font-body font-semibold text-foreground truncate">
+                <p className="text-[0.8125rem] font-body font-semibold text-foreground truncate">
                   {proximo ? `Próximo: ${(proximo.title ?? "").trim() || "Roteiro"}` : "Tudo gravado. Bora virar post."}
                 </p>
               </div>
@@ -451,7 +451,7 @@ export function DiaDeGravacao({
             de notas ou mandar pro cliente antes de sair. */}
         <div className="shrink-0 border-t border-border px-4 py-3 flex items-center gap-2">
           <FileText className="hidden sm:block h-4 w-4 text-muted-foreground shrink-0" />
-          <p className="hidden sm:block text-[12px] font-body text-muted-foreground min-w-0 flex-1">
+          <p className="hidden sm:block text-[0.75rem] font-body text-muted-foreground min-w-0 flex-1">
             Tudo o que está aqui cabe num texto só, pra levar offline.
           </p>
           {aoFolha && todosRoteiros.length > 0 && (

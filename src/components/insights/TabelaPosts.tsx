@@ -48,7 +48,7 @@ export function TabelaPosts({ media, limite = 30 }: { media: MidiaIg[] | null | 
       <p className="text-base font-display font-extrabold flex items-center gap-2"><Table2 className="h-4 w-4 text-primary" /> Todos os posts</p>
       <p className="text-xs text-muted-foreground mt-0.5">Toque no título da coluna pra ordenar. "Ações no perfil" soma toques no link da bio, ligar, e-mail e rota depois de ver o post.</p>
       <div className="mt-3 overflow-x-auto -mx-4 px-4 hidden sm:block">
-        <table className="w-full min-w-[920px] text-[12.5px]">
+        <table className="w-full min-w-[920px] text-[0.78125rem]">
           <thead>
             <tr className="text-right text-muted-foreground">
               <th className="text-left font-semibold py-2 pr-2">Post</th>
@@ -75,7 +75,7 @@ export function TabelaPosts({ media, limite = 30 }: { media: MidiaIg[] | null | 
                       </span>
                       <span className="min-w-0">
                         <span className="block font-semibold truncate">{ganchoDaLegenda(m.caption) || "(sem legenda)"}</span>
-                        <span className="block text-[11px] text-muted-foreground">
+                        <span className="block text-[0.6875rem] text-muted-foreground">
                           {tipo}{m.posted_at ? ` · ${new Date(m.posted_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}` : ""}
                           {m.permalink && <a href={m.permalink} target="_blank" rel="noreferrer" className="ml-1 inline-flex align-middle hover:text-primary" aria-label="Abrir no Instagram"><ExternalLink className="h-3 w-3" /></a>}
                         </span>
@@ -97,7 +97,7 @@ export function TabelaPosts({ media, limite = 30 }: { media: MidiaIg[] | null | 
         <div className="flex gap-1.5 overflow-x-auto pb-2 -mx-1 px-1">
           {COLS.map((c) => (
             <button key={c.k} type="button" onClick={() => clicar(c.k)}
-              className={cn("h-7 px-2.5 rounded-full text-[11px] font-bold border border-foreground/25 whitespace-nowrap", col === c.k ? "bg-foreground text-background" : "bg-card")}>
+              className={cn("h-7 px-2.5 rounded-full text-[0.6875rem] font-bold border border-foreground/25 whitespace-nowrap", col === c.k ? "bg-foreground text-background" : "bg-card")}>
               {c.nome}{col === c.k && (desc ? " ↓" : " ↑")}
             </button>
           ))}
@@ -114,21 +114,21 @@ export function TabelaPosts({ media, limite = 30 }: { media: MidiaIg[] | null | 
                 {m.thumbnail_url && <img src={m.thumbnail_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-bold truncate">{ganchoDaLegenda(m.caption) || "(sem legenda)"}</span>
-                <span className="block text-[11.5px] text-muted-foreground">
+                <span className="block text-[0.8125rem] font-bold truncate">{ganchoDaLegenda(m.caption) || "(sem legenda)"}</span>
+                <span className="block text-[0.71875rem] text-muted-foreground">
                   {tipo}{m.posted_at ? ` · ${new Date(m.posted_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}` : ""}{salvos != null && col !== "saved" ? ` · ${salvos.toLocaleString("pt-BR")} salvos` : ""}
                 </span>
               </span>
               <span className="text-right shrink-0">
-                <span className="block font-display font-extrabold text-[16px] leading-none">{v == null ? "-" : c.k === "follows" ? `+${v}` : v.toLocaleString("pt-BR")}</span>
-                <span className="block text-[10.5px] text-muted-foreground">{c.nome.toLowerCase()}</span>
+                <span className="block font-display font-extrabold text-[1rem] leading-none">{v == null ? "-" : c.k === "follows" ? `+${v}` : v.toLocaleString("pt-BR")}</span>
+                <span className="block text-[0.65625rem] text-muted-foreground">{c.nome.toLowerCase()}</span>
               </span>
               {m.permalink && <a href={m.permalink} target="_blank" rel="noreferrer" aria-label="Abrir no Instagram" className="text-muted-foreground hover:text-primary"><ExternalLink className="h-3.5 w-3.5" /></a>}
             </div>
           );
         })}
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">— = o Instagram não dá esse número pra esse formato (ex.: seguidores e ações no perfil não existem pra Reels).</p>
+      <p className="mt-2 text-[0.6875rem] text-muted-foreground">— = o Instagram não dá esse número pra esse formato (ex.: seguidores e ações no perfil não existem pra Reels).</p>
     </div>
   );
 }

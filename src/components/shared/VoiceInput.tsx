@@ -113,7 +113,7 @@ export function VoiceInput({
         ativo
           ? "border-red-300 bg-red-50 text-red-600 animate-pulse"
           : "border-border bg-card text-muted-foreground hover:text-primary hover:border-primary/40",
-        comRotulo && "h-[30px] w-auto gap-1.5 rounded-full border-2 border-[#1D1B18] px-3 font-body text-[12.5px] font-bold shadow-[2px_2px_0_#1D1B18] hover:border-[#1D1B18]",
+        comRotulo && "h-[30px] w-auto gap-1.5 rounded-full border-2 border-foreground px-3 font-body text-[0.78125rem] font-bold shadow-[2px_2px_0_hsl(var(--foreground))] hover:border-foreground",
         comRotulo && (ativo ? "animate-none bg-[#EB4918] text-white" : "bg-[#FFCF03] text-[#1D1B18] hover:text-[#1D1B18]"),
         className,
       )}

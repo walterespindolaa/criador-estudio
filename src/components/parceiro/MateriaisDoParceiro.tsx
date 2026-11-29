@@ -69,21 +69,21 @@ export function MateriaisDoParceiro({ hoje, soAgencia }: { hoje: string; soAgenc
           {m.cliente_logo ? <img src={m.cliente_logo} alt="" className="w-full h-full object-cover" /> : (m.cliente_nome || "C").charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-display font-bold text-[14px] leading-tight truncate">{m.titulo}</span>
-          <span className="flex items-center gap-2 mt-1 flex-wrap text-[12px] font-body">
+          <span className="block font-display font-bold text-[0.875rem] leading-tight truncate">{m.titulo}</span>
+          <span className="flex items-center gap-2 mt-1 flex-wrap text-[0.75rem] font-body">
             <span className="font-semibold text-foreground/85 truncate">{m.cliente_nome}</span>
             <span className="text-muted-foreground">via {m.agencia_nome}</span>
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">{TIPO_MATERIAL[m.tipo ?? ""] ?? "Material"}</span>
+            <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">{TIPO_MATERIAL[m.tipo ?? ""] ?? "Material"}</span>
             {m.cache != null && Number(m.cache) > 0 && (
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-800">{brlReais(Number(m.cache))}</span>
+              <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-800">{brlReais(Number(m.cache))}</span>
             )}
-            {m.revisoes > 0 && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">{m.revisoes}ª rev.</span>}
+            {m.revisoes > 0 && <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">{m.revisoes}ª rev.</span>}
             {m.producao_status !== "entregue" && (
-              <span className={cn("inline-flex items-center gap-1 text-[11px]", p.cls)}><Clock className="h-3 w-3" /> {p.txt}</span>
+              <span className={cn("inline-flex items-center gap-1 text-[0.6875rem]", p.cls)}><Clock className="h-3 w-3" /> {p.txt}</span>
             )}
           </span>
         </span>
-        <span className={cn("shrink-0 text-[12px] font-bold px-3 py-1.5 rounded-full", ETAPA[m.producao_status]?.cls)}>
+        <span className={cn("shrink-0 text-[0.75rem] font-bold px-3 py-1.5 rounded-full", ETAPA[m.producao_status]?.cls)}>
           {ETAPA[m.producao_status]?.txt ?? "Novo"}
         </span>
       </button>
@@ -95,16 +95,16 @@ export function MateriaisDoParceiro({ hoje, soAgencia }: { hoje: string; soAgenc
       {lista.length > 0 && (
         <section className="mb-5">
           <div className="flex items-center gap-2.5 mb-2 px-0.5">
-            <h2 className="font-display font-bold text-[15px] text-foreground flex items-center gap-1.5">
+            <h2 className="font-display font-bold text-[0.9375rem] text-foreground flex items-center gap-1.5">
               <Paperclip className="h-4 w-4" /> Materiais
             </h2>
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
+            <span className="text-[0.6875rem] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
               {abertos.length} na mão
             </span>
-            <span className="text-[11.5px] font-body text-muted-foreground hidden sm:inline">apresentação, flyer, cartão e outras peças fora do feed</span>
+            <span className="text-[0.71875rem] font-body text-muted-foreground hidden sm:inline">apresentação, flyer, cartão e outras peças fora do feed</span>
             {entregues.length > 0 && (
               <button type="button" onClick={() => setVerEntregues((v) => !v)}
-                className="ml-auto inline-flex items-center gap-1 text-[12px] font-body font-bold text-primary hover:underline">
+                className="ml-auto inline-flex items-center gap-1 text-[0.75rem] font-body font-bold text-primary hover:underline">
                 <span>
                   {verEntregues ? "Recolher" : `Ver ${entregues.length} ${entregues.length === 1 ? "entregue" : "entregues"}`}
                 </span>

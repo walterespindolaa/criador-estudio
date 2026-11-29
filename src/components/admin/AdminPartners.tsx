@@ -101,7 +101,7 @@ export function AdminPartners() {
                 {f.label}
                 {showBadge && (
                   <span className={cn(
-                    "min-w-[1.25rem] px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums",
+                    "min-w-[1.25rem] px-1.5 py-0.5 rounded-full text-[0.625rem] font-bold tabular-nums",
                     isActive ? "bg-white/20" : "bg-amber-500/15 text-amber-600 dark:text-amber-400",
                   )}>
                     {pendingCount}
@@ -162,7 +162,7 @@ export function AdminPartners() {
                     </td>
                     <td className="p-3">
                       <span className={cn(
-                        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-body font-semibold border",
+                        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-body font-semibold border",
                         STATUS_BADGE[p.status],
                       )}>
                         <StatusIcon status={p.status} />

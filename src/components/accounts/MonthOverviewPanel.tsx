@@ -203,7 +203,7 @@ export function MonthOverviewPanel() {
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <span className="text-3xl font-display font-extrabold text-foreground leading-none tabular-nums">{total}</span>
-                <span className="text-[11px] font-body text-muted-foreground mt-0.5">{total === 1 ? "post no mês" : "posts no mês"}</span>
+                <span className="text-[0.6875rem] font-body text-muted-foreground mt-0.5">{total === 1 ? "post no mês" : "posts no mês"}</span>
               </div>
             </div>
 
@@ -214,9 +214,9 @@ export function MonthOverviewPanel() {
                 return (
                   <div key={s.key} className="flex items-center gap-2.5">
                     <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: s.color }} />
-                    <span className="text-[13px] font-body text-foreground flex-1 min-w-0 truncate">{s.label}</span>
-                    <span className="text-[13px] font-body font-bold text-foreground tabular-nums">{n}</span>
-                    <span className="text-[11px] font-body text-muted-foreground tabular-nums w-9 text-right">{pct(n)}%</span>
+                    <span className="text-[0.8125rem] font-body text-foreground flex-1 min-w-0 truncate">{s.label}</span>
+                    <span className="text-[0.8125rem] font-body font-bold text-foreground tabular-nums">{n}</span>
+                    <span className="text-[0.6875rem] font-body text-muted-foreground tabular-nums w-9 text-right">{pct(n)}%</span>
                   </div>
                 );
               })}
@@ -230,19 +230,19 @@ export function MonthOverviewPanel() {
               nos dois temas. */}
           <div className="grid grid-cols-3 gap-2 mt-4">
             <div className="rounded-xl border px-3 py-2.5" style={{ background: "hsl(var(--cria-verde) / 0.1)", borderColor: "hsl(var(--cria-verde) / 0.25)" }}>
-              <p className="flex items-center gap-1 text-[10.5px] font-body font-bold uppercase tracking-wide" style={{ color: "hsl(var(--cria-verde))" }}><CheckCircle2 className="h-3 w-3" /> Entregues</p>
+              <p className="flex items-center gap-1 text-[0.65625rem] font-body font-bold uppercase tracking-wide" style={{ color: "hsl(var(--cria-verde))" }}><CheckCircle2 className="h-3 w-3" /> Entregues</p>
               <p className="text-lg font-display font-extrabold text-foreground leading-none mt-1 tabular-nums">{entregues}</p>
-              <p className="text-[10.5px] font-body text-muted-foreground mt-0.5">aprovados + postados</p>
+              <p className="text-[0.65625rem] font-body text-muted-foreground mt-0.5">aprovados + postados</p>
             </div>
             <div className="rounded-xl border px-3 py-2.5" style={{ background: "hsl(var(--cria-lilas) / 0.12)", borderColor: "hsl(var(--cria-lilas) / 0.3)" }}>
-              <p className="flex items-center gap-1 text-[10.5px] font-body font-bold uppercase tracking-wide" style={{ color: "hsl(var(--cria-lilas))" }}><Clock className="h-3 w-3" /> Em andamento</p>
+              <p className="flex items-center gap-1 text-[0.65625rem] font-body font-bold uppercase tracking-wide" style={{ color: "hsl(var(--cria-lilas))" }}><Clock className="h-3 w-3" /> Em andamento</p>
               <p className="text-lg font-display font-extrabold text-foreground leading-none mt-1 tabular-nums">{andamento}</p>
-              <p className="text-[10.5px] font-body text-muted-foreground mt-0.5">{counts.pendente} aguardando cliente</p>
+              <p className="text-[0.65625rem] font-body text-muted-foreground mt-0.5">{counts.pendente} aguardando cliente</p>
             </div>
             <div className="rounded-xl border px-3 py-2.5" style={{ background: "hsl(var(--cria-laranja) / 0.1)", borderColor: "hsl(var(--cria-laranja) / 0.25)" }}>
-              <p className="flex items-center gap-1 text-[10.5px] font-body font-bold uppercase tracking-wide" style={{ color: "hsl(var(--cria-laranja))" }}><RotateCcw className="h-3 w-3" /> Ajuste</p>
+              <p className="flex items-center gap-1 text-[0.65625rem] font-body font-bold uppercase tracking-wide" style={{ color: "hsl(var(--cria-laranja))" }}><RotateCcw className="h-3 w-3" /> Ajuste</p>
               <p className="text-lg font-display font-extrabold text-foreground leading-none mt-1 tabular-nums">{counts.ajuste_solicitado}</p>
-              <p className="text-[10.5px] font-body text-muted-foreground mt-0.5">precisam de ajuste</p>
+              <p className="text-[0.65625rem] font-body text-muted-foreground mt-0.5">precisam de ajuste</p>
             </div>
           </div>
         </>
@@ -252,8 +252,8 @@ export function MonthOverviewPanel() {
       {!isLoading && (
         <div className="mt-4 pt-4 border-t border-border">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider">Posts criados</p>
-            <p className="text-[11px] font-body text-muted-foreground">
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider">Posts criados</p>
+            <p className="text-[0.6875rem] font-body text-muted-foreground">
               <span className="font-bold text-foreground tabular-nums">{evolution.last7}</span> em 7 dias · <span className="font-bold text-foreground tabular-nums">{evolution.last30}</span> em 30 dias
             </p>
           </div>
@@ -269,7 +269,7 @@ export function MonthOverviewPanel() {
             ))}
           </div>
           {/* Régua: de onde a onde vai a série (14 dias até hoje). */}
-          <div className="flex justify-between mt-1 text-[10px] font-body text-muted-foreground tabular-nums">
+          <div className="flex justify-between mt-1 text-[0.625rem] font-body text-muted-foreground tabular-nums">
             <span>{evolution.days[0] ? `${evolution.days[0].date.slice(8)}/${evolution.days[0].date.slice(5, 7)}` : ""}</span>
             <span>hoje</span>
           </div>

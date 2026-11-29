@@ -79,14 +79,14 @@ export function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-border/60 p-3">
       <p className="text-lg font-display font-extrabold text-foreground">{value}</p>
-      <p className="text-[10px] font-body text-muted-foreground uppercase tracking-wide">{label}</p>
+      <p className="text-[0.625rem] font-body text-muted-foreground uppercase tracking-wide">{label}</p>
     </div>
   );
 }
 
 function IdeaBtn({ active, onClick, icon, children }: { active: boolean; onClick: () => void; icon?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={cn("flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-body border transition-colors", active ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
+    <button onClick={onClick} className={cn("flex items-center gap-1 px-2 py-1.5 rounded-lg text-[0.6875rem] font-body border transition-colors", active ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
       {icon}{children}
     </button>
   );
@@ -99,14 +99,14 @@ export function IdeaCard({ idea, onStatus, onDelete }: { idea: CreativeIdea; onS
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap mb-1">
-            {idea.format && <span className="text-[10px] font-body px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">{idea.format}</span>}
-            <span className={cn("text-[10px] font-body px-1.5 py-0.5 rounded-full", sm.cls)}>{sm.label}</span>
+            {idea.format && <span className="text-[0.625rem] font-body px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">{idea.format}</span>}
+            <span className={cn("text-[0.625rem] font-body px-1.5 py-0.5 rounded-full", sm.cls)}>{sm.label}</span>
           </div>
           <p className="text-sm font-body font-semibold text-foreground leading-snug">{idea.title}</p>
-          {idea.rationale && <p className="text-[12px] font-body text-muted-foreground mt-1 leading-relaxed">{idea.rationale}</p>}
+          {idea.rationale && <p className="text-[0.75rem] font-body text-muted-foreground mt-1 leading-relaxed">{idea.rationale}</p>}
           {idea.ref_url && (
             <a href={idea.ref_url} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-body font-semibold text-primary hover:underline mt-1.5">
+              className="inline-flex items-center gap-1 text-[0.6875rem] font-body font-semibold text-primary hover:underline mt-1.5">
               <ExternalLink className="h-3 w-3" /> ver a referência
             </a>
           )}
@@ -127,7 +127,7 @@ function BotaoReferencia({ onClick, rotulo = "virar pauta" }: { onClick: () => v
   return (
     <button
       onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-[11px] font-display font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
+      className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-[0.6875rem] font-display font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
     >
       <Lightbulb className="h-3 w-3" /> {rotulo}
     </button>
@@ -191,21 +191,21 @@ function TopPostCard({ p, rank, aoUsarReferencia, crmClientId, scrapeId }: {
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap mb-1">
-            <span className="text-[10px] font-body font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">#{rank}</span>
-            {p.format && <span className="text-[10px] font-body px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize shrink-0">{p.format}</span>}
-            <span className="flex items-center gap-0.5 text-[11px] font-body text-muted-foreground"><Heart className="h-3 w-3" />{fmtNum(p.likes)}</span>
-            <span className="flex items-center gap-0.5 text-[11px] font-body text-muted-foreground"><MessageCircle className="h-3 w-3" />{fmtNum(p.comments)}</span>
-            {p.views != null && <span className="flex items-center gap-0.5 text-[11px] font-body text-muted-foreground"><Play className="h-3 w-3" />{fmtNum(p.views)}</span>}
+            <span className="text-[0.625rem] font-body font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">#{rank}</span>
+            {p.format && <span className="text-[0.625rem] font-body px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize shrink-0">{p.format}</span>}
+            <span className="flex items-center gap-0.5 text-[0.6875rem] font-body text-muted-foreground"><Heart className="h-3 w-3" />{fmtNum(p.likes)}</span>
+            <span className="flex items-center gap-0.5 text-[0.6875rem] font-body text-muted-foreground"><MessageCircle className="h-3 w-3" />{fmtNum(p.comments)}</span>
+            {p.views != null && <span className="flex items-center gap-0.5 text-[0.6875rem] font-body text-muted-foreground"><Play className="h-3 w-3" />{fmtNum(p.views)}</span>}
           </div>
 
-          <p className={cn("text-[12.5px] font-body text-foreground leading-snug whitespace-pre-wrap", !aberto && "line-clamp-3")}>
+          <p className={cn("text-[0.78125rem] font-body text-foreground leading-snug whitespace-pre-wrap", !aberto && "line-clamp-3")}>
             {legenda || "(sem legenda)"}
           </p>
 
           <div className="flex items-center gap-2 flex-wrap mt-1.5">
             {p.url && (
               <a href={p.url} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-body font-semibold text-primary hover:underline">
+                className="inline-flex items-center gap-1 text-[0.6875rem] font-body font-semibold text-primary hover:underline">
                 <ExternalLink className="h-3 w-3" /> ver o post
               </a>
             )}
@@ -218,7 +218,7 @@ function TopPostCard({ p, rank, aoUsarReferencia, crmClientId, scrapeId }: {
           decidir se vale ler o roteiro inteiro ou pular pro próximo. */}
       {p.resumo && (
         <div className="border-t border-border/60 px-3 py-2" style={{ background: `${CRIA_HEX.lilas}0d` }}>
-          <p className="text-[12px] font-body text-foreground leading-relaxed">
+          <p className="text-[0.75rem] font-body text-foreground leading-relaxed">
             <strong className="font-display">Em uma frase:</strong> {p.resumo}
           </p>
         </div>
@@ -238,20 +238,20 @@ function TopPostCard({ p, rank, aoUsarReferencia, crmClientId, scrapeId }: {
       })()}
       {p.engenharia && (p.engenharia.gancho || p.engenharia.estrutura?.length > 0) && (
         <div className="border-t border-border/60 px-3 py-2.5 space-y-2" style={{ background: `${CRIA_HEX.amarelo}14` }}>
-          <p className="text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
             <Sparkles className="h-3 w-3" /> Engenharia reversa
           </p>
           {p.engenharia.gancho && (
-            <p className="text-[12px] font-body text-foreground leading-relaxed">
+            <p className="text-[0.75rem] font-body text-foreground leading-relaxed">
               <strong className="font-display">Gancho:</strong> {p.engenharia.gancho}
             </p>
           )}
           {Array.isArray(p.engenharia.estrutura) && p.engenharia.estrutura.length > 0 && (
             <div>
-              <p className="text-[11px] font-body font-bold text-foreground mb-0.5">Estrutura do roteiro</p>
+              <p className="text-[0.6875rem] font-body font-bold text-foreground mb-0.5">Estrutura do roteiro</p>
               <ol className="space-y-0.5">
                 {p.engenharia.estrutura.map((e: string, i: number) => (
-                  <li key={i} className="text-[12px] font-body text-foreground/90 leading-relaxed flex gap-1.5">
+                  <li key={i} className="text-[0.75rem] font-body text-foreground/90 leading-relaxed flex gap-1.5">
                     <span className="font-display font-bold text-primary shrink-0">{i + 1}.</span> {e}
                   </li>
                 ))}
@@ -259,17 +259,17 @@ function TopPostCard({ p, rank, aoUsarReferencia, crmClientId, scrapeId }: {
             </div>
           )}
           {p.engenharia.cta && (
-            <p className="text-[12px] font-body text-foreground leading-relaxed">
+            <p className="text-[0.75rem] font-body text-foreground leading-relaxed">
               <strong className="font-display">CTA:</strong> {p.engenharia.cta}
             </p>
           )}
           {p.engenharia.porque && (
-            <p className="text-[12px] font-body text-foreground/90 leading-relaxed">
+            <p className="text-[0.75rem] font-body text-foreground/90 leading-relaxed">
               <strong className="font-display">Por que funciona:</strong> {p.engenharia.porque}
             </p>
           )}
           {p.engenharia.adaptacao && (
-            <p className="text-[12px] font-body text-foreground leading-relaxed rounded-lg bg-card border border-border/60 px-2.5 py-1.5">
+            <p className="text-[0.75rem] font-body text-foreground leading-relaxed rounded-lg bg-card border border-border/60 px-2.5 py-1.5">
               <strong className="font-display">Como usar no seu cliente:</strong> {p.engenharia.adaptacao}
             </p>
           )}
@@ -292,17 +292,17 @@ function TopPostCard({ p, rank, aoUsarReferencia, crmClientId, scrapeId }: {
       {transcricao && (
         <div className="border-t border-border/60 bg-muted/30 px-3 py-2.5">
           <div className="flex items-center justify-between gap-2 mb-1">
-            <p className="text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <FileText className="h-3 w-3" /> Roteiro (áudio transcrito)
             </p>
             <button
               onClick={() => { void navigator.clipboard.writeText(transcricao); toast.success("Roteiro copiado."); }}
-              className="text-[10px] font-body font-bold text-primary hover:underline shrink-0"
+              className="text-[0.625rem] font-body font-bold text-primary hover:underline shrink-0"
             >
               copiar roteiro
             </button>
           </div>
-          <p className={cn("text-[12.5px] font-body text-foreground/90 leading-relaxed whitespace-pre-wrap", !aberto && "line-clamp-4")}>
+          <p className={cn("text-[0.78125rem] font-body text-foreground/90 leading-relaxed whitespace-pre-wrap", !aberto && "line-clamp-4")}>
             {transcricao}
           </p>
         </div>
@@ -310,7 +310,7 @@ function TopPostCard({ p, rank, aoUsarReferencia, crmClientId, scrapeId }: {
 
       {longo && (
         <button onClick={() => setAberto((a) => !a)}
-          className="w-full py-2 text-[11px] font-body font-semibold text-primary hover:bg-muted/40 border-t border-border/60 transition-colors">
+          className="w-full py-2 text-[0.6875rem] font-body font-semibold text-primary hover:bg-muted/40 border-t border-border/60 transition-colors">
           {aberto ? "mostrar menos" : "ler tudo"}
         </button>
       )}
@@ -440,10 +440,10 @@ export function SummaryCard({
             <Instagram className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-display font-extrabold text-foreground truncate">
+            <span className="block text-[0.875rem] font-display font-extrabold text-foreground truncate">
               {KIND_LABEL[kind] || "Pesquisa"}
             </span>
-            <span className="block text-[11.5px] font-body text-muted-foreground truncate">
+            <span className="block text-[0.71875rem] font-body text-muted-foreground truncate">
               {KIND_FORM_LABEL[kind] ? `${KIND_FORM_LABEL[kind]} · ` : ""}
               @{shortHandle.replace(/^@/, "")}
               {count != null && ` · ${count} ${count === 1 ? "item lido" : "itens lidos"}`}
@@ -454,7 +454,7 @@ export function SummaryCard({
           {/* De qual cliente é. Só aparece no histórico geral, onde a pesquisa
               some no meio das outras se não disser de quem ela é. */}
           {clienteNome && (
-            <span className="hidden sm:inline-block shrink-0 max-w-[140px] truncate rounded-full bg-muted px-2.5 py-1 text-[11px] font-body font-semibold text-muted-foreground">
+            <span className="hidden sm:inline-block shrink-0 max-w-[140px] truncate rounded-full bg-muted px-2.5 py-1 text-[0.6875rem] font-body font-semibold text-muted-foreground">
               {clienteNome}
             </span>
           )}
@@ -483,7 +483,7 @@ export function SummaryCard({
                     <ArrowRightLeft className="h-3.5 w-3.5 mr-2" /> Mover pra outro cliente
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
-                    <DropdownMenuLabel className="text-[11px]">Leva as pautas junto</DropdownMenuLabel>
+                    <DropdownMenuLabel className="text-[0.6875rem]">Leva as pautas junto</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {clientes.map((c) => (
                       <DropdownMenuItem key={c.id} onClick={() => aoMover(c.id)}>{c.nome}</DropdownMenuItem>
@@ -499,7 +499,7 @@ export function SummaryCard({
                     <Copy className="h-3.5 w-3.5 mr-2" /> Copiar pra outro cliente
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
-                    <DropdownMenuLabel className="text-[11px]">Fica nos dois. Não gasta crédito.</DropdownMenuLabel>
+                    <DropdownMenuLabel className="text-[0.6875rem]">Fica nos dois. Não gasta crédito.</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {clientes.map((c) => (
                       <DropdownMenuItem key={c.id} onClick={() => aoDuplicar(c.id)}>{c.nome}</DropdownMenuItem>
@@ -525,17 +525,17 @@ export function SummaryCard({
       {ideas && ideas.length > 0 && (
         <div className="flex items-center gap-1.5 flex-wrap border-t border-border/60 px-4 py-2">
           {usadas > 0 && (
-            <span className="text-[11px] font-body font-bold px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700">
+            <span className="text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700">
               {usadas} no cronograma
             </span>
           )}
           {marcadas > 0 && (
-            <span className="text-[11px] font-body font-bold px-2 py-0.5 rounded-full" style={{ background: `${CRIA_HEX.lilas}22`, color: "#4a5cc0" }}>
+            <span className="text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full" style={{ background: `${CRIA_HEX.lilas}22`, color: "#4a5cc0" }}>
               {marcadas} marcadas “usar”
             </span>
           )}
           {novas > 0 && (
-            <span className="text-[11px] font-body px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+            <span className="text-[0.6875rem] font-body px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
               {novas} {novas === 1 ? "nova · ninguém olhou" : "novas · ninguém olhou"}
             </span>
           )}
@@ -543,7 +543,7 @@ export function SummaryCard({
             <button
               onClick={aoCriarPosts}
               disabled={criandoPosts}
-              className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-display font-bold text-primary hover:underline disabled:opacity-50"
+              className="ml-auto inline-flex items-center gap-1.5 text-[0.75rem] font-display font-bold text-primary hover:underline disabled:opacity-50"
             >
               {criandoPosts ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CalendarPlus className="h-3.5 w-3.5" />}
               Criar {marcadas} {marcadas === 1 ? "post" : "posts"}
@@ -558,7 +558,7 @@ export function SummaryCard({
         {leitura && (
           <div className="mb-4 flex items-start gap-2.5 rounded-2xl px-4 py-3" style={{ background: `${hex}0f` }}>
             <Sparkles className="h-4 w-4 shrink-0 mt-0.5" style={{ color: hex }} />
-            <p className="text-[13px] font-body text-foreground leading-relaxed">{leitura}</p>
+            <p className="text-[0.8125rem] font-body text-foreground leading-relaxed">{leitura}</p>
           </div>
         )}
 
@@ -582,15 +582,15 @@ export function SummaryCard({
                   {s.posts_per_week != null && <Stat label="Posts por semana" value={String(s.posts_per_week)} />}
                 </div>
               )}
-              {s.biography && <p className="text-[13px] font-body text-muted-foreground mt-3 whitespace-pre-wrap leading-relaxed">{s.biography}</p>}
+              {s.biography && <p className="text-[0.8125rem] font-body text-muted-foreground mt-3 whitespace-pre-wrap leading-relaxed">{s.biography}</p>}
               <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
-                {s.verified && <span className="text-[10px] font-body px-2 py-0.5 rounded-full bg-primary/10 text-primary">✔ Verificado</span>}
-                {s.isBusiness && <span className="text-[10px] font-body px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Comercial</span>}
-                {s.category && <span className="text-[10px] font-body px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{s.category}</span>}
-                {s.externalUrl && <a href={s.externalUrl} target="_blank" rel="noreferrer" className="text-[11px] font-body text-primary hover:underline truncate max-w-[240px]">{String(s.externalUrl).replace(/^https?:\/\//, "")}</a>}
+                {s.verified && <span className="text-[0.625rem] font-body px-2 py-0.5 rounded-full bg-primary/10 text-primary">✔ Verificado</span>}
+                {s.isBusiness && <span className="text-[0.625rem] font-body px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Comercial</span>}
+                {s.category && <span className="text-[0.625rem] font-body px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{s.category}</span>}
+                {s.externalUrl && <a href={s.externalUrl} target="_blank" rel="noreferrer" className="text-[0.6875rem] font-body text-primary hover:underline truncate max-w-[240px]">{String(s.externalUrl).replace(/^https?:\/\//, "")}</a>}
               </div>
               {s.best_recent?.caption && (
-                <p className="mt-2.5 text-[12px] font-body text-foreground leading-relaxed">
+                <p className="mt-2.5 text-[0.75rem] font-body text-foreground leading-relaxed">
                   <strong className="font-display">Post recente que mais engajou:</strong> "{s.best_recent.caption}"
                   <span className="text-muted-foreground"> · {fmtNum(s.best_recent.likes)} curtidas</span>
                   {s.best_recent.url && (
@@ -600,13 +600,13 @@ export function SummaryCard({
               )}
               {Array.isArray(s.related) && s.related.length > 0 && (
                 <div className="mt-3">
-                  <p className="text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+                  <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
                     Perfis parecidos (próximas leituras)
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {s.related.map((r: Bruto) => (
                       <a key={r.username} href={`https://www.instagram.com/${r.username}/`} target="_blank" rel="noreferrer"
-                        className="text-[11px] font-body font-semibold px-2 py-1 rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary transition-colors">
+                        className="text-[0.6875rem] font-body font-semibold px-2 py-1 rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary transition-colors">
                         @{r.username}
                       </a>
                     ))}
@@ -644,18 +644,18 @@ export function SummaryCard({
                   <div className="p-3.5">
                     <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
                       {a.active && (
-                        <span className="text-[9px] font-body font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">RODANDO</span>
+                        <span className="text-[0.5625rem] font-body font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">RODANDO</span>
                       )}
                       {/* LONGEVIDADE em destaque: anúncio rodando há meses é o
                           criativo vencedor do concorrente. Sinal mais valioso
                           da biblioteca, agora em número. */}
                       {Number(a.dias_no_ar) >= 7 && (
-                        <span className="text-[9px] font-body font-bold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700">
+                        <span className="text-[0.5625rem] font-body font-bold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700">
                           HÁ {a.dias_no_ar} DIAS NO AR
                         </span>
                       )}
                       {a.since && (
-                        <span className="text-[10.5px] font-body text-muted-foreground">
+                        <span className="text-[0.65625rem] font-body text-muted-foreground">
                           {/* Vinha "desde 1777446000" epoch cru na cara do usuário. */}
                           desde {new Date(a.since).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })}
                         </span>
@@ -663,18 +663,18 @@ export function SummaryCard({
                     </div>
 
                     {a.titulo && (
-                      <p className="text-[13px] font-display font-bold text-foreground leading-snug mb-1">{a.titulo}</p>
+                      <p className="text-[0.8125rem] font-display font-bold text-foreground leading-snug mb-1">{a.titulo}</p>
                     )}
-                    <p className="text-[12.5px] font-body text-foreground leading-relaxed line-clamp-5 whitespace-pre-wrap">
+                    <p className="text-[0.78125rem] font-body text-foreground leading-relaxed line-clamp-5 whitespace-pre-wrap">
                       {a.text || "(anúncio sem texto)"}
                     </p>
 
                     <div className="flex items-center gap-2 mt-2.5 flex-wrap">
                       {a.cta && (
-                        <span className="text-[10px] font-display font-bold px-2 py-1 rounded-lg bg-primary/10 text-primary">{a.cta}</span>
+                        <span className="text-[0.625rem] font-display font-bold px-2 py-1 rounded-lg bg-primary/10 text-primary">{a.cta}</span>
                       )}
                       {abrir && (
-                        <a href={abrir} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11.5px] font-body font-bold text-primary hover:underline">
+                        <a href={abrir} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[0.71875rem] font-body font-bold text-primary hover:underline">
                           <ExternalLink className="h-3 w-3" /> ver o anúncio
                         </a>
                       )}
@@ -690,7 +690,7 @@ export function SummaryCard({
                       )}
                     </div>
                     {a.link && (
-                      <p className="mt-1.5 truncate text-[11px] font-body text-muted-foreground">
+                      <p className="mt-1.5 truncate text-[0.6875rem] font-body text-muted-foreground">
                         leva pra {String(a.link).replace(/^https?:\/\/(www\.)?/, "").split("/")[0]}
                       </p>
                     )}
@@ -706,7 +706,7 @@ export function SummaryCard({
               <div key={i} className="flex items-start gap-2.5 rounded-2xl border border-border px-3 py-2.5">
                 <MessageCircle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: hex }} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-body text-foreground leading-relaxed">{c.text}</p>
+                  <p className="text-[0.78125rem] font-body text-foreground leading-relaxed">{c.text}</p>
                   {aoUsarReferencia && (
                     <div className="mt-1.5">
                       <BotaoReferencia
@@ -722,13 +722,13 @@ export function SummaryCard({
                 </div>
                 <span className="flex flex-col items-end gap-0.5 shrink-0">
                   {c.likes > 0 && (
-                    <span className="flex items-center gap-0.5 text-[11px] font-body text-muted-foreground">
+                    <span className="flex items-center gap-0.5 text-[0.6875rem] font-body text-muted-foreground">
                       <Heart className="h-3 w-3" />{fmtNum(c.likes)}
                     </span>
                   )}
                   {/* Comentário que abriu conversa é dúvida quente: mostra as respostas. */}
                   {Number(c.replies) > 0 && (
-                    <span className="flex items-center gap-0.5 text-[11px] font-body text-muted-foreground">
+                    <span className="flex items-center gap-0.5 text-[0.6875rem] font-body text-muted-foreground">
                       <MessageCircle className="h-3 w-3" />{fmtNum(c.replies)}
                     </span>
                   )}
@@ -754,33 +754,33 @@ export function SummaryCard({
             {(s.best_day || s.avg_duration_top || Number(s.publi_count) > 0 || s.audio_original_pct != null || (Array.isArray(s.top_hashtags) && s.top_hashtags.length > 0)) && (
               <div className="mb-4 flex flex-wrap gap-1.5">
                 {s.best_day && (
-                  <span className="text-[11px] font-body font-semibold px-2.5 py-1 rounded-full bg-muted text-foreground">
+                  <span className="text-[0.6875rem] font-body font-semibold px-2.5 py-1 rounded-full bg-muted text-foreground">
                     Dia que mais rende: <b className="capitalize">{s.best_day}</b>
                   </span>
                 )}
                 {s.avg_duration_top != null && (
-                  <span className="text-[11px] font-body font-semibold px-2.5 py-1 rounded-full bg-muted text-foreground">
+                  <span className="text-[0.6875rem] font-body font-semibold px-2.5 py-1 rounded-full bg-muted text-foreground">
                     Duração dos top: ~{s.avg_duration_top}s
                   </span>
                 )}
                 {Number(s.publi_count) > 0 && (
-                  <span className="text-[11px] font-body font-semibold px-2.5 py-1 rounded-full bg-muted text-foreground">
+                  <span className="text-[0.6875rem] font-body font-semibold px-2.5 py-1 rounded-full bg-muted text-foreground">
                     Publi: {s.publi_count} de {s.count}
                   </span>
                 )}
                 {s.audio_original_pct != null && (
-                  <span className="text-[11px] font-body font-semibold px-2.5 py-1 rounded-full bg-muted text-foreground">
+                  <span className="text-[0.6875rem] font-body font-semibold px-2.5 py-1 rounded-full bg-muted text-foreground">
                     Áudio original: {s.audio_original_pct}%
                   </span>
                 )}
                 {Array.isArray(s.top_hashtags) && s.top_hashtags.slice(0, 5).map((t: string) => (
-                  <span key={t} className="text-[11px] font-body px-2.5 py-1 rounded-full border border-border text-muted-foreground">#{t}</span>
+                  <span key={t} className="text-[0.6875rem] font-body px-2.5 py-1 rounded-full border border-border text-muted-foreground">#{t}</span>
                 ))}
               </div>
             )}
             {Array.isArray(s.top) && s.top.length > 0 && (
               <div className="space-y-2.5">
-                <p className="text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
                   {kind === "transcription" ? "Os roteiros, do que mais rodou pro que menos" : "Do que mais engajou pro que menos"}
                 </p>
                 {s.top.slice(0, 10).map((p: Bruto, i: number) => (
@@ -795,11 +795,11 @@ export function SummaryCard({
             peso visual de tudo o resto. Agora elas são o destaque. */}
         {ideas && ideas.length > 0 && onIdeaStatus && onIdeaDelete && (
           <div className="mt-5 rounded-2xl border-2 border-dashed p-4" style={{ borderColor: `${hex}59`, background: `${hex}08` }}>
-            <p className="text-[13px] font-display font-extrabold text-foreground mb-0.5 flex items-center gap-1.5">
+            <p className="text-[0.8125rem] font-display font-extrabold text-foreground mb-0.5 flex items-center gap-1.5">
               <Sparkles className="h-4 w-4" style={{ color: hex }} />
               {ideas.length} {ideas.length === 1 ? "pauta pronta" : "pautas prontas"} pro seu cliente
             </p>
-            <p className="text-[12px] font-body text-muted-foreground mb-3">
+            <p className="text-[0.75rem] font-body text-muted-foreground mb-3">
               Marque as boas como <strong>Usar</strong> e clique em “Criar posts” lá em cima: elas entram no cronograma dele.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -813,7 +813,7 @@ export function SummaryCard({
         {/* O custo real da leitura. Estava gravado no banco e nunca aparecia:
             quem paga por crédito tem direito de saber o que cada leitura consumiu. */}
         {typeof custo === "number" && custo > 0 && (
-          <p className="mt-4 text-[10.5px] font-body text-muted-foreground/70">
+          <p className="mt-4 text-[0.65625rem] font-body text-muted-foreground/70">
             Custo desta leitura: US$ {custo.toFixed(3)}
           </p>
         )}

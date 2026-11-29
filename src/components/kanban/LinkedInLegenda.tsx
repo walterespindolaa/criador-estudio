@@ -67,7 +67,7 @@ export function CorteVerMais({ texto, textareaRef, limite, linhas, rotulo = 'cor
       </div>
       {topo !== null && (
         <div aria-hidden className="pointer-events-none absolute left-3 right-3 border-t-2 border-dashed" style={{ top: topo, borderColor: cor }}>
-          <span className="absolute right-0 -top-[11px] rounded-full px-2 py-px text-[10.5px] font-body font-bold" style={{ background: fundo, color: cor }}>{rotulo}</span>
+          <span className="absolute right-0 -top-[11px] rounded-full px-2 py-px text-[0.65625rem] font-body font-bold" style={{ background: fundo, color: cor }}>{rotulo}</span>
         </div>
       )}
     </>
@@ -86,7 +86,7 @@ export function ChecagemLinkedIn({ texto }: { texto: string }) {
   const ok = "text-emerald-700 font-bold";
   const av = "text-amber-700 font-bold";
   return (
-    <div className="space-y-0.5 text-[12px] font-body leading-snug">
+    <div className="space-y-0.5 text-[0.75rem] font-body leading-snug">
       {corte === null
         ? <p className={ok}>✓ O texto todo aparece sem "ver mais"</p>
         : gancho

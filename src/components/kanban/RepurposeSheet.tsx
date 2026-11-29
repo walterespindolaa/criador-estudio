@@ -287,7 +287,7 @@ export function RepurposeSheet({ open, onOpenChange, originalPost, mode = "repur
           {result && (
             <div className="bg-gradient-to-br from-primary/5 via-transparent to-primary/10 border border-primary/15 rounded-2xl p-4 space-y-4">
               <div>
-                <p className="text-[10px] uppercase tracking-wider font-body font-semibold text-primary mb-1">
+                <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-primary mb-1">
                   Novo título
                 </p>
                 <p className="text-base font-display font-bold text-foreground leading-snug">
@@ -296,7 +296,7 @@ export function RepurposeSheet({ open, onOpenChange, originalPost, mode = "repur
               </div>
 
               <div>
-                <p className="text-[10px] uppercase tracking-wider font-body font-semibold text-primary mb-1">
+                <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-primary mb-1">
                   Legenda
                 </p>
                 <p className="text-sm font-body text-foreground whitespace-pre-line leading-relaxed">
@@ -306,7 +306,7 @@ export function RepurposeSheet({ open, onOpenChange, originalPost, mode = "repur
 
               {result.hashtags && result.hashtags.length > 0 && (
                 <div>
-                  <p className="text-[10px] uppercase tracking-wider font-body font-semibold text-primary mb-1">
+                  <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-primary mb-1">
                     Hashtags
                   </p>
                   <p className="text-xs font-body text-primary break-all leading-relaxed">
@@ -317,7 +317,7 @@ export function RepurposeSheet({ open, onOpenChange, originalPost, mode = "repur
 
               {result.dica && (
                 <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200/40 dark:border-amber-500/20 rounded-xl p-3">
-                  <p className="text-[10px] uppercase tracking-wider font-body font-semibold text-amber-700 dark:text-amber-400 mb-1">
+                  <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-amber-700 dark:text-amber-400 mb-1">
                     Dica de execução
                   </p>
                   <p className="text-xs font-body text-amber-900 dark:text-amber-200 leading-relaxed">{result.dica}</p>

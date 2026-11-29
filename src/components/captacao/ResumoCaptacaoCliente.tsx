@@ -106,12 +106,12 @@ export function ResumoCaptacaoCliente({
           </div>
           {acoes && <div className="flex items-center gap-2 flex-wrap shrink-0">{acoes}</div>}
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border px-4 py-2 text-[13px] font-body text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border px-4 py-2 text-[0.8125rem] font-body text-muted-foreground">
           {numeros.map((n, i) => (
-            <span key={i}><strong className="font-display text-[15px] text-foreground">{n.valor}</strong> {n.rotulo(n.valor)}</span>
+            <span key={i}><strong className="font-display text-[0.9375rem] text-foreground">{n.valor}</strong> {n.rotulo(n.valor)}</span>
           ))}
           <span>
-            <strong className="font-display text-[15px] text-foreground">{scripts.length ? `${gravados}/${scripts.length}` : "0"}</strong>
+            <strong className="font-display text-[0.9375rem] text-foreground">{scripts.length ? `${gravados}/${scripts.length}` : "0"}</strong>
             {" "}{scripts.length ? "roteiros gravados" : "roteiros"}
           </span>
         </div>
@@ -143,7 +143,7 @@ export function ResumoCaptacaoCliente({
                     className={"w-full flex items-center gap-3 py-2.5 text-left" + (aoAbrirDia ? " hover:bg-muted/30 rounded-lg px-1 -mx-1 transition-colors" : "")}>
                     <span className="text-sm font-body font-semibold text-foreground shrink-0">{dataCurta(c.capture_date)}</span>
                     {c.location && <span className="text-xs font-body text-muted-foreground truncate">{c.location}</span>}
-                    {p.detalhe && <span className="hidden sm:inline text-[11px] font-body text-muted-foreground truncate ml-auto">{p.detalhe}</span>}
+                    {p.detalhe && <span className="hidden sm:inline text-[0.6875rem] font-body text-muted-foreground truncate ml-auto">{p.detalhe}</span>}
                     <SeloProntidao p={p} className={p.detalhe ? "" : "ml-auto"} />
                   </Linha>
                 </li>
@@ -152,7 +152,7 @@ export function ResumoCaptacaoCliente({
           </ul>
         )}
         {historicoAberto && historico.length > maxHistorico && (
-          <p className="text-[11px] font-body text-muted-foreground mt-2">Mostrando as {maxHistorico} mais recentes.</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-2">Mostrando as {maxHistorico} mais recentes.</p>
         )}
       </div>
       )}

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ChevronDown, ClipboardCopy, FileDown } from "lucide-react";
 import { toast } from "sonner";
+import { pdfDeHtml, nomeDeArquivo } from "@/lib/pdfDeHtml";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import type { Cronograma, CronogramaData, CronogramaItem } from "@/hooks/useCronograma";
@@ -74,6 +75,7 @@ export function ResumoCronograma({ c, items, datas, link }: {
   const [aberto, setAberto] = useState(true);
   const [todosAprovados, setTodosAprovados] = useState(false);
   const [historicoTodo, setHistoricoTodo] = useState(false);
+  const [gerandoPdf, setGerandoPdf] = useState(false);
   const { data: visitas = [] } = useVisitas(c.id);
   if (items.length === 0) return null;
 
@@ -143,9 +145,11 @@ export function ResumoCronograma({ c, items, datas, link }: {
       .catch(() => toast.error("Não consegui copiar. Tente de novo."));
   };
 
-  /* PDF: abre o resumo numa janela limpa e chama a impressão do navegador
-     ("Salvar como PDF"). Sem biblioteca nova e sem subir nada pra lugar nenhum. */
-  const baixarPdf = () => {
+  /* PDF do resumo. Antes abria uma janela e chamava a impressão do navegador,
+     o que não faz nada no app de loja; agora o mesmo HTML vira arquivo PDF
+     (download no site, folha de compartilhar no app). Walter, 29/11/2026. */
+  const baixarPdf = async () => {
+    if (gerandoPdf) return;
     const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch] as string));
     const origem = origemPublica();
     const linhaItem = (l: Linha, extra: string) => `<tr><td class="n">#${l.n}</td><td><b>${esc(l.nome)}</b><span class="tp">${esc(l.it.type ?? "Post")} · ${dataItem(l.it.date)}</span>${l.it.client_comment ? `<div class="com">"${esc(resumir(l.it.client_comment))}"${l.it.client_comment.length > LIMITE_COMENTARIO ? `<i>O comentário inteiro está no card do post.</i>` : ""}</div>` : ""}</td><td class="r">${extra}</td></tr>`;
@@ -197,35 +201,35 @@ ${bloco("Esperando o cliente", "#b9b3a6", pendentes, () => "")}
 ${bloco("Aprovados", "#16a34a", aprovados, (l) => (l.it.respondido_em ? `aprovado em ${diaHora(l.it.respondido_em)}` : "aprovado"))}
 ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marcadas.map((d) => esc(d.label) + (d.day_label ? ` (${esc(d.day_label)})` : "")).join(" · ")}</p>` : ""}
 <div class="rod"><img src="${origem}/logo-cria.png" alt=""> Feito com o Cria Social Club · criasocialclub.com.br</div>
-</div><script>window.onload=function(){setTimeout(function(){window.print()},150)}</script></body></html>`;
-    const w = window.open("", "_blank");
-    if (!w) { toast.error("O navegador bloqueou a janela. Libere pop-up pro Cria e tente de novo."); return; }
-    w.document.write(html);
-    w.document.close();
+</div></body></html>`;
+    setGerandoPdf(true);
+    try { await pdfDeHtml(html, nomeDeArquivo("resumo", c.title, c.client_label)); }
+    catch (e) { console.error("[pdf]", e); toast.error("Não consegui gerar o PDF. Tente de novo."); }
+    finally { setGerandoPdf(false); }
   };
 
   const Item = ({ l, direita, detalhe }: { l: Linha; direita?: string | null; detalhe?: string | null }) => (
     <div className="flex items-start gap-2.5 border-t border-dashed border-border py-2 first:border-t-0">
-      <span className="mt-0.5 shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">{l.it.type ?? "Post"}</span>
+      <span className="mt-0.5 shrink-0 rounded-full bg-muted px-2 py-0.5 text-[0.625rem] font-bold text-muted-foreground">{l.it.type ?? "Post"}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold leading-snug text-foreground">#{l.n} {l.nome}</p>
-        <p className="text-[11.5px] text-muted-foreground">{detalhe ?? dataItem(l.it.date)}</p>
+        <p className="text-[0.8125rem] font-semibold leading-snug text-foreground">#{l.n} {l.nome}</p>
+        <p className="text-[0.71875rem] text-muted-foreground">{detalhe ?? dataItem(l.it.date)}</p>
         {l.it.client_comment && (
-          <p className="mt-1 rounded-md border-l-[3px] border-amber-500 bg-amber-50 px-2 py-1 text-[12px] text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          <p className="mt-1 rounded-md border-l-[3px] border-amber-500 bg-amber-50 px-2 py-1 text-[0.75rem] text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
             "{resumir(l.it.client_comment)}"
-            {l.it.client_comment.length > LIMITE_COMENTARIO && <span className="block pt-0.5 text-[11px] font-semibold text-amber-800/80">O comentário inteiro está no card do post.</span>}
+            {l.it.client_comment.length > LIMITE_COMENTARIO && <span className="block pt-0.5 text-[0.6875rem] font-semibold text-amber-800/80">O comentário inteiro está no card do post.</span>}
           </p>
         )}
       </div>
-      {direita && <span className="shrink-0 text-[11.5px] text-muted-foreground">{direita}</span>}
+      {direita && <span className="shrink-0 text-[0.71875rem] text-muted-foreground">{direita}</span>}
     </div>
   );
 
   const Evento = ({ rot, val, sub, cor }: { rot: string; val: string; sub: string; cor?: string }) => (
     <div className="rounded-xl border border-border bg-background px-3 py-2.5">
-      <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">{rot}</p>
-      <p className={cn("font-display text-[17px] font-bold leading-tight", cor)}>{val}</p>
-      <p className="text-[11.5px] text-muted-foreground">{sub}</p>
+      <p className="text-[0.65625rem] font-bold uppercase tracking-wider text-muted-foreground">{rot}</p>
+      <p className={cn("font-display text-[1.0625rem] font-bold leading-tight", cor)}>{val}</p>
+      <p className="text-[0.71875rem] text-muted-foreground">{sub}</p>
     </div>
   );
 
@@ -235,13 +239,13 @@ ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marc
   return (
     <div className="mb-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setAberto((v) => !v)} className="flex items-center gap-1.5 font-display text-[15px] font-bold text-foreground">
+        <button type="button" onClick={() => setAberto((v) => !v)} className="flex items-center gap-1.5 font-display text-[0.9375rem] font-bold text-foreground">
           <ChevronDown className={cn("h-4 w-4 transition-transform", !aberto && "-rotate-90")} /> Resumo do cronograma
         </button>
-        <span className="text-[12px] text-muted-foreground">{aprovados.length} de {total} aprovados</span>
+        <span className="text-[0.75rem] text-muted-foreground">{aprovados.length} de {total} aprovados</span>
         <div className="ml-auto flex gap-1.5">
-          <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[12px]" onClick={copiar}><ClipboardCopy className="h-3.5 w-3.5" /> Copiar pro WhatsApp</Button>
-          <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[12px]" onClick={baixarPdf}><FileDown className="h-3.5 w-3.5" /> Baixar PDF</Button>
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[0.75rem]" onClick={copiar}><ClipboardCopy className="h-3.5 w-3.5" /> Copiar pro WhatsApp</Button>
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[0.75rem]" onClick={baixarPdf} disabled={gerandoPdf}><FileDown className="h-3.5 w-3.5" /> {gerandoPdf ? "Gerando..." : "Baixar PDF"}</Button>
         </div>
       </div>
 
@@ -260,7 +264,7 @@ ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marc
               <i className="block bg-green-600" style={{ width: pct(aprovados.length) }} />
               <i className="block bg-amber-500" style={{ width: pct(ajustes.length) }} />
             </div>
-            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[12px] font-semibold">
+            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] font-semibold">
               <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-green-600" />{aprovados.length} aprovados</span>
               <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-amber-500" />{ajustes.length} com ajuste</span>
               <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-muted-foreground/40" />{pendentes.length} pendentes</span>
@@ -270,10 +274,10 @@ ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marc
 
           {eventos.length > 1 && (
             <div className="mt-3 rounded-xl border border-border bg-background px-3 py-2.5">
-              <p className="mb-1.5 font-display text-[13.5px] font-bold">Linha do tempo</p>
+              <p className="mb-1.5 font-display text-[0.84375rem] font-bold">Linha do tempo</p>
               <ol className="space-y-1.5">
                 {eventosVisiveis.map((e, i) => (
-                  <li key={`${e.em}-${i}`} className="flex items-start gap-2.5 text-[12.5px]">
+                  <li key={`${e.em}-${i}`} className="flex items-start gap-2.5 text-[0.78125rem]">
                     <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full",
                       e.tom === "verde" ? "bg-green-600" : e.tom === "ambar" ? "bg-amber-500" : e.tom === "azul" ? "bg-blue-500" : "bg-muted-foreground/40")} />
                     <span className="w-[92px] shrink-0 tabular-nums text-muted-foreground">{dia(e.em)} · {hora(e.em)}</span>
@@ -282,7 +286,7 @@ ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marc
                 ))}
               </ol>
               {eventos.length > 6 && (
-                <button type="button" onClick={() => setHistoricoTodo((v) => !v)} className="pt-1.5 text-[12px] font-semibold text-primary">
+                <button type="button" onClick={() => setHistoricoTodo((v) => !v)} className="pt-1.5 text-[0.75rem] font-semibold text-primary">
                   {historicoTodo ? "Mostrar só os últimos" : `Ver o histórico todo (${eventos.length})`}
                 </button>
               )}
@@ -291,19 +295,19 @@ ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marc
 
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             <div className="rounded-xl border border-border bg-background px-3 py-2">
-              <p className="mb-1 font-display text-[13.5px] font-bold">Esperando o cliente <span className="ml-1 rounded-full bg-muted px-2 text-[11px]">{pendentes.length}</span></p>
-              {pendentes.length === 0 && <p className="py-2 text-[12px] text-muted-foreground">Nada pendente.</p>}
+              <p className="mb-1 font-display text-[0.84375rem] font-bold">Esperando o cliente <span className="ml-1 rounded-full bg-muted px-2 text-[0.6875rem]">{pendentes.length}</span></p>
+              {pendentes.length === 0 && <p className="py-2 text-[0.75rem] text-muted-foreground">Nada pendente.</p>}
               {pendentes.map((l) => <Item key={l.it.id} l={l} direita={enviadoHa != null ? (enviadoHa === 0 ? "enviado hoje" : `enviado há ${enviadoHa} ${enviadoHa === 1 ? "dia" : "dias"}`) : null} />)}
             </div>
             <div className="rounded-xl border border-border bg-background px-3 py-2">
-              <p className="mb-1 font-display text-[13.5px] font-bold">Pediu ajuste <span className="ml-1 rounded-full bg-amber-100 px-2 text-[11px] text-amber-800">{ajustes.length}</span></p>
-              {ajustes.length === 0 && <p className="py-2 text-[12px] text-muted-foreground">Nenhum ajuste pedido.</p>}
+              <p className="mb-1 font-display text-[0.84375rem] font-bold">Pediu ajuste <span className="ml-1 rounded-full bg-amber-100 px-2 text-[0.6875rem] text-amber-800">{ajustes.length}</span></p>
+              {ajustes.length === 0 && <p className="py-2 text-[0.75rem] text-muted-foreground">Nenhum ajuste pedido.</p>}
               {ajustes.map((l) => <Item key={l.it.id} l={l} detalhe={`${l.it.approval_status === "recusado" ? "recusou" : "pediu ajuste"}${l.it.respondido_em ? ` em ${dia(l.it.respondido_em)}` : ""}`} />)}
-              <p className="mb-1 mt-3 font-display text-[13.5px] font-bold">Aprovados <span className="ml-1 rounded-full bg-green-100 px-2 text-[11px] text-green-800">{aprovados.length}</span></p>
-              {aprovados.length === 0 && <p className="py-2 text-[12px] text-muted-foreground">Nenhum aprovado ainda.</p>}
+              <p className="mb-1 mt-3 font-display text-[0.84375rem] font-bold">Aprovados <span className="ml-1 rounded-full bg-green-100 px-2 text-[0.6875rem] text-green-800">{aprovados.length}</span></p>
+              {aprovados.length === 0 && <p className="py-2 text-[0.75rem] text-muted-foreground">Nenhum aprovado ainda.</p>}
               {aprovadosVisiveis.map((l) => <Item key={l.it.id} l={l} detalhe={l.it.respondido_em ? `aprovado em ${diaHora(l.it.respondido_em)}` : "aprovado (sem data registrada)"} direita={l.it.converted_post_id ? "✓ no Cria Post" : null} />)}
               {aprovados.length > 3 && (
-                <button type="button" onClick={() => setTodosAprovados((v) => !v)} className="py-1.5 text-[12px] font-semibold text-primary">
+                <button type="button" onClick={() => setTodosAprovados((v) => !v)} className="py-1.5 text-[0.75rem] font-semibold text-primary">
                   {todosAprovados ? "Mostrar menos" : `+ ${aprovados.length - 3} aprovados (ver todos)`}
                 </button>
               )}
@@ -311,14 +315,14 @@ ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marc
           </div>
 
           {marcadas.length > 0 && (
-            <p className="mt-3 text-[12.5px] text-muted-foreground">
+            <p className="mt-3 text-[0.78125rem] text-muted-foreground">
               Datas comemorativas: o cliente marcou {marcadas.map((d, i) => (
                 <span key={d.id}>{i > 0 ? (i === marcadas.length - 1 ? " e " : ", ") : ""}<b className="text-foreground">{d.label}{d.day_label ? ` (${d.day_label})` : ""}</b></span>
               ))}.
             </p>
           )}
           {semDataDeResposta && (
-            <p className="mt-2 rounded-lg bg-muted/60 px-3 py-2 text-[11.5px] text-muted-foreground">
+            <p className="mt-2 rounded-lg bg-muted/60 px-3 py-2 text-[0.71875rem] text-muted-foreground">
               Respostas dadas antes de 16/10/2026 não têm data (o sistema ainda não guardava). Elas aparecem como aprovadas ou pendentes, e as datas passam a aparecer nas próximas respostas.
             </p>
           )}

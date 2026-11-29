@@ -69,7 +69,7 @@ export function FeedAddSheet({ open, onOpenChange, posts, thumbnails, onAddMany 
       <DrawerContent className="max-h-[85vh]">
         <DrawerHeader className="pb-2 text-left">
           <DrawerTitle className="font-display text-lg">Adicionar ao feed</DrawerTitle>
-          <DrawerDescription className="font-body text-[12.5px]">
+          <DrawerDescription className="font-body text-[0.78125rem]">
             Toque pra selecionar. Eles entram na ordem que você escolher.
           </DrawerDescription>
         </DrawerHeader>
@@ -140,20 +140,20 @@ export function FeedAddSheet({ open, onOpenChange, posts, thumbnails, onAddMany 
                     {post.status && (
                       <span
                         className={cn(
-                          "absolute left-1.5 top-1.5 text-[8.5px] font-body font-bold px-1.5 py-0.5 rounded-full capitalize border",
+                          "absolute left-1.5 top-1.5 text-[0.53125rem] font-body font-bold px-1.5 py-0.5 rounded-full capitalize border",
                           getStatusClasses(post.status),
                         )}
                       >
                         {post.status}
                       </span>
                     )}
-                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1.5 pt-4 pb-1 text-[9.5px] font-body font-semibold leading-tight text-white line-clamp-2">
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1.5 pt-4 pb-1 text-[0.59375rem] font-body font-semibold leading-tight text-white line-clamp-2">
                       {post.title}
                       <span className="block font-normal text-white/75">{FORMAT_LABELS[post.format] || post.format}</span>
                     </span>
                     <span
                       className={cn(
-                        "absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full border-2 text-[10px] font-bold transition-colors",
+                        "absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full border-2 text-[0.625rem] font-bold transition-colors",
                         isSel
                           ? "bg-primary border-primary text-primary-foreground"
                           : "bg-black/25 border-white/90 text-transparent",

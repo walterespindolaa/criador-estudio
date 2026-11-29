@@ -140,7 +140,7 @@ export function EscolherTemaComunidade({ valor, onChange }: { valor: string; onC
   const atual = temaComunidade(valor);
   return (
     <div>
-      <p className="mb-1.5 text-[12.5px] font-semibold">Capa <span className="font-normal text-muted-foreground">· {atual.nome}</span></p>
+      <p className="mb-1.5 text-[0.78125rem] font-semibold">Capa <span className="font-normal text-muted-foreground">· {atual.nome}</span></p>
       <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
         {TEMAS_COMUNIDADE.map((t) => (
           <button key={t.tema} type="button" title={t.nome} aria-label={t.nome} aria-pressed={atual.tema === t.tema} onClick={() => onChange(t.tema)}

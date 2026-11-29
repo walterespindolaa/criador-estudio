@@ -108,7 +108,7 @@ export function SalvarNoCelular({ midias, titulo, gatilho }: {
   return (
     <>
       {gatilho ? gatilho(abrir) : (
-        <Button type="button" onClick={abrir} className="w-full h-12 rounded-full text-[15px] font-bold gap-2 bg-[#EA4918] hover:bg-[#D23F12] text-white">
+        <Button type="button" onClick={abrir} className="w-full h-12 rounded-full text-[0.9375rem] font-bold gap-2 bg-[#EA4918] hover:bg-[#D23F12] text-white">
           <Smartphone className="h-5 w-5" />
           {midias.length === 1 ? "Salvar no celular" : `Salvar todas no celular (${midias.length})`}
         </Button>
@@ -118,7 +118,7 @@ export function SalvarNoCelular({ midias, titulo, gatilho }: {
         <DrawerContent className="max-h-[88vh]">
           <DrawerHeader className="pb-2 text-left">
             <DrawerTitle className="font-display text-lg">Salvar no celular</DrawerTitle>
-            <DrawerDescription className="font-body text-[13px]">
+            <DrawerDescription className="font-body text-[0.8125rem]">
               {baixando > 0
                 ? "Baixando na qualidade original. Toque numa mídia pra deixar ela de fora."
                 : "Tudo pronto. Toque em salvar e escolha \"Salvar itens\" no menu do celular."}
@@ -143,13 +143,13 @@ export function SalvarNoCelular({ midias, titulo, gatilho }: {
                     className={`relative aspect-[4/5] overflow-hidden rounded-lg bg-muted border-[3px] transition-colors ${marcada ? "border-[#EA4918]" : "border-transparent"}`}
                   >
                     {thumb && <img src={thumb} alt="" loading="lazy" className={`h-full w-full object-cover ${marcada || st === "baixando" ? "" : "opacity-45"}`} />}
-                    <span className="absolute left-1 bottom-1 rounded bg-black/60 px-1.5 text-[10px] font-bold text-white">{n}</span>
+                    <span className="absolute left-1 bottom-1 rounded bg-black/60 px-1.5 text-[0.625rem] font-bold text-white">{n}</span>
                     {isVideoMedia(m) && <Play className="absolute inset-0 m-auto h-5 w-5 text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,.7))]" />}
                     {st === "baixando" && (
                       <span className="absolute inset-0 flex items-center justify-center bg-black/30"><Loader2 className="h-5 w-5 animate-spin text-white" /></span>
                     )}
                     {st === "erro" && (
-                      <span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/55 text-[10px] font-bold text-white">
+                      <span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/55 text-[0.625rem] font-bold text-white">
                         <RotateCcw className="h-4 w-4" /> Tentar de novo
                       </span>
                     )}
@@ -165,7 +165,7 @@ export function SalvarNoCelular({ midias, titulo, gatilho }: {
 
             {aParte.length > 0 && (
               <div className="mt-3 rounded-xl bg-muted/60 p-3 space-y-2">
-                <p className="text-[12.5px] font-body text-muted-foreground leading-snug">
+                <p className="text-[0.78125rem] font-body text-muted-foreground leading-snug">
                   {aParte.length === 1 ? "Este vídeo ainda não vai junto. Abra e salve de lá:" : "Estes vídeos ainda não vão junto. Abra cada um e salve de lá:"}
                 </p>
                 {aParte.map((m) => {
@@ -183,7 +183,7 @@ export function SalvarNoCelular({ midias, titulo, gatilho }: {
 
           <div className="border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Button type="button" onClick={salvar} disabled={baixando > 0 || escolhidos.length === 0 || salvando}
-              className="w-full h-12 rounded-full text-[15px] font-bold gap-2 bg-[#EA4918] hover:bg-[#D23F12] text-white">
+              className="w-full h-12 rounded-full text-[0.9375rem] font-bold gap-2 bg-[#EA4918] hover:bg-[#D23F12] text-white">
               {baixando > 0 || salvando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
               {rotuloBotao}
             </Button>

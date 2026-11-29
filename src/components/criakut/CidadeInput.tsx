@@ -55,7 +55,7 @@ export function CidadeInput({ value, onChange, placeholder = "Digite sua cidade"
 
   if (value) {
     return (
-      <div className={cn("flex items-center gap-1.5 rounded-xl border border-border bg-card px-3", compacto ? "h-9 text-[13px]" : "h-10 text-sm", className)}>
+      <div className={cn("flex items-center gap-1.5 rounded-xl border border-border bg-card px-3", compacto ? "h-9 text-[0.8125rem]" : "h-10 text-sm", className)}>
         <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
         <span className="min-w-0 flex-1 truncate font-semibold">{value}</span>
         <button type="button" aria-label="Trocar cidade" className="text-muted-foreground hover:text-foreground" onClick={() => { onChange(null); setAberto(true); }}>
@@ -70,7 +70,7 @@ export function CidadeInput({ value, onChange, placeholder = "Digite sua cidade"
       <div className={cn("flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20", compacto ? "h-9" : "h-10")}>
         <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <input
-          className={cn("min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/60", compacto ? "text-[13px]" : "text-sm")}
+          className={cn("min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/60", compacto ? "text-[0.8125rem]" : "text-sm")}
           placeholder={placeholder} value={texto} autoComplete="off"
           onFocus={() => { void carregarCidades().then(setLista); setAberto(true); }}
           onChange={(e) => { setTexto(e.target.value); setAtivo(0); setAberto(true); }}
@@ -86,10 +86,10 @@ export function CidadeInput({ value, onChange, placeholder = "Digite sua cidade"
       {aberto && texto.trim().length >= 2 && (
         <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-border bg-popover shadow-lg">
           {achados.length === 0
-            ? <p className="px-3 py-2.5 text-[12.5px] text-muted-foreground">{lista.length ? "Nenhuma cidade com esse nome." : "Carregando cidades…"}</p>
+            ? <p className="px-3 py-2.5 text-[0.78125rem] text-muted-foreground">{lista.length ? "Nenhuma cidade com esse nome." : "Carregando cidades…"}</p>
             : achados.map((c, i) => (
                 <button key={c} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => escolher(c)} onMouseEnter={() => setAtivo(i)}
-                  className={cn("flex w-full items-center gap-2 px-3 py-2 text-left text-[13px]", i === ativo ? "bg-muted" : "")}>
+                  className={cn("flex w-full items-center gap-2 px-3 py-2 text-left text-[0.8125rem]", i === ativo ? "bg-muted" : "")}>
                   <MapPin className="h-3.5 w-3.5 text-muted-foreground" />{c}
                 </button>
               ))}

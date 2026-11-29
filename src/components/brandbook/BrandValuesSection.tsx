@@ -56,9 +56,9 @@ export function BrandValuesSection({
                   <section.icon className="h-[18px] w-[18px] text-primary" />
                   {section.label}
                 </h3>
-                <p className="text-[12px] font-body text-muted-foreground mt-0.5 leading-snug">{section.ajuda}</p>
+                <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5 leading-snug">{section.ajuda}</p>
               </div>
-              <span className="shrink-0 text-[11px] font-body font-bold tabular-nums rounded-full px-2 py-0.5 bg-muted text-muted-foreground">
+              <span className="shrink-0 text-[0.6875rem] font-body font-bold tabular-nums rounded-full px-2 py-0.5 bg-muted text-muted-foreground">
                 {items.length}
               </span>
             </div>

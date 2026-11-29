@@ -21,7 +21,7 @@ export function Cartao({ children, className, cor }: { children: ReactNode; clas
 export function TituloCartao({ children, direita }: { children: ReactNode; direita?: ReactNode }) {
   return (
     <div className="flex items-center gap-2 mb-3 min-h-[24px]">
-      <h4 className="font-display font-extrabold text-[16px] leading-tight">{children}</h4>
+      <h4 className="font-display font-extrabold text-[1rem] leading-tight">{children}</h4>
       {direita && <div className="ml-auto flex items-center gap-2">{direita}</div>}
     </div>
   );
@@ -30,8 +30,8 @@ export function TituloCartao({ children, direita }: { children: ReactNode; direi
 export function Secao({ titulo, mao, direita }: { titulo: string; mao?: string; direita?: ReactNode }) {
   return (
     <div className="flex items-center gap-3 flex-wrap mt-8 mb-3">
-      <h3 className="font-display font-extrabold text-[22px] leading-none">{titulo}</h3>
-      {mao && <span className="text-[20px] leading-none text-[#EA4918]" style={MAO}>{mao}</span>}
+      <h3 className="font-display font-extrabold text-[1.375rem] leading-none">{titulo}</h3>
+      {mao && <span className="text-[1.25rem] leading-none text-[#EA4918]" style={MAO}>{mao}</span>}
       {direita && <div className="ml-auto flex items-center gap-2">{direita}</div>}
     </div>
   );
@@ -47,8 +47,8 @@ export function Pilula({ ativo, onClick, children, disabled, title }: {
       disabled={disabled}
       title={title}
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1 text-[12.5px] font-bold transition-colors",
-        ativo ? "bg-[#1D1B18] text-white" : "bg-white text-[#1D1B18] hover:bg-[#F4EDDF]",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1 text-[0.78125rem] font-bold transition-colors",
+        ativo ? "bg-foreground text-background" : "bg-card text-[#1D1B18] hover:bg-[#F4EDDF]",
         disabled && "opacity-45 cursor-not-allowed hover:bg-white",
       )}
       style={{ borderColor: TINTA }}
@@ -68,8 +68,8 @@ export function BotaoAcao({ children, onClick, primario, disabled, title }: {
       disabled={disabled}
       title={title}
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1.5 text-[12px] font-extrabold",
-        primario ? "bg-[#EA4918] text-white" : "bg-white text-[#1D1B18]",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1.5 text-[0.75rem] font-extrabold",
+        primario ? "bg-[#EA4918] text-white" : "bg-card text-foreground",
         disabled && "opacity-45 cursor-not-allowed",
       )}
       style={{ borderColor: TINTA, boxShadow: disabled ? "none" : `0 2px 0 ${TINTA}` }}
@@ -83,8 +83,8 @@ export function ChipDelta({ d }: { d: { texto: string; sobe: boolean } | null })
   if (!d) return null;
   return (
     <span
-      className={cn("inline-flex items-center rounded-full border-[1.5px] px-2 py-[1px] text-[11px] font-extrabold",
-        d.sobe ? "bg-white text-[#1D1B18]" : "bg-[#1D1B18] text-white")}
+      className={cn("inline-flex items-center rounded-full border-[1.5px] px-2 py-[1px] text-[0.6875rem] font-extrabold",
+        d.sobe ? "bg-card text-foreground" : "bg-foreground text-background")}
       style={{ borderColor: TINTA }}
     >
       {d.sobe ? <ArrowUp className="h-3 w-3 mr-0.5" /> : <ArrowDown className="h-3 w-3 mr-0.5" />}{d.texto}
@@ -94,7 +94,7 @@ export function ChipDelta({ d }: { d: { texto: string; sobe: boolean } | null })
 
 export function Etiqueta({ children, cor = "#FFE46B" }: { children: ReactNode; cor?: string }) {
   return (
-    <span className="inline-flex items-center rounded-md border-[1.5px] px-1.5 py-[1px] text-[10px] font-extrabold uppercase tracking-wide"
+    <span className="inline-flex items-center rounded-md border-[1.5px] px-1.5 py-[1px] text-[0.625rem] font-extrabold uppercase tracking-wide"
       style={{ borderColor: TINTA, background: cor }}>
       {children}
     </span>

@@ -37,8 +37,10 @@ export function precisaRevisar(producaoStatus: string | null | undefined, aprova
 
 /** Os botões de revisão. `compacto` é a versão da linha da lista (sem textos
  *  de apoio); o card usa a completa. */
-export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoCliente, onEuResolvo, onAbrirPost }: {
+export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, grande = false, pedidoCliente, onEuResolvo, onAbrirPost }: {
   postId: string; nomeParceiro?: string | null; compacto?: boolean;
+  /** Botões de 44px no celular (Hoje do Início e Aprovações, 29/11/2026). */
+  grande?: boolean;
   /** Pedido de ajuste do cliente final, ainda não tratado (02/10/2026). */
   pedidoCliente?: PedidoDoCliente | null;
   /** "Eu resolvo": leva ao post pra ela mesma ajustar e reenviar ao cliente. */
@@ -57,6 +59,8 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
     setPedindo(true);
   };
   const ocupado = aprovar.isPending || ajuste.isPending;
+  // No celular o toque pede botão grande; do sm pra cima volta ao tamanho do painel.
+  const alt = grande ? "h-11 flex-1 text-[13.5px] sm:h-9 sm:flex-none" : "h-8";
   const quem = nomeParceiro?.split(" ")[0] ?? "o parceiro";
   const { data: midia } = useMidiaDaEntrega([postId]);
   const entrega = midia?.[postId];
@@ -71,10 +75,10 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
           placeholder={`O que ${quem} precisa mudar? Junte tudo num texto só.`}
           className="resize-none text-[13px] bg-card" />
         <div className="flex items-center gap-2 justify-end">
-          <Button size="sm" variant="ghost" className="rounded-xl h-8" disabled={ocupado} onClick={() => { setPedindo(false); setMotivo(""); }}>
+          <Button size="sm" variant="ghost" className={cn("rounded-xl", alt)} disabled={ocupado} onClick={() => { setPedindo(false); setMotivo(""); }}>
             Cancelar
           </Button>
-          <Button size="sm" className="rounded-xl h-8 bg-violet-600 hover:bg-violet-700 text-white" disabled={ocupado || !motivo.trim()}
+          <Button size="sm" className={cn("rounded-xl", alt, "bg-violet-600 hover:bg-violet-700 text-white")} disabled={ocupado || !motivo.trim()}
             onClick={() => ajuste.mutate({ postId, motivo }, { onSuccess: () => { setPedindo(false); setMotivo(""); } })}>
             {ajuste.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><RotateCcw className="h-3.5 w-3.5 mr-1" /> Mandar pro {quem}</>}
           </Button>
@@ -91,12 +95,12 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
           <p className={cn("text-[12.5px] font-body text-orange-950 whitespace-pre-line", compacto && "line-clamp-3")}>{pedidoCliente.texto}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <Button size="sm" className="rounded-xl h-8 bg-violet-600 hover:bg-violet-700 text-white" disabled={ocupado} onClick={abrirPedido}
+          <Button size="sm" className={cn("rounded-xl", alt, "bg-violet-600 hover:bg-violet-700 text-white")} disabled={ocupado} onClick={abrirPedido}
             title={`Volta pra coluna Ajuste de ${quem}, com o pedido do cliente`}>
             <RotateCcw className="h-3.5 w-3.5 mr-1" /> Mandar pro {quem}
           </Button>
           {onEuResolvo && (
-            <Button size="sm" variant="outline" className="rounded-xl h-8" disabled={ocupado} onClick={onEuResolvo}
+            <Button size="sm" variant="outline" className={cn("rounded-xl", alt)} disabled={ocupado} onClick={onEuResolvo}
               title="Ajuste que você mesma faz (legenda, data). Abre o post.">
               Eu resolvo
             </Button>
@@ -135,17 +139,17 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
           )}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <Button size="sm" className="rounded-xl h-8 bg-green-600 hover:bg-green-700 text-white" disabled={ocupado}
+          <Button size="sm" className={cn("rounded-xl", alt, "bg-green-600 hover:bg-green-700 text-white")} disabled={ocupado}
             title="A peça vai pra 'Aguardando cliente'. O cliente abre o link pela pasta do Drive."
             onClick={() => aprovar.mutate({ postId, destino: "cliente" })}>
             {aprovar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Check className="h-3.5 w-3.5 mr-1" /> Tá ok</>}
           </Button>
-          <Button size="sm" variant="outline" className="rounded-xl h-8 border-violet-300 text-violet-700 hover:bg-violet-50" disabled={ocupado}
+          <Button size="sm" variant="outline" className={cn("rounded-xl", alt, "border-violet-300 text-violet-700 hover:bg-violet-50")} disabled={ocupado}
             onClick={abrirPedido}>
             <RotateCcw className="h-3.5 w-3.5 mr-1" /> Pedir ajuste
           </Button>
           {onAbrirPost && (
-            <Button size="sm" variant="outline" className="rounded-xl h-8" disabled={ocupado} onClick={onAbrirPost}>
+            <Button size="sm" variant="outline" className={cn("rounded-xl", alt)} disabled={ocupado} onClick={onAbrirPost}>
               <Paperclip className="h-3.5 w-3.5 mr-1" /> Anexar a arte
             </Button>
           )}
@@ -160,12 +164,12 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
 
   return (
     <div className="flex items-center gap-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
-      <Button size="sm" className="rounded-xl h-8 bg-green-600 hover:bg-green-700 text-white" disabled={ocupado}
+      <Button size="sm" className={cn("rounded-xl", alt, "bg-green-600 hover:bg-green-700 text-white")} disabled={ocupado}
         title="A peça vai pra 'Aguardando cliente' no quadro do Cria Post"
         onClick={() => aprovar.mutate({ postId, destino: "cliente" })}>
         {aprovar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Check className="h-3.5 w-3.5 mr-1" /> Tá ok</>}
       </Button>
-      <Button size="sm" variant="outline" className="rounded-xl h-8 border-violet-300 text-violet-700 hover:bg-violet-50" disabled={ocupado}
+      <Button size="sm" variant="outline" className={cn("rounded-xl", alt, "border-violet-300 text-violet-700 hover:bg-violet-50")} disabled={ocupado}
         onClick={abrirPedido}>
         <RotateCcw className="h-3.5 w-3.5 mr-1" /> Pedir ajuste
       </Button>

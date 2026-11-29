@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, MapPin, Pin, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
+import { confirmar } from "@/components/shared/Confirm";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +25,7 @@ import { cn } from "@/lib/utils";
    mostra quem pendurou pelo nome da página, nunca o nome do cliente final. */
 
 const FUNCOES_MURAL = FUNCOES.filter((f) => f.valor !== "criadora");
-const chip = (on: boolean) => cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold",
+const chip = (on: boolean) => cn("rounded-full border px-3 py-1 text-[0.78125rem] font-semibold",
   on ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground");
 
 function quando(iso: string) {
@@ -50,11 +51,11 @@ export function Mural() {
         <h1 className="font-display text-[clamp(28px,4vw,44px)] font-extrabold leading-[1.05]">Mural de <span className="text-primary">trabalhos</span>.</h1>
         <Button className="rounded-xl" onClick={() => setPendurar(true)}><Pin className="mr-1.5 h-4 w-4" /> Pendurar um trabalho</Button>
       </div>
-      <p className="mt-1.5 max-w-2xl text-[14px] text-muted-foreground">Precisa de designer, editor, filmmaker, copy ou social mídia? Pendure aqui. Faz isso? Mande proposta. Tudo fica registrado na conversa.</p>
+      <p className="mt-1.5 max-w-2xl text-[0.875rem] text-muted-foreground">Precisa de designer, editor, filmmaker, copy ou social mídia? Pendure aqui. Faz isso? Mande proposta. Tudo fica registrado na conversa.</p>
 
       <div className="mt-4 flex max-w-xl items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2">
         <Search className="h-4 w-4 text-muted-foreground" />
-        <input className="min-w-0 flex-1 bg-transparent text-[14px] outline-none" placeholder="Palavra (ex.: reels, clínica)" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <input className="min-w-0 flex-1 bg-transparent text-[0.875rem] outline-none" placeholder="Palavra (ex.: reels, clínica)" value={texto} onChange={(e) => setTexto(e.target.value)} />
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {FUNCOES_MURAL.map((f) => <button key={f.valor} type="button" className={chip(funcao === f.valor)} onClick={() => setFuncao(funcao === f.valor ? null : f.valor)}>{f.nome}</button>)}
@@ -64,9 +65,9 @@ export function Mural() {
       </div>
 
       {q.isLoading ? <div className="py-16 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /></div>
-        : q.isError ? <p className="py-14 text-center text-[14px] text-muted-foreground">Não consegui abrir o mural. Recarregue.</p>
+        : q.isError ? <p className="py-14 text-center text-[0.875rem] text-muted-foreground">Não consegui abrir o mural. Recarregue.</p>
         : (q.data ?? []).length === 0
-          ? <p className="py-14 text-center text-[14px] text-muted-foreground">Nenhum trabalho pendurado com esse filtro. Que tal pendurar o primeiro?</p>
+          ? <p className="py-14 text-center text-[0.875rem] text-muted-foreground">Nenhum trabalho pendurado com esse filtro. Que tal pendurar o primeiro?</p>
           : <div className="mt-5 grid gap-3 md:grid-cols-2">
               {(q.data ?? []).map((p) => <CartaoPedido key={p.id} p={p} onPropor={() => setPropondo(p)} />)}
             </div>}
@@ -85,28 +86,28 @@ function CartaoPedido({ p, onPropor }: { p: PedidoMural; onPropor: () => void })
   const idsDestaque = useDestaquesIds();
   return (
     <div className={cn("relative rounded-[20px] border bg-card p-4", p.eh_meu ? "border-primary/40" : "border-border", p.status !== "aberto" && "opacity-70")}>
-      <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-bold">
+      <div className="flex flex-wrap items-center gap-1.5 text-[0.71875rem] font-bold">
         <span className="rounded-md bg-primary/10 px-2 py-0.5 text-primary">Procura {nomeFuncao(p.funcao).toLowerCase()}</span>
         <span className="rounded-md bg-muted px-2 py-0.5">{p.tipo === "recorrente" ? "Todo mês" : "Avulso"}</span>
         {p.eh_meu && <span className="rounded-md bg-foreground px-2 py-0.5 text-background">{p.status === "aberto" ? "Seu trabalho" : "Fechado"}</span>}
         <span className="ml-auto font-medium text-muted-foreground">{quando(p.criado_em)}</span>
       </div>
-      <h3 className="mt-2 font-display text-[18px] font-bold leading-snug">{p.titulo}</h3>
-      {p.descricao && <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-[13px] text-foreground/80">{p.descricao}</p>}
+      <h3 className="mt-2 font-display text-[1.125rem] font-bold leading-snug">{p.titulo}</h3>
+      {p.descricao && <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-[0.8125rem] text-foreground/80">{p.descricao}</p>}
       <div className="mt-2 flex flex-wrap gap-1">
-        {[p.nicho, ...p.estilos].filter(Boolean).slice(0, 5).map((t) => <span key={t} className="rounded-md bg-muted px-2 py-0.5 text-[11px]">{t}</span>)}
-        {p.presencial && <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] text-amber-900 dark:bg-amber-950/50 dark:text-amber-300"><MapPin className="h-3 w-3" />{p.cidade || "presencial"}</span>}
-        {p.prazo_texto && <span className="rounded-md bg-muted px-2 py-0.5 text-[11px]">prazo: {p.prazo_texto}</span>}
+        {[p.nicho, ...p.estilos].filter(Boolean).slice(0, 5).map((t) => <span key={t} className="rounded-md bg-muted px-2 py-0.5 text-[0.6875rem]">{t}</span>)}
+        {p.presencial && <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-2 py-0.5 text-[0.6875rem] text-amber-900 dark:bg-amber-950/50 dark:text-amber-300"><MapPin className="h-3 w-3" />{p.cidade || "presencial"}</span>}
+        {p.prazo_texto && <span className="rounded-md bg-muted px-2 py-0.5 text-[0.6875rem]">prazo: {p.prazo_texto}</span>}
       </div>
       <div className="mt-3 flex items-center gap-2.5 border-t border-dashed border-border pt-3">
         <button type="button" className="flex min-w-0 items-center gap-2 text-left" onClick={() => navigate(`${base}/${p.autor_slug}`)}>
           {p.autor_foto ? <img src={p.autor_foto} alt="" className="h-8 w-8 rounded-full object-cover" />
-            : <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-[11px] font-extrabold text-primary-foreground">{iniciais(p.autor_nome)}</span>}
-          <span className="min-w-0 text-[12px] leading-tight"><b className="block truncate">{p.autor_nome}{idsDestaque.has(p.autor_id) && <SeloDestaque curto className="ml-1" />}</b><span className="text-muted-foreground">{nomeFuncao(p.autor_funcao)}</span></span>
+            : <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-[0.6875rem] font-extrabold text-primary-foreground">{iniciais(p.autor_nome)}</span>}
+          <span className="min-w-0 text-[0.75rem] leading-tight"><b className="block truncate">{p.autor_nome}{idsDestaque.has(p.autor_id) && <SeloDestaque curto className="ml-1" />}</b><span className="text-muted-foreground">{nomeFuncao(p.autor_funcao)}</span></span>
         </button>
         <span className="ml-auto text-right">
-          <b className="block font-display text-[15px] font-extrabold">{faixaTexto(p.valor_min_centavos, p.valor_max_centavos, p.unidade)}</b>
-          <span className="text-[11px] text-muted-foreground">{p.propostas} {p.propostas === 1 ? "proposta" : "propostas"}</span>
+          <b className="block font-display text-[0.9375rem] font-extrabold">{faixaTexto(p.valor_min_centavos, p.valor_max_centavos, p.unidade)}</b>
+          <span className="text-[0.6875rem] text-muted-foreground">{p.propostas} {p.propostas === 1 ? "proposta" : "propostas"}</span>
         </span>
       </div>
       <div className="mt-3">
@@ -115,7 +116,7 @@ function CartaoPedido({ p, onPropor }: { p: PedidoMural; onPropor: () => void })
             <Button variant="outline" className="flex-1 rounded-xl" onClick={() => navigate(`${base}?aba=propostas`)}>Ver propostas</Button>
             {p.status === "aberto" && (
               <Button variant="ghost" className="rounded-xl text-muted-foreground" disabled={cancelar.isPending}
-                onClick={() => { if (window.confirm("Retirar esse trabalho do mural? As propostas abertas são avisadas.")) cancelar.mutate(p.id, { onSuccess: () => toast.success("Trabalho retirado.") }); }}>
+                onClick={async () => { if (await confirmar({ titulo: "Retirar esse trabalho do mural?", descricao: "As propostas abertas são avisadas.", acao: "Retirar" })) cancelar.mutate(p.id, { onSuccess: () => toast.success("Trabalho retirado.") }); }}>
                 <X className="mr-1 h-4 w-4" /> Retirar
               </Button>
             )}
@@ -161,7 +162,7 @@ function PendurarTrabalho({ open, onOpenChange }: { open: boolean; onOpenChange:
           <DialogDescription>Aparece pra quem está no Criakut. Não coloque o nome do seu cliente: descreva o nicho.</DialogDescription>
         </DialogHeader>
         {!meu.isLoading && !meu.data ? (
-          <div className="rounded-xl bg-muted p-4 text-[13.5px]">
+          <div className="rounded-xl bg-muted p-4 text-[0.84375rem]">
             Pra pendurar trabalho você precisa ter sua página no Criakut.
             <Button className="mt-3 w-full rounded-xl" onClick={() => { onOpenChange(false); navigate(base); }}>Criar minha página</Button>
           </div>
@@ -182,7 +183,7 @@ function PendurarTrabalho({ open, onOpenChange }: { open: boolean; onOpenChange:
               <div className="grid gap-1.5"><Label>De (R$)</Label><Input inputMode="decimal" value={f.min} placeholder="opcional" onChange={(e) => set("min", e.target.value)} /></div>
               <div className="grid gap-1.5"><Label>Até (R$)</Label><Input inputMode="decimal" value={f.max} placeholder="opcional" onChange={(e) => set("max", e.target.value)} /></div>
               <div className="grid gap-1.5"><Label>Por</Label>
-                <select className="h-10 rounded-md border border-input bg-background px-2 text-[13px]" value={f.unidade} onChange={(e) => set("unidade", e.target.value as Unidade)}>
+                <select className="h-10 rounded-md border border-input bg-background px-2 text-[0.8125rem]" value={f.unidade} onChange={(e) => set("unidade", e.target.value as Unidade)}>
                   {UNIDADES.map((u) => <option key={u.valor} value={u.valor}>{u.sufixo.replace("/", "").trim()}</option>)}
                 </select></div>
             </div>
@@ -194,7 +195,7 @@ function PendurarTrabalho({ open, onOpenChange }: { open: boolean; onOpenChange:
                   <button type="button" className={chip(f.tipo === "recorrente")} onClick={() => setF((x) => ({ ...x, tipo: "recorrente", unidade: "mes" }))}>Todo mês</button>
                 </div></div>
             </div>
-            <label className="flex items-center gap-2 text-[13px]"><Switch checked={f.presencial} onCheckedChange={(v) => set("presencial", v)} /> Precisa ser presencial</label>
+            <label className="flex items-center gap-2 text-[0.8125rem]"><Switch checked={f.presencial} onCheckedChange={(v) => set("presencial", v)} /> Precisa ser presencial</label>
             {f.presencial && <CidadeInput value={f.cidade || null} onChange={(v) => set("cidade", v ?? "")} placeholder="Cidade do trabalho" />}
             <Button className="h-11 rounded-xl" disabled={publicar.isPending} onClick={() => void gravar().catch(() => undefined)}>
               {publicar.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-1.5 h-4 w-4" />} Pendurar no mural
@@ -239,7 +240,7 @@ function MandarProposta({ pedido, onClose }: { pedido: PedidoMural | null; onClo
           <DialogDescription>{pedido?.titulo}</DialogDescription>
         </DialogHeader>
         {!meu.isLoading && (!meu.data || naoPublicada) ? (
-          <div className="rounded-xl bg-muted p-4 text-[13.5px]">
+          <div className="rounded-xl bg-muted p-4 text-[0.84375rem]">
             {meu.data ? "Sua página está escondida. Quem pendurou o trabalho precisa conseguir ver seu portfólio: ligue \"Mostrar na busca\" em Editar minha página." : "Pra mandar proposta você precisa ter sua página no Criakut."}
             <Button className="mt-3 w-full rounded-xl" onClick={() => { onClose(); navigate(base); }}>Ir pra minha página</Button>
           </div>
@@ -251,7 +252,7 @@ function MandarProposta({ pedido, onClose }: { pedido: PedidoMural | null; onClo
               <div className="grid gap-1.5"><Label>Seu valor (R$)</Label>
                 <Input inputMode="decimal" value={valor} placeholder={pedido ? `pedido: ${faixaTexto(pedido.valor_min_centavos, pedido.valor_max_centavos, pedido.unidade)}` : ""} onChange={(e) => setValor(e.target.value)} /></div>
               <div className="grid gap-1.5"><Label>Por</Label>
-                <select className="h-10 rounded-md border border-input bg-background px-2 text-[13px]" value={unidade} onChange={(e) => setUnidade(e.target.value as Unidade)}>
+                <select className="h-10 rounded-md border border-input bg-background px-2 text-[0.8125rem]" value={unidade} onChange={(e) => setUnidade(e.target.value as Unidade)}>
                   {UNIDADES.map((u) => <option key={u.valor} value={u.valor}>{u.sufixo.replace("/", "").trim()}</option>)}
                 </select></div>
             </div>

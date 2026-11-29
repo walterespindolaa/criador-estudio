@@ -129,7 +129,7 @@ export function ClientHashtags({ clientId, className }: { clientId: string; clas
           <Hash className="h-4 w-4 text-muted-foreground shrink-0" />
           <p className="text-sm font-display font-bold text-foreground">Hashtags</p>
           {total > 0 && (
-            <span className="text-[10px] font-body font-bold rounded-full bg-primary/10 text-primary px-1.5 py-0.5 leading-none">{total}</span>
+            <span className="text-[0.625rem] font-body font-bold rounded-full bg-primary/10 text-primary px-1.5 py-0.5 leading-none">{total}</span>
           )}
         </div>
         <Button
@@ -157,7 +157,7 @@ export function ClientHashtags({ clientId, className }: { clientId: string; clas
           <p className="text-xs font-body text-muted-foreground">
             Nenhuma ainda. Cole o bloco inteiro no campo abaixo, do jeito que você já usa:
           </p>
-          <p className="text-[11.5px] font-body text-foreground/70 mt-1 break-words">
+          <p className="text-[0.71875rem] font-body text-foreground/70 mt-1 break-words">
             #hof #balneariocamboriu #harmonizacaofacial #esteticaregenerativa #skincare
           </p>
         </div>
@@ -166,7 +166,7 @@ export function ClientHashtags({ clientId, className }: { clientId: string; clas
           {tags.map((t, i) => (
             <span
               key={t}
-              className="h-9 pl-3 pr-1 rounded-full border border-border bg-muted/40 text-foreground inline-flex items-center gap-0.5 text-[13px] font-body font-medium max-w-full"
+              className="h-9 pl-3 pr-1 rounded-full border border-border bg-muted/40 text-foreground inline-flex items-center gap-0.5 text-[0.8125rem] font-body font-medium max-w-full"
             >
               <span className="truncate">{t}</span>
               {ordenando ? (
@@ -201,7 +201,7 @@ export function ClientHashtags({ clientId, className }: { clientId: string; clas
       {passouDoPost && (
         <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2">
           <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-          <p className="text-[11.5px] font-body text-amber-700 dark:text-amber-400 leading-snug">
+          <p className="text-[0.71875rem] font-body text-amber-700 dark:text-amber-400 leading-snug">
             São {total} hashtags e o Instagram só considera {LIMITE_HASHTAGS_POST} por post.
             Pode manter o banco maior, mas escolha até {LIMITE_HASHTAGS_POST} pra cada legenda.
           </p>
@@ -225,7 +225,7 @@ export function ClientHashtags({ clientId, className }: { clientId: string; clas
           <Plus className="h-4 w-4" /> Adicionar
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground font-body mt-1.5 leading-snug">
+      <p className="text-[0.6875rem] text-muted-foreground font-body mt-1.5 leading-snug">
         Pode colar várias de uma vez, separadas por espaço, vírgula ou linha. Entram sem acento, sem espaço e em minúsculas, do jeito que o Instagram aceita, e repetida não entra duas vezes.
       </p>
 
@@ -234,14 +234,14 @@ export function ClientHashtags({ clientId, className }: { clientId: string; clas
         <div className="flex items-center gap-1 mt-2 flex-wrap">
           <button type="button" onClick={() => setOrdenando((v) => !v)}
             className={cn(
-              "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[11.5px] font-body font-medium transition-colors",
+              "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[0.71875rem] font-body font-medium transition-colors",
               ordenando ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted",
             )}>
             <ArrowLeftRight className="h-3.5 w-3.5" />
             {ordenando ? "Concluir ordenação" : "Reordenar"}
           </button>
           <button type="button" onClick={limpar}
-            className="inline-flex items-center h-8 px-2.5 rounded-lg text-[11.5px] font-body font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
+            className="inline-flex items-center h-8 px-2.5 rounded-lg text-[0.71875rem] font-body font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
             Limpar tudo
           </button>
         </div>

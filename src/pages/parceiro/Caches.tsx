@@ -121,20 +121,20 @@ export default function Caches() {
       {/* O QUE EU TENHO A RECEBER: o número que abre a página. */}
       <div data-tour="pc-totais" className="grid sm:grid-cols-2 gap-3">
         <Card className="rounded-2xl border-amber-200 bg-amber-50/60 p-5">
-          <p className="text-[11px] font-body font-bold uppercase tracking-wider text-amber-900/70 flex items-center gap-1.5">
+          <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-amber-900/70 flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5" /> A receber
           </p>
           <p className="font-display font-extrabold text-3xl text-amber-900 mt-1 leading-none">{brl(totalPendente)}</p>
-          <p className="text-[11.5px] font-body text-amber-900/70 mt-1.5">
+          <p className="text-[0.71875rem] font-body text-amber-900/70 mt-1.5">
             Entra no Caixa da agência quando você entrega. Quem marca como pago é ela.
           </p>
         </Card>
         <Card className="rounded-2xl border-green-200 bg-green-50/60 p-5">
-          <p className="text-[11px] font-body font-bold uppercase tracking-wider text-green-800/70 flex items-center gap-1.5">
+          <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-green-800/70 flex items-center gap-1.5">
             <CheckCircle2 className="h-3.5 w-3.5" /> Já recebido
           </p>
           <p className="font-display font-extrabold text-3xl text-green-800 mt-1 leading-none">{brl(totalPago)}</p>
-          <p className="text-[11.5px] font-body text-green-800/70 mt-1.5">
+          <p className="text-[0.71875rem] font-body text-green-800/70 mt-1.5">
             Somando tudo que as agências já quitaram com você.
           </p>
         </Card>
@@ -148,13 +148,13 @@ export default function Caches() {
         <section data-tour="pc-pagamentos" className="space-y-2">
           {pagamentos.filter((p) => !p.recebido_em).map((p) => (
             <Card key={`${p.manager_id}-${p.pago_em}`} className={cn("rounded-2xl p-4 border-2", p.contestado_em ? "border-red-300 bg-red-50/40" : "border-green-500 bg-green-50/50")}>
-              <p className="font-display font-bold text-[15px]">{p.agencia} marcou como pago</p>
+              <p className="font-display font-bold text-[0.9375rem]">{p.agencia} marcou como pago</p>
               <p className="font-display font-extrabold text-2xl leading-tight mt-0.5">{brl(p.total)}</p>
-              <p className="text-[12px] font-body text-muted-foreground mt-0.5">
+              <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">
                 Entregas de {dataBR(p.de)} a {dataBR(p.ate)} · {p.qtd} {p.qtd === 1 ? "item" : "itens"} · pago em {dataBR(p.pago_em)}
               </p>
               {p.contestado_em ? (
-                <p className="text-[12px] font-body text-red-700 mt-2 flex items-center gap-1.5">
+                <p className="text-[0.75rem] font-body text-red-700 mt-2 flex items-center gap-1.5">
                   <AlertCircle className="h-3.5 w-3.5" /> Você avisou que não recebeu. Se já caiu, confirme abaixo.
                 </p>
               ) : null}
@@ -173,7 +173,7 @@ export default function Caches() {
             </Card>
           ))}
           {pagamentos.filter((p) => p.recebido_em).slice(0, 3).map((p) => (
-            <p key={`${p.manager_id}-${p.pago_em}`} className="text-[12px] font-body text-muted-foreground flex items-center gap-1.5 px-1">
+            <p key={`${p.manager_id}-${p.pago_em}`} className="text-[0.75rem] font-body text-muted-foreground flex items-center gap-1.5 px-1">
               <CheckCircle2 className="h-3.5 w-3.5 text-green-700" />
               {p.agencia}: {brl(p.total)} pago em {dataBR(p.pago_em)}, você confirmou em {dataBR((p.recebido_em ?? "").slice(0, 10))}
             </p>
@@ -184,7 +184,7 @@ export default function Caches() {
       {/* AS ENTREGAS, uma a uma. É o que ele manda quando cobra. */}
       <section data-tour="pc-entregas">
         <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-          <h2 className="font-display font-bold text-[15px] text-foreground flex items-center gap-2">
+          <h2 className="font-display font-bold text-[0.9375rem] text-foreground flex items-center gap-2">
             <Wallet className="h-4 w-4 text-primary" /> De onde vem esse valor
           </h2>
           <div className="flex items-center gap-2">
@@ -195,7 +195,7 @@ export default function Caches() {
           <div className="flex gap-1 rounded-xl bg-muted p-0.5">
             {([["aberto", "Em aberto"], ["pago", "Pagos"], ["tudo", "Tudo"]] as const).map(([k, l]) => (
               <button key={k} type="button" onClick={() => setFiltro(k)}
-                className={cn("px-3 py-1 rounded-lg text-[12px] font-body font-semibold transition-colors",
+                className={cn("px-3 py-1 rounded-lg text-[0.75rem] font-body font-semibold transition-colors",
                   filtro === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
                 {l}
               </button>
@@ -221,9 +221,9 @@ export default function Caches() {
             {grupos.map(([agenciaId, g]) => (
               <Card key={agenciaId} className="rounded-2xl border-border overflow-hidden">
                 <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border bg-muted/30">
-                  <p className="font-display font-bold text-[14px] text-foreground truncate">{g.nome}</p>
+                  <p className="font-display font-bold text-[0.875rem] text-foreground truncate">{g.nome}</p>
                   {g.soma > 0 && (
-                    <span className="text-[12.5px] font-display font-extrabold text-amber-800 shrink-0">{brl(g.soma)} a receber</span>
+                    <span className="text-[0.78125rem] font-display font-extrabold text-amber-800 shrink-0">{brl(g.soma)} a receber</span>
                   )}
                 </div>
                 <ul className="divide-y divide-border/70">
@@ -235,25 +235,25 @@ export default function Caches() {
                           onClick={() => l.post_id && setAbrirCard(l.post_id)}
                           className={cn("w-full flex items-center gap-3 px-4 py-3 text-left transition-colors",
                             l.post_id ? "hover:bg-muted/40" : "cursor-default")}>
-                          <span className="w-8 h-8 rounded-lg grid place-items-center text-white text-[11px] font-display font-bold shrink-0 overflow-hidden"
+                          <span className="w-8 h-8 rounded-lg grid place-items-center text-white text-[0.6875rem] font-display font-bold shrink-0 overflow-hidden"
                             style={{ background: l.cliente_cor || "#7C90F0" }}>
                             {l.cliente_logo
                               ? <img src={l.cliente_logo} alt="" className="w-full h-full object-cover" loading="lazy" />
                               : (l.cliente_nome || "C").charAt(0).toUpperCase()}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block text-[13px] font-body font-semibold text-foreground truncate">
+                            <span className="block text-[0.8125rem] font-body font-semibold text-foreground truncate">
                               {l.post_titulo || l.descricao || "Entrega"}
                             </span>
-                            <span className="block text-[11px] font-body text-muted-foreground truncate">
+                            <span className="block text-[0.6875rem] font-body text-muted-foreground truncate">
                               {l.cliente_nome ?? "Sem cliente"} · {dataBR(l.data)}
                             </span>
                           </span>
                           <span className="text-right shrink-0">
-                            <span className={cn("block text-[13px] font-display font-extrabold", pago ? "text-green-700" : "text-amber-800")}>
+                            <span className={cn("block text-[0.8125rem] font-display font-extrabold", pago ? "text-green-700" : "text-amber-800")}>
                               {brl(Number(l.valor))}
                             </span>
-                            <span className={cn("block text-[10px] font-body font-bold", pago ? "text-green-700" : "text-amber-700")}>
+                            <span className={cn("block text-[0.625rem] font-body font-bold", pago ? "text-green-700" : "text-amber-700")}>
                               {pago ? "pago" : "em aberto"}
                             </span>
                           </span>
@@ -275,10 +275,10 @@ export default function Caches() {
         <section>
           <Card className="rounded-2xl border-amber-200/80 bg-amber-50/40 overflow-hidden">
             <div className="px-4 py-3 border-b border-amber-200/70">
-              <p className="font-display font-bold text-[14px] text-amber-900 flex items-center gap-2">
+              <p className="font-display font-bold text-[0.875rem] text-amber-900 flex items-center gap-2">
                 <AlertCircle className="h-4 w-4" /> Você entregou, mas ninguém combinou o valor
               </p>
-              <p className="text-[11.5px] font-body text-amber-900/80 mt-0.5 max-w-xl">
+              <p className="text-[0.71875rem] font-body text-amber-900/80 mt-0.5 max-w-xl">
                 {semValor.length === 1 ? "Esta peça saiu" : `Estas ${semValor.length} peças saíram`} sem cachê preenchido pela agência.
                 Ela já foi avisada. Se vocês fecharam por fora, anote aqui pra não perder de vista.
               </p>
@@ -286,15 +286,15 @@ export default function Caches() {
             <ul className="divide-y divide-amber-200/60">
               {semValor.slice(0, 8).map((e) => (
                 <li key={e.post_id} className="flex items-center gap-3 px-4 py-2.5">
-                  <span className="w-8 h-8 rounded-lg grid place-items-center text-white text-[11px] font-display font-bold shrink-0 overflow-hidden"
+                  <span className="w-8 h-8 rounded-lg grid place-items-center text-white text-[0.6875rem] font-display font-bold shrink-0 overflow-hidden"
                     style={{ background: e.cliente_cor || "#FFCF03" }}>
                     {e.cliente_logo
                       ? <img src={e.cliente_logo} alt="" className="w-full h-full object-cover" loading="lazy" />
                       : (e.cliente_nome || "C").charAt(0).toUpperCase()}
                   </span>
                   <button type="button" onClick={() => setAbrirCard(e.post_id)} className="min-w-0 flex-1 text-left">
-                    <span className="block text-[13px] font-body font-semibold text-amber-950 truncate">{e.titulo}</span>
-                    <span className="block text-[11px] font-body text-amber-900/70 truncate">
+                    <span className="block text-[0.8125rem] font-body font-semibold text-amber-950 truncate">{e.titulo}</span>
+                    <span className="block text-[0.6875rem] font-body text-amber-900/70 truncate">
                       {e.cliente_nome} · {e.agencia_nome} · ✓ {new Date(e.entregue_em).toLocaleDateString("pt-BR")}
                     </span>
                   </button>
@@ -311,7 +311,7 @@ export default function Caches() {
               ))}
             </ul>
             {semValor.length > 8 && (
-              <p className="px-4 py-2 text-[11px] font-body text-amber-900/70">
+              <p className="px-4 py-2 text-[0.6875rem] font-body text-amber-900/70">
                 E mais {semValor.length - 8}. Vale cobrar a agência de uma vez.
               </p>
             )}
@@ -324,7 +324,7 @@ export default function Caches() {
           vida financeira dele e ele voltava pra planilha. */}
       {meusVisiveis.length > 0 && (
         <section>
-          <h2 className="font-display font-bold text-[15px] text-foreground mb-2 px-0.5">Lançados por você</h2>
+          <h2 className="font-display font-bold text-[0.9375rem] text-foreground mb-2 px-0.5">Lançados por você</h2>
           <Card className="rounded-2xl border-border overflow-hidden">
             <ul className="divide-y divide-border/70">
               {meusVisiveis.map((l) => {
@@ -333,17 +333,17 @@ export default function Caches() {
                 return (
                   <li key={l.id} className="flex items-center gap-3 px-4 py-3">
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[13px] font-body font-semibold text-foreground truncate">{l.cliente}</span>
-                      <span className="block text-[11px] font-body text-muted-foreground truncate">
+                      <span className="block text-[0.8125rem] font-body font-semibold text-foreground truncate">{l.cliente}</span>
+                      <span className="block text-[0.6875rem] font-body text-muted-foreground truncate">
                         {l.descricao ? `${l.descricao} · ` : ""}{dataBR(l.data)}
                         {l.forma_pagamento ? ` · ${l.forma_pagamento}` : ""}
                       </span>
                     </span>
                     <span className="text-right shrink-0">
-                      <span className={cn("block text-[13px] font-display font-extrabold", quitado ? "text-green-700" : "text-amber-800")}>
+                      <span className={cn("block text-[0.8125rem] font-display font-extrabold", quitado ? "text-green-700" : "text-amber-800")}>
                         {quitado ? brl(Number(l.valor)) : brl(falta)}
                       </span>
-                      <span className={cn("block text-[10px] font-body font-bold", quitado ? "text-green-700" : "text-amber-700")}>
+                      <span className={cn("block text-[0.625rem] font-body font-bold", quitado ? "text-green-700" : "text-amber-700")}>
                         {quitado ? "quitado" : Number(l.valor_pago) > 0 ? `falta, de ${brl(Number(l.valor))}` : "em aberto"}
                       </span>
                     </span>
@@ -365,7 +365,7 @@ export default function Caches() {
         </section>
       )}
 
-      <p className="text-[11.5px] font-body text-muted-foreground px-0.5">
+      <p className="text-[0.71875rem] font-body text-muted-foreground px-0.5">
         O valor de cada peça delegada é combinado pela agência quando ela te manda o trabalho. Divergiu, é com ela.
         O que você lançou na mão é só seu, nenhuma agência vê.
       </p>
@@ -376,16 +376,16 @@ export default function Caches() {
       {criaCaixa && criaCaixa.status !== "active" && criaCaixa.status !== "past_due" && (
         <button type="button" onClick={() => openModule(criaCaixa)}
           className="w-full text-left rounded-2xl border border-border bg-card p-5 hover:border-primary/40 hover:shadow-sm transition-all">
-          <p className="text-[10.5px] font-body font-bold uppercase tracking-wider text-primary">Cria Caixa</p>
-          <p className="font-display font-bold text-[16px] text-foreground mt-1">
+          <p className="text-[0.65625rem] font-body font-bold uppercase tracking-wider text-primary">Cria Caixa</p>
+          <p className="font-display font-bold text-[1rem] text-foreground mt-1">
             Isto aqui é o seu caderninho. O Caixa é o financeiro do seu negócio.
           </p>
-          <p className="text-[12.5px] font-body text-muted-foreground leading-relaxed mt-1.5 max-w-2xl">
+          <p className="text-[0.78125rem] font-body text-muted-foreground leading-relaxed mt-1.5 max-w-2xl">
             Contas a receber com aviso de atraso, despesas fixas, recorrência, quanto sobra de verdade no mês
             e quanto cada cliente te dá de lucro. É a diferença entre saber que tem dinheiro entrando
             e saber se o mês fechou no azul.
           </p>
-          <span className="inline-flex items-center gap-1.5 mt-3 text-[12.5px] font-display font-bold text-primary">
+          <span className="inline-flex items-center gap-1.5 mt-3 text-[0.78125rem] font-display font-bold text-primary">
             Conhecer o Cria Caixa
           </span>
         </button>
@@ -413,7 +413,7 @@ export default function Caches() {
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {sugestoes.slice(0, 6).map((n) => (
                     <button key={n} type="button" onClick={() => setEditando((p) => ({ ...(p ?? {}), cliente: n }))}
-                      className={cn("text-[11px] font-body px-2 py-1 rounded-lg border transition-colors",
+                      className={cn("text-[0.6875rem] font-body px-2 py-1 rounded-lg border transition-colors",
                         editando?.cliente === n ? "border-primary bg-primary/10 text-primary font-bold" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
                       {n}
                     </button>

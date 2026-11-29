@@ -120,9 +120,9 @@ function Card({ titulo, icone: Icone, children, acao, className }: { titulo: str
 function Degrau({ rotulo, valor, base, dica }: { rotulo: string; valor: number; base?: number; dica?: string }) {
   return (
     <div className="flex items-center justify-between gap-2 py-1.5 border-b border-border/60 last:border-0">
-      <span className="text-[13px] font-body text-muted-foreground" title={dica}>{rotulo}</span>
+      <span className="text-[0.8125rem] font-body text-muted-foreground" title={dica}>{rotulo}</span>
       <span className="flex items-baseline gap-2">
-        {base != null && <span className="text-[11px] font-body text-muted-foreground">{pct(valor, base)}</span>}
+        {base != null && <span className="text-[0.6875rem] font-body text-muted-foreground">{pct(valor, base)}</span>}
         <span className="text-sm font-display font-bold text-foreground tabular-nums">{n(valor)}</span>
       </span>
     </div>
@@ -136,18 +136,18 @@ function FunilPublico({ f }: { f: Funil }) {
         <p className="font-display font-extrabold text-foreground">{PUBLICO_ROTULO[f.publico]}</p>
         <p className="text-xs font-body text-muted-foreground">gasto <b className="text-foreground">{brl(f.gasto)}</b></p>
       </div>
-      <p className="text-[11px] uppercase tracking-wide font-body text-muted-foreground mt-2 mb-1">No anúncio</p>
+      <p className="text-[0.6875rem] uppercase tracking-wide font-body text-muted-foreground mt-2 mb-1">No anúncio</p>
       <Degrau rotulo="Impressões" valor={f.impressoes} />
       <Degrau rotulo="Alcance" valor={f.alcance} />
       <Degrau rotulo="Viram o vídeo (ThruPlay)" valor={f.thruplays} base={f.impressoes} dica="Assistiu até o fim ou 15s" />
       <Degrau rotulo="Clicaram no link" valor={f.cliques_link} base={f.impressoes} />
-      <p className="text-[11px] uppercase tracking-wide font-body text-muted-foreground mt-3 mb-1 flex items-center gap-1"><ArrowDown className="h-3 w-3" />No site</p>
+      <p className="text-[0.6875rem] uppercase tracking-wide font-body text-muted-foreground mt-3 mb-1 flex items-center gap-1"><ArrowDown className="h-3 w-3" />No site</p>
       <Degrau rotulo="Visitas vindas da Meta" valor={f.sessoes_meta} base={f.cliques_link || undefined} dica="Contagem nossa (site-track). Comparar com cliques mostra quanto se perde no carregamento." />
       <Degrau rotulo="Visitas vindas da bio" valor={f.sessoes_bio} />
       <Degrau rotulo="Visitas no total" valor={f.sessoes_site} />
       <Degrau rotulo="Leram metade da página" valor={f.leram} base={f.sessoes_site} />
       <Degrau rotulo="Clicaram em testar" valor={f.clicaram_testar} base={f.sessoes_site} />
-      <p className="text-[11px] uppercase tracking-wide font-body text-muted-foreground mt-3 mb-1 flex items-center gap-1"><ArrowDown className="h-3 w-3" />No app</p>
+      <p className="text-[0.6875rem] uppercase tracking-wide font-body text-muted-foreground mt-3 mb-1 flex items-center gap-1"><ArrowDown className="h-3 w-3" />No app</p>
       <Degrau rotulo="Cadastros no período" valor={f.cadastros} />
       <Degrau rotulo="Cadastros com origem Meta" valor={f.cadastros_meta} base={f.clicaram_testar || undefined} />
       <div className="grid grid-cols-3 gap-2 mt-3">
@@ -158,7 +158,7 @@ function FunilPublico({ f }: { f: Funil }) {
         ].map((x) => (
           <div key={x.r} className="rounded-xl bg-muted/60 px-2 py-2 text-center">
             <p className="text-sm font-display font-bold text-foreground">{x.v}</p>
-            <p className="text-[10px] font-body text-muted-foreground">{x.r}</p>
+            <p className="text-[0.625rem] font-body text-muted-foreground">{x.r}</p>
           </div>
         ))}
       </div>
@@ -247,7 +247,7 @@ export function AdminTrafego() {
       <div className="flex gap-1 overflow-x-auto rounded-xl bg-muted/60 p-1">
         {ABAS.map((x) => (
           <button key={x.id} onClick={() => setAba(x.id)}
-            className={cn("flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-body font-semibold transition-colors",
+            className={cn("flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[0.8125rem] font-body font-semibold transition-colors",
               aba === x.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
             <x.icone className="h-3.5 w-3.5" />{x.txt}
           </button>
@@ -280,7 +280,7 @@ export function AdminTrafego() {
                 {ultima.alertas?.length > 0 && (
                   <div className="space-y-1.5">
                     {ultima.alertas.map((a, i) => (
-                      <div key={i} className={cn("flex gap-2 rounded-xl px-3 py-2 text-[13px] font-body", a.nivel === "alto" ? "bg-red-50 text-red-900" : "bg-amber-50 text-amber-900")}>
+                      <div key={i} className={cn("flex gap-2 rounded-xl px-3 py-2 text-[0.8125rem] font-body", a.nivel === "alto" ? "bg-red-50 text-red-900" : "bg-amber-50 text-amber-900")}>
                         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                         <span><b>{a.titulo}</b>{a.detalhe ? ` ${a.detalhe}` : ""}</span>
                       </div>
@@ -291,9 +291,9 @@ export function AdminTrafego() {
                   <div className="grid sm:grid-cols-2 gap-2">
                     {[...ultima.sugestoes].sort((a, b) => (a.prioridade ?? 9) - (b.prioridade ?? 9)).map((s, i) => (
                       <div key={i} className="rounded-xl border border-border p-3">
-                        <p className="flex items-center gap-1.5 text-[13px] font-display font-bold text-foreground">
+                        <p className="flex items-center gap-1.5 text-[0.8125rem] font-display font-bold text-foreground">
                           <Lightbulb className="h-3.5 w-3.5 text-primary" />{s.titulo}
-                          {s.prioridade === 1 && <span className="ml-auto text-[10px] rounded-full bg-primary/10 text-primary px-2 py-0.5">fazer já</span>}
+                          {s.prioridade === 1 && <span className="ml-auto text-[0.625rem] rounded-full bg-primary/10 text-primary px-2 py-0.5">fazer já</span>}
                         </p>
                         {s.porque && <p className="text-xs font-body text-muted-foreground mt-1">{s.porque}</p>}
                         {s.acao && <p className="text-xs font-body text-foreground mt-1.5"><b>Ação:</b> {s.acao}</p>}
@@ -340,7 +340,7 @@ export function AdminTrafego() {
               <p className="text-sm font-body text-muted-foreground">Sem números da Meta no período ainda.</p>
             ) : (
               <div className="overflow-x-auto -mx-1">
-                <table className="w-full text-[12.5px] font-body">
+                <table className="w-full text-[0.78125rem] font-body">
                   <thead className="text-muted-foreground">
                     <tr className="text-left">
                       {["Anúncio", "Veredito", "Gasto", "Impr.", "Vídeo visto", "R$/vídeo", "Retenção", "Cliques", "CTR"].map((h) => (
@@ -356,10 +356,10 @@ export function AdminTrafego() {
                         <tr key={a.ad_id} className="border-t border-border/60 align-top">
                           <td className="px-2 py-2 min-w-[200px]">
                             <p className="font-semibold text-foreground">{a.nome}</p>
-                            <p className="text-[11px] text-muted-foreground">{PUBLICO_ROTULO[a.publico] ?? a.publico}{a.status && a.status !== "ACTIVE" ? ` · ${a.status.toLowerCase()}` : ""}</p>
-                            {leitura?.motivo && <p className="text-[11px] text-foreground/80 mt-1">{leitura.motivo}</p>}
+                            <p className="text-[0.6875rem] text-muted-foreground">{PUBLICO_ROTULO[a.publico] ?? a.publico}{a.status && a.status !== "ACTIVE" ? ` · ${a.status.toLowerCase()}` : ""}</p>
+                            {leitura?.motivo && <p className="text-[0.6875rem] text-foreground/80 mt-1">{leitura.motivo}</p>}
                           </td>
-                          <td className="px-2 py-2"><span title={v.dica} className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap", v.cls)}>{v.txt}</span></td>
+                          <td className="px-2 py-2"><span title={v.dica} className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap", v.cls)}>{v.txt}</span></td>
                           <td className="px-2 py-2 tabular-nums whitespace-nowrap">{brl(a.gasto)}</td>
                           <td className="px-2 py-2 tabular-nums">{n(a.impressoes)}</td>
                           <td className="px-2 py-2 tabular-nums">{n(a.thruplays)}</td>
@@ -388,11 +388,11 @@ export function AdminTrafego() {
                 ].map((x) => (
                   <div key={x.r} className="rounded-xl bg-muted/60 px-2 py-2 text-center">
                     <p className="text-lg font-display font-extrabold text-foreground">{x.v}</p>
-                    <p className="text-[10px] font-body text-muted-foreground">{x.r}</p>
+                    <p className="text-[0.625rem] font-body text-muted-foreground">{x.r}</p>
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] uppercase tracking-wide font-body text-muted-foreground mb-1">Cliques por bloco</p>
+              <p className="text-[0.6875rem] uppercase tracking-wide font-body text-muted-foreground mb-1">Cliques por bloco</p>
               {data.bio.blocos.map((b) => (
                 <Degrau key={b.titulo} rotulo={b.titulo} valor={b.clicks} base={data.bio.views || undefined} />
               ))}
@@ -408,7 +408,7 @@ export function AdminTrafego() {
               {data.site_campanhas.length === 0 ? (
                 <p className="text-sm font-body text-muted-foreground">As visitas começam a contar depois que a LP nova subir.</p>
               ) : (
-                <table className="w-full text-[12.5px] font-body">
+                <table className="w-full text-[0.78125rem] font-body">
                   <thead className="text-muted-foreground"><tr className="text-left">
                     <th className="py-1.5 font-medium">Campanha</th><th className="py-1.5 font-medium">Página</th>
                     <th className="py-1.5 font-medium text-right">Visitas</th><th className="py-1.5 font-medium text-right">Testar</th>
@@ -443,9 +443,9 @@ export function AdminTrafego() {
                     <a key={p.object_id} href={p.permalink} target="_blank" rel="noreferrer" className="rounded-xl border border-border overflow-hidden hover:border-primary/40 transition-colors">
                       {p.thumbnail_url ? <img src={p.thumbnail_url} alt="" className="w-full aspect-[4/5] object-cover bg-muted" loading="lazy" /> : <div className="w-full aspect-[4/5] bg-muted" />}
                       <div className="p-2 space-y-0.5">
-                        <p className="text-[11px] font-body text-muted-foreground">{new Date(p.posted_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} · {p.media_type?.toLowerCase()}</p>
-                        <p className="text-[12px] font-body text-foreground"><b>{n(alcance)}</b> alcance · {n(m.saved)} salvos · {n(m.shares)} envios</p>
-                        <p className="text-[11px] font-body text-muted-foreground">{n(m.likes)} curtidas · {n(m.comments)} coment.{alcance ? ` · ${pct((m.saved ?? 0) + (m.shares ?? 0), alcance)} guardou/enviou` : ""}</p>
+                        <p className="text-[0.6875rem] font-body text-muted-foreground">{new Date(p.posted_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} · {p.media_type?.toLowerCase()}</p>
+                        <p className="text-[0.75rem] font-body text-foreground"><b>{n(alcance)}</b> alcance · {n(m.saved)} salvos · {n(m.shares)} envios</p>
+                        <p className="text-[0.6875rem] font-body text-muted-foreground">{n(m.likes)} curtidas · {n(m.comments)} coment.{alcance ? ` · ${pct((m.saved ?? 0) + (m.shares ?? 0), alcance)} guardou/enviou` : ""}</p>
                       </div>
                     </a>
                   );
@@ -461,10 +461,10 @@ export function AdminTrafego() {
               <div className="space-y-2">
                 {data.analises.slice(1).map((a) => (
                   <details key={a.id} className="rounded-xl border border-border px-3 py-2">
-                    <summary className="text-[13px] font-body cursor-pointer text-foreground">
+                    <summary className="text-[0.8125rem] font-body cursor-pointer text-foreground">
                       {new Date(a.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                     </summary>
-                    <p className="text-[13px] font-body text-muted-foreground mt-2 whitespace-pre-line">{a.resumo}</p>
+                    <p className="text-[0.8125rem] font-body text-muted-foreground mt-2 whitespace-pre-line">{a.resumo}</p>
                   </details>
                 ))}
               </div>

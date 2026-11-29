@@ -74,7 +74,7 @@ export function ClientSwitcher() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-body font-medium">{c.name}</span>
-                    {c.instagram && <span className="block truncate text-[11px] font-body text-muted-foreground">@{c.instagram.replace(/^@/, "")}</span>}
+                    {c.instagram && <span className="block truncate text-[0.6875rem] font-body text-muted-foreground">@{c.instagram.replace(/^@/, "")}</span>}
                   </span>
                 </CommandItem>
               ))}

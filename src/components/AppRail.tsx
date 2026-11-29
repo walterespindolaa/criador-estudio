@@ -11,6 +11,7 @@ import { useAcessoCriakut } from "@/hooks/useCriakut";
 import { useSouParceiro } from "@/hooks/useParceiro";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { cn } from "@/lib/utils";
+import { useTelaLarga } from "@/hooks/useTelaLarga";
 import { useCriaAI } from "@/contexts/CriaAIContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useT } from "@/lib/i18n";
@@ -107,7 +108,11 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
   const comunidade = useAbrirComunidade();
   const { isManaging } = useActiveAccount();
   const [hovered, setHovered] = useState(false);
-  const expanded = pinned || hovered;
+  // No tablet o "fixado" não prende o menu aberto por cima da tela (29/11/2026).
+  const computador = useTelaLarga();
+  const expanded = (pinned && computador) || hovered;
+  // Tocou num item e a tela trocou: o menu aberto por cima fecha.
+  useEffect(() => { setHovered(false); }, [pathname]);
 
   // ── SEÇÕES COM MEMÓRIA POR APARELHO ───────────────────────────────────────
   // Com o menu aberto, os grupos viram SEÇÕES (cabeçalho pequeno em caps).
@@ -219,7 +224,7 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
               active ? "bg-primary/15 text-primary" : "bg-primary/10 text-primary/90 hover:bg-primary/15 hover:text-primary",
             )}
           >
-            <span className="truncate text-[10.5px] font-display font-extrabold uppercase tracking-[0.1em]">{t(n.label)}</span>
+            <span className="truncate text-[0.65625rem] font-display font-extrabold uppercase tracking-[0.1em]">{t(n.label)}</span>
             <ChevronDown className={cn("h-3 w-3 shrink-0 transition-transform duration-200", !isOpen && "-rotate-90")} />
           </button>
           {/* Abre/fecha deslizando (truque do grid 0fr → 1fr): nada de sumir
@@ -271,6 +276,11 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
   };
 
   return (
+    <>
+    {/* Tablet: menu aberto por cima ganha um fundo que fecha ao tocar. */}
+    {hovered && !(pinned && computador) && (
+      <div aria-hidden className="fixed inset-0 z-30 hidden bg-foreground/20 md:block xl:hidden" onClick={() => setHovered(false)} />
+    )}
     <nav
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -278,7 +288,7 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
         // Um CARTÃO inteiro: overflow-hidden aqui garante os 4 cantos redondos
         // sempre; quem rola é o miolo lá embaixo, nunca o cartão (era isso que
         // deixava o lado direito "quadrado" com a barra grudada na borda).
-        "cria-rail-capsule fixed left-5 top-[calc(50%+0.75rem)] z-40 hidden max-h-[92vh] supports-[height:100dvh]:max-h-[calc(100dvh-2.5rem)] -translate-y-1/2 flex-col items-stretch overflow-hidden rounded-[24px] border border-[hsl(var(--sidebar-border))] bg-[hsl(var(--sidebar-background))] shadow-[0_22px_60px_-22px_rgba(35,25,70,0.3)] backdrop-blur-xl transition-[width] duration-200 md:flex",
+        "cria-rail-capsule fixed left-3 xl:left-5 top-[calc(50%+0.75rem)] z-40 hidden max-h-[92vh] supports-[height:100dvh]:max-h-[calc(100dvh-2.5rem)] -translate-y-1/2 flex-col items-stretch overflow-hidden rounded-[24px] border border-[hsl(var(--sidebar-border))] bg-[hsl(var(--sidebar-background))] shadow-[0_22px_60px_-22px_rgba(35,25,70,0.3)] backdrop-blur-xl transition-[width] duration-200 md:flex",
         expanded ? "w-[248px]" : "w-[64px]",
       )}
     >
@@ -343,6 +353,7 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
         </div>
       </div>
     </nav>
+    </>
   );
 }
 

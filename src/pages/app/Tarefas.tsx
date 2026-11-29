@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { confirmar } from "@/components/shared/Confirm";
 import { addDays, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
@@ -240,7 +241,7 @@ const Tarefas = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Excluir esta tarefa?")) return;
+    if (!(await confirmar({ titulo: "Excluir esta tarefa?" }))) return;
     try {
       await deleteTask.mutateAsync(id);
       toast.success("Tarefa removida.");
@@ -306,13 +307,13 @@ const Tarefas = () => {
         {/* HOJE: o bloco do dia e os post-its */}
         {!isLoading && visao === "hoje" && (
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-6 items-start">
-            <div className="rounded-[18px] border-2 border-foreground bg-[#FFFCF3] dark:bg-card shadow-[6px_6px_0_hsl(var(--foreground))] overflow-hidden">
-              <div className="bg-[#EB4918] text-white px-5 py-2 font-body font-extrabold text-[12px] uppercase tracking-wider">{dataCola}</div>
+            <div className="rounded-[18px] border-2 border-foreground bg-card dark:bg-card shadow-[6px_6px_0_hsl(var(--foreground))] overflow-hidden">
+              <div className="bg-[#EB4918] text-white px-5 py-2 font-body font-extrabold text-[0.75rem] uppercase tracking-wider">{dataCola}</div>
               <div className="px-4 sm:px-5 pt-4 pb-5"
                 style={{ backgroundImage: "repeating-linear-gradient(transparent 0 51px, rgba(201,182,150,.35) 51px 52px)", backgroundPosition: "0 44px" }}>
-                <p className="font-display font-extrabold text-[22px] leading-none">
+                <p className="font-display font-extrabold text-[1.375rem] leading-none">
                   O que sai hoje{" "}
-                  <span className="text-[13px] font-body font-semibold text-muted-foreground">{feitasHoje} de {doDia.length} {doDia.length === 1 ? "feita" : "feitas"}</span>
+                  <span className="text-[0.8125rem] font-body font-semibold text-muted-foreground">{feitasHoje} de {doDia.length} {doDia.length === 1 ? "feita" : "feitas"}</span>
                 </p>
                 <div className="mt-3">
                   {doDia.map((t) => (
@@ -327,7 +328,7 @@ const Tarefas = () => {
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void criarRapida(); } }}
                       placeholder="Escreva e aperte Enter"
                       aria-label="Nova tarefa pra hoje"
-                      className="flex-1 min-w-0 bg-transparent outline-none text-[15px] font-body placeholder:text-muted-foreground" />
+                      className="flex-1 min-w-0 bg-transparent outline-none text-[0.9375rem] font-body placeholder:text-muted-foreground" />
                   </div>
                 </div>
                 {doDia.length > 0 && (
@@ -335,7 +336,7 @@ const Tarefas = () => {
                     <div className="h-full bg-[#00A652] transition-all" style={{ width: `${Math.round((feitasHoje / doDia.length) * 100)}%` }} />
                   </div>
                 )}
-                <p className="md:hidden mt-3 text-center text-[11.5px] font-body text-muted-foreground">Arraste pro lado pra concluir, segure pra editar</p>
+                <p className="md:hidden mt-3 text-center text-[0.71875rem] font-body text-muted-foreground">Arraste pro lado pra concluir, segure pra editar</p>
               </div>
             </div>
 
@@ -343,20 +344,20 @@ const Tarefas = () => {
               {/* Post-it das atrasadas */}
               {atrasadas.length > 0 && (
                 <div className="bg-[#FFCF03] text-[#1d1b18] rounded-[4px] p-4 -rotate-[0.6deg] shadow-[3px_4px_0_rgba(0,0,0,.14)]">
-                  <p className="font-display font-extrabold text-[16px]">Atrasadas · {atrasadas.length}</p>
+                  <p className="font-display font-extrabold text-[1rem]">Atrasadas · {atrasadas.length}</p>
                   <div className="mt-2 space-y-1.5">
                     {atrasadas.slice(0, 6).map((t) => (
                       <div key={t.id} className="flex items-center gap-2.5">
-                        <Checkbox checked={false} onCheckedChange={() => void toggleComplete(t)} className="bg-white border-[#1d1b18]" />
-                        <button type="button" onClick={() => openEdit(t)} className="flex-1 min-w-0 text-left text-[14px] font-body truncate">{t.title}</button>
-                        <span className="text-[11.5px] font-body font-bold text-[#B42318] shrink-0">{rotuloAtraso(t.due_date!, today)}</span>
+                        <Checkbox checked={false} onCheckedChange={() => void toggleComplete(t)} className="bg-card border-foreground" />
+                        <button type="button" onClick={() => openEdit(t)} className="flex-1 min-w-0 text-left text-[0.875rem] font-body truncate">{t.title}</button>
+                        <span className="text-[0.71875rem] font-body font-bold text-[#B42318] shrink-0">{rotuloAtraso(t.due_date!, today)}</span>
                         <OutroDia onEscolher={(d) => void passarPra([t.id], d)} />
                       </div>
                     ))}
-                    {atrasadas.length > 6 && <p className="text-[12px] font-body">e mais {atrasadas.length - 6}</p>}
+                    {atrasadas.length > 6 && <p className="text-[0.75rem] font-body">e mais {atrasadas.length - 6}</p>}
                   </div>
                   <button type="button" onClick={() => void passarPra(atrasadas.map((t) => t.id), today)}
-                    className="mt-3 text-[13px] font-body font-extrabold underline underline-offset-2">
+                    className="mt-3 text-[0.8125rem] font-body font-extrabold underline underline-offset-2">
                     Passar tudo pra hoje
                   </button>
                 </div>
@@ -365,16 +366,16 @@ const Tarefas = () => {
               {/* Post-it dos passos */}
               {comPassos && passosDe(comPassos).length > 0 && (
                 <div className="bg-[#FF77B9]/35 dark:bg-[#FF77B9]/20 rounded-[4px] p-4 rotate-[0.5deg] shadow-[3px_4px_0_rgba(0,0,0,.12)]">
-                  <button type="button" onClick={() => openEdit(comPassos)} className="font-display font-extrabold text-[16px] text-left">{comPassos.title}</button>
+                  <button type="button" onClick={() => openEdit(comPassos)} className="font-display font-extrabold text-[1rem] text-left">{comPassos.title}</button>
                   <div className="mt-2 space-y-1.5">
                     {passosDe(comPassos).map((p, i) => (
-                      <label key={i} className="flex items-center gap-2.5 text-[14px] font-body cursor-pointer">
-                        <Checkbox checked={p.feito} onCheckedChange={() => void alternarPasso(comPassos, i)} className="bg-white" />
+                      <label key={i} className="flex items-center gap-2.5 text-[0.875rem] font-body cursor-pointer">
+                        <Checkbox checked={p.feito} onCheckedChange={() => void alternarPasso(comPassos, i)} className="bg-card" />
                         <span className={cn(p.feito && "line-through text-muted-foreground")}>{p.texto}</span>
                       </label>
                     ))}
                   </div>
-                  <p className="mt-2 text-[11.5px] font-body text-foreground/70">
+                  <p className="mt-2 text-[0.71875rem] font-body text-foreground/70">
                     {passosDe(comPassos).filter((p) => p.feito).length} de {passosDe(comPassos).length} passos
                   </p>
                 </div>
@@ -383,11 +384,11 @@ const Tarefas = () => {
               {/* Post-it da semana */}
               <button type="button" onClick={() => setVisao("semana")}
                 className="block w-full text-left bg-[#00A652]/20 dark:bg-[#00A652]/15 rounded-[4px] p-4 -rotate-[0.4deg] shadow-[3px_4px_0_rgba(0,0,0,.12)]">
-                <p className="font-display font-extrabold text-[16px]">Semana</p>
-                <p className="font-display font-extrabold text-[24px] text-[#00753A] leading-tight mt-1">
+                <p className="font-display font-extrabold text-[1rem]">Semana</p>
+                <p className="font-display font-extrabold text-[1.5rem] text-[#00753A] leading-tight mt-1">
                   {semanaFeitas} {semanaFeitas === 1 ? "feita" : "feitas"}, {semanaFaltam} {semanaFaltam === 1 ? "falta" : "faltam"}
                 </p>
-                <p className="text-[12px] font-body text-foreground/70 mt-1">Toque pra ver a semana em colunas.</p>
+                <p className="text-[0.75rem] font-body text-foreground/70 mt-1">Toque pra ver a semana em colunas.</p>
               </button>
             </div>
           </div>
@@ -396,7 +397,7 @@ const Tarefas = () => {
         {/* SEMANA: as três colunas de antes */}
         {!isLoading && visao === "semana" && tasks.length > 0 && (
           <>
-            <div className="flex items-center gap-2 mb-4 text-[13px] font-body">
+            <div className="flex items-center gap-2 mb-4 text-[0.8125rem] font-body">
               <button type="button" onClick={() => setSoSemana(true)} className={cn("px-3 h-8 rounded-full border", soSemana ? "bg-foreground text-background border-foreground" : "border-border")}>Esta semana</button>
               <button type="button" onClick={() => setSoSemana(false)} className={cn("px-3 h-8 rounded-full border", !soSemana ? "bg-foreground text-background border-foreground" : "border-border")}>Todas</button>
             </div>
@@ -455,13 +456,13 @@ const Tarefas = () => {
           onKeyDown={(e) => { if (ehSalvar(e)) { e.preventDefault(); void handleSubmit(onSubmit)(); } }}
         >
           <div className="flex items-start gap-2.5" style={{ minHeight: LINHA }}>
-            <span aria-hidden className="mt-[5px] h-[22px] w-[22px] shrink-0 rounded-[7px] border-[2.5px] bg-white" style={{ borderColor: TINTA }} />
+            <span aria-hidden className="mt-[5px] h-[22px] w-[22px] shrink-0 rounded-[7px] border-[2.5px] bg-card" style={{ borderColor: TINTA }} />
             <input
               {...register("title")}
               maxLength={100}
               placeholder="O que precisa ser feito?"
               aria-label="O que precisa ser feito?"
-              className="h-8 w-full min-w-0 border-0 bg-transparent p-0 font-display text-[21px] font-extrabold leading-8 text-[#1D1B18] outline-none placeholder:text-[#bcb19c] sm:text-[24px]"
+              className="h-8 w-full min-w-0 border-0 bg-transparent p-0 font-display text-[1.3125rem] font-extrabold leading-8 text-foreground outline-none placeholder:text-[#bcb19c] sm:text-[1.5rem]"
             />
           </div>
           {errors.title && <p className="font-body text-xs leading-8 text-destructive">{errors.title.message}</p>}
@@ -481,7 +482,7 @@ const Tarefas = () => {
             </Etiqueta>
             {outraData && (
               <input type="date" {...register("due_date")} aria-label="Prazo"
-                className="h-[26px] rounded-[9px] border-2 bg-white px-2 font-body text-[12px] text-[#1D1B18] outline-none" style={{ borderColor: TINTA }} />
+                className="h-[26px] rounded-[9px] border-2 bg-card px-2 font-body text-[0.75rem] text-foreground outline-none" style={{ borderColor: TINTA }} />
             )}
           </CampoDaFolha>
 
@@ -493,7 +494,7 @@ const Tarefas = () => {
             </CampoDaFolha>
           )}
           {temExtras && repeticao && (
-            <p className="font-body text-[12px] leading-8 text-[#7A7268]">Quando você marcar como feita, a próxima já nasce com o prazo certo.</p>
+            <p className="font-body text-[0.75rem] leading-8 text-muted-foreground">Quando você marcar como feita, a próxima já nasce com o prazo certo.</p>
           )}
 
           {temExtras && (
@@ -502,10 +503,10 @@ const Tarefas = () => {
               {passos.map((p, i) => (
                 <div key={i} className="group flex items-center gap-2.5" style={{ height: LINHA }}>
                   <Checkbox checked={p.feito} onCheckedChange={() => setPassos((l) => l.map((x, k) => (k === i ? { ...x, feito: !x.feito } : x)))}
-                    className="h-[18px] w-[18px] rounded-[5px] border-2 border-[#1D1B18] bg-white data-[state=checked]:border-[#1D1B18] data-[state=checked]:bg-[#00A652]" />
-                  <span className={cn("flex-1 truncate font-body text-[15px]", p.feito && "text-[#7A7268] line-through")}>{p.texto}</span>
+                    className="h-[18px] w-[18px] rounded-[5px] border-2 border-foreground bg-card data-[state=checked]:border-foreground data-[state=checked]:bg-[#00A652]" />
+                  <span className={cn("flex-1 truncate font-body text-[0.9375rem]", p.feito && "text-muted-foreground line-through")}>{p.texto}</span>
                   <button type="button" aria-label="Tirar passo" onClick={() => setPassos((l) => l.filter((_, k) => k !== i))}
-                    className="p-1 text-[#7A7268] opacity-60 hover:text-destructive hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
+                    className="p-1 text-muted-foreground opacity-60 hover:text-destructive hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
                 </div>
               ))}
               <div className="flex items-center gap-2.5" style={{ height: LINHA }}>
@@ -520,14 +521,14 @@ const Tarefas = () => {
                   }}
                   placeholder="novo passo (Enter)"
                   aria-label="Novo passo"
-                  className="h-full w-full min-w-0 border-0 bg-transparent p-0 font-body text-[15px] text-[#1D1B18] outline-none placeholder:text-[#bcb19c]" />
+                  className="h-full w-full min-w-0 border-0 bg-transparent p-0 font-body text-[0.9375rem] text-foreground outline-none placeholder:text-[#bcb19c]" />
               </div>
             </>
           )}
 
           <CampoDaFolha rotulo="post">
             {postVinculado && !escolhendoPost && (
-              <span className="inline-flex max-w-full items-center gap-2 rounded-[12px] border-2 bg-white py-[2px] pl-[3px] pr-2.5 font-body text-[12.5px] font-bold" style={{ borderColor: TINTA }}>
+              <span className="inline-flex max-w-full items-center gap-2 rounded-[12px] border-2 bg-card py-[2px] pl-[3px] pr-2.5 font-body text-[0.78125rem] font-bold" style={{ borderColor: TINTA }}>
                 {postVinculado.cover_url
                   ? <img src={postVinculado.cover_url} alt="" className="h-6 w-6 shrink-0 rounded-[7px] object-cover" />
                   : <span className="h-6 w-6 shrink-0 rounded-[7px] bg-gradient-to-br from-[#f7d9c4] to-[#c98d6e]" />}
@@ -540,7 +541,7 @@ const Tarefas = () => {
             {escolhendoPost ? (
               <select autoFocus value={watch("post_id") ?? ""} onChange={(e) => { setValue("post_id", e.target.value || null); setEscolhendoPost(false); }}
                 onBlur={() => setEscolhendoPost(false)} aria-label="Vincular a um post"
-                className="h-[28px] max-w-full rounded-[9px] border-2 bg-white px-2 font-body text-[12.5px] text-[#1D1B18] outline-none" style={{ borderColor: TINTA }}>
+                className="h-[28px] max-w-full rounded-[9px] border-2 bg-card px-2 font-body text-[0.78125rem] text-foreground outline-none" style={{ borderColor: TINTA }}>
                 <option value="">Nenhum</option>
                 {posts.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
               </select>
@@ -558,7 +559,7 @@ const Tarefas = () => {
             rows={2}
             placeholder="notas, se quiser"
             aria-label="Notas"
-            className="block w-full resize-none border-0 bg-transparent p-0 font-body text-[15px] leading-8 text-[#1D1B18] outline-none placeholder:text-[#bcb19c]"
+            className="block w-full resize-none border-0 bg-transparent p-0 font-body text-[0.9375rem] leading-8 text-foreground outline-none placeholder:text-[#bcb19c]"
           />
           {errors.notes && <p className="font-body text-xs text-destructive">{errors.notes.message}</p>}
 
@@ -600,21 +601,21 @@ function Etiquetas({ t, hoje, onPost }: { t: TarefaExtra; hoje: string; onPost: 
   return (
     <span className="flex items-center gap-1.5 shrink-0">
       {(t.priority === "alta" || t.priority === "urgente") && (
-        <span className={cn("text-[10.5px] font-body font-bold px-2 py-0.5 rounded-full border border-foreground/70", t.priority === "urgente" ? "bg-[#FF77B9]/60" : "bg-[#FFCF03]")}>
+        <span className={cn("text-[0.65625rem] font-body font-bold px-2 py-0.5 rounded-full border border-foreground/70", t.priority === "urgente" ? "bg-[#FF77B9]/60" : "bg-[#FFCF03]")}>
           {t.priority === "urgente" ? "urgente" : "alta"}
         </span>
       )}
       {t.post_id && (
         <button type="button" onClick={(e) => { e.stopPropagation(); onPost(t.post_id!); }}
-          className="text-[10.5px] font-body font-bold px-2 py-0.5 rounded-full border border-foreground/70 bg-[#00A652]/20">post</button>
+          className="text-[0.65625rem] font-body font-bold px-2 py-0.5 rounded-full border border-foreground/70 bg-[#00A652]/20">post</button>
       )}
       {t.repeticao && (
-        <span className="inline-flex items-center gap-0.5 text-[10.5px] font-body font-bold text-[#0061EE]">
+        <span className="inline-flex items-center gap-0.5 text-[0.65625rem] font-body font-bold text-[#0061EE]">
           <Repeat className="h-3 w-3" />{ROTULO_REPETICAO[t.repeticao]}
         </span>
       )}
-      {atrasada && <span className="text-[10.5px] font-body font-bold text-destructive">{rotuloAtraso(t.due_date!, hoje)}</span>}
-      {!t.due_date && t.status !== "concluida" && <span className="text-[10.5px] font-body text-muted-foreground">sem prazo</span>}
+      {atrasada && <span className="text-[0.65625rem] font-body font-bold text-destructive">{rotuloAtraso(t.due_date!, hoje)}</span>}
+      {!t.due_date && t.status !== "concluida" && <span className="text-[0.65625rem] font-body text-muted-foreground">sem prazo</span>}
     </span>
   );
 }
@@ -661,9 +662,9 @@ function LinhaTarefa({ t, hoje, onToggle, onEditar, onFoco, onPost }: {
         <Checkbox checked={feita} onCheckedChange={onToggle} aria-label={feita ? "Desmarcar" : "Concluir"}
           className="h-5 w-5 rounded-[5px] border-2 border-foreground data-[state=checked]:bg-[#00A652] data-[state=checked]:border-foreground" />
         <button type="button" onClick={() => { onFoco(); onEditar(); }}
-          className={cn("flex-1 min-w-0 text-left text-[15px] font-body truncate", feita && "line-through text-muted-foreground")}>
+          className={cn("flex-1 min-w-0 text-left text-[0.9375rem] font-body truncate", feita && "line-through text-muted-foreground")}>
           {t.title}
-          {qtdPassos > 0 && <span className="ml-1.5 text-[11px] text-muted-foreground no-underline">· {passosDe(t).filter((p) => p.feito).length}/{qtdPassos}</span>}
+          {qtdPassos > 0 && <span className="ml-1.5 text-[0.6875rem] text-muted-foreground no-underline">· {passosDe(t).filter((p) => p.feito).length}/{qtdPassos}</span>}
         </button>
         <Etiquetas t={t} hoje={hoje} onPost={onPost} />
       </div>
@@ -685,27 +686,27 @@ function CartaoTarefa({ t, hoje, onToggle, onEditar, onExcluir, onPost, onMover,
         <div className="flex-1 min-w-0">
           <p className={cn("font-body font-medium text-foreground leading-tight mb-2", t.status === "concluida" && "line-through text-muted-foreground")}>{t.title}</p>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={cn("text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-md", badge.class)}>{badge.label}</span>
+            <span className={cn("text-[0.625rem] uppercase font-bold px-1.5 py-0.5 rounded-md", badge.class)}>{badge.label}</span>
             {t.due_date && (
-              <span className={cn("text-[10px] font-medium flex items-center gap-1", isOverdue ? "text-destructive" : "text-muted-foreground")}>
+              <span className={cn("text-[0.625rem] font-medium flex items-center gap-1", isOverdue ? "text-destructive" : "text-muted-foreground")}>
                 <Calendar className="h-2.5 w-2.5" />
                 {format(parseDateOnly(t.due_date), "dd MMM", { locale: ptBR })}
               </span>
             )}
             {t.repeticao && (
-              <span className="text-[10px] font-medium flex items-center gap-1 text-[#0061EE]"><Repeat className="h-2.5 w-2.5" />{ROTULO_REPETICAO[t.repeticao]}</span>
+              <span className="text-[0.625rem] font-medium flex items-center gap-1 text-[#0061EE]"><Repeat className="h-2.5 w-2.5" />{ROTULO_REPETICAO[t.repeticao]}</span>
             )}
             {passosDe(t).length > 0 && (
-              <span className="text-[10px] font-medium text-muted-foreground">{passosDe(t).filter((p) => p.feito).length}/{passosDe(t).length} passos</span>
+              <span className="text-[0.625rem] font-medium text-muted-foreground">{passosDe(t).filter((p) => p.feito).length}/{passosDe(t).length} passos</span>
             )}
-            {t.description && <span className="block w-full text-[11px] font-body text-muted-foreground line-clamp-2 mt-0.5">{t.description}</span>}
+            {t.description && <span className="block w-full text-[0.6875rem] font-body text-muted-foreground line-clamp-2 mt-0.5">{t.description}</span>}
             {onMover && (
-              <button onClick={onMover} className="text-[10px] font-medium text-primary hover:underline">
+              <button onClick={onMover} className="text-[0.625rem] font-medium text-primary hover:underline">
                 {t.status === "em_andamento" ? "voltar pra pendente" : "mover pra em andamento"}
               </button>
             )}
             {t.post_id && (
-              <button onClick={() => onPost(t.post_id!)} className="text-[10px] font-medium text-primary hover:underline flex items-center gap-1">
+              <button onClick={() => onPost(t.post_id!)} className="text-[0.625rem] font-medium text-primary hover:underline flex items-center gap-1">
                 <Link2 className="h-2.5 w-2.5" /> Ver post
               </button>
             )}
@@ -728,9 +729,9 @@ function OutroDia({ onEscolher, rotulo }: { onEscolher: (d: string) => void; rot
   const ref = useRef<HTMLInputElement>(null);
   return (
     <span className="relative inline-flex shrink-0">
-      <button type="button" aria-label="Escolher outro dia" title="Escolher outro dia"
+      <button type="button" title="Escolher outro dia"
         onClick={() => { const el = ref.current; if (!el) return; if (typeof el.showPicker === "function") el.showPicker(); else el.click(); }}
-        className={cn("inline-flex items-center gap-1 text-[11px] font-body font-bold", rotulo ? "text-primary hover:underline" : "p-1 rounded hover:bg-black/10")}>
+        className={cn("inline-flex items-center gap-1 text-[0.6875rem] font-body font-bold", rotulo ? "text-primary hover:underline" : "p-1 rounded hover:bg-black/10")}>
         <CalendarClock className="h-3.5 w-3.5" />{rotulo && "Escolher outro dia"}
       </button>
       <input ref={ref} type="date" tabIndex={-1} aria-hidden className="absolute inset-0 opacity-0 pointer-events-none"

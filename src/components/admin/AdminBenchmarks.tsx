@@ -30,10 +30,10 @@ function Card({ icon: Icon, titulo, valor, sub, alerta }: {
         <span className={`grid h-8 w-8 place-items-center rounded-xl ${alerta ? "bg-amber-500/15 text-amber-600" : "bg-muted text-foreground/70"}`}>
           <Icon className="h-4 w-4" />
         </span>
-        <span className="text-[12px] font-body font-semibold text-muted-foreground">{titulo}</span>
+        <span className="text-[0.75rem] font-body font-semibold text-muted-foreground">{titulo}</span>
       </div>
       <p className="font-display text-2xl font-extrabold text-foreground tabular-nums leading-none">{valor}</p>
-      {sub && <p className="text-[11px] font-body text-muted-foreground mt-1.5 leading-tight">{sub}</p>}
+      {sub && <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5 leading-tight">{sub}</p>}
     </div>
   );
 }
@@ -172,7 +172,7 @@ export function AdminBenchmarks() {
               <p className="font-display font-bold text-foreground">
                 O uso do Radar come <strong>{pctCusto}%</strong> do que ele fatura
               </p>
-              <p className="text-[13px] font-body text-muted-foreground mt-1 leading-relaxed">
+              <p className="text-[0.8125rem] font-body text-muted-foreground mt-1 leading-relaxed">
                 {pctCusto > 50
                   ? "Passou do limite de 50%. Ou a cota de créditos está generosa demais, ou o preço está baixo. Aperte a cota antes de subir o preço mexer no preço de quem já assinou é caro."
                   : "Dentro do limite de 50%. Há folga pra aumentar a cota (e o valor percebido) sem machucar a margem."}
@@ -188,14 +188,14 @@ export function AdminBenchmarks() {
         <div className="rounded-2xl border border-border bg-card p-4">
           <p className="font-display font-bold text-foreground mb-3">Custo por tipo de análise</p>
           {(hub.data?.tipos ?? []).length === 0 ? (
-            <p className="text-[13px] font-body text-muted-foreground">Nenhuma análise no período.</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground">Nenhuma análise no período.</p>
           ) : (
             <div className="space-y-2">
               {(hub.data?.tipos ?? []).map(([tipo, v]) => {
                 const pct = custoHubUsd > 0 ? Math.round((v.usd / custoHubUsd) * 100) : 0;
                 return (
                   <div key={tipo}>
-                    <div className="flex items-center justify-between text-[13px] font-body">
+                    <div className="flex items-center justify-between text-[0.8125rem] font-body">
                       <span className="text-foreground">{tipo}</span>
                       <span className="text-muted-foreground tabular-nums">
                         {v.n}× · US$ {v.usd.toFixed(2)}
@@ -210,7 +210,7 @@ export function AdminBenchmarks() {
               })}
             </div>
           )}
-          <p className="text-[11px] font-body text-muted-foreground mt-3">
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-3">
             O custo por unidade é o número real cobrado pelo Apify. Se a transcrição estiver
             comendo o orçamento, é ela que precisa custar mais créditos.
           </p>
@@ -220,18 +220,18 @@ export function AdminBenchmarks() {
         <div className="rounded-2xl border border-border bg-card p-4">
           <p className="font-display font-bold text-foreground mb-3">Quem mais usa a Cria IA</p>
           {(ia.data?.top ?? []).length === 0 ? (
-            <p className="text-[13px] font-body text-muted-foreground">Nenhum uso no período.</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground">Nenhum uso no período.</p>
           ) : (
             <div className="space-y-1.5">
               {(ia.data?.top ?? []).map(([uid, n]) => (
-                <div key={uid} className="flex items-center justify-between gap-3 text-[13px] font-body">
-                  <span className="truncate font-mono text-[11px] text-muted-foreground">{uid.slice(0, 8)}…</span>
+                <div key={uid} className="flex items-center justify-between gap-3 text-[0.8125rem] font-body">
+                  <span className="truncate font-mono text-[0.6875rem] text-muted-foreground">{uid.slice(0, 8)}…</span>
                   <span className="tabular-nums text-foreground font-semibold shrink-0">{n}</span>
                 </div>
               ))}
             </div>
           )}
-          <p className="text-[11px] font-body text-muted-foreground mt-3">
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-3">
             Se alguém do Pro (150/mês) vive estourando, a cota está funcionando como
             upsell. Se ninguém chega perto, ela está larga demais e você paga por nada.
           </p>

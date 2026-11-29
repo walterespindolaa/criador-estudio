@@ -57,14 +57,14 @@ export function ClientTasks({ clientId }: { clientId: string }) {
         <h3 className="font-display font-bold text-base text-foreground flex items-center gap-2.5"><ListTodo className="h-[18px] w-[18px] text-primary" /> Tarefas do cliente</h3>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>{pend} pendente{pend === 1 ? "" : "s"}</span>
-          {late > 0 && <Badge className="text-[10px] h-5 bg-destructive/10 text-destructive gap-0.5"><AlertTriangle className="h-2.5 w-2.5" />{late} atrasada{late === 1 ? "" : "s"}</Badge>}
+          {late > 0 && <Badge className="text-[0.625rem] h-5 bg-destructive/10 text-destructive gap-0.5"><AlertTriangle className="h-2.5 w-2.5" />{late} atrasada{late === 1 ? "" : "s"}</Badge>}
         </div>
       </div>
 
       <div className="flex items-center gap-2">
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nova tarefa..." className="rounded-xl h-10 text-sm" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
         <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="rounded-xl h-10 text-sm w-40" />
-        <Button onClick={add} disabled={!title.trim() || createTask.isPending}><Plus className="h-4 w-4" /></Button>
+        <Button aria-label="Adicionar" onClick={add} disabled={!title.trim() || createTask.isPending}><Plus className="h-4 w-4" /></Button>
       </div>
 
       {tasks.length === 0 ? (
@@ -81,12 +81,12 @@ export function ClientTasks({ clientId }: { clientId: string }) {
                 <div className="flex-1 min-w-0">
                   <p className={cn("text-sm font-medium text-foreground truncate", t.status === "concluida" && "line-through text-muted-foreground")}>{t.title}</p>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <Badge className={cn("text-[10px] h-4", PRIO_CLASS[t.priority])}>{CRM_TASK_PRIORITY_LABELS[t.priority]}</Badge>
-                    {t.due_date && <span className={cn("text-[11px]", overdue ? "text-destructive font-semibold" : "text-muted-foreground")}>{fmt(t.due_date)}</span>}
+                    <Badge className={cn("text-[0.625rem] h-4", PRIO_CLASS[t.priority])}>{CRM_TASK_PRIORITY_LABELS[t.priority]}</Badge>
+                    {t.due_date && <span className={cn("text-[0.6875rem]", overdue ? "text-destructive font-semibold" : "text-muted-foreground")}>{fmt(t.due_date)}</span>}
                   </div>
                 </div>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary shrink-0" onClick={() => setEditing(t)}><Pencil className="h-4 w-4" /></Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0" onClick={async () => { if (await confirmar({ titulo: "Excluir esta tarefa?" })) delTask.mutate(t.id); }}><Trash2 className="h-4 w-4" /></Button>
+                <Button aria-label="Editar" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary shrink-0" onClick={() => setEditing(t)}><Pencil className="h-4 w-4" /></Button>
+                <Button aria-label="Excluir" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0" onClick={async () => { if (await confirmar({ titulo: "Excluir esta tarefa?" })) delTask.mutate(t.id); }}><Trash2 className="h-4 w-4" /></Button>
               </div>
             );
           })}
@@ -143,7 +143,7 @@ function ClientTaskDialog({ task, saving, onClose, onSave }: {
               <div className="flex items-baseline justify-between gap-2">
                 <Label className="text-xs">Horário</Label>
                 {/* O input de hora do navegador não tem como esvaziar. */}
-                {dueTime && <button type="button" onClick={() => setDueTime("")} className="text-[11px] font-body text-muted-foreground hover:text-destructive transition-colors">Limpar</button>}
+                {dueTime && <button type="button" onClick={() => setDueTime("")} className="text-[0.6875rem] font-body text-muted-foreground hover:text-destructive transition-colors">Limpar</button>}
               </div>
               <Input type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} className="rounded-xl" />
             </div>

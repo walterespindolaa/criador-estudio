@@ -95,17 +95,17 @@ export function LinksNaBioTab() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-body font-semibold text-foreground truncate">{nomeDe(cliente)}</p>
-                <p className={cn("text-[11px] font-body truncate", slug ? "text-primary" : "text-muted-foreground")}>
+                <p className={cn("text-[0.6875rem] font-body truncate", slug ? "text-primary" : "text-muted-foreground")}>
                   {slug ? `/bio/${slug}` : "sem página ainda"}
                 </p>
               </div>
             </div>
 
             {slug && (
-              <div className="flex items-center gap-3 text-[11px] font-body text-muted-foreground">
+              <div className="flex items-center gap-3 text-[0.6875rem] font-body text-muted-foreground">
                 <span className="inline-flex items-center gap-1"><Eye className="h-3 w-3" /> {visitas} {visitas === 1 ? "visita" : "visitas"}</span>
                 {!naConta && <span className="inline-flex items-center gap-1"><UserRound className="h-3 w-3" /> {leads} {leads === 1 ? "lead" : "leads"}</span>}
-                {naConta && <span className="text-[10px] uppercase tracking-wider font-semibold text-primary/70">na conta dele</span>}
+                {naConta && <span className="text-[0.625rem] uppercase tracking-wider font-semibold text-primary/70">na conta dele</span>}
               </div>
             )}
 

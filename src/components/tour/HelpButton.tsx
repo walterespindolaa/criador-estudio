@@ -32,6 +32,7 @@ export function HelpButton({ light = false, trilhas }: { light?: boolean; trilha
       <DropdownMenuTrigger asChild>
         <button
           aria-label="Ajuda e tutorial"
+          data-ajuda-botao
           className={
             light
               ? "rounded-xl p-2 text-white/85 transition-colors hover:bg-white/15 hover:text-white"
@@ -48,7 +49,7 @@ export function HelpButton({ light = false, trilhas }: { light?: boolean; trilha
               <MonitorPlay className="h-4 w-4 text-[#E8458B]" />
               <div className="flex flex-col">
                 <span className="font-semibold">Assistir o vídeo desta tela</span>
-                <span className="text-[11px] text-muted-foreground">{video.titulo}{video.duracao_s ? ` · ${duracaoTexto(video.duracao_s)}` : ""}</span>
+                <span className="text-[0.6875rem] text-muted-foreground">{video.titulo}{video.duracao_s ? ` · ${duracaoTexto(video.duracao_s)}` : ""}</span>
               </div>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -67,7 +68,7 @@ export function HelpButton({ light = false, trilhas }: { light?: boolean; trilha
           <Route className="h-4 w-4" />
           <div className="flex flex-col">
             <span>Fazer o tour completo</span>
-            <span className="text-[11px] text-muted-foreground">Todas as telas, uma por uma</span>
+            <span className="text-[0.6875rem] text-muted-foreground">Todas as telas, uma por uma</span>
           </div>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate(baseTutoriais)} className="gap-2 font-body">

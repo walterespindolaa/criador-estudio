@@ -117,14 +117,14 @@ export function PartnerCommissions() {
     <div className="space-y-3 mb-4">
       {/* 1. A REGRA. Vem primeiro porque é o que ela precisa saber pra falar. */}
       <section className="rounded-2xl border border-primary/30 bg-primary/[0.04] px-5 py-4">
-        <p className="text-[10.5px] font-body font-bold uppercase tracking-wider text-primary">O seu acordo</p>
-        <p className="text-[14px] font-body text-foreground leading-relaxed mt-1.5">{frase(regra)}</p>
+        <p className="text-[0.65625rem] font-body font-bold uppercase tracking-wider text-primary">O seu acordo</p>
+        <p className="text-[0.875rem] font-body text-foreground leading-relaxed mt-1.5">{frase(regra)}</p>
         {regra.cache_cents > 0 && (
-          <p className="text-[12.5px] font-body text-muted-foreground mt-1.5">
+          <p className="text-[0.78125rem] font-body text-muted-foreground mt-1.5">
             Mais o cachê combinado de <b className="text-foreground">{brl(regra.cache_cents)}</b>, pago à parte.
           </p>
         )}
-        <p className="text-[11px] font-body text-muted-foreground mt-2">
+        <p className="text-[0.6875rem] font-body text-muted-foreground mt-2">
           Sai por PIX na chave do seu cadastro, fechando por mês.
         </p>
       </section>
@@ -132,19 +132,19 @@ export function PartnerCommissions() {
       {/* 2. O LINK. A única coisa que ela precisa ter na mão. */}
       {link && (
         <section className="rounded-2xl border border-border bg-card/50 px-5 py-4">
-          <p className="text-[10.5px] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <p className="text-[0.65625rem] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
             <Link2 className="h-3.5 w-3.5" /> Seu link
           </p>
           <div className="flex items-center gap-2 mt-2 flex-wrap">
-            <code className="flex-1 min-w-0 truncate text-[13px] font-mono bg-muted rounded-xl px-3 py-2.5 text-foreground">{link}</code>
+            <code className="flex-1 min-w-0 truncate text-[0.8125rem] font-mono bg-muted rounded-xl px-3 py-2.5 text-foreground">{link}</code>
             <button type="button" onClick={() => copiar(link, "Link copiado. Cola no story.")}
-              className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3.5 py-2.5 text-[12.5px] font-body font-bold hover:opacity-90 transition-opacity">
+              className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3.5 py-2.5 text-[0.78125rem] font-body font-bold hover:opacity-90 transition-opacity">
               {copiado ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copiado ? "Copiado" : "Copiar"}
             </button>
             <PreviaWhatsApp url={link} className="h-10" />
           </div>
-          <p className="text-[11px] font-body text-muted-foreground mt-2">
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-2">
             Quem abrir este link já entra com o seu código aplicado, mesmo que assine dias depois.
             {regra.cupom && <> Se preferir falar o código: <b className="text-foreground">{regra.cupom}</b>.</>}
           </p>
@@ -154,25 +154,25 @@ export function PartnerCommissions() {
       {/* 3. OS NÚMEROS. */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <div className="rounded-2xl border border-emerald-200/60 bg-emerald-50/50 px-4 py-3">
-          <p className="text-[10px] uppercase tracking-wider text-emerald-700 font-body font-bold flex items-center gap-1">
+          <p className="text-[0.625rem] uppercase tracking-wider text-emerald-700 font-body font-bold flex items-center gap-1">
             <Wallet className="h-3 w-3" /> A receber
           </p>
-          <p className="text-[22px] leading-none font-display font-extrabold text-foreground mt-1.5">{brl(totais.a_receber)}</p>
-          <p className="text-[11px] font-body text-muted-foreground mt-1">no próximo fechamento</p>
+          <p className="text-[1.375rem] leading-none font-display font-extrabold text-foreground mt-1.5">{brl(totais.a_receber)}</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">no próximo fechamento</p>
         </div>
         <div className="rounded-2xl border border-border bg-muted/30 px-4 py-3">
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-body font-bold flex items-center gap-1">
+          <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-body font-bold flex items-center gap-1">
             <Check className="h-3 w-3" /> Já recebido
           </p>
-          <p className="text-[22px] leading-none font-display font-extrabold text-foreground mt-1.5">{brl(totais.recebido)}</p>
-          <p className="text-[11px] font-body text-muted-foreground mt-1">desde o começo</p>
+          <p className="text-[1.375rem] leading-none font-display font-extrabold text-foreground mt-1.5">{brl(totais.recebido)}</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">desde o começo</p>
         </div>
         <div className="rounded-2xl border border-border bg-card/50 px-4 py-3">
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-body font-bold flex items-center gap-1">
+          <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-body font-bold flex items-center gap-1">
             <Users className="h-3 w-3" /> Clientes
           </p>
-          <p className="text-[22px] leading-none font-display font-extrabold text-foreground mt-1.5">{clientes.length}</p>
-          <p className="text-[11px] font-body text-muted-foreground mt-1">
+          <p className="text-[1.375rem] leading-none font-display font-extrabold text-foreground mt-1.5">{clientes.length}</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">
             {rendendo} rendendo{emCarencia > 0 ? ` · ${emCarencia} em carência` : ""}
           </p>
         </div>
@@ -180,12 +180,12 @@ export function PartnerCommissions() {
 
       {/* 4. OS CLIENTES. */}
       <section className="rounded-2xl border border-border bg-card/50 px-5 py-4">
-        <p className="text-[10.5px] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+        <p className="text-[0.65625rem] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
           <Users className="h-3.5 w-3.5" /> Quem entrou pelo seu link
         </p>
 
         {clientes.length === 0 ? (
-          <p className="text-[12.5px] font-body text-muted-foreground mt-2.5">
+          <p className="text-[0.78125rem] font-body text-muted-foreground mt-2.5">
             Ninguém ainda. Compartilha o link ali em cima que a gente conta o resto.
           </p>
         ) : (
@@ -196,22 +196,22 @@ export function PartnerCommissions() {
                 c.ativo ? "border-border bg-card/60" : "border-border/50 bg-muted/20 opacity-70",
               )}>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-body font-semibold text-foreground truncate">{c.nome}</p>
-                  <p className="text-[11px] font-body text-muted-foreground">
+                  <p className="text-[0.8125rem] font-body font-semibold text-foreground truncate">{c.nome}</p>
+                  <p className="text-[0.6875rem] font-body text-muted-foreground">
                     desde {new Date(c.desde).toLocaleDateString("pt-BR")}
                     {c.faturas > 0 && ` · ${c.faturas} ${c.faturas === 1 ? "mensalidade paga" : "mensalidades pagas"}`}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-[13px] font-display font-bold text-foreground">{brl(c.ja_rendeu)}</p>
+                  <p className="text-[0.8125rem] font-display font-bold text-foreground">{brl(c.ja_rendeu)}</p>
                   {!c.ativo ? (
-                    <span className="text-[10px] font-body text-muted-foreground">cancelou</span>
+                    <span className="text-[0.625rem] font-body text-muted-foreground">cancelou</span>
                   ) : c.em_carencia ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-body font-semibold text-amber-700">
+                    <span className="inline-flex items-center gap-1 text-[0.625rem] font-body font-semibold text-amber-700">
                       <Clock className="h-2.5 w-2.5" /> começa na {regra.fatura_inicial}ª
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-body font-semibold text-emerald-700">
+                    <span className="inline-flex items-center gap-1 text-[0.625rem] font-body font-semibold text-emerald-700">
                       <CircleDollarSign className="h-2.5 w-2.5" /> rendendo
                     </span>
                   )}
@@ -225,17 +225,17 @@ export function PartnerCommissions() {
       {/* 5. O HISTÓRICO DE PAGAMENTO. */}
       {fechamentos.length > 0 && (
         <section className="rounded-2xl border border-border bg-card/50 px-5 py-4">
-          <p className="text-[10.5px] font-body font-bold uppercase tracking-wider text-muted-foreground">
+          <p className="text-[0.65625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
             Fechamentos
           </p>
           <div className="space-y-1 mt-2.5">
             {fechamentos.map((f) => (
               <div key={f.competencia} className="flex items-center justify-between gap-2 py-1.5 border-b border-border/50 last:border-0">
-                <span className="text-[12.5px] font-body text-foreground capitalize">{mesBR(f.competencia)}</span>
+                <span className="text-[0.78125rem] font-body text-foreground capitalize">{mesBR(f.competencia)}</span>
                 <span className="flex items-center gap-2 shrink-0">
-                  <span className="text-[13px] font-display font-bold text-foreground">{brl(f.total_cents)}</span>
+                  <span className="text-[0.8125rem] font-display font-bold text-foreground">{brl(f.total_cents)}</span>
                   <span className={cn(
-                    "text-[10px] font-body font-semibold px-2 py-0.5 rounded-full",
+                    "text-[0.625rem] font-body font-semibold px-2 py-0.5 rounded-full",
                     f.status === "pago" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700",
                   )}>
                     {f.status === "pago" ? "pago" : "em aberto"}

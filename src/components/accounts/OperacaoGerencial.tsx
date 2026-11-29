@@ -59,8 +59,8 @@ function Kpi({ valor, rotulo, nota, ruim }: { valor: string; rotulo: string; not
   return (
     <div className="rounded-2xl border border-border bg-card p-4">
       <p className="text-2xl font-display font-extrabold tabular-nums leading-tight">{valor}</p>
-      <p className="text-[12px] font-body text-muted-foreground">{rotulo}</p>
-      {nota && <p className={cn("text-[11px] font-body font-bold mt-1", ruim ? "text-red-500" : "text-emerald-600")}>{nota}</p>}
+      <p className="text-[0.75rem] font-body text-muted-foreground">{rotulo}</p>
+      {nota && <p className={cn("text-[0.6875rem] font-body font-bold mt-1", ruim ? "text-red-500" : "text-emerald-600")}>{nota}</p>}
     </div>
   );
 }
@@ -68,13 +68,13 @@ function Kpi({ valor, rotulo, nota, ruim }: { valor: string; rotulo: string; not
 function Barra({ rotulo, valor, max, extra, cor }: { rotulo: string; valor: number; max: number; extra?: string; cor?: string | null }) {
   const w = max > 0 ? Math.round((valor / max) * 100) : 0;
   return (
-    <div className="grid grid-cols-[minmax(0,130px),1fr,auto] items-center gap-3 py-1.5 text-[13px] font-body">
+    <div className="grid grid-cols-[minmax(0,130px),1fr,auto] items-center gap-3 py-1.5 text-[0.8125rem] font-body">
       <span className="truncate flex items-center gap-1.5">
         {cor && <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cor }} />}
         {rotulo}
       </span>
       <div className="h-2.5 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: `${w}%` }} /></div>
-      <span className="text-right tabular-nums font-bold whitespace-nowrap">{valor}{extra && <span className="ml-1 text-[11px] font-normal text-muted-foreground">{extra}</span>}</span>
+      <span className="text-right tabular-nums font-bold whitespace-nowrap">{valor}{extra && <span className="ml-1 text-[0.6875rem] font-normal text-muted-foreground">{extra}</span>}</span>
     </div>
   );
 }
@@ -82,8 +82,8 @@ function Barra({ rotulo, valor, max, extra, cor }: { rotulo: string; valor: numb
 function Cartao({ titulo, desc, children, className }: { titulo: string; desc?: string; children: React.ReactNode; className?: string }) {
   return (
     <div className={cn("rounded-2xl border border-border bg-card p-4", className)}>
-      <p className="font-display font-extrabold text-[15px] text-foreground">{titulo}</p>
-      {desc && <p className="text-[12px] font-body text-muted-foreground mb-3">{desc}</p>}
+      <p className="font-display font-extrabold text-[0.9375rem] text-foreground">{titulo}</p>
+      {desc && <p className="text-[0.75rem] font-body text-muted-foreground mb-3">{desc}</p>}
       {children}
     </div>
   );
@@ -162,9 +162,9 @@ export function OperacaoGerencial({ from, to, pFrom, pTo }: { from: string; to: 
         <Cartao titulo="O que os clientes mais pedem pra ajustar"
           desc={temAjustes ? `Cada pedido de ajuste do link de aprovação, por parte do post. ${r.ajustes_total} ${r.ajustes_total === 1 ? "pedido" : "pedidos"} no período.` : undefined}>
           {!temAjustes ? (
-            <p className="text-[13px] font-body text-muted-foreground">Os ajustes começaram a ser registrados em outubro de 2026. Escolha um período a partir daí.</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground">Os ajustes começaram a ser registrados em outubro de 2026. Escolha um período a partir daí.</p>
           ) : r.ajustes_total === 0 ? (
-            <p className="text-[13px] font-body text-muted-foreground">Nenhum pedido de ajuste no período.</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground">Nenhum pedido de ajuste no período.</p>
           ) : (
             <>
               {etapas.map((e) => (
@@ -172,7 +172,7 @@ export function OperacaoGerencial({ from, to, pFrom, pTo }: { from: string; to: 
                   extra={`${Math.round((e.n / r.ajustes_total) * 100)}%`} />
               ))}
               {gargalo && (
-                <div className="mt-3 rounded-xl border border-primary/25 bg-primary/5 px-3 py-2.5 text-[12.5px] font-body leading-relaxed flex gap-2">
+                <div className="mt-3 rounded-xl border border-primary/25 bg-primary/5 px-3 py-2.5 text-[0.78125rem] font-body leading-relaxed flex gap-2">
                   <AlertTriangle className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                   <span>
                     <strong>Onde está o gargalo:</strong> {gargalo.etapa} puxa {gargalo.pct}% dos ajustes
@@ -182,16 +182,16 @@ export function OperacaoGerencial({ from, to, pFrom, pTo }: { from: string; to: 
               )}
               {r.ultimos_pedidos.length > 0 && (
                 <div className="mt-3">
-                  <p className="text-[12px] font-body text-muted-foreground mb-1 flex items-center gap-1.5"><MessageSquareQuote className="h-3.5 w-3.5" /> Últimos pedidos (o que o cliente escreveu)</p>
+                  <p className="text-[0.75rem] font-body text-muted-foreground mb-1 flex items-center gap-1.5"><MessageSquareQuote className="h-3.5 w-3.5" /> Últimos pedidos (o que o cliente escreveu)</p>
                   {r.ultimos_pedidos.map((p, i) => (
-                    <p key={i} className="text-[12.5px] font-body text-foreground/80 border-l-2 border-border pl-2.5 my-1.5">
+                    <p key={i} className="text-[0.78125rem] font-body text-foreground/80 border-l-2 border-border pl-2.5 my-1.5">
                       "{p.texto}" <span className="text-muted-foreground">· {p.cliente ?? "Sem cliente"} · {ETAPA_ROTULO[p.etapa] ?? "Sem etapa marcada"}</span>
                     </p>
                   ))}
                 </div>
               )}
               {(parcial || etapas.some((e) => e.k === "geral")) && (
-                <p className="text-[11px] font-body text-muted-foreground mt-2">
+                <p className="text-[0.6875rem] font-body text-muted-foreground mt-2">
                   {parcial && "Antes de outubro de 2026 não há registro de ajuste. "}
                   {etapas.some((e) => e.k === "geral") && "\"Sem etapa marcada\" é pedido feito no post inteiro (aprovação rápida) ou recuperado dos comentários de outubro."}
                 </p>
@@ -202,11 +202,11 @@ export function OperacaoGerencial({ from, to, pFrom, pTo }: { from: string; to: 
 
         <Cartao titulo="Ajustes por cliente" desc="Quem mais pede ajuste, e em quê.">
           {!temAjustes || r.ajustes_por_cliente.length === 0 ? (
-            <p className="text-[13px] font-body text-muted-foreground">{temAjustes ? "Nenhum cliente pediu ajuste no período." : "Sem registro de ajuste nesse período."}</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground">{temAjustes ? "Nenhum cliente pediu ajuste no período." : "Sem registro de ajuste nesse período."}</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-[13px] font-body">
-                <thead><tr className="text-[11px] text-muted-foreground text-left border-b border-border">
+              <table className="w-full text-[0.8125rem] font-body">
+                <thead><tr className="text-[0.6875rem] text-muted-foreground text-left border-b border-border">
                   <th className="py-1.5 font-semibold">Cliente</th><th className="py-1.5 font-semibold text-right">Posts</th>
                   <th className="py-1.5 font-semibold text-right">Ajustes</th><th className="py-1.5 font-semibold pl-3">Mais pedido</th>
                 </tr></thead>
@@ -220,7 +220,7 @@ export function OperacaoGerencial({ from, to, pFrom, pTo }: { from: string; to: 
                           <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.cor ?? "#9CA3AF" }} />{c.nome ?? "Sem cliente"}</span></td>
                         <td className="py-2 text-right tabular-nums font-bold">{posts}</td>
                         <td className="py-2 text-right tabular-nums font-bold">{c.total}</td>
-                        <td className="py-2 pl-3">{top && <span className="text-[10.5px] font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-800">{ETAPA_ROTULO[top[0]]}</span>}</td>
+                        <td className="py-2 pl-3">{top && <span className="text-[0.65625rem] font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-800">{ETAPA_ROTULO[top[0]]}</span>}</td>
                       </tr>
                     );
                   })}
@@ -234,7 +234,7 @@ export function OperacaoGerencial({ from, to, pFrom, pTo }: { from: string; to: 
       <div className="grid grid-cols-1 lg:grid-cols-[1.1fr,0.9fr] gap-4">
         <Cartao titulo="Posts por cliente" desc="Posts do período por cliente, comparado com o período anterior.">
           {topClientes.length === 0 ? (
-            <p className="text-[13px] font-body text-muted-foreground">Nenhum post de cliente no período.</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground">Nenhum post de cliente no período.</p>
           ) : (
             <>
               {topClientes.map((c) => {
@@ -244,7 +244,7 @@ export function OperacaoGerencial({ from, to, pFrom, pTo }: { from: string; to: 
                   extra={d === 0 ? "=" : `${d > 0 ? "+" : ""}${d}`} />;
               })}
               {restoClientes.length > 0 && (
-                <p className="text-[12px] font-body text-muted-foreground mt-1">
+                <p className="text-[0.75rem] font-body text-muted-foreground mt-1">
                   + {restoClientes.length} {restoClientes.length === 1 ? "cliente" : "clientes"} com {restoClientes.reduce((s, c) => s + c.total, 0)} posts
                 </p>
               )}
@@ -254,10 +254,10 @@ export function OperacaoGerencial({ from, to, pFrom, pTo }: { from: string; to: 
 
         <Cartao titulo="Produção com parceiros" desc="O que foi pro parceiro e como voltou. Toque no nome pra ver as peças.">
           {r.parceiros.length === 0 ? (
-            <p className="text-[13px] font-body text-muted-foreground">Nenhuma peça enviada pra parceiro no período.</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground">Nenhuma peça enviada pra parceiro no período.</p>
           ) : (
             <div className="divide-y divide-border/60">
-              <div className="grid grid-cols-[1fr,52px,64px,64px] gap-2 text-[11px] font-body font-semibold text-muted-foreground pb-1.5">
+              <div className="grid grid-cols-[1fr,52px,64px,64px] gap-2 text-[0.6875rem] font-body font-semibold text-muted-foreground pb-1.5">
                 <span>Parceiro</span><span className="text-right">Peças</span><span className="text-right">No prazo</span><span className="text-right">Refação</span>
               </div>
               {r.parceiros.map((p) => {
@@ -265,7 +265,7 @@ export function OperacaoGerencial({ from, to, pFrom, pTo }: { from: string; to: 
                 return (
                   <div key={p.parceiro_id}>
                     <button type="button" onClick={() => setAberto(open ? null : p.parceiro_id)}
-                      className="w-full grid grid-cols-[1fr,52px,64px,64px] gap-2 items-center py-2 text-[13px] font-body text-left hover:bg-muted/40 rounded-lg">
+                      className="w-full grid grid-cols-[1fr,52px,64px,64px] gap-2 items-center py-2 text-[0.8125rem] font-body text-left hover:bg-muted/40 rounded-lg">
                       <span className="flex items-center gap-1.5 min-w-0">
                         <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
                         <span className="truncate">{p.nome}{p.papel && PAPEL[p.papel] ? ` (${PAPEL[p.papel]})` : ""}</span>
@@ -277,7 +277,7 @@ export function OperacaoGerencial({ from, to, pFrom, pTo }: { from: string; to: 
                     {open && (
                       <ul className="pb-2 pl-5 space-y-1">
                         {p.itens.map((it) => (
-                          <li key={it.post_id} className="text-[12px] font-body text-muted-foreground flex flex-wrap gap-x-2">
+                          <li key={it.post_id} className="text-[0.75rem] font-body text-muted-foreground flex flex-wrap gap-x-2">
                             <span className="text-foreground font-medium">{it.titulo || "Sem título"}</span>
                             <span>· {it.cliente ?? "Sem cliente"}</span>
                             {it.entregue_em ? <span>· entregue {dataCurta(it.entregue_em)}</span> : <span>· {it.status === "em_producao" ? "em produção" : "aguardando"}</span>}

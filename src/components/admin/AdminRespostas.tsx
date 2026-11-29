@@ -46,7 +46,7 @@ const MOTIVO: Record<string, string> = {
 };
 const Etiqueta = ({ c }: { c: string | null }) => {
   const x = CAT[c ?? "outro"] ?? CAT.outro;
-  return <span className={cn("text-[10.5px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap", x.cor)}>{x.rotulo}</span>;
+  return <span className={cn("text-[0.65625rem] font-bold rounded-full px-2 py-0.5 whitespace-nowrap", x.cor)}>{x.rotulo}</span>;
 };
 const quando = (d: string) => formatDistanceToNow(new Date(d), { locale: ptBR, addSuffix: true });
 
@@ -122,23 +122,23 @@ export function AdminRespostas({ aoAbrirConta }: { aoAbrirConta?: (id: string) =
       {/* Por que as pessoas saem */}
       <div className="grid gap-3 md:grid-cols-3">
         <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="font-display font-bold text-[15px]">Motivos de saída</p>
+          <p className="font-display font-bold text-[0.9375rem]">Motivos de saída</p>
           {motivos.length === 0 ? <p className="text-xs text-muted-foreground mt-2">Ninguém clicou num motivo ainda.</p> : motivos.map(([m, n]) => (
-            <div key={m} className="mt-2.5 text-[13px]">
+            <div key={m} className="mt-2.5 text-[0.8125rem]">
               <div className="flex justify-between"><span>{MOTIVO[m] ?? m}</span><span className="text-muted-foreground">{n}</span></div>
               <div className="mt-1 h-2.5 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-[#CE4A1D]" style={{ width: `${(n / maxMotivo) * 100}%` }} /></div>
             </div>
           ))}
         </div>
         <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="font-display font-bold text-[15px]">Respostas por assunto</p>
+          <p className="font-display font-bold text-[0.9375rem]">Respostas por assunto</p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {categorias.length === 0 ? <p className="text-xs text-muted-foreground">Nenhuma resposta nos últimos 90 dias.</p>
-              : categorias.map(([c, n]) => <span key={c} className={cn("text-[11px] font-bold rounded-full px-2 py-0.5", (CAT[c] ?? CAT.outro).cor)}>{(CAT[c] ?? CAT.outro).rotulo} {n}</span>)}
+              : categorias.map(([c, n]) => <span key={c} className={cn("text-[0.6875rem] font-bold rounded-full px-2 py-0.5", (CAT[c] ?? CAT.outro).cor)}>{(CAT[c] ?? CAT.outro).rotulo} {n}</span>)}
           </div>
         </div>
         <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="font-display font-bold text-[15px]">E-mails enviados</p>
+          <p className="font-display font-bold text-[0.9375rem]">E-mails enviados</p>
           <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
             Últimos 30 dias: {resumo?.enviados_30d ?? 0} enviados, {resumo?.responderam_30d ?? 0} responderam
             {resumo?.enviados_30d ? ` (${Math.round(((resumo.responderam_30d ?? 0) / resumo.enviados_30d) * 100)}%)` : ""}, {resumo?.voltaram_30d ?? 0} assinaram depois.
@@ -149,7 +149,7 @@ export function AdminRespostas({ aoAbrirConta }: { aoAbrirConta?: (id: string) =
       <div className="grid gap-3.5 lg:grid-cols-[340px_1fr]">
         {/* Lista */}
         <div className={cn("rounded-2xl border border-border bg-card p-3", aberta && "hidden lg:block")}>
-          <div className="inline-flex rounded-full bg-muted p-1 gap-1 text-[12.5px] font-bold">
+          <div className="inline-flex rounded-full bg-muted p-1 gap-1 text-[0.78125rem] font-bold">
             {(["nova", "respondida", "arquivada"] as const).map((s) => (
               <button key={s} type="button" onClick={() => setFiltro(s)}
                 className={cn("rounded-full px-3 py-1.5", filtro === s ? "bg-card shadow-sm" : "text-muted-foreground")}>
@@ -162,11 +162,11 @@ export function AdminRespostas({ aoAbrirConta }: { aoAbrirConta?: (id: string) =
               : visiveis.length === 0 ? <p className="text-sm text-muted-foreground py-8 text-center">{filtro === "nova" ? "Nenhuma resposta nova." : "Nada aqui."}</p>
               : visiveis.map((r) => (
                 <button key={r.id} type="button" onClick={() => setAbertaId(r.id)}
-                  className={cn("w-full text-left border-b border-border/60 last:border-0 px-1 py-2.5 text-[13.5px]", r.id === abertaId && "bg-muted/60 rounded-xl px-2.5")}>
+                  className={cn("w-full text-left border-b border-border/60 last:border-0 px-1 py-2.5 text-[0.84375rem]", r.id === abertaId && "bg-muted/60 rounded-xl px-2.5")}>
                   <div className="flex items-center gap-2">
                     {r.status === "nova" && <span className="h-2 w-2 rounded-full bg-[#CE4A1D] shrink-0" />}
                     <b className={cn("truncate", r.status !== "nova" && "font-medium")}>{r.de_nome ?? r.de_email}</b>
-                    <span className="ml-auto text-[11px] text-muted-foreground whitespace-nowrap">{quando(r.recebido_em)}</span>
+                    <span className="ml-auto text-[0.6875rem] text-muted-foreground whitespace-nowrap">{quando(r.recebido_em)}</span>
                   </div>
                   <div className="mt-1 flex items-center gap-1.5 min-w-0">
                     <Etiqueta c={r.categoria} />
@@ -188,18 +188,18 @@ export function AdminRespostas({ aoAbrirConta }: { aoAbrirConta?: (id: string) =
               </button>
               <div className="flex items-center gap-2.5 flex-wrap">
                 <div className="min-w-0">
-                  <p className="font-display font-bold text-[17px] truncate">{aberta.de_nome ?? aberta.de_email}</p>
+                  <p className="font-display font-bold text-[1.0625rem] truncate">{aberta.de_nome ?? aberta.de_email}</p>
                   <p className="text-xs text-muted-foreground truncate">{aberta.de_email}{aberta.assunto ? ` · respondeu "${aberta.assunto.replace(/^re:\s*/i, "")}"` : ""}</p>
                 </div>
                 {aberta.user_id && aoAbrirConta && (
                   <button type="button" onClick={() => aoAbrirConta(aberta.user_id!)} className="ml-auto rounded-full border border-border px-3 py-1.5 text-xs font-bold">Ver conta</button>
                 )}
               </div>
-              <p className="mt-3 whitespace-pre-line rounded-2xl bg-muted/60 px-4 py-3 text-[14.5px] leading-relaxed">{aberta.texto}</p>
+              <p className="mt-3 whitespace-pre-line rounded-2xl bg-muted/60 px-4 py-3 text-[0.90625rem] leading-relaxed">{aberta.texto}</p>
               {(aberta.resumo || aberta.categoria) && (
                 <div className="mt-3 rounded-2xl border border-dashed border-[#CFC3F2] bg-[#FAF8FF] px-4 py-3">
-                  <p className="text-[11px] font-bold tracking-wide text-[#6D4AC7]">LEITURA DA IA</p>
-                  <p className="mt-1 text-[13.5px]"><Etiqueta c={aberta.categoria} /> {aberta.resumo}</p>
+                  <p className="text-[0.6875rem] font-bold tracking-wide text-[#6D4AC7]">LEITURA DA IA</p>
+                  <p className="mt-1 text-[0.84375rem]"><Etiqueta c={aberta.categoria} /> {aberta.resumo}</p>
                 </div>
               )}
               <p className="mt-4 mb-1.5 text-xs font-bold text-muted-foreground">
@@ -210,15 +210,15 @@ export function AdminRespostas({ aoAbrirConta }: { aoAbrirConta?: (id: string) =
               {aberta.status !== "respondida" && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" disabled={mandar.isPending || rascunho.trim().length < 2} onClick={() => mandar.mutate()}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#2E5A3A] px-4 py-2 text-[13px] font-bold text-white disabled:opacity-50">
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#2E5A3A] px-4 py-2 text-[0.8125rem] font-bold text-white disabled:opacity-50">
                     {mandar.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Mandar resposta
                   </button>
                   <button type="button" disabled={refazer.isPending} onClick={() => refazer.mutate()}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-[13px] font-bold disabled:opacity-50">
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-[0.8125rem] font-bold disabled:opacity-50">
                     {refazer.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Refazer rascunho
                   </button>
                   <button type="button" onClick={() => mudarStatus.mutate(aberta.status === "arquivada" ? "nova" : "arquivada")}
-                    className="ml-auto rounded-full border border-border px-4 py-2 text-[13px] font-bold">
+                    className="ml-auto rounded-full border border-border px-4 py-2 text-[0.8125rem] font-bold">
                     {aberta.status === "arquivada" ? "Voltar pra novas" : "Arquivar"}
                   </button>
                 </div>

@@ -47,7 +47,7 @@ export function ContractsTab() {
       {/* Disclaimer jurídico */}
       <div className="flex items-start gap-2 rounded-xl border border-amber-300/40 bg-amber-50/60 px-4 py-3">
         <span className="text-amber-600 mt-0.5 shrink-0">⚖️</span>
-        <p className="text-[12.5px] font-body text-amber-900/90 leading-relaxed">
+        <p className="text-[0.78125rem] font-body text-amber-900/90 leading-relaxed">
           <strong>Aviso:</strong> os contratos aqui são <strong>modelos de apoio</strong> pra agilizar seu dia a dia, não substituem orientação jurídica.
           Cada caso pode exigir cláusulas diferentes. Recomendamos a revisão de um advogado antes de enviar ao cliente, pro seu devido respaldo legal.
         </p>
@@ -70,10 +70,10 @@ export function ContractsTab() {
               </button>
               <div className="flex items-center gap-3 shrink-0">
                 <span className="text-sm font-display font-bold text-primary">{brl(c.monthly_value)}/mês</span>
-                <Badge variant={c.status === "fechado" ? "default" : c.status === "encerrado" ? "secondary" : "outline"} className="text-[10px]">{STATUS_LABEL[c.status]}</Badge>
+                <Badge variant={c.status === "fechado" ? "default" : c.status === "encerrado" ? "secondary" : "outline"} className="text-[0.625rem]">{STATUS_LABEL[c.status]}</Badge>
                 <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" onClick={() => openEdit(c)}><Pencil className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={async () => { if (await confirmar({ titulo: `Excluir o contrato "${c.title}"?`, descricao: "O contrato sai do sistema. O que já foi assinado fora dele continua valendo." })) await del.mutateAsync(c.id); }}><Trash2 className="h-4 w-4" /></Button>
+                  <Button aria-label="Editar" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" onClick={() => openEdit(c)}><Pencil className="h-4 w-4" /></Button>
+                  <Button aria-label="Excluir" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={async () => { if (await confirmar({ titulo: `Excluir o contrato "${c.title}"?`, descricao: "O contrato sai do sistema. O que já foi assinado fora dele continua valendo." })) await del.mutateAsync(c.id); }}><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
             </div>

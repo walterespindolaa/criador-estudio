@@ -92,7 +92,7 @@ export function FichaCadastroCliente({ crmClientId }: { crmClientId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <p className="text-[12.5px] font-body text-muted-foreground">Os dados da empresa e do contrato. Situação, cor e foto ficam no topo do cliente.</p>
+        <p className="text-[0.78125rem] font-body text-muted-foreground">Os dados da empresa e do contrato. Situação, cor e foto ficam no topo do cliente.</p>
         <Salvando estado={saveState} />
       </div>
 
@@ -146,7 +146,7 @@ export function FichaCadastroCliente({ crmClientId }: { crmClientId: string }) {
             <F label="Início do contrato"><Input type="date" value={form.contract_date ?? ""} onChange={(e) => setForm({ ...form, contract_date: e.target.value || null })} className="rounded-xl" /></F>
             <F label="Renovação"><Input type="date" value={form.renewal_date ?? ""} onChange={(e) => setForm({ ...form, renewal_date: e.target.value || null })} className="rounded-xl" /></F>
           </div>
-          <p className="text-[11.5px] font-body text-muted-foreground mt-3">O encerramento do contrato é marcado no seletor de situação, no topo do cliente.</p>
+          <p className="text-[0.71875rem] font-body text-muted-foreground mt-3">O encerramento do contrato é marcado no seletor de situação, no topo do cliente.</p>
         </Card>
       </div>
 
@@ -157,7 +157,7 @@ export function FichaCadastroCliente({ crmClientId }: { crmClientId: string }) {
       </Card>
 
       <Card icon={<NotebookPen />} title="Sobre o cliente">
-        <p className="text-[11.5px] font-body text-muted-foreground -mt-2 mb-2">Resumo fixo do cliente (contexto e objetivo). As conversas do dia a dia ficam nas Notas.</p>
+        <p className="text-[0.71875rem] font-body text-muted-foreground -mt-2 mb-2">Resumo fixo do cliente (contexto e objetivo). As conversas do dia a dia ficam nas Notas.</p>
         <Textarea rows={3} value={form.notes ?? ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Contexto, objetivo, observações..." className="rounded-xl text-sm" />
       </Card>
 
@@ -185,14 +185,14 @@ export function DiagnosticoCliente({ crmClientId }: { crmClientId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <p className="text-[12.5px] font-body text-muted-foreground">
+        <p className="text-[0.78125rem] font-body text-muted-foreground">
           Classificação geral: <strong className={cn("font-display", geral ? geral.c : "text-foreground")}>{geral ? geral.l : "sem nota ainda"}</strong>
         </p>
         <Salvando estado={saveState} />
       </div>
       {/* Checklist "Arrumando a casa": antes de crescer, o perfil precisa transmitir clareza. */}
       <Card icon={<Check />} title="Arrumando a casa (checklist do perfil)">
-        <p className="text-[11px] font-body text-muted-foreground -mt-1 mb-2">Antes de crescer, viralizar ou vender: o perfil transmite clareza? Marque item a item.</p>
+        <p className="text-[0.6875rem] font-body text-muted-foreground -mt-1 mb-2">Antes de crescer, viralizar ou vender: o perfil transmite clareza? Marque item a item.</p>
         {([
           ["chkBio", "A bio comunica o que a marca faz?"],
           ["chkFeed", "O feed mostra autoridade?"],
@@ -244,13 +244,13 @@ export function ConcorrenciaCliente({ crmClientId, onNovaAnalise }: { crmClientI
           <div className="flex items-center gap-2 flex-wrap">
             <Target className="h-4 w-4 text-primary" />
             <p className="text-sm font-display font-bold text-foreground">Análises do Cria Radar</p>
-            <span className="text-[11px] font-body text-muted-foreground">({hubDone.length})</span>
+            <span className="text-[0.6875rem] font-body text-muted-foreground">({hubDone.length})</span>
             <Button variant="outline" size="sm" className="ml-auto h-8 text-xs" onClick={onNovaAnalise}>
               <ArrowRight className="h-3.5 w-3.5 mr-1" /> Nova análise na Pesquisa
             </Button>
           </div>
           {hubDone.length === 0 ? (
-            <p className="text-[12px] font-body text-muted-foreground">Nenhuma pesquisa ainda. Rode uma análise de concorrente na <strong>Pesquisa</strong> (Cria Radar), os resultados aparecem aqui pra consulta.</p>
+            <p className="text-[0.75rem] font-body text-muted-foreground">Nenhuma pesquisa ainda. Rode uma análise de concorrente na <strong>Pesquisa</strong> (Cria Radar), os resultados aparecem aqui pra consulta.</p>
           ) : (
             <div className="space-y-2">
               {hubDone.map((s, i) => (
@@ -261,7 +261,7 @@ export function ConcorrenciaCliente({ crmClientId, onNovaAnalise }: { crmClientI
         </div>
       )}
 
-      <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider pt-1">Concorrentes acompanhados (manual)</p>
+      <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider pt-1">Concorrentes acompanhados (manual)</p>
       {comps.map((c, i) => (
         <div key={i} className="rounded-2xl border border-border bg-card p-4 shadow-sm">
           <div className="flex items-center gap-3 mb-3">
@@ -278,7 +278,7 @@ export function ConcorrenciaCliente({ crmClientId, onNovaAnalise }: { crmClientI
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-2 mt-2">
             <div>
-              <Label className="text-[11px] text-muted-foreground">Tipo</Label>
+              <Label className="text-[0.6875rem] text-muted-foreground">Tipo</Label>
               <select value={(c as { kind?: string }).kind ?? ""} onChange={(e) => setComp(i, { kind: e.target.value } as never)}
                 className="w-full h-9 mt-1 rounded-xl border border-input bg-card px-2 text-sm">
                 <option value="">-</option>
@@ -287,7 +287,7 @@ export function ConcorrenciaCliente({ crmClientId, onNovaAnalise }: { crmClientI
               </select>
             </div>
             <div>
-              <Label className="text-[11px] text-muted-foreground">O que observar (por que compete / o que faz bem)</Label>
+              <Label className="text-[0.6875rem] text-muted-foreground">O que observar (por que compete / o que faz bem)</Label>
               <Input value={(c as { note?: string }).note ?? ""} onChange={(e) => setComp(i, { note: e.target.value } as never)} className="rounded-xl mt-1" />
             </div>
           </div>
@@ -349,11 +349,11 @@ export function TagPicker({ selected, onChange }: { selected: string[]; onChange
           </button>
         </PopoverTrigger>
         <PopoverContent className="w-72 p-3" align="start">
-          <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Etiquetas da sua agência</p>
-          <p className="text-[10.5px] font-body text-muted-foreground mb-2 leading-tight">Valem pra todos os clientes. Renomeie, troque a cor ou exclua à vontade.</p>
+          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Etiquetas da sua agência</p>
+          <p className="text-[0.65625rem] font-body text-muted-foreground mb-2 leading-tight">Valem pra todos os clientes. Renomeie, troque a cor ou exclua à vontade.</p>
 
           <div className="max-h-52 overflow-y-auto space-y-1 mb-2">
-            {tags.length === 0 && <p className="text-[11px] text-muted-foreground py-1">Nenhuma ainda.</p>}
+            {tags.length === 0 && <p className="text-[0.6875rem] text-muted-foreground py-1">Nenhuma ainda.</p>}
             {tags.map((t) => {
               const on = selected.includes(t.name);
               if (editId === t.id) {
@@ -380,7 +380,7 @@ export function TagPicker({ selected, onChange }: { selected: string[]; onChange
                     <span className={cn("h-4 w-4 rounded border flex items-center justify-center shrink-0", on ? "bg-primary border-primary" : "border-muted-foreground/40")}>
                       {on && <Check className="h-3 w-3 text-primary-foreground" />}
                     </span>
-                    <span className={cn("text-[12px] font-body px-2 py-0.5 rounded-full border truncate", TAG_COLOR_CLS[t.color] ?? TAG_COLOR_CLS.slate)}>{t.name}</span>
+                    <span className={cn("text-[0.75rem] font-body px-2 py-0.5 rounded-full border truncate", TAG_COLOR_CLS[t.color] ?? TAG_COLOR_CLS.slate)}>{t.name}</span>
                   </button>
                   <button type="button" onClick={() => { setEditId(t.id); setEditName(t.name); }}
                     className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-primary shrink-0 p-1" aria-label="Editar etiqueta">
@@ -398,8 +398,8 @@ export function TagPicker({ selected, onChange }: { selected: string[]; onChange
           {faltamPadrao && (
             <button type="button" onClick={() => seed.mutate(tags)} disabled={seed.isPending}
               className="w-full rounded-lg border border-dashed border-primary/40 bg-primary/[0.03] px-2 py-2 mb-2 text-left hover:bg-primary/[0.07] transition-colors">
-              <p className="text-[12px] font-body font-semibold text-foreground">Usar as etiquetas padrão</p>
-              <p className="text-[10.5px] font-body text-muted-foreground leading-tight">
+              <p className="text-[0.75rem] font-body font-semibold text-foreground">Usar as etiquetas padrão</p>
+              <p className="text-[0.65625rem] font-body text-muted-foreground leading-tight">
                 {DEFAULT_CRM_TAGS.map((t) => t.name).join(", ")}, depois é só editar ou excluir.
               </p>
             </button>
@@ -458,7 +458,7 @@ function BirthdayPicker({ value, onChange }: { value: string | null; onChange: (
 function SimNao({ label, value, on }: { label: string; value: string; on: (v: string) => void }) {
   return (
     <div className="flex items-center justify-between gap-2 py-1.5 border-b border-border/50 last:border-0">
-      <span className="text-[13px] font-body text-foreground">{label}</span>
+      <span className="text-[0.8125rem] font-body text-foreground">{label}</span>
       <div className="flex gap-1 shrink-0">
         {(["sim", "nao"] as const).map((v) => (
           <button key={v} type="button" onClick={() => on(value === v ? "" : v)}

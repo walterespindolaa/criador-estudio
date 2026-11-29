@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AvisoSoVer } from "@/components/accounts/ModuleGate";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { DragDropContext, Droppable, Draggable, type DropResult, type DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import { useQueryClient } from "@tanstack/react-query";
@@ -293,10 +293,10 @@ function HoraInput({ label, value, onChange, className }: {
   return (
     <div className={cn("min-w-0", className)}>
       <div className="flex items-baseline justify-between gap-2 mb-1">
-        <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase">{label}</p>
+        <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">{label}</p>
         {value && (
           <button type="button" onClick={() => onChange("")}
-            className="text-[11px] font-body text-muted-foreground hover:text-destructive transition-colors">
+            className="text-[0.6875rem] font-body text-muted-foreground hover:text-destructive transition-colors">
             Limpar
           </button>
         )}
@@ -632,6 +632,24 @@ export default function AgendaCriacao() {
      Semeado a cada post que abre, pra não carregar o valor do anterior. */
   const [criaDia, setCriaDia] = useState("");
   const [criaHora, setCriaHora] = useState("");
+
+  /* LINK DIRETO PRO ITEM (Walter, 29/11/2026; Hoje do Início): ?captura=<id> e
+     ?tarefa=<id> abrem a captação ou a tarefa certa assim que a lista carrega.
+     O parâmetro sai do endereço depois, pra o voltar não reabrir o diálogo. */
+  const [linkParams, setLinkParams] = useSearchParams();
+  useEffect(() => {
+    const capId = linkParams.get("captura");
+    const taskId = linkParams.get("tarefa");
+    if (!capId && !taskId) return;
+    const cap = capId ? captures.find((c) => c.id === capId) : undefined;
+    const task = taskId ? crmTasks.find((t) => t.id === taskId) : undefined;
+    if (!cap && !task) return; // ainda carregando
+    if (cap) setEditCap(cap);
+    if (task) setEditTask(task);
+    const next = new URLSearchParams(linkParams);
+    next.delete("captura"); next.delete("tarefa");
+    setLinkParams(next, { replace: true });
+  }, [linkParams, setLinkParams, captures, crmTasks]);
 
   // Itens do dia já ordenados (mesma lista que a grade renderiza).
   const itensDoDia = (iso: string) => buildDayItems(
@@ -1151,8 +1169,8 @@ export default function AgendaCriacao() {
               info.done ? "bg-emerald-500 border-emerald-500 text-white" : "border-foreground/30 bg-card hover:border-emerald-500")}>
             {info.done && <Check className="h-2.5 w-2.5" strokeWidth={3.5} />}
           </span>
-          {info.hora && <span className="shrink-0 text-[10px] font-body font-bold tabular-nums text-muted-foreground">{info.hora}</span>}
-          <span className={cn("min-w-0 flex-1 truncate text-[11px] font-body font-semibold text-foreground", info.done && "line-through")}>{info.titulo}</span>
+          {info.hora && <span className="shrink-0 text-[0.625rem] font-body font-bold tabular-nums text-muted-foreground">{info.hora}</span>}
+          <span className={cn("min-w-0 flex-1 truncate text-[0.6875rem] font-body font-semibold text-foreground", info.done && "line-through")}>{info.titulo}</span>
         </div>
       )}
     </Draggable>
@@ -1170,7 +1188,7 @@ export default function AgendaCriacao() {
     <Popover>
       <PopoverTrigger asChild>
         <button type="button" aria-label="Mudar o dia"
-          className="shrink-0 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1.5 text-[11px] font-body font-bold text-primary hover:bg-primary/15">
+          className="shrink-0 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1.5 text-[0.6875rem] font-body font-bold text-primary hover:bg-primary/15">
           <CalendarDays className="h-3.5 w-3.5" />Mudar dia
         </button>
       </PopoverTrigger>
@@ -1243,11 +1261,11 @@ export default function AgendaCriacao() {
           <div key={dayItemKey(item)} className="flex items-center gap-1.5">{linhaItemBase(item)}{mudarDia(dayItemKey(item), iso)}</div>
         );
         const linhaItemBase = (item: DayItem) => {
-          if (item.kind === "cria") { const c = item.cria; const cor = corDoItem(null, c.crm_client_id ? clients.find((x) => x.id === c.crm_client_id)?.color : null, "#4B3FA8"); return <button key={`c${c.id}`} onClick={() => { fechar(); setEditCreation(c); }} className={rowCls}>{dot(cor)}<span className="text-[13px] font-body font-semibold text-foreground truncate">{c.title?.trim() || nameOf(c.crm_client_id, c.client_name)}</span><span className="ml-auto text-[10px] text-muted-foreground">{c.event_time ? `${c.event_time.slice(0, 5)} · ` : ""}Reunião</span></button>; }
-          if (item.kind === "task") { const t = item.task; const dotColor = corDaTarefa(t); return <button key={`t${t.id}`} onClick={() => { fechar(); setEditTask(t); }} className={rowCls}>{dot(dotColor)}<span className="text-[13px] font-body font-semibold text-foreground truncate">{item.time ? `${item.time} · ` : ""}{t.title}</span><span className="ml-auto text-[10px] text-muted-foreground">Tarefa</span></button>; }
-          if (item.kind === "mat") { const mt = item.mat; const done = mt.status === "finalizado"; return <button key={`m${mt.id}`} onClick={() => { fechar(); openMaterial(mt); }} className={rowCls}>{dot(corDoMaterial(mt))}<span className={cn("text-[13px] font-body font-semibold truncate", done ? "line-through text-muted-foreground" : "text-foreground")}>{mt.title}</span><span className="ml-auto text-[10px] text-muted-foreground shrink-0">Material</span></button>; }
-          if (item.kind === "cap") { const c = item.cap; return <button key={`p${c.id}`} onClick={() => { fechar(); setEditCap(c); }} className={rowCls}>{dot("#FF77B9")}<span className="text-[13px] font-body font-semibold text-foreground truncate">{nameOf(c.crm_client_id, c.client_name)}{item.time ? ` · ${item.time}` : ""}</span><span className="ml-auto text-[10px] text-muted-foreground">Captação</span></button>; }
-          const p = item.post; const st = POST_STATUS[p.approval_status ?? "em_producao"]; return <button key={`o${p.id}`} onClick={() => { fechar(); openPost(p); }} className={rowCls}>{dot(corDoPost(p))}<span className="text-[13px] font-body font-semibold text-foreground truncate">{item.time ? `${item.time} · ` : ""}{p.title || "Post"}</span>{st && <span className={cn("ml-auto shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded-full", st.cls)}>{st.label}</span>}{p.publish_status && <SeloPublicacaoIg status={p.publish_status} autoPublish={p.auto_publish} className="shrink-0" />}</button>;
+          if (item.kind === "cria") { const c = item.cria; const cor = corDoItem(null, c.crm_client_id ? clients.find((x) => x.id === c.crm_client_id)?.color : null, "#4B3FA8"); return <button key={`c${c.id}`} onClick={() => { fechar(); setEditCreation(c); }} className={rowCls}>{dot(cor)}<span className="text-[0.8125rem] font-body font-semibold text-foreground truncate">{c.title?.trim() || nameOf(c.crm_client_id, c.client_name)}</span><span className="ml-auto text-[0.625rem] text-muted-foreground">{c.event_time ? `${c.event_time.slice(0, 5)} · ` : ""}Reunião</span></button>; }
+          if (item.kind === "task") { const t = item.task; const dotColor = corDaTarefa(t); return <button key={`t${t.id}`} onClick={() => { fechar(); setEditTask(t); }} className={rowCls}>{dot(dotColor)}<span className="text-[0.8125rem] font-body font-semibold text-foreground truncate">{item.time ? `${item.time} · ` : ""}{t.title}</span><span className="ml-auto text-[0.625rem] text-muted-foreground">Tarefa</span></button>; }
+          if (item.kind === "mat") { const mt = item.mat; const done = mt.status === "finalizado"; return <button key={`m${mt.id}`} onClick={() => { fechar(); openMaterial(mt); }} className={rowCls}>{dot(corDoMaterial(mt))}<span className={cn("text-[0.8125rem] font-body font-semibold truncate", done ? "line-through text-muted-foreground" : "text-foreground")}>{mt.title}</span><span className="ml-auto text-[0.625rem] text-muted-foreground shrink-0">Material</span></button>; }
+          if (item.kind === "cap") { const c = item.cap; return <button key={`p${c.id}`} onClick={() => { fechar(); setEditCap(c); }} className={rowCls}>{dot("#FF77B9")}<span className="text-[0.8125rem] font-body font-semibold text-foreground truncate">{nameOf(c.crm_client_id, c.client_name)}{item.time ? ` · ${item.time}` : ""}</span><span className="ml-auto text-[0.625rem] text-muted-foreground">Captação</span></button>; }
+          const p = item.post; const st = POST_STATUS[p.approval_status ?? "em_producao"]; return <button key={`o${p.id}`} onClick={() => { fechar(); openPost(p); }} className={rowCls}>{dot(corDoPost(p))}<span className="text-[0.8125rem] font-body font-semibold text-foreground truncate">{item.time ? `${item.time} · ` : ""}{p.title || "Post"}</span>{st && <span className={cn("ml-auto shrink-0 text-[0.5625rem] font-bold px-1.5 py-0.5 rounded-full", st.cls)}>{st.label}</span>}{p.publish_status && <SeloPublicacaoIg status={p.publish_status} autoPublish={p.auto_publish} className="shrink-0" />}</button>;
         };
         // Linhas só leitura (Cria do cliente e aniversário), usadas nos dois modos do modal.
         const linhaCria = (p: ClientCriaAgendaPost) => (
@@ -1256,8 +1274,8 @@ export default function AgendaCriacao() {
         const linhaCriaBase = (p: ClientCriaAgendaPost) => (
           <button key={`cc${p.id}`} onClick={() => { fechar(); setCriaCard(p); }} className={rowCls}>
             {dot(CRIA_POST_COLOR)}
-            <span className="text-[13px] font-body font-semibold text-foreground truncate">{p.scheduled_time ? `${p.scheduled_time.slice(0, 5)} · ` : ""}{p.title || "Post"}</span>
-            <span className="ml-auto shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded-full text-white" style={{ background: corEtapaCria(p.status) }}>{CRIA_POST_STATUS[p.status ?? ""] ?? "Cria"}</span>
+            <span className="text-[0.8125rem] font-body font-semibold text-foreground truncate">{p.scheduled_time ? `${p.scheduled_time.slice(0, 5)} · ` : ""}{p.title || "Post"}</span>
+            <span className="ml-auto shrink-0 text-[0.5625rem] font-bold px-1.5 py-0.5 rounded-full text-white" style={{ background: corEtapaCria(p.status) }}>{CRIA_POST_STATUS[p.status ?? ""] ?? "Cria"}</span>
           </button>
         );
         const comem = comemorativasByDay.get(iso) ?? [];
@@ -1272,11 +1290,11 @@ export default function AgendaCriacao() {
               }}
               className={cn(rowCls, !c.agendaDataId && aprovados === 0 && "opacity-70")}>
               {dot(c.cor || COMEMORATIVA_COLOR)}
-              <span className="text-[13px] font-body font-semibold text-foreground truncate">{c.label}</span>
-              <span className="text-[11px] text-muted-foreground truncate">
+              <span className="text-[0.8125rem] font-body font-semibold text-foreground truncate">{c.label}</span>
+              <span className="text-[0.6875rem] text-muted-foreground truncate">
                 {total === 1 ? c.clientes[0].nome : `${total} clientes`}
               </span>
-              <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
+              <span className="ml-auto shrink-0 text-[0.625rem] text-muted-foreground">
                 {c.mesTodo ? "Mês todo"
                   : c.agendaDataId ? (total === 0 || aprovados === total ? "Data" : `${aprovados}/${total}`)
                   : aprovados === 0 ? "A confirmar"
@@ -1288,8 +1306,8 @@ export default function AgendaCriacao() {
         const linhaAniv = (b: { clientId: string; nome: string; cor: string | null }) => (
           <button key={`an${b.clientId}`} onClick={() => { fechar(); navigate(`/socialmidia/clientes/${b.clientId}/visao-geral`); }} className={rowCls}>
             {dot(b.cor || BIRTHDAY_DEFAULT_COLOR)}
-            <span className="text-[13px] font-body font-semibold text-foreground truncate">Aniversário de {b.nome}</span>
-            <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">Lembrete</span>
+            <span className="text-[0.8125rem] font-body font-semibold text-foreground truncate">Aniversário de {b.nome}</span>
+            <span className="ml-auto shrink-0 text-[0.625rem] text-muted-foreground">Lembrete</span>
           </button>
         );
     const total = items.length + criaCli.length + anivs.length + comem.length;
@@ -1305,7 +1323,7 @@ export default function AgendaCriacao() {
                 <div key={f} className="space-y-1.5">
                   {f !== "sem" && (
                     <div className="flex items-center gap-2 pt-1.5">
-                      <span className="text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground shrink-0">{FAIXA_LABEL[f]}</span>
+                      <span className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground shrink-0">{FAIXA_LABEL[f]}</span>
                       <span className="h-px flex-1 bg-border" />
                     </div>
                   )}
@@ -1370,7 +1388,7 @@ export default function AgendaCriacao() {
         {/* Mês: no celular some quando um dia está aberto; no computador fica sempre. */}
         <div className={cn(ativo ? "hidden lg:block" : "block")}>
           <div className="grid grid-cols-7 mb-1">
-            {WD.map((w) => <p key={w} className="text-[10.5px] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">{w.slice(0, 1)}</p>)}
+            {WD.map((w) => <p key={w} className="text-[0.65625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">{w.slice(0, 1)}</p>)}
           </div>
           <div className="grid grid-cols-7">
             {days.map((d) => {
@@ -1380,12 +1398,12 @@ export default function AgendaCriacao() {
               return (
                 <button key={iso} type="button" onClick={() => setDiaSel(iso)}
                   className={cn("min-w-0 flex flex-col items-center gap-1 border-t border-border pt-1.5 pb-2 lg:h-[76px] transition-colors hover:bg-primary/5", fora && "opacity-35")}>
-                  <span className={cn("grid place-items-center h-8 w-8 rounded-full text-[15px] font-body",
+                  <span className={cn("grid place-items-center h-8 w-8 rounded-full text-[0.9375rem] font-body",
                     hoje ? "bg-primary text-primary-foreground font-bold" : sel ? "lg:bg-foreground lg:text-background font-semibold" : "text-foreground")}>
                     {d.getDate()}
                   </span>
                   {bolinhas(cores)}
-                  {n > 0 && <span className="hidden lg:block text-[10px] font-body text-muted-foreground">{n} {n === 1 ? "item" : "itens"}</span>}
+                  {n > 0 && <span className="hidden lg:block text-[0.625rem] font-body text-muted-foreground">{n} {n === 1 ? "item" : "itens"}</span>}
                 </button>
               );
             })}
@@ -1396,7 +1414,7 @@ export default function AgendaCriacao() {
         <div className={cn("min-w-0", ativo ? "block" : "hidden lg:block")}>
           <div className="lg:hidden mb-2 flex items-center">
             <button type="button" onClick={() => setDiaSel(null)}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-[13px] font-body font-semibold capitalize">
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-[0.8125rem] font-body font-semibold capitalize">
               <ChevronLeft className="h-4 w-4" /> {mesNome}
             </button>
           </div>
@@ -1408,8 +1426,8 @@ export default function AgendaCriacao() {
               const hoje = iso === today; const sel = iso === doPainel;
               return (
                 <button key={iso} type="button" onClick={() => setDiaSel(iso)} className="min-w-0 flex flex-col items-center gap-1">
-                  <span className="text-[10.5px] font-body font-semibold text-muted-foreground">{WD[d.getDay()].slice(0, 1)}</span>
-                  <span className={cn("grid place-items-center h-9 w-9 rounded-full text-[16px] font-body",
+                  <span className="text-[0.65625rem] font-body font-semibold text-muted-foreground">{WD[d.getDay()].slice(0, 1)}</span>
+                  <span className={cn("grid place-items-center h-9 w-9 rounded-full text-[1rem] font-body",
                     sel && hoje ? "bg-primary text-primary-foreground font-bold" : sel ? "bg-foreground text-background font-bold" : hoje ? "text-primary font-bold" : "text-foreground")}>
                     {d.getDate()}
                   </span>
@@ -1420,14 +1438,14 @@ export default function AgendaCriacao() {
           </div>
           <div className="lg:rounded-2xl lg:border lg:border-border lg:bg-background lg:p-3">
             <div className="flex items-baseline gap-2 px-0.5 pt-2 pb-2">
-              <p className="font-display font-bold text-[15px] capitalize">{dPainel.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "short" }).replace(".", "")}</p>
-              {doPainel === today && <span className="text-[12px] font-body text-primary font-semibold">hoje</span>}
-              <span className="ml-auto text-[12px] font-body text-muted-foreground">{total} {total === 1 ? "item" : "itens"}</span>
+              <p className="font-display font-bold text-[0.9375rem] capitalize">{dPainel.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "short" }).replace(".", "")}</p>
+              {doPainel === today && <span className="text-[0.75rem] font-body text-primary font-semibold">hoje</span>}
+              <span className="ml-auto text-[0.75rem] font-body text-muted-foreground">{total} {total === 1 ? "item" : "itens"}</span>
               <button type="button" onClick={() => { setAddKind("tarefa"); setAddDay(doPainel); }} aria-label="Adicionar no dia"
                 className="grid place-items-center h-7 w-7 rounded-full bg-primary text-primary-foreground"><Plus className="h-4 w-4" /></button>
             </div>
             {total === 0
-              ? <p className="text-center text-[13px] font-body text-muted-foreground py-8">Nada marcado neste dia.</p>
+              ? <p className="text-center text-[0.8125rem] font-body text-muted-foreground py-8">Nada marcado neste dia.</p>
               : lista}
           </div>
         </div>
@@ -1480,7 +1498,7 @@ export default function AgendaCriacao() {
                 view === "mes" && "opacity-50")}
               title={view === "mes" ? "A visão Mês não usa faixas de período" : "Divide o dia em manhã, tarde e noite"}>
               <Rows3 className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-[11px] font-body font-semibold text-muted-foreground">Períodos</span>
+              <span className="text-[0.6875rem] font-body font-semibold text-muted-foreground">Períodos</span>
               <Switch checked={porPeriodo} onCheckedChange={togglePorPeriodo} disabled={arrastando || view === "mes"}
                 aria-label="Dividir o dia em manhã, tarde e noite" className="scale-[0.8] origin-right" />
             </div>
@@ -1544,22 +1562,22 @@ export default function AgendaCriacao() {
           // tour (condicional: a faixa só existe quando há cliente com Cria Post).
           <div data-tour="ag-cliente-filtro" className="mb-3 rounded-xl border border-dashed border-border bg-background/60 px-3 py-2">
             <button type="button" onClick={togglePostChips} className="flex items-center gap-2 w-full text-left">
-              <span className="inline-flex items-center gap-1 text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground"><Users className="h-3.5 w-3.5" /> Filtrar por cliente</span>
-              <span className="text-[10px] font-body font-semibold text-muted-foreground">
+              <span className="inline-flex items-center gap-1 text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground"><Users className="h-3.5 w-3.5" /> Filtrar por cliente</span>
+              <span className="text-[0.625rem] font-body font-semibold text-muted-foreground">
                 {postClients.size === 0 ? `Todos (${extClientsAtivos.length})` : `${postClients.size} selecionado(s)`}
               </span>
               <span className={cn("ml-auto text-muted-foreground transition-transform", postChipsOpen && "rotate-180")}>▾</span>
             </button>
             {postChipsOpen && (
               <div className="flex items-center gap-2 flex-wrap mt-2">
-                <button type="button" onClick={() => togglePostClient(null)} className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-body font-semibold transition-colors", postClients.size === 0 ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
+                <button type="button" onClick={() => togglePostClient(null)} className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6875rem] font-body font-semibold transition-colors", postClients.size === 0 ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
                   <span className={cn("grid h-3.5 w-3.5 place-items-center rounded-full", postClients.size === 0 ? "bg-background/25" : "bg-muted")}><Users className="h-2.5 w-2.5" /></span>Todos
                 </button>
                 {extClientsAtivos.map((e) => {
                   const nm = extLiveName(e);
                   return (
-                  <button key={e.id} type="button" onClick={() => togglePostClient(e.id)} className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-body font-semibold transition-colors", postClients.has(e.id) ? "border-foreground text-foreground bg-muted/40" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
-                    <span className="grid h-3.5 w-3.5 place-items-center rounded-full text-white text-[7px] font-bold" style={{ background: extById.get(e.id)?.color || POST_DEFAULT_COLOR }}>{nm.trim().charAt(0).toUpperCase()}</span>{nm}
+                  <button key={e.id} type="button" onClick={() => togglePostClient(e.id)} className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6875rem] font-body font-semibold transition-colors", postClients.has(e.id) ? "border-foreground text-foreground bg-muted/40" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
+                    <span className="grid h-3.5 w-3.5 place-items-center rounded-full text-white text-[0.4375rem] font-bold" style={{ background: extById.get(e.id)?.color || POST_DEFAULT_COLOR }}>{nm.trim().charAt(0).toUpperCase()}</span>{nm}
                   </button>
                   );
                 })}
@@ -1570,10 +1588,10 @@ export default function AgendaCriacao() {
         {(filters.post || filters.criapost) && (
           // data-tour="ag-etapa": filtro por etapa (calendário v2, 09/11/2026).
           <div data-tour="ag-etapa" className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-0.5">
-            <span className="shrink-0 mr-1 text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground">Etapa</span>
+            <span className="shrink-0 mr-1 text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Etapa</span>
             {ETAPAS_FILTRO.map(([k, label, cor]) => (
               <button key={k} type="button" onClick={() => toggleEtapa(k)}
-                className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-body font-semibold transition-colors",
+                className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6875rem] font-body font-semibold transition-colors",
                   etapas.has(k) ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
                 <span className="h-2 w-2 rounded-full" style={{ background: cor }} />{label}
               </button>
@@ -1581,8 +1599,8 @@ export default function AgendaCriacao() {
             {etapas.size > 0 && (
               <>
                 <button type="button" onClick={() => toggleEtapa(null)}
-                  className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-[11px] font-body font-semibold text-muted-foreground hover:text-foreground">Limpar</button>
-                <span className="shrink-0 text-[10.5px] font-body text-muted-foreground">mostrando só posts</span>
+                  className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground">Limpar</button>
+                <span className="shrink-0 text-[0.65625rem] font-body text-muted-foreground">mostrando só posts</span>
               </>
             )}
           </div>
@@ -1598,10 +1616,10 @@ export default function AgendaCriacao() {
               <button type="button" onClick={toggleProducao} aria-expanded={producaoOpen}
                 className="flex items-center gap-1.5 w-full text-left px-2.5 py-2">
                 <Layers className="h-3.5 w-3.5 text-orange-600" />
-                <span className="text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground">Em produção</span>
-                <span className="text-[9px] font-body text-muted-foreground/70 hidden sm:inline">(sem data)</span>
-                <span className="text-[10px] font-body font-semibold text-muted-foreground">{producaoPosts.length}</span>
-                {producaoOpen && <span className="text-[9px] font-body text-muted-foreground/70 hidden sm:inline">arraste pra um dia pra agendar</span>}
+                <span className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Em produção</span>
+                <span className="text-[0.5625rem] font-body text-muted-foreground/70 hidden sm:inline">(sem data)</span>
+                <span className="text-[0.625rem] font-body font-semibold text-muted-foreground">{producaoPosts.length}</span>
+                {producaoOpen && <span className="text-[0.5625rem] font-body text-muted-foreground/70 hidden sm:inline">arraste pra um dia pra agendar</span>}
                 <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform", producaoOpen && "rotate-180")} />
               </button>
               {producaoOpen && (
@@ -1625,11 +1643,11 @@ export default function AgendaCriacao() {
                               <div className="flex items-center gap-1" style={{ color: cor }}>
                                 <DragGrip className="opacity-40" handleProps={dragProvided.dragHandleProps ?? undefined} />
                                 <Send className="h-3 w-3 shrink-0" />
-                                <span className="text-[10px] font-body font-bold truncate flex-1 min-w-0">{cli?.name ?? "Post"}</span>
+                                <span className="text-[0.625rem] font-body font-bold truncate flex-1 min-w-0">{cli?.name ?? "Post"}</span>
                                 {p.drive_folder_url && <FolderOpen className="h-3 w-3 shrink-0 text-primary opacity-80" aria-label="Tem pasta no Drive" />}
-                                {st && <span className={cn("shrink-0 text-[8.5px] font-bold px-1.5 py-0.5 rounded-full", st.cls)}>{st.label}</span>}
+                                {st && <span className={cn("shrink-0 text-[0.53125rem] font-bold px-1.5 py-0.5 rounded-full", st.cls)}>{st.label}</span>}
                               </div>
-                              <p className="text-[12px] font-body font-semibold leading-tight truncate text-foreground">{p.title || "Post"}</p>
+                              <p className="text-[0.75rem] font-body font-semibold leading-tight truncate text-foreground">{p.title || "Post"}</p>
                             </button>
                           )}
                         </Draggable>
@@ -1646,7 +1664,7 @@ export default function AgendaCriacao() {
           {view === "mes" && mesModo === "calendario" && !verLista && calendarioMes}
           {view === "mes" && mesModo === "grade" && !verLista && (
             <div className={cn("grid-cols-7 mb-1", ehCelular ? "hidden" : "grid")}>
-              {WD.map((w) => <p key={w} className="text-[10px] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">{w}</p>)}
+              {WD.map((w) => <p key={w} className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">{w}</p>)}
             </div>
           )}
           {/* LISTA: as semanas do mês em blocos. No mês atual começa na semana de
@@ -1676,16 +1694,16 @@ export default function AgendaCriacao() {
                     <div key={ini} className="overflow-hidden rounded-2xl border border-border bg-card">
                       <div className={cn("flex items-center justify-between px-4 py-2.5",
                         ini === domHoje ? "bg-[#FFE27A]" : ini === domProx ? "bg-[#BFD8FF]" : "bg-muted")}>
-                        <span className="text-[15px] font-display font-extrabold text-[#1D1B18]">{titulo}</span>
-                        <span className="text-xs font-body font-semibold text-[#1D1B18]">{linhas.length} {linhas.length === 1 ? "item" : "itens"}</span>
+                        <span className="text-[0.9375rem] font-display font-extrabold text-foreground">{titulo}</span>
+                        <span className="text-xs font-body font-semibold text-foreground">{linhas.length} {linhas.length === 1 ? "item" : "itens"}</span>
                       </div>
                       {linhas.length === 0 ? (
-                        <p className="px-4 py-3 text-[12.5px] font-body text-muted-foreground">Nada marcado nesta semana.</p>
+                        <p className="px-4 py-3 text-[0.78125rem] font-body text-muted-foreground">Nada marcado nesta semana.</p>
                       ) : (
                         <div className="px-4 pb-2 pt-1 md:columns-2 md:gap-8">
                           {linhas.map(({ key, d, iso, info }) => (
                             <div key={key} className="flex break-inside-avoid items-center gap-3 border-b border-dashed border-border/70 py-1.5">
-                              <span className={cn("w-[58px] shrink-0 text-[11px] font-body font-bold uppercase tracking-wider",
+                              <span className={cn("w-[58px] shrink-0 text-[0.6875rem] font-body font-bold uppercase tracking-wider",
                                 iso === today ? "text-primary" : "text-muted-foreground")}>{WD[d.getDay()]} {d.getDate()}</span>
                               <div role="button" tabIndex={0} title={info.dica ? `${info.titulo} · ${info.dica}` : info.titulo}
                                 onClick={info.abrir} onKeyDown={(e) => { if (e.key === "Enter") info.abrir(); }}
@@ -1698,8 +1716,8 @@ export default function AgendaCriacao() {
                                     info.done ? "bg-emerald-500 border-emerald-500 text-white" : "border-foreground/30 bg-card hover:border-emerald-500")}>
                                   {info.done && <Check className="h-2.5 w-2.5" strokeWidth={3.5} />}
                                 </span>
-                                {info.hora && <span className="shrink-0 text-[10.5px] font-body font-bold tabular-nums text-muted-foreground">{info.hora}</span>}
-                                <span className={cn("min-w-0 flex-1 text-[12.5px] font-body font-semibold leading-snug text-foreground", info.done && "line-through")}>{info.titulo}</span>
+                                {info.hora && <span className="shrink-0 text-[0.65625rem] font-body font-bold tabular-nums text-muted-foreground">{info.hora}</span>}
+                                <span className={cn("min-w-0 flex-1 text-[0.78125rem] font-body font-semibold leading-snug text-foreground", info.done && "line-through")}>{info.titulo}</span>
                               </div>
                             </div>
                           ))}
@@ -1717,7 +1735,7 @@ export default function AgendaCriacao() {
           {verCalendario && (
             <div>
               <div className="grid grid-cols-7 mb-1">
-                {WD.map((w) => <p key={w} className="text-center text-[10px] font-body font-semibold uppercase tracking-wider text-muted-foreground">{w.slice(0, 1)}</p>)}
+                {WD.map((w) => <p key={w} className="text-center text-[0.625rem] font-body font-semibold uppercase tracking-wider text-muted-foreground">{w.slice(0, 1)}</p>)}
               </div>
               <div className="grid grid-cols-7 overflow-hidden rounded-xl border-l border-t border-border">
                 {days.map((d) => {
@@ -1726,17 +1744,17 @@ export default function AgendaCriacao() {
                   return (
                     <button key={iso} type="button" onClick={() => setDiaCal(iso)} aria-label={`Ver o dia ${d.getDate()}`} aria-pressed={iso === diaCal}
                       className={cn("flex min-h-[64px] min-w-0 flex-col gap-1 border-b border-r border-border p-1 text-left", fora ? "bg-muted/30" : "bg-card", iso === diaCal && "ring-2 ring-inset ring-primary")}>
-                      <span className={cn("mx-auto grid h-6 min-w-6 place-items-center rounded-full px-1 text-[12px] font-display font-bold",
+                      <span className={cn("mx-auto grid h-6 min-w-6 place-items-center rounded-full px-1 text-[0.75rem] font-display font-bold",
                         hoje ? "bg-primary text-primary-foreground" : fora ? "text-muted-foreground/50" : "text-foreground")}>{d.getDate()}</span>
                       <span className="flex flex-col gap-[3px]">
                         {cores.slice(0, 3).map((c, i) => <i key={i} className={cn("block h-[5px] rounded-full", c.done && "opacity-35")} style={{ background: c.cor }} />)}
                       </span>
-                      {cores.length > 3 && <span className="text-center text-[9.5px] font-body font-bold text-muted-foreground">+{cores.length - 3}</span>}
+                      {cores.length > 3 && <span className="text-center text-[0.59375rem] font-body font-bold text-muted-foreground">+{cores.length - 3}</span>}
                     </button>
                   );
                 })}
               </div>
-              <p className="mt-2 text-center text-[11.5px] font-body text-muted-foreground">Toque num dia pra ver o que tem nele{diaCal && <>{" · "}<button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => { const [y, m, dd] = diaCal.split("-").map(Number); setWeekStart(new Date(y, m - 1, dd)); setViewPersist("semana"); setCalendarioCel(false); }}>abrir a semana dele</button></>}</p>
+              <p className="mt-2 text-center text-[0.71875rem] font-body text-muted-foreground">Toque num dia pra ver o que tem nele{diaCal && <>{" · "}<button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => { const [y, m, dd] = diaCal.split("-").map(Number); setWeekStart(new Date(y, m - 1, dd)); setViewPersist("semana"); setCalendarioCel(false); }}>abrir a semana dele</button></>}</p>
             </div>
           )}
           {/* O "hidden" vai POR ÚLTIMO (Walter, 06/11/2026: no celular a grade aparecia
@@ -1787,17 +1805,17 @@ export default function AgendaCriacao() {
               const cabecalho = (
                 <div className="flex items-center justify-between px-0.5">
                   <div>
-                    {showWeekday && <span className={cn("text-[11px] uppercase tracking-wider font-body font-semibold", isToday ? "text-primary" : "text-muted-foreground")}>{WD[d.getDay()]}</span>}{" "}
+                    {showWeekday && <span className={cn("text-[0.6875rem] uppercase tracking-wider font-body font-semibold", isToday ? "text-primary" : "text-muted-foreground")}>{WD[d.getDay()]}</span>}{" "}
                     <span className={cn("text-base font-display font-bold", isToday ? "text-primary" : "text-foreground")}>{d.getDate()}</span>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {totalDay > 4 && <button onClick={() => setDayModal(iso)} className="text-[10px] font-body font-bold text-primary hover:underline" aria-label="Ver todos do dia">Ver todos ({totalDay})</button>}
+                    {totalDay > 4 && <button onClick={() => setDayModal(iso)} className="text-[0.625rem] font-body font-bold text-primary hover:underline" aria-label="Ver todos do dia">Ver todos ({totalDay})</button>}
                     <button onClick={() => { setAddKind("tarefa"); setAddDay(iso); }} className="text-muted-foreground hover:text-primary" aria-label="Adicionar"><Plus className="h-3.5 w-3.5" /></button>
                   </div>
                 </div>
               );
               const vazio = totalDay === 0 && criaDay.length === 0 && dayBirthdays.length === 0
-                ? <button onClick={() => { setAddKind("criacao"); setAddDay(iso); }} className="text-[11px] font-body text-muted-foreground/60 hover:text-primary py-1">+ cliente</button>
+                ? <button onClick={() => { setAddKind("criacao"); setAddDay(iso); }} className="text-[0.6875rem] font-body text-muted-foreground/60 hover:text-primary py-1">+ cliente</button>
                 : null;
               // Renderiza UM card arrastável. O índice é a posição DENTRO do Droppable em
               // que o card está (na semana, dentro da faixa; no mês, dentro do dia): sempre
@@ -1830,9 +1848,9 @@ export default function AgendaCriacao() {
                             {/* O HH:MM aparece SEMPRE (nos dois modos do alternador). A faixa
                                 agrupa; o horário é o detalhe em que a pessoa age. Sem horário,
                                 o span vira espaçador. */}
-                            <span className="text-[10px] font-body font-bold flex-1 min-w-0 truncate">{item.time ?? ""}</span>
+                            <span className="text-[0.625rem] font-body font-bold flex-1 min-w-0 truncate">{item.time ?? ""}</span>
                             {/* Etiqueta fixa "Captação": mesmo padrão de pill das etiquetas de status dos posts (posição à direita/estilo). */}
-                            <span className="shrink-0 text-[8.5px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: `${capColor}26`, color: capColor }}>Captação</span>
+                            <span className="shrink-0 text-[0.53125rem] font-bold px-1.5 py-0.5 rounded-full" style={{ background: `${capColor}26`, color: capColor }}>Captação</span>
                             {/* Check pra concluir a captação: mesmo padrão do check da tarefa (círculo/quadrado
                                 que alterna concluída <-> agendada). Span pra não aninhar button; stopPropagation
                                 pra não abrir o editor. Alvo de toque ampliado no mobile (~40px) sem mexer no layout. */}
@@ -1845,7 +1863,7 @@ export default function AgendaCriacao() {
                               </span>
                             </span>
                           </div>
-                          <p className={cn("text-[12px] font-body font-semibold leading-tight truncate", done ? "line-through text-muted-foreground" : "text-foreground")}>{nameOf(c.crm_client_id, c.client_name)}</p>
+                          <p className={cn("text-[0.75rem] font-body font-semibold leading-tight truncate", done ? "line-through text-muted-foreground" : "text-foreground")}>{nameOf(c.crm_client_id, c.client_name)}</p>
                         </button>
                         );
                       }}
@@ -1880,7 +1898,7 @@ export default function AgendaCriacao() {
                               {isLead
                                 ? <ListChecks className="h-3 w-3 shrink-0" style={{ color: clientColor }} />
                                 : <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: clientColor }} />}
-                              <span className="text-[10px] font-body font-bold truncate flex-1 min-w-0 text-foreground">
+                              <span className="text-[0.625rem] font-body font-bold truncate flex-1 min-w-0 text-foreground">
                                 {item.time && <span className="tabular-nums">{item.time} · </span>}
                                 {isLead ? `Lead · ${who}` : who}
                               </span>
@@ -1896,7 +1914,7 @@ export default function AgendaCriacao() {
                                 </span>
                               </span>
                             </div>
-                            <p className={cn("text-[12px] font-body font-semibold leading-tight truncate", done ? "line-through text-muted-foreground" : "text-foreground")}>{t.title}</p>
+                            <p className={cn("text-[0.75rem] font-body font-semibold leading-tight truncate", done ? "line-through text-muted-foreground" : "text-foreground")}>{t.title}</p>
                           </button>
                         );
                       }}
@@ -1926,9 +1944,9 @@ export default function AgendaCriacao() {
                           <div className="flex items-start gap-1 min-w-0">
                             <DragGrip className="mt-px" handleProps={dragProvided.dragHandleProps ?? undefined} />
                             <div className="flex-1 min-w-0">
-                              <p className="text-[9px] font-body font-bold uppercase tracking-wider" style={{ color: criaColor }}>Reunião{item.time ? ` · ${item.time}` : ""}</p>
-                              <p className={cn("text-[12px] font-body font-semibold leading-tight truncate", c.done ? "line-through text-muted-foreground" : "text-foreground")}>{c.title?.trim() || nameOf(c.crm_client_id, c.client_name)}</p>
-                              {c.title?.trim() && <p className="text-[10px] font-body text-muted-foreground truncate">{nameOf(c.crm_client_id, c.client_name)}</p>}
+                              <p className="text-[0.5625rem] font-body font-bold uppercase tracking-wider" style={{ color: criaColor }}>Reunião{item.time ? ` · ${item.time}` : ""}</p>
+                              <p className={cn("text-[0.75rem] font-body font-semibold leading-tight truncate", c.done ? "line-through text-muted-foreground" : "text-foreground")}>{c.title?.trim() || nameOf(c.crm_client_id, c.client_name)}</p>
+                              {c.title?.trim() && <p className="text-[0.625rem] font-body text-muted-foreground truncate">{nameOf(c.crm_client_id, c.client_name)}</p>}
                             </div>
                             {/* Check da reunião: mesmo padrão do check de tarefa/captação. */}
                             <span role="button" tabIndex={0} aria-label={c.done ? "Reabrir reunião" : "Concluir reunião"}
@@ -1941,7 +1959,7 @@ export default function AgendaCriacao() {
                             </span>
                             <button onClick={(e) => { e.stopPropagation(); delCreation.mutate(c.id); }} className="text-muted-foreground/50 hover:text-destructive shrink-0" aria-label="Remover"><X className="h-3 w-3" /></button>
                           </div>
-                          {c.team && <p className="text-[10px] font-body text-muted-foreground truncate">{c.team}</p>}
+                          {c.team && <p className="text-[0.625rem] font-body text-muted-foreground truncate">{c.team}</p>}
                         </div>
                       )}
                     </Draggable>
@@ -1964,9 +1982,9 @@ export default function AgendaCriacao() {
                           <div className="flex items-center gap-1 min-w-0" style={{ color: matColor }}>
                             <DragGrip handleProps={dragProvided.dragHandleProps ?? undefined} />
                             <Paperclip className="h-3 w-3 shrink-0" />
-                            <span className="text-[10px] font-body font-bold truncate flex-1 min-w-0 text-foreground">{nameOf(mat.crm_client_id, null)}</span>
+                            <span className="text-[0.625rem] font-body font-bold truncate flex-1 min-w-0 text-foreground">{nameOf(mat.crm_client_id, null)}</span>
                             {/* Etiqueta fixa "Material", mesmo padrão de pill dos outros tipos. */}
-                            <span className="shrink-0 text-[8.5px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: `${matColor}26`, color: matColor }}>Material</span>
+                            <span className="shrink-0 text-[0.53125rem] font-bold px-1.5 py-0.5 rounded-full" style={{ background: `${matColor}26`, color: matColor }}>Material</span>
                             {/* Check pra finalizar o material sem sair da agenda (igual tarefa/captação). */}
                             <span role="button" tabIndex={0} aria-label={done ? "Reabrir material" : "Finalizar material"}
                               onClick={(e) => { e.stopPropagation(); updMaterial.mutate({ id: mat.id, patch: { status: done ? "a_fazer" : "finalizado" } }); }}
@@ -1977,7 +1995,7 @@ export default function AgendaCriacao() {
                               </span>
                             </span>
                           </div>
-                          <p className={cn("text-[12px] font-body font-semibold leading-tight truncate", done ? "line-through text-muted-foreground" : "text-foreground")}>{mat.title}</p>
+                          <p className={cn("text-[0.75rem] font-body font-semibold leading-tight truncate", done ? "line-through text-muted-foreground" : "text-foreground")}>{mat.title}</p>
                         </button>
                       )}
                     </Draggable>
@@ -2002,13 +2020,13 @@ export default function AgendaCriacao() {
                         <div className="flex items-center gap-1 min-w-0" style={{ color: cor }}>
                           <DragGrip className="opacity-40" handleProps={dragProvided.dragHandleProps ?? undefined} />
                           <Send className="h-3 w-3 shrink-0" />
-                          <span className="text-[10px] font-body font-bold truncate flex-1 min-w-0">{item.time && <span className="tabular-nums">{item.time} · </span>}{cli?.name ?? "Post"}</span>
+                          <span className="text-[0.625rem] font-body font-bold truncate flex-1 min-w-0">{item.time && <span className="tabular-nums">{item.time} · </span>}{cli?.name ?? "Post"}</span>
                           {/* Indicador discreto: post tem link do Drive no campo Ideia/Referência
                               (o campo aceita vários links, basta um ser do Drive). */}
                           {parseRefLinks(p.reference_url).some((u) => isDriveUrl(u)) && <HardDrive className="h-3 w-3 shrink-0 opacity-70" aria-label="Tem Drive" />}
                           {/* E indicador da PASTA do Drive (campo distinto drive_folder_url). */}
                           {p.drive_folder_url && <FolderOpen className="h-3 w-3 shrink-0 text-primary opacity-80" aria-label="Tem pasta no Drive" />}
-                          {st && <span className={cn("shrink-0 text-[8.5px] font-bold px-1.5 py-0.5 rounded-full", st.cls)}>{st.label}</span>}
+                          {st && <span className={cn("shrink-0 text-[0.53125rem] font-bold px-1.5 py-0.5 rounded-full", st.cls)}>{st.label}</span>}
                           {/* Check: marca o post como POSTADO (vai pra coluna Postado do kanban). */}
                           <span role="button" tabIndex={0} aria-label={posted ? "Reabrir post" : "Marcar como postado"}
                             onClick={(e) => { e.stopPropagation(); updateExtPost.mutate({ id: p.id, patch: { approval_status: posted ? "aprovado" : "postado", approval_updated_at: new Date().toISOString() } }); }}
@@ -2018,7 +2036,7 @@ export default function AgendaCriacao() {
                             {posted && <Check className="h-3 w-3" strokeWidth={3} />}
                           </span>
                         </div>
-                        <p className={cn("text-[12px] font-body font-semibold leading-tight truncate", posted ? "line-through text-muted-foreground" : "text-foreground")}>{p.title || "Post"}</p>
+                        <p className={cn("text-[0.75rem] font-body font-semibold leading-tight truncate", posted ? "line-through text-muted-foreground" : "text-foreground")}>{p.title || "Post"}</p>
                         {/* Já programado no Instagram (Walter, 29/10/2026): agendado,
                             publicado ou não saiu, à vista na agenda. */}
                         {p.publish_status && <SeloPublicacaoIg status={p.publish_status} autoPublish={p.auto_publish} className="mt-1" />}
@@ -2053,10 +2071,10 @@ export default function AgendaCriacao() {
                   style={{ borderColor: `${(p.client_color || CRIA_POST_COLOR)}80`, background: `${(p.client_color || CRIA_POST_COLOR)}0F`, ...dragProvided.draggableProps.style }}>
                   <div className="flex items-center gap-1" style={{ color: CRIA_POST_COLOR }}>
                     <Layers className="h-3 w-3 shrink-0" />
-                    <span className="text-[10px] font-body font-bold truncate flex-1 text-foreground/80">
+                    <span className="text-[0.625rem] font-body font-bold truncate flex-1 text-foreground/80">
                       {p.scheduled_time && <span className="tabular-nums">{p.scheduled_time.slice(0, 5)} · </span>}{p.client_name ?? "Cliente"}
                     </span>
-                    <span className="shrink-0 text-[8px] font-bold px-1.5 py-0.5 rounded-full text-white" style={{ background: corEtapaCria(p.status) }}>
+                    <span className="shrink-0 text-[0.5rem] font-bold px-1.5 py-0.5 rounded-full text-white" style={{ background: corEtapaCria(p.status) }}>
                       {CRIA_POST_STATUS[p.status ?? ""] ?? "Cria"}
                     </span>
                     {/* Check: marca o post DO CLIENTE como publicado (via RPC com
@@ -2073,7 +2091,7 @@ export default function AgendaCriacao() {
                       {publicado && <Check className="h-3 w-3" strokeWidth={3} />}
                     </span>
                   </div>
-                  <p className={cn("text-[12px] font-body font-semibold leading-tight truncate", publicado ? "line-through text-muted-foreground" : "text-foreground")}>{p.title || "Post"}</p>
+                  <p className={cn("text-[0.75rem] font-body font-semibold leading-tight truncate", publicado ? "line-through text-muted-foreground" : "text-foreground")}>{p.title || "Post"}</p>
                 </button>
                   )}
                 </Draggable>
@@ -2136,10 +2154,10 @@ export default function AgendaCriacao() {
                     style={{ borderColor: `${cor}80`, background: `${cor}0F` }}>
                     <div className="flex items-center gap-1 min-w-0" style={{ color: cor }}>
                       <PartyPopper className="h-3 w-3 shrink-0" />
-                      <span className="text-[10px] font-body font-bold truncate flex-1 min-w-0 text-foreground/80">
+                      <span className="text-[0.625rem] font-body font-bold truncate flex-1 min-w-0 text-foreground/80">
                         {total === 1 ? c.clientes[0].nome : `${total} clientes`}
                       </span>
-                      <span className="shrink-0 text-[8.5px] font-bold px-1.5 py-0.5 rounded-full"
+                      <span className="shrink-0 text-[0.53125rem] font-bold px-1.5 py-0.5 rounded-full"
                         style={{ background: `${cor}26`, color: cor }}>
                         {c.mesTodo ? "Mês todo"
                           : minhaData ? (total === 0 ? "Data" : aprovados === total ? "Data" : `${aprovados}/${total}`)
@@ -2147,7 +2165,7 @@ export default function AgendaCriacao() {
                           : aprovados === total ? "Data" : `${aprovados} de ${total}`}
                       </span>
                     </div>
-                    <p className="text-[12px] font-body font-semibold leading-tight truncate text-foreground">{c.label}</p>
+                    <p className="text-[0.75rem] font-body font-semibold leading-tight truncate text-foreground">{c.label}</p>
                   </button>
                 );
               };
@@ -2161,10 +2179,10 @@ export default function AgendaCriacao() {
                     style={{ borderColor: `${cor}80`, background: `${cor}0F` }}>
                     <div className="flex items-center gap-1 min-w-0" style={{ color: cor }}>
                       <Cake className="h-3 w-3 shrink-0" />
-                      <span className="text-[10px] font-body font-bold truncate flex-1 min-w-0 text-foreground/80">Aniversário</span>
-                      <span className="shrink-0 text-[8.5px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: `${cor}26`, color: cor }}>Lembrete</span>
+                      <span className="text-[0.625rem] font-body font-bold truncate flex-1 min-w-0 text-foreground/80">Aniversário</span>
+                      <span className="shrink-0 text-[0.53125rem] font-bold px-1.5 py-0.5 rounded-full" style={{ background: `${cor}26`, color: cor }}>Lembrete</span>
                     </div>
-                    <p className="text-[12px] font-body font-semibold leading-tight truncate text-foreground">{b.nome}</p>
+                    <p className="text-[0.75rem] font-body font-semibold leading-tight truncate text-foreground">{b.nome}</p>
                   </button>
                 );
               };
@@ -2200,13 +2218,13 @@ export default function AgendaCriacao() {
                         className={cn("min-w-0 min-h-[124px] border-r border-b border-border p-1.5 flex flex-col gap-1 transition-colors",
                           outOfMonth ? "bg-muted/30" : "bg-card", dropSnapshot.isDraggingOver && "bg-primary/10")}>
                         <div className="flex items-center justify-between">
-                          <span className={cn("grid h-6 min-w-6 place-items-center rounded-full px-1 text-[13px] font-display font-bold",
+                          <span className={cn("grid h-6 min-w-6 place-items-center rounded-full px-1 text-[0.8125rem] font-display font-bold",
                             isToday ? "bg-primary text-primary-foreground" : outOfMonth ? "text-muted-foreground/50" : "text-foreground")}>{d.getDate()}</span>
                           <button type="button" onClick={() => { setAddKind("tarefa"); setAddDay(iso); }} className="text-muted-foreground/50 hover:text-primary" aria-label="Adicionar"><Plus className="h-3.5 w-3.5" /></button>
                         </div>
                         {lembrete && (
                           <button type="button" onClick={() => setDayModal(iso)} title={lembrete.txt}
-                            className="flex items-center gap-1 min-w-0 rounded-md px-1 py-[2px] text-left text-[10.5px] font-body font-semibold"
+                            className="flex items-center gap-1 min-w-0 rounded-md px-1 py-[2px] text-left text-[0.65625rem] font-body font-semibold"
                             style={{ background: `${lembrete.cor}14`, color: lembrete.cor }}>
                             {lembrete.aniv ? <Cake className="h-3 w-3 shrink-0" /> : <PartyPopper className="h-3 w-3 shrink-0" />}
                             <span className="truncate">{lembrete.txt}</span>
@@ -2216,7 +2234,7 @@ export default function AgendaCriacao() {
                         {dropProvided.placeholder}
                         {resto > 0 && (
                           <button type="button" onClick={() => setDayModal(iso)}
-                            className="px-1 text-left text-[11px] font-body font-bold text-primary hover:underline">+{resto} no dia</button>
+                            className="px-1 text-left text-[0.6875rem] font-body font-bold text-primary hover:underline">+{resto} no dia</button>
                         )}
                       </div>
                     )}
@@ -2283,11 +2301,11 @@ export default function AgendaCriacao() {
                               ds.isDraggingOver && "ring-2 ring-primary/40 bg-primary/5")}>
                             {f !== "sem" && (
                               <div className="flex items-center gap-1.5 pt-0.5">
-                                <span className={cn("text-[9px] font-body font-bold uppercase tracking-wider shrink-0", vaziaFaixa ? "text-muted-foreground/40" : "text-muted-foreground/80")}>{FAIXA_LABEL[f]}</span>
+                                <span className={cn("text-[0.5625rem] font-body font-bold uppercase tracking-wider shrink-0", vaziaFaixa ? "text-muted-foreground/40" : "text-muted-foreground/80")}>{FAIXA_LABEL[f]}</span>
                                 <span className="h-px flex-1 bg-border" />
                                 {/* A janela de horário da faixa ("até 12:00") só no desktop:
                                     na coluna estreita do mobile ela vira ruído. */}
-                                <span className="hidden lg:inline text-[8px] font-body text-muted-foreground/50 shrink-0">{FAIXA_HINT[f]}</span>
+                                <span className="hidden lg:inline text-[0.5rem] font-body text-muted-foreground/50 shrink-0">{FAIXA_HINT[f]}</span>
                               </div>
                             )}
                             {/* Mesma regra da coluna sem períodos: a data abre o
@@ -2329,11 +2347,11 @@ export default function AgendaCriacao() {
         {/* Próximas captações */}
         <div className="flex items-center gap-1.5 mb-2">
           <Video className="h-3.5 w-3.5 text-primary" />
-          <p className="text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">Próximas captações</p>
-          {upcoming.length > 0 && <span className="text-[10px] font-body font-semibold text-muted-foreground">{upcoming.length}</span>}
+          <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Próximas captações</p>
+          {upcoming.length > 0 && <span className="text-[0.625rem] font-body font-semibold text-muted-foreground">{upcoming.length}</span>}
         </div>
         {upcoming.length === 0 ? (
-          <p className="text-[12px] font-body text-muted-foreground py-3 text-center rounded-xl border border-dashed border-border">Nenhuma captação agendada. Clique em "Nova captação".</p>
+          <p className="text-[0.75rem] font-body text-muted-foreground py-3 text-center rounded-xl border border-dashed border-border">Nenhuma captação agendada. Clique em "Nova captação".</p>
         ) : (
           <div className="space-y-2">
             {upcoming.map((c) => {
@@ -2345,23 +2363,23 @@ export default function AgendaCriacao() {
                 <div key={c.id} className={cn("flex items-center gap-3 rounded-xl border p-3 flex-wrap", overdue ? "border-red-300 bg-red-50/50 dark:bg-red-500/5" : "border-border")}>
                   <div className="text-center shrink-0 w-11">
                     <p className={cn("text-lg font-display font-extrabold leading-none", overdue ? "text-red-600" : "text-foreground")}>{d.getDate()}</p>
-                    <p className="text-[10px] font-body uppercase text-muted-foreground">{d.toLocaleDateString("pt-BR", { month: "short" })}</p>
+                    <p className="text-[0.625rem] font-body uppercase text-muted-foreground">{d.toLocaleDateString("pt-BR", { month: "short" })}</p>
                   </div>
                   <div className={cn("grid h-9 w-9 place-items-center rounded-full shrink-0", overdue ? "bg-red-100 text-red-600" : "bg-primary/10 text-primary")}><Video className="h-4 w-4" /></div>
                   <button type="button" onClick={() => setEditCap(c)} className="min-w-0 flex-1 text-left">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      {overdue && <span className="text-[10px] font-body font-bold rounded-full px-2 py-0.5 bg-red-100 text-red-700 shrink-0">Atrasada</span>}
+                      {overdue && <span className="text-[0.625rem] font-body font-bold rounded-full px-2 py-0.5 bg-red-100 text-red-700 shrink-0">Atrasada</span>}
                       <p className="text-sm font-body font-semibold text-foreground truncate">{nameOf(c.crm_client_id, c.client_name)}</p>
                     </div>
-                    <div className="flex items-center gap-2 flex-wrap text-[11px] font-body text-muted-foreground">
+                    <div className="flex items-center gap-2 flex-wrap text-[0.6875rem] font-body text-muted-foreground">
                       {c.capture_time && <span className="inline-flex items-center gap-0.5"><Clock className="h-3 w-3" />{c.capture_time.slice(0, 5)}</span>}
                       {c.location && <span className="inline-flex items-center gap-0.5"><MapPin className="h-3 w-3" />{c.location}</span>}
                       {c.team && <span className="inline-flex items-center gap-0.5"><Users className="h-3 w-3" />{c.team}</span>}
                     </div>
-                    {c.note && <p className="text-[11px] font-body text-muted-foreground/80 mt-0.5 truncate italic">{c.note}</p>}
+                    {c.note && <p className="text-[0.6875rem] font-body text-muted-foreground/80 mt-0.5 truncate italic">{c.note}</p>}
                   </button>
                   <select value={c.status} onChange={(e) => updCapture.mutate({ id: c.id, patch: { status: e.target.value as Capture["status"] } })}
-                    className={cn("text-[11px] font-body font-semibold rounded-full px-2 py-1 border-0 outline-none cursor-pointer", st.cls)}>
+                    className={cn("text-[0.6875rem] font-body font-semibold rounded-full px-2 py-1 border-0 outline-none cursor-pointer", st.cls)}>
                     <option value="agendada">Agendada</option>
                     <option value="concluida">Concluída</option>
                     <option value="cancelada">Cancelada</option>
@@ -2376,11 +2394,11 @@ export default function AgendaCriacao() {
         {/* Próximas tarefas */}
         <div className="flex items-center gap-1.5 mt-5 mb-2">
           <ListChecks className="h-3.5 w-3.5 text-sky-600" />
-          <p className="text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">Próximas tarefas</p>
-          {upcomingTasks.length > 0 && <span className="text-[10px] font-body font-semibold text-muted-foreground">{upcomingTasks.length}</span>}
+          <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Próximas tarefas</p>
+          {upcomingTasks.length > 0 && <span className="text-[0.625rem] font-body font-semibold text-muted-foreground">{upcomingTasks.length}</span>}
         </div>
         {upcomingTasks.length === 0 ? (
-          <p className="text-[12px] font-body text-muted-foreground py-3 text-center rounded-xl border border-dashed border-border">Nenhuma tarefa pendente. Clique em "Nova tarefa".</p>
+          <p className="text-[0.75rem] font-body text-muted-foreground py-3 text-center rounded-xl border border-dashed border-border">Nenhuma tarefa pendente. Clique em "Nova tarefa".</p>
         ) : (
           <div className="space-y-2">
             {upcomingTasks.map((t) => {
@@ -2394,20 +2412,20 @@ export default function AgendaCriacao() {
                 <div key={t.id} className={cn("flex items-center gap-3 rounded-xl border p-3 flex-wrap", overdue ? "border-red-300 bg-red-50/50 dark:bg-red-500/5" : "border-border")}>
                   <div className="text-center shrink-0 w-11">
                     <p className={cn("text-lg font-display font-extrabold leading-none", overdue ? "text-red-600" : "text-foreground")}>{d.getDate()}</p>
-                    <p className="text-[10px] font-body uppercase text-muted-foreground">{d.toLocaleDateString("pt-BR", { month: "short" })}</p>
+                    <p className="text-[0.625rem] font-body uppercase text-muted-foreground">{d.toLocaleDateString("pt-BR", { month: "short" })}</p>
                   </div>
                   <span className="grid h-9 w-9 place-items-center rounded-full shrink-0" style={{ background: `${clientColor}1f`, color: clientColor }}><ListChecks className="h-4 w-4" /></span>
                   <button type="button" onClick={() => setEditTask(t)} className="min-w-0 flex-1 text-left">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      {overdue && <span className="text-[10px] font-body font-bold rounded-full px-2 py-0.5 bg-red-100 text-red-700 shrink-0">Atrasada</span>}
+                      {overdue && <span className="text-[0.625rem] font-body font-bold rounded-full px-2 py-0.5 bg-red-100 text-red-700 shrink-0">Atrasada</span>}
                       <p className="text-sm font-body font-semibold text-foreground truncate">{t.title}</p>
                     </div>
-                    <div className="flex items-center gap-2 flex-wrap text-[11px] font-body text-muted-foreground">
+                    <div className="flex items-center gap-2 flex-wrap text-[0.6875rem] font-body text-muted-foreground">
                       <span className="truncate">{isLead ? `Lead · ${who}` : who}</span>
                       {t.due_time && <span className="inline-flex items-center gap-0.5"><Clock className="h-3 w-3" />{t.due_time.slice(0, 5)}</span>}
                     </div>
                   </button>
-                  <span className="text-[11px] font-body font-semibold rounded-full px-2 py-1 shrink-0" style={{ background: `${clientColor}1f`, color: clientColor }}>{CRM_TASK_PRIORITY_LABELS[t.priority]}</span>
+                  <span className="text-[0.6875rem] font-body font-semibold rounded-full px-2 py-1 shrink-0" style={{ background: `${clientColor}1f`, color: clientColor }}>{CRM_TASK_PRIORITY_LABELS[t.priority]}</span>
                   <span role="button" tabIndex={0} aria-label="Concluir tarefa"
                     onClick={() => updTask.mutate({ id: t.id, status: "concluida" })}
                     className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border cursor-pointer hover:border-emerald-500 hover:text-emerald-600 transition-colors md:h-8 md:w-8"><Check className="h-4 w-4" /></span>
@@ -2422,20 +2440,20 @@ export default function AgendaCriacao() {
             caçar o dia certo na grade (data de setembro em fevereiro é longe). */}
         <div className="flex items-center gap-1.5 mt-5 mb-2">
           <PartyPopper className="h-3.5 w-3.5" style={{ color: COMEMORATIVA_COLOR }} />
-          <p className="text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">Datas comemorativas</p>
-          {datasNaTela.length > 0 && <span className="text-[10px] font-body font-semibold text-muted-foreground">{datasNaTela.length}</span>}
+          <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Datas comemorativas</p>
+          {datasNaTela.length > 0 && <span className="text-[0.625rem] font-body font-semibold text-muted-foreground">{datasNaTela.length}</span>}
           {/* O que ficou de fora da janela continua alcançável, e o botão diz
               quantas são: esconder sem contar é o que faz a pessoa achar que
               o cadastro sumiu. */}
-          <span className="ml-auto text-[10.5px] font-body text-muted-foreground">{verTodasAsDatas ? "todas as próximas" : soAProxima ? "" : "próximos 30 dias"}</span>
+          <span className="ml-auto text-[0.65625rem] font-body text-muted-foreground">{verTodasAsDatas ? "todas as próximas" : soAProxima ? "" : "próximos 30 dias"}</span>
         </div>
         {soAProxima && !verTodasAsDatas && (
-          <p className="text-[11.5px] font-body text-muted-foreground mb-2">
+          <p className="text-[0.71875rem] font-body text-muted-foreground mb-2">
             Nada nos próximos 30 dias. Próxima data: <span className="font-semibold text-foreground">{datasNaJanela[0].d.label}</span> em {datasNaJanela[0].dias} dias.
           </p>
         )}
         {datasNaTela.length === 0 ? (
-          <p className="text-[12px] font-body text-muted-foreground py-3 text-center rounded-xl border border-dashed border-border">
+          <p className="text-[0.75rem] font-body text-muted-foreground py-3 text-center rounded-xl border border-dashed border-border">
             {datasProximas.length === 0
               ? 'Nenhuma data cadastrada. Clique em "Nova data" pra criar a primeira e marcar de quais clientes ela é assunto.'
               : "Nenhuma data nos próximos 30 dias. As que você cadastrou voltam quando o mês delas chegar."}
@@ -2452,7 +2470,7 @@ export default function AgendaCriacao() {
                   <span className="h-3.5 w-3.5 rounded-full shrink-0" style={{ background: cor }} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-body font-semibold text-foreground truncate">{d.label}</p>
-                    <div className="flex items-center gap-2 flex-wrap text-[11px] font-body text-muted-foreground">
+                    <div className="flex items-center gap-2 flex-wrap text-[0.6875rem] font-body text-muted-foreground">
                       {/* Repete todo ano: o ano some do rótulo, porque ele não quer dizer
                           nada ali. Evento pontual mostra o ano, que é o que o diferencia. */}
                       {/* A data anual que já virou o ano mostra o ano de
@@ -2464,15 +2482,15 @@ export default function AgendaCriacao() {
                         {dias === 0 ? "é hoje" : dias === 1 ? "amanhã" : dias <= 60 ? `em ${dias} dias` : `em ${Math.round(dias / 30)} meses`}
                       </span>
                     </div>
-                    {d.nota && <p className="text-[11px] font-body text-muted-foreground/80 mt-0.5 truncate italic">{d.nota}</p>}
+                    {d.nota && <p className="text-[0.6875rem] font-body text-muted-foreground/80 mt-0.5 truncate italic">{d.nota}</p>}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-                    <span className="text-[11px] font-body font-semibold rounded-full px-2 py-1" style={{ background: `${cor}1f`, color: cor }}>
+                    <span className="text-[0.6875rem] font-body font-semibold rounded-full px-2 py-1" style={{ background: `${cor}1f`, color: cor }}>
                       {d.clientes.length === 0 ? "Sem cliente" : d.clientes.length === 1 ? "1 cliente" : `${d.clientes.length} clientes`}
                     </span>
                     {/* "Aprovou" = o cliente marcou a data no link do cronograma dele.
                         Zero aprovações não é erro: é o normal enquanto ninguém abriu o link. */}
-                    <span className={cn("text-[11px] font-body font-semibold rounded-full px-2 py-1", aprovados > 0 ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground")}>
+                    <span className={cn("text-[0.6875rem] font-body font-semibold rounded-full px-2 py-1", aprovados > 0 ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground")}>
                       {aprovados === 0 ? "Ninguém aprovou" : aprovados === 1 ? "1 aprovou" : `${aprovados} aprovaram`}
                     </span>
                   </div>
@@ -2484,7 +2502,7 @@ export default function AgendaCriacao() {
         {datasProximas.length > datasNaJanela.length && (
           <div className="mt-2 text-center">
             <button type="button" onClick={() => setVerTodasAsDatas((v) => !v)}
-              className="text-[11.5px] font-body font-bold text-primary hover:underline">
+              className="text-[0.71875rem] font-body font-bold text-primary hover:underline">
               {verTodasAsDatas ? "Mostrar menos" : `Ver mais datas (${datasProximas.length - datasNaJanela.length})`}
             </button>
           </div>
@@ -2579,7 +2597,7 @@ export default function AgendaCriacao() {
                     remarca; legenda, mídia e etapa continuam sendo do cliente. */}
                 <div className="flex gap-2 flex-wrap items-end pt-1">
                   <div>
-                    <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Dia</p>
+                    <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Dia</p>
                     <Input type="date" value={criaDia} onChange={(e) => setCriaDia(e.target.value)} className="w-[165px]" />
                   </div>
                   <HoraInput label="Horário (opcional)" value={criaHora} onChange={setCriaHora} className="w-[140px]" />
@@ -2606,19 +2624,19 @@ export default function AgendaCriacao() {
                     dito em voz alta vale mais do que espaço em branco. */}
                 <div className="rounded-xl border border-border bg-muted/25 p-2.5 mt-1">
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-[10px] font-body font-bold uppercase tracking-wide text-muted-foreground">Legenda</span>
+                    <span className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Legenda</span>
                     {criaCard.caption?.trim() && (
                       <button type="button"
                         onClick={() => { void navigator.clipboard.writeText(criaCard.caption ?? ""); toast.success("Legenda copiada!"); }}
-                        className="inline-flex items-center gap-1 text-[11px] font-display font-bold text-primary hover:underline">
+                        className="inline-flex items-center gap-1 text-[0.6875rem] font-display font-bold text-primary hover:underline">
                         <Copy className="h-3 w-3" /> copiar
                       </button>
                     )}
                   </div>
                   {criaCard.caption?.trim() ? (
-                    <p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-[12.5px] font-body leading-relaxed text-foreground">{criaCard.caption}</p>
+                    <p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-[0.78125rem] font-body leading-relaxed text-foreground">{criaCard.caption}</p>
                   ) : (
-                    <p className="text-[12px] font-body text-muted-foreground leading-relaxed">
+                    <p className="text-[0.75rem] font-body text-muted-foreground leading-relaxed">
                       O cliente ainda não escreveu a legenda deste post no Cria dele. Abra o kanban do cliente pra escrever junto ou cobrar.
                     </p>
                   )}
@@ -2633,16 +2651,16 @@ export default function AgendaCriacao() {
                   for (const l of [...pastas, ...parseRefLinks(criaCard.reference_url)]) if (!links.includes(l)) links.push(l);
                   return (
                     <div className="rounded-xl border border-border bg-muted/25 p-2.5">
-                      <span className="text-[10px] font-body font-bold uppercase tracking-wide text-muted-foreground">Mídia e anexos</span>
+                      <span className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Mídia e anexos</span>
                       {links.length === 0 ? (
-                        <p className="text-[12px] font-body text-muted-foreground leading-relaxed mt-1">
+                        <p className="text-[0.75rem] font-body text-muted-foreground leading-relaxed mt-1">
                           Sem pasta do Drive nem link de material neste post do cliente.
                         </p>
                       ) : (
                         <div className="flex flex-wrap gap-1.5 mt-1.5">
                           {links.map((l, i) => (
                             <a key={`${l}-${i}`} href={l} target="_blank" rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-display font-bold text-foreground transition-colors hover:border-primary hover:text-primary">
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[0.71875rem] font-display font-bold text-foreground transition-colors hover:border-primary hover:text-primary">
                               {isDriveUrl(l) ? <HardDrive className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
                               {isDriveUrl(l) ? (pastas.includes(l) ? "Pasta do Drive" : "Arquivo no Drive") : "Link do material"}
                             </a>
@@ -2653,7 +2671,7 @@ export default function AgendaCriacao() {
                   );
                 })()}
 
-                <p className="text-[11.5px] text-muted-foreground pt-1">Este post vive no Cria do próprio cliente. Daqui você remarca a data, marca como publicado e copia a legenda; escrever e trocar a mídia é no kanban dele.</p>
+                <p className="text-[0.71875rem] text-muted-foreground pt-1">Este post vive no Cria do próprio cliente. Daqui você remarca a data, marca como publicado e copia a legenda; escrever e trocar a mídia é no kanban dele.</p>
               </div>
               <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
                 <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => { const cid = criaCard.crm_client_id; setCriaCard(null); if (cid) navigate(`/socialmidia/clientes/${cid}/kanban-cliente`); }}>
@@ -2716,7 +2734,7 @@ export default function AgendaCriacao() {
                 {dataModal.data.label}
               </DialogTitle>
             </DialogHeader>
-            <p className="text-[12px] font-body text-muted-foreground -mt-2 capitalize">
+            <p className="text-[0.75rem] font-body text-muted-foreground -mt-2 capitalize">
               {parseDateOnly(dataModal.iso).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}
               {" · "}
               <span className="normal-case">
@@ -2734,15 +2752,15 @@ export default function AgendaCriacao() {
                   )}>
                   <span className="h-2 w-2 rounded-full shrink-0"
                     style={{ background: c.aprovada ? COMEMORATIVA_COLOR : "transparent", border: `1.5px solid ${COMEMORATIVA_COLOR}` }} />
-                  <span className="text-[13px] font-body font-semibold text-foreground truncate flex-1 min-w-0">{c.nome}</span>
-                  <span className={cn("shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full",
+                  <span className="text-[0.8125rem] font-body font-semibold text-foreground truncate flex-1 min-w-0">{c.nome}</span>
+                  <span className={cn("shrink-0 text-[0.625rem] font-bold px-2 py-0.5 rounded-full",
                     c.aprovada ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground")}>
                     {c.aprovada ? "Aprovou" : "Sem resposta"}
                   </span>
                 </button>
               ))}
             </div>
-            <p className="text-[11px] font-body text-muted-foreground mt-2 leading-relaxed">
+            <p className="text-[0.6875rem] font-body text-muted-foreground mt-2 leading-relaxed">
               Clique num cliente pra abrir o cronograma dele. Quem está sem resposta ainda não marcou esta data no
               link que você mandou.
             </p>
@@ -2756,7 +2774,7 @@ export default function AgendaCriacao() {
           <Dialog open onOpenChange={(o) => { if (!o) setDayModal(null); }}>
             <DialogContent className="sm:max-w-md rounded-2xl max-h-[80vh] overflow-y-auto">
               <DialogHeader><DialogTitle className="font-display capitalize">{d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}</DialogTitle></DialogHeader>
-              <p className="text-[12px] font-body text-muted-foreground -mt-2">{total} item(ns) · clique pra editar</p>
+              <p className="text-[0.75rem] font-body text-muted-foreground -mt-2">{total} item(ns) · clique pra editar</p>
               {lista}
             </DialogContent>
           </Dialog>
@@ -2816,23 +2834,23 @@ function AddCreationDialog({ open, day, initial, clients, teamNames, onClose, on
         <div className="space-y-2">
           <ClientPicker clients={clients} crm={crm} name={name} onCrm={setCrm} onName={setName} />
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Título (opcional)</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Título (opcional)</p>
             <Input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Alinhamento mensal" />
           </div>
           <div className="flex gap-2 flex-wrap items-end">
             <div>
-              <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Dia</p>
+              <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Dia</p>
               <Input type="date" value={dia} onChange={(e) => setDia(e.target.value)} className="w-[165px]" />
             </div>
             <HoraInput label="Hora (opcional)" value={time} onChange={setTime} className="w-[140px]" />
           </div>
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Equipe (opcional)</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Equipe (opcional)</p>
             <Input value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Ex.: Ana, Bruno" list="agenda-team-names" />
             <TeamDatalist names={teamNames} />
           </div>
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Notas (opcional)</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Notas (opcional)</p>
             <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex.: pauta do alinhamento, assuntos do mês…" className="rounded-xl text-sm" />
           </div>
         </div>
@@ -2922,15 +2940,15 @@ function AddAnyDialog({ open, day, clients, teamNames, onClose, onCreation, onTa
           {kind === "tarefa" && (
             <>
               <div>
-                <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Tarefa *</p>
+                <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Tarefa *</p>
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="O que precisa ser feito" />
               </div>
               <div>
-                <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Cor</p>
+                <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Cor</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button type="button" onClick={() => setTaskCol(null)}
                     className={cn("h-7 w-7 rounded-full border grid place-items-center text-muted-foreground transition-colors", !taskCol ? "border-foreground" : "border-border hover:border-foreground/40")}
-                    aria-label="Sem cor" title="Sem cor"><X className="h-3.5 w-3.5" /></button>
+                    title="Sem cor"><X className="h-3.5 w-3.5" /></button>
                   {TASK_COLORS.map((hex) => (
                     <button key={hex} type="button" onClick={() => setTaskCol(hex)}
                       className={cn("h-7 w-7 rounded-full border-2 transition-transform", taskCol === hex ? "border-foreground scale-110" : "border-transparent hover:scale-105")}
@@ -2943,7 +2961,7 @@ function AddAnyDialog({ open, day, clients, teamNames, onClose, onCreation, onTa
 
           {/* Data do item (padrao o dia clicado, mas da pra mudar aqui). */}
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Data</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Data</p>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
 
@@ -2952,7 +2970,7 @@ function AddAnyDialog({ open, day, clients, teamNames, onClose, onCreation, onTa
           {kind === "criacao" && (
             <>
               <div>
-                <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Título (opcional)</p>
+                <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Título (opcional)</p>
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Alinhamento mensal" />
               </div>
               <HoraInput label="Hora (opcional)" value={time} onChange={setTime} className="w-[140px]" />
@@ -2964,13 +2982,13 @@ function AddAnyDialog({ open, day, clients, teamNames, onClose, onCreation, onTa
             // O valor da hora alinha à esquerda / não corta pela regra global do index.css.
             <div className="flex gap-2 max-[390px]:flex-col">
               <HoraInput label="Hora" value={time} onChange={setTime} className="w-[120px] shrink-0 max-[390px]:w-full" />
-              <div className="flex-1 min-w-0"><p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Local (opcional)</p><Input value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Ex.: Estúdio" className="h-10" /></div>
+              <div className="flex-1 min-w-0"><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Local (opcional)</p><Input value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Ex.: Estúdio" className="h-10" /></div>
             </div>
           )}
 
           {kind === "captacao" && (
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Duração (opcional)</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Duração (opcional)</p>
             <div className="flex flex-wrap gap-1.5">
               {[1, 2, 3, 4, 5].map((h) => (
                 <button key={h} type="button" onClick={() => setDur(dur === h ? null : h)}
@@ -2986,13 +3004,13 @@ function AddAnyDialog({ open, day, clients, teamNames, onClose, onCreation, onTa
           {kind === "tarefa" && (
             <div className="grid grid-cols-2 gap-2 max-[390px]:grid-cols-1">
               <div className="min-w-0">
-                <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Prioridade</p>
+                <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Prioridade</p>
                 <select value={prio} onChange={(e) => setPrio(e.target.value as CrmTaskPriority)} className="w-full h-10 rounded-xl border border-border bg-card px-3 text-sm font-body">
                   {CRM_TASK_PRIORITIES.map((p) => <option key={p} value={p}>{CRM_TASK_PRIORITY_LABELS[p]}</option>)}
                 </select>
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Horário</p>
+                <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Horário</p>
                 <HoraInput label="Hora" value={time} onChange={setTime} />
               </div>
             </div>
@@ -3000,14 +3018,14 @@ function AddAnyDialog({ open, day, clients, teamNames, onClose, onCreation, onTa
 
           {kind !== "tarefa" && (
             <div>
-              <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Equipe (opcional)</p>
+              <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Equipe (opcional)</p>
               <Input value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Ex.: Ana, Bruno" list="agenda-team-names" />
               <TeamDatalist names={teamNames} />
             </div>
           )}
 
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Notas (opcional)</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Notas (opcional)</p>
             <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex.: captação mês de julho, captação de anúncio…" className="rounded-xl text-sm" />
           </div>
         </div>
@@ -3056,12 +3074,12 @@ function CaptureDialog({ open, initial, clients, teamNames, onClose, onSave, pen
           <ClientPicker clients={clients} crm={crm} name={name} onCrm={setCrm} onName={setName} />
           {/* Data/Hora: lado a lado; abaixo de ~390px empilham pra o valor nunca espremer. */}
           <div className="grid grid-cols-2 gap-2 max-[390px]:grid-cols-1">
-            <div className="min-w-0"><p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Data</p><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full h-10" /></div>
+            <div className="min-w-0"><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Data</p><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full h-10" /></div>
             <HoraInput label="Hora" value={time} onChange={setTime} />
           </div>
-          <div><p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Local (opcional)</p><Input value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Ex.: Estúdio, coworking, local externo" /></div>
+          <div><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Local (opcional)</p><Input value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Ex.: Estúdio, coworking, local externo" /></div>
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Duração (opcional)</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Duração (opcional)</p>
             <div className="flex flex-wrap gap-1.5">
               {[1, 2, 3, 4, 5].map((h) => (
                 <button key={h} type="button" onClick={() => setDur(dur === h ? null : h)}
@@ -3072,7 +3090,7 @@ function CaptureDialog({ open, initial, clients, teamNames, onClose, onSave, pen
               ))}
             </div>
           </div>
-          <div><p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Equipe (opcional)</p><Input value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Ex.: Ana, Bruno" list="agenda-team-names" /><TeamDatalist names={teamNames} /></div>
+          <div><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Equipe (opcional)</p><Input value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Ex.: Ana, Bruno" list="agenda-team-names" /><TeamDatalist names={teamNames} /></div>
           {/* ESCALAR O PARCEIRO (circuito 11, 16/09/2026).
               "Equipe" é texto livre desde julho: serve pra escrever quem vai,
               não pra AVISAR quem vai. Escalando aqui, o dia cai na agenda do
@@ -3081,7 +3099,7 @@ function CaptureDialog({ open, initial, clients, teamNames, onClose, onSave, pen
               fica de fora do combinado. */}
           {parceiros.length > 0 && (
             <div>
-              <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Quem vai gravar (opcional)</p>
+              <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Quem vai gravar (opcional)</p>
               <select value={parceiro} onChange={(e) => setParceiro(e.target.value)}
                 className="w-full h-10 rounded-xl border border-border bg-card px-3 text-sm font-body">
                 <option value="">Ninguém escalado</option>
@@ -3091,18 +3109,18 @@ function CaptureDialog({ open, initial, clients, teamNames, onClose, onSave, pen
                   </option>
                 ))}
               </select>
-              <p className="text-[10.5px] font-body text-muted-foreground mt-1">
+              <p className="text-[0.65625rem] font-body text-muted-foreground mt-1">
                 Aparece na agenda dele, com o cliente, o horário e o local.
               </p>
             </div>
           )}
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Notas (opcional)</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Notas (opcional)</p>
             <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex.: captação mês de julho, captação de anúncio…" className="rounded-xl text-sm" />
           </div>
           {initial && (
             <div>
-              <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Status</p>
+              <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Status</p>
               <select value={status} onChange={(e) => setStatus(e.target.value as Capture["status"])} className="w-full h-10 rounded-xl border border-border bg-card px-3 text-sm font-body">
                 <option value="agendada">Agendada</option>
                 <option value="concluida">Concluída</option>
@@ -3208,11 +3226,11 @@ function AgendaDataDialog({ open, initial, clientes, onClose, onSave, onDelete, 
         <DialogHeader><DialogTitle className="font-display">{initial ? "Editar data" : "Nova data"}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Nome da data</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Nome da data</p>
             <Input value={label} onChange={(e) => setLabel(e.target.value)} className="h-11" placeholder="Ex.: Dia Mundial da Fisioterapia" />
           </div>
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Dia</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Dia</p>
             <Input type="date" value={dia} onChange={(e) => setDia(e.target.value)} className="w-full h-11" />
           </div>
 
@@ -3221,7 +3239,7 @@ function AgendaDataDialog({ open, initial, clientes, onClose, onSave, onDelete, 
           <div className="flex items-start justify-between gap-3 rounded-xl border border-border p-3">
             <div className="min-w-0">
               <p className="text-sm font-body font-semibold text-foreground">Repetir todo ano</p>
-              <p className="text-[11px] font-body text-muted-foreground mt-0.5 leading-relaxed">
+              <p className="text-[0.6875rem] font-body text-muted-foreground mt-0.5 leading-relaxed">
                 Ligado: data comemorativa de verdade, volta no mesmo dia todo ano. Desligado: evento pontual, acontece uma vez e não volta.
               </p>
             </div>
@@ -3231,7 +3249,7 @@ function AgendaDataDialog({ open, initial, clientes, onClose, onSave, onDelete, 
           {/* Cor: bolinha de 28px dentro de um botão de 44px. O alvo de toque é o
               botão inteiro, então dá pra acertar no celular sem inflar o visual. */}
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Cor</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Cor</p>
             <div className="flex flex-wrap items-center gap-1">
               {DATA_COLORS.map((hex) => (
                 <button key={hex} type="button" onClick={() => setCor(hex)} aria-label={`Cor ${hex}`} title={hex}
@@ -3251,8 +3269,8 @@ function AgendaDataDialog({ open, initial, clientes, onClose, onSave, onDelete, 
           <label className="flex items-start gap-2.5 rounded-xl border border-border p-3 cursor-pointer">
             <Switch checked={noCronograma} onCheckedChange={setNoCronograma} className="mt-0.5 shrink-0" />
             <span className="min-w-0">
-              <span className="block text-[13px] font-body font-semibold text-foreground">Mandar pro cronograma dos clientes</span>
-              <span className="block text-[11.5px] font-body text-muted-foreground leading-relaxed mt-0.5">
+              <span className="block text-[0.8125rem] font-body font-semibold text-foreground">Mandar pro cronograma dos clientes</span>
+              <span className="block text-[0.71875rem] font-body text-muted-foreground leading-relaxed mt-0.5">
                 {noCronograma
                   ? "A data entra no cronograma de quem você marcar, e o cliente decide no link se quer trabalhar ela."
                   : "Fica só na sua agenda. O cliente não vê e não precisa aprovar nada."}
@@ -3263,11 +3281,11 @@ function AgendaDataDialog({ open, initial, clientes, onClose, onSave, onDelete, 
           {/* Clientes: o coração do diálogo. */}
           <div>
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase">
+              <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">
                 Clientes{marcados.size > 0 ? ` · ${marcados.size === 1 ? "1 marcado" : `${marcados.size} marcados`}` : ""}
               </p>
               <button type="button" onClick={alternarTodos} disabled={filtrados.length === 0}
-                className="min-h-[44px] -mr-2 px-2 text-[11px] font-body font-semibold text-primary hover:underline disabled:opacity-40">
+                className="min-h-[44px] -mr-2 px-2 text-[0.6875rem] font-body font-semibold text-primary hover:underline disabled:opacity-40">
                 {todosMarcados ? "Desmarcar todos" : "Marcar todos"}
               </button>
             </div>
@@ -3278,7 +3296,7 @@ function AgendaDataDialog({ open, initial, clientes, onClose, onSave, onDelete, 
             )}
             <div className="rounded-xl border border-border divide-y divide-border max-h-56 overflow-y-auto">
               {filtrados.length === 0 ? (
-                <p className="text-[12px] font-body text-muted-foreground text-center py-4">
+                <p className="text-[0.75rem] font-body text-muted-foreground text-center py-4">
                   {clientes.length === 0 ? "Nenhum cliente ativo na carteira." : "Nenhum cliente com esse nome."}
                 </p>
               ) : filtrados.map((c) => {
@@ -3300,13 +3318,13 @@ function AgendaDataDialog({ open, initial, clientes, onClose, onSave, onDelete, 
                 nenhum, de propósito, pra não criar cronograma fantasma. Sem este
                 aviso a pessoa marca dez clientes e não entende por que só sete
                 receberam a data. */}
-            <p className="text-[11px] font-body text-muted-foreground mt-1.5 leading-relaxed">
+            <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5 leading-relaxed">
               A data entra no cronograma vivo de cada cliente marcado, pra ele aprovar no link. Quem não tem cronograma aberto fica de fora: nenhum cronograma novo é criado só pra abrigar a data.
             </p>
           </div>
 
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Nota (opcional)</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Nota (opcional)</p>
             <Textarea rows={2} value={nota} onChange={(e) => setNota(e.target.value)} className="rounded-xl text-sm"
               placeholder="Ex.: puxar depoimento de paciente, gravar antes do feriado" />
           </div>
@@ -3372,27 +3390,27 @@ function TaskDialog({ task, clients, onClose, onOpenCrm, onSave, onDelete }: {
           {/* Cliente vinculado: seletor que permite vincular/trocar/desvincular, inclusive
               em tarefa criada sem cliente. Tarefa de lead nao muda cliente por aqui. */}
           {isLead
-            ? <p className="text-[11px] font-body text-muted-foreground">Tarefa vinculada a um lead.</p>
+            ? <p className="text-[0.6875rem] font-body text-muted-foreground">Tarefa vinculada a um lead.</p>
             : (
               <div>
-                <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Cliente</p>
+                <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Cliente</p>
                 <select value={clientId ?? ""} onChange={(e) => setClientId(e.target.value || null)} className="w-full h-10 rounded-xl border border-border bg-card px-3 text-sm font-body">
                   <option value="">Sem cliente</option>
                   {clientesParaEscolher(clients, clientId).map((c) => <option key={c.id} value={c.id}>{nomeExibidoCliente(c)}</option>)}
                 </select>
               </div>
             )}
-          <div><p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Título</p><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="O que precisa ser feito" /></div>
-          <div><p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Descrição (opcional)</p><Textarea rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} className="rounded-xl text-sm" placeholder="Detalhes, contexto..." /></div>
+          <div><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Título</p><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="O que precisa ser feito" /></div>
+          <div><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Descrição (opcional)</p><Textarea rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} className="rounded-xl text-sm" placeholder="Detalhes, contexto..." /></div>
           <div className="flex gap-2">
             <div className="flex-1">
-              <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Prioridade</p>
+              <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Prioridade</p>
               <select value={prio} onChange={(e) => setPrio(e.target.value as CrmTaskPriority)} className="w-full h-10 rounded-xl border border-border bg-card px-3 text-sm font-body">
                 {CRM_TASK_PRIORITIES.map((p) => <option key={p} value={p}>{CRM_TASK_PRIORITY_LABELS[p]}</option>)}
               </select>
             </div>
             <div className="flex-1">
-              <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Status</p>
+              <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Status</p>
               <select value={status} onChange={(e) => setStatus(e.target.value as CrmTaskStatus)} className="w-full h-10 rounded-xl border border-border bg-card px-3 text-sm font-body">
                 {CRM_TASK_STATUSES.map((s) => <option key={s} value={s}>{TASK_STATUS_LABELS[s]}</option>)}
               </select>
@@ -3400,17 +3418,17 @@ function TaskDialog({ task, clients, onClose, onOpenCrm, onSave, onDelete }: {
           </div>
           {/* Vencimento/Horário: empilham abaixo de ~390px pra não cortar o valor. */}
           <div className="grid grid-cols-2 gap-2 max-[390px]:grid-cols-1">
-            <div className="min-w-0"><p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Vencimento</p><Input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="w-full h-10" /></div>
+            <div className="min-w-0"><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Vencimento</p><Input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="w-full h-10" /></div>
             <HoraInput label="Horário" value={dueTime} onChange={setDueTime} />
           </div>
           {/* Cor da tarefa: destaque próprio na agenda. Vence sobre a cor do cliente
               quando escolhida; principalmente útil pra tarefa sem cliente. */}
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Cor</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Cor</p>
             <div className="flex flex-wrap items-center gap-1.5">
               <button type="button" onClick={() => setColor(null)}
                 className={cn("h-7 w-7 rounded-full border grid place-items-center text-muted-foreground transition-colors", !color ? "border-foreground" : "border-border hover:border-foreground/40")}
-                aria-label="Sem cor" title="Sem cor"><X className="h-3.5 w-3.5" /></button>
+                title="Sem cor"><X className="h-3.5 w-3.5" /></button>
               {TASK_COLORS.map((hex) => (
                 <button key={hex} type="button" onClick={() => setColor(hex)}
                   className={cn("h-7 w-7 rounded-full border-2 transition-transform", color === hex ? "border-foreground scale-110" : "border-transparent hover:scale-105")}
@@ -3418,7 +3436,7 @@ function TaskDialog({ task, clients, onClose, onOpenCrm, onSave, onDelete }: {
               ))}
             </div>
           </div>
-          <button type="button" onClick={onOpenCrm} className="inline-flex items-center gap-1 text-[11px] font-body text-muted-foreground hover:text-primary transition-colors">
+          <button type="button" onClick={onOpenCrm} className="inline-flex items-center gap-1 text-[0.6875rem] font-body text-muted-foreground hover:text-primary transition-colors">
             <ExternalLink className="h-3 w-3" /> Abrir no CRM
           </button>
         </div>
@@ -3549,27 +3567,27 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
       <DialogContent className="sm:max-w-lg rounded-2xl">
         <DialogHeader><DialogTitle className="font-display">Editar post{clientName ? ` · ${clientName}` : ""}</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <div><p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Título</p><Input value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl" /></div>
+          <div><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Título</p><Input value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl" /></div>
           {/* Data e Horário lado a lado. grid-cols-2 (minmax(0,1fr)) trava cada coluna em
               50% e impede o input nativo de "time" de transbordar no mobile. Alinhamento
               à esquerda e valor não-cortado vêm da regra global de input[type=date/time]
               no index.css (bug do iOS que centralizava/cortava). Altura h-10 igual aos
               demais campos, largura total; abaixo de ~390px o grid empilha sozinho. */}
           <div className="grid grid-cols-2 gap-2 max-[390px]:grid-cols-1">
-            <div className="min-w-0"><p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Data</p><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full h-10 rounded-lg px-3" /></div>
+            <div className="min-w-0"><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Data</p><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full h-10 rounded-lg px-3" /></div>
             <HoraInput label="Horário" value={time} onChange={setTime} />
           </div>
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">Status</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Status</p>
             <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full h-10 rounded-xl border border-border bg-card px-3 text-sm font-body">
               {Object.entries(POST_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </select>
           </div>
           <div>
             <div className="flex items-center justify-between gap-2 mb-1">
-              <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase">Legenda</p>
+              <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">Legenda</p>
               <button type="button" onClick={() => copiarLegenda(caption)} disabled={!caption.trim()}
-                className="inline-flex items-center gap-1 h-9 px-2.5 rounded-lg text-[11px] font-body font-semibold text-muted-foreground hover:text-primary hover:bg-primary/[0.06] disabled:opacity-40 disabled:pointer-events-none transition-colors">
+                className="inline-flex items-center gap-1 h-9 px-2.5 rounded-lg text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-primary hover:bg-primary/[0.06] disabled:opacity-40 disabled:pointer-events-none transition-colors">
                 <Copy className="h-3.5 w-3.5" /> Copiar legenda
               </button>
             </div>
@@ -3581,11 +3599,11 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
           <div className="rounded-2xl border border-border bg-muted/30 p-3 space-y-2.5">
             <div className="flex items-center gap-1.5">
               <Paperclip className="h-3.5 w-3.5 text-muted-foreground" />
-              <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">Mídia e anexos</p>
+              <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Mídia e anexos</p>
             </div>
 
             {attachments.length === 0
-              ? <p className="text-[12px] font-body text-muted-foreground">Sem mídia anexada.</p>
+              ? <p className="text-[0.75rem] font-body text-muted-foreground">Sem mídia anexada.</p>
               : (
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   {attachments.map((m, i) => {
@@ -3624,10 +3642,10 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
                   {isDriveUrl(url) ? <HardDrive className="h-4 w-4 text-primary" /> : <Link2 className="h-4 w-4" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[12px] font-body font-semibold text-primary group-hover:underline truncate">
+                  <span className="block text-[0.75rem] font-body font-semibold text-primary group-hover:underline truncate">
                     {isDriveUrl(url) ? "Abrir referência no Drive" : "Abrir referência"}{refLinks.length > 1 ? ` ${i + 1}` : ""}
                   </span>
-                  <span className="block text-[10px] font-body text-muted-foreground truncate">{url}</span>
+                  <span className="block text-[0.625rem] font-body text-muted-foreground truncate">{url}</span>
                 </span>
                 <span className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border text-muted-foreground group-hover:text-primary transition-colors"><ExternalLink className="h-4 w-4" /></span>
               </a>
@@ -3636,7 +3654,7 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
             {/* Atalho direto pro Drive do post quando não há reference_url do Drive mas há anexo do Drive. */}
             {driveUrl && !refDriveUrl && (
               <button type="button" onClick={() => window.open(driveUrl, "_blank", "noopener,noreferrer")}
-                className="inline-flex items-center gap-1.5 self-start rounded-lg border border-border px-2.5 py-1.5 text-[12px] font-body font-semibold text-foreground hover:border-primary/50 hover:bg-primary/[0.06] transition-colors">
+                className="inline-flex items-center gap-1.5 self-start rounded-lg border border-border px-2.5 py-1.5 text-[0.75rem] font-body font-semibold text-foreground hover:border-primary/50 hover:bg-primary/[0.06] transition-colors">
                 <HardDrive className="h-3.5 w-3.5 text-primary" /> Abrir no Drive
               </button>
             )}
@@ -3645,13 +3663,13 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
                 Abre o link direto em nova aba. */}
             {post?.drive_folder_url && (
               <button type="button" onClick={() => { const u = parseRefLinks(post?.drive_folder_url)[0]; if (u) window.open(u, "_blank", "noopener,noreferrer"); }}
-                className="inline-flex items-center gap-1.5 self-start rounded-lg border border-primary/40 px-2.5 py-1.5 text-[12px] font-body font-semibold text-primary hover:bg-primary/[0.06] transition-colors">
+                className="inline-flex items-center gap-1.5 self-start rounded-lg border border-primary/40 px-2.5 py-1.5 text-[0.75rem] font-body font-semibold text-primary hover:bg-primary/[0.06] transition-colors">
                 <FolderOpen className="h-3.5 w-3.5" /> Abrir pasta no Drive
               </button>
             )}
           </div>
 
-          <button type="button" onClick={onOpenClient} className="inline-flex items-center gap-1 text-[11px] font-body text-muted-foreground hover:text-primary transition-colors">
+          <button type="button" onClick={onOpenClient} className="inline-flex items-center gap-1 text-[0.6875rem] font-body text-muted-foreground hover:text-primary transition-colors">
             <ExternalLink className="h-3 w-3" /> Abrir no cliente pra editar mídia e roteiro
           </button>
         </div>

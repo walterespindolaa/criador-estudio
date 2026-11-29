@@ -25,7 +25,7 @@ export function PlanTag({ to, className }: { to: string; className?: string }) {
     <span
       className={cn(
         "shrink-0 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5",
-        "text-[9px] font-body font-bold uppercase tracking-wide leading-none",
+        "text-[0.5625rem] font-body font-bold uppercase tracking-wide leading-none",
         "bg-muted text-muted-foreground/80 border border-border",
         className,
       )}

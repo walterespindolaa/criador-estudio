@@ -56,7 +56,7 @@ export function AdminPiloto({ aoAbrirConta }: { aoAbrirConta: (id: string) => vo
       {/* ── Barra de controle (presa no topo) ── */}
       <div className="sticky top-0 z-20 -mx-1 px-1 py-3 mb-4 bg-background/95 backdrop-blur border-b-2" style={{ borderColor: TINTA }}>
         <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-          <span className="text-[11px] font-extrabold uppercase tracking-wide text-muted-foreground shrink-0">Período</span>
+          <span className="text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground shrink-0">Período</span>
           {([["hoje", "Hoje"], ["ontem", "Ontem"], ["7d", "7 dias"], ["30d", "30 dias"], ["custom", "Escolher datas"]] as [PeriodoChave, string][]).map(([v, t]) => (
             <Pilula key={v} ativo={periodo === v} onClick={() => setPeriodo(v)}>
               {v === "custom" && <CalendarRange className="h-3.5 w-3.5" />}{t}
@@ -64,22 +64,22 @@ export function AdminPiloto({ aoAbrirConta }: { aoAbrirConta: (id: string) => vo
           ))}
           {periodo === "custom" && (
             <span className="flex items-center gap-1.5 shrink-0">
-              <input type="date" value={custom.de} onChange={(e) => setCustom((c) => ({ ...c, de: e.target.value }))} className="rounded-full border-2 px-2 py-0.5 text-[12px]" style={{ borderColor: TINTA }} />
-              <span className="text-[12px]">a</span>
-              <input type="date" value={custom.ate} onChange={(e) => setCustom((c) => ({ ...c, ate: e.target.value }))} className="rounded-full border-2 px-2 py-0.5 text-[12px]" style={{ borderColor: TINTA }} />
+              <input type="date" value={custom.de} onChange={(e) => setCustom((c) => ({ ...c, de: e.target.value }))} className="rounded-full border-2 px-2 py-0.5 text-[0.75rem]" style={{ borderColor: TINTA }} />
+              <span className="text-[0.75rem]">a</span>
+              <input type="date" value={custom.ate} onChange={(e) => setCustom((c) => ({ ...c, ate: e.target.value }))} className="rounded-full border-2 px-2 py-0.5 text-[0.75rem]" style={{ borderColor: TINTA }} />
             </span>
           )}
-          <label className="ml-2 inline-flex items-center gap-2 text-[12.5px] font-bold shrink-0 cursor-pointer">
+          <label className="ml-2 inline-flex items-center gap-2 text-[0.78125rem] font-bold shrink-0 cursor-pointer">
             <input type="checkbox" checked={comparar} onChange={(e) => setComparar(e.target.checked)} className="h-4 w-4 accent-[#00A652]" />
             comparar com o período anterior
           </label>
-          <span className="ml-auto flex items-center gap-2 shrink-0 text-[12px] text-muted-foreground">
+          <span className="ml-auto flex items-center gap-2 shrink-0 text-[0.75rem] text-muted-foreground">
             <Clock className="h-3.5 w-3.5" /> atualizado às <b className="text-foreground">{hhmm(atualizadoEm)}</b> · próxima às <b className="text-foreground">{hhmm(proxima)}</b>
             <BotaoAcao onClick={atualizarAgora}><RefreshCw className={cn("h-3.5 w-3.5", atual.isFetching && "animate-spin")} /> atualizar agora</BotaoAcao>
           </span>
         </div>
         <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] mt-2">
-          <span className="text-[11px] font-extrabold uppercase tracking-wide text-muted-foreground shrink-0">Origem</span>
+          <span className="text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground shrink-0">Origem</span>
           <Pilula ativo={origens.length === ORIGENS.length} onClick={() => setOrigens(ORIGENS.map((o) => o.valor))}>todas</Pilula>
           {ORIGENS.map((o) => (
             <Pilula key={o.valor} ativo={origens.length < ORIGENS.length && origens.includes(o.valor)} onClick={() => origens.length === ORIGENS.length ? setOrigens([o.valor]) : alternarOrigem(o.valor)}>
@@ -90,8 +90,8 @@ export function AdminPiloto({ aoAbrirConta }: { aoAbrirConta: (id: string) => vo
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
-        <h2 className="font-display font-extrabold text-[30px] leading-none">Piloto</h2>
-        <span className="text-[22px] leading-none text-[#EA4918]" style={MAO}>o que precisa de você agora</span>
+        <h2 className="font-display font-extrabold text-[1.875rem] leading-none">Piloto</h2>
+        <span className="text-[1.375rem] leading-none text-[#EA4918]" style={MAO}>o que precisa de você agora</span>
       </div>
 
       {atual.isLoading && <p className="text-sm text-muted-foreground mt-6">Carregando o painel...</p>}
@@ -144,8 +144,8 @@ function FaixaAgora({ atual, anterior, origens }: { atual: Resumo; anterior?: Re
   return (
     <Cartao>
       <div className="flex items-center gap-2 mb-3">
-        <h4 className="font-display font-extrabold text-[16px]">Agora</h4>
-        {anterior && <span className="text-[11px] font-extrabold uppercase tracking-wide text-muted-foreground">vs período anterior</span>}
+        <h4 className="font-display font-extrabold text-[1rem]">Agora</h4>
+        {anterior && <span className="text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground">vs período anterior</span>}
       </div>
       <div className="grid grid-cols-2 gap-3">
         {itens.map((i) => {
@@ -153,12 +153,12 @@ function FaixaAgora({ atual, anterior, origens }: { atual: Resumo; anterior?: Re
           const dd = d && i.inverte ? { ...d, sobe: !d.sobe } : d;
           return (
             <div key={i.rotulo} className="rounded-xl border-2 p-3" style={{ borderColor: TINTA, background: i.cor, boxShadow: `2px 2px 0 ${TINTA}` }}>
-              <span className="block text-[10.5px] font-extrabold uppercase tracking-wide opacity-75">{i.rotulo}</span>
+              <span className="block text-[0.65625rem] font-extrabold uppercase tracking-wide opacity-75">{i.rotulo}</span>
               <div className="flex items-center gap-2 mt-1">
-                <b className="font-display text-[26px] leading-none tabular-nums">{num(i.valor)}</b>
+                <b className="font-display text-[1.625rem] leading-none tabular-nums">{num(i.valor)}</b>
                 {anterior && <ChipDelta d={dd} />}
               </div>
-              {i.sub && <span className="block text-[11px] mt-1 opacity-75">{i.sub}</span>}
+              {i.sub && <span className="block text-[0.6875rem] mt-1 opacity-75">{i.sub}</span>}
             </div>
           );
         })}
@@ -263,8 +263,8 @@ function FilaHoje({ base, atual, aoAbrirConta }: { base?: Resumo; atual: Resumo;
   return (
     <Cartao>
       <div className="flex items-center gap-2 mb-2 flex-wrap">
-        <h4 className="font-display font-extrabold text-[16px]">Hoje eu preciso...</h4>
-        <span className="text-[19px] leading-none text-[#EA4918]" style={MAO}>{tarefas.length ? `${tarefas.length} ${tarefas.length === 1 ? "coisa" : "coisas"}, em ordem de impacto` : "nada urgente agora"}</span>
+        <h4 className="font-display font-extrabold text-[1rem]">Hoje eu preciso...</h4>
+        <span className="text-[1.1875rem] leading-none text-[#EA4918]" style={MAO}>{tarefas.length ? `${tarefas.length} ${tarefas.length === 1 ? "coisa" : "coisas"}, em ordem de impacto` : "nada urgente agora"}</span>
       </div>
       <div className="divide-y divide-dashed">
         {tarefas.length === 0 && <p className="text-sm text-muted-foreground py-4">Tudo em dia. O painel confere de novo na próxima hora.</p>}
@@ -274,9 +274,9 @@ function FilaHoje({ base, atual, aoAbrirConta }: { base?: Resumo; atual: Resumo;
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <Etiqueta cor={t.cor}>{t.area}</Etiqueta>
-                <b className="text-[13.5px] leading-snug">{t.titulo}</b>
+                <b className="text-[0.84375rem] leading-snug">{t.titulo}</b>
               </div>
-              {t.sub && <p className="text-[12px] text-muted-foreground mt-0.5 truncate">{t.sub}</p>}
+              {t.sub && <p className="text-[0.75rem] text-muted-foreground mt-0.5 truncate">{t.sub}</p>}
               <div className="flex flex-wrap gap-2 mt-2">{t.acoes}</div>
             </div>
           </div>

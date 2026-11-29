@@ -63,11 +63,11 @@ export function WeekTab({
         <CardContent className="pt-5 pb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onWeekChange(-1)}>
+              <Button aria-label="Voltar" variant="ghost" size="icon" className="h-8 w-8" onClick={() => onWeekChange(-1)}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <span className="text-sm font-body font-medium text-foreground">{weekLabel}</span>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onWeekChange(1)}>
+              <Button aria-label="Avançar" variant="ghost" size="icon" className="h-8 w-8" onClick={() => onWeekChange(1)}>
                 <ChevronRight className="h-4 w-4" />
               </Button>
               {weekOffset !== 0 && (
@@ -149,7 +149,7 @@ export function WeekTab({
               onKeyDown={(e) => e.key === "Enter" && onAddHabit()}
               className="rounded-xl text-sm"
             />
-            <Button variant="outline" size="sm" onClick={onAddHabit} disabled={!newHabit.trim()}>
+            <Button aria-label="Adicionar" variant="outline" size="sm" onClick={onAddHabit} disabled={!newHabit.trim()}>
               <Plus className="h-4 w-4" />
             </Button>
           </div>

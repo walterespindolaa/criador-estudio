@@ -122,29 +122,29 @@ export function StoryPreview({ media: midiaCrua, handle, avatarUrl, onRemove, fi
       {figurinhas && !playing && (figurinhas.enquete || figurinhas.caixinha || figurinhas.link || figurinhas.local || figurinhas.musica) && (
         <div className="absolute inset-x-6 bottom-[14%] z-10 flex flex-col items-center gap-2 pointer-events-none">
           {figurinhas.musica && (
-            <span className="rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-bold text-foreground shadow">🎵 {figurinhas.musica.nome}</span>
+            <span className="rounded-lg bg-white/95 px-2.5 py-1 text-[0.6875rem] font-bold text-foreground shadow">🎵 {figurinhas.musica.nome}</span>
           )}
           {figurinhas.enquete && (
             <div className="w-full max-w-[220px] rounded-2xl bg-white/95 p-2.5 text-center shadow">
-              <p className="text-[12px] font-bold text-foreground leading-tight">{figurinhas.enquete.pergunta}</p>
+              <p className="text-[0.75rem] font-bold text-foreground leading-tight">{figurinhas.enquete.pergunta}</p>
               <div className="mt-1.5 grid grid-cols-2 gap-1.5">
                 {(figurinhas.enquete.opcoes?.length ? figurinhas.enquete.opcoes : ["Sim", "Não"]).slice(0, 2).map((o) => (
-                  <span key={o} className="rounded-lg bg-muted px-1.5 py-1 text-[11px] font-bold text-foreground truncate">{o}</span>
+                  <span key={o} className="rounded-lg bg-muted px-1.5 py-1 text-[0.6875rem] font-bold text-foreground truncate">{o}</span>
                 ))}
               </div>
             </div>
           )}
           {figurinhas.caixinha && (
             <div className="w-full max-w-[220px] rounded-2xl bg-white/95 p-2.5 text-center shadow">
-              <p className="text-[12px] font-bold text-foreground leading-tight">{figurinhas.caixinha.pergunta}</p>
-              <p className="mt-1.5 rounded-lg bg-muted px-2 py-1 text-[10px] text-muted-foreground">Responda aqui</p>
+              <p className="text-[0.75rem] font-bold text-foreground leading-tight">{figurinhas.caixinha.pergunta}</p>
+              <p className="mt-1.5 rounded-lg bg-muted px-2 py-1 text-[0.625rem] text-muted-foreground">Responda aqui</p>
             </div>
           )}
           {figurinhas.local && (
-            <span className="rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-bold text-violet-700 shadow">📍 {figurinhas.local.nome}</span>
+            <span className="rounded-lg bg-white/95 px-2.5 py-1 text-[0.6875rem] font-bold text-violet-700 shadow">📍 {figurinhas.local.nome}</span>
           )}
           {figurinhas.link && (
-            <span className="rounded-full bg-white/95 px-3 py-1 text-[11px] font-extrabold text-sky-700 shadow">🔗 {figurinhas.link.texto || figurinhas.link.url}</span>
+            <span className="rounded-full bg-white/95 px-3 py-1 text-[0.6875rem] font-extrabold text-sky-700 shadow">🔗 {figurinhas.link.texto || figurinhas.link.url}</span>
           )}
         </div>
       )}
@@ -152,7 +152,7 @@ export function StoryPreview({ media: midiaCrua, handle, avatarUrl, onRemove, fi
       {/* Barrinhas de progresso (1 segmento por mídia) */}
       <div className="absolute top-2 left-2 right-2 z-20 flex gap-1 pointer-events-none">
         {Array.from({ length: Math.max(n, 1) }).map((_, i) => (
-          <span key={i} className={`h-[3px] flex-1 rounded-full ${i <= safeIdx ? "bg-white" : "bg-white/35"}`} />
+          <span key={i} className={`h-[3px] flex-1 rounded-full ${i <= safeIdx ? "bg-card" : "bg-white/35"}`} />
         ))}
       </div>
 
@@ -161,10 +161,10 @@ export function StoryPreview({ media: midiaCrua, handle, avatarUrl, onRemove, fi
         <div className="w-8 h-8 rounded-full overflow-hidden bg-white/25 ring-1 ring-white/60 flex items-center justify-center shrink-0">
           {avatarUrl
             ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
-            : <span className="text-[12px] font-bold text-white">{initial}</span>}
+            : <span className="text-[0.75rem] font-bold text-white">{initial}</span>}
         </div>
-        <span className="text-[13px] font-bold text-white [text-shadow:0_1px_2px_rgba(0,0,0,.5)]">{h}</span>
-        <span className="text-[12px] text-white/70">agora</span>
+        <span className="text-[0.8125rem] font-bold text-white [text-shadow:0_1px_2px_rgba(0,0,0,.5)]">{h}</span>
+        <span className="text-[0.75rem] text-white/70">agora</span>
       </div>
 
       {/* Navegação por toque nas laterais */}
@@ -188,7 +188,7 @@ export function StoryPreview({ media: midiaCrua, handle, avatarUrl, onRemove, fi
           ou quando o tipo do arquivo é desconhecido (aí o rótulo é neutro: "Abrir"). */}
       {driveShortcutUrl && (
         <button type="button" onClick={() => window.open(driveShortcutUrl, "_blank", "noopener,noreferrer")}
-          className="absolute bottom-16 right-2 z-30 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-black/80">
+          className="absolute bottom-16 right-2 z-30 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[0.6875rem] font-medium text-white hover:bg-black/80">
           <ExternalLink className="h-3 w-3" /> {driveShortcutLabel}
         </button>
       )}
@@ -201,7 +201,7 @@ export function StoryPreview({ media: midiaCrua, handle, avatarUrl, onRemove, fi
 
       {/* Rodapé de story: só a pílula de resposta, sem legenda */}
       <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center gap-3 pointer-events-none">
-        <div className="flex-1 h-10 rounded-full border border-white/60 px-4 flex items-center text-[13px] text-white/85">Responder...</div>
+        <div className="flex-1 h-10 rounded-full border border-white/60 px-4 flex items-center text-[0.8125rem] text-white/85">Responder...</div>
         <Heart className="h-6 w-6 text-white shrink-0 [filter:drop-shadow(0_1px_2px_rgba(0,0,0,.5))]" />
         <Send className="h-6 w-6 text-white shrink-0 [filter:drop-shadow(0_1px_2px_rgba(0,0,0,.5))]" />
       </div>

@@ -3,7 +3,7 @@ export function TituloCriakut() {
   return (
     <span className="inline-flex items-center gap-2">
       Criakut
-      <span className="-rotate-6 rounded-md bg-white px-1.5 py-0.5 text-[11px] font-bold tracking-normal text-foreground">beta</span>
+      <span className="-rotate-6 rounded-md bg-card px-1.5 py-0.5 text-[0.6875rem] font-bold tracking-normal text-foreground">beta</span>
     </span>
   );
 }

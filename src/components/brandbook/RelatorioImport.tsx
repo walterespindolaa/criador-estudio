@@ -150,7 +150,7 @@ export function RelatorioImport({ onSalvar }: { onSalvar: (r: RelatorioSalvar) =
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-display font-semibold text-foreground">Relatório completo do cliente em PDF</p>
-          <p className="text-[11.5px] font-body text-muted-foreground">
+          <p className="text-[0.71875rem] font-body text-muted-foreground">
             Preenche Brandbook, Persona, Diagnóstico e Concorrência de uma vez. Você confere antes de salvar.
           </p>
         </div>
@@ -173,7 +173,7 @@ export function RelatorioImport({ onSalvar }: { onSalvar: (r: RelatorioSalvar) =
                     ? `Lendo o relatório${progresso ? ` (página ${progresso.lidas}/${progresso.total})` : ""}...`
                     : "Separando o conteúdo nas abas do cliente..."}
                 </p>
-                <p className="text-[11.5px] font-body text-muted-foreground mt-1">Nada é salvo sem você conferir.</p>
+                <p className="text-[0.71875rem] font-body text-muted-foreground mt-1">Nada é salvo sem você conferir.</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -181,7 +181,7 @@ export function RelatorioImport({ onSalvar }: { onSalvar: (r: RelatorioSalvar) =
                   <h2 className="flex items-center gap-2 text-base font-display font-extrabold text-foreground">
                     <Sparkles className="h-4 w-4 text-primary" /> Confere o que eu entendi
                   </h2>
-                  <p className="text-[12px] font-body text-muted-foreground mt-0.5">
+                  <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">
                     {resumo || "O conteúdo do relatório, já separado por aba."} Edite o que quiser; o que já existia na ficha não é apagado, o import completa.
                   </p>
                 </div>
@@ -193,7 +193,7 @@ export function RelatorioImport({ onSalvar }: { onSalvar: (r: RelatorioSalvar) =
                     <div className="space-y-2.5">
                       {BRAND_LABELS.filter(([k]) => brand[k] !== undefined).map(([k, l]) => (
                         <div key={k}>
-                          <p className="text-[11px] font-body font-semibold text-muted-foreground">{l}</p>
+                          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground">{l}</p>
                           <Textarea rows={2} value={brand[k]} onChange={(e) => setBrand({ ...brand, [k]: e.target.value })}
                             className="rounded-xl text-sm mt-0.5" />
                         </div>
@@ -218,7 +218,7 @@ export function RelatorioImport({ onSalvar }: { onSalvar: (r: RelatorioSalvar) =
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {PERSONA_LABELS.filter(([k]) => p[k] !== undefined).map(([k, l]) => (
                         <div key={k}>
-                          <p className="text-[11px] font-body font-semibold text-muted-foreground">{l}</p>
+                          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground">{l}</p>
                           <Textarea rows={2} value={p[k]} onChange={(e) => setP(i, k, e.target.value)} className="rounded-xl text-sm mt-0.5" />
                         </div>
                       ))}
@@ -234,7 +234,7 @@ export function RelatorioImport({ onSalvar }: { onSalvar: (r: RelatorioSalvar) =
                       {DIAG_CHECKS.filter(([k]) => diag[k] !== undefined).map(([k, l]) => (
                         <button key={k} type="button"
                           onClick={() => setDiag({ ...diag, [k]: diag[k] === "sim" ? "nao" : "sim" })}
-                          className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-body font-bold transition-colors",
+                          className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.6875rem] font-body font-bold transition-colors",
                             diag[k] === "sim"
                               ? "bg-[hsl(var(--cria-verde)/0.12)] text-[hsl(var(--cria-verde))] border-[hsl(var(--cria-verde)/0.35)]"
                               : "bg-destructive/10 text-destructive border-destructive/30")}>
@@ -245,7 +245,7 @@ export function RelatorioImport({ onSalvar }: { onSalvar: (r: RelatorioSalvar) =
                     <div className="space-y-2.5">
                       {DIAG_TEXTS.filter(([k]) => diag[k] !== undefined).map(([k, l]) => (
                         <div key={k}>
-                          <p className="text-[11px] font-body font-semibold text-muted-foreground">{l}</p>
+                          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground">{l}</p>
                           <Textarea rows={2} value={diag[k]} onChange={(e) => setDiag({ ...diag, [k]: e.target.value })} className="rounded-xl text-sm mt-0.5" />
                         </div>
                       ))}

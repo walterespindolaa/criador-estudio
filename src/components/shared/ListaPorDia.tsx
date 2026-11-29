@@ -65,7 +65,7 @@ export function ListaPorDia({ dias, itensDe, hoje, aoAbrir, aoMover, aoCriarEm, 
               <span className={cn("text-lg font-display font-extrabold leading-none", ehHoje ? "text-primary" : "text-foreground")}>{d.getDate()}</span>
               <span className="text-xs font-body text-muted-foreground">
                 <span className="capitalize">{DIAS[d.getDay()]}</span> · {MESES[d.getMonth()]}
-                {ehHoje && <span className="ml-1.5 rounded-full bg-primary/10 text-primary px-1.5 py-px text-[10px] font-bold">hoje</span>}
+                {ehHoje && <span className="ml-1.5 rounded-full bg-primary/10 text-primary px-1.5 py-px text-[0.625rem] font-bold">hoje</span>}
               </span>
               {aoCriarEm && (
                 <button type="button" onClick={() => aoCriarEm(dia)} aria-label={`Novo item em ${d.getDate()}/${d.getMonth() + 1}`}
@@ -82,11 +82,11 @@ export function ListaPorDia({ dias, itensDe, hoje, aoAbrir, aoMover, aoCriarEm, 
                   <li key={it.id} className="flex items-center gap-2.5 px-3 py-2.5">
                     <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: it.cor ?? "hsl(var(--primary))" }} />
                     <button type="button" onClick={() => aoAbrir(it.id)} className="min-w-0 flex-1 text-left min-h-[44px] flex flex-col justify-center">
-                      <span className="block text-[13.5px] font-body font-semibold text-foreground leading-snug line-clamp-2">
-                        {it.etiqueta && <span className="mr-1.5 rounded-full border border-border px-1.5 py-px text-[10px] font-bold uppercase text-muted-foreground">{it.etiqueta}</span>}
+                      <span className="block text-[0.84375rem] font-body font-semibold text-foreground leading-snug line-clamp-2">
+                        {it.etiqueta && <span className="mr-1.5 rounded-full border border-border px-1.5 py-px text-[0.625rem] font-bold uppercase text-muted-foreground">{it.etiqueta}</span>}
                         {it.titulo}
                       </span>
-                      {it.detalhe && <span className="block text-[12px] font-body text-muted-foreground truncate">{it.detalhe}</span>}
+                      {it.detalhe && <span className="block text-[0.75rem] font-body text-muted-foreground truncate">{it.detalhe}</span>}
                     </button>
                     {aoMover && it.movivel !== false && (
                       <label className="relative shrink-0 grid place-items-center h-10 w-10 rounded-lg border border-border text-muted-foreground active:bg-muted" aria-label="Mover para outro dia">

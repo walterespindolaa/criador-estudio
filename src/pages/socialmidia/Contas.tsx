@@ -129,7 +129,7 @@ export default function Contas() {
             <div className="mt-3 h-2 rounded-full bg-muted overflow-hidden">
               <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${seatPct}%` }} />
             </div>
-            {seatsFree <= 0 && <p className="text-[11px] font-body text-muted-foreground mt-2">{compraPorFora() ? "Assentos esgotados, expanda o plano ou pause um cliente pra liberar assento." : "Assentos esgotados. Pause um cliente pra liberar assento."}</p>}
+            {seatsFree <= 0 && <p className="text-[0.6875rem] font-body text-muted-foreground mt-2">{compraPorFora() ? "Assentos esgotados, expanda o plano ou pause um cliente pra liberar assento." : "Assentos esgotados. Pause um cliente pra liberar assento."}</p>}
             <AgencyClients seatsFree={seatsFree} />
           </>
         ) : (
@@ -223,7 +223,7 @@ export default function Contas() {
           {addResult && (
             <div className="rounded-xl border border-border bg-card px-3 py-2.5 mt-1">
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Mensagem pronta pra enviar</p>
+                <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Mensagem pronta pra enviar</p>
                 <CopyButton text={addMsg} />
               </div>
               <pre className="text-xs font-body text-foreground whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere] max-h-60 overflow-y-auto">{addMsg}</pre>
@@ -245,7 +245,7 @@ export default function Contas() {
             <div className="space-y-1.5">
               <Label className="font-body text-xs">E-mail PF</Label>
               <Input type="email" inputMode="email" autoComplete="off" placeholder="seu-email-pessoal@exemplo.com" value={selfSubEmail} onChange={(e) => setSelfSubEmail(e.target.value)} disabled={selfSubSubmitting} className="rounded-xl" />
-              {emailIsSameAsManager && <p className="text-[11px] text-destructive font-body">Use um e-mail diferente do seu de gestora ({managerEmail}).</p>}
+              {emailIsSameAsManager && <p className="text-[0.6875rem] text-destructive font-body">Use um e-mail diferente do seu de gestora ({managerEmail}).</p>}
             </div>
             <div className="space-y-2">
               <Label className="font-body text-xs">Plano</Label>
@@ -257,10 +257,10 @@ export default function Contas() {
                       className={cn("text-left rounded-xl border-2 px-3 py-3 transition-all min-w-0", selected ? "border-primary bg-primary/5" : "border-border bg-card hover:border-primary/30", selfSubSubmitting && "opacity-60 cursor-not-allowed")}>
                       <div className="flex items-center justify-between gap-2 min-w-0">
                         <span className="text-sm font-display font-semibold text-foreground truncate">{plan.name}</span>
-                        {plan.highlighted && <span className="text-[9px] uppercase tracking-wider font-body font-semibold text-primary shrink-0">Recomendado</span>}
+                        {plan.highlighted && <span className="text-[0.5625rem] uppercase tracking-wider font-body font-semibold text-primary shrink-0">Recomendado</span>}
                       </div>
-                      <p className="text-base font-display font-bold text-foreground mt-1">{plan.price}<span className="text-[10px] text-muted-foreground font-body font-normal">/mês</span></p>
-                      <p className="text-[11px] text-muted-foreground font-body mt-0.5 line-clamp-2">{plan.tagline}</p>
+                      <p className="text-base font-display font-bold text-foreground mt-1">{plan.price}<span className="text-[0.625rem] text-muted-foreground font-body font-normal">/mês</span></p>
+                      <p className="text-[0.6875rem] text-muted-foreground font-body mt-0.5 line-clamp-2">{plan.tagline}</p>
                     </button>
                   );
                 })}
@@ -270,7 +270,7 @@ export default function Contas() {
               <div className="space-y-1.5">
                 <Label className="font-body text-xs">Cupom (seu)</Label>
                 <Input value={selfSubCoupon} onChange={(e) => setSelfSubCoupon(e.target.value)} disabled={selfSubSubmitting} className="rounded-xl font-mono text-sm" />
-                <p className="text-[11px] text-muted-foreground font-body">Você pode usar o próprio cupom nesse fluxo (exceção ao bloqueio de auto-indicação).</p>
+                <p className="text-[0.6875rem] text-muted-foreground font-body">Você pode usar o próprio cupom nesse fluxo (exceção ao bloqueio de auto-indicação).</p>
               </div>
             )}
           </div>

@@ -101,7 +101,7 @@ export function CalendarMonthView({ posts, pillars, currentMonth, onMonthChange,
 
       <div className="hidden md:grid grid-cols-7 border-b border-border bg-muted/20">
         {WEEK_DAY_LABELS.map((label) => (
-          <div key={label} className="text-center py-2 text-[11px] uppercase tracking-wider font-body font-semibold text-muted-foreground">{label}</div>
+          <div key={label} className="text-center py-2 text-[0.6875rem] uppercase tracking-wider font-body font-semibold text-muted-foreground">{label}</div>
         ))}
       </div>
 
@@ -142,11 +142,11 @@ export function CalendarMonthView({ posts, pillars, currentMonth, onMonthChange,
                     )}
                   >
                     {/* Badge da ETAPA (mesmos nomes do kanban), igual ao calendário do gestor. */}
-                    <span className={cn("inline-block rounded-full border px-1.5 py-px text-[8.5px] font-body font-bold leading-tight mb-0.5", getStatusClasses(post.status))}>
+                    <span className={cn("inline-block rounded-full border px-1.5 py-px text-[0.53125rem] font-body font-bold leading-tight mb-0.5", getStatusClasses(post.status))}>
                       {STATUS_ROTULO[post.status ?? ""] ?? post.status ?? "Post"}
                     </span>
-                    <p className="text-[10px] font-body font-semibold text-foreground leading-tight truncate">{post.title}</p>
-                    <p className={cn("text-[8.5px] font-body font-bold uppercase tracking-wide truncate", FORMAT_TEXT_CLASS)}>
+                    <p className="text-[0.625rem] font-body font-semibold text-foreground leading-tight truncate">{post.title}</p>
+                    <p className={cn("text-[0.53125rem] font-body font-bold uppercase tracking-wide truncate", FORMAT_TEXT_CLASS)}>
                       {(FORMAT_LABELS[post.format ?? ""] ?? post.format ?? "").toString()}
                       {post.scheduled_time ? <span className="text-muted-foreground font-medium normal-case"> · {post.scheduled_time.slice(0, 5)}</span> : null}
                     </p>
@@ -154,7 +154,7 @@ export function CalendarMonthView({ posts, pillars, currentMonth, onMonthChange,
                 ))}
 
                 {dayPosts.length > 3 && (
-                  <button type="button" onClick={() => onDayClick(cell.date)} className="text-[10px] text-primary font-body font-medium hover:underline">+{dayPosts.length - 3} mais</button>
+                  <button type="button" onClick={() => onDayClick(cell.date)} className="text-[0.625rem] text-primary font-body font-medium hover:underline">+{dayPosts.length - 3} mais</button>
                 )}
               </div>
 

@@ -13,17 +13,17 @@ function GroupBlock({ icon: Icon, title, rows, hint }: { icon: typeof BarChart3;
     <div className={`${CARD} p-4`}>
       <div className="flex items-center gap-2 mb-1">
         <Icon className="h-4 w-4 text-primary" />
-        <p className="text-[16px] font-display font-extrabold text-foreground leading-tight">{title}</p>
+        <p className="text-[1rem] font-display font-extrabold text-foreground leading-tight">{title}</p>
       </div>
-      {hint && <p className="text-[11px] font-body text-muted-foreground mb-3">{hint}</p>}
+      {hint && <p className="text-[0.6875rem] font-body text-muted-foreground mb-3">{hint}</p>}
       <div className={`space-y-2.5 ${hint ? "" : "mt-3"}`}>
         {rows.map((r) => (
           <div key={r.label} className={`flex items-center gap-3 ${r.poucos ? "opacity-60" : ""}`} title={r.poucos ? "Poucos posts: ainda não dá pra concluir" : undefined}>
-            <span className="w-24 sm:w-28 text-[12px] font-body font-semibold text-foreground shrink-0 truncate" title={r.label}>{r.label}</span>
+            <span className="w-24 sm:w-28 text-[0.75rem] font-body font-semibold text-foreground shrink-0 truncate" title={r.label}>{r.label}</span>
             <span className="flex-1 h-[18px] rounded-md bg-muted/70">
               <span className={BARRA} style={{ width: `${max > 0 ? Math.max(6, (r.avgReach / max) * 100) : 0}%`, background: r.color || "#EA4918" }} />
             </span>
-            <span className="w-28 text-right text-[12px] font-body shrink-0">
+            <span className="w-28 text-right text-[0.75rem] font-body shrink-0">
               <b className={r.poucos ? "text-muted-foreground" : "text-foreground"}>{fmtNum(r.avgReach)}</b>
               <span className="text-muted-foreground"> · {r.count} {r.count === 1 ? "post" : "posts"}</span>
             </span>
@@ -58,9 +58,9 @@ export function ContentCrossAnalysis({ items, dicaLigar = false }: { items: Cros
         <div className={`${CARD} p-4`}>
           <div className="flex items-center gap-2 mb-2">
             <Sparkles className="h-4 w-4 text-primary" />
-            <p className="text-[16px] font-display font-extrabold text-foreground">Direcionamento</p>
+            <p className="text-[1rem] font-display font-extrabold text-foreground">Direcionamento</p>
           </div>
-          <ul className="space-y-2 text-[13px] font-body">
+          <ul className="space-y-2 text-[0.8125rem] font-body">
             {headlines.map((h, i) => (
               <li key={i} className="flex gap-2">
                 <TrendingUp className="h-4 w-4 text-[#EA4918] shrink-0 mt-0.5" />
@@ -89,7 +89,7 @@ export function ContentCrossAnalysis({ items, dicaLigar = false }: { items: Cros
           <GroupBlock icon={Hash} title="Ganchos que mais alcançaram" rows={data.byHook} hint="Agrupados pelo começo do gancho, nos posts ligados ao Cria." />
         )}
       </div>
-      <p className="text-[11px] font-body text-muted-foreground">
+      <p className="text-[0.6875rem] font-body text-muted-foreground">
         {data.analisados} posts analisados{data.recentesFora > 0 ? ` (${data.recentesFora} com menos de 3 dias ficaram de fora, o alcance deles ainda está crescendo)` : ""}.
         Alcance típico = o de um post normal, sem deixar um viral isolado puxar a conta. Grupo apagado tem poucos posts e ainda não vira conclusão.
       </p>

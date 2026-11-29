@@ -46,12 +46,12 @@ export function UploadProgressIndicator() {
             <Upload className="h-4 w-4 text-muted-foreground" />
           )}
           {active.length > 0 && (
-            <span className="text-[11px] font-semibold text-primary tabular-nums">{headlinePct}%</span>
+            <span className="text-[0.6875rem] font-semibold text-primary tabular-nums">{headlinePct}%</span>
           )}
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 p-3 rounded-xl">
-        <p className="text-[10px] uppercase tracking-wider font-body font-semibold text-muted-foreground mb-2">
+        <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground mb-2">
           {active.length > 0 ? `Enviando ${active.length}` : "Envios"}
         </p>
         <ul className="space-y-2">
@@ -59,7 +59,7 @@ export function UploadProgressIndicator() {
             <li key={u.id} className="space-y-1 min-w-0">
               <div className="flex items-center justify-between gap-2 min-w-0">
                 <span className="text-xs font-body text-foreground truncate flex-1 min-w-0">{u.fileName}</span>
-                <span className="text-[11px] font-body font-semibold tabular-nums shrink-0">
+                <span className="text-[0.6875rem] font-body font-semibold tabular-nums shrink-0">
                   {u.status === "error" ? (
                     <span className="text-destructive">falhou</span>
                   ) : u.status === "done" ? (
@@ -85,7 +85,7 @@ export function UploadProgressIndicator() {
           ))}
         </ul>
         {active.length > 0 && (
-          <p className="text-[10px] text-muted-foreground font-body mt-3">
+          <p className="text-[0.625rem] text-muted-foreground font-body mt-3">
             Não feche a aba enquanto os envios não terminam.
           </p>
         )}

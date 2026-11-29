@@ -80,8 +80,8 @@ export function PlanComparison({ className }: { className?: string }) {
                   destaque ? "bg-primary/5 border-primary/20" : "bg-muted/40 border-border",
                 )}
               >
-                <span className="text-[13px] font-display font-extrabold text-foreground">{titulo}</span>
-                <span className="text-[12px] font-body font-semibold text-muted-foreground tabular-nums">
+                <span className="text-[0.8125rem] font-display font-extrabold text-foreground">{titulo}</span>
+                <span className="text-[0.75rem] font-body font-semibold text-muted-foreground tabular-nums">
                   {plano.price}<span className="opacity-70">/mês</span>
                 </span>
               </div>
@@ -93,9 +93,9 @@ export function PlanComparison({ className }: { className?: string }) {
                       <Check className="h-3 w-3" strokeWidth={3} />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[13.5px] font-body text-foreground leading-snug">{l.label}</span>
+                      <span className="block text-[0.84375rem] font-body text-foreground leading-snug">{l.label}</span>
                       {l.nota && (
-                        <span className="block text-[11.5px] font-body text-muted-foreground mt-0.5">{l.nota}</span>
+                        <span className="block text-[0.71875rem] font-body text-muted-foreground mt-0.5">{l.nota}</span>
                       )}
                     </span>
                   </li>
@@ -104,7 +104,7 @@ export function PlanComparison({ className }: { className?: string }) {
             </div>
           );
         })}
-        <p className="text-center text-[12px] font-body text-muted-foreground pt-1">
+        <p className="text-center text-[0.75rem] font-body text-muted-foreground pt-1">
           Cada plano tem tudo do anterior. Você sobe, desce ou cancela quando quiser.
         </p>
       </div>
@@ -114,13 +114,13 @@ export function PlanComparison({ className }: { className?: string }) {
         <table className="w-full text-left">
           <thead>
             <tr className="border-b border-border">
-              <th className="px-4 py-3 text-[12px] font-body font-semibold text-muted-foreground">Recurso</th>
+              <th className="px-4 py-3 text-[0.75rem] font-body font-semibold text-muted-foreground">Recurso</th>
               {PLANS.map((p) => (
                 <th key={p.id} className="px-3 py-3 text-center">
-                  <span className="block text-[13px] font-display font-extrabold text-foreground">
+                  <span className="block text-[0.8125rem] font-display font-extrabold text-foreground">
                     {p.name.replace("cria ", "")}
                   </span>
-                  <span className="block text-[11px] font-body text-muted-foreground">{p.price}</span>
+                  <span className="block text-[0.6875rem] font-body text-muted-foreground">{p.price}</span>
                 </th>
               ))}
             </tr>
@@ -129,9 +129,9 @@ export function PlanComparison({ className }: { className?: string }) {
             {LINHAS.map((l) => (
               <tr key={l.label} className="border-b border-border/60 last:border-0">
                 <td className="px-4 py-3">
-                  <span className="block text-[13px] font-body text-foreground">{l.label}</span>
+                  <span className="block text-[0.8125rem] font-body text-foreground">{l.label}</span>
                   {l.nota && (
-                    <span className="block text-[11px] font-body text-muted-foreground mt-0.5">{l.nota}</span>
+                    <span className="block text-[0.6875rem] font-body text-muted-foreground mt-0.5">{l.nota}</span>
                   )}
                 </td>
                 {PLANS.map((p) => {
@@ -154,7 +154,7 @@ export function PlanComparison({ className }: { className?: string }) {
         </table>
       </div>
 
-      <p className="hidden md:block text-center text-[12px] font-body text-muted-foreground mt-3">
+      <p className="hidden md:block text-center text-[0.75rem] font-body text-muted-foreground mt-3">
         Você troca de plano ou cancela quando quiser, sem falar com ninguém.
       </p>
     </div>

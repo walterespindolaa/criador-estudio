@@ -3,6 +3,7 @@ import { compraPorFora } from "@/lib/nativo";
 import { useNavigate } from "react-router-dom";
 import { Flag, Loader2, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { confirmar } from "@/components/shared/Confirm";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -19,7 +20,7 @@ import { CapaComunidade } from "./CapaComunidade";
    o banco troca telefone, e-mail e link por "••••". */
 
 const card = "rounded-[20px] border border-border bg-card p-4";
-const titulo = "mb-2.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.08em] text-primary";
+const titulo = "mb-2.5 flex items-center justify-between text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-primary";
 
 /** embutido = dentro da aba "Recados" da página (sem cartão e sem título próprios). */
 export function Recados({ dados, modoDono, embutido = false }: { dados: PaginaCriakutDados; modoDono: boolean; embutido?: boolean }) {
@@ -52,31 +53,31 @@ export function Recados({ dados, modoDono, embutido = false }: { dados: PaginaCr
         </div>
       )}
       {q.isLoading ? <Loader2 className="mx-auto my-4 h-4 w-4 animate-spin text-muted-foreground" />
-        : total === 0 ? <p className="text-[13px] text-muted-foreground">{dados.eh_meu ? "Quando alguém deixar recado, aparece aqui." : `Seja a primeira pessoa a deixar recado pra ${primeiro}.`}</p>
+        : total === 0 ? <p className="text-[0.8125rem] text-muted-foreground">{dados.eh_meu ? "Quando alguém deixar recado, aparece aqui." : `Seja a primeira pessoa a deixar recado pra ${primeiro}.`}</p>
         : <div>
             {(q.data?.itens ?? []).map((r) => (
               <div key={r.id} className="grid grid-cols-[auto_1fr] gap-2.5 border-t border-dashed border-border py-2.5 first:border-0">
                 <button type="button" onClick={() => r.autor && navigate(`${base}/${r.autor.slug}`)}>
-                  <Avatar nome={r.autor?.nome ?? "?"} foto={r.autor?.foto_url} className="h-9 w-9 text-[12px]" />
+                  <Avatar nome={r.autor?.nome ?? "?"} foto={r.autor?.foto_url} className="h-9 w-9 text-[0.75rem]" />
                 </button>
                 <div className="min-w-0">
-                  <p className="text-[12px]">
-                    <button type="button" className="text-[13px] font-bold hover:underline" onClick={() => r.autor && navigate(`${base}/${r.autor.slug}`)}>{r.autor?.nome}</button>
+                  <p className="text-[0.75rem]">
+                    <button type="button" className="text-[0.8125rem] font-bold hover:underline" onClick={() => r.autor && navigate(`${base}/${r.autor.slug}`)}>{r.autor?.nome}</button>
                     {r.autor?.destaque && <SeloDestaque curto className="ml-1" />}
                     <span className="text-muted-foreground"> · {nomeFuncao(r.autor?.funcao).toLowerCase()} · {quandoFoi(r.criado_em)}</span>
                   </p>
-                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed">{r.texto}</p>
-                  <div className="mt-1 flex gap-3 text-[11.5px] text-muted-foreground">
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[0.84375rem] leading-relaxed">{r.texto}</p>
+                  <div className="mt-1 flex gap-3 text-[0.71875rem] text-muted-foreground">
                     {r.posso_apagar && !(modoDono === false && dados.eh_meu) && (
                       <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" disabled={apagar.isPending}
-                        onClick={() => { if (window.confirm("Apagar esse recado?")) apagar.mutate(r.id); }}><Trash2 className="h-3 w-3" /> apagar</button>
+                        onClick={async () => { if (await confirmar({ titulo: "Apagar esse recado?", acao: "Apagar" })) apagar.mutate(r.id); }}><Trash2 className="h-3 w-3" /> apagar</button>
                     )}
                     {!r.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "recado", id: r.id })}><Flag className="h-3 w-3" /> denunciar</button>}
                   </div>
                 </div>
               </div>
             ))}
-            {total > 5 && <button type="button" className="mt-1 w-full text-center text-[12.5px] font-semibold" onClick={() => setTodos((v) => !v)}>{todos ? "ver menos" : `ver todos os ${total}`}</button>}
+            {total > 5 && <button type="button" className="mt-1 w-full text-center text-[0.78125rem] font-semibold" onClick={() => setTodos((v) => !v)}>{todos ? "ver menos" : `ver todos os ${total}`}</button>}
           </div>}
       <DenunciarDialog alvo={denuncia} onClose={() => setDenuncia(null)} />
     </div>
@@ -94,16 +95,16 @@ export function QuemVisitou({ dados }: { dados: PaginaCriakutDados }) {
     <div className={card}>
       <p className={titulo}>Quem visitou {v && <span className="normal-case tracking-normal font-semibold text-muted-foreground">{v.total_mes} no mês</span>}</p>
       {q.isLoading ? <Loader2 className="mx-auto my-3 h-4 w-4 animate-spin text-muted-foreground" />
-        : !mostrar ? <p className="text-[12px] text-muted-foreground">Desligado.</p>
-        : (v?.lista.length ?? 0) === 0 ? <p className="text-[12px] text-muted-foreground">Ninguém nos últimos 30 dias.</p>
+        : !mostrar ? <p className="text-[0.75rem] text-muted-foreground">Desligado.</p>
+        : (v?.lista.length ?? 0) === 0 ? <p className="text-[0.75rem] text-muted-foreground">Ninguém nos últimos 30 dias.</p>
         : <div className="flex flex-wrap gap-1.5">
             {v!.lista.slice(0, 12).map((p) => (
               <button key={p.slug} type="button" title={`${p.nome} · ${quandoFoi(p.ultima)}`} onClick={() => navigate(`${base}/${p.slug}`)}>
-                <Avatar nome={p.nome} foto={p.foto_url} className="h-9 w-9 rounded-xl text-[11px]" />
+                <Avatar nome={p.nome} foto={p.foto_url} className="h-9 w-9 rounded-xl text-[0.6875rem]" />
               </button>
             ))}
           </div>}
-      <label className="mt-2.5 flex items-center gap-2 text-[11.5px] text-muted-foreground"
+      <label className="mt-2.5 flex items-center gap-2 text-[0.71875rem] text-muted-foreground"
         title="Se desligar, você some da lista dos outros e também não vê quem visitou a sua.">
         <Switch checked={mostrar} disabled={salvar.isPending} className="scale-90" onCheckedChange={(on) => salvar.mutate({ mostrar_visitas: on }, { onSuccess: () => void q.refetch() })} />
         <span>Mostrar visitas (vale nos dois sentidos)</span>
@@ -121,10 +122,10 @@ export function ComunidadesDaPagina({ dados }: { dados: PaginaCriakutDados }) {
     <div className={card}>
       <p className={titulo}>Comunidades <span className="normal-case tracking-normal font-semibold text-muted-foreground">{lista.length}</span></p>
       {lista.length === 0
-        ? <button type="button" className="text-left text-[12px] text-muted-foreground hover:text-foreground" onClick={() => navigate(`${base}?aba=comunidades`)}>Ainda em nenhuma. <span className="font-semibold text-primary">Ver comunidades →</span></button>
+        ? <button type="button" className="text-left text-[0.75rem] text-muted-foreground hover:text-foreground" onClick={() => navigate(`${base}?aba=comunidades`)}>Ainda em nenhuma. <span className="font-semibold text-primary">Ver comunidades →</span></button>
         : <div className="flex flex-wrap gap-2">
             {lista.slice(0, 8).map((c) => (
-              <button key={c.slug} type="button" title={c.nome} onClick={() => navigate(`${base}?aba=comunidades&c=${c.slug}`)} className="w-[50px] text-center text-[10px] font-semibold leading-tight">
+              <button key={c.slug} type="button" title={c.nome} onClick={() => navigate(`${base}?aba=comunidades&c=${c.slug}`)} className="w-[50px] text-center text-[0.625rem] font-semibold leading-tight">
                 <CapaComunidade tema={c.emoji} forma="mini" className="mb-1 h-[50px] w-[50px] overflow-hidden rounded-xl" />
                 <span className="line-clamp-2">{c.nome}</span>
               </button>
@@ -144,11 +145,11 @@ export function CartaoDestaque() {
     return (
       <div className="rounded-[22px] bg-gradient-to-br from-foreground to-[#3a2c63] p-[18px] text-background">
         <SeloDestaque className="bg-primary" />
-        <h3 className="mt-2 font-display text-[19px] font-bold">Você aparece primeiro</h3>
-        <p className="mt-1 text-[12.5px] opacity-80">Topo da busca da sua especialidade e selo no nome em todo o Criakut.{d.ate ? ` ${pix ? "Vale até" : "Renova em"} ${new Date(d.ate).toLocaleDateString("pt-BR")}.` : ""}</p>
-        <div className="my-3 flex gap-5 text-[12px] opacity-90">
-          <span><b className="block font-display text-[18px]">{d.visitas_30d}</b>visitas em 30 dias</span>
-          <span><b className="block font-display text-[18px]">{d.pedidos_30d}</b>pedidos em 30 dias</span>
+        <h3 className="mt-2 font-display text-[1.1875rem] font-bold">Você aparece primeiro</h3>
+        <p className="mt-1 text-[0.78125rem] opacity-80">Topo da busca da sua especialidade e selo no nome em todo o Criakut.{d.ate ? ` ${pix ? "Vale até" : "Renova em"} ${new Date(d.ate).toLocaleDateString("pt-BR")}.` : ""}</p>
+        <div className="my-3 flex gap-5 text-[0.75rem] opacity-90">
+          <span><b className="block font-display text-[1.125rem]">{d.visitas_30d}</b>visitas em 30 dias</span>
+          <span><b className="block font-display text-[1.125rem]">{d.pedidos_30d}</b>pedidos em 30 dias</span>
         </div>
         {!compraPorFora() ? null : pix ? (
           /* Pix não renova sozinho: dá pra somar mais 3 meses antes de acabar. */
@@ -167,16 +168,16 @@ export function CartaoDestaque() {
   if (!d.a_venda || d.motivo === "criadora" || !compraPorFora()) return null;
   return (
     <div className="rounded-[22px] bg-gradient-to-br from-primary to-[#c2390f] p-[18px] text-primary-foreground">
-      <span className="inline-flex items-center gap-0.5 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-primary"><Star className="h-2.5 w-2.5 fill-current" /> DESTAQUE</span>
-      <h3 className="mt-2 font-display text-[19px] font-bold leading-snug">Apareça primeiro pra quem procura o que você faz</h3>
-      <ul className="my-2.5 list-disc space-y-0.5 pl-4 text-[12.5px] opacity-95">
+      <span className="inline-flex items-center gap-0.5 rounded-full bg-card px-2 py-0.5 text-[0.625rem] font-bold text-primary"><Star className="h-2.5 w-2.5 fill-current" /> DESTAQUE</span>
+      <h3 className="mt-2 font-display text-[1.1875rem] font-bold leading-snug">Apareça primeiro pra quem procura o que você faz</h3>
+      <ul className="my-2.5 list-disc space-y-0.5 pl-4 text-[0.78125rem] opacity-95">
         <li>Topo da busca da sua especialidade</li>
         <li>Selo no seu nome em todo lugar</li>
         <li>Visitas e pedidos do mês aqui no cartão</li>
       </ul>
-      <p className="font-display text-[26px] font-extrabold">{PRECO_DESTAQUE}<small className="text-[13px] font-medium"> /mês</small></p>
-      {d.motivo === "escondida" && <p className="mt-1 text-[11.5px] opacity-90">Deixe sua página visível na busca pra poder ativar.</p>}
-      <Button size="sm" className="mt-2.5 w-full rounded-xl bg-white text-primary hover:bg-white/90" disabled={!d.pode_comprar || stripe.isPending}
+      <p className="font-display text-[1.625rem] font-extrabold">{PRECO_DESTAQUE}<small className="text-[0.8125rem] font-medium"> /mês</small></p>
+      {d.motivo === "escondida" && <p className="mt-1 text-[0.71875rem] opacity-90">Deixe sua página visível na busca pra poder ativar.</p>}
+      <Button size="sm" className="mt-2.5 w-full rounded-xl bg-card text-primary hover:bg-white/90" disabled={!d.pode_comprar || stripe.isPending}
         onClick={() => stripe.mutate("comprar")}>
         {stripe.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Quero destaque no cartão
       </Button>
@@ -185,7 +186,7 @@ export function CartaoDestaque() {
         onClick={() => stripe.mutate("pix")}>
         Ou 3 meses no Pix por {PRECO_DESTAQUE_PIX}
       </Button>
-      <p className="mt-1.5 text-[10.5px] opacity-80">Pagamento seguro no Stripe. Cartão renova todo mês e cancela quando quiser; Pix vale 3 meses e avisa antes de acabar.</p>
+      <p className="mt-1.5 text-[0.65625rem] opacity-80">Pagamento seguro no Stripe. Cartão renova todo mês e cancela quando quiser; Pix vale 3 meses e avisa antes de acabar.</p>
     </div>
   );
 }

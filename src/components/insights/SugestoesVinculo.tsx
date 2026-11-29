@@ -68,7 +68,7 @@ export function SugestoesVinculo({ conta, crmClientId = null }: { conta: string 
       <div className="flex items-start gap-2.5 mb-2.5">
         <span className="w-8 h-8 rounded-xl bg-[#FFD3C2] border border-foreground/25 grid place-items-center shrink-0"><Link2 className="h-4 w-4 text-foreground" /></span>
         <div className="min-w-0">
-          <p className="text-[16px] font-display font-extrabold text-foreground">Esses posts do Instagram são do Cria?</p>
+          <p className="text-[1rem] font-display font-extrabold text-foreground">Esses posts do Instagram são do Cria?</p>
           <p className="text-xs font-body text-muted-foreground">
             Confirme e o Cria passa a saber o pilar, o gancho e a linha editorial de cada um. É isso que deixa a análise certeira.
           </p>
@@ -82,11 +82,11 @@ export function SugestoesVinculo({ conta, crmClientId = null }: { conta: string 
               ? <img src={s.thumbnail_url} alt="" loading="lazy" className="w-12 h-12 rounded-lg object-cover shrink-0 bg-muted border border-foreground/25" />
               : <span className="w-12 h-12 rounded-lg bg-muted shrink-0 border border-foreground/25" />}
             <div className="min-w-0 flex-1">
-              <p className="text-[12px] font-body text-muted-foreground truncate">
+              <p className="text-[0.75rem] font-body text-muted-foreground truncate">
                 Instagram · {formatMediaLabel(s.media_type)} · {dataCurta(s.posted_at)}
               </p>
-              <p className="text-[13px] font-body font-bold text-foreground truncate">→ {s.post_title || "Post sem título"}</p>
-              {s.motivo && <p className="text-[11px] font-body text-[#EA4918] truncate">{s.motivo}</p>}
+              <p className="text-[0.8125rem] font-body font-bold text-foreground truncate">→ {s.post_title || "Post sem título"}</p>
+              {s.motivo && <p className="text-[0.6875rem] font-body text-[#EA4918] truncate">{s.motivo}</p>}
             </div>
             <div className="flex flex-col sm:flex-row gap-1.5 shrink-0">
               <Button size="sm" className="h-9 rounded-full px-3 bg-[#00A652] hover:bg-[#00A652]/90 text-white border border-foreground/25" disabled={decidir.isPending}

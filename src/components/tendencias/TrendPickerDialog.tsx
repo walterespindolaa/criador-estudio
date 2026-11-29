@@ -74,11 +74,11 @@ export function TrendPickerDialog({
                   {on && <Check className="h-3.5 w-3.5" />}
                 </span>
                 <span className="min-w-0">
-                  <span className={cn("inline-block text-[11px] font-body font-bold rounded-full px-2 py-0.5 mb-1", COR_TIPO_TENDENCIA[t.tipo])}>
+                  <span className={cn("inline-block text-[0.6875rem] font-body font-bold rounded-full px-2 py-0.5 mb-1", COR_TIPO_TENDENCIA[t.tipo])}>
                     {t.fonte === "story" ? `Story · ${t.formatoStory ?? ""}` : NOME_TIPO_TENDENCIA[t.tipo]}
                   </span>
-                  <b className="block text-[13.5px] font-body text-foreground leading-snug">{t.titulo}</b>
-                  {(t.exemplo || t.descricao) && <small className="block text-[12px] font-body text-muted-foreground leading-snug mt-0.5 line-clamp-2">{t.exemplo || t.descricao}</small>}
+                  <b className="block text-[0.84375rem] font-body text-foreground leading-snug">{t.titulo}</b>
+                  {(t.exemplo || t.descricao) && <small className="block text-[0.75rem] font-body text-muted-foreground leading-snug mt-0.5 line-clamp-2">{t.exemplo || t.descricao}</small>}
                 </span>
               </button>
             );
@@ -99,7 +99,7 @@ export function TrendPickerDialog({
 export function Chip({ on, onClick, children, className }: { on: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
-      className={cn("rounded-full border-[1.5px] px-3 py-1.5 text-[12.5px] font-body font-semibold transition-colors",
+      className={cn("rounded-full border-[1.5px] px-3 py-1.5 text-[0.78125rem] font-body font-semibold transition-colors",
         on ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/40", className)}>
       {children}
     </button>

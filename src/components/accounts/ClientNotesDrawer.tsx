@@ -338,7 +338,7 @@ export function ClientNotesDrawer({ open, onOpenChange, ownerId, crmClientId, cl
                 maxLength={120}
                 className="w-full bg-transparent outline-none text-lg font-display font-bold text-foreground placeholder:text-muted-foreground/60 mb-1"
               />
-              <p className="text-[11px] text-muted-foreground font-body mb-3">
+              <p className="text-[0.6875rem] text-muted-foreground font-body mb-3">
                 {new Date(notaAberta.updated_at).toLocaleDateString("pt-BR")} · {new Date(notaAberta.updated_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
               </p>
               <div className="relative">
@@ -381,7 +381,7 @@ export function ClientNotesDrawer({ open, onOpenChange, ownerId, crmClientId, cl
               ) : (
                 grupos.map((g) => (
                   <div key={g.label} className="mb-3">
-                    <p className="px-2 pt-2 pb-1 text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">
+                    <p className="px-2 pt-2 pb-1 text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
                       {g.label}
                     </p>
                     <div className="rounded-2xl border border-border bg-card overflow-hidden">
@@ -442,7 +442,7 @@ export function ClientNotesDrawer({ open, onOpenChange, ownerId, crmClientId, cl
                 type="button"
                 onClick={() => void novaNota()}
                 disabled={criar.isPending}
-                aria-label="Nova nota"
+               
                 title="Nova nota"
                 className="h-10 w-10 shrink-0 grid place-items-center rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-60"
               >

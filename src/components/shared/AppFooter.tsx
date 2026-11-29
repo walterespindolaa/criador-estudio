@@ -24,7 +24,7 @@ export function AppFooter() {
             Privacidade
           </Link>
         </p>
-        <p className="text-[11px] text-muted-foreground/70 font-body tabular-nums" title={`Subiu em ${VERSAO}`}>
+        <p className="text-[0.6875rem] text-muted-foreground/70 font-body tabular-nums" title={`Subiu em ${VERSAO}`}>
           {CURTA}
         </p>
       </div>

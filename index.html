@@ -48,7 +48,22 @@
          área do relógio, com desfoque. Laranja ali + header branco = o degradê
          "esfumaçado". Agora é a mesma cor do fundo do app (#FDFBF5). -->
     <meta name="theme-color" content="#FDFBF5" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#1B1A17" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#161512" media="(prefers-color-scheme: dark)">
+    <!-- MODO ESCURO SEM FLASH (Walter, 29/11/2026). Pinta a classe do modo antes
+         do CSS e do React, com a mesma regra do src/lib/tema.ts: escolha salva
+         (sistema, claro, escuro) e só na área logada. -->
+    <script>
+      (function () {
+        try {
+          var m = localStorage.getItem("cria-modo-tema") || localStorage.getItem("criadores-theme") || "system";
+          var escuro = m === "dark" || (m === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (!/^\/(app|socialmidia|parceiro)(\/|$)/.test(location.pathname)) escuro = false;
+          var r = document.documentElement;
+          r.classList.add(escuro ? "dark" : "light");
+          r.style.colorScheme = escuro ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <!-- 25/09/2026: com "default" o iOS desenha a barra do relógio translúcida

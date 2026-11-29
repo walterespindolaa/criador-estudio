@@ -7,8 +7,16 @@
 //
 // Envio retomável em pedaços de 8 MB (múltiplo de 256 KB, exigência da API),
 // lidos do CDN por Range: o arquivo nunca fica inteiro na memória.
+//
+// QUALIDADE ORIGINAL (Walter, 29/11/2026: "o video saiu 100% com a qualidade
+// original sem travas"). O YouTube aceita o arquivo da câmera do jeito que veio
+// (MOV, HEVC, 4K, sem limite prático de tamanho) e faz a própria conversão.
+// Então pro YouTube vai o ORIGINAL guardado no Bunny, não o MP4 recomprimido
+// pro Instagram. Sem original (biblioteca sem "Keep original files"), vai o
+// maior MP4 que o Bunny tiver. Vídeo grande não cabe numa rodada de 2 minutos:
+// o envio para, guarda onde parou e o robô continua no minuto seguinte.
 
-import { ErroRede, type ResultadoPublicacao, type TokensDaConexao } from './redes.ts';
+import { ErroRede, type EnvioEmAndamento, type ResultadoPublicacao, type TokensDaConexao } from './redes.ts';
 
 export const ESCOPOS_YOUTUBE = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
 
@@ -104,6 +112,8 @@ export const youtube = {
     ehShort: boolean; limiteMs: number;
     /** Campos do post de YouTube (posts.youtube, 25/11/2026). */
     tags?: string[]; categoria?: string | null; idioma?: string | null; miniaturaUrl?: string | null;
+    /** Envio que parou na rodada anterior (mesmo arquivo): continua dele. */
+    retomar?: EnvioEmAndamento | null;
   }): Promise<ResultadoPublicacao> {
     const o = args.opcoes;
     if (!['public', 'unlisted', 'private'].includes(String(o.privacyStatus))) {
@@ -125,41 +135,64 @@ export const youtube = {
     const categoria = /^\d{1,3}$/.test(String(args.categoria ?? '')) ? String(args.categoria) : '22';
     const idioma = /^[a-z]{2}(-[A-Z]{2})?$/.test(String(args.idioma ?? '')) ? String(args.idioma) : 'pt-BR';
 
-    const head = await fetch(args.midiaUrl, { method: 'HEAD' });
-    const total = Number(head.headers.get('content-length') ?? 0);
-    if (!head.ok || !total) throw new ErroRede('Não deu pra ler o tamanho do vídeo. Tenta de novo em alguns minutos.');
-
-    const ini = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${args.accessToken}`,
-        'Content-Type': 'application/json; charset=UTF-8',
-        'X-Upload-Content-Length': String(total),
-        'X-Upload-Content-Type': 'video/mp4',
-      },
-      body: JSON.stringify({
-        snippet: {
-          title: titulo, description: args.texto.replace(/[<>]/g, '').slice(0, 5000), categoryId: categoria,
-          defaultLanguage: idioma, defaultAudioLanguage: idioma,
-          ...(tags.length ? { tags } : {}),
-        },
-        status: {
-          privacyStatus: publishAt ? 'private' : o.privacyStatus,
-          ...(publishAt ? { publishAt } : {}),
-          selfDeclaredMadeForKids: o.selfDeclaredMadeForKids,
-          ...(typeof o.containsSyntheticMedia === 'boolean' ? { containsSyntheticMedia: o.containsSyntheticMedia } : {}),
-        },
-      }),
-    });
-    if (!ini.ok) throw erroGoogle(ini.status, await ini.json().catch(() => null), 'iniciar envio');
-    const sessao = ini.headers.get('location');
-    if (!sessao) throw new ErroRede('O YouTube não devolveu o endereço de envio.');
-
-    const PEDACO = 32 * 256 * 1024; // 8 MB
+    // Continua um envio que parou por tempo, se a sessão ainda vale.
+    let sessao: string | null = null;
+    let total = 0;
     let enviado = 0;
     let video: Record<string, unknown> | null = null;
-    while (enviado < total) {
-      if (Date.now() > args.limiteMs) throw new ErroRede('O envio pro YouTube passou do tempo. O Cria tenta de novo.');
+    const r0 = args.retomar;
+    if (r0 && r0.midiaUrl === args.midiaUrl && r0.sessao && r0.total > 0) {
+      const st = await fetch(r0.sessao, {
+        method: 'PUT', headers: { Authorization: `Bearer ${args.accessToken}`, 'Content-Length': '0', 'Content-Range': `bytes */${r0.total}` },
+      }).catch(() => null);
+      if (st?.status === 308) {
+        const r = st.headers.get('range');
+        sessao = r0.sessao; total = r0.total; enviado = r ? Number(r.split('-')[1]) + 1 : 0;
+      } else if (st && (st.status === 200 || st.status === 201)) {
+        video = await st.json().catch(() => null) as Record<string, unknown> | null;
+        sessao = r0.sessao; total = r0.total; enviado = total;
+      }
+      // 404/410 (sessão vencida) ou falha de rede: começa do zero abaixo.
+    }
+
+    if (!sessao) {
+      const head = await fetch(args.midiaUrl, { method: 'HEAD' });
+      total = Number(head.headers.get('content-length') ?? 0);
+      if (!head.ok || !total) throw new ErroRede('Não deu pra ler o tamanho do vídeo. Tenta de novo em alguns minutos.');
+      const tipoArquivo = (head.headers.get('content-type') ?? '').toLowerCase();
+
+      const ini = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${args.accessToken}`,
+          'Content-Type': 'application/json; charset=UTF-8',
+          'X-Upload-Content-Length': String(total),
+          // Original de câmera pode ser MOV: manda o tipo real do arquivo.
+          'X-Upload-Content-Type': /^video\//.test(tipoArquivo) ? tipoArquivo : 'video/mp4',
+        },
+        body: JSON.stringify({
+          snippet: {
+            title: titulo, description: args.texto.replace(/[<>]/g, '').slice(0, 5000), categoryId: categoria,
+            defaultLanguage: idioma, defaultAudioLanguage: idioma,
+            ...(tags.length ? { tags } : {}),
+          },
+          status: {
+            privacyStatus: publishAt ? 'private' : o.privacyStatus,
+            ...(publishAt ? { publishAt } : {}),
+            selfDeclaredMadeForKids: o.selfDeclaredMadeForKids,
+            ...(typeof o.containsSyntheticMedia === 'boolean' ? { containsSyntheticMedia: o.containsSyntheticMedia } : {}),
+          },
+        }),
+      });
+      if (!ini.ok) throw erroGoogle(ini.status, await ini.json().catch(() => null), 'iniciar envio');
+      sessao = ini.headers.get('location');
+      if (!sessao) throw new ErroRede('O YouTube não devolveu o endereço de envio.');
+    }
+
+    const PEDACO = 32 * 256 * 1024; // 8 MB
+    while (!video && enviado < total) {
+      // Passou do tempo desta rodada: guarda onde parou e o robô continua.
+      if (Date.now() > args.limiteMs) return { estado: 'continuar', envio: { sessao, total, enviado, midiaUrl: args.midiaUrl } };
       const fim = Math.min(enviado + PEDACO, total) - 1;
       const parte = await fetch(args.midiaUrl, { headers: { Range: `bytes=${enviado}-${fim}` } });
       if (parte.status !== 206 && !(parte.ok && enviado === 0 && fim === total - 1)) {

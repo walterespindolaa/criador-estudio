@@ -85,7 +85,7 @@ function DesenhoFormato({ d, cor }: { d: Desenho; cor: string }) {
     </span>
   );
   if (d === "pdf") return (
-    <span className="grid h-[34px] w-7 place-items-center rounded-[5px] border-2 bg-white text-[8px] font-extrabold" style={{ borderColor: cor, color: cor }}>PDF</span>
+    <span className="grid h-[34px] w-7 place-items-center rounded-[5px] border-2 bg-card text-[0.5rem] font-extrabold" style={{ borderColor: cor, color: cor }}>PDF</span>
   );
   return (
     <span className="grid h-[30px] w-[30px] place-items-center rounded-full border-[3px]" style={{ borderColor: cor }}>
@@ -117,10 +117,10 @@ export function FormatPicker({ open, onPick, onBlank, onOpenChange }: {
 
         {!r ? (
           <div className="relative">
-            <DialogTitle className="font-display text-[25px] font-extrabold leading-tight pr-10">
-              Onde vai <span className="text-primary font-normal text-[28px]" style={SCRIPT}>sair?</span>
+            <DialogTitle className="font-display text-[1.5625rem] font-extrabold leading-tight pr-10">
+              Onde vai <span className="text-primary font-normal text-[1.75rem]" style={SCRIPT}>sair?</span>
             </DialogTitle>
-            <DialogDescription className="mt-1.5 mb-3.5 text-[13.5px] leading-snug">
+            <DialogDescription className="mt-1.5 mb-3.5 text-[0.84375rem] leading-snug">
               Escolha a rede. Depois aparecem só os formatos dela, com a estrutura pronta.
             </DialogDescription>
             <div className="grid grid-cols-2 gap-2.5">
@@ -150,11 +150,11 @@ export function FormatPicker({ open, onPick, onBlank, onOpenChange }: {
                 <LogoRede marca={r.k} tamanho={20} />{r.nome}
               </span>
             </div>
-            <DialogTitle className="mt-3 font-display text-[25px] font-extrabold leading-tight">
-              Qual <span className="text-primary font-normal text-[28px]" style={SCRIPT}>formato?</span>
+            <DialogTitle className="mt-3 font-display text-[1.5625rem] font-extrabold leading-tight">
+              Qual <span className="text-primary font-normal text-[1.75rem]" style={SCRIPT}>formato?</span>
             </DialogTitle>
-            <DialogDescription className="mt-1.5 mb-3 text-[13.5px] leading-snug">A estrutura já vem montada pra você preencher.</DialogDescription>
-            <div className="mb-3 flex items-center gap-2 rounded-[14px] border border-border bg-card px-2.5 py-2 text-[12.5px] font-body text-muted-foreground">
+            <DialogDescription className="mt-1.5 mb-3 text-[0.84375rem] leading-snug">A estrutura já vem montada pra você preencher.</DialogDescription>
+            <div className="mb-3 flex items-center gap-2 rounded-[14px] border border-border bg-card px-2.5 py-2 text-[0.78125rem] font-body text-muted-foreground">
               <LogoRede marca={r.k} tamanho={22} />{DICA[r.k]}
             </div>
             <div className="flex flex-col gap-2">
@@ -166,7 +166,7 @@ export function FormatPicker({ open, onPick, onBlank, onOpenChange }: {
                   </span>
                   <span className="min-w-0 flex-1">
                     <b className="block font-display text-base font-extrabold leading-tight">{nome}</b>
-                    <small className="block text-[12.5px] text-muted-foreground">{resumo}</small>
+                    <small className="block text-[0.78125rem] text-muted-foreground">{resumo}</small>
                   </span>
                   <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5" />
                 </button>

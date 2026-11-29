@@ -180,7 +180,7 @@ export function PublicarNoInstagramView({
               </span>
               <p className="min-w-0 flex-1 flex items-center gap-1.5">
                 <span className="text-xs font-display font-bold text-foreground shrink-0">Instagram</span>
-                <span className={cn("min-w-0 truncate rounded-full px-1.5 py-px text-[10px] font-body font-bold leading-4", selo.cls)}>{selo.txt}</span>
+                <span className={cn("min-w-0 truncate rounded-full px-1.5 py-px text-[0.625rem] font-body font-bold leading-4", selo.cls)}>{selo.txt}</span>
               </p>
               {estado !== "publicado" && (
                 <Button type="button" variant="outline" onClick={onChecar} disabled={checando}
@@ -189,7 +189,7 @@ export function PublicarNoInstagramView({
                 </Button>
               )}
             </div>
-            <p className="text-[11px] font-body text-muted-foreground truncate" title={bloqueio ?? (cx?.username ? `@${cx.username}` : undefined)}>
+            <p className="text-[0.6875rem] font-body text-muted-foreground truncate" title={bloqueio ?? (cx?.username ? `@${cx.username}` : undefined)}>
               {estado !== "publicado" && bloqueio ? bloqueio
                 : saindo === "processando" ? `Instagram processando o vídeo · tenta de novo ${horaBrCurta(est.publicar_em)}`
                 : saindo === "fila" ? "Na fila pra sair · sai em instantes"
@@ -209,7 +209,7 @@ export function PublicarNoInstagramView({
           <div className="min-w-0 flex-1">
             <p className="text-sm font-display font-bold text-foreground leading-tight">Publicar no Instagram</p>
             <div className="mt-1 flex items-center gap-1.5 min-w-0">
-              <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-body font-bold leading-4", selo.cls)}>{selo.txt}</span>
+              <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-body font-bold leading-4", selo.cls)}>{selo.txt}</span>
               <span className="text-xs font-body text-muted-foreground truncate">
                 {cx?.username ? `${estado === "publicado" ? "saiu em" : "em"} @${cx.username}` : ""}
               </span>
@@ -221,7 +221,7 @@ export function PublicarNoInstagramView({
         {/* Painel do estado */}
         {estado === "publicado" && (
           <div className="rounded-xl bg-green-50 border border-green-200 p-3 space-y-2.5">
-            <p className="text-[13px] font-body text-green-900 flex items-start gap-2">
+            <p className="text-[0.8125rem] font-body text-green-900 flex items-start gap-2">
               <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0 mt-0.5" />
               <span>Saiu no Instagram{est.published_at ? ` ${dataHoraBr(est.published_at)}` : ""}.</span>
             </p>
@@ -231,7 +231,7 @@ export function PublicarNoInstagramView({
               </p>
             )}
             {est.ig_permalink && (
-              <Button asChild variant="outline" className={cn("w-full rounded-xl border-green-300 bg-white text-green-800 hover:bg-green-50", tocar)}>
+              <Button asChild variant="outline" className={cn("w-full rounded-xl border-green-300 bg-card text-green-800 hover:bg-green-50", tocar)}>
                 <a href={est.ig_permalink} target="_blank" rel="noreferrer">
                   Ver no Instagram <ExternalLink className="h-3.5 w-3.5 ml-1.5" />
                 </a>
@@ -249,7 +249,7 @@ export function PublicarNoInstagramView({
         {estado === "publicando" && (
           <div className="rounded-xl bg-violet-50 border border-violet-200 p-3 flex items-start gap-2" role="status" aria-live="polite">
             <Loader2 className="h-4 w-4 text-violet-600 animate-spin shrink-0 mt-0.5" />
-            <p className="text-[13px] font-body text-violet-900">
+            <p className="text-[0.8125rem] font-body text-violet-900">
               Publicando. Foto sai em segundos; vídeo pode levar alguns minutos. Pode fechar o post, o Cria avisa no sino.
             </p>
           </div>
@@ -259,7 +259,7 @@ export function PublicarNoInstagramView({
             aparece se a tentativa automática falhou. */}
         {saindo && !compacto && (
           <div className="rounded-xl bg-violet-50 border border-violet-200 p-3" role="status" aria-live="polite">
-            <p className="text-[13px] font-body text-violet-900 flex items-start gap-2">
+            <p className="text-[0.8125rem] font-body text-violet-900 flex items-start gap-2">
               <Loader2 className="h-4 w-4 text-violet-600 animate-spin shrink-0 mt-0.5" />
               {saindo === "processando"
                 ? <span><b>O Instagram está processando o vídeo.</b> O Cria tenta de novo sozinho às {horaBrCurta(est.publicar_em)}. Não precisa fazer nada.</span>
@@ -270,7 +270,7 @@ export function PublicarNoInstagramView({
 
         {estado === "agendado" && !saindo && (!compacto || !!est.publish_error) && (
           <div className="rounded-xl bg-sky-50 border border-sky-200 p-3 space-y-1">
-            <p className="text-[13px] font-body text-sky-900 flex items-start gap-2">
+            <p className="text-[0.8125rem] font-body text-sky-900 flex items-start gap-2">
               <CalendarClock className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
               <span>Conferido. Sai sozinho <b>{dataHoraBr(est.publicar_em)}</b> (horário de Brasília).</span>
             </p>
@@ -286,7 +286,7 @@ export function PublicarNoInstagramView({
         {estado === "erro" && est.publish_error && (
           <div className="rounded-xl bg-amber-50 border border-amber-300 p-3 flex items-start gap-2" role="alert">
             <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-            <p className="text-[13px] font-body text-amber-900">{est.publish_error}</p>
+            <p className="text-[0.8125rem] font-body text-amber-900">{est.publish_error}</p>
           </div>
         )}
 
@@ -305,7 +305,7 @@ export function PublicarNoInstagramView({
 
             {/* O que não sai pela API no story (Walter, 28/10/2026). */}
             {ehStoryFmt && !compacto && (
-              <p className="text-[11.5px] font-body text-muted-foreground rounded-xl bg-muted/50 px-3 py-2 leading-relaxed">
+              <p className="text-[0.71875rem] font-body text-muted-foreground rounded-xl bg-muted/50 px-3 py-2 leading-relaxed">
                 Pelo Cria o story sai só com a foto ou o vídeo. Figurinha (enquete, caixinha, quiz, link), música, filtro e efeito não passam pela API do Instagram:
                 pra usar, baixe a mídia aqui no post e publique pelo app.
               </p>
@@ -413,17 +413,17 @@ export function PublicarNoInstagram({ postId, onAgendou, onPublicou, compacto, f
         <DialogContent className="max-w-md w-[calc(100vw-1.5rem)] rounded-3xl">
           <DialogHeader className="text-left">
             <DialogTitle className="font-display text-xl">Publicar de novo?</DialogTitle>
-            <DialogDescription className="text-[13px]">
+            <DialogDescription className="text-[0.8125rem]">
               O Cria confere no Instagram se o post ainda está lá. Se já foi apagado, ele volta pra "Pronto pra sair", com a mesma mídia e legenda, e você escolhe agendar ou publicar agora.
             </DialogDescription>
           </DialogHeader>
           {rep === "no_ar" && (
-            <p className="text-[13px] rounded-xl bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 flex gap-2" role="alert">
+            <p className="text-[0.8125rem] rounded-xl bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 flex gap-2" role="alert">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" /> Ele ainda está no ar no Instagram. Publicar de novo deixaria duplicado: apague lá primeiro e volte aqui.
             </p>
           )}
           {rep === "sem_conferir" && (
-            <p className="text-[13px] rounded-xl bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 flex gap-2" role="alert">
+            <p className="text-[0.8125rem] rounded-xl bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 flex gap-2" role="alert">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" /> Não consegui conferir no Instagram agora. Só continue se você tem certeza de que o post foi apagado.
             </p>
           )}
@@ -457,7 +457,7 @@ export function SeloPublicacaoIg({ status, autoPublish, className }: { status?: 
   const m = mapa[status];
   if (!m) return null;
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-body font-bold align-middle whitespace-nowrap", m.cls, className)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-body font-bold align-middle whitespace-nowrap", m.cls, className)}>
       <Instagram className="h-2.5 w-2.5" /> {m.txt}
     </span>
   );

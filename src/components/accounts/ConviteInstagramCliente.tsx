@@ -105,23 +105,23 @@ export function ConviteInstagramCliente({ crmClientId, nomeCliente }: { crmClien
     <div className="w-full max-w-sm mx-auto text-left space-y-3">
       {!pendente ? (
         <Button type="button" onClick={() => gerar.mutate()} disabled={gerar.isPending}
-          className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#DD2A7B] to-[#8134AF] text-white hover:opacity-90 text-[15px] font-display font-bold">
+          className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#DD2A7B] to-[#8134AF] text-white hover:opacity-90 text-[0.9375rem] font-display font-bold">
           {gerar.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Link2 className="h-4 w-4 mr-2" /> Enviar link pra {nome || "cliente"}</>}
         </Button>
       ) : (
         <div className="rounded-2xl border border-pink-200 bg-pink-50/60 p-3 space-y-2.5">
-          <p className="text-[13px] font-body text-foreground">
+          <p className="text-[0.8125rem] font-body text-foreground">
             <b>Link pronto.</b> Mande pra {nome || "cliente"}: ela abre no celular e aceita no Instagram dela. Vale até {dataBr(pendente.expira_em)}.
           </p>
           <div className="grid grid-cols-2 gap-2">
             <Button type="button" onClick={() => abrirZap(pendente.token)} className="h-11 rounded-xl bg-[#25D366] hover:bg-[#1fb857] text-white">
               <MessageCircle className="h-4 w-4 mr-1.5" /> WhatsApp
             </Button>
-            <Button type="button" variant="outline" onClick={() => void copiar(pendente.token)} className="h-11 rounded-xl bg-white">
+            <Button type="button" variant="outline" onClick={() => void copiar(pendente.token)} className="h-11 rounded-xl bg-card">
               {copiado ? <><Check className="h-4 w-4 mr-1.5" /> Copiado</> : <><Copy className="h-4 w-4 mr-1.5" /> Copiar</>}
             </Button>
           </div>
-          <PreviaWhatsApp url={linkDo(pendente.token)} rotulo="Ver como chega no WhatsApp" className="bg-white" />
+          <PreviaWhatsApp url={linkDo(pendente.token)} rotulo="Ver como chega no WhatsApp" className="bg-card" />
           <p className="text-xs font-body text-muted-foreground flex items-center gap-1.5">
             <Loader2 className="h-3 w-3 animate-spin" /> Esperando {nome || "a cliente"} aceitar. Você recebe um aviso no sino.
           </p>

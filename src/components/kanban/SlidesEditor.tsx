@@ -149,8 +149,8 @@ export function SlidesEditor({ capa, onChangeCapa, slides, onChangeSlides, acaoC
           "flex flex-col items-center justify-start pt-2.5 border-r border-border/60 select-none",
           ehCapa ? "bg-primary/10 text-primary" : "bg-muted/30 text-muted-foreground",
         )}>
-          <span className="font-display font-bold text-[13px] leading-none">{i + 1}</span>
-          {ehCapa && <span className="text-[9px] font-body font-bold uppercase tracking-wide mt-1">capa</span>}
+          <span className="font-display font-bold text-[0.8125rem] leading-none">{i + 1}</span>
+          {ehCapa && <span className="text-[0.5625rem] font-body font-bold uppercase tracking-wide mt-1">capa</span>}
           {!ehCapa && alca && (
             <span {...alca} aria-label={`Arrastar o slide ${i + 1}`} title="Arrastar pra reordenar"
               className="mt-1.5 p-1 rounded cursor-grab active:cursor-grabbing text-muted-foreground/70 hover:text-foreground touch-none">
@@ -218,10 +218,10 @@ export function SlidesEditor({ capa, onChangeCapa, slides, onChangeSlides, acaoC
         </DragDropContext>
         <div className="flex items-center gap-3 border-t border-dashed border-border px-3 py-2 bg-card">
           <button type="button" onClick={() => inserirDepois(total - 1)}
-            className="inline-flex items-center gap-1 text-[12.5px] font-body font-bold text-primary hover:underline min-h-[32px]">
+            className="inline-flex items-center gap-1 text-[0.78125rem] font-body font-bold text-primary hover:underline min-h-[32px]">
             <Plus className="h-3.5 w-3.5" /> slide
           </button>
-          <span className="ml-auto text-[11px] font-body text-muted-foreground hidden sm:inline">
+          <span className="ml-auto text-[0.6875rem] font-body text-muted-foreground hidden sm:inline">
             Enter cria o próximo · Shift+Enter quebra a linha · arraste pela alça
           </span>
         </div>

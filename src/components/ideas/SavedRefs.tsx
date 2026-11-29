@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useSavedRefs, useSavedFolders, useAddSavedRef, useUpdateSavedRef, useDeleteSavedRef, useRefreshSavedCover, useRecoverMissingCovers, type SavedRef } from "@/hooks/useSavedRefs";
 import { usePosts } from "@/hooks/usePosts";
-import { confirmar } from "@/components/shared/Confirm";
+import { confirmar, perguntar } from "@/components/shared/Confirm";
 
 // Sentinelas do seletor de pasta (não colidem com nomes reais de pasta).
 const FOLDER_NONE = "__none__";
@@ -72,9 +72,9 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
     add.mutate({ url: url.trim(), folder: resolveFolder() || null }, { onSuccess: () => { setUrl(""); } });
   };
 
-  const move = (r: SavedRef) => {
+  const move = async (r: SavedRef) => {
     setMenuId(null);
-    const f = window.prompt("Mover para qual pasta?", r.folder ?? "");
+    const f = await perguntar({ titulo: "Mover para qual pasta?", valor: r.folder ?? "", placeholder: "Nome da pasta (vazio tira da pasta)", acao: "Mover" });
     if (f === null) return;
     upd.mutate({ id: r.id, patch: { folder: f.trim() || null } });
   };
@@ -131,7 +131,7 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
             <Input value={newFolder} onChange={(e) => setNewFolder(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }} placeholder="Pasta (ex.: Ganchos)" className="w-full sm:w-52 h-9" autoFocus={folders.length > 0 && folderSel === FOLDER_NEW} />
           )}
         </div>
-        <p className="text-[11px] font-body text-muted-foreground">Puxa a capa e a legenda do post automaticamente. Depois é só categorizar e usar como referência.</p>
+        <p className="text-[0.6875rem] font-body text-muted-foreground">Puxa a capa e a legenda do post automaticamente. Depois é só categorizar e usar como referência.</p>
       </div>
 
       {/* Busca + pastas */}
@@ -156,7 +156,7 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
                 : `Recuperar capas faltantes (${missingCovers.length})`}
             </Button>
             {recoverCovers.running && (
-              <button onClick={recoverCovers.cancel} className="text-[11px] font-body text-muted-foreground hover:text-foreground underline shrink-0">
+              <button onClick={recoverCovers.cancel} className="text-[0.6875rem] font-body text-muted-foreground hover:text-foreground underline shrink-0">
                 cancelar
               </button>
             )}
@@ -234,33 +234,33 @@ function SavedCard({ r, open, onToggleMenu, onOpen, onCriar, onMove, onDelete, o
             <div className="absolute inset-0 grid place-items-center bg-gradient-to-b from-muted to-muted/60 animate-pulse">
               <div className="flex flex-col items-center gap-1 text-muted-foreground/60">
                 <Loader2 className="h-5 w-5 animate-spin" strokeWidth={1.5} />
-                <span className="text-[8px] font-body">puxando capa…</span>
+                <span className="text-[0.5rem] font-body">puxando capa…</span>
               </div>
             </div>
           ) : (
             <div className="absolute inset-0 grid place-items-center bg-gradient-to-b from-muted to-muted/60">
               <div className="flex flex-col items-center gap-1 text-muted-foreground/50">
                 <PlatIcon className="h-7 w-7" strokeWidth={1.5} />
-                <span className="text-[8px] font-body inline-flex items-center gap-1"><ImageOff className="h-2.5 w-2.5" /> sem capa</span>
+                <span className="text-[0.5rem] font-body inline-flex items-center gap-1"><ImageOff className="h-2.5 w-2.5" /> sem capa</span>
               </div>
             </div>
           )}
           {r.media_type === "video" && (
             <span className="absolute top-1.5 left-1.5 grid h-6 w-6 place-items-center rounded-full bg-black/45 text-white"><Play className="h-3 w-3" /></span>
           )}
-          {r.status === "usado" && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-secondary/90 text-white text-[8px] font-bold px-1.5 py-0.5">usado</span>}
+          {r.status === "usado" && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-secondary/90 text-white text-[0.5rem] font-bold px-1.5 py-0.5">usado</span>}
           <span className="absolute top-1.5 right-1.5 grid h-5 w-5 place-items-center rounded-full bg-black/40 text-white"><PlatIcon className="h-2.5 w-2.5" /></span>
         </div>
       </button>
       {/* Mobile (2 col): textos maiores pra ler; a partir de sm o grid aperta e volta ao micro. */}
       <div className="p-2 sm:p-1.5">
-        {r.author && <p className="text-xs sm:text-[10px] font-body font-semibold text-foreground truncate">@{r.author}</p>}
-        {r.caption && <p className="text-[11px] sm:text-[9.5px] font-body text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{r.caption}</p>}
-        {r.folder && <span className="inline-block mt-1 text-[9px] sm:text-[8px] font-body px-1.5 py-0.5 rounded-full bg-primary/10 text-primary truncate max-w-full">{r.folder}</span>}
+        {r.author && <p className="text-xs sm:text-[0.625rem] font-body font-semibold text-foreground truncate">@{r.author}</p>}
+        {r.caption && <p className="text-[0.6875rem] sm:text-[0.59375rem] font-body text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{r.caption}</p>}
+        {r.folder && <span className="inline-block mt-1 text-[0.5625rem] sm:text-[0.5rem] font-body px-1.5 py-0.5 rounded-full bg-primary/10 text-primary truncate max-w-full">{r.folder}</span>}
       </div>
       {/* Ações visíveis abaixo do post. No mobile os alvos crescem (h-9) pra tocar; no desktop encolhem. */}
       <div className="px-2 pb-2 sm:px-1.5 sm:pb-1.5 space-y-1.5 sm:space-y-1">
-        <Button size="sm" className="w-full h-9 sm:h-7 text-xs sm:text-[10px] px-1" onClick={onCriar}>
+        <Button size="sm" className="w-full h-9 sm:h-7 text-xs sm:text-[0.625rem] px-1" onClick={onCriar}>
           <PenLine className="h-3.5 w-3.5 sm:h-3 sm:w-3 mr-1" /> Criar post
         </Button>
         <div className="flex items-center gap-1.5 sm:gap-1">

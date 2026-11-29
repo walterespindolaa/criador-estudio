@@ -76,7 +76,7 @@ function CardVideo({ t, rotulo, prog, href }: { t: Tutorial; rotulo: string; pro
       </Thumb>
       <div className="flex flex-col gap-0.5 px-1">
         <span className="text-xs font-body text-muted-foreground">{rotulo}</span>
-        <span className="font-body text-[15px] font-bold leading-snug text-foreground">{t.titulo}</span>
+        <span className="font-body text-[0.9375rem] font-bold leading-snug text-foreground">{t.titulo}</span>
       </div>
     </Link>
   );
@@ -186,7 +186,7 @@ function Player({ t, lista, prog, base }: { t: Tutorial; lista: Tutorial[]; prog
             <div className="flex max-w-2xl flex-col gap-1">
               <span className="font-body text-xs font-bold uppercase tracking-wider text-[#B3195E] dark:text-[#F08DB8]">{t.modulo_nome} · {rotuloDe(t)}</span>
               <h1 className="font-display text-2xl font-extrabold leading-tight sm:text-3xl">{t.titulo}</h1>
-              {t.descricao && <p className="font-body text-[15px] leading-relaxed text-muted-foreground">{t.descricao}</p>}
+              {t.descricao && <p className="font-body text-[0.9375rem] leading-relaxed text-muted-foreground">{t.descricao}</p>}
             </div>
             <Button
               variant={visto ? "default" : "outline"}
@@ -235,7 +235,7 @@ function Player({ t, lista, prog, base }: { t: Tutorial; lista: Tutorial[]; prog
                 )}
               >
                 <Thumb t={v} className="w-28 shrink-0 rounded-lg">
-                  {v.duracao_s ? <span className="absolute bottom-1 right-1 rounded bg-black/75 px-1 text-[11px] text-white">{duracaoTexto(v.duracao_s)}</span> : null}
+                  {v.duracao_s ? <span className="absolute bottom-1 right-1 rounded bg-black/75 px-1 text-[0.6875rem] text-white">{duracaoTexto(v.duracao_s)}</span> : null}
                 </Thumb>
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className="font-body text-xs text-muted-foreground">{atual ? "Assistindo agora" : rotuloDe(v)}</span>

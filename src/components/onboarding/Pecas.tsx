@@ -86,10 +86,10 @@ export function TopoOnb({ passo, total, onVoltar, onPular }: { passo: number; to
 export function TituloOnb({ antes, destaque, sub, className }: { antes: string; destaque?: string; sub?: ReactNode; className?: string }) {
   return (
     <header className={cn("text-center", className)}>
-      <h1 className="mt-3 font-display text-[32px] font-extrabold leading-[1.02] tracking-[-0.5px] sm:text-[34px]">
+      <h1 className="mt-3 font-display text-[2rem] font-extrabold leading-[1.02] tracking-[-0.5px] sm:text-[2.125rem]">
         {antes}{destaque && <> <span style={{ color: COR.laranja }}>{destaque}</span></>}
       </h1>
-      {sub && <p className="mx-auto mt-2 max-w-[340px] text-[14.5px] leading-snug" style={{ color: "#4A463D" }}>{sub}</p>}
+      {sub && <p className="mx-auto mt-2 max-w-[340px] text-[0.90625rem] leading-snug" style={{ color: "#4A463D" }}>{sub}</p>}
     </header>
   );
 }
@@ -106,7 +106,7 @@ export function BotaoOnb({ children, onClick, disabled, type = "button" }: { chi
 }
 
 export function MicroOnb({ children }: { children: ReactNode }) {
-  return <p className="m-0 text-center text-[12.5px]" style={{ color: COR.apagado }}>{children}</p>;
+  return <p className="m-0 text-center text-[0.78125rem]" style={{ color: COR.apagado }}>{children}</p>;
 }
 
 /** Bolha com dois olhos (os bichinhos do Cria). */
@@ -149,5 +149,5 @@ export function SeloPicotado({ children, giro = -3, className }: { children: Rea
 }
 
 export const campoOnb =
-  "h-[52px] w-full rounded-2xl border-2 bg-[#FDFBF5] px-4 text-base font-medium text-[#0A0A0A] outline-none placeholder:text-[#8A8577] focus:border-[#0A0A0A] border-[#DCD6C3]";
-export const rotuloOnb = "mb-1.5 ml-1 block text-[13px] font-semibold text-[#4A463D]";
+  "h-[52px] w-full rounded-2xl border-2 bg-background px-4 text-base font-medium text-foreground outline-none placeholder:text-[#8A8577] focus:border-foreground border-[#DCD6C3]";
+export const rotuloOnb = "mb-1.5 ml-1 block text-[0.8125rem] font-semibold text-[#4A463D]";

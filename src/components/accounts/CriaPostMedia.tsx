@@ -411,7 +411,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
       {/* Publicar direto pelo Cria (ciclo 5). Só aparece pra conta que pode;
           antes da aprovação do cliente mostra que libera depois. */}
       {!redeDeFora && <PublicarNoInstagram postId={postId} formato={format} aoVivo={aoVivo} antesDeAgir={antesDeAgir} />}
-      {/* Outras redes (só master): LinkedIn, YouTube e TikTok (25/11/2026). */}
+      {/* Outras redes: LinkedIn e YouTube pra todos, TikTok só master (29/11/2026). */}
       <RedesSoMaster postId={postId} legenda={caption} titulo={title} plataforma={platform} aoVivo={aoVivo} antesDeAgir={antesDeAgir} />
       {approved && (
         <div className="rounded-2xl border border-green-200 bg-green-50 p-3 space-y-2">

@@ -50,8 +50,8 @@ export function NotificationToggle() {
         <div className="flex items-start gap-2.5">
           <Smartphone className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
           <div className="min-w-0">
-            <p className="text-[13.5px] font-display font-bold text-amber-900">Instale o app antes de ligar os avisos</p>
-            <p className="text-[12.5px] font-body text-amber-800/90 leading-relaxed mt-1">
+            <p className="text-[0.84375rem] font-display font-bold text-amber-900">Instale o app antes de ligar os avisos</p>
+            <p className="text-[0.78125rem] font-body text-amber-800/90 leading-relaxed mt-1">
               No iPhone a Apple só entrega notificação pra app instalado na tela de início. Toque em Compartilhar,
               o quadradinho com a seta pra cima, e escolha "Adicionar à Tela de Início". Depois abra o Cria pelo
               ícone novo e volte aqui.
@@ -173,7 +173,7 @@ export function NotificationToggle() {
       </div>
       {diagnostico && (
         <div className="rounded-xl border border-destructive/30 bg-destructive/[0.06] px-3.5 py-2.5">
-          <p className="text-[12.5px] font-body text-destructive leading-relaxed">{diagnostico}</p>
+          <p className="text-[0.78125rem] font-body text-destructive leading-relaxed">{diagnostico}</p>
         </div>
       )}
       <NotificationPrefs />
@@ -225,8 +225,8 @@ function NotificationPrefs() {
   return (
     <div className="rounded-2xl border border-border bg-card p-3.5 space-y-2.5">
       <div>
-        <p className="text-[13px] font-display font-bold text-foreground">O que chega no celular</p>
-        <p className="text-[12px] font-body text-muted-foreground">Desligar aqui tira só o aviso no aparelho. O sino dentro do app continua com tudo.</p>
+        <p className="text-[0.8125rem] font-display font-bold text-foreground">O que chega no celular</p>
+        <p className="text-[0.75rem] font-body text-muted-foreground">Desligar aqui tira só o aviso no aparelho. O sino dentro do app continua com tudo.</p>
       </div>
       <ul className="divide-y divide-border/70">
         {CATEGORIAS.map((c) => {
@@ -234,8 +234,8 @@ function NotificationPrefs() {
           return (
             <li key={c.chave} className="flex items-center gap-3 py-2.5">
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-body font-semibold text-foreground">{c.titulo}</p>
-                <p className="text-[11.5px] font-body text-muted-foreground leading-snug">{c.desc}</p>
+                <p className="text-[0.8125rem] font-body font-semibold text-foreground">{c.titulo}</p>
+                <p className="text-[0.71875rem] font-body text-muted-foreground leading-snug">{c.desc}</p>
               </div>
               <Switch
                 checked={ligado}

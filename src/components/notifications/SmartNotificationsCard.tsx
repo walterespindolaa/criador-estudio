@@ -47,7 +47,7 @@ export function SmartNotificationsCard() {
           </div>
           <div>
             <h3 className="text-sm font-display font-semibold text-foreground">Notificações</h3>
-            <p className="text-[10px] text-muted-foreground font-body">Tudo em dia ✨</p>
+            <p className="text-[0.625rem] text-muted-foreground font-body">Tudo em dia ✨</p>
           </div>
         </div>
         <p className="text-sm text-muted-foreground font-body text-center py-3">
@@ -70,9 +70,9 @@ export function SmartNotificationsCard() {
         </div>
         <div className="flex-1">
           <h3 className="text-sm font-display font-semibold text-foreground">Notificações</h3>
-          <p className="text-[10px] text-muted-foreground font-body">Análise do seu fluxo</p>
+          <p className="text-[0.625rem] text-muted-foreground font-body">Análise do seu fluxo</p>
         </div>
-        <span className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full bg-primary/10 text-primary text-[11px] font-display font-bold">
+        <span className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full bg-primary/10 text-primary text-[0.6875rem] font-display font-bold">
           {notifications.length}
         </span>
       </div>
@@ -99,7 +99,7 @@ export function SmartNotificationsCard() {
                     </p>
                     <span
                       className={cn(
-                        "text-[9px] font-body font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full",
+                        "text-[0.5625rem] font-body font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full",
                         styles.chip
                       )}
                     >

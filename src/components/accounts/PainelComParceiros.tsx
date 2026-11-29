@@ -17,7 +17,7 @@ import {
 } from "@/hooks/useParceiro";
 import { brlReais } from "@/lib/money";
 import { FORMAT_CHIP_SOLID_CLASS, formatColorVars } from "@/lib/format-colors";
-import { useAssumirRevisao, useCacheDispensado, useDispensarCache, useMarcaDosClientes, usePedidosDoCliente } from "@/hooks/useParceiro";
+import { rotuloVisto, useAcompanhamento, useAssumirRevisao, useCacheDispensado, useDispensarCache, useMarcaDosClientes, usePedidosDoCliente } from "@/hooks/useParceiro";
 import { AcoesDeRevisao } from "@/components/accounts/RevisaoDaEntrega";
 import { MaterialAbertoDialog } from "@/components/parceiro/MaterialAbertoDialog";
 import { FechamentoDoParceiroDialog } from "@/components/accounts/CaixaTerceiros";
@@ -32,7 +32,7 @@ function ChipFormato({ formato, className }: { formato: string | null; className
   if (!formato) return null;
   return (
     <span style={formatColorVars(formato)}
-      className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full", FORMAT_CHIP_SOLID_CLASS, className)}>
+      className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full", FORMAT_CHIP_SOLID_CLASS, className)}>
       {FORMATO[formato] ?? formato}
     </span>
   );
@@ -43,7 +43,7 @@ function ChipFormato({ formato, className }: { formato: string | null; className
 function ChipTipo({ p, className }: { p: PecaExterna; className?: string }) {
   if (p.material) {
     return (
-      <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-white", className)}>
+      <span className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-white", className)}>
         {TIPO_MATERIAL[p.material.tipo ?? "outro"] ?? "Material"}
       </span>
     );
@@ -56,8 +56,8 @@ function ChipTipo({ p, className }: { p: PecaExterna; className?: string }) {
 function ChipCache({ valor }: { valor: number | null }) {
   const n = Number(valor ?? 0);
   return n > 0
-    ? <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-green-50 text-green-800 border border-green-200 tabular-nums">{brl(n)}</span>
-    : <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">sem cachê</span>;
+    ? <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-green-50 text-green-800 border border-green-200 tabular-nums">{brl(n)}</span>
+    : <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">sem cachê</span>;
 }
 
 /* Fundo "beeem clarinho" da cor do cliente (Walter, 29/09/2026). Só aceita
@@ -99,14 +99,14 @@ function diasAte(prazo: string, hoje: string): number {
 }
 
 function ContagemPrazo({ prazo, hoje }: { prazo: string | null; hoje: string }) {
-  if (!prazo) return <span className="text-[11px] font-body text-muted-foreground">prazo a combinar</span>;
+  if (!prazo) return <span className="text-[0.6875rem] font-body text-muted-foreground">prazo a combinar</span>;
   const d = diasAte(prazo, hoje);
   const rotulo = d < 0 ? `atrasou ${-d} dia${d === -1 ? "" : "s"}`
     : d === 0 ? "vence hoje"
     : d === 1 ? "vence amanhã"
     : `vence em ${d} dias`;
   return (
-    <span className={cn("inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full",
+    <span className={cn("inline-flex items-center gap-1 text-[0.6875rem] font-bold px-2 py-0.5 rounded-full",
       d < 0 ? "bg-red-600 text-white" : d <= 2 ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-700")}>
       <Clock className="h-3 w-3" /> {dataBR(prazo)} · {rotulo}
     </span>
@@ -231,34 +231,34 @@ function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
         )}>
         <span className="flex items-center gap-1.5 flex-wrap mb-1.5">
           {p.urgente && !apagado && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white">
+            <span className="inline-flex items-center gap-1 text-[0.625rem] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white">
               <AlertCircle className="h-3 w-3" strokeWidth={3} /> Urgente
             </span>
           )}
           {p.producao_status && ETAPA[p.producao_status] && (
-            <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full", ETAPA[p.producao_status].cls)}>
+            <span className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full", ETAPA[p.producao_status].cls)}>
               {ETAPA[p.producao_status].txt}
             </span>
           )}
           {p.producao_impedimento && !apagado && p.producao_status !== "entregue" && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 max-w-full truncate">
+            <span className="inline-flex items-center gap-1 text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 max-w-full truncate">
               <PauseCircle className="h-3 w-3 shrink-0 text-amber-700" />
               <span className="truncate">Pausado: {p.producao_impedimento}</span>
             </span>
           )}
           <ChipTipo p={p} />
           {(p.revisoes ?? 0) > 0 && (
-            <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full",
+            <span className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full",
               (p.revisoes ?? 0) >= 3 ? "bg-red-100 text-red-700" : "bg-violet-100 text-violet-700")}>
               {p.revisoes}ª rev.
             </span>
           )}
           <ChipCache valor={p.cache_parceiro} />
         </span>
-        <span className="block font-display font-bold text-[13px] leading-snug line-clamp-3">{p.title || "Sem título"}</span>
+        <span className="block font-display font-bold text-[0.8125rem] leading-snug line-clamp-3">{p.title || "Sem título"}</span>
         <span className="block mt-2">
           {apagado
-            ? <span className="text-[11px] font-body text-muted-foreground">entregue {p.entregue_em ? new Date(p.entregue_em).toLocaleDateString("pt-BR") : ""}</span>
+            ? <span className="text-[0.6875rem] font-body text-muted-foreground">entregue {p.entregue_em ? new Date(p.entregue_em).toLocaleDateString("pt-BR") : ""}</span>
             : <ContagemPrazo prazo={p.prazo_producao} hoje={hoje} />}
         </span>
       </button>
@@ -278,20 +278,20 @@ function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
                 "shrink-0 inline-flex items-center gap-2 rounded-full border pl-1.5 pr-3 py-1.5 transition-colors",
                 ativa ? "bg-violet-600 border-violet-600 text-white shadow-md" : "bg-card border-border hover:border-violet-300",
               )}>
-              <span className={cn("w-6 h-6 rounded-full grid place-items-center text-[10px] font-bold",
+              <span className={cn("w-6 h-6 rounded-full grid place-items-center text-[0.625rem] font-bold",
                 ativa ? "bg-white/20 text-white" : "bg-gradient-to-br from-violet-400 to-violet-700 text-white")}>
                 {pc.nome.charAt(0).toUpperCase()}
               </span>
-              <span className="text-[13px] font-display font-semibold whitespace-nowrap">{pc.nome.split(" ")[0]}</span>
-              <span className={cn("text-[10.5px] font-body", ativa ? "text-white/80" : "text-muted-foreground")}>
+              <span className="text-[0.8125rem] font-display font-semibold whitespace-nowrap">{pc.nome.split(" ")[0]}</span>
+              <span className={cn("text-[0.65625rem] font-body", ativa ? "text-white/80" : "text-muted-foreground")}>
                 {ROTULO_PAPEL[pc.role] ?? pc.role}
               </span>
-              <span className={cn("text-[10.5px] font-bold tabular-nums rounded-full px-1.5 py-0.5",
+              <span className={cn("text-[0.65625rem] font-bold tabular-nums rounded-full px-1.5 py-0.5",
                 ativa ? "bg-white/25 text-white" : "bg-muted text-muted-foreground")}>
                 {carga.abertas}
               </span>
               {carga.atrasadas > 0 && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-600 text-white">{carga.atrasadas} atrasada{carga.atrasadas === 1 ? "" : "s"}</span>
+                <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-red-600 text-white">{carga.atrasadas} atrasada{carga.atrasadas === 1 ? "" : "s"}</span>
               )}
             </button>
           );
@@ -321,22 +321,22 @@ function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
                 className={cn("w-[78vw] max-w-[260px] shrink-0 snap-start rounded-2xl border p-2.5", tinta ? "" : "bg-muted/40 border-border")}>
                 <div className="flex items-center gap-2 px-1 mb-2.5">
                   <LogoDoCliente key={logo ?? "sem-logo"} src={logo} nome={col.cliente?.name ?? "?"} cor={cor} />
-                  <span className="font-display font-bold text-[13px] truncate flex-1">{col.cliente?.name ?? "Sem cliente"}</span>
-                  <span className="text-[10.5px] font-bold tabular-nums rounded-full px-1.5 py-0.5 bg-card border border-border text-muted-foreground">{col.abertas.length}</span>
+                  <span className="font-display font-bold text-[0.8125rem] truncate flex-1">{col.cliente?.name ?? "Sem cliente"}</span>
+                  <span className="text-[0.65625rem] font-bold tabular-nums rounded-full px-1.5 py-0.5 bg-card border border-border text-muted-foreground">{col.abertas.length}</span>
                   {col.atrasadas > 0 && <span className="w-2 h-2 rounded-full bg-red-600" title={`${col.atrasadas} atrasada(s)`} />}
                 </div>
                 <div className="space-y-2">
                   {col.abertas.map((p) => cartao(p))}
                   {col.entregues.length > 0 && (
                     <>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-1 pt-1">Entregues · a pagar</p>
+                      <p className="text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground px-1 pt-1">Entregues · a pagar</p>
                       {col.entregues.map((p) => cartao(p, true))}
                     </>
                   )}
                   {/* O histórico de pagamento fecha o card, depois das peças
                       (Walter, 19/10/2026): o que está em produção vem primeiro. */}
                   {col.pagoEm && (
-                    <p className="flex items-center gap-1.5 rounded-xl border border-dashed border-green-300 bg-card/80 px-2.5 py-1.5 text-[11px] font-body text-green-800">
+                    <p className="flex items-center gap-1.5 rounded-xl border border-dashed border-green-300 bg-card/80 px-2.5 py-1.5 text-[0.6875rem] font-body text-green-800">
                       <Check className="h-3 w-3 shrink-0" />
                       <span>Pago em {col.pagoEm.slice(8, 10)}/{col.pagoEm.slice(5, 7)} · {col.pagas} peça{col.pagas === 1 ? "" : "s"} no histórico</span>
                     </p>
@@ -395,6 +395,9 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
     return extClients.filter((c) => ids.has(c.id)).sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
   }, [pecas, extClients]);
 
+  /* VISTO PELO PRESTADOR (Walter, 29/11/2026): o card diz se quem recebeu a
+     peça já abriu. Só as que ainda estão com ele. */
+  const { data: acomp } = useAcompanhamento(pecas.filter((p) => p.producao_status !== "entregue").map((p) => p.id));
   const visiveis = useMemo(() => pecas.filter((p) =>
     (quem === "todos" || p.assignee_id === quem)
     && (cliente === "todos" || p.external_client_id === cliente)
@@ -433,39 +436,45 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
         <span className="block h-1" style={{ backgroundColor: cor }} />
         <span className="block p-2.5">
           <span className="flex items-center gap-1.5 mb-1">
-            <span className="text-[11px] font-body font-semibold text-muted-foreground truncate flex-1">{cli?.name ?? "Sem cliente"}</span>
+            <span className="text-[0.6875rem] font-body font-semibold text-muted-foreground truncate flex-1">{cli?.name ?? "Sem cliente"}</span>
             {novas > 0 && (
-              <span className="shrink-0 inline-flex items-center gap-0.5 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground" title={`${novas} mensagem(ns) nova(s)`}>
+              <span className="shrink-0 inline-flex items-center gap-0.5 rounded-full bg-primary px-1.5 py-0.5 text-[0.625rem] font-bold text-primary-foreground" title={`${novas} mensagem(ns) nova(s)`}>
                 <MessageCircle className="h-2.5 w-2.5" /> {novas}
               </span>
             )}
           </span>
           {p.urgente && !entregue && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white mb-1">
+            <span className="inline-flex items-center gap-1 text-[0.625rem] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white mb-1">
               <AlertCircle className="h-3 w-3" strokeWidth={3} /> Urgente
             </span>
           )}
-          <span className="block font-display font-bold text-[13px] leading-snug line-clamp-3">{p.title || "Sem título"}</span>
+          <span className="block font-display font-bold text-[0.8125rem] leading-snug line-clamp-3">{p.title || "Sem título"}</span>
           <span className="flex items-center gap-1.5 flex-wrap mt-2">
-            <span className="w-5 h-5 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[9px] font-bold shrink-0"
+            <span className="w-5 h-5 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.5625rem] font-bold shrink-0"
               title={pc ? `${pc.nome} · ${ROTULO_PAPEL[pc.role] ?? pc.role}` : "Parceiro"}>
               {(pc?.nome ?? "P").charAt(0).toUpperCase()}
             </span>
             <ChipTipo p={p} className="px-1.5" />
             {(p.revisoes ?? 0) > 0 && (
-              <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded-full",
+              <span className={cn("text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full",
                 (p.revisoes ?? 0) >= 3 ? "bg-red-100 text-red-700" : "bg-violet-100 text-violet-700")}>
                 {p.revisoes}ª rev.
               </span>
             )}
             <ChipCache valor={p.cache_parceiro} />
+            {!entregue && rotuloVisto(acomp?.get(p.id)?.visto_em) && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-border text-muted-foreground"
+                title={`O prestador abriu a peça (${rotuloVisto(acomp?.get(p.id)?.visto_em)})`}>
+                {rotuloVisto(acomp?.get(p.id)?.visto_em)}
+              </span>
+            )}
             {p.prazo_status === "negociando" && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-800">prazo pra responder</span>
+              <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-800">prazo pra responder</span>
             )}
           </span>
           <span className="block mt-1.5">
             {entregue
-              ? <span className="text-[11px] font-body text-muted-foreground">entregue {p.entregue_em ? new Date(p.entregue_em).toLocaleDateString("pt-BR") : ""}</span>
+              ? <span className="text-[0.6875rem] font-body text-muted-foreground">entregue {p.entregue_em ? new Date(p.entregue_em).toLocaleDateString("pt-BR") : ""}</span>
               : <ContagemPrazo prazo={p.prazo_producao} hoje={hoje} />}
           </span>
         </span>
@@ -483,17 +492,17 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
             const n = pc.member_id === "todos" ? pecas.filter((p) => p.producao_status !== "entregue").length : carga(pc.member_id);
             return (
               <button key={pc.member_id} type="button" onClick={() => setQuem(pc.member_id)}
-                className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-body font-semibold transition-colors",
+                className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.78125rem] font-body font-semibold transition-colors",
                   ativa ? "bg-violet-600 border-violet-600 text-white" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
                 {pc.member_id === "todos" ? "Todos" : pc.nome.split(" ")[0]}
-                <span className={cn("text-[10.5px] font-bold tabular-nums rounded-full px-1.5", ativa ? "bg-white/25" : "bg-muted")}>{n}</span>
+                <span className={cn("text-[0.65625rem] font-bold tabular-nums rounded-full px-1.5", ativa ? "bg-white/25" : "bg-muted")}>{n}</span>
               </button>
             );
           })}
         </div>
         {clientesComPeca.length > 1 && (
           <select value={cliente} onChange={(e) => setCliente(e.target.value)} aria-label="Filtrar por cliente"
-            className="h-9 rounded-xl border border-border bg-card px-3 text-[13px] font-body sm:w-56">
+            className="h-9 rounded-xl border border-border bg-card px-3 text-[0.8125rem] font-body sm:w-56">
             <option value="todos">Todos os clientes</option>
             {clientesComPeca.map((c) => <option key={c.id} value={c.id}>{c.name ?? "Cliente"}</option>)}
           </select>
@@ -508,12 +517,12 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
             <div key={col.etapa} className={cn("w-[78vw] max-w-[300px] lg:w-auto lg:max-w-none shrink-0 snap-start rounded-2xl border border-border p-2.5", col.fundo)}>
               <div className="flex items-center gap-2 px-1 mb-2.5">
                 <span className={cn("w-2 h-2 rounded-full", col.ponto)} />
-                <span className="font-display font-bold text-[13px] flex-1">{col.titulo}</span>
-                <span className="text-[10.5px] font-bold tabular-nums rounded-full px-1.5 py-0.5 bg-card border border-border text-muted-foreground">{lista.length}</span>
+                <span className="font-display font-bold text-[0.8125rem] flex-1">{col.titulo}</span>
+                <span className="text-[0.65625rem] font-bold tabular-nums rounded-full px-1.5 py-0.5 bg-card border border-border text-muted-foreground">{lista.length}</span>
               </div>
               <div className="space-y-2">
                 {lista.length === 0
-                  ? <p className="text-[11.5px] font-body text-muted-foreground text-center py-4">nada aqui</p>
+                  ? <p className="text-[0.71875rem] font-body text-muted-foreground text-center py-4">nada aqui</p>
                   : lista.map(cartao)}
               </div>
             </div>
@@ -826,30 +835,30 @@ export function PainelComParceiros({ clientes }: {
     <button key={p.id} type="button" onClick={() => abrirPeca(p)}
       className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/40 transition-colors">
       <span className="min-w-0 flex-1">
-        <span className="block font-display font-bold text-[14px] leading-tight truncate">{p.title || "Sem título"}</span>
+        <span className="block font-display font-bold text-[0.875rem] leading-tight truncate">{p.title || "Sem título"}</span>
         <span className="flex items-center gap-2 mt-1 flex-wrap">
           {p.external_client_id && clientes[p.external_client_id] && (
-            <span className="text-[11.5px] font-body font-semibold text-foreground/85">{clientes[p.external_client_id]}</span>
+            <span className="text-[0.71875rem] font-body font-semibold text-foreground/85">{clientes[p.external_client_id]}</span>
           )}
           <ChipTipo p={p} />
           {p.urgente && p.producao_status !== "entregue" && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white">
+            <span className="inline-flex items-center gap-1 text-[0.625rem] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white">
               <AlertCircle className="h-3 w-3" strokeWidth={3} /> Urgente
             </span>
           )}
           {p.producao_status && ETAPA[p.producao_status] && (
-            <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full", ETAPA[p.producao_status].cls)}>
+            <span className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full", ETAPA[p.producao_status].cls)}>
               {ETAPA[p.producao_status].txt}
             </span>
           )}
           {p.producao_impedimento && p.producao_status !== "entregue" && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 max-w-full truncate">
+            <span className="inline-flex items-center gap-1 text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 max-w-full truncate">
               <PauseCircle className="h-3 w-3 shrink-0 text-amber-700" />
               <span className="truncate">Pausado: {p.producao_impedimento}</span>
             </span>
           )}
           {p.prazo_status === "proposto" && (
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">aguardando aceite do prazo</span>
+            <span className="text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">aguardando aceite do prazo</span>
           )}
           {/* QUANTAS VEZES ESTA PEÇA VOLTOU (Walter, 14/09/2026). Sem este
               número, revisão vira sensação: ela lembra que "esse cliente pede
@@ -857,7 +866,7 @@ export function PainelComParceiros({ clientes }: {
               A partir da terceira, o chip fica vermelho: aí não é capricho do
               cliente, é briefing que saiu errado. */}
           {(p.revisoes ?? 0) > 0 && (
-            <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full",
+            <span className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full",
               (p.revisoes ?? 0) >= 3 ? "bg-red-100 text-red-700" : "bg-violet-100 text-violet-700")}>
               {p.revisoes}ª revisão
             </span>
@@ -879,7 +888,7 @@ export function PainelComParceiros({ clientes }: {
           {/* ── 1. PRA VOCÊ REVISAR: entregas esperando ela levar pro cliente ── */}
           {praRevisar.length > 0 && (
             <section>
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-green-800 mb-2 px-0.5">
+              <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-green-800 mb-2 px-0.5">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Pra você revisar ({praRevisar.length})
               </p>
               <Card className="rounded-2xl border-green-200 bg-green-50/40 overflow-hidden divide-y divide-green-100">
@@ -890,8 +899,8 @@ export function PainelComParceiros({ clientes }: {
                 {praRevisar.map((p) => (
                   <div key={p.id}>
                     {linhaPeca(p, pedidos[p.id]
-                      ? <span className="text-[11px] font-bold text-orange-800 bg-orange-100 rounded-full px-2.5 py-1">cliente pediu ajuste</span>
-                      : <span className="text-[11px] font-bold text-green-700 bg-green-100 rounded-full px-2.5 py-1">
+                      ? <span className="text-[0.6875rem] font-bold text-orange-800 bg-orange-100 rounded-full px-2.5 py-1">cliente pediu ajuste</span>
+                      : <span className="text-[0.6875rem] font-bold text-green-700 bg-green-100 rounded-full px-2.5 py-1">
                         {/* entregue_em é gravado na transição de status. `updated_at`
                             mudava a cada edição e mostrava a data errada aqui. */}
                         entregue {p.entregue_em ? new Date(p.entregue_em).toLocaleDateString("pt-BR") : ""}
@@ -904,7 +913,7 @@ export function PainelComParceiros({ clientes }: {
                   </div>
                 ))}
               </Card>
-              <p className="text-[11px] font-body text-muted-foreground mt-1.5 px-0.5">
+              <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5 px-0.5">
                 Abra a peça pra ver o material. <b>Tá ok</b> manda pra "Aguardando cliente"; <b>Pedir ajuste</b> devolve pro parceiro com o motivo.
                 Quando é o cliente que pediu ajuste, o parceiro só fica sabendo se você <b>mandar pra ele</b>.
               </p>
@@ -914,13 +923,13 @@ export function PainelComParceiros({ clientes }: {
           {/* ── 2. PRAZOS PRA RESPONDER: contrapropostas do parceiro ── */}
           {prazosPraResponder.length > 0 && (
             <section>
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-800 mb-2 px-0.5">
+              <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-blue-800 mb-2 px-0.5">
                 <AlertTriangle className="h-3.5 w-3.5" /> Prazos pra responder ({prazosPraResponder.length})
               </p>
               <Card className="rounded-2xl border-blue-200 bg-blue-50/40 overflow-hidden divide-y divide-blue-100">
                 {prazosPraResponder.map((p) => linhaPeca(p,
                   <span className="flex items-center gap-2">
-                    <span className="text-[11.5px] font-body text-blue-900">
+                    <span className="text-[0.71875rem] font-body text-blue-900">
                       {nomeParceiro.get(p.assignee_id)?.nome.split(" ")[0] ?? "Parceiro"} sugeriu <b>{dataBR(p.prazo_sugerido)}</b>
                     </span>
                     <Button size="sm" className="rounded-xl h-8" disabled={resolver.isPending}
@@ -929,7 +938,7 @@ export function PainelComParceiros({ clientes }: {
                     </Button>
                   </span>))}
               </Card>
-              <p className="text-[11px] font-body text-muted-foreground mt-1.5 px-0.5">
+              <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5 px-0.5">
                 Prefere outra data? Abra o post e reenvie pelo "Enviar para" com o novo prazo.
               </p>
             </section>
@@ -938,7 +947,7 @@ export function PainelComParceiros({ clientes }: {
           {/* ── 2b. ENTREGUE SEM CACHÊ COMBINADO ── */}
           {semCache.length > 0 && (
             <section>
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-800 mb-2 px-0.5">
+              <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-amber-800 mb-2 px-0.5">
                 <Wallet className="h-3.5 w-3.5" /> Entregas sem cachê combinado ({semCache.length})
               </p>
               <Card className="rounded-2xl border-amber-200 bg-amber-50/50 overflow-hidden divide-y divide-amber-100">
@@ -954,19 +963,19 @@ export function PainelComParceiros({ clientes }: {
                     </div>
                     <div className="flex items-center gap-2 px-4 sm:px-0 shrink-0">
                       <button type="button" onClick={() => abrirPeca(p)}
-                        className="inline-flex items-center gap-1.5 h-8 rounded-full bg-amber-600 px-3 text-[12px] font-body font-bold text-white hover:bg-amber-700">
+                        className="inline-flex items-center gap-1.5 h-8 rounded-full bg-amber-600 px-3 text-[0.75rem] font-body font-bold text-white hover:bg-amber-700">
                         <Wallet className="h-3.5 w-3.5" /> Definir valor
                       </button>
                       <button type="button" onClick={() => marcarSemCache(p)}
                         title="Combinado sem cobrança: tira do aviso"
-                        className="inline-flex items-center gap-1.5 h-8 rounded-full border border-border bg-card px-3 text-[12px] font-body font-bold text-foreground/80 hover:text-foreground hover:border-foreground/40">
+                        className="inline-flex items-center gap-1.5 h-8 rounded-full border border-border bg-card px-3 text-[0.75rem] font-body font-bold text-foreground/80 hover:text-foreground hover:border-foreground/40">
                         <Ban className="h-3.5 w-3.5" /> Sem cachê
                       </button>
                     </div>
                   </div>
                 ))}
               </Card>
-              <p className="text-[11px] font-body text-muted-foreground mt-1.5 px-0.5">
+              <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5 px-0.5">
                 Enquanto o valor estiver em branco, a peça não entra no seu Caixa nem no "a receber" do parceiro.
                 Clique na peça e preencha o "Cachê desta peça" no card: salva só o valor, sem mexer na entrega nem no prazo.
                 Combinou que não tem cobrança? Toque em "Sem cachê".
@@ -977,13 +986,13 @@ export function PainelComParceiros({ clientes }: {
           {/* ── 3. NA MÃO DE CADA PARCEIRO: quadro por cliente ou lista ── */}
           <section>
             <div className="flex items-center justify-between gap-2 mb-2 px-0.5">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">
                 <Users className="h-3.5 w-3.5" /> Produção com parceiros
               </p>
               <div className="inline-flex rounded-full border border-border bg-card p-0.5">
                 {([["quadro", KanbanSquare, "Quadro"], ["lista", List, "Lista"], ["calendario", CalendarDays, "Calendário"]] as const).map(([v, Icone, rotulo]) => (
                   <button key={v} type="button" onClick={() => trocarVisao(v)}
-                    className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-body font-semibold transition-colors",
+                    className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.71875rem] font-body font-semibold transition-colors",
                       visao === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
                     <Icone className="h-3.5 w-3.5" /> {rotulo}
                   </button>
@@ -997,7 +1006,7 @@ export function PainelComParceiros({ clientes }: {
               <ManagerCalendar somenteParceiros compacto />
             ) : visao === "quadro" ? (
               <div className="space-y-2.5">
-                <div className="flex items-center gap-1.5 text-[12px] font-body">
+                <div className="flex items-center gap-1.5 text-[0.75rem] font-body">
                   <span className="text-muted-foreground">Agrupar por</span>
                   {(["etapa", "cliente"] as const).map((v) => (
                     <button key={v} type="button" onClick={() => trocarAgrupar(v)}
@@ -1047,15 +1056,15 @@ export function PainelComParceiros({ clientes }: {
                   return (
                     <div key={assigneeId}>
                       <p className="flex items-center gap-2 mb-2 px-0.5">
-                        <span className="w-7 h-7 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[10px] font-bold">
+                        <span className="w-7 h-7 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.625rem] font-bold">
                           {(quem?.nome ?? "P").charAt(0).toUpperCase()}
                         </span>
-                        <span className="font-display font-bold text-[14px]">{quem?.nome ?? "Parceiro"}</span>
-                        <span className="text-[11px] font-body text-muted-foreground">
+                        <span className="font-display font-bold text-[0.875rem]">{quem?.nome ?? "Parceiro"}</span>
+                        <span className="text-[0.6875rem] font-body text-muted-foreground">
                           {quem ? (ROTULO_PAPEL[quem.role] ?? quem.role) : ""} · {lista.length} na mão
                         </span>
                         {atrasadas > 0 && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white">
+                          <span className="text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white">
                             {atrasadas} atrasada{atrasadas === 1 ? "" : "s"}
                           </span>
                         )}
@@ -1075,12 +1084,12 @@ export function PainelComParceiros({ clientes }: {
             <section>
               <p className="flex items-center gap-2 mb-2 px-0.5">
                 <Wallet className="h-4 w-4 text-green-700" />
-                <span className="font-display font-bold text-[14px]">Cachês dos parceiros</span>
+                <span className="font-display font-bold text-[0.875rem]">Cachês dos parceiros</span>
                 {totalCachePendente > 0 && (
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">{brl(totalCachePendente)} a pagar</span>
+                  <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">{brl(totalCachePendente)} a pagar</span>
                 )}
                 {totalCacheProducao > 0 && (
-                  <span className="text-[11px] font-body text-muted-foreground">+ {brl(totalCacheProducao)} em produção</span>
+                  <span className="text-[0.6875rem] font-body text-muted-foreground">+ {brl(totalCacheProducao)} em produção</span>
                 )}
               </p>
               <Card className="rounded-2xl border-border overflow-hidden divide-y divide-border">
@@ -1089,12 +1098,12 @@ export function PainelComParceiros({ clientes }: {
                   return (
                     <button key={id} type="button" onClick={() => setFechamentoDe(id)}
                       className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/40 transition-colors">
-                      <span className="w-7 h-7 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[10px] font-bold shrink-0">
+                      <span className="w-7 h-7 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.625rem] font-bold shrink-0">
                         {(quem?.nome ?? "P").charAt(0).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block font-display font-bold text-[13.5px] leading-tight truncate">{quem?.nome ?? "Parceiro"}</span>
-                        <span className="block text-[11px] font-body text-muted-foreground">
+                        <span className="block font-display font-bold text-[0.84375rem] leading-tight truncate">{quem?.nome ?? "Parceiro"}</span>
+                        <span className="block text-[0.6875rem] font-body text-muted-foreground">
                           {a.qtd > 0 ? `${a.qtd} entrega${a.qtd > 1 ? "s" : ""} a pagar` : "Nada a pagar"}
                           {a.qtdProducao > 0 && ` · ${a.qtdProducao} em produção (${brl(a.emProducao)})`}
                           {" · "}{brl(a.pago)} já pago
@@ -1103,11 +1112,11 @@ export function PainelComParceiros({ clientes }: {
                       {/* Forte: o que já foi feito e falta pagar. Claro, ao lado:
                           o total contando o que ainda está em produção. */}
                       <span className="shrink-0 text-right leading-tight">
-                        <span className={cn("block text-[13.5px] font-display font-extrabold", a.pendente > 0 ? "text-amber-800" : "text-green-700")}>
+                        <span className={cn("block text-[0.84375rem] font-display font-extrabold", a.pendente > 0 ? "text-amber-800" : "text-green-700")}>
                           {a.pendente > 0 ? brl(a.pendente) : a.emProducao > 0 ? brl(0) : "ok"}
                         </span>
                         {a.emProducao > 0 && (
-                          <span className="block text-[11px] font-body text-muted-foreground" title="Já feito a pagar + o que ainda está em produção">
+                          <span className="block text-[0.6875rem] font-body text-muted-foreground" title="Já feito a pagar + o que ainda está em produção">
                             de {brl(a.pendente + a.emProducao)} no total
                           </span>
                         )}
@@ -1116,7 +1125,7 @@ export function PainelComParceiros({ clientes }: {
                   );
                 })}
               </Card>
-              <p className="text-[11px] font-body text-muted-foreground px-0.5 mt-1.5">
+              <p className="text-[0.6875rem] font-body text-muted-foreground px-0.5 mt-1.5">
                 Toque no parceiro pra ver o fechamento dele, baixar a lista e marcar como pago. Cada cachê é uma despesa no Caixa, e o parceiro confirma o recebimento na área dele.
               </p>
               <FechamentoDoParceiroDialog
@@ -1127,7 +1136,7 @@ export function PainelComParceiros({ clientes }: {
             </section>
           )}
 
-          <p className="text-[11px] font-body text-muted-foreground px-0.5 flex items-center gap-1.5">
+          <p className="text-[0.6875rem] font-body text-muted-foreground px-0.5 flex items-center gap-1.5">
             <Send className="h-3 w-3" /> Clique numa peça pra abrir o card que o parceiro vê, com a conversa.
             Dentro dele, "Ir até o post" leva pro editor.
           </p>
@@ -1164,11 +1173,11 @@ function LogoDoCliente({ src, nome, cor }: { src: string | null; nome: string; c
   if (url && !falhou) {
     return (
       <img src={url} alt="" onError={() => setFalhou(true)}
-        className="w-7 h-7 rounded-full object-cover shrink-0 bg-white ring-1 ring-black/5" />
+        className="w-7 h-7 rounded-full object-cover shrink-0 bg-card ring-1 ring-black/5" />
     );
   }
   return (
-    <span className="w-7 h-7 rounded-full shrink-0 grid place-items-center text-[11px] font-bold text-white"
+    <span className="w-7 h-7 rounded-full shrink-0 grid place-items-center text-[0.6875rem] font-bold text-white"
       style={{ backgroundColor: cor ?? "#9ca3af" }}>
       {nome.trim().charAt(0).toUpperCase() || "?"}
     </span>

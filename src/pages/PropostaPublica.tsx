@@ -93,7 +93,7 @@ export default function PropostaPublica() {
             <LogoMarca src={p.creator?.avatar} nome={creatorName} tamanho="md" formato="avatar"
               comFallback cor="#ffffff" fundo="rgba(255,255,255,.22)" />
           </div>
-          <p className="text-[11px] uppercase tracking-wider opacity-85 font-semibold">Você recebeu uma proposta</p>
+          <p className="text-[0.6875rem] uppercase tracking-wider opacity-85 font-semibold">Você recebeu uma proposta</p>
           <h1 className="text-xl font-display font-extrabold mt-1">{creatorName}</h1>
           {p.creator?.handle && <p className="text-sm opacity-90">@{p.creator.handle}</p>}
         </div>
@@ -109,7 +109,7 @@ export default function PropostaPublica() {
               <span className="ml-auto font-display font-extrabold">{brl(p.value)}</span>
             </div>
             <div className="p-4">
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold mb-2">Chave Pix de {p.creator?.name ?? "quem te enviou"}</p>
+              <p className="text-[0.6875rem] uppercase tracking-wider text-muted-foreground font-semibold mb-2">Chave Pix de {p.creator?.name ?? "quem te enviou"}</p>
               <div className="flex items-center gap-2.5 bg-background border border-border rounded-xl px-3 py-2.5">
                 <span className="text-sm font-semibold flex-1 break-all">{p.creator.pix_key}</span>
                 <button type="button" onClick={copyPix} className="text-xs font-bold text-primary-foreground bg-primary hover:opacity-90 rounded-lg px-3 py-2 flex-shrink-0">Copiar</button>
@@ -123,7 +123,7 @@ export default function PropostaPublica() {
         )}
 
         <div className="px-6 py-5">
-          <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground mb-2.5">Proposta para {p.brand}</p>
+          <p className="text-[0.65625rem] font-bold uppercase tracking-wider text-muted-foreground mb-2.5">Proposta para {p.brand}</p>
           <div className="space-y-0">
             {p.deliverables.map((d, i) => (
               <div key={i} className="flex items-center justify-between py-2 border-b border-border text-sm">
@@ -202,7 +202,7 @@ export default function PropostaPublica() {
           </div>
         )}
       </div>
-      <p className="text-[11px] text-muted-foreground mt-5 flex items-center gap-1.5"><Lock className="h-3 w-3" /> Sua decisão fica registrada com data e hora.</p>
+      <p className="text-[0.6875rem] text-muted-foreground mt-5 flex items-center gap-1.5"><Lock className="h-3 w-3" /> Sua decisão fica registrada com data e hora.</p>
       <AssinaturaCria variante="rodape" tom="claro" style={{ marginTop: 14 }} />
     </div>
   );

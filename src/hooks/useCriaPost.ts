@@ -540,15 +540,22 @@ export function useAllExternalPosts() {
 // agendado/criado nos últimos 60 dias (o que também cobre os agendados futuros,
 // que são >= hoje). Nenhum sinal atual varre "post antigo há muito tempo", então
 // a janela não quebra nada. Se surgir um sinal desse tipo, ampliar a janela aqui.
+// id, title, format, scheduled_time e auto_publish (Walter, 29/11/2026): o Hoje
+// do Início abre o post exato e mostra o horário do que sai hoje.
 export type OperationPost = {
+  id: string;
+  title: string | null;
+  format: string | null;
   external_client_id: string;
   approval_status: ExternalPost["approval_status"];
   approval_updated_at: string | null;
   created_at: string;
   scheduled_date: string | null;
+  scheduled_time: string | null;
+  auto_publish: boolean | null;
 };
 const OPERATION_POST_COLUMNS =
-  "external_client_id, approval_status, approval_updated_at, created_at, scheduled_date";
+  "id, title, format, external_client_id, approval_status, approval_updated_at, created_at, scheduled_date, scheduled_time, auto_publish";
 export function useOperationPosts() {
   const { agencyOwnerId } = useActiveAccount();
   return useQuery({

@@ -132,7 +132,7 @@ const Historico = () => {
   const comp = (agora: number | null, antes: number | null | undefined) => {
     const v = ra ? variacao(agora, antes ?? null) : null;
     if (v == null) return null;
-    return <span className={cn("text-[11.5px] font-body font-bold", v > 0 ? "text-emerald-700" : v < 0 ? "text-red-600" : "text-muted-foreground")}>{v > 0 ? "+" : ""}{v}% vs antes</span>;
+    return <span className={cn("text-[0.71875rem] font-body font-bold", v > 0 ? "text-emerald-700" : v < 0 ? "text-red-600" : "text-muted-foreground")}>{v > 0 ? "+" : ""}{v}% vs antes</span>;
   };
 
   if (isLoading) return <div className="py-24 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" /></div>;
@@ -200,18 +200,18 @@ const Historico = () => {
         {/* NÚMEROS DO TOPO: resultado, não volume */}
         <div data-tour="historico-stats" className="grid grid-cols-2 lg:grid-cols-5 gap-3 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
           <Numero valor={String(r.posts)} rotulo="Posts publicados"
-            extra={ra ? <span className="text-[11.5px] font-body font-bold text-muted-foreground">{r.posts - ra.posts >= 0 ? "+" : ""}{r.posts - ra.posts} vs período anterior</span> : null} />
+            extra={ra ? <span className="text-[0.71875rem] font-body font-bold text-muted-foreground">{r.posts - ra.posts >= 0 ? "+" : ""}{r.posts - ra.posts} vs período anterior</span> : null} />
           <Numero valor={compacto(r.alcanceSoma)} rotulo="Alcance somado" extra={comp(r.alcanceSoma, ra?.alcanceSoma)} />
           <Numero valor={compacto(r.alcanceMedio)} rotulo="Alcance médio por post" extra={comp(r.alcanceMedio, ra?.alcanceMedio)} />
           <Numero valor={compacto(r.salvos)} rotulo="Salvamentos" destaque
-            extra={<span className="text-[11.5px] font-body font-semibold text-foreground/80">o melhor sinal de conteúdo útil</span>} />
+            extra={<span className="text-[0.71875rem] font-body font-semibold text-foreground/80">o melhor sinal de conteúdo útil</span>} />
           <Numero valor={`${r.seguidores > 0 ? "+" : ""}${compacto(r.seguidores)}`} rotulo="Seguidores ganhos pelos posts"
             extra={r.comSeguidores === 0
-              ? <span className="text-[11.5px] font-body text-muted-foreground">o Instagram não manda isso pra Reels</span>
+              ? <span className="text-[0.71875rem] font-body text-muted-foreground">o Instagram não manda isso pra Reels</span>
               : comp(r.seguidores, ra?.seguidores)} />
         </div>
         {r.posts > 0 && r.comNumeros < r.posts && (
-          <p className="-mt-3 text-[12px] font-body text-muted-foreground">
+          <p className="-mt-3 text-[0.75rem] font-body text-muted-foreground">
             {r.posts - r.comNumeros} {r.posts - r.comNumeros === 1 ? "post está" : "posts estão"} sem números. Vincule ao Instagram em <Link to="/app/insights" className="underline font-semibold">Insights</Link> ou preencha o resultado no post.
           </p>
         )}
@@ -227,11 +227,11 @@ const Historico = () => {
             <section>
               <div className="flex flex-wrap items-end gap-x-3 gap-y-2 mb-3">
                 <h2 className="font-display font-extrabold text-lg text-foreground">O que mais funcionou</h2>
-                <span className="text-[12px] font-body text-muted-foreground">ranking por {nomeCrit}</span>
+                <span className="text-[0.75rem] font-body text-muted-foreground">ranking por {nomeCrit}</span>
                 <div className="flex gap-1 sm:ml-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {CRITERIOS.map((c) => (
                     <button key={c.key} type="button" onClick={() => setCriterio(c.key)}
-                      className={cn("shrink-0 h-7 px-2.5 rounded-full text-[11.5px] font-body font-bold border",
+                      className={cn("shrink-0 h-7 px-2.5 rounded-full text-[0.71875rem] font-body font-bold border",
                         criterio === c.key ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground")}>{c.label}</button>
                   ))}
                 </div>
@@ -246,11 +246,11 @@ const Historico = () => {
                         {l.capa && <img src={l.capa} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
                         <span className={cn("absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-full border-2 border-foreground font-display font-extrabold text-sm",
                           i === 0 ? "bg-[#FFCF03]" : i === 1 ? "bg-[#E5E7EB]" : "bg-[#F2B886]")}>{i + 1}</span>
-                        <span className="absolute right-3 top-3 rounded-full bg-white px-2 py-0.5 text-[10px] font-body font-extrabold uppercase tracking-wide text-foreground">{formatoDe(l.p.format)}</span>
+                        <span className="absolute right-3 top-3 rounded-full bg-card px-2 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wide text-foreground">{formatoDe(l.p.format)}</span>
                       </div>
                       <div className="p-3.5">
-                        <p className="font-display font-bold text-[15px] leading-tight line-clamp-1 text-foreground">{l.p.title || "Sem título"}</p>
-                        <p className="text-[11.5px] font-body text-muted-foreground mt-0.5 truncate">
+                        <p className="font-display font-bold text-[0.9375rem] leading-tight line-clamp-1 text-foreground">{l.p.title || "Sem título"}</p>
+                        <p className="text-[0.71875rem] font-body text-muted-foreground mt-0.5 truncate">
                           {[l.p.pillar_id ? nomePilar[l.p.pillar_id] : null, l.p.published_at ? faixaDoHorario(l.p.published_at).toLowerCase() : null].filter(Boolean).join(" · ")}
                         </p>
                         <div className="grid grid-cols-4 gap-1 mt-3 text-center">
@@ -258,10 +258,10 @@ const Historico = () => {
                             ? [["alcance", compacto(l.n.alcance)], ["tempo médio", l.n.tempoMedio != null ? `${l.n.tempoMedio.toLocaleString("pt-BR")} s` : "-"], ["pularam", l.n.pularam != null ? `${Math.round(l.n.pularam)}%` : "-"], ["compart.", compacto(l.n.compart)]]
                             : [["alcance", compacto(l.n.alcance)], ["salvos", compacto(l.n.salvos)], ["compart.", compacto(l.n.compart)], ["seguid.", l.n.seguidores != null ? `+${l.n.seguidores}` : "-"]]
                           ).map(([rot, val]) => (
-                            <div key={rot}><p className="font-display font-extrabold text-[15px] tabular-nums text-foreground">{val}</p><p className="text-[10px] font-body text-muted-foreground">{rot}</p></div>
+                            <div key={rot}><p className="font-display font-extrabold text-[0.9375rem] tabular-nums text-foreground">{val}</p><p className="text-[0.625rem] font-body text-muted-foreground">{rot}</p></div>
                           ))}
                         </div>
-                        <p className="mt-2.5 font-display italic font-bold text-[13px] text-[#EB4918]">{porque(l, criterio, atuais)}</p>
+                        <p className="mt-2.5 font-display italic font-bold text-[0.8125rem] text-[#EB4918]">{porque(l, criterio, atuais)}</p>
                         <div className="flex flex-wrap gap-1.5 mt-3">
                           <button type="button" onClick={() => setReaproveitar(l.p)} className="inline-flex items-center gap-1 rounded-full bg-foreground text-background px-3 h-8 text-xs font-body font-bold"><Repeat2 className="h-3.5 w-3.5" /> Reaproveitar</button>
                           {l.link && <a href={l.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border border-foreground px-3 h-8 text-xs font-body font-bold text-foreground"><ExternalLink className="h-3.5 w-3.5" /> Ver no Instagram</a>}
@@ -278,7 +278,7 @@ const Historico = () => {
               <section>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 mb-3">
                   <h2 className="font-display font-extrabold text-lg text-foreground">Onde está o seu resultado</h2>
-                  <span className="text-[12px] font-body text-muted-foreground">alcance médio por post</span>
+                  <span className="text-[0.75rem] font-body text-muted-foreground">alcance médio por post</span>
                 </div>
                 <div className="grid gap-3 md:grid-cols-3">
                   <Barras titulo="Por formato" cor="#EB4918" grupos={grupos.formato} />
@@ -293,7 +293,7 @@ const Historico = () => {
               <section>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 mb-3">
                   <h2 className="font-display font-extrabold text-lg text-foreground">Mês a mês</h2>
-                  <span className="text-[12px] font-body text-muted-foreground">posts (barra) e alcance médio (linha)</span>
+                  <span className="text-[0.75rem] font-body text-muted-foreground">posts (barra) e alcance médio (linha)</span>
                 </div>
                 <div className={cn(cartao, "p-3 sm:p-4 h-56")}>
                   <ResponsiveContainer width="100%" height="100%">
@@ -317,14 +317,14 @@ const Historico = () => {
             <section>
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 mb-3">
                 <h2 className="font-display font-extrabold text-lg text-foreground">Todos os posts</h2>
-                <span className="text-[12px] font-body text-muted-foreground">{atuais.length} no período · ordene por qualquer coluna</span>
+                <span className="text-[0.75rem] font-body text-muted-foreground">{atuais.length} no período · ordene por qualquer coluna</span>
               </div>
 
               {/* Computador: tabela */}
               <div className={cn(cartao, "hidden md:block overflow-hidden")}>
                 <table className="w-full text-sm font-body">
                   <thead>
-                    <tr className="border-b-2 border-foreground text-[10.5px] uppercase tracking-wider text-muted-foreground">
+                    <tr className="border-b-2 border-foreground text-[0.65625rem] uppercase tracking-wider text-muted-foreground">
                       <Th onClick={() => ordenarPor("data")} ativo={coluna === "data"} desc={desc} className="text-left pl-4">Post</Th>
                       <Th onClick={() => ordenarPor("alcance")} ativo={coluna === "alcance"} desc={desc}>Alcance</Th>
                       <Th onClick={() => ordenarPor("salvos")} ativo={coluna === "salvos"} desc={desc}>Salvos</Th>
@@ -345,9 +345,9 @@ const Historico = () => {
                               <PlatformIcon platform={l.p.platform ?? "instagram"} size="sm" className="shrink-0" />
                               <div className="min-w-0">
                                 <p className="font-semibold text-foreground truncate">{l.p.title || "Sem título"}</p>
-                                <p className="text-[11px] text-muted-foreground truncate">
+                                <p className="text-[0.6875rem] text-muted-foreground truncate">
                                   {[formatoDe(l.p.format), l.p.pillar_id ? nomePilar[l.p.pillar_id] : null, dataCurta(l.p.published_at)].filter(Boolean).join(" · ")}
-                                  {!temNumeros(l.n) && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-px text-[10px] font-bold">sem dados</span>}
+                                  {!temNumeros(l.n) && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-px text-[0.625rem] font-bold">sem dados</span>}
                                 </p>
                               </div>
                             </div>
@@ -393,14 +393,14 @@ const Historico = () => {
                         <PlatformIcon platform={l.p.platform ?? "instagram"} size="sm" className="mt-0.5 shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="font-body font-bold text-sm text-foreground line-clamp-2">{l.p.title || "Sem título"}</p>
-                          <p className="text-[11.5px] font-body text-muted-foreground">{formatoDe(l.p.format)} · {dataCurta(l.p.published_at)}</p>
+                          <p className="text-[0.71875rem] font-body text-muted-foreground">{formatoDe(l.p.format)} · {dataCurta(l.p.published_at)}</p>
                         </div>
                       </div>
                       {temNumeros(l.n) ? (
-                        <p className="mt-2 text-[12px] font-body text-foreground/85 tabular-nums">
+                        <p className="mt-2 text-[0.75rem] font-body text-foreground/85 tabular-nums">
                           <b>{compacto(l.n.alcance)}</b> alcance · <b>{compacto(l.n.salvos)}</b> salvos · <b>{compacto(l.n.compart)}</b> compart.{l.n.seguidores != null ? <> · <b>+{l.n.seguidores}</b> seguid.</> : null}
                         </p>
-                      ) : <p className="mt-2 text-[11.5px] font-body text-muted-foreground">sem dados ainda</p>}
+                      ) : <p className="mt-2 text-[0.71875rem] font-body text-muted-foreground">sem dados ainda</p>}
                       <div className="flex gap-1.5 mt-2.5">
                         <button type="button" onClick={() => setReaproveitar(l.p)} className="inline-flex items-center gap-1 rounded-full bg-foreground text-background px-3 h-8 text-xs font-body font-bold"><Repeat2 className="h-3.5 w-3.5" /> Reaproveitar</button>
                         {l.link && <a href={l.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border border-foreground px-3 h-8 text-xs font-body font-bold text-foreground"><ExternalLink className="h-3.5 w-3.5" /> Instagram</a>}
@@ -424,7 +424,7 @@ const Historico = () => {
           <div className="rounded-[20px] border-2 border-foreground bg-[#FFCF03] p-4 shadow-[0_4px_0_hsl(var(--foreground))] flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="flex-1 min-w-0">
               <p className="font-display font-extrabold text-foreground">Seus pilares estão repetidos.</p>
-              <p className="text-[13px] font-body text-foreground/85 mt-0.5">
+              <p className="text-[0.8125rem] font-body text-foreground/85 mt-0.5">
                 {repetidos.map((g) => [g.fica, ...g.saem].map((p) => `"${p.name}"`).join(" e ")).join("; ")}. Isso divide os números no meio.
               </p>
             </div>
@@ -446,8 +446,8 @@ const Historico = () => {
 function Numero({ valor, rotulo, extra, destaque }: { valor: string; rotulo: string; extra?: ReactNode; destaque?: boolean }) {
   return (
     <div className={cn(cartao, "p-3.5 sm:p-4 min-w-0", destaque && "bg-[#FFCF03]")}>
-      <p className="font-display font-extrabold text-2xl sm:text-[28px] leading-none tabular-nums text-foreground">{valor}</p>
-      <p className="text-[12px] font-body text-foreground/75 mt-1.5 leading-tight">{rotulo}</p>
+      <p className="font-display font-extrabold text-2xl sm:text-[1.75rem] leading-none tabular-nums text-foreground">{valor}</p>
+      <p className="text-[0.75rem] font-body text-foreground/75 mt-1.5 leading-tight">{rotulo}</p>
       {extra && <div className="mt-1 leading-tight">{extra}</div>}
     </div>
   );
@@ -457,14 +457,14 @@ function Barras({ titulo, cor, grupos }: { titulo: string; cor: string; grupos: 
   const max = Math.max(1, ...grupos.map((g) => g.alcanceMedio));
   return (
     <div className={cn(cartao, "p-4")}>
-      <p className="font-display font-extrabold text-[15px] text-foreground mb-3">{titulo}</p>
-      {grupos.length === 0 ? <p className="text-[12.5px] font-body text-muted-foreground">Sem alcance registrado ainda.</p> : (
+      <p className="font-display font-extrabold text-[0.9375rem] text-foreground mb-3">{titulo}</p>
+      {grupos.length === 0 ? <p className="text-[0.78125rem] font-body text-muted-foreground">Sem alcance registrado ainda.</p> : (
         <div className="space-y-2.5">
           {grupos.map((g) => (
             <div key={g.chave} className="grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-2">
-              <span className="text-[12.5px] font-body text-foreground truncate" title={`${g.nome} · ${g.posts} ${g.posts === 1 ? "post" : "posts"}`}>{g.nome}</span>
+              <span className="text-[0.78125rem] font-body text-foreground truncate" title={`${g.nome} · ${g.posts} ${g.posts === 1 ? "post" : "posts"}`}>{g.nome}</span>
               <span className="h-3 rounded-full border border-foreground/80 overflow-hidden bg-background"><span className="block h-full" style={{ width: `${(g.alcanceMedio / max) * 100}%`, background: cor }} /></span>
-              <span className="text-[12.5px] font-display font-extrabold tabular-nums text-foreground">{compacto(g.alcanceMedio)}</span>
+              <span className="text-[0.78125rem] font-display font-extrabold tabular-nums text-foreground">{compacto(g.alcanceMedio)}</span>
             </div>
           ))}
         </div>

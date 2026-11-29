@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
-      <h3 className="flex items-center gap-2 font-display text-[11.5px] font-bold uppercase tracking-[0.08em] text-muted-foreground after:h-px after:flex-1 after:bg-border">{titulo}</h3>
+      <h3 className="flex items-center gap-2 font-display text-[0.71875rem] font-bold uppercase tracking-[0.08em] text-muted-foreground after:h-px after:flex-1 after:bg-border">{titulo}</h3>
       {children}
     </section>
   );
@@ -41,7 +41,7 @@ function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
 function Linha({ titulo, texto, checked, onChange }: { titulo: string; texto: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3.5 py-3">
-      <span><span className="block text-[13.5px] font-bold">{titulo}</span><span className="mt-0.5 block text-[12px] leading-snug text-muted-foreground">{texto}</span></span>
+      <span><span className="block text-[0.84375rem] font-bold">{titulo}</span><span className="mt-0.5 block text-[0.75rem] leading-snug text-muted-foreground">{texto}</span></span>
       <Switch checked={checked} onCheckedChange={onChange} className="shrink-0" />
     </label>
   );
@@ -71,7 +71,7 @@ function Chips({ opcoes, valor, onChange }: { opcoes: string[]; valor: string[];
         const on = valor.includes(o);
         return (
           <button key={o} type="button" onClick={() => onChange(on ? valor.filter((x) => x !== o) : [...valor, o])}
-            className={cn("rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors",
+            className={cn("rounded-full border px-3 py-1 text-[0.75rem] font-semibold transition-colors",
               on ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
             {o}
           </button>
@@ -130,13 +130,13 @@ export function EditarPerfil({ open, onOpenChange, perfil, servicos }: {
     } catch { /* os hooks já avisam */ }
   };
 
-  const chip = (on: boolean) => cn("rounded-full border px-3 py-1.5 text-[12px] font-semibold", on ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground");
+  const chip = (on: boolean) => cn("rounded-full border px-3 py-1.5 text-[0.75rem] font-semibold", on ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[560px] gap-0 overflow-hidden p-0 sm:p-0">
         <div className="shrink-0 border-b border-border px-5 pb-3 pt-5 pr-14 sm:px-6">
-          <DialogTitle className="font-display text-[21px] leading-tight">Editar minha página</DialogTitle>
-          <DialogDescription className="mt-1 text-[12.5px]">O que você escrever aqui aparece pra quem abrir sua página no Criakut.</DialogDescription>
+          <DialogTitle className="font-display text-[1.3125rem] leading-tight">Editar minha página</DialogTitle>
+          <DialogDescription className="mt-1 text-[0.78125rem]">O que você escrever aqui aparece pra quem abrir sua página no Criakut.</DialogDescription>
         </div>
 
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
@@ -145,7 +145,7 @@ export function EditarPerfil({ open, onOpenChange, perfil, servicos }: {
             <div className="grid gap-1.5">
               <Label>Endereço</Label>
               <div className="flex items-center gap-2">
-                <span className="whitespace-nowrap text-[12px] text-muted-foreground">criakut/</span>
+                <span className="whitespace-nowrap text-[0.75rem] text-muted-foreground">criakut/</span>
                 <Input value={f.slug} maxLength={40} onChange={(e) => set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} />
               </div>
             </div>
@@ -183,16 +183,16 @@ export function EditarPerfil({ open, onOpenChange, perfil, servicos }: {
               <Label>{agencia ? "Sobre a agência" : "Sobre você"}</Label>
               <Textarea rows={4} maxLength={600} value={f.sobre ?? ""} className="placeholder:text-muted-foreground/50" onChange={(e) => set("sobre", e.target.value)}
                 placeholder={agencia ? "Oi, a gente é a… O que vocês fazem, pra quem, e do que têm orgulho." : "Oi, eu sou a… O que você faz, pra quem, e do que tem orgulho."} />
-              <span className="text-right text-[11px] text-muted-foreground">{(f.sobre ?? "").length}/600</span>
+              <span className="text-right text-[0.6875rem] text-muted-foreground">{(f.sobre ?? "").length}/600</span>
             </div>
             <div className="grid gap-1.5">
-              <Label className="flex items-center gap-2">Disponibilidade <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">selo verde no topo</span></Label>
+              <Label className="flex items-center gap-2">Disponibilidade <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[0.65625rem] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">selo verde no topo</span></Label>
               <Input value={f.status_texto ?? ""} maxLength={120} placeholder="Ex.: Agenda aberta pra 2 clientes em novembro" className="placeholder:text-muted-foreground/50" onChange={(e) => set("status_texto", e.target.value)} />
             </div>
             <div className="grid gap-1.5">
               <Label>Recado do dia</Label>
               <Input value={f.recado_do_dia ?? ""} maxLength={160} placeholder="Ex.: Procurando editor de vídeo pra Reels de clínica" className="placeholder:text-muted-foreground/50" onChange={(e) => set("recado_do_dia", e.target.value)} />
-              <span className="text-[11.5px] text-muted-foreground">Aparece em destaque na sua página. Troque quando quiser.</span>
+              <span className="text-[0.71875rem] text-muted-foreground">Aparece em destaque na sua página. Troque quando quiser.</span>
             </div>
           </Bloco>
 
@@ -205,13 +205,13 @@ export function EditarPerfil({ open, onOpenChange, perfil, servicos }: {
             {igConectado ? (
               <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-3">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-pink-400 to-amber-300 text-white"><Instagram className="h-4 w-4" /></span>
-                <span><b className="block text-[13.5px]">@{igConectado}</b>
-                  <span className="flex items-center gap-1 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3 w-3" /> Conectado no Cria</span></span>
+                <span><b className="block text-[0.84375rem]">@{igConectado}</b>
+                  <span className="flex items-center gap-1 text-[0.71875rem] font-bold text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3 w-3" /> Conectado no Cria</span></span>
               </div>
             ) : (
               <div className="grid gap-1.5">
                 <Input value={f.instagram ?? ""} maxLength={40} placeholder="@seuperfil" onChange={(e) => set("instagram", e.target.value)} />
-                <span className="text-[11.5px] text-muted-foreground">Conecte seu Instagram no Cria (em Insights) e seus últimos posts e seguidores aparecem na página sozinhos.</span>
+                <span className="text-[0.71875rem] text-muted-foreground">Conecte seu Instagram no Cria (em Insights) e seus últimos posts e seguidores aparecem na página sozinhos.</span>
               </div>
             )}
             <Linha titulo="Mostrar posts e seguidores" texto="Seus últimos posts aparecem na aba Instagram da página." checked={f.mostrar_instagram ?? true} onChange={(v) => set("mostrar_instagram", v)} />
@@ -221,7 +221,7 @@ export function EditarPerfil({ open, onOpenChange, perfil, servicos }: {
             <Bloco titulo="Serviços e preços">
               <div className="rounded-2xl border border-border bg-card p-3.5">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[13.5px] font-bold">{serv.length === 0 ? "Nenhum serviço ainda" : `${serv.length} ${serv.length === 1 ? "serviço" : "serviços"}`}</span>
+                  <span className="text-[0.84375rem] font-bold">{serv.length === 0 ? "Nenhum serviço ainda" : `${serv.length} ${serv.length === 1 ? "serviço" : "serviços"}`}</span>
                   <Button type="button" size="sm" variant="ghost" className="h-7 text-primary" onClick={() => setServ((s) => [...s, { titulo: "", detalhe: "", preco_centavos: null, precoTxt: "", unidade: "peca", ordem: s.length }])}>
                     <Plus className="mr-1 h-3.5 w-3.5" /> Adicionar
                   </Button>
@@ -235,17 +235,17 @@ export function EditarPerfil({ open, onOpenChange, perfil, servicos }: {
                       </div>
                       <Input value={s.detalhe ?? ""} maxLength={160} placeholder="Ex.: 2 ajustes inclusos (opcional)" className="placeholder:text-muted-foreground/50" onChange={(e) => setServ((l) => l.map((x, j) => (j === i ? { ...x, detalhe: e.target.value } : x)))} />
                       <div className="flex items-center gap-2">
-                        <span className="text-[12px] text-muted-foreground">R$</span>
+                        <span className="text-[0.75rem] text-muted-foreground">R$</span>
                         <Input inputMode="decimal" className="w-28" value={s.precoTxt} placeholder="90" onChange={(e) => setServ((l) => l.map((x, j) => (j === i ? { ...x, precoTxt: e.target.value } : x)))} />
                         <select value={s.unidade} onChange={(e) => setServ((l) => l.map((x, j) => (j === i ? { ...x, unidade: e.target.value as Unidade } : x)))}
-                          className="h-10 rounded-md border border-input bg-background px-2 text-[13px]">
+                          className="h-10 rounded-md border border-input bg-background px-2 text-[0.8125rem]">
                           {UNIDADES.map((u) => <option key={u.valor} value={u.valor}>{u.sufixo.replace("/", "por ").trim()}</option>)}
                         </select>
                       </div>
                     </div>
                   ))}
                 </div>
-                <p className="mt-2 text-[11px] text-muted-foreground">Preço em branco aparece como "a combinar".</p>
+                <p className="mt-2 text-[0.6875rem] text-muted-foreground">Preço em branco aparece como "a combinar".</p>
               </div>
             </Bloco>
           )}

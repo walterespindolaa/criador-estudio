@@ -78,10 +78,10 @@ export function AtalhosInicio() {
             : <span className="h-[18px] w-[18px] rounded-full border-[2.5px] border-[#FF6B6B] grid place-items-center"><span className="h-2 w-2 rounded-full bg-[#FF6B6B]" /></span>}
         </span>
         <span className="min-w-0 flex-1">
-          <b className="block font-display font-extrabold text-[15px] leading-tight">Gravar story</b>
-          <small className="block text-[12px] font-body text-white/75 truncate">{sub}</small>
+          <b className="block font-display font-extrabold text-[0.9375rem] leading-tight">Gravar story</b>
+          <small className="block text-[0.75rem] font-body text-white/75 truncate">{sub}</small>
         </span>
-        <span className="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-body font-extrabold bg-[#FF6B6B] text-white">{isStudio ? "Gravar" : "Studio"}</span>
+        <span className="shrink-0 rounded-full px-3 py-1.5 text-[0.78125rem] font-body font-extrabold bg-[#FF6B6B] text-white">{isStudio ? "Gravar" : "Studio"}</span>
       </button>
       <VitrineStudio open={vitrine} onOpenChange={setVitrine} />
     </>
@@ -102,19 +102,19 @@ export function VitrineStudio({ open, onOpenChange }: { open: boolean; onOpenCha
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-h-[92vh]">
         <div className="mx-auto w-full max-w-[540px] overflow-y-auto px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-2 flex flex-col gap-3.5">
-          <span className="self-start text-[11px] font-body font-extrabold rounded-full px-2.5 py-1 bg-foreground text-background">Exclusivo do cria Studio</span>
-          <DrawerTitle className="font-display font-extrabold text-[23px] leading-tight text-left">Story todo dia, sem travar no que postar</DrawerTitle>
+          <span className="self-start text-[0.6875rem] font-body font-extrabold rounded-full px-2.5 py-1 bg-foreground text-background">Exclusivo do cria Studio</span>
+          <DrawerTitle className="font-display font-extrabold text-[1.4375rem] leading-tight text-left">Story todo dia, sem travar no que postar</DrawerTitle>
           <DrawerDescription className="text-left text-sm font-body text-muted-foreground">
             A Cria IA monta sua semana de stories com o que está em alta no seu nicho. Você grava lendo a fala na tela e o vídeo já cai no post.
           </DrawerDescription>
           {exemplos.length > 0 && (
             <div className="rounded-2xl border-[1.5px] border-dashed border-border p-3 flex flex-col gap-2">
-              <p className="text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">O que a <CrIA /> faria pra você esta semana</p>
+              <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">O que a <CrIA /> faria pra você esta semana</p>
               {exemplos.map((t) => {
                 const tipo = tipoDoFormato(t.format);
                 return (
-                  <div key={t.id} className="flex items-baseline gap-2 text-[13px] font-body">
-                    <span className={cn("shrink-0 text-[11px] font-bold rounded-full px-2 py-0.5", COR[tipo])}>{NOME_TIPO[tipo]}</span>
+                  <div key={t.id} className="flex items-baseline gap-2 text-[0.8125rem] font-body">
+                    <span className={cn("shrink-0 text-[0.6875rem] font-bold rounded-full px-2 py-0.5", COR[tipo])}>{NOME_TIPO[tipo]}</span>
                     <span className="text-foreground line-clamp-2">{t.example}</span>
                   </div>
                 );
@@ -130,7 +130,7 @@ export function VitrineStudio({ open, onOpenChange }: { open: boolean; onOpenCha
             ].map(([t, d]) => (
               <div key={t} className="rounded-2xl bg-muted p-3">
                 <b className="block font-display text-sm mb-0.5">{t}</b>
-                <span className="text-[12px] font-body text-muted-foreground leading-snug">{d}</span>
+                <span className="text-[0.75rem] font-body text-muted-foreground leading-snug">{d}</span>
               </div>
             ))}
           </div>
