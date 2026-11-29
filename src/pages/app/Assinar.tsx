@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { abrirPaginaDoSite } from "@/lib/oauthNativo";
-import { compraPorFora } from "@/lib/nativo";
+import { compraPorFora, ehAppNativo } from "@/lib/nativo";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Check, ArrowLeft, Shield, UserCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,11 @@ export default function Assinar() {
      o preço é o que a loja devolve, sem cupom e sem Stripe. Só os planos que
      têm produto na App Store aparecem. No site e no PWA nada muda. */
   const pelaApple = assinaturaPelaApple();
+  /* APP DO ANDROID SEM LOJA (29/11/2026, fase 1 do plano). O Stripe some no app
+     (compraPorFora) e a compra pelo Google Play ainda não existe: até a conta do
+     Google sair, a tela mostra os planos, avisa que a assinatura é feita no site
+     do Cria, sem link (regra do Google), e nenhum botão compra. */
+  const semLojaNoApp = ehAppNativo() && !pelaApple;
   const [produtosLoja, setProdutosLoja] = useState<ProdutoApple[] | null>(null);
   const [restaurando, setRestaurando] = useState(false);
   useEffect(() => {
@@ -90,7 +95,7 @@ export default function Assinar() {
   const pf = profile as (typeof profile & { teste_cartao_inicio?: string | null }) | null;
   const podeTestar = !ehMeuPerfil && !isSelfSubscribeFlow && !souParceiro && !!pf
     && pf.account_type !== "manager" && !pf.trial_ends_at && !pf.teste_cartao_inicio
-    && !pf.stripe_subscription_id && !(campanhaInfo && !campanhaInfo.motivo) && !pelaApple;
+    && !pf.stripe_subscription_id && !(campanhaInfo && !campanhaInfo.motivo) && !pelaApple && !semLojaNoApp;
   const dataCobranca = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" })
     .format(new Date(Date.now() + 7 * 86400000));
   /* No meio do teste sem cartão (06/11/2026): quem assina antes do fim não perde
@@ -98,7 +103,7 @@ export default function Assinar() {
      (o Stripe exige pelo menos 2 dias de folga; com menos, cobra na hora). */
   const fimTeste = pf?.trial_ends_at ? new Date(pf.trial_ends_at) : null;
   const guardaDias = !!fimTeste && !pf?.stripe_subscription_id && fimTeste.getTime() - Date.now() > 2 * 86400000
-    && !(campanhaInfo && !campanhaInfo.motivo) && !isSelfSubscribeFlow && !ehMeuPerfil && !pelaApple;
+    && !(campanhaInfo && !campanhaInfo.motivo) && !isSelfSubscribeFlow && !ehMeuPerfil && !pelaApple && !semLojaNoApp;
   // iPhone: a Apple cobra no dia da compra, sem empurrar pro fim do teste do Cria.
   const testeCorrendoApple = pelaApple && !!fimTeste && fimTeste.getTime() > Date.now() && pf?.subscription_status !== "active";
   // Assinante pelo site abrindo o app: continua com acesso e não compra de novo aqui.
@@ -265,6 +270,7 @@ export default function Assinar() {
 
   const handleSubscribe = async (planId: PlanId) => {
     if (loadingPlan) return; // já tem um checkout em andamento
+    if (semLojaNoApp) return; // Android sem Google Play: não compra no app
     if (pelaApple) { if (!assinaForaDoApp) void assinarPelaApple(planId); return; }
     setLoadingPlan(planId);
     // Guarda o valor pra disparar a conversão (Purchase) na página de obrigado + mede InitiateCheckout.
@@ -339,6 +345,8 @@ export default function Assinar() {
     // O texto do botão muda com ONDE a pessoa está.
     const textoBotao = atual
       ? "Você já está aqui"
+      : semLojaNoApp
+        ? "Assinatura pelo site"
       : isLoading
         ? (pelaApple ? "Abrindo a App Store..." : "Redirecionando...")
         : planoAtual && !abaixo
@@ -425,7 +433,7 @@ export default function Assinar() {
               className={classeBotao(plan)}
               style={{ borderColor: TINTA }}
               onClick={() => handleSubscribe(plan.id)}
-              disabled={i.anyLoading || i.atual || assinaForaDoApp}
+              disabled={i.anyLoading || i.atual || assinaForaDoApp || semLojaNoApp}
             >
               {i.textoBotao}
             </button>
@@ -531,6 +539,13 @@ export default function Assinar() {
           Dá pra esperar o fim do teste: o Cria avisa.
         </p>
       )}
+      {semLojaNoApp && (
+        <p className="w-full max-w-3xl mb-3 rounded-2xl border-2 bg-white px-4 py-3 text-left text-[13.5px] font-body leading-relaxed text-[#1D1B18] shadow-[2px_2px_0_#1D1B18]" style={{ borderColor: "#1D1B18" }}>
+          {pf?.stripe_subscription_id
+            ? "Sua assinatura foi feita no site do Cria e continua valendo aqui."
+            : "Por enquanto a assinatura não é feita pelo app do Android. Assine no site do Cria com esta mesma conta e o plano vale aqui na hora."}
+        </p>
+      )}
       {assinaForaDoApp && (
         <p className="w-full max-w-3xl mb-3 rounded-2xl border-2 bg-white px-4 py-3 text-left text-[13.5px] font-body leading-relaxed text-[#1D1B18] shadow-[2px_2px_0_#1D1B18]" style={{ borderColor: "#1D1B18" }}>
           Sua assinatura foi feita fora do app e continua valendo aqui. Não precisa assinar de novo.
@@ -612,7 +627,7 @@ export default function Assinar() {
                 className={classeBotao(plan)}
                 style={{ borderColor: "#1D1B18" }}
                 onClick={() => handleSubscribe(plan.id)}
-                disabled={i.anyLoading || i.atual || assinaForaDoApp}
+                disabled={i.anyLoading || i.atual || assinaForaDoApp || semLojaNoApp}
               >
                 {i.atual || i.isLoading ? i.textoBotao : `${i.textoBotao} · ${precoDe(plan)}`}
               </button>
@@ -636,7 +651,7 @@ export default function Assinar() {
       <PlanComparison className="mt-12" />
 
       {/* Cupom e código de parceira são do Stripe: no iPhone a compra é da Apple. */}
-      {!pelaApple && <div className="w-full max-w-sm mt-8 rounded-2xl border-2 border-dashed bg-white px-4 py-3" style={{ borderColor: "#1D1B18" }}>
+      {!pelaApple && !semLojaNoApp && <div className="w-full max-w-sm mt-8 rounded-2xl border-2 border-dashed bg-white px-4 py-3" style={{ borderColor: "#1D1B18" }}>
         <label htmlFor="partner-code" className="block text-xs font-body text-muted-foreground mb-1.5">
           🎟️ Tem um cupom ou código de parceira? (opcional)
         </label>
@@ -739,7 +754,7 @@ export default function Assinar() {
             <a href="/termos" onClick={(e) => abrirPaginaDoSite(e, "/termos")} className="underline underline-offset-2">Termos de Uso</a> ·{" "}
             <a href="/privacidade" onClick={(e) => abrirPaginaDoSite(e, "/privacidade")} className="underline underline-offset-2">Política de Privacidade</a>
           </p>
-        ) : (
+        ) : semLojaNoApp ? null : (
           <p className="text-xs text-muted-foreground font-body mt-4">
             Pagamento seguro via Stripe{podeTestar ? " · Cartão, Apple Pay ou Google Pay" : ""} · Troca de plano na hora · Sem fidelidade
           </p>
