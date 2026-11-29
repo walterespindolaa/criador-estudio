@@ -57,13 +57,13 @@ export function FaixaCupomCampanha() {
     <div role="status" className="relative mx-3 mt-3 overflow-hidden rounded-2xl bg-[#FFCF03] px-4 py-3.5 text-[#0A0A0A] md:mx-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 pr-7">
         <div className="min-w-0 flex-1 basis-[230px]">
-          <p className="font-display text-[17px] font-extrabold leading-tight">30% de desconto por 12 meses</p>
-          <p className="mt-0.5 text-[13.5px] font-body leading-snug">
+          <p className="font-display text-[1.0625rem] font-extrabold leading-tight">30% de desconto por 12 meses</p>
+          <p className="mt-0.5 text-[0.84375rem] font-body leading-snug">
             Nos planos Pro e Studio, com o cupom <strong className="rounded-md bg-white/70 px-1.5 py-0.5 font-bold tracking-wide">{CODIGO}</strong>. Vale até 01/12.
           </p>
         </div>
         <button type="button" onClick={() => navigate(`/app/assinar?cupom=${CODIGO}`)}
-          className="h-10 shrink-0 rounded-full bg-foreground px-5 font-display text-[14.5px] font-bold text-background active:scale-[0.97] transition-transform">
+          className="h-10 shrink-0 rounded-full bg-foreground px-5 font-display text-[0.90625rem] font-bold text-background active:scale-[0.97] transition-transform">
           Usar meu cupom
         </button>
       </div>

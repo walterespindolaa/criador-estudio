@@ -8,11 +8,11 @@ import { computeAudienceBreakdown, fmtNum, type AudienceLike, type BreakdownItem
 function BarRow({ item }: { item: BreakdownItem }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="w-24 sm:w-28 text-[12px] font-body text-foreground shrink-0 truncate">{item.label}</span>
+      <span className="w-24 sm:w-28 text-[0.75rem] font-body text-foreground shrink-0 truncate">{item.label}</span>
       <span className="flex-1 h-4 rounded-md bg-muted/70">
         <span className={`${BARRA} bg-[#FFE46B]`} style={{ width: `${Math.max(6, item.pct)}%` }} />
       </span>
-      <span className="w-14 text-right text-[12px] font-body shrink-0">
+      <span className="w-14 text-right text-[0.75rem] font-body shrink-0">
         <b className="text-foreground">{item.pct.toFixed(0)}%</b>
       </span>
     </div>
@@ -25,7 +25,7 @@ function Dimension({ icon: Icon, title, items }: { icon: typeof Users; title: st
     <div className={`${CARD} p-4`}>
       <div className="flex items-center gap-2 mb-3">
         <Icon className="h-4 w-4 text-primary" />
-        <p className="text-[16px] font-display font-extrabold text-foreground">{title}</p>
+        <p className="text-[1rem] font-display font-extrabold text-foreground">{title}</p>
       </div>
       <div className="space-y-2.5">
         {items.map((it) => <BarRow key={it.label} item={it} />)}
@@ -51,7 +51,7 @@ export function AudienceBreakdown({ rows }: { rows: AudienceLike[] | undefined |
 
   return (
     <div className="space-y-3">
-      <p className="text-[11.5px] font-body text-muted-foreground">
+      <p className="text-[0.71875rem] font-body text-muted-foreground">
         {data.source === "followers" ? "Com base nos seus seguidores." : "Com base no público que engajou (seguidores indisponíveis)."}
       </p>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">

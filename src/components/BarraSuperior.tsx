@@ -72,7 +72,7 @@ export function BarraSuperior({
       <span aria-hidden className="pointer-events-none absolute left-[37%] top-[52px] h-3.5 w-3.5 rounded-full border-2 bg-primary" style={{ borderColor: TINTA }} />
 
       <div className={cn("relative flex items-center gap-3 pt-3 pr-3.5", esq)}>
-        <div className="min-w-0 text-[12.5px] font-body text-muted-foreground">{topoEsquerda}</div>
+        <div className="min-w-0 text-[0.78125rem] font-body text-muted-foreground">{topoEsquerda}</div>
         <div className="ml-auto flex items-center gap-2">{children}</div>
       </div>
 
@@ -87,20 +87,20 @@ export function BarraSuperior({
           </span>
         )}
         <div className="min-w-0">
-          {eyebrow && <p className="text-[13px] font-body text-muted-foreground">{eyebrow}</p>}
+          {eyebrow && <p className="text-[0.8125rem] font-body text-muted-foreground">{eyebrow}</p>}
           {destaque ? (
-            <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-display text-[34px] font-extrabold leading-none tracking-tight">
+            <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-display text-[2.125rem] font-extrabold leading-none tracking-tight">
               {title}
-              {frase && <span className="text-[22px] font-bold leading-none text-primary" style={{ fontFamily: "Caveat, cursive" }}>{frase}</span>}
+              {frase && <span className="text-[1.375rem] font-bold leading-none text-primary" style={{ fontFamily: "Caveat, cursive" }}>{frase}</span>}
             </h1>
           ) : (
             <>
-              <h1 className="font-display text-[30px] font-extrabold leading-none tracking-tight">{title}</h1>
-              {frase && <p className="mt-1 text-[20px] font-bold leading-tight text-primary" style={{ fontFamily: "Caveat, cursive" }}>{frase}</p>}
+              <h1 className="font-display text-[1.875rem] font-extrabold leading-none tracking-tight">{title}</h1>
+              {frase && <p className="mt-1 text-[1.25rem] font-bold leading-tight text-primary" style={{ fontFamily: "Caveat, cursive" }}>{frase}</p>}
             </>
           )}
           {subtitle && <p className="mt-1 text-sm font-body text-muted-foreground">{subtitle}</p>}
-          {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-body text-muted-foreground">{meta}</div>}
+          {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.78125rem] font-body text-muted-foreground">{meta}</div>}
         </div>
         {actions && <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -140,9 +140,9 @@ export function CartaoInicioMobile({
       <div className="relative flex items-center gap-3">
         {avatar}
         <div className="min-w-0">
-          {eyebrow && <p className="text-[13px] font-body text-muted-foreground">{eyebrow}</p>}
-          <h1 className="truncate font-display text-[28px] font-extrabold leading-none tracking-tight">{title}</h1>
-          {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-body text-muted-foreground">{meta}</div>}
+          {eyebrow && <p className="text-[0.8125rem] font-body text-muted-foreground">{eyebrow}</p>}
+          <h1 className="truncate font-display text-[1.75rem] font-extrabold leading-none tracking-tight">{title}</h1>
+          {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.78125rem] font-body text-muted-foreground">{meta}</div>}
         </div>
       </div>
       {actions && <div className="relative mt-3.5 grid grid-cols-2 gap-2">{actions}</div>}

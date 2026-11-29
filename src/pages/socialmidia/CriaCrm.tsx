@@ -164,11 +164,11 @@ function ClientsTab() {
             <PopoverTrigger asChild>
               <Button type="button" variant="outline" className="rounded-xl gap-1.5 shrink-0">
                 <SlidersHorizontal className="h-4 w-4" /> Filtro
-                {segFilter && <span className="ml-0.5 text-[10px] font-bold bg-primary text-primary-foreground rounded-full px-1.5 py-0.5">1</span>}
+                {segFilter && <span className="ml-0.5 text-[0.625rem] font-bold bg-primary text-primary-foreground rounded-full px-1.5 py-0.5">1</span>}
               </Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-72 p-3">
-              <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-2">Filtrar por nicho</p>
+              <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-2">Filtrar por nicho</p>
               <div className="flex flex-wrap gap-2 max-h-64 overflow-y-auto">
                 <button type="button" onClick={() => { setSegFilter(null); setSegOpen(false); }} className={cn("px-3 py-1.5 rounded-full text-xs font-body font-bold border", !segFilter ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground")}>Todos</button>
                 {segments.map((s) => (
@@ -181,7 +181,7 @@ function ClientsTab() {
       </div>
       {segFilter && (
         <div className="flex items-center gap-1.5 mb-4">
-          <button type="button" onClick={() => setSegFilter(null)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-primary/10 text-primary">{segFilter} <X className="h-3 w-3" /></button>
+          <button type="button" onClick={() => setSegFilter(null)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[0.6875rem] font-semibold bg-primary/10 text-primary">{segFilter} <X className="h-3 w-3" /></button>
         </div>
       )}
 
@@ -219,9 +219,9 @@ function ClientsTab() {
                     </div>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                       {c.instagram && <span className="text-xs text-muted-foreground font-body inline-flex items-center gap-1 min-w-0"><Instagram className="h-3 w-3 shrink-0" /><span className="truncate">{c.instagram.replace(/^@/, "")}</span></span>}
-                      {c.cria_owner_id && <Badge variant="secondary" className="text-[9px] h-4 px-1.5 shrink-0">cria</Badge>}
+                      {c.cria_owner_id && <Badge variant="secondary" className="text-[0.5625rem] h-4 px-1.5 shrink-0">cria</Badge>}
                     </div>
-                    {c.segment && <p className="text-[11px] text-muted-foreground font-body mt-0.5 line-clamp-1">{c.segment}</p>}
+                    {c.segment && <p className="text-[0.6875rem] text-muted-foreground font-body mt-0.5 line-clamp-1">{c.segment}</p>}
                   </div>
                 </div>
 
@@ -232,15 +232,15 @@ function ClientsTab() {
                   {(() => {
                     const eff: ClientStatus = isInactive(c) ? "inativo" : ((c.status ?? "ativo") === "pausado" ? "pausado" : "ativo");
                     return (
-                      <span className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full border", CLIENT_STATUS_META[eff]?.cls)}>
+                      <span className={cn("text-[0.625rem] font-semibold px-2 py-0.5 rounded-full border", CLIENT_STATUS_META[eff]?.cls)}>
                         {CLIENT_STATUS_META[eff]?.label ?? "Ativo"}
                       </span>
                     );
                   })()}
                   {(c.tags ?? []).map((t) => (
-                    <span key={t} className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full border", TAG_COLOR_CLS[tagColor(t)] ?? TAG_COLOR_CLS.slate)}>{t}</span>
+                    <span key={t} className={cn("text-[0.625rem] font-semibold px-2 py-0.5 rounded-full border", TAG_COLOR_CLS[tagColor(t)] ?? TAG_COLOR_CLS.slate)}>{t}</span>
                   ))}
-                  {Number(c.monthly_value) > 0 && <span className="text-[10px] font-body text-muted-foreground ml-auto">por mês</span>}
+                  {Number(c.monthly_value) > 0 && <span className="text-[0.625rem] font-body text-muted-foreground ml-auto">por mês</span>}
                 </div>
                 {c.cria_owner_id && (
                   <Button variant="outline" size="sm" className="w-full" onClick={(e) => { e.stopPropagation(); openCria(c); }}>

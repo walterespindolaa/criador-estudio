@@ -103,7 +103,7 @@ export function ScriptEditor({
             {/* Coluna esquerda: conteúdo */}
             <div className="flex-1 min-w-0 flex flex-col">
               <div className="flex items-center gap-2 px-3 pt-2.5 pb-1">
-                <span className="text-[9px] font-body uppercase tracking-[0.15em] text-muted-foreground/60 font-semibold">
+                <span className="text-[0.5625rem] font-body uppercase tracking-[0.15em] text-muted-foreground/60 font-semibold">
                   {sectionLabel} {String(i + 1).padStart(2, "0")}
                 </span>
                 {comMinuto && (
@@ -113,7 +113,7 @@ export function ScriptEditor({
                     placeholder={i === 0 ? "00:00" : "mm:ss"}
                     inputMode="numeric"
                     aria-label={`Minuto em que começa: ${sectionLabel} ${i + 1}`}
-                    className="ml-auto w-[68px] h-7 rounded-lg border border-border bg-background px-2 text-center text-[12.5px] font-mono tabular-nums text-[#065fd4] placeholder:text-muted-foreground/50"
+                    className="ml-auto w-[68px] h-7 rounded-lg border border-border bg-background px-2 text-center text-[0.78125rem] font-mono tabular-nums text-[#065fd4] placeholder:text-muted-foreground/50"
                   />
                 )}
               </div>
@@ -142,7 +142,7 @@ export function ScriptEditor({
                     type="button"
                     disabled={picking}
                     onClick={() => onPickDriveForSection(i)}
-                    className="flex items-center gap-1.5 text-[10px] font-body text-muted-foreground hover:text-primary border border-dashed border-border/60 hover:border-primary/40 rounded-lg px-2 py-1 transition-all"
+                    className="flex items-center gap-1.5 text-[0.625rem] font-body text-muted-foreground hover:text-primary border border-dashed border-border/60 hover:border-primary/40 rounded-lg px-2 py-1 transition-all"
                   >
                     <Cloud className="h-3 w-3" />
                     {picking ? "Abrindo..." : "Drive"}
@@ -152,7 +152,7 @@ export function ScriptEditor({
                       type="button"
                       disabled={uploadingLocal}
                       onClick={() => onUploadLocalForSection(i)}
-                      className="flex items-center gap-1.5 text-[10px] font-body text-muted-foreground hover:text-primary border border-dashed border-border/60 hover:border-primary/40 rounded-lg px-2 py-1 transition-all"
+                      className="flex items-center gap-1.5 text-[0.625rem] font-body text-muted-foreground hover:text-primary border border-dashed border-border/60 hover:border-primary/40 rounded-lg px-2 py-1 transition-all"
                     >
                       <ImageIcon className="h-3 w-3" />
                       {uploadingLocal ? "Enviando..." : "Galeria / PC"}

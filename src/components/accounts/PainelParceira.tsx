@@ -119,19 +119,19 @@ export function PainelParceira() {
   const ingresso = (
     <div className="relative rounded-[22px] border-2 border-foreground bg-[#FFCF03] text-[#0A0A0A] shadow-[5px_5px_0_hsl(var(--foreground))] overflow-hidden flex flex-col sm:flex-row">
       <div className="flex-1 min-w-0 p-4 sm:p-5">
-        <p className="text-[10px] font-body font-extrabold uppercase tracking-[.08em]">
+        <p className="text-[0.625rem] font-body font-extrabold uppercase tracking-[.08em]">
           Seu cupom{desconto ? ` · ${desconto}% pra quem entra` : ""}
         </p>
-        <p className="font-display font-extrabold text-[34px] sm:text-[40px] leading-[1.05] tracking-[.04em] break-all">{cupom ?? "sem cupom"}</p>
-        {link && <p className="text-[12.5px] font-body truncate mt-0.5">{link.replace(/^https?:\/\//, "")}</p>}
+        <p className="font-display font-extrabold text-[2.125rem] sm:text-[2.5rem] leading-[1.05] tracking-[.04em] break-all">{cupom ?? "sem cupom"}</p>
+        {link && <p className="text-[0.78125rem] font-body truncate mt-0.5">{link.replace(/^https?:\/\//, "")}</p>}
         {link && (
           <div className="flex flex-wrap gap-1.5 mt-3">
             <button type="button" onClick={() => void copiar(link, "link", "Link copiado. Cola no story.")}
-              className="h-9 rounded-full bg-foreground text-background px-4 text-[12.5px] font-body font-bold inline-flex items-center gap-1.5">
+              className="h-9 rounded-full bg-foreground text-background px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
               {copiado === "link" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copiado === "link" ? "Copiado" : "Copiar link"}
             </button>
             <button type="button" onClick={whats}
-              className="h-9 rounded-full bg-card border-2 border-foreground px-4 text-[12.5px] font-body font-bold inline-flex items-center gap-1.5">
+              className="h-9 rounded-full bg-card border-2 border-foreground px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
               <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
             </button>
             <PreviaWhatsApp url={link} className="h-9 rounded-full bg-white/70 border border-foreground/30 text-foreground" />
@@ -142,9 +142,9 @@ export function PainelParceira() {
       <div className="relative shrink-0 sm:w-[170px] bg-[#FFF6CC] border-t-2 sm:border-t-0 sm:border-l-2 border-dashed border-foreground px-4 py-3 sm:py-5 flex sm:flex-col items-center sm:justify-center gap-3 sm:gap-1 text-left sm:text-center">
         <span aria-hidden className="hidden sm:block absolute -top-3 -left-3 h-6 w-6 rounded-full bg-background border-2 border-foreground" />
         <span aria-hidden className="hidden sm:block absolute -bottom-3 -left-3 h-6 w-6 rounded-full bg-background border-2 border-foreground" />
-        <p className="hidden sm:block text-[10px] font-body font-extrabold uppercase tracking-[.08em]">Seu acordo</p>
-        <p className="font-display font-extrabold text-[30px] sm:text-[40px] leading-none">{r.pct}%</p>
-        <p className="text-[11.5px] font-body leading-snug">
+        <p className="hidden sm:block text-[0.625rem] font-body font-extrabold uppercase tracking-[.08em]">Seu acordo</p>
+        <p className="font-display font-extrabold text-[1.875rem] sm:text-[2.5rem] leading-none">{r.pct}%</p>
+        <p className="text-[0.71875rem] font-body leading-snug">
           de cada mensalidade por {r.meses} meses, a partir da {ordinal(r.fatura_inicial)} fatura
           {r.cache_cents > 0 && <><br />mais {brl(r.cache_cents)} de cachê</>}
         </p>
@@ -153,7 +153,7 @@ export function PainelParceira() {
   );
 
   const listaClientes = clientes.length === 0 ? (
-    <p className="text-[13px] font-body text-muted-foreground py-3">Ninguém ainda. Manda o link ali em cima que a gente conta o resto.</p>
+    <p className="text-[0.8125rem] font-body text-muted-foreground py-3">Ninguém ainda. Manda o link ali em cima que a gente conta o resto.</p>
   ) : (
     <div className="divide-y divide-dashed divide-border">
       {clientes.map((c, i) => {
@@ -167,8 +167,8 @@ export function PainelParceira() {
               {c.nome.trim().charAt(0).toUpperCase() || "?"}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[13.5px] font-body font-bold text-foreground truncate">{c.nome}</p>
-              <p className="text-[11.5px] font-body text-muted-foreground truncate">
+              <p className="text-[0.84375rem] font-body font-bold text-foreground truncate">{c.nome}</p>
+              <p className="text-[0.71875rem] font-body text-muted-foreground truncate">
                 desde {mesCurto(c.desde)}
                 {c.faturas > 0 && ` · ${ordinal(c.faturas)} fatura`}
                 {" · "}{!c.ativo ? "cancelou, parou de render" : c.em_carencia ? "em carência" : "rendendo"}
@@ -178,13 +178,13 @@ export function PainelParceira() {
                   <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden">
                     <div className="h-full rounded-full" style={{ width: `${pct}%`, background: c.em_carencia ? C.amarelo : C.verde }} />
                   </div>
-                  <p className="text-[10.5px] font-body text-muted-foreground mt-1">
+                  <p className="text-[0.65625rem] font-body text-muted-foreground mt-1">
                     {c.em_carencia ? `começa a contar na ${ordinal(r.fatura_inicial)} fatura` : `${corridos} de ${r.meses} meses`}
                   </p>
                 </>
               )}
             </div>
-            <p className={cn("shrink-0 text-[14px] font-display font-extrabold", c.ja_rendeu ? "text-foreground" : "text-muted-foreground")}>{brl(c.ja_rendeu)}</p>
+            <p className={cn("shrink-0 text-[0.875rem] font-display font-extrabold", c.ja_rendeu ? "text-foreground" : "text-muted-foreground")}>{brl(c.ja_rendeu)}</p>
           </div>
         );
       })}
@@ -192,7 +192,7 @@ export function PainelParceira() {
   );
 
   const recibos = fechamentos.length === 0 ? (
-    <p className="text-[13px] font-body text-muted-foreground py-3">O primeiro fechamento aparece aqui quando um cliente seu pagar.</p>
+    <p className="text-[0.8125rem] font-body text-muted-foreground py-3">O primeiro fechamento aparece aqui quando um cliente seu pagar.</p>
   ) : (
     <div className="space-y-3">
       {fechamentos.map((f, i) => {
@@ -202,13 +202,13 @@ export function PainelParceira() {
             style={{ transform: `rotate(${i % 2 ? 0.4 : -0.4}deg)` }}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[13.5px] font-body font-extrabold text-foreground">{mesLongo(f.competencia)}</p>
-                <p className="text-[11.5px] font-body text-muted-foreground">{pago ? "PIX na sua chave" : "em aberto, fecha no fim do mês"}</p>
+                <p className="text-[0.84375rem] font-body font-extrabold text-foreground">{mesLongo(f.competencia)}</p>
+                <p className="text-[0.71875rem] font-body text-muted-foreground">{pago ? "PIX na sua chave" : "em aberto, fecha no fim do mês"}</p>
               </div>
-              <p className="shrink-0 text-[15px] font-display font-extrabold text-foreground">{brl(f.total_cents)}</p>
+              <p className="shrink-0 text-[0.9375rem] font-display font-extrabold text-foreground">{brl(f.total_cents)}</p>
             </div>
             {pago && (
-              <span className="absolute right-24 top-1/2 -translate-y-1/2 -rotate-[8deg] rounded-[8px] border-2 border-[#00A652] px-2 py-0.5 font-display font-extrabold italic text-[13px] text-[#00A652]">
+              <span className="absolute right-24 top-1/2 -translate-y-1/2 -rotate-[8deg] rounded-[8px] border-2 border-[#00A652] px-2 py-0.5 font-display font-extrabold italic text-[0.8125rem] text-[#00A652]">
                 pago{f.pago_em ? ` ${ddmm(f.pago_em)}` : ""}
               </span>
             )}
@@ -223,16 +223,16 @@ export function PainelParceira() {
 
   const divulgar = (
     <div className="rounded-2xl border border-border bg-card p-4">
-      <p className="text-[14px] font-display font-extrabold text-foreground">Mensagem pronta</p>
-      <p className="text-[12px] font-body text-muted-foreground mt-0.5">Pra colar no WhatsApp, no direct ou na legenda.</p>
-      <p className="mt-2.5 rounded-xl bg-muted/50 px-3 py-2.5 text-[13px] font-body text-foreground leading-relaxed">{mensagem || "Seu link aparece aqui quando o cupom estiver ativo."}</p>
+      <p className="text-[0.875rem] font-display font-extrabold text-foreground">Mensagem pronta</p>
+      <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">Pra colar no WhatsApp, no direct ou na legenda.</p>
+      <p className="mt-2.5 rounded-xl bg-muted/50 px-3 py-2.5 text-[0.8125rem] font-body text-foreground leading-relaxed">{mensagem || "Seu link aparece aqui quando o cupom estiver ativo."}</p>
       {mensagem && (
         <div className="flex flex-wrap gap-1.5 mt-2.5">
           <button type="button" onClick={() => void copiar(mensagem, "msg", "Mensagem copiada.")}
-            className="h-9 rounded-full bg-foreground text-background px-4 text-[12.5px] font-body font-bold inline-flex items-center gap-1.5">
+            className="h-9 rounded-full bg-foreground text-background px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
             {copiado === "msg" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copiar mensagem
           </button>
-          <button type="button" onClick={whats} className="h-9 rounded-full border border-border px-4 text-[12.5px] font-body font-bold inline-flex items-center gap-1.5">
+          <button type="button" onClick={whats} className="h-9 rounded-full border border-border px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
             <MessageCircle className="h-3.5 w-3.5" /> Mandar no WhatsApp
           </button>
         </div>
@@ -245,8 +245,8 @@ export function PainelParceira() {
       {/* TOPO: título e dinheiro */}
       <div className="flex flex-col lg:flex-row lg:items-end gap-4">
         <div className="min-w-0">
-          <span className="inline-block rounded-full px-3 py-1 text-[11px] font-body font-bold text-white" style={{ background: C.laranja }}>Parceira aprovada</span>
-          <h2 className="mt-2 font-display font-extrabold text-[26px] sm:text-[32px] leading-[1.05] text-foreground">
+          <span className="inline-block rounded-full px-3 py-1 text-[0.6875rem] font-body font-bold text-white" style={{ background: C.laranja }}>Parceira aprovada</span>
+          <h2 className="mt-2 font-display font-extrabold text-[1.625rem] sm:text-[2rem] leading-[1.05] text-foreground">
             Sua indicação <span className="lg:block italic" style={{ color: C.laranja }}>virando renda.</span>
           </h2>
         </div>
@@ -256,7 +256,7 @@ export function PainelParceira() {
       <div className="mt-5 grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-6 items-start">
         <div className="min-w-0">
           <div data-tour="parceria-acao">{ingresso}</div>
-          <p className="text-[12px] font-body text-muted-foreground mt-3">
+          <p className="text-[0.75rem] font-body text-muted-foreground mt-3">
             Quem abrir o link já entra com o seu código, mesmo que assine dias depois. Sai por PIX na chave do seu cadastro, fechando por mês.
           </p>
 
@@ -275,14 +275,14 @@ export function PainelParceira() {
           </div>
 
           <div className="hidden lg:block mt-5">
-            <p className="text-[15px] font-display font-extrabold text-foreground">Quem entrou pelo seu link</p>
+            <p className="text-[0.9375rem] font-display font-extrabold text-foreground">Quem entrou pelo seu link</p>
             {listaClientes}
           </div>
         </div>
 
         <div className="hidden lg:block min-w-0 space-y-5">
           <div>
-            <p className="text-[15px] font-display font-extrabold text-foreground mb-3">Extrato por mês</p>
+            <p className="text-[0.9375rem] font-display font-extrabold text-foreground mb-3">Extrato por mês</p>
             {recibos}
           </div>
           {divulgar}
@@ -296,11 +296,11 @@ function Numero({ rotulo, valor, sub, destaque }: { rotulo: string; valor: strin
   return (
     <div className={cn("rounded-2xl border-2 border-foreground px-2.5 py-2.5 sm:px-4 sm:py-3 shadow-[3px_3px_0_hsl(var(--foreground))] min-w-0",
       destaque ? "bg-[#00A652] text-white" : "bg-card text-foreground")}>
-      <p className={cn("text-[9.5px] sm:text-[10px] font-body font-extrabold uppercase tracking-[.08em] truncate", destaque ? "text-white/90" : "text-muted-foreground")}>
+      <p className={cn("text-[0.59375rem] sm:text-[0.625rem] font-body font-extrabold uppercase tracking-[.08em] truncate", destaque ? "text-white/90" : "text-muted-foreground")}>
         <span className="sm:hidden">{rotulo.split(" · ")[0]}</span><span className="hidden sm:inline">{rotulo}</span>
       </p>
-      <p className="font-display font-extrabold text-[15px] sm:text-[24px] leading-tight mt-0.5 whitespace-nowrap">{valor}</p>
-      <p className={cn("hidden sm:block text-[11px] font-body truncate", destaque ? "text-white/85" : "text-muted-foreground")}>{sub}</p>
+      <p className="font-display font-extrabold text-[0.9375rem] sm:text-[1.5rem] leading-tight mt-0.5 whitespace-nowrap">{valor}</p>
+      <p className={cn("hidden sm:block text-[0.6875rem] font-body truncate", destaque ? "text-white/85" : "text-muted-foreground")}>{sub}</p>
     </div>
   );
 }

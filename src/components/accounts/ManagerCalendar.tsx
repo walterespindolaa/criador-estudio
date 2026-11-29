@@ -319,7 +319,7 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
         // disparam logo após o drop já foi ignorado (o ref ainda está true nele).
         onDragEnd={() => { window.setTimeout(() => { draggingRef.current = false; }, 0); }}
         onClick={() => { if (draggingRef.current) return; setEditPost(p); }}
-        className={`cursor-grab active:cursor-grabbing rounded-md px-1.5 py-1 mb-1 text-[10px] leading-tight truncate ${
+        className={`cursor-grab active:cursor-grabbing rounded-md px-1.5 py-1 mb-1 text-[0.625rem] leading-tight truncate ${
           revelado ? "ring-2 ring-violet-400 ring-offset-1" : ""}`}
         style={{ backgroundColor: `${color}1a`, borderLeft: `3px solid ${color}` }}
         title={`${nameOf[p.external_client_id] ?? ""} · ${p.title}${soParceiros && emRisco(p) ? " · entrega combinada no dia da postagem ou depois" : ""}`}
@@ -330,7 +330,7 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
             primeira linha diz "Postagem · cliente" e a de entrega diz "Entrega
             · quem"; o titulo vem embaixo, nos dois. */}
         {soParceiros && (
-          <span className="block text-[9px] font-bold uppercase tracking-wider opacity-80 truncate">
+          <span className="block text-[0.5625rem] font-bold uppercase tracking-wider opacity-80 truncate">
             {emRisco(p) && <AlertTriangle className="inline h-2.5 w-2.5 mr-0.5 text-red-600 -mt-0.5" />}
             Postagem · {nameOf[p.external_client_id] ?? ""}
           </span>
@@ -361,15 +361,15 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
         onMouseLeave={() => setEspiando((atual) => (atual === p.id ? null : atual))}
         onFocus={() => setEspiando(p.id)}
         onBlur={() => setEspiando((atual) => (atual === p.id ? null : atual))}
-        className={`w-full text-left rounded-md px-1.5 py-1 mb-1 text-[10px] leading-tight truncate border border-dashed ${
+        className={`w-full text-left rounded-md px-1.5 py-1 mb-1 text-[0.625rem] leading-tight truncate border border-dashed ${
           entregue ? "bg-green-50 border-green-300 text-green-800"
           : atrasada ? "bg-red-50 border-red-300 text-red-800"
           : "bg-violet-50 border-violet-300 text-violet-900"}`}
         title={`Entrega de ${quem} · ${nameOf[p.external_client_id] ?? ""} · ${p.title}${
           p.scheduled_date ? ` · posta em ${p.scheduled_date.slice(8, 10)}/${p.scheduled_date.slice(5, 7)}` : ""}`}
       >
-        <span className="block text-[9px] font-bold uppercase tracking-wider truncate">
-          <span className={`inline-grid place-items-center w-3.5 h-3.5 rounded-full text-white text-[8px] font-bold mr-1 -mt-0.5 ${
+        <span className="block text-[0.5625rem] font-bold uppercase tracking-wider truncate">
+          <span className={`inline-grid place-items-center w-3.5 h-3.5 rounded-full text-white text-[0.5rem] font-bold mr-1 -mt-0.5 ${
             entregue ? "bg-green-600" : atrasada ? "bg-red-600" : "bg-violet-600"}`}>
             {entregue ? <Check className="h-2.5 w-2.5" /> : quem.charAt(0).toUpperCase()}
           </span>
@@ -438,7 +438,7 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
 
       {/* Filtro por período: restringe os posts exibidos na grade (mesmo padrão do Dashboard). */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider font-display font-semibold text-muted-foreground mr-0.5">
+        <span className="inline-flex items-center gap-1.5 text-[0.6875rem] uppercase tracking-wider font-display font-semibold text-muted-foreground mr-0.5">
           <CalendarDays className="h-3.5 w-3.5" /> Período
         </span>
         {PERIOD_OPTIONS.map((opt) => {
@@ -479,11 +479,11 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
                 <button key={pc.member_id} type="button" onClick={() => setQuemFiltro(pc.member_id)}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-body border transition-colors ${
                     quemFiltro === pc.member_id ? "bg-violet-100 text-violet-900 border-violet-300" : "border-border text-muted-foreground hover:text-foreground"}`}>
-                  <span className="inline-grid place-items-center w-4 h-4 rounded-full bg-violet-600 text-white text-[9px] font-bold">{pc.nome.charAt(0).toUpperCase()}</span>
+                  <span className="inline-grid place-items-center w-4 h-4 rounded-full bg-violet-600 text-white text-[0.5625rem] font-bold">{pc.nome.charAt(0).toUpperCase()}</span>
                   {pc.nome.split(" ")[0]}
                 </button>
               ))}
-              <span className="text-[11px] font-body text-muted-foreground ml-1">
+              <span className="text-[0.6875rem] font-body text-muted-foreground ml-1">
                 cada post aparece uma vez, no dia da entrega. Passe o mouse em cima pra ver o dia em que ele vai ao ar.
               </span>
             </>
@@ -496,7 +496,7 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
           lista, porque na grade a pessoa teria que comparar dois dias de cabeça. */}
       {soParceiros && emRiscoLista.length > 0 && (
         <div className="rounded-xl border border-red-200 bg-red-50/60 p-3">
-          <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider font-display font-semibold text-red-800 mb-1.5">
+          <p className="flex items-center gap-1.5 text-[0.6875rem] uppercase tracking-wider font-display font-semibold text-red-800 mb-1.5">
             <AlertTriangle className="h-3.5 w-3.5" /> Postagem em risco ({emRiscoLista.length})
           </p>
           <div className="space-y-1">
@@ -504,8 +504,8 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
               <button key={p.id} type="button" onClick={() => setEditPost(p)}
                 className="w-full text-left flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-red-100/60 transition-colors">
                 <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: colorOf[p.external_client_id] ?? "#EA4918" }} />
-                <span className="text-[12px] font-body font-semibold text-foreground truncate flex-1">{p.title}</span>
-                <span className="text-[11px] font-body text-red-800 shrink-0">
+                <span className="text-[0.75rem] font-body font-semibold text-foreground truncate flex-1">{p.title}</span>
+                <span className="text-[0.6875rem] font-body text-red-800 shrink-0">
                   {p.prazo_producao
                     ? `entrega ${p.prazo_producao.slice(8, 10)}/${p.prazo_producao.slice(5, 7)} · posta ${p.scheduled_date!.slice(8, 10)}/${p.scheduled_date!.slice(5, 7)}`
                     : `sem prazo combinado · posta ${p.scheduled_date!.slice(8, 10)}/${p.scheduled_date!.slice(5, 7)}`}
@@ -524,7 +524,7 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
         className="rounded-xl border border-dashed border-border bg-card/50 p-3"
       >
         <button type="button" onClick={toggleAAgendar}
-          className="w-full flex items-center gap-1.5 text-[11px] uppercase tracking-wider font-display font-semibold text-muted-foreground hover:text-foreground transition-colors">
+          className="w-full flex items-center gap-1.5 text-[0.6875rem] uppercase tracking-wider font-display font-semibold text-muted-foreground hover:text-foreground transition-colors">
           <CalendarDays className="h-3.5 w-3.5" /> A agendar ({unscheduled.length})
           <ChevronDown className={`h-3.5 w-3.5 ml-auto transition-transform ${aAgendarOpen ? "rotate-180" : ""}`} />
         </button>
@@ -576,7 +576,7 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
       <div className="hidden md:block rounded-xl border border-border overflow-hidden bg-card">
         <div className="grid grid-cols-7 bg-muted/40 border-b border-border">
           {WEEKDAYS.map((w) => (
-            <div key={w} className="text-[11px] font-body font-semibold text-muted-foreground text-center py-2">{w}</div>
+            <div key={w} className="text-[0.6875rem] font-body font-semibold text-muted-foreground text-center py-2">{w}</div>
           ))}
         </div>
         <div className="grid grid-cols-7">
@@ -589,7 +589,7 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
                 onDrop={onDrop(dkey(d))} onDragOver={allowDrop}
                 className={`${view === "semana" ? "min-h-[110px] md:min-h-[240px]" : "min-h-[58px] md:min-h-[92px]"} border-b border-r border-border p-1 md:p-1.5 ${dim ? "bg-muted/20" : ""}`}
               >
-                <div className={`text-xs md:text-[11px] font-body mb-0.5 md:mb-1 ${today ? "font-bold text-primary" : dim ? "text-muted-foreground/50" : "text-foreground"}`}>
+                <div className={`text-xs md:text-[0.6875rem] font-body mb-0.5 md:mb-1 ${today ? "font-bold text-primary" : dim ? "text-muted-foreground/50" : "text-foreground"}`}>
                   {format(d, "d")}
                 </div>
                 {/* Desktop (md+): cards com texto e drag-and-drop, exatamente como antes. */}
@@ -600,7 +600,7 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
         </div>
       </div>
 
-      <p className="text-[11px] text-muted-foreground font-body flex items-center gap-1.5">
+      <p className="text-[0.6875rem] text-muted-foreground font-body flex items-center gap-1.5">
         <Clock className="h-3 w-3" />
         <span className="[@media(hover:none)]:hidden">Arraste os posts entre os dias pra remarcar. Clique num post pra editar.</span>
         <span className="hidden [@media(hover:none)]:inline">Toque no post pra editar. Pra remarcar, use o ícone de calendário do lado do post.</span>
@@ -651,27 +651,27 @@ function PostEditPopup({ post, clientName, onClose, onSave, saving }: {
         <DialogHeader><DialogTitle className="font-display">Editar post{clientName ? ` · ${clientName}` : ""}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label className="text-[11px] font-body font-semibold text-muted-foreground uppercase">Título</Label>
+            <Label className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">Título</Label>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl mt-1" />
           </div>
           <div className="flex gap-2">
             <div className="flex-1">
-              <Label className="text-[11px] font-body font-semibold text-muted-foreground uppercase">Data</Label>
+              <Label className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">Data</Label>
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-xl mt-1" />
             </div>
             <div className="w-28">
-              <Label className="text-[11px] font-body font-semibold text-muted-foreground uppercase">Horário</Label>
+              <Label className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">Horário</Label>
               <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="rounded-xl mt-1" />
             </div>
           </div>
           <div>
-            <Label className="text-[11px] font-body font-semibold text-muted-foreground uppercase">Status</Label>
+            <Label className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">Status</Label>
             <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full h-10 rounded-xl border border-border bg-card px-3 text-sm font-body mt-1">
               {STATUS_OPTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
           </div>
           <div>
-            <Label className="text-[11px] font-body font-semibold text-muted-foreground uppercase">Legenda</Label>
+            <Label className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">Legenda</Label>
             <Textarea rows={4} value={caption} onChange={(e) => setCaption(e.target.value)} className="rounded-xl text-sm mt-1" />
           </div>
         </div>

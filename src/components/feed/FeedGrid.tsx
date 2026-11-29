@@ -102,15 +102,15 @@ export function FeedGrid({ posts, pillars: _pillars, thumbnails, igPosts = [], o
                       />
                     ) : (
                       <div className="absolute inset-1 flex flex-col items-center justify-center gap-1 p-2 text-center border border-dashed border-[#B5B5B5] dark:border-[#555] rounded-[2px]">
-                        <span className="text-[9.5px] font-body font-bold uppercase tracking-wider text-[#8E8E8E]">sem mídia</span>
-                        <p className="text-[11px] font-body leading-tight text-muted-foreground dark:text-[#A8A8A8] line-clamp-3">{post.title}</p>
+                        <span className="text-[0.59375rem] font-body font-bold uppercase tracking-wider text-[#8E8E8E]">sem mídia</span>
+                        <p className="text-[0.6875rem] font-body leading-tight text-muted-foreground dark:text-[#A8A8A8] line-clamp-3">{post.title}</p>
                       </div>
                     )}
 
                     {thumb && <IconeTipo video={ehVideo(post.format)} carrossel={ehCarrossel(post.format)} />}
 
                     {selo && (
-                      <span className="absolute left-1.5 top-1.5 rounded-[5px] bg-black/55 px-1.5 py-[1px] text-[10px] font-body font-semibold text-white backdrop-blur-[2px] pointer-events-none tabular-nums">
+                      <span className="absolute left-1.5 top-1.5 rounded-[5px] bg-black/55 px-1.5 py-[1px] text-[0.625rem] font-body font-semibold text-white backdrop-blur-[2px] pointer-events-none tabular-nums">
                         {selo}
                       </span>
                     )}
@@ -121,7 +121,7 @@ export function FeedGrid({ posts, pillars: _pillars, thumbnails, igPosts = [], o
                         "absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pt-6 pb-1.5 transition-opacity pointer-events-none",
                         aberto ? "opacity-100" : "opacity-0 md:group-hover:opacity-100",
                       )}>
-                        <p className="text-white text-[11px] font-body leading-tight line-clamp-2">{post.title}</p>
+                        <p className="text-white text-[0.6875rem] font-body leading-tight line-clamp-2">{post.title}</p>
                       </div>
                     )}
 

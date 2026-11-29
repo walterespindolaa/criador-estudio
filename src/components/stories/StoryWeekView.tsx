@@ -92,14 +92,14 @@ export function StoryWeekView({
             >
               <div className="flex items-center justify-between px-0.5 mb-0.5">
                 <div className="min-w-0">
-                  <span className="text-[10px] uppercase tracking-wider font-body font-semibold text-muted-foreground">{WEEKDAYS[i]}</span>
+                  <span className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground">{WEEKDAYS[i]}</span>
                   <span className={cn("ml-1 text-sm font-display font-bold", isToday ? "text-primary" : "text-foreground")}>{d.getDate()}</span>
                 </div>
                 <button onClick={() => onAddDay(iso)} className="text-muted-foreground hover:text-primary" aria-label="Adicionar story"><Plus className="h-3.5 w-3.5" /></button>
               </div>
 
               {dayPosts.map((p) => (
-                <div key={p.id} className="text-[10px] font-body text-muted-foreground bg-muted/50 rounded px-1.5 py-1 truncate">
+                <div key={p.id} className="text-[0.625rem] font-body text-muted-foreground bg-muted/50 rounded px-1.5 py-1 truncate">
                   📸 {p.title || "post"}{p.scheduled_time ? ` · ${p.scheduled_time.slice(0, 5)}` : ""}
                 </div>
               ))}
@@ -128,10 +128,10 @@ export function StoryWeekView({
                       </button>
                       <div className="min-w-0 flex-1" onClick={() => onSlotClick(s)}>
                         <div className="flex items-center gap-1 flex-wrap">
-                          {s.slot_time && <span className="text-[9px] font-body text-muted-foreground">{s.slot_time.slice(0, 5)}</span>}
-                          {s.format && <span className="text-[9px] font-body px-1 py-0.5 rounded-full capitalize" style={{ background: st.bg, color: st.fg }}>{s.format}</span>}
+                          {s.slot_time && <span className="text-[0.5625rem] font-body text-muted-foreground">{s.slot_time.slice(0, 5)}</span>}
+                          {s.format && <span className="text-[0.5625rem] font-body px-1 py-0.5 rounded-full capitalize" style={{ background: st.bg, color: st.fg }}>{s.format}</span>}
                         </div>
-                        <p className={cn("text-[11px] font-body font-medium leading-snug mt-0.5 line-clamp-2", done ? "line-through text-muted-foreground" : "text-foreground")}>{s.title}</p>
+                        <p className={cn("text-[0.6875rem] font-body font-medium leading-snug mt-0.5 line-clamp-2", done ? "line-through text-muted-foreground" : "text-foreground")}>{s.title}</p>
                         {andamento?.(s)}
                       </div>
                       <div className="flex-col gap-0.5 shrink-0 hidden group-hover:flex">
@@ -144,7 +144,7 @@ export function StoryWeekView({
               })}
 
               {daySlots.length === 0 && dayPosts.length === 0 && (
-                <p className="text-[11px] font-body text-muted-foreground/50 px-0.5 py-1">Livre</p>
+                <p className="text-[0.6875rem] font-body text-muted-foreground/50 px-0.5 py-1">Livre</p>
               )}
             </div>
           );

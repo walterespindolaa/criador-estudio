@@ -32,8 +32,8 @@ export function BaixarMidiasDoPost({ postId, midias, titulo, rotulo: rotuloFixo,
   if (midias.length === 0) return null;
 
   const rotulo = rotuloFixo ?? (midias.length === 1 ? "Baixar mídia" : `Baixar mídias (${midias.length})`);
-  const linkCls = "inline-flex items-center gap-1 text-[12px] font-body font-bold text-violet-700 hover:underline disabled:opacity-60";
-  const chipCls = "inline-flex items-center gap-1 h-7 rounded-full bg-primary/10 px-2.5 text-[11px] font-body font-bold text-primary hover:bg-primary/15 transition-colors disabled:opacity-60 shrink-0";
+  const linkCls = "inline-flex items-center gap-1 text-[0.75rem] font-body font-bold text-violet-700 hover:underline disabled:opacity-60";
+  const chipCls = "inline-flex items-center gap-1 h-7 rounded-full bg-primary/10 px-2.5 text-[0.6875rem] font-body font-bold text-primary hover:bg-primary/15 transition-colors disabled:opacity-60 shrink-0";
   const rotuloChip = `Baixar (${midias.length})`;
 
   if (celular) {
@@ -95,7 +95,7 @@ export function BaixarMidiasDoPost({ postId, midias, titulo, rotulo: rotuloFixo,
 
   if (chip) {
     return (
-      <button type="button" className={chipCls} onClick={() => void baixarZip()} disabled={zipando} title="Baixar as mídias (.zip com a legenda)">
+      <button aria-label="Baixar as mídias (.zip com a legenda)" type="button" className={chipCls} onClick={() => void baixarZip()} disabled={zipando} title="Baixar as mídias (.zip com a legenda)">
         {zipando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
         {rotuloChip}
       </button>

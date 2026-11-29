@@ -54,15 +54,15 @@ export function ReelsRanking({ media, limit = 5 }: { media: ReelLike[] | undefin
       <div className="space-y-1">
         {reels.map(({ r, watch, views }, i) => (
           <div key={r.id} className="flex items-center gap-3 py-2 border-b border-dashed border-border last:border-none">
-            <span className="w-5 text-center text-[13px] font-display font-extrabold text-primary shrink-0">{i + 1}</span>
+            <span className="w-5 text-center text-[0.8125rem] font-display font-extrabold text-primary shrink-0">{i + 1}</span>
             <div className="w-10 h-10 rounded-lg bg-muted overflow-hidden shrink-0 grid place-items-center">
               {r.thumbnail_url
                 ? <img src={r.thumbnail_url} referrerPolicy="no-referrer" alt="" loading="lazy" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                 : <Play className="h-4 w-4 text-muted-foreground" />}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[12px] font-body text-foreground line-clamp-1">{r.caption || "(sem legenda)"}</p>
-              <div className="flex items-center gap-3 text-[11px] font-body text-muted-foreground mt-0.5">
+              <p className="text-[0.75rem] font-body text-foreground line-clamp-1">{r.caption || "(sem legenda)"}</p>
+              <div className="flex items-center gap-3 text-[0.6875rem] font-body text-muted-foreground mt-0.5">
                 <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {fmtWatch(watch)}</span>
                 {views > 0 && <span className="flex items-center gap-1"><Eye className="h-3 w-3" /> {fmtNum(views)}</span>}
               </div>

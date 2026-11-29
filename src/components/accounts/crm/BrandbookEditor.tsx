@@ -87,9 +87,9 @@ function Aba({ valor, icone: Icone, rotulo, feitos, total }: {
         hover:border-primary/40
         data-[state=active]:bg-primary data-[state=active]:border-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm">
       <Icone className="h-3.5 w-3.5 shrink-0" />
-      <span className="text-[13px] font-display font-semibold whitespace-nowrap">{rotulo}</span>
+      <span className="text-[0.8125rem] font-display font-semibold whitespace-nowrap">{rotulo}</span>
       <span className={cn(
-        "text-[10.5px] font-body font-bold tabular-nums rounded-full px-1.5 py-0.5",
+        "text-[0.65625rem] font-body font-bold tabular-nums rounded-full px-1.5 py-0.5",
         completo
           ? "bg-emerald-100 text-emerald-700"
           : "bg-muted text-muted-foreground group-data-[state=active]:bg-white/25 group-data-[state=active]:text-primary-foreground",
@@ -256,14 +256,14 @@ export function F({ label, ajuda, children, className }: { label: string; ajuda?
     <div className={cn("space-y-1.5", className)}>
       <Label className="text-xs text-muted-foreground">{label}</Label>
       {/* A linha de ajuda é o que faz o campo virar pergunta de briefing. */}
-      {ajuda && <p className="text-[11px] font-body text-muted-foreground/80 leading-snug -mt-0.5">{ajuda}</p>}
+      {ajuda && <p className="text-[0.6875rem] font-body text-muted-foreground/80 leading-snug -mt-0.5">{ajuda}</p>}
       {children}
     </div>
   );
 }
 
 export function CF({ label, v, on }: { label: string; v: string; on: (x: string) => void }) {
-  return <div className="space-y-1"><Label className="text-[10px] text-muted-foreground uppercase">{label}</Label><Input value={v} onChange={(e) => on(e.target.value)} className="rounded-lg h-9 text-sm" /></div>;
+  return <div className="space-y-1"><Label className="text-[0.625rem] text-muted-foreground uppercase">{label}</Label><Input value={v} onChange={(e) => on(e.target.value)} className="rounded-lg h-9 text-sm" /></div>;
 }
 
 export function CriaHint() {
@@ -289,7 +289,7 @@ export function Moodboard({ clientId }: { clientId: string }) {
           {refs.map((r) => (
             <div key={r.id} className="relative group aspect-square rounded-xl overflow-hidden border border-border">
               <img src={r.image_url} alt="" className="w-full h-full object-cover" loading="lazy" />
-              <button onClick={() => delRef.mutate(r)} className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity"><X className="h-3.5 w-3.5" /></button>
+              <button aria-label="Fechar" onClick={() => delRef.mutate(r)} className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity"><X className="h-3.5 w-3.5" /></button>
             </div>
           ))}
         </div>
@@ -356,7 +356,7 @@ function EditorTipografia({ valor, aoMudar, chave }: { valor: string | null | un
         ) : cheias.map((f, i) => (
           <div key={i}>
             <p className="text-2xl tracking-tight text-foreground truncate" style={{ fontFamily: `"${f.nome}", var(--font-display, inherit)` }}>Aa Bb Cc</p>
-            <p className="text-[11px] font-semibold text-muted-foreground">{f.papel ? `${f.papel} · ` : ""}{f.nome}</p>
+            <p className="text-[0.6875rem] font-semibold text-muted-foreground">{f.papel ? `${f.papel} · ` : ""}{f.nome}</p>
           </div>
         ))}
       </div>
@@ -366,7 +366,7 @@ function EditorTipografia({ valor, aoMudar, chave }: { valor: string | null | un
           <div key={i} className="flex items-center gap-2">
             <select value={f.papel} onChange={(e) => mudar(fontes.map((x, j) => (j === i ? { ...x, papel: e.target.value } : x)))}
               aria-label="Uso da fonte"
-              className="h-10 w-[110px] shrink-0 rounded-xl border border-input bg-background px-2 text-[13px] font-body">
+              className="h-10 w-[110px] shrink-0 rounded-xl border border-input bg-background px-2 text-[0.8125rem] font-body">
               <option value="">Uso</option>
               {PAPEIS_FONTE.map((pp) => <option key={pp} value={pp}>{pp}</option>)}
             </select>
@@ -382,7 +382,7 @@ function EditorTipografia({ valor, aoMudar, chave }: { valor: string | null | un
         ))}
         <button type="button"
           onClick={() => mudar([...fontes, { papel: PAPEIS_FONTE[Math.min(fontes.length, PAPEIS_FONTE.length - 1)], nome: "" }])}
-          className="inline-flex items-center gap-1 text-[12.5px] font-body font-bold text-primary hover:underline">
+          className="inline-flex items-center gap-1 text-[0.78125rem] font-body font-bold text-primary hover:underline">
           <Plus className="h-3.5 w-3.5" /> Adicionar fonte
         </button>
       </div>
@@ -494,7 +494,7 @@ export function BrandbookEditor({ form, setForm, isCria, aoSincronizar, sincroni
       {isCria && (
         <div className="flex items-center gap-2 rounded-2xl border border-primary/20 bg-primary/[0.05] px-4 py-3 flex-wrap">
           <Instagram className="h-4 w-4 text-primary shrink-0" />
-          <p className="text-[12px] font-body text-foreground/80 flex-1 min-w-0">Este cliente usa o Cria, o Brandbook e o nome são sincronizados do que ele preenche na conta dele.</p>
+          <p className="text-[0.75rem] font-body text-foreground/80 flex-1 min-w-0">Este cliente usa o Cria, o Brandbook e o nome são sincronizados do que ele preenche na conta dele.</p>
           <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => aoSincronizar?.()} disabled={sincronizando}>
             {sincronizando ? <Save className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Download className="h-3.5 w-3.5 mr-1" />}
             Sincronizar do Cria
@@ -538,9 +538,9 @@ export function BrandbookEditor({ form, setForm, isCria, aoSincronizar, sincroni
             <FileUp className="h-4 w-4 text-primary" />
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="font-display font-bold text-[15px] text-foreground">Preencher a partir de um arquivo</h3>
+            <h3 className="font-display font-bold text-[0.9375rem] text-foreground">Preencher a partir de um arquivo</h3>
             {!arquivoAberto && (
-              <p className="text-[11.5px] font-body text-muted-foreground">
+              <p className="text-[0.71875rem] font-body text-muted-foreground">
                 Já tem o conteúdo num PDF? Mande o arquivo e a gente preenche.
               </p>
             )}
@@ -550,7 +550,7 @@ export function BrandbookEditor({ form, setForm, isCria, aoSincronizar, sincroni
 
         {arquivoAberto && (
         <div className="px-4 pb-4">
-        <p className="text-[11.5px] font-body text-muted-foreground mb-3">
+        <p className="text-[0.71875rem] font-body text-muted-foreground mb-3">
           Ninguém preenche trinta campos na mão, e por isso o brandbook do cliente vive vazio e toda ideia que a Cria IA
           gera sai genérica. Se você já tem o conteúdo num PDF, mande o arquivo e confira o que a gente entendeu.
         </p>
@@ -561,7 +561,7 @@ export function BrandbookEditor({ form, setForm, isCria, aoSincronizar, sincroni
             { id: "briefing" as const, rotulo: "Briefing da reunião", ajuda: "Fica guardado no cliente pra quem pegar depois." },
           ]).filter((o) => o.id !== "brandbook" || !isCria).map((o) => (
             <button key={o.id} type="button" onClick={() => setTipoArquivo(o.id)} title={o.ajuda}
-              className={cn("text-[12px] font-body font-semibold px-3 py-2 rounded-xl border transition-colors",
+              className={cn("text-[0.75rem] font-body font-semibold px-3 py-2 rounded-xl border transition-colors",
                 tipoArquivo === o.id
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-background border-border text-muted-foreground hover:text-foreground hover:border-primary/40")}>
@@ -676,7 +676,7 @@ export function BrandbookEditor({ form, setForm, isCria, aoSincronizar, sincroni
         {/* A ESTRATÉGIA vem antes da mensagem: é ela que diz pra que o conteúdo
             existe. Sem meta, todo post é bonito e nenhum serve pra nada. */}
         <Card icon={<Target />} title="Estratégia do conteúdo">
-          <p className="text-[11px] font-body text-muted-foreground mb-3 -mt-1">As três respostas que fazem o resto do brandbook virar plano.</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground mb-3 -mt-1">As três respostas que fazem o resto do brandbook virar plano.</p>
           <F label="Meta principal" ajuda="A principal meta desta estratégia de conteúdo, em uma frase."><MicTextarea value={bc.mainGoal ?? ""} onChange={(v) => setBc("mainGoal", v)} placeholder="Ex.: encher a agenda de avaliação; virar referência em X na cidade..." /></F>
           <F label="A Big Idea" ajuda="A ideia master que norteia toda a produção. Precisa ser original, intrigante e contraintuitiva." className="mt-3"><MicTextarea value={bc.bigIdea ?? ""} onChange={(v) => setBc("bigIdea", v)} placeholder="A tese da marca. Ex.: 'estética não é vaidade, é manutenção'." /></F>
           <F label="Promessa" ajuda="A transformação que o cliente vive com o produto ou serviço." className="mt-3"><MicTextarea value={bc.promise ?? ""} onChange={(v) => setBc("promise", v)} placeholder="O que a pessoa sente ou consegue depois de comprar." /></F>
@@ -698,7 +698,7 @@ export function BrandbookEditor({ form, setForm, isCria, aoSincronizar, sincroni
         <TabsContent value="mensagem" className="mt-4 space-y-4">
         {/* Mensagem & estratégia, é isso que alimenta as ideias de post da IA */}
         <Card icon={<Brain />} title="Mensagem & estratégia (alimenta as ideias de post)">
-          <p className="text-[11px] font-body text-muted-foreground mb-3 -mt-1">Quanto mais completo, melhores as ideias que a Cria IA gera pra este cliente. Use o botão do microfone pra ditar por voz.</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground mb-3 -mt-1">Quanto mais completo, melhores as ideias que a Cria IA gera pra este cliente. Use o botão do microfone pra ditar por voz.</p>
           <F label="O que a marca vende (produto/serviço)"><MicTextarea value={bc.offer ?? ""} onChange={(v) => setBc("offer", v)} placeholder="Ex.: consultoria financeira pra casais; app de organização..." /></F>
           <F label="Proposta de valor / diferencial" className="mt-3"><MicTextarea value={bc.valueProp ?? ""} onChange={(v) => setBc("valueProp", v)} placeholder="Por que escolher essa marca e não outra?" /></F>
           <F label="Público-alvo" className="mt-3"><MicTextarea value={bc.audience ?? ""} onChange={(v) => setBc("audience", v)} placeholder="Pra quem é? Dores, desejos, momento de vida..." /></F>
@@ -710,7 +710,7 @@ export function BrandbookEditor({ form, setForm, isCria, aoSincronizar, sincroni
         </Card>
         {bc.criaBrandbook && (
           <Card icon={<Instagram />} title="Brandbook do cliente (sincronizado do Cria)">
-            <p className="text-[13px] font-body text-muted-foreground whitespace-pre-wrap leading-relaxed">{bc.criaBrandbook}</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground whitespace-pre-wrap leading-relaxed">{bc.criaBrandbook}</p>
           </Card>
         )}
         </TabsContent>
@@ -734,7 +734,7 @@ export function BrandbookEditor({ form, setForm, isCria, aoSincronizar, sincroni
                   const on = tomAtivo(t);
                   return (
                     <button key={t} type="button" onClick={() => alternarTom(t)}
-                      className={cn("text-[11.5px] font-body font-semibold px-2.5 py-1.5 rounded-lg border transition-colors",
+                      className={cn("text-[0.71875rem] font-body font-semibold px-2.5 py-1.5 rounded-lg border transition-colors",
                         on ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/40")}>
                       {t}
                     </button>
@@ -773,7 +773,7 @@ export function BrandbookEditor({ form, setForm, isCria, aoSincronizar, sincroni
               {swatches.map((hex, i) => (
                 <div key={i} className="text-center">
                   <div className="w-14 h-14 rounded-xl border border-black/5" style={{ background: hex }} />
-                  <p className="text-[10px] font-semibold text-muted-foreground mt-1.5 uppercase">{hex}</p>
+                  <p className="text-[0.625rem] font-semibold text-muted-foreground mt-1.5 uppercase">{hex}</p>
                 </div>
               ))}
             </div>
@@ -825,7 +825,7 @@ export function PersonaEditor({ form, setForm, isCria }: { form: CrmClient; setF
         <div className="flex items-center gap-2 mb-3 flex-wrap">
           <Target className="h-4 w-4 text-primary" />
           <p className="text-sm font-display font-bold text-foreground">Personas</p>
-          <span className="text-[11px] font-body text-muted-foreground">({personas.length}/3)</span>
+          <span className="text-[0.6875rem] font-body text-muted-foreground">({personas.length}/3)</span>
           <Button variant="outline" size="sm" className="ml-auto h-8 text-xs" onClick={addPersona} disabled={personas.length >= 3}>
             <Plus className="h-3.5 w-3.5 mr-1" /> Nova persona
           </Button>
@@ -834,8 +834,8 @@ export function PersonaEditor({ form, setForm, isCria }: { form: CrmClient; setF
           {personas.map((p, i) => (
             <button key={i} onClick={() => setPersonaIdx(i)}
               className={cn("text-left rounded-xl border p-3 transition-colors relative", i === idx ? "border-primary bg-primary/[0.06] ring-1 ring-primary/25" : "border-border bg-card hover:border-primary/40")}>
-              <p className="text-[13px] font-body font-semibold text-foreground truncate pr-6">{p.name || `Persona ${i + 1}`}</p>
-              <p className="text-[11px] font-body text-muted-foreground line-clamp-1 mt-0.5">{(p.pains || "").split("\n")[0] || "sem dor definida"}</p>
+              <p className="text-[0.8125rem] font-body font-semibold text-foreground truncate pr-6">{p.name || `Persona ${i + 1}`}</p>
+              <p className="text-[0.6875rem] font-body text-muted-foreground line-clamp-1 mt-0.5">{(p.pains || "").split("\n")[0] || "sem dor definida"}</p>
               {/* Alvo de toque real (40px): era um ícone de 14px colado na
                   borda, dentro de um card clicável, numa ação destrutiva. */}
               {personas.length > 1 && (
@@ -922,7 +922,7 @@ function DestravarComPosts({ crmClientId, nomeCliente, texto }: { crmClientId: s
   const qc = useQueryClient();
   return (
     <div className="bg-muted/40 border border-border rounded-xl px-3 py-2.5 space-y-2">
-      <p className="text-[12px] font-body text-muted-foreground">{texto}</p>
+      <p className="text-[0.75rem] font-body text-muted-foreground">{texto}</p>
       <Button type="button" size="sm" disabled={create.isPending}
         onClick={() => {
           create.mutate({ name: (nomeCliente || "Cliente").trim(), crm_client_id: crmClientId }, {
@@ -983,7 +983,7 @@ function LinhaEditorialItem({ el, acoes }: { el: EditorialLine; acoes: ReturnTyp
       <Textarea
         rows={2} value={obs} onChange={(e) => setObs(e.target.value)} onBlur={salvar}
         placeholder="Observação: o que entra nesta linha, o que evitar, exemplos."
-        className="mt-2 rounded-xl text-[12.5px] font-body resize-y"
+        className="mt-2 rounded-xl text-[0.78125rem] font-body resize-y"
       />
     </div>
   );
@@ -1004,7 +1004,7 @@ function LinhasEditoriaisCard({ crmClientId, nomeCliente }: { crmClientId: strin
 
   return (
     <Card icon={<Tags />} title="Linhas editoriais">
-      <p className="text-[11px] font-body text-muted-foreground mb-3 -mt-1">
+      <p className="text-[0.6875rem] font-body text-muted-foreground mb-3 -mt-1">
         Ex.: Autoridade, Bastidores, Venda, Educativo. Cada post do cliente pode receber uma
         linha, e ela aparece no cronograma que o cliente aprova e segue no post até publicar.
       </p>

@@ -45,7 +45,7 @@ export function GraficoVisitas({ atual, anterior, origens }: { atual: Resumo; an
 
   return (
     <Cartao>
-      <TituloCartao direita={<span className="text-[12px] text-muted-foreground">{num(total)} visitas · {porDia ? "por dia" : "por hora"}</span>}>
+      <TituloCartao direita={<span className="text-[0.75rem] text-muted-foreground">{num(total)} visitas · {porDia ? "por dia" : "por hora"}</span>}>
         Visitas no site
       </TituloCartao>
       {dados.length === 0 ? (
@@ -66,7 +66,7 @@ export function GraficoVisitas({ atual, anterior, origens }: { atual: Resumo; an
           </ResponsiveContainer>
         </div>
       )}
-      <div className="flex flex-wrap gap-3 mt-2 text-[12px] text-muted-foreground">
+      <div className="flex flex-wrap gap-3 mt-2 text-[0.75rem] text-muted-foreground">
         {ORIGENS.filter((o) => origens.includes(o.valor)).map((o) => (
           <span key={o.valor} className="inline-flex items-center gap-1.5">
             <i className="inline-block h-2.5 w-2.5 rounded-sm border" style={{ background: o.cor, borderColor: TINTA }} />{o.rotulo}
@@ -111,7 +111,7 @@ export function FunilPiloto({ resumo, origens, aoAbrirConta }: {
 
   return (
     <Cartao>
-      <TituloCartao direita={<span className="text-[12px] text-muted-foreground hidden sm:inline">clique numa etapa pra ver quem está nela</span>}>
+      <TituloCartao direita={<span className="text-[0.75rem] text-muted-foreground hidden sm:inline">clique numa etapa pra ver quem está nela</span>}>
         Funil
       </TituloCartao>
       <div className="space-y-2">
@@ -126,22 +126,22 @@ export function FunilPiloto({ resumo, origens, aoAbrirConta }: {
               onClick={() => clicavel && setAberta(e)}
               className={cn("grid w-full grid-cols-[minmax(110px,170px)_1fr_auto] items-center gap-3 text-left", clicavel ? "cursor-pointer" : "cursor-default")}
             >
-              <span className="text-[13px] font-bold truncate">{e.rotulo}</span>
+              <span className="text-[0.8125rem] font-bold truncate">{e.rotulo}</span>
               <span className="h-6 rounded-md bg-[#F4EDDF]">
                 <span
                   className="block h-full rounded-md border-2"
                   style={{ width: `${Math.max(3, (e.valor / max) * 100)}%`, borderColor: TINTA, background: i === pior ? "#EA4918" : i < 2 ? "#C9DAFF" : "#FFE46B" }}
                 />
               </span>
-              <span className="text-[13px] font-extrabold tabular-nums w-[88px] text-right">
-                {num(e.valor)}{conv !== null && <span className="ml-1.5 text-[11px] font-bold text-muted-foreground">{conv}%</span>}
+              <span className="text-[0.8125rem] font-extrabold tabular-nums w-[88px] text-right">
+                {num(e.valor)}{conv !== null && <span className="ml-1.5 text-[0.6875rem] font-bold text-muted-foreground">{conv}%</span>}
               </span>
             </button>
           );
         })}
       </div>
       {pior > 0 && (
-        <p className="mt-3 text-[13px]">
+        <p className="mt-3 text-[0.8125rem]">
           <b>Onde mais perde gente:</b> de "{etapas[pior - 1].rotulo.toLowerCase()}" pra "{etapas[pior].rotulo.toLowerCase()}" ({Math.round(piorQueda * 100)}% ficam pelo caminho).
         </p>
       )}
@@ -167,12 +167,12 @@ export function FunilPiloto({ resumo, origens, aoAbrirConta }: {
               const o = ORIGENS.find((x) => x.valor === origemDoCadastro(c));
               return (
                 <button key={c.id} type="button" onClick={() => aoAbrirConta(c.id)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-[#F4EDDF]/60 rounded-lg px-1">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 text-[12px] font-extrabold" style={{ borderColor: TINTA, background: "#FFE46B" }}>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 text-[0.75rem] font-extrabold" style={{ borderColor: TINTA, background: "#FFE46B" }}>
                     {iniciais(c.name)}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <b className="block truncate text-[13.5px]">{c.name || "Sem nome"}</b>
-                    <span className="text-[11.5px] text-muted-foreground">
+                    <b className="block truncate text-[0.84375rem]">{c.name || "Sem nome"}</b>
+                    <span className="text-[0.71875rem] text-muted-foreground">
                       {o?.rotulo} · há {dias} {dias === 1 ? "dia" : "dias"} · {c.ultimo_uso ? `último uso ${c.ultimo_uso.slice(8, 10)}/${c.ultimo_uso.slice(5, 7)}` : "nunca usou"}
                     </span>
                   </span>
@@ -193,7 +193,7 @@ export function TabelaAnuncios({ resumo }: { resumo: Resumo }) {
   return (
     <Cartao className="p-0 overflow-hidden">
       <div className="flex items-center gap-2 px-4 pt-4 pb-3">
-        <h4 className="font-display font-extrabold text-[16px]">Por anúncio</h4>
+        <h4 className="font-display font-extrabold text-[1rem]">Por anúncio</h4>
         <div className="ml-auto">
           <BotaoAcao onClick={() => baixarCsv("anuncios", linhas.map((a) => ({
             anuncio: a.ad_nome, campanha: a.campanha, gasto: a.gasto, cliques: a.cliques, visitas: a.visitas_lp,
@@ -205,9 +205,9 @@ export function TabelaAnuncios({ resumo }: { resumo: Resumo }) {
         <p className="text-sm text-muted-foreground px-4 pb-4">Sem gasto de anúncio no período.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-[12.5px]">
+          <table className="w-full text-[0.78125rem]">
             <thead>
-              <tr className="border-y-2 text-[10.5px] uppercase tracking-wide text-muted-foreground" style={{ borderColor: TINTA }}>
+              <tr className="border-y-2 text-[0.65625rem] uppercase tracking-wide text-muted-foreground" style={{ borderColor: TINTA }}>
                 <th className="text-left px-4 py-2">Anúncio</th>
                 <th className="text-right px-3 py-2">Gasto</th>
                 <th className="text-right px-3 py-2">Cliques</th>
@@ -224,7 +224,7 @@ export function TabelaAnuncios({ resumo }: { resumo: Resumo }) {
                   <tr key={a.ad_id} className={cn("border-t border-dashed", ruim && "bg-[#FFD3C2]/50")}>
                     <td className="px-4 py-2">
                       <b className="block">{a.ad_nome || a.ad_id}</b>
-                      <span className="text-[11px] text-muted-foreground">{a.campanha}</span>
+                      <span className="text-[0.6875rem] text-muted-foreground">{a.campanha}</span>
                       {ruim && <span className="ml-1"><Etiqueta cor="#FFD3C2">gastando sem cadastro</Etiqueta></span>}
                     </td>
                     <td className="text-right px-3 py-2 tabular-nums">{brl(a.gasto)}</td>
@@ -234,7 +234,7 @@ export function TabelaAnuncios({ resumo }: { resumo: Resumo }) {
                     <td className="text-right px-3 py-2 tabular-nums">{a.cadastros ? brl((a.gasto ?? 0) / a.cadastros) : "-"}</td>
                     <td className="px-3 py-2 text-right">
                       <a href={`https://adsmanager.facebook.com/adsmanager/manage/ads?selected_ad_ids=${a.ad_id}`} target="_blank" rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#EA4918] underline whitespace-nowrap">
+                        className="inline-flex items-center gap-1 text-[0.71875rem] font-bold text-[#EA4918] underline whitespace-nowrap">
                         Meta <ExternalLink className="h-3 w-3" />
                       </a>
                     </td>
@@ -262,22 +262,22 @@ export function CartaoIA({ resumo }: { resumo: Resumo }) {
         Cria IA
       </TituloCartao>
       <div className="flex items-end gap-6 flex-wrap">
-        <div><span className="block text-[11px] font-extrabold uppercase tracking-wide text-muted-foreground">Custo</span><b className="font-display text-[28px] leading-none">{brl((t.custo_usd ?? 0) * USD_BRL)}</b></div>
-        <div><span className="block text-[11px] font-extrabold uppercase tracking-wide text-muted-foreground">Chamadas</span><b className="font-display text-[28px] leading-none">{num(t.chamadas)}</b></div>
-        <div><span className="block text-[11px] font-extrabold uppercase tracking-wide text-muted-foreground">Tokens</span><b className="font-display text-[28px] leading-none">{num(t.tokens)}</b></div>
+        <div><span className="block text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground">Custo</span><b className="font-display text-[1.75rem] leading-none">{brl((t.custo_usd ?? 0) * USD_BRL)}</b></div>
+        <div><span className="block text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground">Chamadas</span><b className="font-display text-[1.75rem] leading-none">{num(t.chamadas)}</b></div>
+        <div><span className="block text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground">Tokens</span><b className="font-display text-[1.75rem] leading-none">{num(t.tokens)}</b></div>
       </div>
       <div className="mt-3 divide-y divide-dashed">
         {linhas.length === 0 && <p className="text-sm text-muted-foreground py-3">Ainda sem chamadas registradas no período (o registro começou em 08/11).</p>}
         {linhas.slice(0, 8).map((l) => (
-          <div key={l.k} className="flex items-center gap-3 py-2 text-[13px]">
+          <div key={l.k} className="flex items-center gap-3 py-2 text-[0.8125rem]">
             <span className="flex-1 truncate font-bold">{l.k}</span>
-            {l.extra && <span className="text-[11px] text-[#EA4918] font-bold">{l.extra}</span>}
+            {l.extra && <span className="text-[0.6875rem] text-[#EA4918] font-bold">{l.extra}</span>}
             <span className="tabular-nums text-muted-foreground">{num(l.chamadas)}</span>
             <span className="tabular-nums font-extrabold w-[80px] text-right">{brl((l.custo ?? 0) * USD_BRL)}</span>
           </div>
         ))}
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">Valor em real com câmbio aproximado de R$ {USD_BRL.toFixed(2).replace(".", ",")}.</p>
+      <p className="mt-2 text-[0.6875rem] text-muted-foreground">Valor em real com câmbio aproximado de R$ {USD_BRL.toFixed(2).replace(".", ",")}.</p>
     </Cartao>
   );
 }
@@ -310,21 +310,21 @@ export function CartaoErros({ resumo }: { resumo: Resumo }) {
   return (
     <Cartao>
       <TituloCartao direita={
-        <a href="https://sentry.io" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[12px] font-bold text-[#EA4918] underline">Sentry <ExternalLink className="h-3 w-3" /></a>
+        <a href="https://sentry.io" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[0.75rem] font-bold text-[#EA4918] underline">Sentry <ExternalLink className="h-3 w-3" /></a>
       }>Erros</TituloCartao>
       <div className="divide-y divide-dashed">
         {resumo.erros.length === 0 && <p className="text-sm text-muted-foreground py-3">Nenhum erro registrado no período.</p>}
         {resumo.erros.slice(0, 12).map((e) => (
           <div key={e.assinatura} className="py-2.5">
-            <p className="text-[13px] font-bold break-words line-clamp-2">{e.exemplo}</p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] text-muted-foreground">
+            <p className="text-[0.8125rem] font-bold break-words line-clamp-2">{e.exemplo}</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[0.71875rem] text-muted-foreground">
               <span>{e.vezes}x</span>
               <span className="inline-flex items-center gap-1"><Users className="h-3 w-3" />{e.contas} {e.contas === 1 ? "conta" : "contas"}</span>
               <span>última {new Date(e.ultima).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
               <span className="ml-auto flex gap-1">
                 {STATUS.map((s) => (
                   <button key={s.v} type="button" disabled={salvando === e.assinatura} onClick={() => void mudar(e, s.v)}
-                    className={cn("rounded-full border-[1.5px] px-2 py-[1px] text-[11px] font-extrabold", e.status === s.v ? "text-foreground" : "bg-card text-muted-foreground")}
+                    className={cn("rounded-full border-[1.5px] px-2 py-[1px] text-[0.6875rem] font-extrabold", e.status === s.v ? "text-foreground" : "bg-card text-muted-foreground")}
                     style={{ borderColor: TINTA, background: e.status === s.v ? s.cor : undefined }}>
                     {s.r}
                   </button>

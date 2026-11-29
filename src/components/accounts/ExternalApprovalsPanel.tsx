@@ -160,16 +160,16 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
         </span>
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-body font-medium text-foreground truncate">{p.title}</span>
-          <span className="block text-[11px] text-muted-foreground font-body truncate">
+          <span className="block text-[0.6875rem] text-muted-foreground font-body truncate">
             {c?.name ?? "Cliente"} · {cap(p.format)} · {dt
               ? <span className="font-semibold text-foreground/80">{dt}</span>
               : <span className="italic opacity-70">sem data</span>}
           </span>
           {p.approval_status === "ajuste_solicitado" && p.last_comment && p.last_comment_role === "cliente_externo" && (
-            <span className="block text-[11px] text-orange-700 font-body truncate mt-0.5">"{p.last_comment}"</span>
+            <span className="block text-[0.6875rem] text-orange-700 font-body truncate mt-0.5">"{p.last_comment}"</span>
           )}
           {p.approval_status === "pendente" && wait > 3 && (
-            <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-body font-bold text-amber-600"><Clock className="h-3 w-3 shrink-0" /> Esperando há {wait} dias</span>
+            <span className="mt-0.5 inline-flex items-center gap-1 text-[0.625rem] font-body font-bold text-amber-600"><Clock className="h-3 w-3 shrink-0" /> Esperando há {wait} dias</span>
           )}
         </span>
         <ChevronRight className="h-4 w-4 text-muted-foreground/40 shrink-0" />
@@ -201,9 +201,9 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-display font-bold text-foreground">{selecionado.client.name}</span>
                       <span className="flex items-center gap-1 flex-wrap mt-0.5">
-                        {selecionado.pendente > 0 && <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">{selecionado.pendente} aguardando</span>}
-                        {selecionado.ajuste > 0 && <span className="rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">{selecionado.ajuste} em ajuste</span>}
-                        {selecionado.aprovado > 0 && <span className="rounded-full bg-green-100 px-1.5 py-0.5 text-[10px] font-bold text-green-700">{selecionado.aprovado} aprovado{selecionado.aprovado > 1 ? "s" : ""}</span>}
+                        {selecionado.pendente > 0 && <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[0.625rem] font-bold text-amber-700">{selecionado.pendente} aguardando</span>}
+                        {selecionado.ajuste > 0 && <span className="rounded-full bg-orange-100 px-1.5 py-0.5 text-[0.625rem] font-bold text-orange-700">{selecionado.ajuste} em ajuste</span>}
+                        {selecionado.aprovado > 0 && <span className="rounded-full bg-green-100 px-1.5 py-0.5 text-[0.625rem] font-bold text-green-700">{selecionado.aprovado} aprovado{selecionado.aprovado > 1 ? "s" : ""}</span>}
                       </span>
                     </span>
                   </>
@@ -214,7 +214,7 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-display font-bold text-foreground">Todos os clientes</span>
-                      <span className="block text-[11.5px] font-body text-muted-foreground">
+                      <span className="block text-[0.71875rem] font-body text-muted-foreground">
                         {totais.pendente > 0 ? `${totais.pendente} aguardando o cliente` : "Nada aguardando"}
                         {totais.ajuste > 0 ? ` · ${totais.ajuste} em ajuste` : ""}
                       </span>
@@ -238,8 +238,8 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
                   className={`w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors ${!clientId ? "bg-primary/10" : "active:bg-muted/60"}`}>
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Contact className="h-4 w-4" /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-body font-semibold text-foreground">Todos os clientes</span>
-                    <span className="block text-[11.5px] font-body text-muted-foreground">{posts.length} post(s) na fila</span>
+                    <span className="block text-[0.9375rem] font-body font-semibold text-foreground">Todos os clientes</span>
+                    <span className="block text-[0.71875rem] font-body text-muted-foreground">{posts.length} post(s) na fila</span>
                   </span>
                 </button>
 
@@ -255,13 +255,13 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
                         {c.logo_url && <img src={c.logo_url} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" />}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-body font-semibold text-foreground">{c.name}</span>
+                        <span className="block truncate text-[0.9375rem] font-body font-semibold text-foreground">{c.name}</span>
                         {/* As contagens já aparecem aqui: a pessoa escolhe sabendo onde está o problema. */}
                         <span className="flex items-center gap-1 flex-wrap mt-0.5">
-                          {pendente > 0 && <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">{pendente} aguardando</span>}
-                          {ajuste > 0 && <span className="rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">{ajuste} em ajuste</span>}
-                          {aprovado > 0 && <span className="rounded-full bg-green-100 px-1.5 py-0.5 text-[10px] font-bold text-green-700">{aprovado} aprovado{aprovado > 1 ? "s" : ""}</span>}
-                          {pendente === 0 && ajuste === 0 && <span className="text-[11px] font-body text-muted-foreground">em dia</span>}
+                          {pendente > 0 && <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[0.625rem] font-bold text-amber-700">{pendente} aguardando</span>}
+                          {ajuste > 0 && <span className="rounded-full bg-orange-100 px-1.5 py-0.5 text-[0.625rem] font-bold text-orange-700">{ajuste} em ajuste</span>}
+                          {aprovado > 0 && <span className="rounded-full bg-green-100 px-1.5 py-0.5 text-[0.625rem] font-bold text-green-700">{aprovado} aprovado{aprovado > 1 ? "s" : ""}</span>}
+                          {pendente === 0 && ajuste === 0 && <span className="text-[0.6875rem] font-body text-muted-foreground">em dia</span>}
                         </span>
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" />
@@ -299,7 +299,7 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
                   {selecionado ? selecionado.client.name : "Todos os clientes"}
                 </span>
                 {!selecionado && totais.pendente > 0 && (
-                  <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">{totais.pendente} aguardando</span>
+                  <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[0.625rem] font-bold text-amber-700">{totais.pendente} aguardando</span>
                 )}
                 <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
               </button>
@@ -313,7 +313,7 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
                 <button type="button" onClick={() => { setClientId(""); setPickerOpen(false); setBusca(""); }}
                   className={`w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left ${!clientId ? "bg-primary/10" : "active:bg-muted/60"}`}>
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Contact className="h-4 w-4" /></span>
-                  <span className="text-[15px] font-body font-semibold text-foreground">Todos os clientes</span>
+                  <span className="text-[0.9375rem] font-body font-semibold text-foreground">Todos os clientes</span>
                 </button>
                 {summary
                   .filter(({ client: c }) => !busca.trim() || c.name.toLowerCase().includes(busca.trim().toLowerCase()))
@@ -326,12 +326,12 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
                         {c.logo_url && <img src={c.logo_url} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" />}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-body font-semibold text-foreground">{c.name}</span>
+                        <span className="block truncate text-[0.9375rem] font-body font-semibold text-foreground">{c.name}</span>
                         <span className="flex items-center gap-1 flex-wrap mt-0.5">
-                          {pendente > 0 && <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">{pendente} aguardando</span>}
-                          {ajuste > 0 && <span className="rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">{ajuste} em ajuste</span>}
-                          {aprovado > 0 && <span className="rounded-full bg-green-100 px-1.5 py-0.5 text-[10px] font-bold text-green-700">{aprovado} aprovado{aprovado > 1 ? "s" : ""}</span>}
-                          {pendente === 0 && ajuste === 0 && <span className="text-[11px] font-body text-muted-foreground">em dia</span>}
+                          {pendente > 0 && <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[0.625rem] font-bold text-amber-700">{pendente} aguardando</span>}
+                          {ajuste > 0 && <span className="rounded-full bg-orange-100 px-1.5 py-0.5 text-[0.625rem] font-bold text-orange-700">{ajuste} em ajuste</span>}
+                          {aprovado > 0 && <span className="rounded-full bg-green-100 px-1.5 py-0.5 text-[0.625rem] font-bold text-green-700">{aprovado} aprovado{aprovado > 1 ? "s" : ""}</span>}
+                          {pendente === 0 && ajuste === 0 && <span className="text-[0.6875rem] font-body text-muted-foreground">em dia</span>}
                         </span>
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" />
@@ -353,7 +353,7 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
       {shown.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5 mb-3">
           <OrdemDataToggle valor={porData} direcao={ordemDir} onChange={setPorData} onToggle={alternarOrdem} rotuloPadrao="Mais recentes" />
-          {porData && <span className="text-[11px] font-body text-muted-foreground">Post sem data fica no fim.</span>}
+          {porData && <span className="text-[0.6875rem] font-body text-muted-foreground">Post sem data fica no fim.</span>}
         </div>
       )}
       <div ref={boardRef} className={sections.length > 1 ? "flex gap-3 overflow-x-auto pb-4 -mx-1 px-1 kanban-scroll items-start" : "space-y-2 min-w-0"}>
@@ -365,13 +365,13 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
           return (
             <div key={s.key} className={sections.length > 1 ? "w-[80vw] max-w-[300px] sm:w-72 shrink-0 rounded-2xl bg-muted/30 p-2" : "min-w-0"}>
               <div className="flex items-center justify-between px-2 py-2">
-                <span className={`inline-flex items-center gap-1 text-[10px] font-body font-bold px-2 py-0.5 rounded-full ${s.cls}`}><Icon className="h-3 w-3" /> {s.label}</span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{all.length}</span>
+                <span className={`inline-flex items-center gap-1 text-[0.625rem] font-body font-bold px-2 py-0.5 rounded-full ${s.cls}`}><Icon className="h-3 w-3" /> {s.label}</span>
+                <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{all.length}</span>
               </div>
               <div className="space-y-2">
                 {list.map(card)}
-                {all.length === 0 && <p className="text-center py-8 text-muted-foreground/40 text-[11px] font-body">vazio</p>}
-                {all.length > list.length && <p className="text-center py-1 text-[11px] text-muted-foreground font-body">e mais {all.length - list.length}, veja no cliente</p>}
+                {all.length === 0 && <p className="text-center py-8 text-muted-foreground/40 text-[0.6875rem] font-body">vazio</p>}
+                {all.length > list.length && <p className="text-center py-1 text-[0.6875rem] text-muted-foreground font-body">e mais {all.length - list.length}, veja no cliente</p>}
               </div>
             </div>
           );

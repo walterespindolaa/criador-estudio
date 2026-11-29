@@ -69,7 +69,7 @@ export default function EmailPronto() {
               <h1 className="font-display text-2xl font-extrabold text-[#1E1A17]">{pergunta.titulo}</h1>
               <p className="mt-2 font-body text-sm text-[#7A7067]">{pergunta.texto}</p>
               <button type="button" onClick={confirmar} disabled={enviando}
-                className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#2E5A3A] px-6 py-3 font-display text-[15px] font-bold text-white disabled:opacity-60">
+                className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#2E5A3A] px-6 py-3 font-display text-[0.9375rem] font-bold text-white disabled:opacity-60">
                 {enviando && <Loader2 className="h-4 w-4 animate-spin" />}{pergunta.botao}
               </button>
             </>

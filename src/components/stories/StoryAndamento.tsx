@@ -79,32 +79,32 @@ export function StoryAndamento({ estado, ocupado, onAcao }: { estado: Estado; oc
   return (
     <div className="mt-1.5 space-y-1.5" onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center gap-1 flex-wrap">
-        <span className={cn("text-[9.5px] font-body font-bold rounded-full px-1.5 py-0.5", estado.seloCls)}>{estado.selo}</span>
+        <span className={cn("text-[0.59375rem] font-body font-bold rounded-full px-1.5 py-0.5", estado.seloCls)}>{estado.selo}</span>
       </div>
       <div className="flex gap-0.5" aria-label="Etapas do story">
         {estado.etapas.map((e) => (
           <span key={e.nome} title={e.nome}
-            className={cn("flex-1 text-center text-[8.5px] font-body font-semibold rounded py-0.5 truncate",
+            className={cn("flex-1 text-center text-[0.53125rem] font-body font-semibold rounded py-0.5 truncate",
               e.pula ? "bg-muted/40 text-muted-foreground/40 line-through" : e.feito ? "bg-foreground text-background" : e.atual ? "bg-orange-100 text-orange-900" : "bg-muted text-muted-foreground")}>
             {e.nome}
           </span>
         ))}
       </div>
-      {estado.nota && <p className="text-[10px] font-body text-muted-foreground leading-snug">{estado.nota}</p>}
+      {estado.nota && <p className="text-[0.625rem] font-body text-muted-foreground leading-snug">{estado.nota}</p>}
       {estado.numeros && estado.numeros.length > 0 && (
-        <p className="text-[10px] font-body text-foreground">{estado.numeros.map((n) => `${n.v.toLocaleString("pt-BR")} ${n.r}`).join(" · ")}</p>
+        <p className="text-[0.625rem] font-body text-foreground">{estado.numeros.map((n) => `${n.v.toLocaleString("pt-BR")} ${n.r}`).join(" · ")}</p>
       )}
       {(estado.acao || estado.acao2) && (
         <div className="flex flex-wrap gap-1">
           {estado.acao && (
             <button type="button" disabled={ocupado} onClick={() => onAcao(estado.acao!.tipo)}
-              className="h-7 px-2 rounded-full bg-[#EA4918] text-white text-[10.5px] font-body font-bold hover:bg-[#d23f12] disabled:opacity-60">
+              className="h-7 px-2 rounded-full bg-[#EA4918] text-white text-[0.65625rem] font-body font-bold hover:bg-[#d23f12] disabled:opacity-60">
               {ocupado ? <Loader2 className="h-3 w-3 animate-spin" /> : estado.acao.txt}
             </button>
           )}
           {estado.acao2 && (
             <button type="button" disabled={ocupado} onClick={() => onAcao(estado.acao2!.tipo)}
-              className="h-7 px-2 rounded-full border border-border bg-background text-[10.5px] font-body font-semibold hover:bg-muted">
+              className="h-7 px-2 rounded-full border border-border bg-background text-[0.65625rem] font-body font-semibold hover:bg-muted">
               {estado.acao2.txt}
             </button>
           )}

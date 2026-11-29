@@ -29,7 +29,7 @@ function DateField({ label, value, onChange }: { label: string; value: string; o
   const selected = value ? parseDateOnly(value) : undefined;
   return (
     <div className="flex-1 min-w-0">
-      <Label className="text-[11px] font-body text-muted-foreground">{label}</Label>
+      <Label className="text-[0.6875rem] font-body text-muted-foreground">{label}</Label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button type="button" className="mt-1 flex w-full sm:w-44 items-center gap-1.5 h-10 rounded-xl border border-border bg-card px-3 text-sm font-body text-foreground">
@@ -127,7 +127,7 @@ export function QuickReportCard() {
         </div>
         <div>
           <h2 className="text-sm font-display font-extrabold text-foreground">Gerar relatório do cliente</h2>
-          <p className="text-[11px] font-body text-muted-foreground">Escolha o cliente e o período, o relatório sai pronto pra enviar.</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground">Escolha o cliente e o período, o relatório sai pronto pra enviar.</p>
         </div>
       </div>
 
@@ -187,7 +187,7 @@ export function QuickReportCard() {
           <DateField label="De" value={customFrom} onChange={(iso) => { setCustomFrom(iso); writeLS(LS_CUSTOM_FROM, iso); }} />
           <DateField label="Até" value={customTo} onChange={(iso) => { setCustomTo(iso); writeLS(LS_CUSTOM_TO, iso); }} />
           {!customValid && (
-            <span className="text-[11px] font-body text-muted-foreground/80 sm:pb-2.5">Preencha de/até pra gerar o relatório.</span>
+            <span className="text-[0.6875rem] font-body text-muted-foreground/80 sm:pb-2.5">Preencha de/até pra gerar o relatório.</span>
           )}
         </div>
       )}

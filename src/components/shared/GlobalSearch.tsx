@@ -79,7 +79,7 @@ export function GlobalSearch() {
       >
         <Search className="h-4 w-4 shrink-0" />
         <span className="hidden md:inline text-sm font-body">Buscar...</span>
-        <kbd className="hidden md:inline-flex ml-2 items-center gap-0.5 rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-body font-semibold">
+        <kbd className="hidden md:inline-flex ml-2 items-center gap-0.5 rounded-md border border-border bg-muted px-1.5 py-0.5 text-[0.625rem] font-body font-semibold">
           ⌘K
         </kbd>
       </button>
@@ -125,7 +125,7 @@ function Resultados({ q, ir }: { q: string; ir: (rota: string) => void }) {
               <p className="text-sm font-body text-muted-foreground">
                 Digite pelo menos 2 letras.
               </p>
-              <p className="text-[12px] font-body text-muted-foreground/70 mt-1">
+              <p className="text-[0.75rem] font-body text-muted-foreground/70 mt-1">
                 Busca nas suas ideias, nos seus posts e nos seus clientes.
               </p>
             </div>
@@ -151,7 +151,7 @@ function Resultados({ q, ir }: { q: string; ir: (rota: string) => void }) {
                 <CommandItem key={p.id} value={`post-${p.id}-${p.title}`} onSelect={() => ir(`/app/criando?post=${p.id}`)}>
                   <Kanban className="mr-2 h-4 w-4 text-primary shrink-0" />
                   <span className="truncate">{p.title || "Sem título"}</span>
-                  <span className="ml-2 shrink-0 text-[10px] font-body uppercase tracking-wider text-muted-foreground">
+                  <span className="ml-2 shrink-0 text-[0.625rem] font-body uppercase tracking-wider text-muted-foreground">
                     {p.status}
                   </span>
                   <ArrowRight className="ml-auto h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -171,7 +171,7 @@ function Resultados({ q, ir }: { q: string; ir: (rota: string) => void }) {
                   <Users className="mr-2 h-4 w-4 text-primary shrink-0" />
                   <span className="truncate">{c.name}</span>
                   {c.instagram && (
-                    <span className="ml-2 shrink-0 text-[11px] font-body text-muted-foreground">
+                    <span className="ml-2 shrink-0 text-[0.6875rem] font-body text-muted-foreground">
                       @{c.instagram.replace(/^@/, "")}
                     </span>
                   )}
@@ -201,10 +201,10 @@ function Resultados({ q, ir }: { q: string; ir: (rota: string) => void }) {
         </CommandList>
 
         <div className="flex items-center justify-end gap-3 border-t border-border px-3 py-2">
-          <span className="flex items-center gap-1 text-[11px] font-body text-muted-foreground">
+          <span className="flex items-center gap-1 text-[0.6875rem] font-body text-muted-foreground">
             <CornerDownLeft className="h-3 w-3" /> abrir
           </span>
-          <span className="text-[11px] font-body text-muted-foreground">esc fecha</span>
+          <span className="text-[0.6875rem] font-body text-muted-foreground">esc fecha</span>
         </div>
     </>
   );

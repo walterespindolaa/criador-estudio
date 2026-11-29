@@ -31,8 +31,8 @@ function Passo({ n, titulo, children }: { n: number; titulo: string; children: R
   return (
     <section className="rounded-2xl border-2 p-4 bg-card" style={{ borderColor: TINTA, boxShadow: `2px 2px 0 ${TINTA}` }}>
       <div className="flex items-center gap-2 mb-3">
-        <span className="h-6 w-6 rounded-full border-2 grid place-items-center text-[12px] font-extrabold bg-[#FFE46B]" style={{ borderColor: TINTA }}>{n}</span>
-        <h4 className="font-display font-extrabold text-[15px]">{titulo}</h4>
+        <span className="h-6 w-6 rounded-full border-2 grid place-items-center text-[0.75rem] font-extrabold bg-[#FFE46B]" style={{ borderColor: TINTA }}>{n}</span>
+        <h4 className="font-display font-extrabold text-[0.9375rem]">{titulo}</h4>
       </div>
       <div className="space-y-3">{children}</div>
     </section>
@@ -41,7 +41,7 @@ function Passo({ n, titulo, children }: { n: number; titulo: string; children: R
 function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-[11px] font-extrabold uppercase tracking-wide text-muted-foreground mb-1">{rotulo}</span>
+      <span className="block text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground mb-1">{rotulo}</span>
       {children}
     </label>
   );
@@ -155,7 +155,7 @@ export function NovoCupom({ aberto, aoFechar, donos }: { aberto: boolean; aoFech
     <Sheet open={aberto} onOpenChange={(v) => !v && aoFechar()}>
       <SheetContent side="right" className="w-full sm:max-w-[520px] overflow-y-auto bg-[#FBF7EF] p-4 sm:p-6">
         <SheetHeader className="mb-4">
-          <SheetTitle className="font-display font-extrabold text-[22px] text-left">Novo cupom</SheetTitle>
+          <SheetTitle className="font-display font-extrabold text-[1.375rem] text-left">Novo cupom</SheetTitle>
         </SheetHeader>
         <div className="space-y-4 pb-24">
           <Passo n={1} titulo="Dono do cupom">
@@ -167,12 +167,12 @@ export function NovoCupom({ aberto, aoFechar, donos }: { aberto: boolean; aoFech
             {modoDono === "existente" && (
               <Campo rotulo="Quem">
                 <select value={donoId} onChange={(e) => setDonoId(e.target.value)}
-                  className="w-full h-10 rounded-xl border-2 bg-card px-3 text-[14px]" style={{ borderColor: TINTA }}>
+                  className="w-full h-10 rounded-xl border-2 bg-card px-3 text-[0.875rem]" style={{ borderColor: TINTA }}>
                   <option value="">Escolha</option>
                   {donos.map((d) => <option key={d.id} value={d.id}>{d.nome ?? "Sem nome"} · {ROTULO_DONO[d.tipo] ?? d.tipo}</option>)}
                 </select>
                 {donoEscolhido && (
-                  <p className="text-[12px] text-muted-foreground mt-1">
+                  <p className="text-[0.75rem] text-muted-foreground mt-1">
                     Pix: {mascararPix(donoEscolhido.pix) ?? "sem chave Pix ainda"}{donoEscolhido.tem_conta ? "" : " · sem conta no Cria"}
                   </p>
                 )}
@@ -189,10 +189,10 @@ export function NovoCupom({ aberto, aoFechar, donos }: { aberto: boolean; aoFech
                   </div>
                 </Campo>
                 <Campo rotulo="Chave Pix (pode deixar pra depois)"><Input value={novoPix} onChange={(e) => setNovoPix(e.target.value)} placeholder="CPF, CNPJ, e-mail ou telefone" /></Campo>
-                <p className="text-[12px] text-muted-foreground">O dono não precisa ter conta no Cria. Ele só aparece aqui pra você acompanhar e pagar.</p>
+                <p className="text-[0.75rem] text-muted-foreground">O dono não precisa ter conta no Cria. Ele só aparece aqui pra você acompanhar e pagar.</p>
               </>
             )}
-            {modoDono === "nenhum" && <p className="text-[12.5px] text-muted-foreground">Cupom de campanha: o cliente ganha o desconto e ninguém recebe comissão.</p>}
+            {modoDono === "nenhum" && <p className="text-[0.78125rem] text-muted-foreground">Cupom de campanha: o cliente ganha o desconto e ninguém recebe comissão.</p>}
           </Passo>
 
           <Passo n={2} titulo="O que o cliente ganha">
@@ -211,7 +211,7 @@ export function NovoCupom({ aberto, aoFechar, donos }: { aberto: boolean; aoFech
                   <Pilula ativo={duracao === "meses"} onClick={() => setDuracao("meses")}>N meses</Pilula>
                   {duracao === "meses" && <Input inputMode="numeric" value={meses} onChange={(e) => setMeses(e.target.value)} className="w-20 h-8" />}
                 </div>
-                <p className="text-[11.5px] text-muted-foreground mt-1">Até 36 meses. Desconto pra sempre não existe aqui de propósito.</p>
+                <p className="text-[0.71875rem] text-muted-foreground mt-1">Até 36 meses. Desconto pra sempre não existe aqui de propósito.</p>
               </Campo>
             )}
             <Campo rotulo="Vale pra">
@@ -232,7 +232,7 @@ export function NovoCupom({ aberto, aoFechar, donos }: { aberto: boolean; aoFech
 
           <Passo n={3} titulo="O que o dono recebe">
             {semDono ? (
-              <p className="text-[12.5px] text-muted-foreground">Sem dono, sem comissão.</p>
+              <p className="text-[0.78125rem] text-muted-foreground">Sem dono, sem comissão.</p>
             ) : (
               <>
                 <div className="flex flex-wrap gap-1.5">
@@ -257,11 +257,11 @@ export function NovoCupom({ aberto, aoFechar, donos }: { aberto: boolean; aoFech
                       <div className="grid grid-cols-12 gap-1">
                         {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                           <button key={m} type="button" onClick={() => clicarRegua(m)}
-                            className={cn("h-8 rounded-md border-2 text-[11px] font-extrabold", m >= de && m <= ate ? "bg-[#EA4918] text-white" : "bg-card")}
+                            className={cn("h-8 rounded-md border-2 text-[0.6875rem] font-extrabold", m >= de && m <= ate ? "bg-[#EA4918] text-white" : "bg-card")}
                             style={{ borderColor: TINTA }}>{m}</button>
                         ))}
                       </div>
-                      <p className="text-[11.5px] text-muted-foreground mt-1">Toque no começo e depois no fim. Mensalidade conta só fatura paga.</p>
+                      <p className="text-[0.71875rem] text-muted-foreground mt-1">Toque no começo e depois no fim. Mensalidade conta só fatura paga.</p>
                     </div>
                   </>
                 )}
@@ -271,16 +271,16 @@ export function NovoCupom({ aberto, aoFechar, donos }: { aberto: boolean; aoFech
               {ATALHOS.map((a) => (
                 <button key={a.nome} type="button" onClick={() => aplicarAtalho(a)}
                   className="rounded-xl border-2 bg-card px-2.5 py-1.5 text-left hover:bg-[#F4EDDF]" style={{ borderColor: TINTA }}>
-                  <span className="block text-[11.5px] font-extrabold">{a.nome}</span>
-                  <span className="block text-[11px] text-muted-foreground">{a.texto}</span>
+                  <span className="block text-[0.71875rem] font-extrabold">{a.nome}</span>
+                  <span className="block text-[0.6875rem] text-muted-foreground">{a.texto}</span>
                 </button>
               ))}
             </div>
             {exemplo && (
-              <p className="rounded-xl border-2 border-dashed p-3 text-[12.5px] leading-snug bg-[#FFF8D6]" style={{ borderColor: TINTA }}>{exemplo}</p>
+              <p className="rounded-xl border-2 border-dashed p-3 text-[0.78125rem] leading-snug bg-[#FFF8D6]" style={{ borderColor: TINTA }}>{exemplo}</p>
             )}
             {!semDono && tipoRegra !== "nenhuma" && (
-              <p className="text-[12px] font-bold">Resumo: {textoRegra({ tipo: tipoRegra, pct: num(regraPct), fixo_cents: Math.round((regraFixo ?? 0) * 100), de, ate })}</p>
+              <p className="text-[0.75rem] font-bold">Resumo: {textoRegra({ tipo: tipoRegra, pct: num(regraPct), fixo_cents: Math.round((regraFixo ?? 0) * 100), de, ate })}</p>
             )}
           </Passo>
         </div>

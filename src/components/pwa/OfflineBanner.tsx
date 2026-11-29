@@ -88,8 +88,8 @@ export function OfflineBanner() {
         <Icone className={`h-4 w-4 ${!online && pendentes > 0 ? "animate-pulse" : ""}`} />
       </span>
       <div className="min-w-0">
-        <p className="text-[13px] font-display font-bold text-foreground leading-tight">{titulo}</p>
-        <p className="text-[11px] font-body text-muted-foreground leading-tight">{linha}</p>
+        <p className="text-[0.8125rem] font-display font-bold text-foreground leading-tight">{titulo}</p>
+        <p className="text-[0.6875rem] font-body text-muted-foreground leading-tight">{linha}</p>
       </div>
     </div>
   );

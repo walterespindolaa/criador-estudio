@@ -37,7 +37,7 @@ export function CalendarioMesCelular({ dias, mes, hoje, coresDe, conteudoDoDia, 
     return (
       <div className={cn("overflow-x-clip", className)}>
         <div className="grid grid-cols-7 mb-1">
-          {LETRAS.map((l, i) => <p key={i} className="text-[10.5px] font-body font-semibold text-muted-foreground text-center">{l}</p>)}
+          {LETRAS.map((l, i) => <p key={i} className="text-[0.65625rem] font-body font-semibold text-muted-foreground text-center">{l}</p>)}
         </div>
         <div className="grid grid-cols-7">
           {dias.map((dia) => {
@@ -46,7 +46,7 @@ export function CalendarioMesCelular({ dias, mes, hoje, coresDe, conteudoDoDia, 
             return (
               <button key={dia} type="button" onClick={() => setSel(dia)}
                 className={cn("min-w-0 flex flex-col items-center gap-1 border-t border-border pt-1.5 pb-2", fora && "opacity-35")}>
-                <span className={cn("grid place-items-center h-8 w-8 rounded-full text-[15px] font-body",
+                <span className={cn("grid place-items-center h-8 w-8 rounded-full text-[0.9375rem] font-body",
                   dia === hoje ? "bg-primary text-primary-foreground font-bold" : "text-foreground")}>{d.getDate()}</span>
                 {bolinhas(dia)}
               </button>
@@ -68,7 +68,7 @@ export function CalendarioMesCelular({ dias, mes, hoje, coresDe, conteudoDoDia, 
     <div className={cn("overflow-x-clip", className)}>
       <div className="mb-2">
         <button type="button" onClick={() => setSel(null)}
-          className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-[13px] font-body font-semibold capitalize">
+          className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-[0.8125rem] font-body font-semibold capitalize">
           <ChevronLeft className="h-4 w-4" /> {mesNome}
         </button>
       </div>
@@ -80,8 +80,8 @@ export function CalendarioMesCelular({ dias, mes, hoje, coresDe, conteudoDoDia, 
           const s = dia === ativo; const h = dia === hoje;
           return (
             <button key={dia} type="button" onClick={() => setSel(dia)} className="min-w-0 flex flex-col items-center gap-1">
-              <span className="text-[10.5px] font-body font-semibold text-muted-foreground">{LETRAS[i]}</span>
-              <span className={cn("grid place-items-center h-9 w-9 rounded-full text-[16px] font-body",
+              <span className="text-[0.65625rem] font-body font-semibold text-muted-foreground">{LETRAS[i]}</span>
+              <span className={cn("grid place-items-center h-9 w-9 rounded-full text-[1rem] font-body",
                 s && h ? "bg-primary text-primary-foreground font-bold" : s ? "bg-foreground text-background font-bold" : h ? "text-primary font-bold" : "text-foreground")}>
                 {sd.getDate()}
               </span>
@@ -91,12 +91,12 @@ export function CalendarioMesCelular({ dias, mes, hoje, coresDe, conteudoDoDia, 
         })}
       </div>
       <div className="flex items-baseline gap-2 px-0.5 pt-2 pb-2">
-        <p className="font-display font-bold text-[15px] capitalize">{d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "short" }).replace(".", "")}</p>
-        {ativo === hoje && <span className="text-[12px] font-body text-primary font-semibold">hoje</span>}
-        <span className="ml-auto text-[12px] font-body text-muted-foreground">{total} {total === 1 ? "item" : "itens"}</span>
+        <p className="font-display font-bold text-[0.9375rem] capitalize">{d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "short" }).replace(".", "")}</p>
+        {ativo === hoje && <span className="text-[0.75rem] font-body text-primary font-semibold">hoje</span>}
+        <span className="ml-auto text-[0.75rem] font-body text-muted-foreground">{total} {total === 1 ? "item" : "itens"}</span>
       </div>
       {total === 0 ? (
-        <div className="text-center text-[13px] font-body text-muted-foreground py-8">
+        <div className="text-center text-[0.8125rem] font-body text-muted-foreground py-8">
           Nada marcado neste dia.
           {aoAdicionar && <button type="button" onClick={() => aoAdicionar(ativo)} className="block mx-auto mt-2 text-primary font-semibold">+ Adicionar</button>}
         </div>

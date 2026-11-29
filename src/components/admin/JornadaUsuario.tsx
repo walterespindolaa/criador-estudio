@@ -30,7 +30,7 @@ const COR: Record<Tom, string> = {
 
 export function ChipJornada({ onde, tom, className }: { onde: string; tom: Tom; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-body font-semibold whitespace-nowrap", COR[tom] ?? COR.cinza, className)}>
+    <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-[0.71875rem] font-body font-semibold whitespace-nowrap", COR[tom] ?? COR.cinza, className)}>
       {onde}
     </span>
   );
@@ -160,27 +160,27 @@ export function AbaJornada({ userId }: { userId: string | null }) {
   return (
     <div className="space-y-4">
       <div className={cn("rounded-2xl border px-4 py-3.5", corCaixa)}>
-        <p className="font-display font-extrabold text-[17px] leading-tight">{j.onde}</p>
-        <p className="text-[13px] font-body text-foreground/80 mt-1 leading-relaxed">{frase(j)}</p>
+        <p className="font-display font-extrabold text-[1.0625rem] leading-tight">{j.onde}</p>
+        <p className="text-[0.8125rem] font-body text-foreground/80 mt-1 leading-relaxed">{frase(j)}</p>
       </div>
 
       <div className="rounded-2xl border border-border bg-card px-4 py-4">
-        <h3 className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-3">Os passos</h3>
+        <h3 className="text-[0.6875rem] uppercase tracking-wider font-bold text-muted-foreground mb-3">Os passos</h3>
         <ol className="space-y-0">
           {passos.map((p, i) => {
             const eParada = i === parada;
             return (
               <li key={p.t} className="flex items-start gap-3 relative pb-3 last:pb-0">
                 {i < passos.length - 1 && <span className={cn("absolute left-[13px] top-7 bottom-0 w-[2px]", p.feito ? "bg-emerald-600" : "bg-border")} />}
-                <span className={cn("relative z-[1] w-7 h-7 shrink-0 rounded-full grid place-items-center text-[12px] font-bold",
+                <span className={cn("relative z-[1] w-7 h-7 shrink-0 rounded-full grid place-items-center text-[0.75rem] font-bold",
                   p.feito ? "bg-emerald-600 text-white" : eParada ? "bg-card border-[3px] border-amber-500 text-amber-700" : "bg-muted text-muted-foreground")}>
                   {p.feito ? <Check className="h-3.5 w-3.5" /> : i + 1}
                 </span>
                 <div className="min-w-0 pt-0.5">
-                  <p className={cn("text-[13.5px] font-body font-semibold", !p.feito && !eParada && "text-muted-foreground")}>
+                  <p className={cn("text-[0.84375rem] font-body font-semibold", !p.feito && !eParada && "text-muted-foreground")}>
                     {p.t}{p.extra ? <span className="font-normal text-muted-foreground"> · {p.extra}</span> : null}
                   </p>
-                  <p className="text-[11.5px] font-body text-muted-foreground">
+                  <p className="text-[0.71875rem] font-body text-muted-foreground">
                     {p.feito ? (p.quando ?? "feito (sem horário: antes de 04/11)") : eParada ? "parou aqui" : "—"}
                   </p>
                 </div>
@@ -189,7 +189,7 @@ export function AbaJornada({ userId }: { userId: string | null }) {
           })}
         </ol>
         {!social && j.uso?.email_novo && (
-          <p className="mt-3 border-t border-dashed border-border/70 pt-2.5 text-[12px] font-body text-muted-foreground">
+          <p className="mt-3 border-t border-dashed border-border/70 pt-2.5 text-[0.75rem] font-body text-muted-foreground">
             E-mail: {j.uso.email_novo_em ? <>confirmado em {hora(j.uso.email_novo_em)}.</> : <>ainda não confirmou. Entrou direto pelo cadastro novo; a conta trava no 4º dia se não confirmar.</>}
           </p>
         )}
@@ -197,33 +197,33 @@ export function AbaJornada({ userId }: { userId: string | null }) {
 
       <div className="grid sm:grid-cols-2 gap-3">
         <div className="rounded-2xl border border-border bg-card px-4 py-3.5">
-          <h3 className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-2">De onde veio</h3>
+          <h3 className="text-[0.6875rem] uppercase tracking-wider font-bold text-muted-foreground mb-2">De onde veio</h3>
           {[
             ["Origem", j.origem],
             ["Plano clicado na LP", j.plano_lp ? NOME_PLANO[j.plano_lp] ?? j.plano_lp : "nenhum"],
             ["Tipo de conta", social ? "social mídia" : j.tipo === "parceiro" ? "parceiro" : "criador"],
             ["Aparelho", j.aparelho ?? "não gravado"],
           ].map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-3 py-1.5 border-b border-dashed border-border/70 last:border-b-0 text-[13px] font-body">
+            <div key={k} className="flex justify-between gap-3 py-1.5 border-b border-dashed border-border/70 last:border-b-0 text-[0.8125rem] font-body">
               <span className="text-muted-foreground">{k}</span><span className="text-right">{v}</span>
             </div>
           ))}
         </div>
         <div className="rounded-2xl border border-border bg-card px-4 py-3.5">
-          <h3 className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-2">O que abriu, dia a dia</h3>
+          <h3 className="text-[0.6875rem] uppercase tracking-wider font-bold text-muted-foreground mb-2">O que abriu, dia a dia</h3>
           {j.dias.length === 0 ? (
-            <p className="text-[12.5px] font-body italic text-muted-foreground">Nenhuma tela do app nos últimos 14 dias.</p>
+            <p className="text-[0.78125rem] font-body italic text-muted-foreground">Nenhuma tela do app nos últimos 14 dias.</p>
           ) : j.dias.map((d) => (
             <div key={d.dia} className="flex gap-2.5 py-1.5 border-b border-dashed border-border/70 last:border-b-0">
-              <span className="w-11 shrink-0 text-[12px] font-body font-semibold text-muted-foreground">{hora(d.dia + "T12:00:00", true)}</span>
+              <span className="w-11 shrink-0 text-[0.75rem] font-body font-semibold text-muted-foreground">{hora(d.dia + "T12:00:00", true)}</span>
               <div className="flex flex-wrap gap-1">
                 {d.telas.map((t) => (
-                  <span key={t.modulo} className="rounded-md bg-muted px-1.5 py-0.5 text-[11.5px] font-body">{nomeTela(t.modulo)}{t.n > 1 ? ` ${t.n}x` : ""}</span>
+                  <span key={t.modulo} className="rounded-md bg-muted px-1.5 py-0.5 text-[0.71875rem] font-body">{nomeTela(t.modulo)}{t.n > 1 ? ` ${t.n}x` : ""}</span>
                 ))}
               </div>
             </div>
           ))}
-          <p className="text-[11px] font-body text-muted-foreground mt-2">Últimos 14 dias, por tela e por dia.</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-2">Últimos 14 dias, por tela e por dia.</p>
         </div>
       </div>
     </div>

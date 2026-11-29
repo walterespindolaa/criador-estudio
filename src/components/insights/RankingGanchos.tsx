@@ -79,36 +79,36 @@ export function RankingGanchos({ media, ganchoDe, limite = 8 }: {
             <div key={l.midia.id} className={cn("grid grid-cols-[28px_1fr] sm:grid-cols-[28px_minmax(180px,1.6fr)_minmax(130px,1fr)_minmax(130px,1fr)_80px] gap-x-3 gap-y-2 items-center px-1 py-3 border-b-[1.5px] border-dashed border-foreground/15 last:border-b-0", i === 0 && "")}>
               <span className={cn("w-7 h-7 rounded-full grid place-items-center text-xs font-extrabold", i === 0 ? "bg-[#EA4918] text-white border border-foreground/25" : "border border-foreground/25 bg-card")}>{i + 1}</span>
               <div className="min-w-0">
-                <p className="font-display font-bold text-[13.5px] leading-snug line-clamp-2">"{l.gancho}"</p>
-                <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1.5">
+                <p className="font-display font-bold text-[0.84375rem] leading-snug line-clamp-2">"{l.gancho}"</p>
+                <p className="text-[0.6875rem] text-muted-foreground mt-0.5 flex items-center gap-1.5">
                   {l.midia.posted_at ? new Date(l.midia.posted_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : ""}
                   {l.midia.permalink && <a href={l.midia.permalink} target="_blank" rel="noreferrer" aria-label="Abrir no Instagram" className="hover:text-primary"><ExternalLink className="h-3 w-3" /></a>}
                 </p>
               </div>
               <div className="col-start-2 sm:col-start-auto">
-                <div className="flex justify-between text-[11px] text-muted-foreground"><span>passou do início</span><b className="text-foreground">{l.passou == null ? "—" : `${Math.round(l.passou)}%`}</b></div>
+                <div className="flex justify-between text-[0.6875rem] text-muted-foreground"><span>passou do início</span><b className="text-foreground">{l.passou == null ? "—" : `${Math.round(l.passou)}%`}</b></div>
                 <div className="mt-1 h-2.5 rounded-full border border-foreground/15 bg-card overflow-hidden">
                   {l.passou != null && <div className={cn("h-full rounded-full", l.passou >= 65 ? "bg-[#00A652]" : l.passou >= 55 ? "bg-[#FFCF03]" : "bg-[#EA4918]")} style={{ width: `${l.passou}%` }} />}
                 </div>
               </div>
               <div className="col-start-2 sm:col-start-auto">
-                <div className="flex justify-between text-[11px] text-muted-foreground"><span>tempo médio</span><b className="text-foreground">{segs(l.tempoMedioS)}</b></div>
+                <div className="flex justify-between text-[0.6875rem] text-muted-foreground"><span>tempo médio</span><b className="text-foreground">{segs(l.tempoMedioS)}</b></div>
                 <div className="mt-1 h-2.5 rounded-full border border-foreground/15 bg-card overflow-hidden">
                   {l.tempoMedioS != null && <div className="h-full rounded-full bg-[#0061EE]" style={{ width: `${(l.tempoMedioS / maxT) * 100}%` }} />}
                 </div>
               </div>
               <div className="col-start-2 sm:col-start-auto sm:text-right">
                 <p className="font-display font-extrabold text-base leading-none">{fmtNum(l.views)}</p>
-                <p className="text-[10.5px] text-muted-foreground">visualizações</p>
+                <p className="text-[0.65625rem] text-muted-foreground">visualizações</p>
               </div>
             </div>
           ))}
         </div>
       )}
       {(semFoto > 0 && j !== "total") && (
-        <p className="mt-3 text-[11px] text-muted-foreground">{semFoto} {semFoto === 1 ? "Reels ficou" : "Reels ficaram"} de fora por não ter a foto dessa idade.</p>
+        <p className="mt-3 text-[0.6875rem] text-muted-foreground">{semFoto} {semFoto === 1 ? "Reels ficou" : "Reels ficaram"} de fora por não ter a foto dessa idade.</p>
       )}
-      <p className="mt-2 text-[11px] text-muted-foreground">"Passou do início" é 100% menos a taxa de quem pulou nos 3 primeiros segundos, segundo o Instagram. A Meta ainda trata esse número como estimado.</p>
+      <p className="mt-2 text-[0.6875rem] text-muted-foreground">"Passou do início" é 100% menos a taxa de quem pulou nos 3 primeiros segundos, segundo o Instagram. A Meta ainda trata esse número como estimado.</p>
     </div>
   );
 }

@@ -26,7 +26,7 @@ export function NextBestAction({ comAvisos = false }: { comAvisos?: boolean } = 
           <CheckCircle2 className="h-5 w-5" />
         </div>
         <div className="min-w-0">
-          <p className="font-display text-[15px] font-bold">Você está em dia ✨</p>
+          <p className="font-display text-[0.9375rem] font-bold">Você está em dia ✨</p>
           <p className="text-sm text-muted-foreground">Sem pendências urgentes. Que tal planejar a próxima semana?</p>
         </div>
         <button onClick={() => navigate("/app/metas")} className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:opacity-90">
@@ -43,8 +43,8 @@ export function NextBestAction({ comAvisos = false }: { comAvisos?: boolean } = 
         <Zap className="h-5 w-5" />
       </div>
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">Sua próxima melhor ação</p>
-        <p className="font-display text-[15px] font-bold leading-tight">{top.title}</p>
+        <p className="text-[0.6875rem] font-semibold uppercase tracking-wider text-primary">Sua próxima melhor ação</p>
+        <p className="font-display text-[0.9375rem] font-bold leading-tight">{top.title}</p>
         <p className="line-clamp-2 text-sm text-muted-foreground">{top.message}</p>
       </div>
       {top.action && (
@@ -56,8 +56,8 @@ export function NextBestAction({ comAvisos = false }: { comAvisos?: boolean } = 
     {outros.length > 0 && (
       <ul className="mt-3 space-y-1.5 border-t border-primary/15 pt-3 sm:ml-[60px]">
         {outros.map((n) => (
-          <li key={n.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px]">
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${ROTULO[n.type]?.cls ?? "bg-muted"}`}>{ROTULO[n.type]?.txt ?? "AVISO"}</span>
+          <li key={n.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.78125rem]">
+            <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-bold ${ROTULO[n.type]?.cls ?? "bg-muted"}`}>{ROTULO[n.type]?.txt ?? "AVISO"}</span>
             <b className="font-semibold">{n.title}</b>
             <span className="min-w-0 flex-1 truncate text-muted-foreground max-sm:basis-full">{n.message}</span>
             {n.action && (

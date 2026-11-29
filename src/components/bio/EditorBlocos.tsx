@@ -488,7 +488,7 @@ export function FormBloco({ bloco, salvar, slugPublico, telefonePadrao, secoes =
             <div key={i} className="rounded-xl border border-border p-3 space-y-2 bg-muted/30">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-body font-semibold text-muted-foreground">Pergunta {i + 1}</span>
-                <Button type="button" size="sm" variant="ghost" onClick={() => p({ itens: itens.filter((_, n) => n !== i) })}>
+                <Button aria-label="Excluir" type="button" size="sm" variant="ghost" onClick={() => p({ itens: itens.filter((_, n) => n !== i) })}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -984,7 +984,7 @@ export function FormBloco({ bloco, salvar, slugPublico, telefonePadrao, secoes =
             <div key={i} className="rounded-xl border border-border p-3 space-y-2 bg-muted/30">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-body font-semibold text-muted-foreground">Depoimento {i + 1}</span>
-                <Button type="button" size="sm" variant="ghost" onClick={() => p({ itens: deps.filter((_, n) => n !== i) })}>
+                <Button aria-label="Excluir" type="button" size="sm" variant="ghost" onClick={() => p({ itens: deps.filter((_, n) => n !== i) })}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>

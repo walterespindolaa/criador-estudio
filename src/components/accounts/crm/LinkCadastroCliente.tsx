@@ -95,8 +95,8 @@ export function LinkCadastroCliente({ crmClientId, clienteNome, temCria = false 
             <Send className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-display font-bold text-foreground">Peça os dados pro cliente</p>
-            <p className="text-[11.5px] font-body text-muted-foreground mt-0.5 leading-relaxed">
+            <p className="text-[0.875rem] font-display font-bold text-foreground">Peça os dados pro cliente</p>
+            <p className="text-[0.71875rem] font-body text-muted-foreground mt-0.5 leading-relaxed">
               Um link onde ele preenche CNPJ, razão social, endereço, responsável e já conta do negócio dele.
               Valor, vencimento e multa não aparecem: isso continua sendo só seu.
               {temCria && " Como ele usa o Cria, o que for de marca (tom de voz, público, propósito) entra direto no Brandbook dele."}
@@ -120,7 +120,7 @@ export function LinkCadastroCliente({ crmClientId, clienteNome, temCria = false 
 
         {escolhendo && (
           <div className="mt-3 rounded-xl border border-border bg-card p-3.5">
-            <p className="text-[12.5px] font-body font-semibold text-foreground">Quem vai responder?</p>
+            <p className="text-[0.78125rem] font-body font-semibold text-foreground">Quem vai responder?</p>
             <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
               {PERFIS_INTAKE.map((p) => {
                 const on = perfil === p.valor;
@@ -128,20 +128,20 @@ export function LinkCadastroCliente({ crmClientId, clienteNome, temCria = false 
                   <button key={p.valor} type="button" onClick={() => setPerfil(p.valor)} aria-pressed={on}
                     className={cn("rounded-xl border-[1.5px] px-3 py-2.5 text-left transition-colors",
                       on ? "border-primary bg-primary/[0.06]" : "border-border bg-card hover:bg-muted/40")}>
-                    <span className="block text-[13px] font-body font-bold text-foreground">{p.nome}</span>
-                    <span className="block text-[11px] font-body text-muted-foreground mt-0.5 leading-snug">{p.explica}</span>
+                    <span className="block text-[0.8125rem] font-body font-bold text-foreground">{p.nome}</span>
+                    <span className="block text-[0.6875rem] font-body text-muted-foreground mt-0.5 leading-snug">{p.explica}</span>
                   </button>
                 );
               })}
             </div>
-            <p className="mt-3.5 text-[12.5px] font-body font-semibold text-foreground">O que este link vai pedir?</p>
+            <p className="mt-3.5 text-[0.78125rem] font-body font-semibold text-foreground">O que este link vai pedir?</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {ATALHOS_ETAPAS.map((a) => {
                 const igual = a.steps.length === marcadas.length && a.steps.every((x) => marcadas.includes(x));
                 return (
                   <button key={a.nome} type="button" onClick={() => setMarcadas(a.steps)}
                     title={a.explica}
-                    className={cn("text-[11.5px] font-body font-semibold px-2.5 py-1.5 rounded-lg border transition-colors",
+                    className={cn("text-[0.71875rem] font-body font-semibold px-2.5 py-1.5 rounded-lg border transition-colors",
                       igual ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
                     {a.nome}
                   </button>
@@ -160,8 +160,8 @@ export function LinkCadastroCliente({ crmClientId, clienteNome, temCria = false 
                       {on && <Check className="h-3 w-3" strokeWidth={3} />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[12.5px] font-body font-semibold text-foreground">{pos + 1}. {e.titulo}</span>
-                      <span className="block text-[11px] font-body text-muted-foreground">{e.campos.length} perguntas</span>
+                      <span className="block text-[0.78125rem] font-body font-semibold text-foreground">{pos + 1}. {e.titulo}</span>
+                      <span className="block text-[0.6875rem] font-body text-muted-foreground">{e.campos.length} perguntas</span>
                     </span>
                   </button>
                 );
@@ -192,10 +192,10 @@ export function LinkCadastroCliente({ crmClientId, clienteNome, temCria = false 
                     {chegou ? <MessageSquare className="h-3.5 w-3.5" /> : feito ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[12.5px] font-body font-semibold text-foreground">
+                    <p className="text-[0.78125rem] font-body font-semibold text-foreground">
                       {chegou ? "O cliente respondeu" : feito ? "Respostas aplicadas na ficha" : "Aguardando o cliente"}
                     </p>
-                    <p className="text-[11px] font-body text-muted-foreground">
+                    <p className="text-[0.6875rem] font-body text-muted-foreground">
                       {/* Enquanto não foi aplicado, o perfil troca com um clique. */}
                       {feito
                         ? (e.perfil === "empresa" ? "Empresa" : "Especialista")
@@ -220,7 +220,7 @@ export function LinkCadastroCliente({ crmClientId, clienteNome, temCria = false 
                     {chegou ? "Ver e aplicar" : "Ver respostas"}
                   </Button>
                   {!feito && (
-                    <Button size="sm" variant="outline" className="rounded-lg h-8" onClick={() => void copiar(e.token)}>
+                    <Button aria-label="Copiar link" size="sm" variant="outline" className="rounded-lg h-8" onClick={() => void copiar(e.token)}>
                       <Link2 className="h-3.5 w-3.5" />
                     </Button>
                   )}
@@ -243,7 +243,7 @@ export function LinkCadastroCliente({ crmClientId, clienteNome, temCria = false 
         )}
 
         {voltou.length > 0 && (
-          <p className="mt-2 text-[11.5px] font-body text-primary font-semibold">
+          <p className="mt-2 text-[0.71875rem] font-body text-primary font-semibold">
             Confira as respostas antes de aplicar: só o que estiver vazio na ficha é preenchido.
           </p>
         )}
@@ -266,17 +266,17 @@ export function LinkCadastroCliente({ crmClientId, clienteNome, temCria = false 
               if (respondidos.length === 0) return null;
               return (
                 <div key={et.titulo} className="rounded-xl border border-border bg-muted/20 p-3">
-                  <p className="text-[11px] font-body font-bold uppercase tracking-wider text-primary mb-2">{et.titulo}</p>
+                  <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-primary mb-2">{et.titulo}</p>
                   <div className="space-y-2">
                     {respondidos.map((c) => (
                       <div key={c.chave}>
-                        <p className="text-[11px] font-body font-semibold text-muted-foreground flex items-center gap-1.5">
+                        <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground flex items-center gap-1.5">
                           {c.label}
                           {CAMPOS_CADASTRO.has(c.chave) && (
-                            <span className="text-[9.5px] font-bold uppercase text-primary/70">cadastro</span>
+                            <span className="text-[0.59375rem] font-bold uppercase text-primary/70">cadastro</span>
                           )}
                         </p>
-                        <p className="text-[12.5px] font-body text-foreground whitespace-pre-wrap leading-relaxed">
+                        <p className="text-[0.78125rem] font-body text-foreground whitespace-pre-wrap leading-relaxed">
                           {(vendo?.answers ?? {})[c.chave]}
                         </p>
                         {(() => {
@@ -285,8 +285,8 @@ export function LinkCadastroCliente({ crmClientId, clienteNome, temCria = false 
                           if (!naFicha || naFicha.trim() === respondido) return null;
                           return (
                             <div className="mt-1.5 rounded-lg border border-amber-300/50 bg-amber-50 px-2.5 py-1.5">
-                              <p className="text-[10px] font-body font-bold uppercase tracking-wider text-amber-700">Na ficha hoje</p>
-                              <p className="text-[12px] font-body text-amber-900/90 whitespace-pre-wrap leading-relaxed">{naFicha}</p>
+                              <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-amber-700">Na ficha hoje</p>
+                              <p className="text-[0.75rem] font-body text-amber-900/90 whitespace-pre-wrap leading-relaxed">{naFicha}</p>
                             </div>
                           );
                         })()}

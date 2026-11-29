@@ -104,7 +104,7 @@ export function ImportKanbanDialog({ open, onOpenChange, externalClientId, criaO
         <div className="px-5 pt-5 pb-3">
           <DialogHeader className="text-left space-y-1">
             <DialogTitle className="font-display text-xl">Puxar do kanban {nomeCliente ? `de ${nomeCliente}` : "do cliente"}</DialogTitle>
-            <DialogDescription className="font-body text-[13px]">
+            <DialogDescription className="font-body text-[0.8125rem]">
               Vêm com título, legenda, roteiro, data e mídias. O kanban do cliente continua igual.
             </DialogDescription>
           </DialogHeader>
@@ -114,15 +114,15 @@ export function ImportKanbanDialog({ open, onOpenChange, externalClientId, criaO
               <div className="flex rounded-full bg-muted p-1 mt-3">
                 {([["agencia", `Criados por você · ${contagem(daAgencia)}`], ["todos", `Todos do kanban · ${contagem(kanban)}`]] as const).map(([k, rot]) => (
                   <button key={k} type="button" onClick={() => setQuem(k)}
-                    className={cn("flex-1 rounded-full py-2 text-[13px] font-body font-bold transition-colors",
+                    className={cn("flex-1 rounded-full py-2 text-[0.8125rem] font-body font-bold transition-colors",
                       quem === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>{rot}</button>
                 ))}
               </div>
               <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
-                <span className="text-[12px] font-body font-semibold text-muted-foreground mr-0.5">Período</span>
+                <span className="text-[0.75rem] font-body font-semibold text-muted-foreground mr-0.5">Período</span>
                 {([[30, "30 dias"], [90, "90 dias"], [0, "Tudo"]] as const).map(([v, rot]) => (
                   <button key={v} type="button" onClick={() => setPeriodo(v)}
-                    className={cn("rounded-full border px-3 py-1 text-[12px] font-body font-bold transition-colors",
+                    className={cn("rounded-full border px-3 py-1 text-[0.75rem] font-body font-bold transition-colors",
                       periodo === v ? "bg-foreground text-background border-foreground" : "border-border text-muted-foreground")}>{rot}</button>
                 ))}
               </div>
@@ -145,7 +145,7 @@ export function ImportKanbanDialog({ open, onOpenChange, externalClientId, criaO
               <p className="text-xs text-muted-foreground font-body mt-1">Confira se você ainda gerencia esta conta e tente de novo.</p>
             </div>
           ) : visiveis.length === 0 ? (
-            <p className="text-center text-[13px] font-body text-muted-foreground py-8">
+            <p className="text-center text-[0.8125rem] font-body text-muted-foreground py-8">
               {quem === "agencia" ? "Nada criado por você no kanban dele nesse período." : "O kanban está vazio nesse período."}
             </p>
           ) : (
@@ -168,32 +168,32 @@ export function ImportKanbanDialog({ open, onOpenChange, externalClientId, criaO
                       {thumb && <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-display font-bold text-[14px] leading-snug">{p.title}</p>
+                      <p className="font-display font-bold text-[0.875rem] leading-snug">{p.title}</p>
                       <div className="flex flex-wrap gap-1 mt-1.5">
                         {[FORMAT_LABELS[p.format] ?? cap(p.format), STATUS_LABELS[st] ?? cap(st), fmtDate(p.scheduled_date),
                           ...(p.media?.length ? [`${p.media.length} ${p.media.length === 1 ? "mídia" : "mídias"}`] : [])].map((t) => (
-                          <span key={t} className="text-[10.5px] font-body font-bold rounded-full bg-muted px-2 py-0.5 text-muted-foreground">{t}</span>
+                          <span key={t} className="text-[0.65625rem] font-body font-bold rounded-full bg-muted px-2 py-0.5 text-muted-foreground">{t}</span>
                         ))}
                         {p.created_by ? (
-                          <span className={cn("text-[10.5px] font-body font-bold rounded-full px-2 py-0.5",
+                          <span className={cn("text-[0.65625rem] font-body font-bold rounded-full px-2 py-0.5",
                             p.criado_pela_agencia ? "bg-primary/10 text-primary" : "bg-blue-100 text-blue-700")}>
                             criado por {p.criado_pela_agencia ? (p.criado_por_nome?.split(" ")[0] ?? "você") : "o cliente"}
                           </span>
                         ) : (
-                          <span className="text-[10.5px] font-body font-bold rounded-full px-2 py-0.5 bg-muted text-muted-foreground">criado antes</span>
+                          <span className="text-[0.65625rem] font-body font-bold rounded-full px-2 py-0.5 bg-muted text-muted-foreground">criado antes</span>
                         )}
-                        {p.ja_importado && <span className="text-[10.5px] font-body font-bold rounded-full px-2 py-0.5 bg-green-100 text-green-700">já está no Cria Post</span>}
+                        {p.ja_importado && <span className="text-[0.65625rem] font-body font-bold rounded-full px-2 py-0.5 bg-green-100 text-green-700">já está no Cria Post</span>}
                       </div>
                     </div>
                     <button type="button" onClick={(e) => { e.stopPropagation(); dispensar(p.id); }}
-                      className="shrink-0 text-[12px] font-body font-semibold text-muted-foreground hover:text-foreground px-1">
+                      className="shrink-0 text-[0.75rem] font-body font-semibold text-muted-foreground hover:text-foreground px-1">
                       {disp ? "Voltar" : "Dispensar"}
                     </button>
                   </div>
                 );
               })}
               {foraDoPeriodo > 0 && periodo !== 0 && (
-                <p className="text-center text-[12.5px] font-body text-muted-foreground pt-1">
+                <p className="text-center text-[0.78125rem] font-body text-muted-foreground pt-1">
                   {foraDoPeriodo} mais {foraDoPeriodo === 1 ? "antigo" : "antigos"} fora do período.{" "}
                   <button type="button" onClick={() => setPeriodo(0)} className="text-primary font-bold">Ver tudo</button>
                 </p>
@@ -204,7 +204,7 @@ export function ImportKanbanDialog({ open, onOpenChange, externalClientId, criaO
 
         {criaOwnerId && kanban.length > 0 && (
           <div className="border-t border-border px-5 pt-3 pb-4 space-y-2">
-            <p className="text-[13px] font-body font-semibold">{n ? `${n} ${n === 1 ? "selecionado" : "selecionados"}` : "Nenhum selecionado"}</p>
+            <p className="text-[0.8125rem] font-body font-semibold">{n ? `${n} ${n === 1 ? "selecionado" : "selecionados"}` : "Nenhum selecionado"}</p>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1 rounded-full h-11" disabled={!n || importPosts.isPending} onClick={() => void puxar("producao")}>Só puxar</Button>
               <Button className="flex-1 rounded-full h-11" disabled={!n || importPosts.isPending} onClick={() => void puxar("aprovacao")}>

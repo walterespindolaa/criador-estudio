@@ -82,11 +82,11 @@ export function NotasRelatorioSalvas({ crmClientId, onAbrirPeriodo }: Props) {
               <summary className="cursor-pointer text-xs font-body font-semibold text-foreground flex items-center justify-between gap-2 list-none [&::-webkit-details-marker]:hidden">
                 <span>Nota do relatório · {label(n.period_key)}</span>
                 <span className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-[10px] font-normal text-muted-foreground">
+                  <span className="text-[0.625rem] font-normal text-muted-foreground">
                     {n.updated_at ? `editada em ${new Date(n.updated_at).toLocaleDateString("pt-BR")}` : ""}
                   </span>
                   {onAbrirPeriodo && since && until && (
-                    <button
+                    <button aria-label="Reabrir o relatório deste período (editar, baixar, compartilhar)"
                       type="button"
                       title="Reabrir o relatório deste período (editar, baixar, compartilhar)"
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); onAbrirPeriodo(since, until); }}
@@ -95,7 +95,7 @@ export function NotasRelatorioSalvas({ crmClientId, onAbrirPeriodo }: Props) {
                       <FileText className="h-3.5 w-3.5" />
                     </button>
                   )}
-                  <button
+                  <button aria-label="Excluir nota"
                     type="button"
                     title="Excluir nota"
                     onClick={async (e) => {
@@ -115,22 +115,22 @@ export function NotasRelatorioSalvas({ crmClientId, onAbrirPeriodo }: Props) {
               </summary>
               {(n.body ?? "").trim() && (
                 <div className="mt-2">
-                  <p className="text-[10px] font-body font-bold uppercase tracking-wide text-muted-foreground">Recado</p>
-                  <p className="mt-1 text-[13px] font-body text-foreground whitespace-pre-wrap leading-relaxed">{(n.body ?? "").trim()}</p>
+                  <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Recado</p>
+                  <p className="mt-1 text-[0.8125rem] font-body text-foreground whitespace-pre-wrap leading-relaxed">{(n.body ?? "").trim()}</p>
                 </div>
               )}
               {(n.next_steps ?? "").trim() && (
                 <div className="mt-3">
-                  <p className="text-[10px] font-body font-bold uppercase tracking-wide text-muted-foreground">Próximos passos</p>
-                  <p className="mt-1 text-[13px] font-body text-foreground whitespace-pre-wrap leading-relaxed">{(n.next_steps ?? "").trim()}</p>
+                  <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Próximos passos</p>
+                  <p className="mt-1 text-[0.8125rem] font-body text-foreground whitespace-pre-wrap leading-relaxed">{(n.next_steps ?? "").trim()}</p>
                 </div>
               )}
               {(n.analysis_html ?? "").trim() && (
                 <div className="mt-3">
-                  <p className="text-[10px] font-body font-bold uppercase tracking-wide text-muted-foreground">Análise do período</p>
+                  <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Análise do período</p>
                   {/* HTML do editor da própria gestora (ou da IA), sanitizado antes de renderizar. */}
                   <div
-                    className="mt-1 text-[13px] font-body text-foreground leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1.5"
+                    className="mt-1 text-[0.8125rem] font-body text-foreground leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1.5"
                     dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(n.analysis_html ?? "") }}
                   />
                 </div>

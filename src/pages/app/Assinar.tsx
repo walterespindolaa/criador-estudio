@@ -304,7 +304,7 @@ export default function Assinar() {
   const classeBotao = (plan: (typeof PLANS)[number]) => {
     const i = infoPlano(plan);
     return cn(
-      "w-full rounded-full border-2 px-5 py-3 font-body text-[15px] font-extrabold transition-transform active:translate-y-[1px] disabled:opacity-60 shadow-[0_2px_0_hsl(var(--foreground))]",
+      "w-full rounded-full border-2 px-5 py-3 font-body text-[0.9375rem] font-extrabold transition-transform active:translate-y-[1px] disabled:opacity-60 shadow-[0_2px_0_hsl(var(--foreground))]",
       i.atual
         ? "bg-card text-foreground pointer-events-none opacity-70"
         : i.destaque
@@ -332,7 +332,7 @@ export default function Assinar() {
         {(i.atual || i.destaque) && (
           <div
             className={cn(
-              "absolute -top-7 -right-3 z-10 grid h-[88px] w-[88px] rotate-12 place-items-center rounded-full border-2 text-center font-display text-[13px] font-extrabold leading-none shadow-[2px_2px_0_hsl(var(--foreground))]",
+              "absolute -top-7 -right-3 z-10 grid h-[88px] w-[88px] rotate-12 place-items-center rounded-full border-2 text-center font-display text-[0.8125rem] font-extrabold leading-none shadow-[2px_2px_0_hsl(var(--foreground))]",
               i.atual ? "bg-emerald-500 text-white" : "bg-[#FFCF03] text-[#1D1B18]",
             )}
             style={{ borderColor: TINTA }}
@@ -342,13 +342,13 @@ export default function Assinar() {
         )}
         <div className={cn("rounded-t-[22px] border-b-2 px-5 pb-4 pt-5 pr-20", e.cab)} style={{ borderColor: TINTA }}>
           {/* O VERBO do degrau: a pessoa compra uma mudança, não uma lista. */}
-          <p className={cn("text-[28px] leading-none", e.verbo)} style={{ fontFamily: "'Caveat', cursive", fontWeight: 700 }}>{plan.verbo}</p>
-          <h2 className="mt-1 font-display text-[22px] font-extrabold leading-tight">{plan.name}</h2>
-          <p className="mt-0.5 text-[13px] font-body leading-snug opacity-85">{plan.tagline}</p>
+          <p className={cn("text-[1.75rem] leading-none", e.verbo)} style={{ fontFamily: "'Caveat', cursive", fontWeight: 700 }}>{plan.verbo}</p>
+          <h2 className="mt-1 font-display text-[1.375rem] font-extrabold leading-tight">{plan.name}</h2>
+          <p className="mt-0.5 text-[0.8125rem] font-body leading-snug opacity-85">{plan.tagline}</p>
         </div>
         <div className="px-5 pt-4">
           <div className="flex items-end gap-1 whitespace-nowrap">
-            <span className="font-display text-[38px] font-extrabold leading-none text-foreground">{plan.price}</span>
+            <span className="font-display text-[2.375rem] font-extrabold leading-none text-foreground">{plan.price}</span>
             <span className="mb-1 font-body text-sm text-muted-foreground">/mês</span>
           </div>
           {podeTestar && <p className="mt-1 text-xs font-body text-muted-foreground">a partir de {dataCobranca}</p>}
@@ -411,10 +411,10 @@ export default function Assinar() {
           Repaginado (07/11/2026): selo "Planos" amarelo, frase grande com o
           grifo amarelo atrás de "o processo". */}
       <div className="relative w-full max-w-6xl px-2 pb-2 pt-2 mb-4 text-center">
-        <span className="inline-block -rotate-2 rounded-full border-2 bg-[#FFCF03] px-3 py-0.5 text-[11px] font-body font-extrabold uppercase tracking-wider text-[#1D1B18]" style={{ borderColor: "#1D1B18" }}>
+        <span className="inline-block -rotate-2 rounded-full border-2 bg-[#FFCF03] px-3 py-0.5 text-[0.6875rem] font-body font-extrabold uppercase tracking-wider text-[#1D1B18]" style={{ borderColor: "#1D1B18" }}>
           Planos
         </span>
-        <h1 className="mt-3 font-display text-[28px] sm:text-[40px] font-extrabold leading-[1.02] tracking-tight text-foreground">
+        <h1 className="mt-3 font-display text-[1.75rem] sm:text-[2.5rem] font-extrabold leading-[1.02] tracking-tight text-foreground">
           Todo mundo tem as ideias.
           <br />
           <span className="relative inline-block text-primary">
@@ -422,7 +422,7 @@ export default function Assinar() {
             <span className="relative">Quase ninguém tem o processo.</span>
           </span>
         </h1>
-        <p className="mx-auto mt-2 max-w-xl text-sm sm:text-[15px] font-body leading-relaxed text-muted-foreground">
+        <p className="mx-auto mt-2 max-w-xl text-sm sm:text-[0.9375rem] font-body leading-relaxed text-muted-foreground">
           Escolha até onde você quer que o Cria vá com você: organizar a bagunça,
           escrever junto, ou fazer por você.
         </p>
@@ -450,10 +450,10 @@ export default function Assinar() {
           style={{ borderColor: "#1D1B18" }}
         >
           <div className="flex sm:flex-col items-center justify-center gap-2 sm:gap-0 bg-[#00A652] px-5 py-2.5 sm:py-3 text-white border-b-2 sm:border-b-0 sm:border-r-2 border-dashed" style={{ borderColor: "#1D1B18" }}>
-            <span className="font-display text-2xl sm:text-[30px] font-extrabold leading-none">7 dias</span>
-            <span className="text-[11px] font-body font-bold uppercase tracking-wider">grátis</span>
+            <span className="font-display text-2xl sm:text-[1.875rem] font-extrabold leading-none">7 dias</span>
+            <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wider">grátis</span>
           </div>
-          <p className="flex-1 px-4 py-3 text-[13.5px] font-body leading-relaxed text-foreground self-center">
+          <p className="flex-1 px-4 py-3 text-[0.84375rem] font-body leading-relaxed text-foreground self-center">
             {podeTestar ? (
               <>
                 <b>Hoje você não paga nada.</b> A primeira cobrança é em <b>{dataCobranca}</b>. A gente avisa por
@@ -560,7 +560,7 @@ export default function Assinar() {
         <p className="inline-flex items-center gap-2 font-display text-lg font-extrabold text-foreground">
           <ShieldCheck className="h-5 w-5" /> Cancelar leva 2 cliques
         </p>
-        <p className="mt-1 text-[21px] leading-[1.1] text-foreground" style={{ fontFamily: "'Caveat', cursive", fontWeight: 700 }}>
+        <p className="mt-1 text-[1.3125rem] leading-[1.1] text-foreground" style={{ fontFamily: "'Caveat', cursive", fontWeight: 700 }}>
           Sem ligação, sem formulário, sem falar com ninguém. Se em um mês o Cria não te economizar tempo, você sai e não paga o mês seguinte.
         </p>
       </div>
@@ -644,7 +644,7 @@ export default function Assinar() {
       {/* O FECHO. A última coisa que ela lê antes de decidir não pode ser
           "Pagamento seguro", isso é rodapé de e-commerce. Tem que ser o motivo. */}
       <div className="w-full max-w-2xl mt-10 text-center">
-        <p className="text-[15px] font-body text-foreground leading-relaxed">
+        <p className="text-[0.9375rem] font-body text-foreground leading-relaxed">
           O que trava a maioria não é falta de ideia, é o domingo à noite olhando pro
           calendário vazio, o post pela metade, a legenda que não sai.
           <span className="font-display font-bold"> O cria existe pra isso não acontecer de novo.</span>

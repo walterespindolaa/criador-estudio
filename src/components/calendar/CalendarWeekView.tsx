@@ -74,7 +74,7 @@ export function CalendarWeekView({ posts, pillars, weekDays, weekOffset, onWeekC
           const isToday = day.date === today;
           return (
             <div key={day.date} className={cn("text-center py-3 border-l border-border", isToday && "bg-primary/5")}>
-              <p className="text-[11px] uppercase tracking-wider font-body font-semibold text-muted-foreground">{day.name}</p>
+              <p className="text-[0.6875rem] uppercase tracking-wider font-body font-semibold text-muted-foreground">{day.name}</p>
               <p className={cn("text-lg font-display font-bold mt-0.5", isToday ? "text-primary" : "text-foreground")}>{day.dayNum}</p>
               {isToday && <div className="w-1.5 h-1.5 bg-primary rounded-full mx-auto mt-1" />}
             </div>
@@ -83,7 +83,7 @@ export function CalendarWeekView({ posts, pillars, weekDays, weekOffset, onWeekC
       </div>
 
       <div className="grid grid-cols-[60px_repeat(7,1fr)] border-b border-border bg-muted/20">
-        <div className="px-2 py-2 text-[10px] font-body font-semibold uppercase text-muted-foreground flex items-center justify-end gap-1"><Clock className="h-3 w-3" /> Sem horário</div>
+        <div className="px-2 py-2 text-[0.625rem] font-body font-semibold uppercase text-muted-foreground flex items-center justify-end gap-1"><Clock className="h-3 w-3" /> Sem horário</div>
         {weekDays.map((day) => {
           const dayPosts = (postsByDay.get(day.date) ?? []).filter((p) => !p.scheduled_time);
           const key = `untimed-${day.date}`;
@@ -108,7 +108,7 @@ export function CalendarWeekView({ posts, pillars, weekDays, weekOffset, onWeekC
                     style={{ borderLeftColor: pillar?.color, borderLeftWidth: pillar ? 3 : undefined, pointerEvents: dragging ? "none" : undefined }}
                     className={cn("w-full text-left rounded-md border px-1.5 py-1 hover:shadow-warm-md hover:scale-[1.01] transition-all duration-150", onReschedule && "cursor-grab active:cursor-grabbing", getStatusClasses(post.status))}
                   >
-                    <p className="text-[10px] font-body font-medium line-clamp-1">{post.title}</p>
+                    <p className="text-[0.625rem] font-body font-medium line-clamp-1">{post.title}</p>
                   </button>
                 );
               })}
@@ -120,7 +120,7 @@ export function CalendarWeekView({ posts, pillars, weekDays, weekOffset, onWeekC
       <div className="relative grid grid-cols-[60px_repeat(7,1fr)]" style={{ height: HOURS.length * HOUR_HEIGHT }}>
         <div className="relative">
           {HOURS.map((h) => (
-            <div key={h} className="absolute left-0 right-0 text-[10px] font-body font-semibold uppercase text-muted-foreground text-right pr-2" style={{ top: (h - START_HOUR) * HOUR_HEIGHT, height: HOUR_HEIGHT }}>{formatHour(h)}</div>
+            <div key={h} className="absolute left-0 right-0 text-[0.625rem] font-body font-semibold uppercase text-muted-foreground text-right pr-2" style={{ top: (h - START_HOUR) * HOUR_HEIGHT, height: HOUR_HEIGHT }}>{formatHour(h)}</div>
           ))}
         </div>
 
@@ -164,9 +164,9 @@ export function CalendarWeekView({ posts, pillars, weekDays, weekOffset, onWeekC
                     style={{ top: `${top}px`, minHeight: "60px", borderLeftColor: pillar?.color, borderLeftWidth: pillar ? 3 : 1, pointerEvents: dragging ? "none" : undefined }}
                     className={cn("absolute left-1 right-1 rounded-lg border p-2 overflow-hidden hover:shadow-warm-md hover:scale-[1.01] transition-all duration-150 group", onReschedule ? "cursor-grab active:cursor-grabbing" : "cursor-pointer", getStatusClasses(post.status))}
                   >
-                    <span className="text-[10px] font-body font-semibold opacity-80">{post.scheduled_time?.slice(0, 5)}</span>
+                    <span className="text-[0.625rem] font-body font-semibold opacity-80">{post.scheduled_time?.slice(0, 5)}</span>
                     <p className="text-xs font-body font-medium line-clamp-1 mt-0.5">{post.title}</p>
-                    {post.format && (<span className="text-[9px] font-body opacity-60 capitalize">{post.format}</span>)}
+                    {post.format && (<span className="text-[0.5625rem] font-body opacity-60 capitalize">{post.format}</span>)}
                   </button>
                 );
               })}

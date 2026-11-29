@@ -100,9 +100,9 @@ export function KpiCard({ rotulo, valor, atual, anterior, menorMelhor, dica }: {
   }
   return (
     <div className="rounded-2xl border border-border bg-card px-3.5 py-3" title={dica}>
-      <p className="text-[11px] font-body text-muted-foreground leading-tight">{rotulo}</p>
+      <p className="text-[0.6875rem] font-body text-muted-foreground leading-tight">{rotulo}</p>
       <p className="text-xl font-display font-extrabold text-foreground tabular-nums mt-1">{valor}</p>
-      <p className="text-[11px] font-body mt-0.5">{delta}</p>
+      <p className="text-[0.6875rem] font-body mt-0.5">{delta}</p>
     </div>
   );
 }
@@ -256,7 +256,7 @@ function ConteudoComport({ d, leituras }: { d: Comport; leituras: Leitura[] }) {
         <Bloco titulo="O que fazer com isso" icone={Lightbulb} sub="Regras fixas sobre os números desta página. Cada uma mostra o número que a disparou.">
           <div className="grid md:grid-cols-2 gap-2">
             {leituras.map((l, i) => (
-              <div key={i} className={cn("rounded-xl px-3 py-2.5 text-[13px] font-body",
+              <div key={i} className={cn("rounded-xl px-3 py-2.5 text-[0.8125rem] font-body",
                 l.nivel === "alto" ? "bg-red-50 text-red-950" : l.nivel === "medio" ? "bg-amber-50 text-amber-950" : "bg-muted/60 text-foreground")}>
                 <p className="font-semibold flex gap-1.5">{l.nivel !== "info" && <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />}{l.titulo}</p>
                 <p className="text-xs mt-1 opacity-80">{l.detalhe}</p>
@@ -274,19 +274,19 @@ function ConteudoComport({ d, leituras }: { d: Comport; leituras: Leitura[] }) {
             const calor = (s.seg_medio ?? 0) / maxSeg;
             return (
               <div key={s.id} className="grid grid-cols-[minmax(0,9.5rem)_1fr_auto] sm:grid-cols-[13rem_1fr_auto] items-center gap-2 py-0.5">
-                <span className="text-[12.5px] font-body text-foreground truncate" title={s.id}>{nomeSecao(s.id)}</span>
+                <span className="text-[0.78125rem] font-body text-foreground truncate" title={s.id}>{nomeSecao(s.id)}</span>
                 <div className="h-6 rounded-md bg-muted/70 overflow-hidden relative">
                   <div className="h-full rounded-md" style={{ width: `${Math.max(p, 1)}%`, background: `hsl(${18 + (1 - calor) * 200} 75% ${62 - calor * 14}%)` }} />
-                  <span className="absolute inset-y-0 left-2 flex items-center text-[11px] font-body font-semibold text-foreground tabular-nums">{Math.round(p)}%</span>
+                  <span className="absolute inset-y-0 left-2 flex items-center text-[0.6875rem] font-body font-semibold text-foreground tabular-nums">{Math.round(p)}%</span>
                 </div>
-                <span className="text-[11px] font-body text-muted-foreground tabular-nums whitespace-nowrap w-[8.5rem] text-right">
+                <span className="text-[0.6875rem] font-body text-muted-foreground tabular-nums whitespace-nowrap w-[8.5rem] text-right">
                   {segs(s.seg_medio)} · <span className={cn(s.saidas / maxSaida > 0.6 && s.saidas >= 3 && "text-red-700 font-semibold")}>{n(s.saidas)} saídas</span>
                 </span>
               </div>
             );
           })}
         </div>
-        <p className="text-[11px] font-body text-muted-foreground mt-3">Cor quente = seção que prende (mais segundos parados nela). Fria = passam direto.</p>
+        <p className="text-[0.6875rem] font-body text-muted-foreground mt-3">Cor quente = seção que prende (mais segundos parados nela). Fria = passam direto.</p>
       </Bloco>
 
       <div className="grid lg:grid-cols-2 gap-4">
@@ -309,9 +309,9 @@ function ConteudoComport({ d, leituras }: { d: Comport; leituras: Leitura[] }) {
               const p = total ? (100 * x.chegaram) / total : 0;
               return (
                 <div key={x.marca} className="flex items-center gap-3">
-                  <span className="w-14 text-[12px] font-body text-muted-foreground">{x.marca === 90 ? "fim" : `${x.marca}%`}</span>
+                  <span className="w-14 text-[0.75rem] font-body text-muted-foreground">{x.marca === 90 ? "fim" : `${x.marca}%`}</span>
                   <div className="flex-1 h-5 rounded-md bg-muted/70 overflow-hidden"><div className="h-full rounded-md bg-[#CE4A1D]" style={{ width: `${Math.max(p, 1)}%` }} /></div>
-                  <span className="w-20 text-right text-[12px] font-body tabular-nums">{Math.round(p)}% · {n(x.chegaram)}</span>
+                  <span className="w-20 text-right text-[0.75rem] font-body tabular-nums">{Math.round(p)}% · {n(x.chegaram)}</span>
                 </div>
               );
             })}
@@ -324,7 +324,7 @@ function ConteudoComport({ d, leituras }: { d: Comport; leituras: Leitura[] }) {
           <p className="text-sm font-body text-muted-foreground">Nenhum clique registrado ainda.</p>
         ) : (
           <div className="overflow-x-auto -mx-1">
-            <table className="w-full text-[12.5px] font-body">
+            <table className="w-full text-[0.78125rem] font-body">
               <thead className="text-muted-foreground"><tr className="text-left">
                 {["Onde clicou", "Seção", "Pessoas", "Cliques", "Altura", "% das visitas"].map((h) => <th key={h} className="px-2 py-1.5 font-medium whitespace-nowrap">{h}</th>)}
               </tr></thead>
@@ -333,8 +333,8 @@ function ConteudoComport({ d, leituras }: { d: Comport; leituras: Leitura[] }) {
                   <tr key={i} className="border-t border-border/60">
                     <td className="px-2 py-1.5 min-w-[180px]">
                       <span className="text-foreground">{c.alvo}</span>
-                      {c.leva_cadastro && <span className="ml-1.5 rounded-full bg-green-100 text-green-800 px-1.5 py-0.5 text-[10px] font-semibold">leva ao cadastro</span>}
-                      {c.alvo.startsWith("imagem:") && <span className="ml-1.5 rounded-full bg-amber-100 text-amber-900 px-1.5 py-0.5 text-[10px] font-semibold">não é link</span>}
+                      {c.leva_cadastro && <span className="ml-1.5 rounded-full bg-green-100 text-green-800 px-1.5 py-0.5 text-[0.625rem] font-semibold">leva ao cadastro</span>}
+                      {c.alvo.startsWith("imagem:") && <span className="ml-1.5 rounded-full bg-amber-100 text-amber-900 px-1.5 py-0.5 text-[0.625rem] font-semibold">não é link</span>}
                     </td>
                     <td className="px-2 py-1.5 text-muted-foreground whitespace-nowrap">{nomeSecao(c.secao)}</td>
                     <td className="px-2 py-1.5 tabular-nums">{n(c.pessoas)}</td>
@@ -381,14 +381,14 @@ function ConteudoComport({ d, leituras }: { d: Comport; leituras: Leitura[] }) {
 function TabelaSegmento({ linhas, total }: { linhas: (Segmento & { nome: string; sub?: string })[]; total: number }) {
   if (!linhas.length) return <p className="text-sm font-body text-muted-foreground">Sem dado.</p>;
   return (
-    <table className="w-full text-[12.5px] font-body">
+    <table className="w-full text-[0.78125rem] font-body">
       <thead className="text-muted-foreground"><tr className="text-left">
         {["", "Visitas", "Tempo", "Rolagem", "Sai em 5s", "Testar"].map((h) => <th key={h} className="py-1.5 pr-2 font-medium whitespace-nowrap">{h}</th>)}
       </tr></thead>
       <tbody>
         {linhas.slice(0, 10).map((l, i) => (
           <tr key={i} className="border-t border-border/60">
-            <td className="py-1.5 pr-2"><span className="font-semibold text-foreground">{l.nome}</span>{l.sub ? <span className="block text-[11px] text-muted-foreground">{l.sub}</span> : null}</td>
+            <td className="py-1.5 pr-2"><span className="font-semibold text-foreground">{l.nome}</span>{l.sub ? <span className="block text-[0.6875rem] text-muted-foreground">{l.sub}</span> : null}</td>
             <td className="py-1.5 pr-2 tabular-nums">{n(l.visitas)} <span className="text-muted-foreground">({total ? Math.round((100 * l.visitas) / total) : 0}%)</span></td>
             <td className="py-1.5 pr-2 tabular-nums">{segs(l.tempo_mediano)}</td>
             <td className="py-1.5 pr-2 tabular-nums">{pc(l.scroll_medio)}</td>

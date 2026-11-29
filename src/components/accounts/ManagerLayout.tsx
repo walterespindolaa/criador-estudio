@@ -364,7 +364,7 @@ export default function ManagerLayout() {
             aqui dentro pra marca de "ativo" (-left-2) não ser cortada. */}
         <div className="cria-rail-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-2">
         <div className="flex w-full flex-col items-stretch gap-1">
-          {railHovered && <p className="px-2 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Dia a dia</p>}
+          {railHovered && <p className="px-2 pt-1 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Dia a dia</p>}
           {railNode(Home, "Início", { active: isActive("/socialmidia/dashboard"), onClick: () => navigate("/socialmidia/dashboard") })}
           {/* MINHAS DEMANDAS no topo (19/10/2026, mockup aprovado). Antes ficava
               no bloco "Parceiro" lá embaixo e só se lia passando o mouse. */}
@@ -384,7 +384,7 @@ export default function ManagerLayout() {
               <span className="relative grid h-6 w-6 shrink-0 place-items-center text-violet-600">
                 <Briefcase className="h-[18px] w-[18px]" />
                 {!railHovered && filaParceiro.length > 0 && (
-                  <span className={cn("absolute -right-2.5 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-bold text-white ring-2 ring-[hsl(var(--sidebar-background))]",
+                  <span className={cn("absolute -right-2.5 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[0.625rem] font-bold text-white ring-2 ring-[hsl(var(--sidebar-background))]",
                     atrasadasParceiro > 0 ? "bg-red-600" : "bg-violet-600")}>
                     {atrasadasParceiro > 0 ? atrasadasParceiro : filaParceiro.length}
                   </span>
@@ -394,8 +394,8 @@ export default function ManagerLayout() {
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
                   <span className="truncate text-sm font-body font-bold">Minhas demandas</span>
                   <span className="ml-auto flex shrink-0 gap-1">
-                    {atrasadasParceiro > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1.5 text-[10.5px] font-bold text-white" title="atrasadas">{atrasadasParceiro}</span>}
-                    {filaParceiro.length > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-violet-600 px-1.5 text-[10.5px] font-bold text-white" title="abertas">{filaParceiro.length}</span>}
+                    {atrasadasParceiro > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1.5 text-[0.65625rem] font-bold text-white" title="atrasadas">{atrasadasParceiro}</span>}
+                    {filaParceiro.length > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-violet-600 px-1.5 text-[0.65625rem] font-bold text-white" title="abertas">{filaParceiro.length}</span>}
                   </span>
                 </span>
               )}
@@ -414,7 +414,7 @@ export default function ManagerLayout() {
                 railHovered ? "gap-3 px-2.5 justify-start" : "justify-center",
               )}
             >
-              <span className="relative grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary via-pink-500 to-violet-500 font-display text-[11px] font-extrabold text-white">
+              <span className="relative grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary via-pink-500 to-violet-500 font-display text-[0.6875rem] font-extrabold text-white">
                 {(atalhoMeuCria.nome.trim().charAt(0) || "C").toUpperCase()}
                 {atalhoMeuCria.avatar && (
                   <img src={atalhoMeuCria.avatar} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" />
@@ -423,7 +423,7 @@ export default function ManagerLayout() {
               {railHovered && (
                 <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap text-sm font-body font-medium">
                   <span className="truncate">Meu Cria</span>
-                  <span className={cn("ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold",
+                  <span className={cn("ml-auto shrink-0 rounded-full px-2 py-0.5 text-[0.625rem] font-extrabold",
                     atalhoMeuCria.pilula.pago ? "bg-gradient-to-r from-fuchsia-600 to-violet-600 text-white" : "bg-primary/12 text-primary")}>
                     {atalhoMeuCria.pilula.texto}
                   </span>
@@ -457,9 +457,9 @@ export default function ManagerLayout() {
                 isActive("/socialmidia/criakut") && "ring-2 ring-primary/40",
               )}
             >
-              <span className="block font-display text-[15px] font-bold leading-tight text-foreground">Criakut</span>
-              <span className="mt-0.5 block font-body text-[11.5px] leading-snug text-muted-foreground">Ache social mídia, designer, editor e filmmaker. E seja achado.</span>
-              <span className="mt-2 inline-flex rounded-full bg-primary px-2.5 py-0.5 font-body text-[11px] font-bold text-primary-foreground">Abrir comunidade</span>
+              <span className="block font-display text-[0.9375rem] font-bold leading-tight text-foreground">Criakut</span>
+              <span className="mt-0.5 block font-body text-[0.71875rem] leading-snug text-muted-foreground">Ache social mídia, designer, editor e filmmaker. E seja achado.</span>
+              <span className="mt-2 inline-flex rounded-full bg-primary px-2.5 py-0.5 font-body text-[0.6875rem] font-bold text-primary-foreground">Abrir comunidade</span>
             </button>
           ) : railNode(UsersRound, "Criakut", {
             active: isActive("/socialmidia/criakut"),
@@ -468,7 +468,7 @@ export default function ManagerLayout() {
           }))}
           {/* ── PARCEIRO: quem produz pras agências tem a fila AQUI dentro,
               na mesma casca da própria operação. Uma conta, dois papéis. ── */}
-          {souParceiro && railHovered && <p className="px-2 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Parceiro</p>}
+          {souParceiro && railHovered && <p className="px-2 pt-2 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Parceiro</p>}
           {souParceiro && railNode(CalendarCheck, "Minha agenda", { active: isActive("/socialmidia/minha-agenda"), onClick: () => navigate("/socialmidia/minha-agenda") })}
           {souParceiro && railNode(PackageCheck, "Entregues", { active: isActive("/socialmidia/entregues"), onClick: () => navigate("/socialmidia/entregues") })}
           {souParceiro && railNode(FileText, "Extrato do mês", { active: isActive("/socialmidia/extrato"), onClick: () => navigate("/socialmidia/extrato") })}
@@ -479,7 +479,7 @@ export default function ManagerLayout() {
             active: isActive("/socialmidia/caches"),
             onClick: () => navigate("/socialmidia/caches"),
           })}
-          {railHovered && (modules.length > 0 || hasHubCria) && <p className="px-2 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Módulos</p>}
+          {railHovered && (modules.length > 0 || hasHubCria) && <p className="px-2 pt-2 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Módulos</p>}
           {/* O PARCEIRO VÊ CADA MÓDULO NO MENU (Walter, 09/09/2026). Antes ele
              tinha UMA porta ("Módulos do Cria") que levava pra vitrine na home,
              pra não enfileirar cadeados. Só que assim os módulos existiam só
@@ -505,7 +505,7 @@ export default function ManagerLayout() {
                 </span>
               );
             const tipBadge = (
-              <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+              <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-semibold",
                 active ? "bg-emerald-500/12 text-emerald-600 ring-1 ring-inset ring-emerald-500/25" : m.coming_soon ? "bg-foreground/[0.07] text-muted-foreground" : "bg-primary/12 text-primary ring-1 ring-inset ring-primary/20")}>
                 {active && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
                 {active ? "Ativo" : m.coming_soon ? "Em breve" : brl(m.price_cents)}
@@ -514,7 +514,7 @@ export default function ManagerLayout() {
             return railNode(Icon, m.name, { active: !!route && isActive(route), onClick: () => openModule(m), corner, tipBadge });
           })}
           <div className="my-2 h-px w-full bg-border" />
-          {railHovered && <p className="px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Negócio</p>}
+          {railHovered && <p className="px-2 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Negócio</p>}
           {veEquipe && !parceiroPuro && railNode(UserPlus, "Equipe", { active: isActive("/socialmidia/equipe"), onClick: () => navigate("/socialmidia/equipe") })}
           {/* Parceiro puro: do bloco Negócio só as Comissões interessam
              (Relatório/Parceria/Contas são coisa de quem tem operação). */}
@@ -639,7 +639,7 @@ export default function ManagerLayout() {
           || location.pathname.startsWith("/socialmidia/hubcria")
           || /^\/socialmidia\/criacrm\/[^/]+/.test(location.pathname)) && (
           <div className="md:hidden px-4 py-2.5 bg-background border-b border-border">
-            <h1 className="font-display font-extrabold text-[17px] text-foreground leading-tight truncate">
+            <h1 className="font-display font-extrabold text-[1.0625rem] text-foreground leading-tight truncate">
               {heroTitle}
             </h1>
           </div>
@@ -670,9 +670,9 @@ export default function ManagerLayout() {
             className="relative flex flex-col items-center justify-center gap-1 px-2 py-1.5 rounded-2xl">
             <Icon className={cn("h-5 w-5", active ? "text-primary" : "text-muted-foreground")} strokeWidth={active ? 2 : 1.6} />
             {badge && badge.n > 0 && (
-              <span className={cn("absolute right-0 top-0 grid h-[17px] min-w-[17px] place-items-center rounded-full px-1 text-[9.5px] font-bold text-white", badge.vermelho ? "bg-red-600" : "bg-violet-600")}>{badge.n}</span>
+              <span className={cn("absolute right-0 top-0 grid h-[17px] min-w-[17px] place-items-center rounded-full px-1 text-[0.59375rem] font-bold text-white", badge.vermelho ? "bg-red-600" : "bg-violet-600")}>{badge.n}</span>
             )}
-            <span className={cn("text-[10px] font-body", active ? "text-primary font-semibold" : "text-muted-foreground font-medium")}>{label}</span>
+            <span className={cn("text-[0.625rem] font-body", active ? "text-primary font-semibold" : "text-muted-foreground font-medium")}>{label}</span>
           </button>
         );
         // MENU "MAIS" no mesmo padrão do cliente final (BottomBar.tsx):
@@ -775,7 +775,7 @@ export default function ManagerLayout() {
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-2">
                   {moreSections.filter((s) => s.items.length > 0).map((sec) => (
                     <div key={sec.title} className="mb-2">
-                      <p className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground/70 px-3 pt-2.5 pb-1">{sec.title}</p>
+                      <p className="text-[0.6875rem] uppercase tracking-wider font-bold text-muted-foreground/70 px-3 pt-2.5 pb-1">{sec.title}</p>
                       <div className="space-y-0.5">
                         {sec.items.map((item) => (
                           <button key={sec.title + item.label} type="button"
@@ -786,8 +786,8 @@ export default function ManagerLayout() {
                               <item.icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
                             </span>
                             <div className="min-w-0 flex-1">
-                              <span className="block text-[15px] font-body font-semibold text-foreground truncate">{item.label}</span>
-                              {item.desc && <span className="block text-[11.5px] font-body text-muted-foreground truncate mt-0.5">{item.desc}</span>}
+                              <span className="block text-[0.9375rem] font-body font-semibold text-foreground truncate">{item.label}</span>
+                              {item.desc && <span className="block text-[0.71875rem] font-body text-muted-foreground truncate mt-0.5">{item.desc}</span>}
                             </div>
                             <ChevronRight className="h-4 w-4 text-muted-foreground/50 shrink-0" strokeWidth={2} />
                           </button>
@@ -801,7 +801,7 @@ export default function ManagerLayout() {
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-destructive/10 text-destructive">
                       <LogOut className="h-[18px] w-[18px]" strokeWidth={1.8} />
                     </span>
-                    <span className="text-[15px] font-body font-semibold text-destructive">Sair</span>
+                    <span className="text-[0.9375rem] font-body font-semibold text-destructive">Sair</span>
                   </button>
                 </div>
               </div>

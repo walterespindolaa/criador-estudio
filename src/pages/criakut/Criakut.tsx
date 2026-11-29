@@ -54,9 +54,9 @@ function Abas({ aba, onTroca, naFaixa = false }: { aba: string; onTroca: (a: str
       <nav data-tour="kut-abas" className="mr-auto flex flex-wrap gap-1" aria-label="Criakut">
         {ITENS_ABAS.map(([k, n]) => (
           <button key={k} type="button" onClick={() => onTroca(k)}
-            className={cn("rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors",
+            className={cn("rounded-full px-3.5 py-1.5 text-[0.8125rem] font-semibold transition-colors",
               aba === k ? "bg-card text-foreground shadow-sm" : "bg-white/15 text-white backdrop-blur hover:bg-white/25")}>
-            {n}{k === "propostas" && vez > 0 && <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[10.5px] text-primary-foreground">{vez}</span>}
+            {n}{k === "propostas" && vez > 0 && <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[0.65625rem] text-primary-foreground">{vez}</span>}
           </button>
         ))}
       </nav>
@@ -64,14 +64,14 @@ function Abas({ aba, onTroca, naFaixa = false }: { aba: string; onTroca: (a: str
   }
   return (
     <div data-tour="kut-abas-m" className="mb-5 flex flex-wrap items-center gap-3 md:hidden">
-      <span className="font-display text-[22px] font-extrabold">Cria<span className="text-primary">kut</span>
-        <span className="ml-1.5 -rotate-6 inline-block rounded-md bg-foreground px-1.5 py-0.5 align-middle text-[10px] font-semibold text-background">beta</span></span>
+      <span className="font-display text-[1.375rem] font-extrabold">Cria<span className="text-primary">kut</span>
+        <span className="ml-1.5 -rotate-6 inline-block rounded-md bg-foreground px-1.5 py-0.5 align-middle text-[0.625rem] font-semibold text-background">beta</span></span>
       <div className="flex max-w-full flex-wrap gap-1 rounded-[20px] border border-border bg-card p-1">
         {ITENS_ABAS.map(([k, n]) => (
           <button key={k} type="button" onClick={() => onTroca(k)}
-            className={cn("rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition-colors sm:px-3.5 sm:text-[13px]",
+            className={cn("rounded-full px-3 py-1.5 text-[0.78125rem] font-semibold transition-colors sm:px-3.5 sm:text-[0.8125rem]",
               aba === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
-            {n}{k === "propostas" && vez > 0 && <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[10.5px] text-primary-foreground">{vez}</span>}
+            {n}{k === "propostas" && vez > 0 && <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[0.65625rem] text-primary-foreground">{vez}</span>}
           </button>
         ))}
       </div>
@@ -96,13 +96,13 @@ function CriarPagina() {
     <div className="mx-auto max-w-xl">
       <CapaCriakut tipo="cria-1" />
       <div className="-mt-8 relative rounded-[22px] border border-border bg-card p-6">
-        <h1 className="font-display text-[28px] font-extrabold leading-tight">Crie sua página no Criakut</h1>
-        <p className="mt-1.5 text-[14px] text-muted-foreground">É onde quem procura designer, editor, filmmaker ou social mídia vai te achar. Ela nasce escondida: só aparece na busca quando você quiser.</p>
-        <label className="mt-4 block text-[13px] font-semibold">Seu nome</label>
+        <h1 className="font-display text-[1.75rem] font-extrabold leading-tight">Crie sua página no Criakut</h1>
+        <p className="mt-1.5 text-[0.875rem] text-muted-foreground">É onde quem procura designer, editor, filmmaker ou social mídia vai te achar. Ela nasce escondida: só aparece na busca quando você quiser.</p>
+        <label className="mt-4 block text-[0.8125rem] font-semibold">Seu nome</label>
         <Input className="mt-1" value={nome} maxLength={80} onChange={(e) => setNome(e.target.value)} />
-        <label className="mt-4 block text-[13px] font-semibold">Sua cidade <span className="font-normal text-muted-foreground">(pra te acharem por perto; dá pra esconder depois)</span></label>
+        <label className="mt-4 block text-[0.8125rem] font-semibold">Sua cidade <span className="font-normal text-muted-foreground">(pra te acharem por perto; dá pra esconder depois)</span></label>
         <CidadeInput className="mt-1" value={cidadeNova} onChange={setCidadeNova} placeholder="Digite e escolha (ex.: Itajaí)" />
-        <p className="mt-4 text-[13px] font-semibold">O que você faz</p>
+        <p className="mt-4 text-[0.8125rem] font-semibold">O que você faz</p>
         <div className="mt-1.5"><EscolherFuncoes principal={funcao} outras={outras} onChange={(p, o) => { setFuncao(p); setOutras(o); }} /></div>
         <Button className="mt-5 w-full rounded-xl h-11" disabled={nome.trim().length < 2 || salvar.isPending}
           onClick={() => salvar.mutate({ nome: nome.trim(), funcao, outras_funcoes: funcao === "criadora" ? [] : outras, cidade: cidadeNova, slug: `${slugDe(nome)}-${Math.random().toString(36).slice(2, 5)}`,
@@ -147,7 +147,7 @@ function Buscar() {
   const destaques = destaquesQ.data ?? [];
   const idsDestaque = useDestaquesIds();
   const resto = (q.data ?? []).filter((p) => !destaques.some((d) => d.user_id === p.user_id));
-  const chip = (on: boolean) => cn("rounded-full border px-3 py-1 text-[12.5px] font-semibold", on ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground");
+  const chip = (on: boolean) => cn("rounded-full border px-3 py-1 text-[0.78125rem] font-semibold", on ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground");
 
   return (
     <div>
@@ -163,7 +163,7 @@ function Buscar() {
         </div>
         <CidadeInput value={cidade} onChange={setCidade} placeholder="Cidade" className="sm:w-60" />
         {minhaCidade && cidade !== minhaCidade && (
-          <button type="button" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-border px-3 text-[12.5px] font-semibold text-muted-foreground hover:border-primary hover:text-primary"
+          <button type="button" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-border px-3 text-[0.78125rem] font-semibold text-muted-foreground hover:border-primary hover:text-primary"
             onClick={() => setCidade(minhaCidade)}>
             <MapPin className="h-3.5 w-3.5" /> Perto de mim
           </button>
@@ -171,14 +171,14 @@ function Buscar() {
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Quem</span>
+        <span className="mr-1 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">Quem</span>
         {FUNCOES.map((f) => <button key={f.valor} type="button" className={chip(funcao === f.valor)} onClick={() => setFuncao(funcao === f.valor ? null : f.valor)}>{f.nome}</button>)}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <FiltroMenu nome="Estilo" opcoes={ESTILOS} valor={estilos} onChange={setEstilos} />
         <FiltroMenu nome="Nicho" opcoes={NICHOS} valor={nichos} onChange={setNichos} />
         {(funcao || estilos.length || nichos.length || cidade || texto) && (
-          <button type="button" className="ml-1 text-[12.5px] font-semibold text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          <button type="button" className="ml-1 text-[0.78125rem] font-semibold text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
             onClick={() => { setFuncao(null); setEstilos([]); setNichos([]); setCidade(null); setTexto(""); }}>
             Limpar filtros
           </button>
@@ -188,7 +188,7 @@ function Buscar() {
 
       {q.isLoading ? <div className="py-16 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /></div>
         : (q.data ?? []).length === 0 && destaques.length === 0
-          ? <p className="py-14 text-center text-[14px] text-muted-foreground">Ninguém com esse filtro ainda. Por enquanto só os convidados aparecem.</p>
+          ? <p className="py-14 text-center text-[0.875rem] text-muted-foreground">Ninguém com esse filtro ainda. Por enquanto só os convidados aparecem.</p>
           : <div className="mt-5 grid gap-3">
               {destaques.length > 0 && <Separador texto="Em destaque" />}
               {[...destaques.map((p) => ({ ...p, _dest: true })), ...resto.map((p) => ({ ...p, _dest: false }))].map((p, i) => (
@@ -201,17 +201,17 @@ function Buscar() {
                   {p.foto_url ? <img src={p.foto_url} alt="" className="h-14 w-14 rounded-full object-cover" />
                     : <span className="grid h-14 w-14 place-items-center rounded-full bg-primary font-display text-lg font-extrabold text-primary-foreground">{iniciais(p.nome)}</span>}
                   <span className="min-w-0">
-                    <b className="block font-display text-[17px]">{p.nome}{!p._dest && idsDestaque.has(p.user_id) && <SeloDestaque curto className="ml-1.5" />}
-                      {p.user_id === user?.id && <span className="ml-1.5 rounded-md bg-muted px-1.5 py-0.5 align-middle font-body text-[10.5px] font-bold text-muted-foreground">você</span>}</b>
-                    <span className="block text-[12.5px] text-muted-foreground">{[nomesFuncoes(p.funcao, p.outras_funcoes), p.cidade, p.atende_remoto ? "remoto" : null].filter(Boolean).join(" · ")}</span>
-                    <span className="mt-1.5 flex flex-wrap gap-1">{[...p.estilos, ...p.nichos].slice(0, 5).map((t) => <span key={t} className="rounded-md bg-muted px-2 py-0.5 text-[11px]">{t}</span>)}</span>
+                    <b className="block font-display text-[1.0625rem]">{p.nome}{!p._dest && idsDestaque.has(p.user_id) && <SeloDestaque curto className="ml-1.5" />}
+                      {p.user_id === user?.id && <span className="ml-1.5 rounded-md bg-muted px-1.5 py-0.5 align-middle font-body text-[0.65625rem] font-bold text-muted-foreground">você</span>}</b>
+                    <span className="block text-[0.78125rem] text-muted-foreground">{[nomesFuncoes(p.funcao, p.outras_funcoes), p.cidade, p.atende_remoto ? "remoto" : null].filter(Boolean).join(" · ")}</span>
+                    <span className="mt-1.5 flex flex-wrap gap-1">{[...p.estilos, ...p.nichos].slice(0, 5).map((t) => <span key={t} className="rounded-md bg-muted px-2 py-0.5 text-[0.6875rem]">{t}</span>)}</span>
                   </span>
                   <span className="text-right max-sm:col-span-2 max-sm:text-left">
-                    <span className="block text-[12px] text-muted-foreground">
+                    <span className="block text-[0.75rem] text-muted-foreground">
                       {p.nota != null && <span className="mr-1.5 inline-flex items-center gap-0.5 font-bold text-foreground"><Star className="h-3 w-3 fill-amber-400 text-amber-400" />{String(p.nota).replace(".", ",")}</span>}
                       {p.entregas > 0 ? `${p.entregas} entregas no Cria · ` : ""}{p.seguidores} seguidores
                     </span>
-                    {p.preco_minimo_centavos != null && <span className="block font-display text-[16px] font-extrabold">a partir de {precoTexto(p.preco_minimo_centavos, "peca").replace("/peça", "")}</span>}
+                    {p.preco_minimo_centavos != null && <span className="block font-display text-[1rem] font-extrabold">a partir de {precoTexto(p.preco_minimo_centavos, "peca").replace("/peça", "")}</span>}
                   </span>
                 </button>
                 </div>
@@ -226,7 +226,7 @@ function FiltroMenu({ nome, opcoes, valor, onChange }: { nome: string; opcoes: s
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className={cn("inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[12.5px] font-semibold",
+        <button type="button" className={cn("inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[0.78125rem] font-semibold",
           valor.length ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
           {nome}{valor.length > 0 && ` (${valor.length})`} <ChevronDown className="h-3.5 w-3.5" />
         </button>
@@ -237,13 +237,13 @@ function FiltroMenu({ nome, opcoes, valor, onChange }: { nome: string; opcoes: s
             const on = valor.includes(o);
             return (
               <button key={o} type="button" onClick={() => onChange(on ? valor.filter((x) => x !== o) : [...valor, o])}
-                className={cn("rounded-full border px-2.5 py-1 text-[12px] font-semibold", on ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
+                className={cn("rounded-full border px-2.5 py-1 text-[0.75rem] font-semibold", on ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
                 {o}
               </button>
             );
           })}
         </div>
-        {valor.length > 0 && <button type="button" className="mt-2.5 text-[12px] font-semibold text-muted-foreground hover:text-foreground" onClick={() => onChange([])}>Limpar {nome.toLowerCase()}</button>}
+        {valor.length > 0 && <button type="button" className="mt-2.5 text-[0.75rem] font-semibold text-muted-foreground hover:text-foreground" onClick={() => onChange([])}>Limpar {nome.toLowerCase()}</button>}
       </PopoverContent>
     </Popover>
   );
@@ -251,7 +251,7 @@ function FiltroMenu({ nome, opcoes, valor, onChange }: { nome: string; opcoes: s
 
 function Separador({ texto }: { texto: string }) {
   return (
-    <div className="mt-2 flex items-center gap-2.5 text-[11.5px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
+    <div className="mt-2 flex items-center gap-2.5 text-[0.71875rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
       {texto}<span className="h-px flex-1 bg-border" />
     </div>
   );
@@ -292,8 +292,8 @@ export default function Criakut() {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
         <Lock className="mx-auto h-8 w-8 text-muted-foreground" />
-        <h1 className="mt-3 font-display text-[26px] font-extrabold">O Criakut ainda é só pra convidados</h1>
-        <p className="mt-2 text-[14px] text-muted-foreground">É a comunidade do Cria pra achar social mídia, designer, editor e filmmaker. Logo abre pra todo mundo.</p>
+        <h1 className="mt-3 font-display text-[1.625rem] font-extrabold">O Criakut ainda é só pra convidados</h1>
+        <p className="mt-2 text-[0.875rem] text-muted-foreground">É a comunidade do Cria pra achar social mídia, designer, editor e filmmaker. Logo abre pra todo mundo.</p>
       </div>
     );
   }
@@ -308,7 +308,7 @@ export default function Criakut() {
       {aba === "comunidades" && <Comunidades />}
       {aba === "outro" && (
         <>
-          <button type="button" onClick={() => navigate(-1)} className="mb-3 inline-flex items-center gap-1 text-[13px] font-bold"><ArrowLeft className="h-4 w-4" /> voltar</button>
+          <button type="button" onClick={() => navigate(-1)} className="mb-3 inline-flex items-center gap-1 text-[0.8125rem] font-bold"><ArrowLeft className="h-4 w-4" /> voltar</button>
           {pagina.isLoading ? <div className="py-20 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></div>
             : pagina.data ? <PaginaCriakut dados={pagina.data} />
             : <p className="py-16 text-center text-muted-foreground">Essa página não existe ou está escondida.</p>}

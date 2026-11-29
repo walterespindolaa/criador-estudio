@@ -20,15 +20,15 @@ export const BARRA = "block h-full rounded-md border border-foreground/25";
 export function SecaoTitulo({ id, titulo, mao, extra, className }: { id?: string; titulo: string; mao?: string; extra?: ReactNode; className?: string }) {
   return (
     <div id={id} className={cn("scroll-mt-32 md:scroll-mt-6 flex items-center gap-x-3 gap-y-1 flex-wrap mt-9 mb-3.5", className)}>
-      <h2 className="font-display font-extrabold text-[21px] sm:text-2xl leading-none text-foreground">{titulo}</h2>
+      <h2 className="font-display font-extrabold text-[1.3125rem] sm:text-2xl leading-none text-foreground">{titulo}</h2>
       {extra}
-      {mao && <span className="text-[19px] sm:text-[21px] leading-none text-[#EA4918]" style={MAO}>{mao}</span>}
+      {mao && <span className="text-[1.1875rem] sm:text-[1.3125rem] leading-none text-[#EA4918]" style={MAO}>{mao}</span>}
     </div>
   );
 }
 
 export function SeloIA() {
-  return <span className="text-[10.5px] font-extrabold tracking-wide rounded-full px-2.5 py-0.5 bg-foreground text-[#FFCF03]">CRIA IA</span>;
+  return <span className="text-[0.65625rem] font-extrabold tracking-wide rounded-full px-2.5 py-0.5 bg-foreground text-[#FFCF03]">CRIA IA</span>;
 }
 
 /** Pílula de escolha (ordenar, janela, mostrar N). */

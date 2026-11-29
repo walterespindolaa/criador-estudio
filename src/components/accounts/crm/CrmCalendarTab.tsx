@@ -118,7 +118,7 @@ export function CrmCalendarTab() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-3 flex-wrap">
           <h3 className="text-sm font-display font-bold text-foreground flex items-center gap-2"><CalendarDays className="h-4 w-4 text-primary" /> Calendário</h3>
-          <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-3 text-[0.6875rem] text-muted-foreground">
             <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary" /> Tarefa</span>
             <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-500" /> Lead</span>
             <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> Renovação</span>
@@ -128,16 +128,16 @@ export function CrmCalendarTab() {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={goToday}>Hoje</Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => go(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+          <Button aria-label="Voltar" variant="ghost" size="icon" className="h-8 w-8" onClick={() => go(-1)}><ChevronLeft className="h-4 w-4" /></Button>
           <span className="font-medium text-sm min-w-[150px] text-center">{MONTHS[cursor.m]} {cursor.y}</span>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => go(1)}><ChevronRight className="h-4 w-4" /></Button>
+          <Button aria-label="Avançar" variant="ghost" size="icon" className="h-8 w-8" onClick={() => go(1)}><ChevronRight className="h-4 w-4" /></Button>
         </div>
       </div>
 
       <div className="flex gap-4 flex-col lg:flex-row">
         <div className="flex-1 rounded-2xl border border-border bg-card p-4">
           <div className="grid grid-cols-7 gap-1 mb-2">
-            {DOW.map((d) => <div key={d} className="text-center text-[11px] font-medium text-muted-foreground py-1.5">{d}</div>)}
+            {DOW.map((d) => <div key={d} className="text-center text-[0.6875rem] font-medium text-muted-foreground py-1.5">{d}</div>)}
           </div>
           <div className="grid grid-cols-7 gap-1">
             {Array.from({ length: firstDow }).map((_, i) => <div key={"e" + i} className="min-h-[58px] sm:min-h-[84px] rounded-lg bg-muted/20" />)}
@@ -149,7 +149,7 @@ export function CrmCalendarTab() {
               return (
                 <button key={day} onClick={() => setSelected(isSel ? null : ds)}
                   className={cn("min-h-[58px] sm:min-h-[84px] p-1.5 rounded-lg border text-left transition-all", isSel ? "border-primary bg-primary/5 ring-1 ring-primary/20" : isToday ? "border-primary/50 bg-primary/5" : "border-transparent hover:bg-muted/30")}>
-                  <span className={cn("text-[11px] font-medium", isToday && "text-primary")}>{day}</span>
+                  <span className={cn("text-[0.6875rem] font-medium", isToday && "text-primary")}>{day}</span>
                   {/* No celular o dia vira ponto (circuito 10, 15/09/2026): o
                       chip com título + cliente não cabe em ~48px. Tocar o dia
                       já abre a lista completa logo abaixo do calendário. */}
@@ -159,7 +159,7 @@ export function CrmCalendarTab() {
                         <span key={e.id} className={cn("h-1.5 w-1.5 rounded-full", !e.cor && KIND_DOT[e.kind], e.done && "opacity-40")}
                           style={e.cor ? { background: e.cor } : undefined} />
                       ))}
-                      {evs.length > 1 && <span className="ml-auto text-[9.5px] font-bold text-muted-foreground">{evs.length}</span>}
+                      {evs.length > 1 && <span className="ml-auto text-[0.59375rem] font-bold text-muted-foreground">{evs.length}</span>}
                     </span>
                   )}
                   <div className="hidden sm:block mt-0.5 space-y-0.5">
@@ -169,7 +169,7 @@ export function CrmCalendarTab() {
                       <span key={e.id} role="button" tabIndex={0}
                         onClick={(ev) => { if (e.kind === "task") { ev.stopPropagation(); abrirEvento(e); } }}
                         onKeyDown={(ev) => { if (ev.key === "Enter" && e.kind === "task") { ev.stopPropagation(); abrirEvento(e); } }}
-                        className={cn("text-[10px] px-1.5 py-0.5 rounded truncate flex items-center gap-1",
+                        className={cn("text-[0.625rem] px-1.5 py-0.5 rounded truncate flex items-center gap-1",
                           !e.cor && KIND_CHIP[e.kind], e.done && "opacity-50 line-through",
                           e.kind === "task" && "hover:ring-1 hover:ring-primary/30")}
                         style={chipStyle(e)}>
@@ -181,7 +181,7 @@ export function CrmCalendarTab() {
                         </span>
                       </span>
                     ))}
-                    {evs.length > 2 && <Badge variant="secondary" className="text-[9px] h-4 w-full justify-center">+{evs.length - 2}</Badge>}
+                    {evs.length > 2 && <Badge variant="secondary" className="text-[0.5625rem] h-4 w-full justify-center">+{evs.length - 2}</Badge>}
                   </div>
                 </button>
               );
@@ -193,7 +193,7 @@ export function CrmCalendarTab() {
           <div className="w-full lg:w-72 shrink-0 rounded-2xl border border-border bg-card p-4 self-start">
             <div className="flex items-center justify-between mb-3">
               <p className="text-sm font-display font-bold text-foreground">{new Date(selected + "T00:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}</p>
-              <Button variant="ghost" size="icon" className="h-9 w-9 md:h-6 md:w-6" onClick={() => setSelected(null)}><X className="h-4 w-4 md:h-3.5 md:w-3.5" /></Button>
+              <Button aria-label="Fechar" variant="ghost" size="icon" className="h-9 w-9 md:h-6 md:w-6" onClick={() => setSelected(null)}><X className="h-4 w-4 md:h-3.5 md:w-3.5" /></Button>
             </div>
             {selectedEvents.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-6">Nada neste dia</p>
@@ -206,14 +206,14 @@ export function CrmCalendarTab() {
                     <div className="flex items-center gap-1.5 mb-1">
                       <span className={cn("w-1.5 h-1.5 rounded-full", !e.cor && KIND_DOT[e.kind])}
                         style={e.cor ? { background: e.cor } : undefined} />
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{KIND_LABEL[e.kind]}</span>
+                      <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-muted-foreground">{KIND_LABEL[e.kind]}</span>
                       {e.cliente && (
-                        <span className="ml-auto text-[10px] font-semibold truncate max-w-[120px]"
+                        <span className="ml-auto text-[0.625rem] font-semibold truncate max-w-[120px]"
                           style={e.cor ? { color: e.cor } : undefined}>{e.cliente}</span>
                       )}
                     </div>
                     <p className={cn("text-sm font-medium text-foreground", e.done && "line-through text-muted-foreground")}>{e.title}</p>
-                    <p className="text-[11px] text-muted-foreground">{e.kind === "task" ? "toque pra abrir" : e.meta}</p>
+                    <p className="text-[0.6875rem] text-muted-foreground">{e.kind === "task" ? "toque pra abrir" : e.meta}</p>
                   </button>
                 ))}
               </div>
@@ -234,23 +234,23 @@ export function CrmCalendarTab() {
                   {tarefaAberta.title}
                 </DialogTitle>
                 <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                  <Badge variant="secondary" className="text-[10px] h-5">{CRM_TASK_PRIORITY_LABELS[tarefaAberta.priority]}</Badge>
+                  <Badge variant="secondary" className="text-[0.625rem] h-5">{CRM_TASK_PRIORITY_LABELS[tarefaAberta.priority]}</Badge>
                   {quem && (
-                    <Badge variant="outline" className="text-[10px] h-5 gap-1"
+                    <Badge variant="outline" className="text-[0.625rem] h-5 gap-1"
                       style={quem.cor ? { borderColor: `${quem.cor}66`, background: `${quem.cor}14`, color: quem.cor } : undefined}>
                       {quem.cor && <span className="w-1.5 h-1.5 rounded-full" style={{ background: quem.cor }} />}
                       {quem.lead ? "Lead: " : ""}{quem.nome}
                     </Badge>
                   )}
                   {tarefaAberta.due_date && (
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-[0.6875rem] text-muted-foreground">
                       {tarefaAberta.due_date.split("-").reverse().join("/")}
                       {tarefaAberta.due_time ? ` · ${tarefaAberta.due_time.slice(0, 5)}` : ""}
                     </span>
                   )}
                 </div>
                 {tarefaAberta.description?.trim() && (
-                  <p className="text-[13px] font-body text-muted-foreground mt-3 whitespace-pre-line leading-relaxed bg-muted/40 border border-border rounded-xl px-3 py-2.5">
+                  <p className="text-[0.8125rem] font-body text-muted-foreground mt-3 whitespace-pre-line leading-relaxed bg-muted/40 border border-border rounded-xl px-3 py-2.5">
                     {tarefaAberta.description}
                   </p>
                 )}
@@ -262,7 +262,7 @@ export function CrmCalendarTab() {
                     {concluida ? <><RotateCcw className="h-4 w-4 mr-1.5" /> Reabrir</> : <><Check className="h-4 w-4 mr-1.5" /> Concluir</>}
                   </Button>
                 </div>
-                <p className="text-[10.5px] font-body text-muted-foreground mt-2">
+                <p className="text-[0.65625rem] font-body text-muted-foreground mt-2">
                   Pra editar título, data ou cliente, use a aba Tarefas.
                 </p>
               </div>

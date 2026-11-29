@@ -54,8 +54,8 @@ export function FeedProfileHeader({ profile, postCount, ig, onEdit, aba, onAba }
 
   const numero = (valor: string, rotulo: string) => (
     <div className="min-w-0">
-      <p className="text-[16px] font-semibold leading-tight tabular-nums">{valor}</p>
-      <p className="text-[13px] leading-tight">{rotulo}</p>
+      <p className="text-[1rem] font-semibold leading-tight tabular-nums">{valor}</p>
+      <p className="text-[0.8125rem] leading-tight">{rotulo}</p>
     </div>
   );
 
@@ -63,7 +63,7 @@ export function FeedProfileHeader({ profile, postCount, ig, onEdit, aba, onAba }
     <div className="text-[#000] dark:text-[#F5F5F5]" style={{ fontFamily: FONTE_IOS }}>
       {handle && (
         <div className="px-4 pt-3 pb-1">
-          <p className="text-[20px] font-bold tracking-tight truncate">{handle}</p>
+          <p className="text-[1.25rem] font-bold tracking-tight truncate">{handle}</p>
         </div>
       )}
       <div className="px-4 pt-2 flex items-center gap-5">
@@ -88,7 +88,7 @@ export function FeedProfileHeader({ profile, postCount, ig, onEdit, aba, onAba }
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-semibold truncate mb-1.5">{name}</p>
+          <p className="text-[0.875rem] font-semibold truncate mb-1.5">{name}</p>
           <div className="grid grid-cols-3 gap-2">
             {numero(String(postCount), postCount === 1 ? "post" : "posts")}
             {numero(typeof ig?.followers === "number" ? formataSeguidores(ig.followers) : "-", "seguidores")}
@@ -97,7 +97,7 @@ export function FeedProfileHeader({ profile, postCount, ig, onEdit, aba, onAba }
         </div>
       </div>
 
-      <div className="px-4 pt-3 text-[14px] leading-[18px]">
+      <div className="px-4 pt-3 text-[0.875rem] leading-[1.125rem]">
         {niche && <p className="text-muted-foreground dark:text-[#A8A8A8]">{niche}</p>}
         {bio && <p className="whitespace-pre-line">{bio}</p>}
       </div>
@@ -105,7 +105,7 @@ export function FeedProfileHeader({ profile, postCount, ig, onEdit, aba, onAba }
       {onEdit && (
         <div className="px-4 pt-3">
           <button type="button" onClick={onEdit}
-            className="w-full h-8 rounded-lg bg-[#EFEFEF] dark:bg-[#363636] text-[14px] font-semibold hover:bg-[#DBDBDB] dark:hover:bg-[#262626] transition-colors">
+            className="w-full h-8 rounded-lg bg-[#EFEFEF] dark:bg-[#363636] text-[0.875rem] font-semibold hover:bg-[#DBDBDB] dark:hover:bg-[#262626] transition-colors">
             Editar perfil
           </button>
         </div>

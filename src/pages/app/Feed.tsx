@@ -355,8 +355,8 @@ const Feed = () => {
           <div className="grid grid-cols-1 md:grid-cols-[300px_1fr] gap-4 md:gap-6">
             <aside data-tour="feed-sidebar" className="hidden md:flex flex-col h-[calc(100vh-180px)] sticky top-4 bg-card rounded-2xl border-2 border-foreground shadow-[4px_4px_0_hsl(var(--foreground))] overflow-hidden">
               <div className="px-3 pt-3">
-                <p className="font-display font-extrabold text-[16px] text-foreground leading-tight">Pra montar o feed</p>
-                <p className="text-[11.5px] font-body text-muted-foreground">Arraste pra grade ou toque no +.</p>
+                <p className="font-display font-extrabold text-[1rem] text-foreground leading-tight">Pra montar o feed</p>
+                <p className="text-[0.71875rem] font-body text-muted-foreground">Arraste pra grade ou toque no +.</p>
               </div>
               {sidebarPanel}
             </aside>
@@ -364,11 +364,11 @@ const Feed = () => {
             <section data-tour="feed-grid" className="min-w-0">
               <div className="mb-3 flex flex-wrap items-center gap-2 max-w-[470px] mx-auto">
                 <button type="button" aria-pressed={esconderSemMidia} onClick={() => setEsconderSemMidia((v) => !v)}
-                  className={cn("rounded-full border-2 border-foreground px-3 py-1 text-[12px] font-body font-bold transition-colors",
+                  className={cn("rounded-full border-2 border-foreground px-3 py-1 text-[0.75rem] font-body font-bold transition-colors",
                     esconderSemMidia ? "bg-foreground text-background" : "bg-card text-foreground")}>
                   {esconderSemMidia ? "Mostrar sem mídia" : "Esconder sem mídia"}
                 </button>
-                <span className="text-[12px] font-body text-muted-foreground">
+                <span className="text-[0.75rem] font-body text-muted-foreground">
                   {podeArrastar ? "Arraste pra reordenar. O selo com data ainda vai sair." : "Com filtro ligado a ordem não muda."}
                 </span>
               </div>
@@ -389,8 +389,8 @@ const Feed = () => {
               />
               {aba === "marcados" ? (
                 <div className="py-14 px-6 text-center text-muted-foreground dark:text-[#A8A8A8]">
-                  <p className="text-[15px] font-semibold text-[#000] dark:text-[#F5F5F5]">Fotos e vídeos com você</p>
-                  <p className="text-[13px] mt-1">As marcações vêm do Instagram e não entram na montagem do feed.</p>
+                  <p className="text-[0.9375rem] font-semibold text-[#000] dark:text-[#F5F5F5]">Fotos e vídeos com você</p>
+                  <p className="text-[0.8125rem] mt-1">As marcações vêm do Instagram e não entram na montagem do feed.</p>
                 </div>
               ) : (
                 <FeedGrid
@@ -424,7 +424,7 @@ const Feed = () => {
         className="md:hidden fixed inset-x-3 z-30 rounded-2xl border-2 border-foreground bg-card shadow-[3px_3px_0_hsl(var(--foreground))] px-3 py-2 text-left"
         style={{ bottom: "calc(88px + env(safe-area-inset-bottom, 0px))" }}>
         <span className="flex items-center gap-2">
-          <span className="text-[13px] font-display font-extrabold text-foreground">Pra montar o feed · {availablePosts.length}</span>
+          <span className="text-[0.8125rem] font-display font-extrabold text-foreground">Pra montar o feed · {availablePosts.length}</span>
           <ChevronUp className="ml-auto h-4 w-4 text-muted-foreground" />
         </span>
         {availablePosts.length > 0 && (

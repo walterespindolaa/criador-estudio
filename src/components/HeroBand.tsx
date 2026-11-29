@@ -104,9 +104,9 @@ export function HeroCardMobile({
       <div className="relative flex items-center gap-3">
         {avatar}
         <div className="min-w-0">
-          {eyebrow && <p className="text-[12.5px] font-body text-white/80">{eyebrow}</p>}
-          <h1 className="truncate font-display text-[26px] font-extrabold leading-none tracking-tight">{title}</h1>
-          {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] font-body text-white/90">{meta}</div>}
+          {eyebrow && <p className="text-[0.78125rem] font-body text-white/80">{eyebrow}</p>}
+          <h1 className="truncate font-display text-[1.625rem] font-extrabold leading-none tracking-tight">{title}</h1>
+          {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.75rem] font-body text-white/90">{meta}</div>}
         </div>
       </div>
       {actions && <div className="relative mt-3.5 grid grid-cols-2 gap-2">{actions}</div>}

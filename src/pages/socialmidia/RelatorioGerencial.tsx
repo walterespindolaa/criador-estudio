@@ -65,13 +65,13 @@ function calcularPeriodos(modo: Modo, mes: string, semestre: string, ano: string
 }
 
 function Delta({ atual, anterior, invertido }: { atual: number; anterior: number; invertido?: boolean }) {
-  if (anterior === 0 && atual === 0) return <span className="text-[11px] font-body text-muted-foreground flex items-center gap-0.5"><Minus className="h-3 w-3" /> sem base</span>;
-  if (anterior === 0) return <span className="text-[11px] font-body text-muted-foreground">novo no período</span>;
+  if (anterior === 0 && atual === 0) return <span className="text-[0.6875rem] font-body text-muted-foreground flex items-center gap-0.5"><Minus className="h-3 w-3" /> sem base</span>;
+  if (anterior === 0) return <span className="text-[0.6875rem] font-body text-muted-foreground">novo no período</span>;
   const pct = Math.round(((atual - anterior) / anterior) * 100);
   const bom = invertido ? pct <= 0 : pct >= 0;
   const Icone = pct === 0 ? Minus : pct > 0 ? TrendingUp : TrendingDown;
   return (
-    <span className={cn("text-[11px] font-body font-bold flex items-center gap-0.5", pct === 0 ? "text-muted-foreground" : bom ? "text-emerald-600" : "text-red-500")}>
+    <span className={cn("text-[0.6875rem] font-body font-bold flex items-center gap-0.5", pct === 0 ? "text-muted-foreground" : bom ? "text-emerald-600" : "text-red-500")}>
       <Icone className="h-3 w-3" /> {pct > 0 ? "+" : ""}{pct}% vs anterior
     </span>
   );
@@ -80,7 +80,7 @@ function Delta({ atual, anterior, invertido }: { atual: number; anterior: number
 function CardNumero({ titulo, valor, anterior, formato, invertido }: { titulo: string; valor: number; anterior: number; formato?: "brl" | "n"; invertido?: boolean }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-4">
-      <p className="text-[11px] font-body font-semibold uppercase tracking-wide text-muted-foreground">{titulo}</p>
+      <p className="text-[0.6875rem] font-body font-semibold uppercase tracking-wide text-muted-foreground">{titulo}</p>
       <p className="text-2xl font-display font-extrabold text-foreground mt-1 tabular-nums">
         {formato === "brl" ? formatBRL(valor, { zeroAsDash: false }) : valor.toLocaleString("pt-BR")}
       </p>
@@ -199,7 +199,7 @@ export default function RelatorioGerencial() {
             )}
           </div>
         </div>
-        <p className="text-[11px] font-body text-muted-foreground">
+        <p className="text-[0.6875rem] font-body text-muted-foreground">
           Período: <span className="font-semibold text-foreground">{rotuloPeriodo(from, to)}</span> · comparado com <span className="font-semibold">{rotuloPeriodo(pFrom, pTo)}</span>
           {carregando && " · carregando..."}
         </p>
@@ -218,11 +218,11 @@ export default function RelatorioGerencial() {
           <CardNumero titulo="Novos no período" valor={novosC} anterior={novosAnt} />
           <CardNumero titulo="Encerrados (churn)" valor={encerrados} anterior={encerradosAnt} invertido />
           <div className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-[11px] font-body font-semibold uppercase tracking-wide text-muted-foreground">Saldo da carteira</p>
+            <p className="text-[0.6875rem] font-body font-semibold uppercase tracking-wide text-muted-foreground">Saldo da carteira</p>
             <p className={cn("text-2xl font-display font-extrabold mt-1 tabular-nums", novosC - encerrados >= 0 ? "text-emerald-600" : "text-red-500")}>
               {novosC - encerrados >= 0 ? "+" : ""}{novosC - encerrados}
             </p>
-            <p className="text-[11px] font-body text-muted-foreground mt-1">novos menos encerrados</p>
+            <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">novos menos encerrados</p>
           </div>
         </div>
       </Secao>
@@ -251,7 +251,7 @@ export default function RelatorioGerencial() {
             </ResponsiveContainer>
           </div>
           {prod.formatos.length > 0 && (
-            <p className="text-[11px] font-body text-muted-foreground mt-2">
+            <p className="text-[0.6875rem] font-body text-muted-foreground mt-2">
               Por formato: {prod.formatos.slice(0, 5).map((f) => `${f.code} ${f.total}`).join(" · ")}
             </p>
           )}
@@ -280,7 +280,7 @@ export default function RelatorioGerencial() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p className="text-[11px] font-body text-muted-foreground mt-2">
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-2">
             Fonte: lançamentos do Cria Caixa (PJ) com status pago. Relatórios de períodos muito longos podem truncar lançamentos antigos (limite de 2.000).
           </p>
         </div>

@@ -136,7 +136,7 @@ export function LinksEnviados() {
       ) : visiveis.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-card px-4 py-10 text-center">
           <p className="text-sm font-display font-bold text-foreground">Nenhum link por aqui ainda</p>
-          <p className="mt-1 text-[13px] font-body text-muted-foreground">Quando você mandar um link de aprovação, cronograma ou roteiros, ele aparece nesta lista.</p>
+          <p className="mt-1 text-[0.8125rem] font-body text-muted-foreground">Quando você mandar um link de aprovação, cronograma ou roteiros, ele aparece nesta lista.</p>
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -144,10 +144,10 @@ export function LinksEnviados() {
             <div key={l.chave} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border bg-card px-4 py-3.5", !l.ligado && "opacity-55")}>
               <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", l.ligado ? "bg-emerald-500" : "bg-muted-foreground/40")} aria-hidden />
               <div className="min-w-0 flex-1 basis-[220px]">
-                <p className="truncate text-[15px] font-display font-extrabold text-foreground">
-                  {l.titulo} <span className="font-body text-[13px] font-medium text-muted-foreground">· {l.cliente}</span>
+                <p className="truncate text-[0.9375rem] font-display font-extrabold text-foreground">
+                  {l.titulo} <span className="font-body text-[0.8125rem] font-medium text-muted-foreground">· {l.cliente}</span>
                 </p>
-                <p className="text-[12.5px] font-body text-muted-foreground">
+                <p className="text-[0.78125rem] font-body text-muted-foreground">
                   {NOME_TIPO[l.tipo]}{l.criado ? ` · criado em ${dia(l.criado)}` : ""}
                   {l.tipo === "aprovacao" || l.tipo === "cronograma" ? ` · ${haQuanto(l.aberto)}` : ""}
                   {!l.ligado ? " · desligado" : ""}
@@ -156,13 +156,13 @@ export function LinksEnviados() {
               <div className="flex shrink-0 items-center gap-2">
                 {l.ligado && (
                   <button type="button" onClick={() => copiar(l)}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-[13px] font-body font-semibold text-foreground hover:border-primary/40 md:h-9">
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-[0.8125rem] font-body font-semibold text-foreground hover:border-primary/40 md:h-9">
                     <Copy className="h-3.5 w-3.5" /> Copiar
                   </button>
                 )}
                 {l.podeDesligar && (
                   <button type="button" onClick={() => alternar.mutate(l)} disabled={alternar.isPending}
-                    className={cn("inline-flex h-10 items-center rounded-full px-4 text-[13px] font-body font-bold disabled:opacity-60 md:h-9",
+                    className={cn("inline-flex h-10 items-center rounded-full px-4 text-[0.8125rem] font-body font-bold disabled:opacity-60 md:h-9",
                       l.ligado ? "bg-primary text-primary-foreground" : "border border-border bg-background text-foreground")}>
                     {l.ligado ? "Desligar" : "Ligar de novo"}
                   </button>
@@ -173,7 +173,7 @@ export function LinksEnviados() {
         </div>
       )}
       {temSemChave && !isLoading && (
-        <p className="mt-3 px-1 text-[12px] font-body text-muted-foreground">
+        <p className="mt-3 px-1 text-[0.75rem] font-body text-muted-foreground">
           Por enquanto só o link de aprovação pode ser desligado por aqui. Cronograma, roteiros e captação entram na próxima etapa.
         </p>
       )}

@@ -93,7 +93,7 @@ export function RoteirosDoDia({
             </Button>
           )}
           {acaoExtra}
-          <Button size="sm" variant="outline" onClick={onAdicionar} disabled={salvando}
+          <Button aria-label="Adiciona mais um vídeo pra gravar neste dia" size="sm" variant="outline" onClick={onAdicionar} disabled={salvando}
             className="rounded-xl h-8" title="Adiciona mais um vídeo pra gravar neste dia">
             {salvando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Plus className="h-3.5 w-3.5 mr-1" /> Adicionar roteiro</>}
           </Button>
@@ -101,7 +101,7 @@ export function RoteirosDoDia({
       </div>
 
       {roteiros.length === 0 ? (
-        <p className="mt-2 text-[12px] font-body text-muted-foreground">
+        <p className="mt-2 text-[0.75rem] font-body text-muted-foreground">
           Nenhum roteiro neste dia ainda. Adicione um por vídeo que vai ser gravado: cada um com cenas, direção e referência.
         </p>
       ) : (
@@ -126,21 +126,21 @@ export function RoteirosDoDia({
 
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[11px] font-display font-extrabold text-primary">{i + 1}</span>
-                                <span className={cn("text-[13px] font-display font-bold truncate", s.done ? "text-muted-foreground line-through" : "text-foreground")}>
+                                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[0.6875rem] font-display font-extrabold text-primary">{i + 1}</span>
+                                <span className={cn("text-[0.8125rem] font-display font-bold truncate", s.done ? "text-muted-foreground line-through" : "text-foreground")}>
                                   {s.title?.trim() || `Vídeo ${i + 1}`}
                                 </span>
                                 {cenas.length > 0 && (
-                                  <span className="shrink-0 text-[11px] font-body font-semibold px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">
+                                  <span className="shrink-0 text-[0.6875rem] font-body font-semibold px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">
                                     {cenas.length} {cenas.length === 1 ? "cena" : "cenas"}
                                   </span>
                                 )}
                                 {s.format && (
-                                  <span className="shrink-0 text-[11px] font-body font-semibold px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground capitalize">{s.format}</span>
+                                  <span className="shrink-0 text-[0.6875rem] font-body font-semibold px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground capitalize">{s.format}</span>
                                 )}
                                 <ListaReferencias valor={s.reference_url} compacto />
                               </div>
-                              {previa && <p className="mt-1 text-[12px] font-body text-muted-foreground line-clamp-2 leading-relaxed">{previa}</p>}
+                              {previa && <p className="mt-1 text-[0.75rem] font-body text-muted-foreground line-clamp-2 leading-relaxed">{previa}</p>}
                               <ListaReferencias valor={s.reference_url} className="mt-2" />
 
                               <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -225,16 +225,16 @@ export function RoteirosDoDia({
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="font-display">Mover pra outra data</DialogTitle>
-            <DialogDescription className="font-body text-[13px]">
+            <DialogDescription className="font-body text-[0.8125rem]">
               Cria uma gravação deste cliente no dia escolhido e leva o roteiro pra ela, com cenas, referência e aprovação.
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-2">
-            <label className="text-[12px] font-body text-muted-foreground">Dia
+            <label className="text-[0.75rem] font-body text-muted-foreground">Dia
               <Input type="date" min={hojeBR()} value={novaData?.data ?? ""} className="mt-1 h-10 rounded-xl"
                 onChange={(e) => setNovaData((v) => (v ? { ...v, data: e.target.value } : v))} />
             </label>
-            <label className="text-[12px] font-body text-muted-foreground">Horário (opcional)
+            <label className="text-[0.75rem] font-body text-muted-foreground">Horário (opcional)
               <Input type="time" value={novaData?.hora ?? ""} className="mt-1 h-10 rounded-xl"
                 onChange={(e) => setNovaData((v) => (v ? { ...v, hora: e.target.value } : v))} />
             </label>

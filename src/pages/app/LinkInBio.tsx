@@ -522,7 +522,7 @@ function ColorField({ value, onChange, label }: { value: string; onChange: (v: s
   };
   return (
     <div className="space-y-1">
-      {label && <Label className="text-[11px] text-muted-foreground">{label}</Label>}
+      {label && <Label className="text-[0.6875rem] text-muted-foreground">{label}</Label>}
       <div className="flex items-center gap-2">
         <input
           type="color"
@@ -632,17 +632,17 @@ function BgImageField({
         </button>
       )}
       <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-[11px] text-muted-foreground">Enquadrar como:</span>
+        <span className="text-[0.6875rem] text-muted-foreground">Enquadrar como:</span>
         {([["retrato", "Celular (9:16)"], ["paisagem", "Computador (16:9)"]] as const).map(([k, l]) => (
           <button key={k} type="button" onClick={() => setEnquadre(k)}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-body font-semibold transition-colors ${
+            className={`rounded-lg border px-2.5 py-1 text-[0.6875rem] font-body font-semibold transition-colors ${
               enquadre === k ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"
             }`}>
             {l}
           </button>
         ))}
       </div>
-      <p className="text-[11px] text-muted-foreground/70">
+      <p className="text-[0.6875rem] text-muted-foreground/70">
         Ajuste zoom, rotação e posição no formato escolhido. A imagem é salva já ajustada.
       </p>
       {rawSrc && (
@@ -850,10 +850,10 @@ function ArteDoWhatsApp({ slug }: { slug: string }) {
   const [falhou, setFalhou] = useState(false);
   const [carregou, setCarregou] = useState(false);
   const carimbo = Math.floor(Date.now() / 300_000).toString(36);
-  if (falhou) return <p className="mt-2 text-[12px] font-body text-muted-foreground">A prévia aparece aqui depois que a página estiver publicada.</p>;
+  if (falhou) return <p className="mt-2 text-[0.75rem] font-body text-muted-foreground">A prévia aparece aqui depois que a página estiver publicada.</p>;
   return (
     <div className="mt-2 rounded-xl overflow-hidden border border-border bg-muted/40 aspect-[1200/630] relative">
-      {!carregou && <span className="absolute inset-0 grid place-items-center text-[12px] font-body text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /></span>}
+      {!carregou && <span className="absolute inset-0 grid place-items-center text-[0.75rem] font-body text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /></span>}
       <img src={`/api/og?t=bio&k=${encodeURIComponent(slug)}&v=p${carimbo}`} alt="Prévia do link no WhatsApp"
         className="w-full h-full object-cover" loading="lazy" onLoad={() => setCarregou(true)} onError={() => setFalhou(true)} />
     </div>
@@ -886,7 +886,7 @@ const ABAS_SITE: { id: AbaBio; nome: string; n?: string }[] = [
 function Aba({ explica, marca, children }: { explica: string; marca?: string; children: ReactNode }) {
   return (
     <section data-tour={marca} className="space-y-3">
-      <p className="text-[11.5px] font-body text-muted-foreground leading-snug px-0.5 pt-0.5">{explica}</p>
+      <p className="text-[0.71875rem] font-body text-muted-foreground leading-snug px-0.5 pt-0.5">{explica}</p>
       {children}
     </section>
   );
@@ -1440,12 +1440,12 @@ const LinkInBio = () => {
             <div data-tour="bio-estilo" className="sticky top-0 z-30 rounded-2xl border border-border bg-background/95 backdrop-blur-sm px-4 py-3 shadow-sm">
               <div className="flex items-center justify-between gap-3 mb-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <h2 className="text-[15px] font-display font-bold text-foreground leading-tight truncate">Sua página</h2>
+                  <h2 className="text-[0.9375rem] font-display font-bold text-foreground leading-tight truncate">Sua página</h2>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
                   <span
                     className={cn(
-                      "text-[11px] font-body hidden sm:inline",
+                      "text-[0.6875rem] font-body hidden sm:inline",
                       isSavingAppearance
                         ? "text-muted-foreground"
                         : appearanceDirty
@@ -1491,7 +1491,7 @@ const LinkInBio = () => {
                     do Instagram, e era o campo mais escondido da tela. */}
                 {publicPath && (
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="hidden xl:inline text-[11px] font-body text-muted-foreground truncate max-w-[210px]">
+                    <span className="hidden xl:inline text-[0.6875rem] font-body text-muted-foreground truncate max-w-[210px]">
                       criaclub.bio/{slug || profile?.bio_slug}
                     </span>
                     <Button variant="outline" size="sm" onClick={handleCopy} className="h-8 px-2.5" title="Copiar o endereço">
@@ -1513,7 +1513,7 @@ const LinkInBio = () => {
                   SALVO. Trocar aqui sem salvar deixava a pessoa montando o Site
                   com o link ainda no Clássico, sem entender por que nada mudava. */}
               {profile && parseSettings(profile.bio_settings).layout !== settings.layout && (
-                <div role="status" className="mt-3 rounded-xl border border-amber-300/70 bg-amber-50 px-3 py-2 text-[12px] font-body text-amber-900 leading-snug">
+                <div role="status" className="mt-3 rounded-xl border border-amber-300/70 bg-amber-50 px-3 py-2 text-[0.75rem] font-body text-amber-900 leading-snug">
                   Você está editando o <b>{settings.layout === "vitrine" ? "Site" : "Clássico"}</b>, mas o link ainda mostra
                   o <b>{settings.layout === "vitrine" ? "Clássico" : "Site"}</b>. Clique em <b>Salvar</b> pra trocar o que está no ar.
                   Nada se perde: cada estilo guarda a sua montagem.
@@ -1536,18 +1536,18 @@ const LinkInBio = () => {
                       onClick={() => setAba(t.id)}
                       aria-current={ativa ? "page" : undefined}
                       className={cn(
-                        "relative shrink-0 px-4 h-9 rounded-full text-[13px] font-display font-semibold border transition-colors",
+                        "relative shrink-0 px-4 h-9 rounded-full text-[0.8125rem] font-display font-semibold border transition-colors",
                         ativa
                           ? "bg-primary text-primary-foreground border-primary shadow-sm"
                           : "border-border bg-background text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/[0.06]",
                       )}>
-                      {t.n && <span aria-hidden className={cn("mr-1.5 inline-grid place-items-center w-[18px] h-[18px] rounded-full text-[10.5px] font-bold align-[1px]",
+                      {t.n && <span aria-hidden className={cn("mr-1.5 inline-grid place-items-center w-[18px] h-[18px] rounded-full text-[0.65625rem] font-bold align-[1px]",
                         ativa ? "bg-primary-foreground/25" : "bg-primary/10 text-primary")}>{t.n}</span>}
                       {t.nome}
                       {alerta && (
                         <span
                           aria-label={`${leadsNovos} lead(s) novo(s)`}
-                          className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold grid place-items-center">
+                          className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-destructive text-destructive-foreground text-[0.625rem] font-bold grid place-items-center">
                           {leadsNovos > 9 ? "9+" : leadsNovos}
                         </span>
                       )}
@@ -1584,8 +1584,8 @@ const LinkInBio = () => {
                   <>Termine na aba <strong className="font-semibold text-foreground/85">Visual</strong> (cores, fonte e fundo)
                   e copie o seu link na aba <strong className="font-semibold text-foreground/85">Publicar</strong>.</>,
                 ].map((passo, i) => (
-                  <p key={i} className="flex items-start gap-2.5 text-[12px] font-body text-muted-foreground leading-snug">
-                    <span className="shrink-0 w-5 h-5 rounded-full bg-primary/15 text-primary text-[11px] font-display font-bold grid place-items-center mt-px">
+                  <p key={i} className="flex items-start gap-2.5 text-[0.75rem] font-body text-muted-foreground leading-snug">
+                    <span className="shrink-0 w-5 h-5 rounded-full bg-primary/15 text-primary text-[0.6875rem] font-display font-bold grid place-items-center mt-px">
                       {i + 1}
                     </span>
                     <span>{passo}</span>
@@ -1602,7 +1602,7 @@ const LinkInBio = () => {
               {settings.layout === "classic" && (
               <Card className="p-4 md:p-5 rounded-2xl border-border space-y-5">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-6 h-6 rounded-full bg-primary/15 text-primary text-[12px] font-display font-bold grid place-items-center shrink-0">1</span>
+                  <span className="w-6 h-6 rounded-full bg-primary/15 text-primary text-[0.75rem] font-display font-bold grid place-items-center shrink-0">1</span>
                   <div>
                     <h2 className="font-display font-semibold text-foreground leading-tight">O topo da página</h2>
                     <p className="text-xs text-muted-foreground">Banner, foto, nome, bio e redes. É a primeira coisa que o visitante vê.</p>
@@ -1616,7 +1616,7 @@ const LinkInBio = () => {
                   {settings.bannerImage ? (
                     <div className="relative rounded-xl overflow-hidden border border-border">
                       <img src={settings.bannerImage} alt="Banner" loading="lazy" className="w-full h-24 object-cover" />
-                      <button type="button" onClick={() => patchSettings({ bannerImage: null })} className="absolute top-1.5 right-1.5 bg-background/90 rounded-full p-1 shadow">
+                      <button aria-label="Excluir" type="button" onClick={() => patchSettings({ bannerImage: null })} className="absolute top-1.5 right-1.5 bg-background/90 rounded-full p-1 shadow">
                         <Trash2 className="h-3.5 w-3.5 text-destructive" />
                       </button>
                     </div>
@@ -1638,7 +1638,7 @@ const LinkInBio = () => {
                   {settings.headerBgImage ? (
                     <div className="relative rounded-xl overflow-hidden border border-border">
                       <img src={settings.headerBgImage} alt="Fundo do topo" loading="lazy" className="w-full h-24 object-cover" />
-                      <button type="button" onClick={() => patchSettings({ headerBgImage: null })} className="absolute top-1.5 right-1.5 bg-background/90 rounded-full p-1 shadow">
+                      <button aria-label="Excluir" type="button" onClick={() => patchSettings({ headerBgImage: null })} className="absolute top-1.5 right-1.5 bg-background/90 rounded-full p-1 shadow">
                         <Trash2 className="h-3.5 w-3.5 text-destructive" />
                       </button>
                     </div>
@@ -1755,7 +1755,7 @@ const LinkInBio = () => {
                     )}
                   </Droppable>
                 </DragDropContext>
-                <p className="text-[11px] font-body text-muted-foreground mt-3">
+                <p className="text-[0.6875rem] font-body text-muted-foreground mt-3">
                   Estes são os botões do formato antigo. Eles já viraram blocos lá em cima: edite por lá. Esta lista
                   some sozinha assim que você mexer no primeiro bloco.
                 </p>
@@ -1806,7 +1806,7 @@ const LinkInBio = () => {
                       )}
                     >
                       <span className="block text-sm font-semibold text-foreground">Padrão</span>
-                      <span className="block text-[11px] text-muted-foreground">Visual atual</span>
+                      <span className="block text-[0.6875rem] text-muted-foreground">Visual atual</span>
                     </button>
                     {BIO_FONTS.map((f) => (
                       <button
@@ -1819,7 +1819,7 @@ const LinkInBio = () => {
                         )}
                       >
                         <span className="block text-sm text-foreground leading-tight" style={{ fontFamily: f.stack }}>{f.label}</span>
-                        <span className="block text-[11px] text-muted-foreground" style={{ fontFamily: f.stack }}>Ag Bço 123</span>
+                        <span className="block text-[0.6875rem] text-muted-foreground" style={{ fontFamily: f.stack }}>Ag Bço 123</span>
                       </button>
                     ))}
                   </div>
@@ -1830,16 +1830,16 @@ const LinkInBio = () => {
                       ficar elegante sem cansar na leitura. */}
                   {settings.layout === "vitrine" && (
                     <div className="space-y-1.5 pt-2">
-                      <Label className="text-[13px] font-display font-semibold">Fonte dos títulos</Label>
+                      <Label className="text-[0.8125rem] font-display font-semibold">Fonte dos títulos</Label>
                       <div className="flex flex-wrap gap-1.5">
                         <button type="button" onClick={() => patchSettings({ fontTitulos: "" })}
-                          className={cn("rounded-xl border px-3 py-1.5 text-[12.5px] min-h-[36px]",
+                          className={cn("rounded-xl border px-3 py-1.5 text-[0.78125rem] min-h-[36px]",
                             settings.fontTitulos === "" ? "border-primary bg-primary/10" : "border-border hover:border-primary/30")}>
                           Igual ao texto
                         </button>
                         {BIO_FONTS.filter((f) => f.value !== "Grand Hotel").map((f) => (
                           <button key={f.value} type="button" onClick={() => patchSettings({ fontTitulos: f.value })}
-                            className={cn("rounded-xl border px-3 py-1.5 text-[13px] min-h-[36px]",
+                            className={cn("rounded-xl border px-3 py-1.5 text-[0.8125rem] min-h-[36px]",
                               settings.fontTitulos === f.value ? "border-primary bg-primary/10" : "border-border hover:border-primary/30")}
                             style={{ fontFamily: f.stack }}>
                             {f.label}
@@ -1897,7 +1897,7 @@ const LinkInBio = () => {
                               />
                             ))}
                           </div>
-                          <span className="text-[10px] font-body font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+                          <span className="text-[0.625rem] font-body font-medium text-muted-foreground group-hover:text-foreground transition-colors">
                             {theme.label}
                           </span>
                         </button>
@@ -2006,7 +2006,7 @@ const LinkInBio = () => {
                             onChange={(v) => patchSettings({ bgColor: v })}
                             label="Cor do cartão sobre a foto"
                           />
-                          <p className="text-[11px] text-muted-foreground/70">
+                          <p className="text-[0.6875rem] text-muted-foreground/70">
                             Com fundo de foto, o conteúdo fica dentro de um cartão desta cor e a foto aparece em volta, como moldura.
                           </p>
                         </div>
@@ -2018,8 +2018,8 @@ const LinkInBio = () => {
                   {(settings.bgType === "image" || settings.bgType === "gradient") && (
                     <div className="space-y-1 pt-1">
                       <div className="flex items-center justify-between">
-                        <Label className="text-[11px] text-muted-foreground">Escurecer o fundo</Label>
-                        <span className="text-[11px] font-mono text-muted-foreground tabular-nums">{Math.round(settings.bgOverlay * 100)}%</span>
+                        <Label className="text-[0.6875rem] text-muted-foreground">Escurecer o fundo</Label>
+                        <span className="text-[0.6875rem] font-mono text-muted-foreground tabular-nums">{Math.round(settings.bgOverlay * 100)}%</span>
                       </div>
                       <input
                         type="range"
@@ -2031,7 +2031,7 @@ const LinkInBio = () => {
                         className="w-full accent-primary cursor-pointer"
                         aria-label="Escurecer o fundo para legibilidade"
                       />
-                      <p className="text-[11px] text-muted-foreground/70">Ajuda o texto a ficar legível quando o fundo é claro ou movimentado.</p>
+                      <p className="text-[0.6875rem] text-muted-foreground/70">Ajuda o texto a ficar legível quando o fundo é claro ou movimentado.</p>
                     </div>
                   )}
                 </div>
@@ -2174,7 +2174,7 @@ const LinkInBio = () => {
                     className="h-9 rounded-xl"
                     maxLength={40}
                   />
-                  <Button variant="outline" size="sm" onClick={handleCopy} disabled={!publicPath}>
+                  <Button aria-label="Copiar" variant="outline" size="sm" onClick={handleCopy} disabled={!publicPath}>
                     <Copy className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -2189,7 +2189,7 @@ const LinkInBio = () => {
                   </a>
                 )}
                 {slug.trim() && (
-                  <p className="mt-1.5 text-[11px] font-body flex items-center gap-1">
+                  <p className="mt-1.5 text-[0.6875rem] font-body flex items-center gap-1">
                     {slugStatus === "checking" && (
                       <span className="text-muted-foreground flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> verificando disponibilidade…</span>
                     )}
@@ -2220,7 +2220,7 @@ const LinkInBio = () => {
                       <>Escolha a figurinha <b>Link</b> e cole.</>,
                     ].map((t, i) => (
                       <li key={i} className="flex items-start gap-2.5">
-                        <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full border-2 border-foreground bg-[#FFCF03] text-[13px] font-body font-extrabold text-[#1D1B18]">{i + 1}</span>
+                        <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full border-2 border-foreground bg-[#FFCF03] text-[0.8125rem] font-body font-extrabold text-[#1D1B18]">{i + 1}</span>
                         <span className="pt-0.5 text-sm font-body text-foreground leading-snug">{t}</span>
                       </li>
                     ))}
@@ -2240,7 +2240,7 @@ const LinkInBio = () => {
                     Como o link aparece no WhatsApp
                   </Label>
                   <ArteDoWhatsApp slug={profile.bio_slug} />
-                  <p className="mt-2 text-[11px] font-body text-muted-foreground leading-snug">
+                  <p className="mt-2 text-[0.6875rem] font-body text-muted-foreground leading-snug">
                     Muda sozinha quando você troca a página. Foto, título e números saem das seções no ar; enquanto faltar o essencial,
                     aparece a versão neutra, com seu nome e a cor da marca. Quem já recebeu o link antes pode continuar vendo a anterior
                     por um tempo: o WhatsApp guarda a prévia.
@@ -2258,21 +2258,21 @@ const LinkInBio = () => {
                 {/* Os totais de sempre continuam embaixo: eles somam desde o
                     primeiro dia, e o painel de cima olha só o período escolhido.
                     São perguntas diferentes, não uma versão velha da outra. */}
-                <p className="text-[11px] font-body font-semibold uppercase tracking-wider text-muted-foreground mt-5 mb-2">
+                <p className="text-[0.6875rem] font-body font-semibold uppercase tracking-wider text-muted-foreground mt-5 mb-2">
                   Desde o começo
                 </p>
                 <div className="grid grid-cols-3 gap-3">
                   <div className="bg-muted/40 rounded-xl p-3 text-center">
                     <p className="text-2xl font-display font-extrabold text-foreground">{bioViews.toLocaleString("pt-BR")}</p>
-                    <p className="text-[11px] font-body text-muted-foreground uppercase tracking-wide mt-0.5">Visitas</p>
+                    <p className="text-[0.6875rem] font-body text-muted-foreground uppercase tracking-wide mt-0.5">Visitas</p>
                   </div>
                   <div className="bg-muted/40 rounded-xl p-3 text-center">
                     <p className="text-2xl font-display font-extrabold text-foreground">{totalClicks.toLocaleString("pt-BR")}</p>
-                    <p className="text-[11px] font-body text-muted-foreground uppercase tracking-wide mt-0.5">Cliques</p>
+                    <p className="text-[0.6875rem] font-body text-muted-foreground uppercase tracking-wide mt-0.5">Cliques</p>
                   </div>
                   <div className="bg-muted/40 rounded-xl p-3 text-center">
                     <p className="text-2xl font-display font-extrabold text-foreground">{conversao}%</p>
-                    <p className="text-[11px] font-body text-muted-foreground uppercase tracking-wide mt-0.5">Conversão</p>
+                    <p className="text-[0.6875rem] font-body text-muted-foreground uppercase tracking-wide mt-0.5">Conversão</p>
                   </div>
                 </div>
                 {topLink && (topLink.clicks ?? 0) > 0 && (
@@ -2304,7 +2304,7 @@ const LinkInBio = () => {
                       <div key={ld.id} className="flex items-start justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2">
                         <div className="min-w-0">
                           {ld.tipo && ld.tipo !== "contato" && (
-                            <span className={cn("inline-block mb-1 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded",
+                            <span className={cn("inline-block mb-1 text-[0.625rem] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded",
                               ld.tipo === "parceria" ? "bg-violet-100 text-violet-700" : "bg-emerald-100 text-emerald-700")}>
                               {ld.tipo === "parceria" ? "Parceria" : "Pedido no WhatsApp"}
                             </span>
@@ -2318,7 +2318,7 @@ const LinkInBio = () => {
                               {ld.detalhes.map((i) => `${i.qtd}x ${i.nome}`).join(", ")}
                             </p>
                           )}
-                          <p className="text-[11px] text-muted-foreground/70 mt-0.5">{new Date(ld.created_at).toLocaleDateString("pt-BR")}</p>
+                          <p className="text-[0.6875rem] text-muted-foreground/70 mt-0.5">{new Date(ld.created_at).toLocaleDateString("pt-BR")}</p>
                         </div>
                         <button type="button" aria-label="Remover" onClick={async () => { if (await confirmar({ titulo: "Remover este lead?", descricao: "O contato captado some da sua lista.", acao: "Remover", destrutivo: true })) deleteLead.mutate(ld.id); }} className="text-muted-foreground hover:text-destructive shrink-0">
                           <Trash2 className="h-4 w-4" />
@@ -2357,7 +2357,7 @@ const LinkInBio = () => {
             mexia num bloco e tinha que rolar a página inteira pra ver o
             resultado. Aqui ela abre por cima, de qualquer ponto (21/10/2026). */}
         <button type="button" onClick={() => setPreviaCelular(true)}
-          className="lg:hidden fixed bottom-24 right-4 z-40 flex items-center gap-1.5 rounded-full bg-foreground text-background pl-3.5 pr-4 py-2.5 shadow-lg text-[13px] font-body font-semibold">
+          className="lg:hidden fixed bottom-24 right-4 z-40 flex items-center gap-1.5 rounded-full bg-foreground text-background pl-3.5 pr-4 py-2.5 shadow-lg text-[0.8125rem] font-body font-semibold">
           <Eye className="h-4 w-4" /> Ver prévia
         </button>
         <Sheet open={previaCelular} onOpenChange={setPreviaCelular}>
@@ -2498,7 +2498,7 @@ function LinkCard({
           >
             <GripVertical className="h-4 w-4" />
           </button>
-          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-foreground/10 text-foreground/70 shrink-0">
+          <span className="text-[0.625rem] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-foreground/10 text-foreground/70 shrink-0">
             Título
           </span>
           <Input
@@ -2619,7 +2619,7 @@ function LinkCard({
                   style={{ width: `${widthPct}%` }}
                 />
               </div>
-              <span className="text-[10px] font-mono text-muted-foreground tabular-nums w-6 text-right">
+              <span className="text-[0.625rem] font-mono text-muted-foreground tabular-nums w-6 text-right">
                 {clicks}
               </span>
             </div>
@@ -2783,11 +2783,11 @@ const BioPreview = memo(function BioPreview({ profile, links, blocos = [], produ
               const ink = settings.headerColor || inkAuto;
               return (
                 <>
-                  <h3 className="font-display font-extrabold text-[17px] text-center drop-shadow-sm" style={{ color: ink }}>
+                  <h3 className="font-display font-extrabold text-[1.0625rem] text-center drop-shadow-sm" style={{ color: ink }}>
                     {settings.header?.name || profile.name || "Seu nome"}
                   </h3>
                   {(settings.header?.bio || profile.bio) && (
-                    <p className="text-[12.5px] leading-relaxed text-center mt-1.5 whitespace-pre-line font-body drop-shadow-sm opacity-90" style={{ color: ink }}>
+                    <p className="text-[0.78125rem] leading-relaxed text-center mt-1.5 whitespace-pre-line font-body drop-shadow-sm opacity-90" style={{ color: ink }}>
                       {settings.header?.bio || profile.bio}
                     </p>
                   )}
@@ -2828,7 +2828,7 @@ const BioPreview = memo(function BioPreview({ profile, links, blocos = [], produ
                     {/* Sem line-clamp: a prévia cortava o Sobre mim em 4 linhas e
                         parecia que a página pública tinha perdido o texto. A
                         prévia mostra o que a página pública mostra: tudo. */}
-                    {settings.about.text && <p className={`text-[11px] whitespace-pre-line ${settings.cardColor ? "opacity-90" : "text-gray-700"}`}>{settings.about.text}</p>}
+                    {settings.about.text && <p className={`text-[0.6875rem] whitespace-pre-line ${settings.cardColor ? "opacity-90" : "text-gray-700"}`}>{settings.about.text}</p>}
                   </div>
                 </div>
               );
@@ -2838,28 +2838,28 @@ const BioPreview = memo(function BioPreview({ profile, links, blocos = [], produ
                 <div key="lead" className={`w-full rounded-xl shadow-sm p-3 text-center ${settings.cardColor ? "" : "bg-white/90"}`}
                   style={settings.cardColor ? { backgroundColor: settings.cardColor, color: settings.cardTextColor || undefined } : undefined}>
                   <p className={`font-display font-bold text-xs ${settings.cardColor ? "" : "text-gray-900"}`}>{settings.lead.title}</p>
-                  {settings.lead.subtitle && <p className={`text-[10px] mt-0.5 mb-2 ${settings.cardColor ? "opacity-85" : "text-gray-600"}`}>{settings.lead.subtitle}</p>}
+                  {settings.lead.subtitle && <p className={`text-[0.625rem] mt-0.5 mb-2 ${settings.cardColor ? "opacity-85" : "text-gray-600"}`}>{settings.lead.subtitle}</p>}
                   {/* A prévia mostrava UM retângulo cinza e escondia o aviso de
                       consentimento. Quem monta a página não conseguia conferir
                       nem quantos campos o visitante ia ver, nem se o aviso
                       estava legível. Agora mostra os campos escolhidos, com o
                       exemplo dentro, e o aviso embaixo do botão. */}
                   <div className="space-y-1.5 mb-2 text-left">
-                    <div className="h-6 rounded-md bg-gray-100 flex items-center px-2 text-[9px] text-gray-400">Seu nome</div>
+                    <div className="h-6 rounded-md bg-gray-100 flex items-center px-2 text-[0.5625rem] text-gray-400">Seu nome</div>
                     {(settings.lead.fields === "email" || settings.lead.fields === "both") && (
-                      <div className="h-6 rounded-md bg-gray-100 flex items-center px-2 text-[9px] text-gray-400">Seu e-mail</div>
+                      <div className="h-6 rounded-md bg-gray-100 flex items-center px-2 text-[0.5625rem] text-gray-400">Seu e-mail</div>
                     )}
                     {(settings.lead.fields === "phone" || settings.lead.fields === "both") && (
-                      <div className="h-6 rounded-md bg-gray-100 flex items-center px-2 text-[9px] text-gray-400">(00) 00000-0000</div>
+                      <div className="h-6 rounded-md bg-gray-100 flex items-center px-2 text-[0.5625rem] text-gray-400">(00) 00000-0000</div>
                     )}
                   </div>
                   {settings.lead.consentText && (
-                    <div className={`flex items-start gap-1 text-left text-[8px] leading-snug mb-2 ${settings.cardColor ? "opacity-85" : "text-gray-500"}`}>
+                    <div className={`flex items-start gap-1 text-left text-[0.5rem] leading-snug mb-2 ${settings.cardColor ? "opacity-85" : "text-gray-500"}`}>
                       <span className="mt-[1px] w-2 h-2 rounded-[2px] border border-current shrink-0" />
                       <span>{settings.lead.consentText}</span>
                     </div>
                   )}
-                  <div className="h-7 rounded-md font-semibold text-[11px] flex items-center justify-center" style={{ backgroundColor: settings.buttonColor, color: settings.buttonTextColor }}>
+                  <div className="h-7 rounded-md font-semibold text-[0.6875rem] flex items-center justify-center" style={{ backgroundColor: settings.buttonColor, color: settings.buttonTextColor }}>
                     {settings.lead.buttonText}
                   </div>
                 </div>
@@ -2885,23 +2885,23 @@ const BioPreview = memo(function BioPreview({ profile, links, blocos = [], produ
                           <div className={`w-full rounded-2xl shadow-sm p-3 text-center ${settings.cardColor ? "" : "bg-white/90"}`}
                             style={settings.cardColor ? { backgroundColor: settings.cardColor, color: settings.cardTextColor || undefined } : undefined}>
                             <p className="font-display font-bold text-xs">{String(b.data?.titulo ?? "Deixe seu contato")}</p>
-                            {!!b.data?.subtitulo && <p className="text-[10px] opacity-80 mt-0.5 mb-2">{String(b.data.subtitulo)}</p>}
+                            {!!b.data?.subtitulo && <p className="text-[0.625rem] opacity-80 mt-0.5 mb-2">{String(b.data.subtitulo)}</p>}
                             <div className="space-y-1.5 mb-2 text-left">
-                              <div className="h-6 rounded-md bg-gray-100 flex items-center px-2 text-[9px] text-gray-400">Seu nome</div>
+                              <div className="h-6 rounded-md bg-gray-100 flex items-center px-2 text-[0.5625rem] text-gray-400">Seu nome</div>
                               {(b.data?.campos === "email" || b.data?.campos === "ambos" || !b.data?.campos) && (
-                                <div className="h-6 rounded-md bg-gray-100 flex items-center px-2 text-[9px] text-gray-400">Seu e-mail</div>
+                                <div className="h-6 rounded-md bg-gray-100 flex items-center px-2 text-[0.5625rem] text-gray-400">Seu e-mail</div>
                               )}
                               {(b.data?.campos === "telefone" || b.data?.campos === "ambos" || !b.data?.campos) && (
-                                <div className="h-6 rounded-md bg-gray-100 flex items-center px-2 text-[9px] text-gray-400">(00) 00000-0000</div>
+                                <div className="h-6 rounded-md bg-gray-100 flex items-center px-2 text-[0.5625rem] text-gray-400">(00) 00000-0000</div>
                               )}
                             </div>
                             {!!b.data?.consentimento && (
-                              <div className="flex items-start gap-1 text-left text-[8px] leading-snug mb-2 opacity-70">
+                              <div className="flex items-start gap-1 text-left text-[0.5rem] leading-snug mb-2 opacity-70">
                                 <span className="mt-[1px] w-2 h-2 rounded-[2px] border border-current shrink-0" />
                                 <span>{String(b.data.consentimento)}</span>
                               </div>
                             )}
-                            <div className="h-7 rounded-md font-semibold text-[11px] flex items-center justify-center"
+                            <div className="h-7 rounded-md font-semibold text-[0.6875rem] flex items-center justify-center"
                               style={{ backgroundColor: settings.buttonColor, color: settings.buttonTextColor }}>
                               {String(b.data?.botao ?? "Enviar")}
                             </div>
@@ -3054,7 +3054,7 @@ function VitrineProductEditor({
       {item.cover ? (
         <div className="relative rounded-lg overflow-hidden border border-border">
           <img src={item.cover} alt="Capa" loading="lazy" className="w-full h-24 object-cover" />
-          <button type="button" onClick={() => onUpdate(item.id, { cover: null })} className="absolute top-1.5 right-1.5 bg-background/90 rounded-full p-1 shadow">
+          <button aria-label="Excluir" type="button" onClick={() => onUpdate(item.id, { cover: null })} className="absolute top-1.5 right-1.5 bg-background/90 rounded-full p-1 shadow">
             <Trash2 className="h-3.5 w-3.5 text-destructive" />
           </button>
         </div>

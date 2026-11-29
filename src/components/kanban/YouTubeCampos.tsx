@@ -19,9 +19,9 @@ import {
    legenda do post; os capítulos saem do roteiro (minuto de cada bloco).
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const ROTULO = "text-[11px] font-body font-extrabold uppercase tracking-[0.06em] text-muted-foreground";
+const ROTULO = "text-[0.6875rem] font-body font-extrabold uppercase tracking-[0.06em] text-muted-foreground";
 const CARTAO = "rounded-[22px] border border-border bg-card p-3.5 space-y-2.5";
-const BOTAO_IA = "inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-primary/10 text-primary text-[12.5px] font-body font-extrabold hover:bg-primary/15 disabled:opacity-60";
+const BOTAO_IA = "inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-primary/10 text-primary text-[0.78125rem] font-body font-extrabold hover:bg-primary/15 disabled:opacity-60";
 const TOM_TAG = ["bg-[#ffe4f1]", "bg-[#e3edff]", "bg-[#fff6cc]"];
 
 type Contexto = { userId: string; formato: string; nicho?: string | null; pilar?: string | null; descricao: string; roteiro: string };
@@ -60,7 +60,7 @@ export function TituloYouTube({ valor, onChange, tituloPost, ctx }: {
     <div className={CARTAO}>
       <div className="flex items-center gap-2">
         <p className={ROTULO}>Título do vídeo</p>
-        <span className={cn("ml-auto text-[12px] font-body font-bold tabular-nums", n > YT_TITULO_VISIVEL ? "text-amber-700" : "text-emerald-700")}>{n}/{YT_TITULO_MAX}</span>
+        <span className={cn("ml-auto text-[0.75rem] font-body font-bold tabular-nums", n > YT_TITULO_VISIVEL ? "text-amber-700" : "text-emerald-700")}>{n}/{YT_TITULO_MAX}</span>
       </div>
       <textarea
         value={valor}
@@ -68,13 +68,13 @@ export function TituloYouTube({ valor, onChange, tituloPost, ctx }: {
         rows={3}
         onChange={(e) => onChange(e.target.value.replace(/[<>\n]/g, ""))}
         placeholder={tituloPost || "O título que vai aparecer no YouTube"}
-        className="w-full resize-none bg-transparent font-display text-[18px] font-bold leading-snug text-foreground placeholder:text-muted-foreground/40 outline-none"
+        className="w-full resize-none bg-transparent font-display text-[1.125rem] font-bold leading-snug text-foreground placeholder:text-muted-foreground/40 outline-none"
       />
       <div className="flex h-[7px] overflow-hidden rounded-full bg-muted">
         <i className="block bg-emerald-600" style={{ width: `${visivel}%` }} />
         <i className="block bg-amber-500" style={{ width: `${passou}%` }} />
       </div>
-      <p className="text-[11.5px] font-body font-semibold text-muted-foreground">
+      <p className="text-[0.71875rem] font-body font-semibold text-muted-foreground">
         {n > YT_TITULO_VISIVEL
           ? `No celular aparecem uns ${YT_TITULO_VISIVEL} caracteres: o fim vira "...".`
           : "Aparece inteiro na busca do celular. A palavra que a pessoa procura vai no começo."}
@@ -86,8 +86,8 @@ export function TituloYouTube({ valor, onChange, tituloPost, ctx }: {
         <div className="space-y-1.5">
           {sugestoes.map((s) => (
             <button key={s} type="button" onClick={() => { onChange(s); setSugestoes([]); }}
-              className="w-full rounded-2xl border border-border bg-background px-3 py-2 text-left text-[13.5px] font-body leading-snug hover:border-primary/50">
-              {s} <span className="text-[11px] text-muted-foreground">({s.length})</span>
+              className="w-full rounded-2xl border border-border bg-background px-3 py-2 text-left text-[0.84375rem] font-body leading-snug hover:border-primary/50">
+              {s} <span className="text-[0.6875rem] text-muted-foreground">({s.length})</span>
             </button>
           ))}
         </div>
@@ -159,7 +159,7 @@ export function ExtrasYouTube({ yt, onChange, ctx, tituloAtual, categoriaPadrao 
         <p className={ROTULO}>Tags</p>
         <div className="flex flex-wrap gap-1.5">
           {tags.map((t, i) => (
-            <span key={t} className={cn("inline-flex items-center gap-1 rounded-full pl-2.5 pr-1 py-1 text-[12.5px] font-body font-bold text-foreground", TOM_TAG[i % 3])}>
+            <span key={t} className={cn("inline-flex items-center gap-1 rounded-full pl-2.5 pr-1 py-1 text-[0.78125rem] font-body font-bold text-foreground", TOM_TAG[i % 3])}>
               {t}
               <button type="button" aria-label={`Tirar ${t}`} onClick={() => onChange({ tags: tags.filter((x) => x !== t) })}
                 className="grid h-5 w-5 place-items-center rounded-full hover:bg-black/10"><X className="h-3 w-3" /></button>
@@ -168,7 +168,7 @@ export function ExtrasYouTube({ yt, onChange, ctx, tituloAtual, categoriaPadrao 
           <input value={rascunho} onChange={(e) => setRascunho(e.target.value)} onKeyDown={teclar}
             onBlur={() => { if (rascunho.trim()) { somar([rascunho]); setRascunho(""); } }}
             placeholder={tags.length ? "mais uma" : "digite e aperte vírgula"}
-            className="min-w-[120px] flex-1 bg-transparent px-1 py-1 text-[13px] font-body outline-none placeholder:text-muted-foreground/50" />
+            className="min-w-[120px] flex-1 bg-transparent px-1 py-1 text-[0.8125rem] font-body outline-none placeholder:text-muted-foreground/50" />
         </div>
         <div className="flex items-center gap-2.5">
           <svg viewBox="0 0 42 42" className="h-10 w-10 shrink-0" aria-hidden>
@@ -176,8 +176,8 @@ export function ExtrasYouTube({ yt, onChange, ctx, tituloAtual, categoriaPadrao 
             <circle cx="21" cy="21" r="17" fill="none" stroke={pct > 0.9 ? "#d97706" : "#00A652"} strokeWidth="5" strokeLinecap="round"
               strokeDasharray={`${C * pct} ${C}`} transform="rotate(-90 21 21)" />
           </svg>
-          <p className="text-[12px] font-body leading-snug text-muted-foreground">
-            <b className="text-[13px] text-foreground tabular-nums">{usados} de {YT_TAGS_MAX}</b><br />caracteres somando tudo (vírgula e aspas contam)
+          <p className="text-[0.75rem] font-body leading-snug text-muted-foreground">
+            <b className="text-[0.8125rem] text-foreground tabular-nums">{usados} de {YT_TAGS_MAX}</b><br />caracteres somando tudo (vírgula e aspas contam)
           </p>
         </div>
         <button type="button" className={BOTAO_IA} disabled={carregando} onClick={() => void sugerir()}>
@@ -186,7 +186,7 @@ export function ExtrasYouTube({ yt, onChange, ctx, tituloAtual, categoriaPadrao 
       </div>
 
       <div className={cn(CARTAO, "relative")}>
-        <span className="absolute -top-3 left-3 -rotate-6 rounded-full border-[2.5px] border-background bg-[#FFCF03] px-2.5 py-1 font-display text-[12px] font-extrabold leading-none text-foreground shadow-[2px_3px_0_rgba(10,10,10,.12)]">vale pra Short</span>
+        <span className="absolute -top-3 left-3 -rotate-6 rounded-full border-[2.5px] border-background bg-[#FFCF03] px-2.5 py-1 font-display text-[0.75rem] font-extrabold leading-none text-foreground shadow-[2px_3px_0_rgba(10,10,10,.12)]">vale pra Short</span>
         <p className={cn(ROTULO, "pt-1")}>Miniatura</p>
         {yt.miniatura_url ? (
           <div className="relative aspect-video overflow-hidden rounded-2xl bg-muted">
@@ -195,7 +195,7 @@ export function ExtrasYouTube({ yt, onChange, ctx, tituloAtual, categoriaPadrao 
         ) : (
           <button type="button" onClick={() => arquivo.current?.click()} disabled={subindo}
             className="grid aspect-video w-full place-items-center rounded-2xl border-2 border-dashed border-primary/35 bg-primary/5 text-primary">
-            <span className="flex flex-col items-center gap-1.5 text-[13px] font-body font-bold">
+            <span className="flex flex-col items-center gap-1.5 text-[0.8125rem] font-body font-bold">
               {subindo ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-6 w-6" />}
               {subindo ? "Subindo..." : "Escolher a capa do vídeo"}
             </span>
@@ -206,16 +206,16 @@ export function ExtrasYouTube({ yt, onChange, ctx, tituloAtual, categoriaPadrao 
         {yt.miniatura_url && (
           <div className="flex gap-2">
             <button type="button" onClick={() => arquivo.current?.click()} disabled={subindo}
-              className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-border bg-card text-[12.5px] font-body font-extrabold">
+              className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-border bg-card text-[0.78125rem] font-body font-extrabold">
               {subindo ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}Trocar
             </button>
             <button type="button" onClick={tirar}
-              className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-4 text-[12.5px] font-body font-extrabold text-muted-foreground">
+              className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-4 text-[0.78125rem] font-body font-extrabold text-muted-foreground">
               <Trash2 className="h-4 w-4" />Tirar
             </button>
           </div>
         )}
-        <p className="text-[11.5px] font-body leading-snug text-muted-foreground">
+        <p className="text-[0.71875rem] font-body leading-snug text-muted-foreground">
           1280 x 720, até 2 MB. Sobe depois que o YouTube processa o vídeo. Se o canal ainda não puder usar capa própria, o Cria avisa e fica a automática.
         </p>
       </div>
@@ -224,21 +224,21 @@ export function ExtrasYouTube({ yt, onChange, ctx, tituloAtual, categoriaPadrao 
         <p className={ROTULO}>Categoria e idioma</p>
         <div className="grid grid-cols-2 gap-2">
           <label className="rounded-2xl border border-border bg-background px-2.5 py-1.5">
-            <span className="block text-[10.5px] font-body font-extrabold uppercase tracking-[0.05em] text-muted-foreground">Categoria</span>
+            <span className="block text-[0.65625rem] font-body font-extrabold uppercase tracking-[0.05em] text-muted-foreground">Categoria</span>
             <select value={yt.categoria ?? categoriaPadrao} onChange={(e) => onChange({ categoria: e.target.value })}
-              className="w-full bg-transparent text-[13.5px] font-body font-bold outline-none">
+              className="w-full bg-transparent text-[0.84375rem] font-body font-bold outline-none">
               {YT_CATEGORIAS.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>
           </label>
           <label className="rounded-2xl border border-border bg-background px-2.5 py-1.5">
-            <span className="block text-[10.5px] font-body font-extrabold uppercase tracking-[0.05em] text-muted-foreground">Idioma</span>
+            <span className="block text-[0.65625rem] font-body font-extrabold uppercase tracking-[0.05em] text-muted-foreground">Idioma</span>
             <select value={yt.idioma ?? "pt-BR"} onChange={(e) => onChange({ idioma: e.target.value })}
-              className="w-full bg-transparent text-[13.5px] font-body font-bold outline-none">
+              className="w-full bg-transparent text-[0.84375rem] font-body font-bold outline-none">
               {YT_IDIOMAS.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>
           </label>
         </div>
-        <p className="text-[11.5px] font-body text-muted-foreground">Lista do YouTube pro Brasil. Começa pelo nicho do seu perfil.</p>
+        <p className="text-[0.71875rem] font-body text-muted-foreground">Lista do YouTube pro Brasil. Começa pelo nicho do seu perfil.</p>
       </div>
     </div>
   );
@@ -254,7 +254,7 @@ export function ChecagemYouTube({ texto, capitulos, ehVideo, onPorCapitulos }: {
   const av = "text-amber-700 font-bold";
   return (
     <div className="space-y-2">
-      <div className="space-y-0.5 text-[12px] font-body leading-snug">
+      <div className="space-y-0.5 text-[0.75rem] font-body leading-snug">
         {hs.length === 0 && <p className="text-muted-foreground">• Sem hashtag. As 3 primeiras aparecem em cima do título.</p>}
         {hs.length > 0 && hs.length <= 60 && (
           <p className={ok}>✓ Em cima do título vão {hs.slice(0, 3).join(" ")}</p>

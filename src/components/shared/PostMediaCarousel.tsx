@@ -127,7 +127,7 @@ function VideoSlide({ item, onReady, onPlaying }: { item: CarouselMedia; onReady
               a engrenagem do player do Drive, e à direita o ícone de abrir dele (Walter, 01/10/2026). */}
           {driveViewUrl && (
             <button type="button" onClick={() => window.open(driveViewUrl, "_blank", "noopener,noreferrer")}
-              className="absolute top-2 left-2 z-20 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-black/80">
+              className="absolute top-2 left-2 z-20 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[0.6875rem] font-medium text-white hover:bg-black/80">
               <ExternalLink className="h-3 w-3" /> Assistir no Drive
             </button>
           )}
@@ -176,7 +176,7 @@ function VideoSlide({ item, onReady, onPlaying }: { item: CarouselMedia; onReady
       {/* Só pro Drive: atalho caso o embed /preview seja bloqueado pela conta do cliente. */}
       {driveViewUrl && (
         <button type="button" onClick={(e) => { e.stopPropagation(); window.open(driveViewUrl, "_blank", "noopener,noreferrer"); }}
-          className="absolute bottom-2 right-2 z-10 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-black/80">
+          className="absolute bottom-2 right-2 z-10 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[0.6875rem] font-medium text-white hover:bg-black/80">
           <ExternalLink className="h-3 w-3" /> Assistir no Drive
         </button>
       )}
@@ -263,7 +263,7 @@ function Slide({ item, onReady, eager, onPlaying }: { item: CarouselMedia; onRea
       <ArteSemTarja item={item} thumb={thumb} full={full} eager={eager} onImgError={onImgError} />
       {unknownDriveUrl && (
         <button type="button" onClick={(e) => { e.stopPropagation(); window.open(unknownDriveUrl, "_blank", "noopener,noreferrer"); }}
-          className="absolute bottom-2 right-2 z-10 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-black/80">
+          className="absolute bottom-2 right-2 z-10 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[0.6875rem] font-medium text-white hover:bg-black/80">
           <ExternalLink className="h-3 w-3" /> Abrir no Drive
         </button>
       )}
@@ -325,7 +325,7 @@ export function PostMediaCarousel({
               <Slide item={m} onReady={onVideoReady} eager={i === 0} onPlaying={onPlaying} />
             </CamadaDeAlfinetes>
             {onRemove && m.id && (
-              <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(m.id!); }}
+              <button aria-label="Fechar" type="button" onClick={(e) => { e.stopPropagation(); onRemove(m.id!); }}
                 className="absolute top-2 left-2 z-20 bg-black/60 text-white rounded-full p-1.5 hover:bg-black/80"><X className="h-4 w-4" /></button>
             )}
           </div>
@@ -333,9 +333,9 @@ export function PostMediaCarousel({
       </div>
       {n > 1 && (
         <>
-          {idx > 0 && <button type="button" onClick={() => goTo(idx - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60"><ChevronLeft className="h-5 w-5" /></button>}
-          {idx < n - 1 && <button type="button" onClick={() => goTo(idx + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60"><ChevronRight className="h-5 w-5" /></button>}
-          <span className="absolute top-3 right-3 z-10 bg-black/55 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">{idx + 1}/{n}</span>
+          {idx > 0 && <button aria-label="Voltar" type="button" onClick={() => goTo(idx - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60"><ChevronLeft className="h-5 w-5" /></button>}
+          {idx < n - 1 && <button aria-label="Avançar" type="button" onClick={() => goTo(idx + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60"><ChevronRight className="h-5 w-5" /></button>}
+          <span className="absolute top-3 right-3 z-10 bg-black/55 text-white text-[0.6875rem] font-bold px-2.5 py-0.5 rounded-full">{idx + 1}/{n}</span>
           <div className="absolute bottom-3 left-0 right-0 z-10 flex gap-1.5 justify-center pointer-events-none">
             {media.map((_, i) => <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === idx ? "bg-card" : "bg-white/50"}`} />)}
           </div>

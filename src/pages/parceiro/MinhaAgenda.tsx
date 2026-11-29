@@ -161,13 +161,13 @@ export default function MinhaAgenda() {
         <Button variant="outline" size="icon" className="h-9 w-9 rounded-xl" onClick={() => mudarMes(-1)} aria-label="Mês anterior">
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <p className="font-display font-extrabold text-[16px] capitalize min-w-[150px] text-center">
+        <p className="font-display font-extrabold text-[1rem] capitalize min-w-[150px] text-center">
           {MESES[ref.mes - 1]} de {ref.ano}
         </p>
         <Button variant="outline" size="icon" className="h-9 w-9 rounded-xl" onClick={() => mudarMes(1)} aria-label="Próximo mês">
           <ChevronRight className="h-4 w-4" />
         </Button>
-        <Button variant="ghost" className="h-9 rounded-xl text-[12.5px]" onClick={() => setRef({ ano: h1, mes: h2 })}>
+        <Button variant="ghost" className="h-9 rounded-xl text-[0.78125rem]" onClick={() => setRef({ ano: h1, mes: h2 })}>
           Hoje
         </Button>
         <Button data-tour="pa-anotar" className="h-9 rounded-xl ml-auto" onClick={() => setEditando("novo")}>
@@ -184,8 +184,8 @@ export default function MinhaAgenda() {
         ].map(({ n, txt, cor, Icone }) => (
           <Card key={txt + cor} className="rounded-2xl p-3 border-border">
             <Icone className="h-4 w-4 mb-1" style={{ color: cor }} />
-            <p className="font-display font-extrabold text-[20px] leading-none" style={{ color: cor }}>{n}</p>
-            <p className="text-[11px] font-body text-muted-foreground mt-0.5">{txt}</p>
+            <p className="font-display font-extrabold text-[1.25rem] leading-none" style={{ color: cor }}>{n}</p>
+            <p className="text-[0.6875rem] font-body text-muted-foreground mt-0.5">{txt}</p>
           </Card>
         ))}
       </div>
@@ -203,7 +203,7 @@ export default function MinhaAgenda() {
           <div data-tour="pa-calendario" className="hidden sm:block mb-4">
             <div className="grid grid-cols-7 gap-1 mb-1">
               {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((d) => (
-                <p key={d} className="text-[9.5px] font-bold uppercase text-muted-foreground text-center">{d}</p>
+                <p key={d} className="text-[0.59375rem] font-bold uppercase text-muted-foreground text-center">{d}</p>
               ))}
             </div>
             <div className="grid grid-cols-7 gap-1">
@@ -218,7 +218,7 @@ export default function MinhaAgenda() {
                   <a key={iso} href={`#dia-${iso}`}
                     className={cn("rounded-xl border p-1.5 min-h-[62px] block transition-colors hover:border-primary/60",
                       ehHoje ? "border-primary ring-1 ring-primary/40" : "border-border")}>
-                    <span className={cn("text-[11px] font-display font-bold", ehHoje ? "text-primary" : "text-muted-foreground")}>
+                    <span className={cn("text-[0.6875rem] font-display font-bold", ehHoje ? "text-primary" : "text-muted-foreground")}>
                       {i + 1}
                     </span>
                     <span className="flex flex-wrap gap-0.5 mt-1">
@@ -232,7 +232,7 @@ export default function MinhaAgenda() {
             </div>
             <div className="flex flex-wrap items-center gap-3 mt-2">
               {[["entrega", "entrega"], ["gravacao", "gravação"], ["tarefa", "tarefa"], ["compromisso", "compromisso"]].map(([k, txt]) => (
-                <span key={k} className="flex items-center gap-1 text-[10.5px] font-body text-muted-foreground">
+                <span key={k} className="flex items-center gap-1 text-[0.65625rem] font-body text-muted-foreground">
                   <span className="h-1.5 w-1.5 rounded-full" style={{ background: COR[k] }} /> {txt}
                 </span>
               ))}
@@ -254,7 +254,7 @@ export default function MinhaAgenda() {
                   className={cn("rounded-2xl overflow-hidden scroll-mt-20",
                     iso === hoje ? "border-primary ring-1 ring-primary/30" : "border-border")}>
                   <div className={cn("px-3.5 py-2 border-b border-border", iso === hoje ? "bg-primary/5" : "bg-muted/30")}>
-                    <p className={cn("font-display font-bold text-[13px] capitalize", iso === hoje && "text-primary")}>
+                    <p className={cn("font-display font-bold text-[0.8125rem] capitalize", iso === hoje && "text-primary")}>
                       {iso === hoje ? "Hoje, " : ""}{rotuloDoDia(iso)}
                     </p>
                   </div>
@@ -270,7 +270,7 @@ export default function MinhaAgenda() {
               {semData.length > 0 && (
                 <Card className="rounded-2xl overflow-hidden border-dashed">
                   <div className="px-3.5 py-2 border-b border-border bg-muted/30">
-                    <p className="font-display font-bold text-[13px] text-muted-foreground">
+                    <p className="font-display font-bold text-[0.8125rem] text-muted-foreground">
                       Quando der ({semData.length})
                     </p>
                   </div>
@@ -314,17 +314,17 @@ function LinhaCard({ linha, aoAbrirPeca, aoEditar, aoMarcar }: {
     <>
       <span className="w-1 self-stretch rounded-full shrink-0" style={{ background: COR[linha.kind] }} />
       <span className="min-w-0 flex-1">
-        <span className={cn("block font-display font-bold text-[13.5px] leading-tight",
+        <span className={cn("block font-display font-bold text-[0.84375rem] leading-tight",
           item?.feito ? "line-through text-muted-foreground" : "text-foreground")}>
           {hora ? <span className="text-muted-foreground font-body font-semibold">{hora.slice(0, 5)} </span> : null}
           {linha.titulo}
         </span>
         {linha.sub && (
-          <span className="block text-[11.5px] font-body text-muted-foreground mt-0.5 line-clamp-1">{linha.sub}</span>
+          <span className="block text-[0.71875rem] font-body text-muted-foreground mt-0.5 line-clamp-1">{linha.sub}</span>
         )}
       </span>
       {item && item.tipo === "tarefa" && !item.feito && ROTULO_PRIORIDADE[item.prioridade] && (
-        <span className={cn("text-[9.5px] font-bold rounded-full px-2 py-0.5 shrink-0", ROTULO_PRIORIDADE[item.prioridade].cls)}>
+        <span className={cn("text-[0.59375rem] font-bold rounded-full px-2 py-0.5 shrink-0", ROTULO_PRIORIDADE[item.prioridade].cls)}>
           {ROTULO_PRIORIDADE[item.prioridade].txt}
         </span>
       )}
@@ -431,11 +431,11 @@ function EditorDeItem({ aberto, item, aoFechar }: {
               <button key={t} type="button" onClick={() => setTipo(t)}
                 className={cn("rounded-xl border px-3 py-2.5 text-left transition-colors min-h-[44px]",
                   tipo === t ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40")}>
-                <span className="flex items-center gap-1.5 font-display font-bold text-[13px]">
+                <span className="flex items-center gap-1.5 font-display font-bold text-[0.8125rem]">
                   {t === "tarefa" ? <ListTodo className="h-3.5 w-3.5" /> : <CalendarClock className="h-3.5 w-3.5" />}
                   {t === "tarefa" ? "Tarefa" : "Compromisso"}
                 </span>
-                <span className="block text-[10.5px] font-body text-muted-foreground mt-0.5">
+                <span className="block text-[0.65625rem] font-body text-muted-foreground mt-0.5">
                   {t === "tarefa" ? "tem prazo, pode não ter dia" : "tem dia e hora"}
                 </span>
               </button>
@@ -443,7 +443,7 @@ function EditorDeItem({ aberto, item, aoFechar }: {
           </div>
 
           <div>
-            <Label className="text-[12px]">O que é</Label>
+            <Label className="text-[0.75rem]">O que é</Label>
             <Input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={140}
               placeholder={tipo === "tarefa" ? "Exportar o carrossel da Fulana" : "Reunião de alinhamento"}
               className="rounded-xl mt-1" />
@@ -451,22 +451,22 @@ function EditorDeItem({ aberto, item, aoFechar }: {
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label className="text-[12px]">{tipo === "tarefa" ? "Prazo" : "Dia"}</Label>
+              <Label className="text-[0.75rem]">{tipo === "tarefa" ? "Prazo" : "Dia"}</Label>
               <Input type="date" value={data} onChange={(e) => setData(e.target.value)} className="rounded-xl mt-1" />
               {tipo === "tarefa" && (
-                <p className="text-[10.5px] font-body text-muted-foreground mt-1">
+                <p className="text-[0.65625rem] font-body text-muted-foreground mt-1">
                   Pode deixar vazio: vai pro "quando der".
                 </p>
               )}
             </div>
             {tipo === "compromisso" ? (
               <div>
-                <Label className="text-[12px]">Hora</Label>
+                <Label className="text-[0.75rem]">Hora</Label>
                 <Input type="time" value={hora} onChange={(e) => setHora(e.target.value)} className="rounded-xl mt-1" />
               </div>
             ) : (
               <div>
-                <Label className="text-[12px]">Prioridade</Label>
+                <Label className="text-[0.75rem]">Prioridade</Label>
                 <select value={prioridade} onChange={(e) => setPrioridade(e.target.value)}
                   className="w-full mt-1 h-10 rounded-xl border border-input bg-background px-3 text-sm">
                   {Object.entries(ROTULO_PRIORIDADE).map(([k, v]) => (
@@ -479,7 +479,7 @@ function EditorDeItem({ aberto, item, aoFechar }: {
 
           {tipo === "compromisso" && (
             <div>
-              <Label className="text-[12px]">Onde</Label>
+              <Label className="text-[0.75rem]">Onde</Label>
               <Input value={local} onChange={(e) => setLocal(e.target.value)} maxLength={120}
                 placeholder="Estúdio, online, endereço..." className="rounded-xl mt-1" />
             </div>
@@ -489,7 +489,7 @@ function EditorDeItem({ aberto, item, aoFechar }: {
               conseguir separar o trabalho por contratante. Os dois são
               opcionais: nem toda tarefa dela é de cliente. */}
           <div>
-            <Label className="text-[12px]">Peça (opcional)</Label>
+            <Label className="text-[0.75rem]">Peça (opcional)</Label>
             <select value={postId} onChange={(e) => setPostId(e.target.value)}
               className="w-full mt-1 h-10 rounded-xl border border-input bg-background px-3 text-sm">
               <option value="">Nenhuma</option>
@@ -502,7 +502,7 @@ function EditorDeItem({ aberto, item, aoFechar }: {
           </div>
 
           <div>
-            <Label className="text-[12px]">Para qual agência (opcional)</Label>
+            <Label className="text-[0.75rem]">Para qual agência (opcional)</Label>
             <select value={agenciaId} onChange={(e) => setAgenciaId(e.target.value)}
               className="w-full mt-1 h-10 rounded-xl border border-input bg-background px-3 text-sm">
               <option value="">Nenhuma</option>
@@ -513,7 +513,7 @@ function EditorDeItem({ aberto, item, aoFechar }: {
           </div>
 
           <div>
-            <Label className="text-[12px]">Anotação</Label>
+            <Label className="text-[0.75rem]">Anotação</Label>
             <Textarea value={nota} onChange={(e) => setNota(e.target.value)} maxLength={600} rows={2}
               placeholder="Detalhe que você não quer esquecer" className="rounded-xl mt-1" />
           </div>
@@ -521,7 +521,7 @@ function EditorDeItem({ aberto, item, aoFechar }: {
 
         <div className="flex gap-2 mt-2">
           {item && (
-            <Button variant="outline" className="rounded-xl text-destructive hover:text-destructive" onClick={() => void remover()}>
+            <Button aria-label="Excluir" variant="outline" className="rounded-xl text-destructive hover:text-destructive" onClick={() => void remover()}>
               <Trash2 className="h-4 w-4" />
             </Button>
           )}

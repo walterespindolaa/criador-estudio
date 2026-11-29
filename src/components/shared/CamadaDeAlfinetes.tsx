@@ -86,7 +86,7 @@ export function CamadaDeAlfinetes({
             style={{ left: `${a.x * 100}%`, top: `${a.y * 100}%` }}
             className={cn(
               "absolute -translate-x-1/2 -translate-y-1/2 h-7 w-7 rounded-full grid place-items-center",
-              "text-[11px] font-display font-extrabold text-white shadow-md ring-2 ring-white transition-transform",
+              "text-[0.6875rem] font-display font-extrabold text-white shadow-md ring-2 ring-white transition-transform",
               "hover:scale-110 focus:outline-none focus:ring-4 focus:ring-white/70",
               ativo && "scale-110 ring-4",
               a.deQuem === "cliente" ? "bg-[#EA4918]" : "bg-[#7C90F0]",

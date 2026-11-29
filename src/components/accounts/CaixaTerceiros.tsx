@@ -90,7 +90,7 @@ export function CaixaTerceiros() {
   return (
     <div className="space-y-4">
       {actingAsTeam && (
-        <p className="text-[12.5px] font-body text-amber-900/80 rounded-2xl bg-amber-500/[0.08] border border-amber-500/25 px-4 py-2.5">
+        <p className="text-[0.78125rem] font-body text-amber-900/80 rounded-2xl bg-amber-500/[0.08] border border-amber-500/25 px-4 py-2.5">
           Você vê e lança os valores dos terceiros. <strong>Marcar como pago</strong> fica só com o dono da conta.
         </p>
       )}
@@ -98,17 +98,17 @@ export function CaixaTerceiros() {
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-card p-4">
           <p className="text-xl md:text-2xl font-display font-extrabold text-amber-800 leading-none">{brl(totalAPagar)}</p>
-          <p className="text-[11px] font-body font-semibold text-muted-foreground mt-1.5">a pagar pra terceiros</p>
+          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground mt-1.5">a pagar pra terceiros</p>
         </div>
         <div className="rounded-2xl border border-border bg-card p-4">
           <p className="text-xl md:text-2xl font-display font-extrabold leading-none">{proximo ? dm(proximo.ate) : "sem"}</p>
-          <p className="text-[11px] font-body font-semibold text-muted-foreground mt-1.5">
+          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground mt-1.5">
             {proximo ? `próximo fechamento (${proximo.nome})` : "nenhum fechamento pendente"}
           </p>
         </div>
         <div className="col-span-2 md:col-span-1 rounded-2xl border border-border bg-card p-4">
           <p className="text-xl md:text-2xl font-display font-extrabold text-green-700 leading-none">{brl(pagoNoMes)}</p>
-          <p className="text-[11px] font-body font-semibold text-muted-foreground mt-1.5">pago este mês</p>
+          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground mt-1.5">pago este mês</p>
         </div>
       </div>
 
@@ -116,7 +116,7 @@ export function CaixaTerceiros() {
         {/* LISTA */}
         <aside>
           <div className="flex items-center gap-2 mb-2">
-            <h3 className="font-display font-extrabold text-[15px]">Terceiros</h3>
+            <h3 className="font-display font-extrabold text-[0.9375rem]">Terceiros</h3>
             {/* Gabriela, 02/10/2026: produtividade, entregas e valores por período, em PDF. */}
             <Button size="sm" variant="outline" className="ml-auto h-8" onClick={() => setRelatorioAberto(true)} disabled={terceiros.length === 0}>
               <FileText className="h-3.5 w-3.5 mr-1" /> Relatório
@@ -144,23 +144,23 @@ export function CaixaTerceiros() {
                       on ? "bg-primary/5 border-l-primary" : "border-l-transparent hover:bg-muted/40")}>
                     <Avatar t={t} />
                     <span className="min-w-0 flex-1">
-                      <span className="block font-display font-bold text-[14px] leading-tight truncate">{t.nome}</span>
-                      <span className="block text-[11px] font-body text-muted-foreground truncate">
+                      <span className="block font-display font-bold text-[0.875rem] leading-tight truncate">{t.nome}</span>
+                      <span className="block text-[0.6875rem] font-body text-muted-foreground truncate">
                         {ROTULO_PAPEL_TERCEIRO[t.papel] ?? t.papel} · {t.no_cria ? "no Cria" : "avulso"}
                       </span>
                     </span>
                     <span className="text-right shrink-0">
-                      <span className={cn("block font-display font-extrabold text-[13.5px]", pend > 0 ? "text-amber-800" : "text-green-700")}>
+                      <span className={cn("block font-display font-extrabold text-[0.84375rem]", pend > 0 ? "text-amber-800" : "text-green-700")}>
                         {pend > 0 ? brl(pend) : "em dia"}
                       </span>
-                      <span className="block text-[10px] font-body text-muted-foreground">{ROTULO_FECHAMENTO[t.fechamento]}</span>
+                      <span className="block text-[0.625rem] font-body text-muted-foreground">{ROTULO_FECHAMENTO[t.fechamento]}</span>
                     </span>
                   </button>
                 );
               })}
             </div>
           )}
-          <p className="text-[11px] font-body text-muted-foreground mt-2 px-0.5">
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-2 px-0.5">
             Quem tem conta no Cria entra aqui sozinho quando vira parceiro. Quem não tem (filmmaker de diária, fotógrafo) você cadastra à mão.
           </p>
         </aside>
@@ -352,7 +352,7 @@ ${blocos}
             <Plus className="h-3.5 w-3.5 mr-1" /> Lançar avulso
           </Button>
           {ehDono && !t.no_cria && t.terceiro_id && (
-            <Button variant="ghost" size="sm" onClick={aoArquivar} title="Arquivar"><Archive className="h-4 w-4" /></Button>
+            <Button aria-label="Arquivar" variant="ghost" size="sm" onClick={aoArquivar} title="Arquivar"><Archive className="h-4 w-4" /></Button>
           )}
         </div>
       </div>
@@ -360,10 +360,10 @@ ${blocos}
       {/* COMBINADO */}
       <section className="mt-5">
         <div className="flex items-center gap-2 mb-2">
-          <h4 className="font-display font-bold text-[13px]">O combinado</h4>
-          <span className="text-[11px] font-body text-muted-foreground">só a agência vê</span>
+          <h4 className="font-display font-bold text-[0.8125rem]">O combinado</h4>
+          <span className="text-[0.6875rem] font-body text-muted-foreground">só a agência vê</span>
           {!editando && (
-            <button type="button" onClick={() => setEditando(true)} className="ml-auto text-[12px] font-body font-bold text-primary flex items-center gap-1">
+            <button type="button" onClick={() => setEditando(true)} className="ml-auto text-[0.75rem] font-body font-bold text-primary flex items-center gap-1">
               <Pencil className="h-3 w-3" /> Editar
             </button>
           )}
@@ -392,12 +392,12 @@ ${blocos}
           </div>
         ) : (
           <>
-            <div className="rounded-2xl border-[1.5px] border-dashed border-amber-300/80 bg-amber-50/40 px-4 py-3 text-[13px] font-body leading-relaxed whitespace-pre-line min-h-[56px]">
+            <div className="rounded-2xl border-[1.5px] border-dashed border-amber-300/80 bg-amber-50/40 px-4 py-3 text-[0.8125rem] font-body leading-relaxed whitespace-pre-line min-h-[56px]">
               {t.nota || <span className="text-muted-foreground">Nada anotado ainda. Clique em Editar e escreva os valores e o que foi combinado.</span>}
             </div>
             <div className="flex gap-2 flex-wrap mt-2">
-              <span className="text-[11.5px] font-body bg-muted/60 rounded-lg px-2.5 py-1">Fechamento: <strong>{ROTULO_FECHAMENTO[t.fechamento]}</strong></span>
-              {t.pagamento && <span className="text-[11.5px] font-body bg-muted/60 rounded-lg px-2.5 py-1">{t.pagamento}</span>}
+              <span className="text-[0.71875rem] font-body bg-muted/60 rounded-lg px-2.5 py-1">Fechamento: <strong>{ROTULO_FECHAMENTO[t.fechamento]}</strong></span>
+              {t.pagamento && <span className="text-[0.71875rem] font-body bg-muted/60 rounded-lg px-2.5 py-1">{t.pagamento}</span>}
             </div>
           </>
         )}
@@ -405,7 +405,7 @@ ${blocos}
 
       {/* FECHAMENTO */}
       <section className="mt-6">
-        <h4 className="font-display font-bold text-[13px] mb-2">Fechamento</h4>
+        <h4 className="font-display font-bold text-[0.8125rem] mb-2">Fechamento</h4>
         <div className="flex items-center gap-2 flex-wrap mb-1.5">
           <div className="inline-flex rounded-xl bg-muted p-0.5">
             {(["atual", "anterior", "datas"] as Modo[]).map((m) => (
@@ -425,7 +425,7 @@ ${blocos}
             <span className="text-xs font-body text-muted-foreground">{rotuloPeriodo(periodo)}</span>
           )}
         </div>
-        <p className="text-[11px] font-body text-muted-foreground mb-2">
+        <p className="text-[0.6875rem] font-body text-muted-foreground mb-2">
           Conta pela <strong>data da entrega</strong> da peça (ou a data do serviço, no avulso).
           {modo !== "datas" && " Atual e Anterior seguem o fechamento deste terceiro."}
         </p>
@@ -438,11 +438,11 @@ ${blocos}
               {doPeriodo.map((l) => {
                 const pago = l.status === "pago";
                 return (
-                  <div key={l.id} className={cn("grid grid-cols-[44px_1fr_auto_auto] md:grid-cols-[52px_160px_1fr_auto_auto] items-center gap-2 md:gap-3 py-2.5 text-[12.5px] font-body", pago && "text-muted-foreground")}>
+                  <div key={l.id} className={cn("grid grid-cols-[44px_1fr_auto_auto] md:grid-cols-[52px_160px_1fr_auto_auto] items-center gap-2 md:gap-3 py-2.5 text-[0.78125rem] font-body", pago && "text-muted-foreground")}>
                     <span>{dm(l.date)}</span>
                     <span className="truncate">{l.crm_client_id ? nomeCliente.get(l.crm_client_id) ?? "Cliente" : "Agência"}</span>
-                    <span className="hidden md:block truncate">{nomeDaPeca(l, t.nome)}{!l.post_id && <span className="ml-1.5 text-[10px] font-bold rounded-full bg-blue-100 text-blue-700 px-2 py-0.5">materiais</span>}</span>
-                    <span className={cn("text-[10px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap", pago ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800")}>
+                    <span className="hidden md:block truncate">{nomeDaPeca(l, t.nome)}{!l.post_id && <span className="ml-1.5 text-[0.625rem] font-bold rounded-full bg-blue-100 text-blue-700 px-2 py-0.5">materiais</span>}</span>
+                    <span className={cn("text-[0.625rem] font-bold rounded-full px-2 py-0.5 whitespace-nowrap", pago ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800")}>
                       {pago ? "pago" : "a pagar"}
                     </span>
                     <span className={cn("text-right font-bold whitespace-nowrap", pago && "line-through")}>{brl(l.amount)}</span>
@@ -452,11 +452,11 @@ ${blocos}
             </div>
             <div className="flex items-end gap-4 flex-wrap pt-3">
               <div>
-                <p className="text-[11px] font-body text-muted-foreground">A pagar no período</p>
+                <p className="text-[0.6875rem] font-body text-muted-foreground">A pagar no período</p>
                 <p className="font-display font-extrabold text-xl leading-tight">{brl(totPend)}</p>
               </div>
               <div>
-                <p className="text-[11px] font-body text-muted-foreground">Total do período</p>
+                <p className="text-[0.6875rem] font-body text-muted-foreground">Total do período</p>
                 <p className="font-display font-bold text-base leading-tight">{brl(tot)}</p>
               </div>
               <div className="flex gap-2 flex-wrap items-center w-full md:w-auto md:ml-auto">
@@ -471,7 +471,7 @@ ${blocos}
                     <Wallet className="h-3.5 w-3.5 mr-1" /> Pagar fechamento
                   </Button>
                 ) : (
-                  <span className="text-[11px] font-body text-muted-foreground">Só o dono marca como pago</span>
+                  <span className="text-[0.6875rem] font-body text-muted-foreground">Só o dono marca como pago</span>
                 )}
               </div>
             </div>
@@ -481,19 +481,19 @@ ${blocos}
           <div className="mt-4 space-y-2">
             {pagamentos.map((pg) => (
               <div key={pg.pago_em} className="rounded-2xl border border-border bg-background/60 px-3.5 py-2.5">
-                <p className="text-[12.5px] font-body font-bold">Pago em {dm(pg.pago_em)} · {brl(pg.total)} <span className="font-normal text-muted-foreground">· {pg.qtd} {pg.qtd === 1 ? "item" : "itens"}</span></p>
+                <p className="text-[0.78125rem] font-body font-bold">Pago em {dm(pg.pago_em)} · {brl(pg.total)} <span className="font-normal text-muted-foreground">· {pg.qtd} {pg.qtd === 1 ? "item" : "itens"}</span></p>
                 {pg.contestado ? (
-                  <p className="mt-1 flex items-center gap-1.5 text-[12px] font-body text-red-700"><AlertTriangle className="h-3.5 w-3.5" /> {t.nome} avisou que não recebeu ({dm(pg.contestado.slice(0, 10))}). Confira o pagamento com ela.</p>
+                  <p className="mt-1 flex items-center gap-1.5 text-[0.75rem] font-body text-red-700"><AlertTriangle className="h-3.5 w-3.5" /> {t.nome} avisou que não recebeu ({dm(pg.contestado.slice(0, 10))}). Confira o pagamento com ela.</p>
                 ) : pg.recebido ? (
-                  <p className="mt-1 flex items-center gap-1.5 text-[12px] font-body text-green-800"><CheckCircle2 className="h-3.5 w-3.5" /> {t.nome} confirmou o recebimento em {dm(pg.recebido.slice(0, 10))}</p>
+                  <p className="mt-1 flex items-center gap-1.5 text-[0.75rem] font-body text-green-800"><CheckCircle2 className="h-3.5 w-3.5" /> {t.nome} confirmou o recebimento em {dm(pg.recebido.slice(0, 10))}</p>
                 ) : (
-                  <p className="mt-1 flex items-center gap-1.5 text-[12px] font-body text-muted-foreground"><Clock className="h-3.5 w-3.5" /> Esperando o OK de {t.nome}</p>
+                  <p className="mt-1 flex items-center gap-1.5 text-[0.75rem] font-body text-muted-foreground"><Clock className="h-3.5 w-3.5" /> Esperando o OK de {t.nome}</p>
                 )}
               </div>
             ))}
           </div>
         )}
-        <p className="text-[11px] font-body text-muted-foreground mt-3 leading-relaxed">
+        <p className="text-[0.6875rem] font-body text-muted-foreground mt-3 leading-relaxed">
           Cada linha é uma despesa no Caixa ligada ao cliente, então já entra na margem dele em "Clientes".
           {t.no_cria ? " Os cachês nascem sozinhos quando a peça é entregue com valor." : ' Pra quem não tem conta, os valores entram pelo "Lançar avulso".'}
         </p>

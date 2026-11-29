@@ -179,10 +179,10 @@ export function EditorDeCapa({ postId, compacto, pendente }: {
         </button>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-body font-medium text-foreground">Capa do Reels</p>
-          <p className="text-[11px] font-body text-muted-foreground truncate">{capa ? "Vai junto na publicação." : "Opcional. Sem capa, vale o primeiro frame."}</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground truncate">{capa ? "Vai junto na publicação." : "Opcional. Sem capa, vale o primeiro frame."}</p>
         </div>
         <button type="button" onClick={() => input.current?.click()} disabled={ocupado}
-          className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 h-7 text-[11px] font-body text-muted-foreground hover:text-foreground hover:border-primary/40 disabled:opacity-50 shrink-0">
+          className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 h-7 text-[0.6875rem] font-body text-muted-foreground hover:text-foreground hover:border-primary/40 disabled:opacity-50 shrink-0">
           <ImagePlus className="h-3.5 w-3.5" /> {capa ? "Trocar" : "Escolher"}
         </button>
         <button type="button" onClick={doDrive} disabled={ocupado} title="Escolher a capa no Google Drive" aria-label="Capa do Google Drive"
@@ -211,8 +211,8 @@ export function EditorDeCapa({ postId, compacto, pendente }: {
           : <ImagePlus className="h-4 w-4 text-muted-foreground" />}
       </button>
       <div className="min-w-0 flex-1">
-        <p className="text-[12.5px] font-body font-bold text-foreground">Capa do Reels</p>
-        <p className="text-[11px] font-body text-muted-foreground leading-snug">
+        <p className="text-[0.78125rem] font-body font-bold text-foreground">Capa do Reels</p>
+        <p className="text-[0.6875rem] font-body text-muted-foreground leading-snug">
           {capa ? "Aparece na prévia, no link do cliente e no grid do perfil." : "Opcional. 1080x1920, do computador ou do Drive. Sem capa, vale o primeiro frame do vídeo."}
         </p>
       </div>
@@ -280,7 +280,7 @@ function CapaSobreVideoInterna({ capa, children }: { capa: string | null | undef
               <Play className="h-6 w-6 translate-x-0.5" fill="currentColor" />
             </span>
           </span>
-          {carregada && <span className="absolute left-2.5 top-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[10.5px] font-body font-bold text-white">capa</span>}
+          {carregada && <span className="absolute left-2.5 top-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[0.65625rem] font-body font-bold text-white">capa</span>}
         </button>
       )}
     </div>

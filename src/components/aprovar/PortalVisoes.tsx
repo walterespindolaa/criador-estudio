@@ -62,7 +62,7 @@ function Miniatura({ p, capas, brand, grande }: { p: PortalPost; capas: Capas; b
           <span className="absolute inset-0 grid place-items-center" style={{ background: brand ? `${brand}1f` : "hsl(var(--primary) / 0.1)" }}>
             <span className="text-center px-1.5">
               <ImageOff className={grande ? "h-5 w-5 mx-auto mb-1" : "h-3.5 w-3.5 mx-auto"} style={{ color: brand ?? "hsl(var(--primary))" }} />
-              {grande && <span className="block text-[10.5px] font-body font-semibold leading-tight line-clamp-3" style={{ color: brand ?? "hsl(var(--primary))" }}>{p.title}</span>}
+              {grande && <span className="block text-[0.65625rem] font-body font-semibold leading-tight line-clamp-3" style={{ color: brand ?? "hsl(var(--primary))" }}>{p.title}</span>}
             </span>
           </span>
         )}
@@ -93,7 +93,7 @@ export function PortalFeed({ posts, capas, brand, aoAbrir }: {
   }
   return (
     <div>
-      <p className="text-[12.5px] font-body text-muted-foreground text-center mb-3">
+      <p className="text-[0.78125rem] font-body text-muted-foreground text-center mb-3">
         Assim o seu perfil vai ficar. Toque num post pra ver e aprovar.
       </p>
       <div className="grid grid-cols-3 gap-0.5 rounded-2xl overflow-hidden border border-border bg-border max-w-[560px] mx-auto">
@@ -105,7 +105,7 @@ export function PortalFeed({ posts, capas, brand, aoAbrir }: {
               aria-label={`${p.title}${p.scheduled_date ? `, ${ddmm(p.scheduled_date)}` : ""}${st ? `, ${st.rotulo}` : ""}`}>
               <Miniatura p={p} capas={capas} brand={brand} grande />
               <span className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/55 to-transparent" />
-              <span className="absolute left-1.5 bottom-1.5 text-[11px] font-body font-bold text-white [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">
+              <span className="absolute left-1.5 bottom-1.5 text-[0.6875rem] font-body font-bold text-white [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">
                 {p.scheduled_date ? ddmm(p.scheduled_date) : "sem data"}
               </span>
               {st && (
@@ -116,7 +116,7 @@ export function PortalFeed({ posts, capas, brand, aoAbrir }: {
           );
         })}
       </div>
-      <div className="flex items-center justify-center gap-3 mt-3 flex-wrap text-[11.5px] font-body text-muted-foreground">
+      <div className="flex items-center justify-center gap-3 mt-3 flex-wrap text-[0.71875rem] font-body text-muted-foreground">
         {Object.values(STATUS_COR).map((s) => (
           <span key={s.rotulo} className="inline-flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.cor }} /> {s.rotulo}
@@ -124,7 +124,7 @@ export function PortalFeed({ posts, capas, brand, aoAbrir }: {
         ))}
       </div>
       {stories > 0 && (
-        <p className="text-center text-[11.5px] font-body text-muted-foreground mt-2">
+        <p className="text-center text-[0.71875rem] font-body text-muted-foreground mt-2">
           {stories} story{stories === 1 ? "" : "s"} fora da grade (story não fica no perfil). Estão no calendário e na lista.
         </p>
       )}
@@ -209,7 +209,7 @@ export function PortalMes({ posts, capas, brand, aoAbrir, producao = [] }: {
       </div>
 
       <div className="grid grid-cols-7 gap-1 text-center mb-1">
-        {SEMANA.map((s, i) => <span key={i} className="text-[11px] font-body font-bold text-muted-foreground">{s}</span>)}
+        {SEMANA.map((s, i) => <span key={i} className="text-[0.6875rem] font-body font-bold text-muted-foreground">{s}</span>)}
       </div>
       <div className="grid grid-cols-7 gap-1">
         {Array.from({ length: vazios }).map((_, i) => <span key={`v${i}`} />)}
@@ -227,11 +227,11 @@ export function PortalMes({ posts, capas, brand, aoAbrir, producao = [] }: {
                 style={{ borderColor: `color-mix(in srgb, ${accent} 55%, white)`, backgroundColor: `color-mix(in srgb, ${accent} 9%, white)`,
                   ...(ativo ? { boxShadow: `0 0 0 2px ${accent}` } : {}) }}
                 aria-label={`${d}, ${emProducao.length > 1 ? `${emProducao.length} posts` : emProducao[0]} em produção`}>
-                <span className="absolute left-1 top-0.5 text-[11px] font-display font-extrabold" style={{ color: accent }}>{d}</span>
+                <span className="absolute left-1 top-0.5 text-[0.6875rem] font-display font-extrabold" style={{ color: accent }}>{d}</span>
                 <span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 pt-2.5 text-center" style={{ color: accent }}>
                   <PenLine className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                  <span className="hidden sm:block text-[9.5px] font-body font-bold leading-none">Em produção</span>
-                  <span className="text-[9px] font-body leading-none opacity-80">{emProducao.length > 1 ? `${emProducao.length} posts` : emProducao[0]}</span>
+                  <span className="hidden sm:block text-[0.59375rem] font-body font-bold leading-none">Em produção</span>
+                  <span className="text-[0.5625rem] font-body leading-none opacity-80">{emProducao.length > 1 ? `${emProducao.length} posts` : emProducao[0]}</span>
                 </span>
               </button>
             );
@@ -243,10 +243,10 @@ export function PortalMes({ posts, capas, brand, aoAbrir, producao = [] }: {
               aria-label={`${d}${lista.length ? `, ${lista.length} post${lista.length > 1 ? "s" : ""}` : ""}`}>
               {p0 && <Miniatura p={p0} capas={capas} brand={brand} />}
               {p0 && <span className="absolute inset-0 bg-gradient-to-b from-black/45 to-transparent to-50%" />}
-              <span className={`absolute left-1 top-0.5 text-[11px] font-display font-extrabold ${p0 ? "text-white [text-shadow:0_1px_2px_rgba(0,0,0,.6)]" : k === hoje ? "" : "text-muted-foreground"}`}
+              <span className={`absolute left-1 top-0.5 text-[0.6875rem] font-display font-extrabold ${p0 ? "text-white [text-shadow:0_1px_2px_rgba(0,0,0,.6)]" : k === hoje ? "" : "text-muted-foreground"}`}
                 style={!p0 && k === hoje ? { color: accent } : undefined}>{d}</span>
               {lista.length > 1 && (
-                <span className="absolute right-0.5 bottom-0.5 min-w-[16px] h-4 px-1 rounded-full bg-white/90 text-[10px] font-bold grid place-items-center text-foreground">{lista.length}</span>
+                <span className="absolute right-0.5 bottom-0.5 min-w-[16px] h-4 px-1 rounded-full bg-white/90 text-[0.625rem] font-bold grid place-items-center text-foreground">{lista.length}</span>
               )}
               {p0 && STATUS_COR[p0.approval_status] && lista.length === 1 && (
                 <span className="absolute right-1 bottom-1 w-2 h-2 rounded-full ring-1 ring-white" style={{ backgroundColor: STATUS_COR[p0.approval_status].cor }} />
@@ -257,7 +257,7 @@ export function PortalMes({ posts, capas, brand, aoAbrir, producao = [] }: {
       </div>
 
       {producao.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11.5px] font-body text-muted-foreground">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[0.71875rem] font-body text-muted-foreground">
           <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: STATUS_COR.aprovado.cor }} />Aprovado</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: STATUS_COR.pendente.cor }} />Esperando você</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded border-[1.5px] border-dashed" style={{ borderColor: `color-mix(in srgb, ${accent} 55%, white)`, backgroundColor: `color-mix(in srgb, ${accent} 9%, white)` }} />Em produção</span>
@@ -267,7 +267,7 @@ export function PortalMes({ posts, capas, brand, aoAbrir, producao = [] }: {
       {/* O dia escolhido: a lista dele, e cada post leva pra aprovação. */}
       {dia && (
         <div className="mt-4 rounded-2xl border border-border bg-card p-3 space-y-2">
-          <p className="text-[12px] font-body font-bold text-muted-foreground capitalize">
+          <p className="text-[0.75rem] font-body font-bold text-muted-foreground capitalize">
             {new Date(dia + "T00:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}
           </p>
           {(prodPorDia.get(dia) ?? []).map((f, i) => (
@@ -276,8 +276,8 @@ export function PortalMes({ posts, capas, brand, aoAbrir, producao = [] }: {
                 <PenLine className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] font-body font-bold text-foreground">{f} em produção</span>
-                <span className="block text-[12px] font-body text-muted-foreground">Sua social mídia está preparando este conteúdo. Ele aparece aqui pra você aprovar assim que ficar pronto.</span>
+                <span className="block text-[0.84375rem] font-body font-bold text-foreground">{f} em produção</span>
+                <span className="block text-[0.75rem] font-body text-muted-foreground">Sua social mídia está preparando este conteúdo. Ele aparece aqui pra você aprovar assim que ficar pronto.</span>
               </span>
             </div>
           ))}
@@ -286,11 +286,11 @@ export function PortalMes({ posts, capas, brand, aoAbrir, producao = [] }: {
               className="w-full flex items-center gap-3 rounded-xl border border-border px-2.5 py-2 text-left hover:bg-muted/40 transition-colors">
               <span className="relative w-11 h-14 rounded-lg overflow-hidden bg-muted shrink-0"><Miniatura p={p} capas={capas} brand={brand} /></span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] font-body font-bold text-foreground truncate">{p.title}</span>
-                <span className="block text-[12px] font-body text-muted-foreground capitalize">{p.format}{p.scheduled_time ? ` · ${p.scheduled_time.slice(0, 5)}` : ""}</span>
+                <span className="block text-[0.84375rem] font-body font-bold text-foreground truncate">{p.title}</span>
+                <span className="block text-[0.75rem] font-body text-muted-foreground capitalize">{p.format}{p.scheduled_time ? ` · ${p.scheduled_time.slice(0, 5)}` : ""}</span>
               </span>
               {STATUS_COR[p.approval_status] && (
-                <span className="shrink-0 text-[11px] font-body font-bold px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: STATUS_COR[p.approval_status].cor }}>
+                <span className="shrink-0 text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: STATUS_COR[p.approval_status].cor }}>
                   {STATUS_COR[p.approval_status].rotulo}
                 </span>
               )}
@@ -299,7 +299,7 @@ export function PortalMes({ posts, capas, brand, aoAbrir, producao = [] }: {
         </div>
       )}
       {semData > 0 && (
-        <p className="text-center text-[11.5px] font-body text-muted-foreground mt-3">
+        <p className="text-center text-[0.71875rem] font-body text-muted-foreground mt-3">
           {semData} post{semData === 1 ? "" : "s"} ainda sem data (estão na lista).
         </p>
       )}

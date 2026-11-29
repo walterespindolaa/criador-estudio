@@ -71,11 +71,11 @@ function CartaoAtalho({ ligado, onClick, Icon, fundo, cor, titulo, texto, travad
         <Icon className={cn("h-4 w-4", cor)} />
       </span>
       <span className="min-w-0 pr-4">
-        <span className="block text-[13px] font-body font-bold leading-tight text-foreground">{titulo}</span>
-        <span className="mt-0.5 block text-[11.5px] font-body leading-snug text-muted-foreground">{texto}</span>
+        <span className="block text-[0.8125rem] font-body font-bold leading-tight text-foreground">{titulo}</span>
+        <span className="mt-0.5 block text-[0.71875rem] font-body leading-snug text-muted-foreground">{texto}</span>
         {/* Selo do módulo embaixo do texto: no canto ele cobria o título. */}
         {travadoEm && (
-          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-pink-100 px-1.5 py-0.5 text-[10px] font-body font-extrabold text-pink-700 dark:bg-pink-500/15 dark:text-pink-300">
+          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-pink-100 px-1.5 py-0.5 text-[0.625rem] font-body font-extrabold text-pink-700 dark:bg-pink-500/15 dark:text-pink-300">
             <Lock className="h-2.5 w-2.5" strokeWidth={3} />{travadoEm}
           </span>
         )}
@@ -217,8 +217,8 @@ export function NovoClienteDialog({ open, onOpenChange }: { open: boolean; onOpe
                 style={{ background: cor ?? "hsl(var(--primary))", boxShadow: `0 0 0 6px ${cor ? `${cor}33` : "hsl(var(--primary) / 0.2)"}` }}>
                 {criado.nome.charAt(0).toUpperCase()}
               </span>
-              <DialogTitle className="font-display text-[22px] font-extrabold">{criado.nome} está na carteira</DialogTitle>
-              <DialogDescription className="mt-1 font-body text-[13px]">Já deixei andando o que você marcou:</DialogDescription>
+              <DialogTitle className="font-display text-[1.375rem] font-extrabold">{criado.nome} está na carteira</DialogTitle>
+              <DialogDescription className="mt-1 font-body text-[0.8125rem]">Já deixei andando o que você marcou:</DialogDescription>
               <div className="mt-4 space-y-2 text-left">
                 {criado.pdf && (
                   <BrandbookImport
@@ -240,8 +240,8 @@ export function NovoClienteDialog({ open, onOpenChange }: { open: boolean; onOpe
                       <Link2 className="h-4 w-4 text-emerald-600" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[13px] font-body font-bold">Link de cadastro pronto</span>
-                      <span className="block truncate text-[11.5px] font-body text-muted-foreground">Copiado. Manda pro cliente preencher.</span>
+                      <span className="block text-[0.8125rem] font-body font-bold">Link de cadastro pronto</span>
+                      <span className="block truncate text-[0.71875rem] font-body text-muted-foreground">Copiado. Manda pro cliente preencher.</span>
                     </span>
                     <Button size="sm" variant="outline" className="h-8 rounded-xl px-2.5" aria-label="Copiar link"
                       onClick={() => { void navigator.clipboard.writeText(criado.link!).then(() => toast.success("Link copiado!")).catch(() => toast.error("Não consegui copiar.")); }}>
@@ -256,7 +256,7 @@ export function NovoClienteDialog({ open, onOpenChange }: { open: boolean; onOpe
               </div>
             </div>
             <div className="mt-3 flex items-center justify-between gap-3 border-t border-border bg-card/40 px-6 py-4">
-              <span className="max-w-[190px] text-[11.5px] font-body leading-snug text-muted-foreground">
+              <span className="max-w-[190px] text-[0.71875rem] font-body leading-snug text-muted-foreground">
                 {criado.pdf ? "Confira o brandbook antes de sair daqui: a leitura para se a janela fechar." : "Tudo que ele mandar entra na ficha sozinho."}
               </span>
               <span className="flex gap-2">
@@ -273,13 +273,13 @@ export function NovoClienteDialog({ open, onOpenChange }: { open: boolean; onOpe
               <button type="button" onClick={fechar} aria-label="Fechar" className="absolute right-4 top-3.5 rounded-full p-1 text-muted-foreground hover:bg-black/5">
                 <X className="h-4 w-4" />
               </button>
-              <p className="relative text-[11px] font-body font-extrabold uppercase tracking-[0.09em] text-muted-foreground">Novo cliente</p>
-              <DialogTitle className="relative mt-0.5 mb-3.5 font-display text-[21px] font-extrabold leading-tight">Como ele vai aparecer na sua carteira</DialogTitle>
+              <p className="relative text-[0.6875rem] font-body font-extrabold uppercase tracking-[0.09em] text-muted-foreground">Novo cliente</p>
+              <DialogTitle className="relative mt-0.5 mb-3.5 font-display text-[1.3125rem] font-extrabold leading-tight">Como ele vai aparecer na sua carteira</DialogTitle>
               <DialogDescription className="sr-only">Cadastro do cliente com prévia do card.</DialogDescription>
               <div className="relative flex items-center gap-3 overflow-hidden rounded-[20px] border border-white/90 bg-card/90 px-3.5 py-3 shadow-[0_8px_20px_-14px_rgba(0,0,0,0.35)]">
                 {cor && <span aria-hidden className="absolute inset-x-0 top-0 h-[5px]" style={{ background: cor }} />}
                 <button type="button" onClick={() => fotoRef.current?.click()} aria-label="Enviar foto ou logo"
-                  className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full font-display text-[22px] font-extrabold text-white"
+                  className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full font-display text-[1.375rem] font-extrabold text-white"
                   style={{ background: cor ?? "hsl(var(--muted-foreground) / 0.35)" }}>
                   {inicial || "?"}
                   {logoOk && <img src={logo.trim()} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full rounded-full object-cover" />}
@@ -288,26 +288,26 @@ export function NovoClienteDialog({ open, onOpenChange }: { open: boolean; onOpe
                   </span>
                 </button>
                 <span className="min-w-0">
-                  <span className={cn("block truncate font-display text-[17px] font-bold leading-tight", !nome.trim() && "text-muted-foreground/60")}>{nome.trim() || "Nome do cliente"}</span>
-                  <span className="block truncate text-[12px] font-body text-muted-foreground">
+                  <span className={cn("block truncate font-display text-[1.0625rem] font-bold leading-tight", !nome.trim() && "text-muted-foreground/60")}>{nome.trim() || "Nome do cliente"}</span>
+                  <span className="block truncate text-[0.75rem] font-body text-muted-foreground">
                     {[handle ? `@${handle}` : "@instagram", segmento.trim() || null].filter(Boolean).join(" · ")}
                   </span>
-                  <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-body font-extrabold text-muted-foreground">Aprova por link</span>
+                  <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-[0.65625rem] font-body font-extrabold text-muted-foreground">Aprova por link</span>
                 </span>
               </div>
             </div>
 
             <div className="flex-1 overflow-y-auto px-6 pb-4">
-              <label className="mt-4 mb-1.5 block text-[12.5px] font-body font-extrabold">Nome da marca ou cliente</label>
+              <label className="mt-4 mb-1.5 block text-[0.78125rem] font-body font-extrabold">Nome da marca ou cliente</label>
               <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Studio Lumen" className="h-11 rounded-[14px]" autoFocus />
 
-              <label className="mt-4 mb-1.5 flex justify-between text-[12.5px] font-body font-extrabold">Instagram <small className="font-semibold text-muted-foreground">opcional</small></label>
+              <label className="mt-4 mb-1.5 flex justify-between text-[0.78125rem] font-body font-extrabold">Instagram <small className="font-semibold text-muted-foreground">opcional</small></label>
               <div className="relative">
                 <AtSign className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
                 <Input value={handle} onChange={(e) => setIg(e.target.value)} placeholder="cliente" className="h-11 rounded-[14px] pl-9" />
               </div>
 
-              <label className="mt-4 mb-2 flex justify-between text-[12.5px] font-body font-extrabold">
+              <label className="mt-4 mb-2 flex justify-between text-[0.78125rem] font-body font-extrabold">
                 Cor do cliente
                 <small className="font-semibold text-muted-foreground">
                   {familia !== null ? BRAND_COLOR_FAMILIES[familia].nome.toLowerCase() : "opcional"}
@@ -333,12 +333,12 @@ export function NovoClienteDialog({ open, onOpenChange }: { open: boolean; onOpe
                       className={cn("h-[22px] w-[22px] rounded-full", cor === t && "ring-2 ring-foreground ring-offset-2 ring-offset-muted")}
                       style={{ backgroundColor: t }} />
                   ))}
-                  <span className="ml-1 text-[11px] font-body text-muted-foreground">tons de {BRAND_COLOR_FAMILIES[familia].nome.toLowerCase()}</span>
+                  <span className="ml-1 text-[0.6875rem] font-body text-muted-foreground">tons de {BRAND_COLOR_FAMILIES[familia].nome.toLowerCase()}</span>
                 </div>
               )}
 
               {/* ── JÁ TEM MATERIAL DELE? ── */}
-              <label className="mt-5 mb-2 flex justify-between text-[12.5px] font-body font-extrabold">Já tem material dele? <small className="font-semibold text-muted-foreground">pula a digitação</small></label>
+              <label className="mt-5 mb-2 flex justify-between text-[0.78125rem] font-body font-extrabold">Já tem material dele? <small className="font-semibold text-muted-foreground">pula a digitação</small></label>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <CartaoAtalho ligado={atalhos.has("brandbook")} travadoEm={temGestao ? null : "Cria Gestão"}
                   onClick={() => (temGestao ? alternar("brandbook") : abrirModulo("crm"))} Icon={FileText}
@@ -352,7 +352,7 @@ export function NovoClienteDialog({ open, onOpenChange }: { open: boolean; onOpe
                   fundo="bg-amber-100 dark:bg-amber-500/15" cor="text-amber-600" titulo="Logo por link" texto="Ou toque na foto lá em cima." />
               </div>
               {pdf && atalhos.has("brandbook") && (
-                <div className="mt-2 flex items-center gap-2 rounded-xl border border-dashed border-primary/40 bg-card px-3 py-2 text-[12px] font-body">
+                <div className="mt-2 flex items-center gap-2 rounded-xl border border-dashed border-primary/40 bg-card px-3 py-2 text-[0.75rem] font-body">
                   <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
                   <b className="truncate">{pdf.name}</b>
                   <span className="shrink-0 text-muted-foreground">· {(pdf.size / 1048576).toFixed(1).replace(".", ",")} MB</span>
@@ -368,32 +368,32 @@ export function NovoClienteDialog({ open, onOpenChange }: { open: boolean; onOpe
 
               {/* ── MAIS DETALHES ── */}
               <button type="button" onClick={() => setDetalhes((v) => !v)} aria-expanded={detalhes}
-                className="mt-4 flex w-full items-center justify-between border-t border-dashed border-border pt-3 text-[13px] font-body font-bold text-foreground/80">
+                className="mt-4 flex w-full items-center justify-between border-t border-dashed border-border pt-3 text-[0.8125rem] font-body font-bold text-foreground/80">
                 Mais detalhes: segmento, WhatsApp, mensalidade
                 <ChevronDown className={cn("h-4 w-4 transition-transform", detalhes && "rotate-180")} />
               </button>
               {detalhes && (
                 <div>
-                  <label className="mt-3 mb-1.5 block text-[12.5px] font-body font-extrabold">Segmento</label>
+                  <label className="mt-3 mb-1.5 block text-[0.78125rem] font-body font-extrabold">Segmento</label>
                   <div className="flex flex-wrap gap-1.5">
                     {SEGMENTOS_CHIP.map((s) => (
                       <button key={s} type="button" onClick={() => { setSegOutro(false); setSegmento(segmento === s ? "" : s); }}
-                        className={cn("rounded-full px-3 py-1.5 text-[12px] font-body font-bold transition-colors",
+                        className={cn("rounded-full px-3 py-1.5 text-[0.75rem] font-body font-bold transition-colors",
                           segmento === s && !segOutro ? "bg-foreground text-background" : "bg-muted text-foreground/75 hover:bg-muted/80")}>
                         {s}
                       </button>
                     ))}
                     <button type="button" onClick={() => { setSegOutro(true); setSegmento(""); }}
-                      className={cn("rounded-full px-3 py-1.5 text-[12px] font-body font-bold", segOutro ? "bg-foreground text-background" : "bg-muted text-foreground/75")}>
+                      className={cn("rounded-full px-3 py-1.5 text-[0.75rem] font-body font-bold", segOutro ? "bg-foreground text-background" : "bg-muted text-foreground/75")}>
                       + outro
                     </button>
                   </div>
                   {segOutro && <Input value={segmento} onChange={(e) => setSegmento(e.target.value)} placeholder="Qual segmento?" className="mt-2 h-10 rounded-[14px]" autoFocus />}
 
-                  <label className="mt-4 mb-1.5 flex justify-between text-[12.5px] font-body font-extrabold">WhatsApp do cliente <small className="font-semibold text-muted-foreground">pra mandar aprovação e o link</small></label>
+                  <label className="mt-4 mb-1.5 flex justify-between text-[0.78125rem] font-body font-extrabold">WhatsApp do cliente <small className="font-semibold text-muted-foreground">pra mandar aprovação e o link</small></label>
                   <Input value={whats} onChange={(e) => setWhats(e.target.value)} placeholder="(47) 9 9999-0000" inputMode="tel" className="h-11 rounded-[14px]" />
 
-                  <label className="mt-4 mb-1.5 flex justify-between text-[12.5px] font-body font-extrabold">Mensalidade e dia de pagamento <small className="font-semibold text-muted-foreground">vai pro Cria Caixa</small></label>
+                  <label className="mt-4 mb-1.5 flex justify-between text-[0.78125rem] font-body font-extrabold">Mensalidade e dia de pagamento <small className="font-semibold text-muted-foreground">vai pro Cria Caixa</small></label>
                   <div className="grid grid-cols-[1fr_110px] gap-2">
                     <Input value={mensal} onChange={(e) => setMensal(e.target.value)} placeholder="R$ 0,00" inputMode="decimal" className="h-11 rounded-[14px]" />
                     <Input value={diaPag} onChange={(e) => setDiaPag(e.target.value.replace(/\D/g, "").slice(0, 2))} placeholder="dia" inputMode="numeric" className="h-11 rounded-[14px]" />
@@ -404,7 +404,7 @@ export function NovoClienteDialog({ open, onOpenChange }: { open: boolean; onOpe
 
             {/* ── RODAPÉ FIXO ── */}
             <div className="flex items-center justify-between gap-3 border-t border-border bg-card/40 px-6 py-4">
-              <span className="hidden max-w-[180px] text-[11.5px] font-body leading-snug text-muted-foreground sm:block">Posts, cronograma e o resto você monta dentro dele.</span>
+              <span className="hidden max-w-[180px] text-[0.71875rem] font-body leading-snug text-muted-foreground sm:block">Posts, cronograma e o resto você monta dentro dele.</span>
               <span className="ml-auto flex gap-2">
                 <Button variant="outline" className="rounded-xl" onClick={fechar} disabled={ocupado}>Cancelar</Button>
                 <Button className="rounded-xl" onClick={() => void criar()} disabled={ocupado || uploadAsset.isPending || !nome.trim()}>

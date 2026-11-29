@@ -109,14 +109,14 @@ export function ConfigShell({
   const listaAchados = achados && (
     <div className="space-y-1">
       {achados.length === 0 ? (
-        <p className="px-2 py-3 text-[13px] font-body text-muted-foreground">Nada com "{busca}". Tente "senha", "pix", "tema" ou "Instagram".</p>
+        <p className="px-2 py-3 text-[0.8125rem] font-body text-muted-foreground">Nada com "{busca}". Tente "senha", "pix", "tema" ou "Instagram".</p>
       ) : achados.map(({ it, hit }) => (
         <button key={it.id} type="button" onClick={() => abrir(it)}
           className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-muted">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: it.cor }} />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-body font-semibold text-foreground">{it.label}</span>
-            {hit && <span className="block text-[11.5px] font-body text-muted-foreground truncate">{hit}</span>}
+            {hit && <span className="block text-[0.71875rem] font-body text-muted-foreground truncate">{hit}</span>}
           </span>
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
         </button>
@@ -145,16 +145,16 @@ export function ConfigShell({
                   if (!doGrupo.length) return null;
                   return (
                     <div key={g.id}>
-                      <p className="mb-1.5 px-1 text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">{g.nome}</p>
+                      <p className="mb-1.5 px-1 text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">{g.nome}</p>
                       <div className="overflow-hidden rounded-2xl border-2 border-foreground bg-card shadow-[3px_3px_0_hsl(var(--foreground))]">
                         {doGrupo.map((it, k) => (
                           <button key={it.id} type="button" onClick={() => abrir(it)} data-tour={it.tour}
                             className={cn("flex w-full items-center gap-3 px-3 py-3 text-left active:bg-muted", k > 0 && "border-t border-border")}>
-                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[13px] font-display font-extrabold text-white" style={{ background: it.cor }}>
+                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[0.8125rem] font-display font-extrabold text-white" style={{ background: it.cor }}>
                               {it.label.charAt(0)}
                             </span>
-                            <span className="min-w-0 flex-1 text-[14.5px] font-body font-semibold text-foreground">{it.label}</span>
-                            {it.estado && <span className={cn("max-w-[45%] truncate text-[12px] font-body font-semibold", TOM[it.tom ?? "neutro"])}>{it.estado}</span>}
+                            <span className="min-w-0 flex-1 text-[0.90625rem] font-body font-semibold text-foreground">{it.label}</span>
+                            {it.estado && <span className={cn("max-w-[45%] truncate text-[0.75rem] font-body font-semibold", TOM[it.tom ?? "neutro"])}>{it.estado}</span>}
                             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                           </button>
                         ))}
@@ -163,7 +163,7 @@ export function ConfigShell({
                   );
                 })}
                 <button type="button" onClick={onSair}
-                  className="flex w-full items-center gap-2 rounded-2xl border-2 border-destructive/70 bg-card px-4 py-3 text-left text-[14.5px] font-body font-semibold text-destructive">
+                  className="flex w-full items-center gap-2 rounded-2xl border-2 border-destructive/70 bg-card px-4 py-3 text-left text-[0.90625rem] font-body font-semibold text-destructive">
                   <LogOut className="h-4 w-4" /> Sair da conta
                 </button>
               </>
@@ -172,7 +172,7 @@ export function ConfigShell({
         ) : (
           <div>
             <button type="button" onClick={() => irPara("resumo")}
-              className="-ml-1 mb-2 inline-flex items-center gap-0.5 rounded-lg px-1 py-1 text-[13.5px] font-body font-semibold text-muted-foreground">
+              className="-ml-1 mb-2 inline-flex items-center gap-0.5 rounded-lg px-1 py-1 text-[0.84375rem] font-body font-semibold text-muted-foreground">
               <ChevronLeft className="h-4 w-4" /> {titulo}
             </button>
             {children}
@@ -191,14 +191,14 @@ export function ConfigShell({
                   naLista ? "bg-foreground text-background" : "text-foreground/85 hover:bg-muted")}>
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#FFCF03]" />
                 <span className="flex-1">Resumo</span>
-                <span className={cn("text-[11px] font-normal", naLista ? "text-background/70" : "text-muted-foreground")}>tudo</span>
+                <span className={cn("text-[0.6875rem] font-normal", naLista ? "text-background/70" : "text-muted-foreground")}>tudo</span>
               </button>
               {GRUPOS.map((g) => {
                 const doGrupo = itens.filter((i) => i.grupo === g.id);
                 if (!doGrupo.length) return null;
                 return (
                   <div key={g.id}>
-                    <p className="mb-1 px-3 text-[10.5px] font-body font-bold uppercase tracking-wider text-muted-foreground">{g.nome}</p>
+                    <p className="mb-1 px-3 text-[0.65625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">{g.nome}</p>
                     <div className="space-y-0.5">
                       {doGrupo.map((it) => {
                         const on = it.id === aba;
@@ -209,7 +209,7 @@ export function ConfigShell({
                             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: it.cor }} />
                             <span className="min-w-0 flex-1 truncate">{it.label}</span>
                             {it.estado && (
-                              <span className={cn("max-w-[90px] truncate text-[11px] font-semibold", on ? "text-background/75" : TOM[it.tom ?? "neutro"])}>{it.estado}</span>
+                              <span className={cn("max-w-[90px] truncate text-[0.6875rem] font-semibold", on ? "text-background/75" : TOM[it.tom ?? "neutro"])}>{it.estado}</span>
                             )}
                           </button>
                         );
@@ -227,7 +227,7 @@ export function ConfigShell({
         </aside>
         <div className="min-w-0">
           {!naLista && atual && (
-            <p className="mb-1 text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="mb-1 text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
               {GRUPOS.find((g) => g.id === atual.grupo)?.nome}
             </p>
           )}
@@ -253,11 +253,11 @@ export function CartaoResumo({ titulo, children, acao, onAcao, className, tour }
   return (
     <section data-tour={tour}
       className={cn("flex min-w-0 flex-col rounded-2xl border-2 border-foreground bg-card p-4 shadow-[4px_4px_0_hsl(var(--foreground))]", className)}>
-      <h3 className="font-display text-[15px] font-extrabold text-foreground">{titulo}</h3>
-      <div className="mt-2 flex-1 space-y-2 text-[12.5px] font-body text-muted-foreground">{children}</div>
+      <h3 className="font-display text-[0.9375rem] font-extrabold text-foreground">{titulo}</h3>
+      <div className="mt-2 flex-1 space-y-2 text-[0.78125rem] font-body text-muted-foreground">{children}</div>
       <div className="mt-3">
         <button type="button" onClick={onAcao}
-          className="rounded-full border-2 border-foreground bg-background px-3.5 py-1.5 text-[12px] font-body font-bold text-foreground hover:bg-muted">
+          className="rounded-full border-2 border-foreground bg-background px-3.5 py-1.5 text-[0.75rem] font-body font-bold text-foreground hover:bg-muted">
           {acao}
         </button>
       </div>
@@ -268,7 +268,7 @@ export function CartaoResumo({ titulo, children, acao, onAcao, className, tour }
 /** Selo de estado dentro dos cartões ("Instagram ligado", "falta a chave Pix"). */
 export function Selo({ children, tom = "ok" }: { children: ReactNode; tom?: "ok" | "alerta" | "neutro" }) {
   return (
-    <span className={cn("inline-flex max-w-full items-center truncate rounded-full border-[1.5px] px-2.5 py-0.5 text-[11.5px] font-body font-bold",
+    <span className={cn("inline-flex max-w-full items-center truncate rounded-full border-[1.5px] px-2.5 py-0.5 text-[0.71875rem] font-body font-bold",
       tom === "ok" && "border-emerald-700/70 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
       tom === "alerta" && "border-amber-700/70 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
       tom === "neutro" && "border-border bg-muted text-muted-foreground")}>
@@ -291,11 +291,11 @@ export function CartaoSair({ onSair }: { onSair: () => void }) {
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-destructive/60 px-4 py-3">
       <div>
-        <p className="font-display text-[14px] font-extrabold text-destructive">Sair da conta</p>
-        <p className="text-[12px] font-body text-muted-foreground">Separado de tudo, no fim, com confirmação.</p>
+        <p className="font-display text-[0.875rem] font-extrabold text-destructive">Sair da conta</p>
+        <p className="text-[0.75rem] font-body text-muted-foreground">Separado de tudo, no fim, com confirmação.</p>
       </div>
       <button type="button" onClick={onSair}
-        className="rounded-full border-2 border-destructive/70 px-3.5 py-1.5 text-[12px] font-body font-bold text-destructive hover:bg-destructive/10">
+        className="rounded-full border-2 border-destructive/70 px-3.5 py-1.5 text-[0.75rem] font-body font-bold text-destructive hover:bg-destructive/10">
         Sair da conta
       </button>
     </div>

@@ -626,14 +626,14 @@ const Brandbook = () => {
           </div>
           <div className="flex items-center gap-2 shrink-0 ml-auto flex-wrap justify-end" data-tour="brandbook-hub">
             <span className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-body font-semibold tabular-nums",
+              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-body font-semibold tabular-nums",
               completo ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-border bg-card text-foreground",
             )}>
               {completo && <Check className="h-3.5 w-3.5" />}
               {geral.feitas}/{geral.total} respondidas
             </span>
             <span className={cn(
-              "text-[11.5px] font-body text-muted-foreground inline-flex items-center gap-1 min-w-[64px] transition-opacity",
+              "text-[0.71875rem] font-body text-muted-foreground inline-flex items-center gap-1 min-w-[64px] transition-opacity",
               saveState === "idle" ? "opacity-0" : "opacity-100",
             )} aria-live="polite">
               {saveState === "saving" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3 text-emerald-600" />}
@@ -675,10 +675,10 @@ const Brandbook = () => {
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-[13.5px] font-display font-bold text-foreground">
+              <span className="block text-[0.84375rem] font-display font-bold text-foreground">
                 Continuar de onde parou
               </span>
-              <span className="block text-[12px] font-body text-muted-foreground truncate">
+              <span className="block text-[0.75rem] font-body text-muted-foreground truncate">
                 {geral.total - geral.feitas === 1
                   ? "Falta 1 resposta. "
                   : `Faltam ${geral.total - geral.feitas} respostas. `}
@@ -713,9 +713,9 @@ const Brandbook = () => {
                     )}>
                       <aba.icone className="h-3.5 w-3.5" strokeWidth={2} />
                     </span>
-                    <span className="text-[13px] font-display font-semibold whitespace-nowrap">{aba.rotulo}</span>
+                    <span className="text-[0.8125rem] font-display font-semibold whitespace-nowrap">{aba.rotulo}</span>
                     <span className={cn(
-                      "text-[10.5px] font-body font-bold tabular-nums rounded-full px-1.5 py-0.5",
+                      "text-[0.65625rem] font-body font-bold tabular-nums rounded-full px-1.5 py-0.5",
                       ok ? aba.cor.feito : "bg-muted text-muted-foreground",
                       "group-data-[state=active]:bg-white/25 group-data-[state=active]:text-white",
                     )}>
@@ -732,7 +732,7 @@ const Brandbook = () => {
               <motion.div key={aba.valor} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="space-y-4">
                 <div className={cn("rounded-xl border px-4 py-2.5 flex items-start gap-2.5", aba.cor.faixa)}>
                   <Sparkles className="h-4 w-4 shrink-0 mt-0.5 opacity-70" />
-                  <p className="text-[13px] font-body leading-relaxed">{aba.intro}</p>
+                  <p className="text-[0.8125rem] font-body leading-relaxed">{aba.intro}</p>
                 </div>
 
                 {/* Os pilares vêm ANTES das perguntas (circuito 13): são a
@@ -745,7 +745,7 @@ const Brandbook = () => {
                     <div className="flex items-start justify-between gap-3 mb-4">
                       <div>
                         <h3 className="font-display font-bold text-base text-foreground">Suas personas</h3>
-                        <p className="text-[12px] font-body text-muted-foreground mt-0.5">Até {MAX_PERSONAS}. A primeira é a principal.</p>
+                        <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">Até {MAX_PERSONAS}. A primeira é a principal.</p>
                       </div>
                       <Button onClick={openNewPersona} disabled={personas.length >= MAX_PERSONAS} size="sm" className="gap-1.5 shrink-0">
                         <Plus className="h-4 w-4" /> Nova

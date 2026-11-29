@@ -144,19 +144,19 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
             <button key={p.member_id} type="button" onClick={() => setEscolhido(p.member_id)}
               className={cn("w-full flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors",
                 escolhido === p.member_id ? "border-violet-400 bg-violet-50" : "border-border hover:border-violet-200")}>
-              <span className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[11px] font-bold shrink-0">
+              <span className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.6875rem] font-bold shrink-0">
                 {p.nome.charAt(0).toUpperCase()}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-body font-bold text-foreground truncate">{p.nome}</span>
-                <span className="block text-[11px] font-body text-muted-foreground">{ROTULO_PAPEL[p.role] ?? p.role}</span>
+                <span className="block text-[0.8125rem] font-body font-bold text-foreground truncate">{p.nome}</span>
+                <span className="block text-[0.6875rem] font-body text-muted-foreground">{ROTULO_PAPEL[p.role] ?? p.role}</span>
               </span>
               {escolhido === p.member_id && <Check className="h-4 w-4 text-violet-600 shrink-0" />}
             </button>
           ))}
         </div>
         {aptos && parceiros.some((p) => !aptos.has(p.member_id) && p.member_id !== assigneeId) && (
-          <p className="mt-2 text-[11px] font-body text-muted-foreground leading-relaxed">
+          <p className="mt-2 text-[0.6875rem] font-body text-muted-foreground leading-relaxed">
             Só aparece quem atende este cliente. Pra liberar outra pessoa: Equipe &gt; Pessoas &gt; Editar.
           </p>
         )}
@@ -166,8 +166,8 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
             <Label className="text-xs">Observação pro parceiro <span className="font-normal text-muted-foreground">(opcional)</span></Label>
             <Textarea value={obs} onChange={(e) => setObs(e.target.value)} rows={3} maxLength={1000}
               placeholder="Ex.: usar a foto 2 na capa, fonte do brandbook, sem preço na arte"
-              className="rounded-xl mt-1 text-[13px] resize-none" />
-            <p className="text-[10.5px] font-body text-muted-foreground mt-1">Aparece no card dele. O cliente não vê.</p>
+              className="rounded-xl mt-1 text-[0.8125rem] resize-none" />
+            <p className="text-[0.65625rem] font-body text-muted-foreground mt-1">Aparece no card dele. O cliente não vê.</p>
           </div>
         )}
 
@@ -192,8 +192,8 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
             <AlertCircle className="h-4 w-4" strokeWidth={2.6} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className={cn("block text-[13px] font-body font-bold", ehUrgente ? "text-red-800" : "text-foreground")}>Urgente</span>
-            <span className={cn("block text-[11px] font-body leading-snug", ehUrgente ? "text-red-900/80" : "text-muted-foreground")}>
+            <span className={cn("block text-[0.8125rem] font-body font-bold", ehUrgente ? "text-red-800" : "text-foreground")}>Urgente</span>
+            <span className={cn("block text-[0.6875rem] font-body leading-snug", ehUrgente ? "text-red-900/80" : "text-muted-foreground")}>
               Vai em vermelho e pro topo da fila do parceiro
             </span>
           </span>
@@ -202,7 +202,7 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
           </span>
         </button>
 
-        <p className="text-[11px] font-body text-muted-foreground mt-1.5 leading-relaxed">
+        <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5 leading-relaxed">
           {entregueSemCache
             ? "Corrigir aqui não desfaz a entrega: só o valor e a data mudam, e o Caixa acompanha."
             : "Data e valor combinados. O cachê vira despesa no Caixa quando a entrega for marcada. Vazio = a combinar."}
@@ -212,7 +212,7 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
             financeiro dos dois lados e ninguém percebe até a cobrança. */}
         {entregueSemCache && (
           <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2">
-            <p className="text-[11.5px] font-body text-amber-900 leading-snug">
+            <p className="text-[0.71875rem] font-body text-amber-900 leading-snug">
               <span className="font-bold">Entregue sem cachê.</span>{" "}
               {atual?.nome.split(" ")[0] ?? "O parceiro"} fez o trabalho e esta peça não entrou no Caixa nem no
               {" "}"a receber" dele. Preencha o valor combinado acima.
@@ -221,7 +221,7 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
         )}
 
         {adiado && (
-          <p className="text-[11px] font-body text-violet-800 bg-violet-50 border border-violet-200 rounded-lg px-2.5 py-1.5 mt-2 leading-snug">
+          <p className="text-[0.6875rem] font-body text-violet-800 bg-violet-50 border border-violet-200 rounded-lg px-2.5 py-1.5 mt-2 leading-snug">
             Post novo: o card chega pro parceiro quando você clicar em <b>Salvar</b>.
           </p>
         )}
@@ -260,12 +260,12 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
             </Button>
           ) : (
             <div className="mt-2 rounded-xl border border-orange-200 bg-orange-50/60 p-2.5 space-y-2">
-              <p className="text-[11px] font-body font-bold text-orange-900">
+              <p className="text-[0.6875rem] font-body font-bold text-orange-900">
                 O que precisa mudar? Junte TUDO num texto só: é uma rodada, não um pingado.
               </p>
               <Textarea value={motivoAjuste} onChange={(e) => setMotivoAjuste(e.target.value)} rows={3}
                 placeholder="Ex.: trocar a foto do slide 2, aumentar o logo e ajustar a cor do fundo pro tom do brandbook"
-                className="rounded-lg resize-none text-[12.5px] bg-background" />
+                className="rounded-lg resize-none text-[0.78125rem] bg-background" />
               <Button size="sm" className="w-full rounded-xl bg-orange-600 hover:bg-orange-700"
                 disabled={!motivoAjuste.trim() || pedirAjuste.isPending}
                 onClick={async () => {
@@ -282,17 +282,17 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
             dele, agora também do lado de cá. Cada mensagem avisa o outro lado. */}
         {atual && (
           <div className="mt-3 border-t border-border pt-2.5">
-            <p className="text-[11px] font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5 inline-flex items-center gap-1">
+            <p className="text-[0.6875rem] font-display font-bold uppercase tracking-wider text-muted-foreground mb-1.5 inline-flex items-center gap-1">
               <MessageCircle className="h-3 w-3" /> Conversa com {atual.nome.split(" ")[0]}
             </p>
             <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
               {conversa.mensagens.length === 0 && (
-                <p className="text-[11px] font-body text-muted-foreground">Nada ainda. O que você mandar aqui chega no card dele.</p>
+                <p className="text-[0.6875rem] font-body text-muted-foreground">Nada ainda. O que você mandar aqui chega no card dele.</p>
               )}
               {conversa.mensagens.map((m) => (
-                <div key={m.id} className={cn("rounded-lg px-2.5 py-1.5 text-[12px] font-body leading-snug",
+                <div key={m.id} className={cn("rounded-lg px-2.5 py-1.5 text-[0.75rem] font-body leading-snug",
                   m.author_role === "social_media" ? "bg-violet-50 text-violet-950 ml-6" : "bg-muted text-foreground mr-6")}>
-                  <span className="block text-[10px] text-muted-foreground mb-0.5">
+                  <span className="block text-[0.625rem] text-muted-foreground mb-0.5">
                     {m.author_role === "social_media" ? "Você" : atual.nome.split(" ")[0]} · {new Date(m.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
                   </span>
                   {m.content}
@@ -301,7 +301,7 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
             </div>
             <div className="flex gap-1.5 mt-2">
               <Input value={mensagem} onChange={(e) => setMensagem(e.target.value)} placeholder="Escrever pro parceiro..."
-                className="rounded-xl h-9 text-[12.5px]"
+                className="rounded-xl h-9 text-[0.78125rem]"
                 onKeyDown={(e) => { if (e.key === "Enter" && mensagem.trim()) { void conversa.enviar.mutateAsync(mensagem).then(() => setMensagem("")); } }} />
               <Button size="sm" className="rounded-xl h-9 px-3" disabled={!mensagem.trim() || conversa.enviar.isPending}
                 onClick={() => void conversa.enviar.mutateAsync(mensagem).then(() => setMensagem(""))}>

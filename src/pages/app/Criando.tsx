@@ -125,7 +125,7 @@ function SeloParceiro({ nome, etapa, mini, pilula }: { nome: string; etapa?: str
     const entregue = etapa === "entregue";
     return (
       <span title={`Com ${nome}${etapa && ETAPA_DO_PARCEIRO[etapa] ? ` · ${ETAPA_DO_PARCEIRO[etapa]}` : ""}`}
-        className={cn("min-w-0 inline-flex items-center gap-0.5 rounded-full px-1.5 py-px text-[8.5px] font-body font-bold leading-tight text-white",
+        className={cn("min-w-0 inline-flex items-center gap-0.5 rounded-full px-1.5 py-px text-[0.53125rem] font-body font-bold leading-tight text-white",
           entregue ? "bg-green-600" : "bg-violet-600")}>
         <Users className="h-2.5 w-2.5 shrink-0" />
         <span className="truncate">{nome}</span>
@@ -134,7 +134,7 @@ function SeloParceiro({ nome, etapa, mini, pilula }: { nome: string; etapa?: str
   }
   return (
     <span className={cn("inline-flex items-center gap-1 max-w-full rounded-full bg-violet-100 text-violet-800 font-body font-bold",
-      mini ? "px-1.5 py-px text-[8.5px] leading-tight" : "px-2 py-0.5 text-[10px]")}>
+      mini ? "px-1.5 py-px text-[0.53125rem] leading-tight" : "px-2 py-0.5 text-[0.625rem]")}>
       <span className="truncate">Com {nome}</span>
       {etapa && ETAPA_DO_PARCEIRO[etapa] && <span className="shrink-0 font-semibold text-violet-600">· {ETAPA_DO_PARCEIRO[etapa]}</span>}
     </span>
@@ -242,7 +242,7 @@ const Criando = () => {
   const [calDragOverKey, setCalDragOverKey] = useState<string | null>(null);
   /* O DIA TOCADO NO CELULAR (circuito 10, 15/09/2026).
      O calendário é uma grade de 7 colunas: num aparelho de 390px cada dia
-     tem ~48px de largura, e o card do post (título em text-[10px] truncado)
+     tem ~48px de largura, e o card do post (título em text-[0.625rem] truncado)
      virava um borrão de duas letras. Pior: o card é `draggable` do HTML5,
      que simplesmente NÃO existe em tela de toque, então no celular a grade
      não só era ilegível como não fazia nada.
@@ -589,7 +589,7 @@ const Criando = () => {
         onFechar={() => setPainel(null)} />
     </div>
   ) : null);
-  const atalhoHover = "w-full rounded-lg bg-foreground px-2 py-1 text-left text-[10.5px] font-body font-bold text-background whitespace-nowrap shadow-[2px_2px_0_hsl(var(--primary))]";
+  const atalhoHover = "w-full rounded-lg bg-foreground px-2 py-1 text-left text-[0.65625rem] font-body font-bold text-background whitespace-nowrap shadow-[2px_2px_0_hsl(var(--primary))]";
 
   const statusRank = (s: string | null) => {
     const i = COLUMNS.findIndex(c => c.key === (s ?? "ideia"));
@@ -600,7 +600,7 @@ const Criando = () => {
   const activeFilterCount = (period !== "tudo" ? 1 : 0) + (filterPlatform ? 1 : 0) + (filterPillar ? 1 : 0) + (filterWeek != null ? 1 : 0) + filterFormats.length;
   const sheetChip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-body border transition-colors inline-flex items-center ${on ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-foreground"}`;
   const activeChip = (key: string, label: string, onClear: () => void) => (
-    <button key={key} type="button" onClick={onClear} className="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-primary/10 text-primary">
+    <button key={key} type="button" onClick={onClear} className="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[0.6875rem] font-semibold bg-primary/10 text-primary">
       {label} <X className="h-3 w-3" />
     </button>
   );
@@ -642,7 +642,7 @@ const Criando = () => {
             </div>
             <Button type="button" variant="outline" size="sm" onClick={() => setFiltersOpen(true)} className="rounded-xl gap-1.5 shrink-0">
               <SlidersHorizontal className="h-4 w-4" /> Filtros
-              {activeFilterCount > 0 && <span className="ml-0.5 text-[10px] font-bold bg-primary text-primary-foreground rounded-full px-1.5 py-0.5">{activeFilterCount}</span>}
+              {activeFilterCount > 0 && <span className="ml-0.5 text-[0.625rem] font-bold bg-primary text-primary-foreground rounded-full px-1.5 py-0.5">{activeFilterCount}</span>}
             </Button>
           </div>
           {/* Ordem das colunas: manual (o que você arrastou) ou por data. */}
@@ -650,7 +650,7 @@ const Criando = () => {
             <OrdemDataToggle valor={porData} direcao={ordemDir} onChange={setPorData} onToggle={alternarOrdem} className="shrink-0" />
           </div>
           {porData && (
-            <p className="text-[11px] font-body text-muted-foreground mt-1.5">Post sem data fica no fim da coluna.</p>
+            <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5">Post sem data fica no fim da coluna.</p>
           )}
           {activeFilterCount > 0 && (
             <div className="flex items-center gap-1.5 mt-2 overflow-x-auto scrollbar-none">
@@ -668,7 +668,7 @@ const Criando = () => {
             <SheetHeader><SheetTitle className="font-display text-left">Filtros</SheetTitle></SheetHeader>
             <div className="space-y-5 mt-4 pb-2">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Período</p>
+                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-2">Período</p>
                 <div className="flex flex-wrap gap-2">
                   {PERIOD_OPTIONS.map(opt => (
                     <button key={opt.key} type="button" onClick={() => handlePeriodChange(opt.key)} className={sheetChip(period === opt.key)}>{opt.label}</button>
@@ -687,7 +687,7 @@ const Criando = () => {
                 )}
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Rede</p>
+                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-2">Rede</p>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => setFilterPlatform(null)} className={sheetChip(!filterPlatform)}>Todas</button>
                   {PLATAFORMAS_FILTRO.map(p => (
@@ -699,7 +699,7 @@ const Criando = () => {
               </div>
               {pillars.length > 0 && (
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Pilar</p>
+                  <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-2">Pilar</p>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" onClick={() => setFilterPillar(null)} className={sheetChip(!filterPillar)}>Todos</button>
                     {pillars.map(p => (
@@ -712,7 +712,7 @@ const Criando = () => {
               )}
               {posts.some(p => p.week_number != null) && (
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Semana</p>
+                  <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-2">Semana</p>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" onClick={() => setFilterWeek(null)} className={sheetChip(filterWeek == null)}>Todas</button>
                     {Array.from(new Set(posts.map(p => p.week_number).filter((n): n is number => n != null))).sort((a, b) => a - b).map(n => (
@@ -722,7 +722,7 @@ const Criando = () => {
                 </div>
               )}
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Formato</p>
+                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-2">Formato</p>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => setFilterFormats([])} className={sheetChip(filterFormats.length === 0)}>Todos</button>
                   {FORMATS.map(f => (
@@ -776,7 +776,7 @@ const Criando = () => {
                 <button className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-body border transition-colors ${filterPillar || filterWeek != null || filterFormats.length > 0 ? "bg-primary/10 border-primary text-primary font-semibold" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}>
                   <SlidersHorizontal className="h-3.5 w-3.5" /> Filtros
                   {(filterPillar || filterWeek != null || filterFormats.length > 0) && (
-                    <span className="h-4 min-w-[16px] px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold grid place-items-center">
+                    <span className="h-4 min-w-[16px] px-1 rounded-full bg-primary text-primary-foreground text-[0.625rem] font-bold grid place-items-center">
                       {[filterPillar, filterWeek != null ? 1 : null, ...filterFormats].filter(Boolean).length}
                     </span>
                   )}
@@ -837,7 +837,7 @@ const Criando = () => {
 
                 {/* Formato: marca quantos quiser (antes era uma lista de escolher um só). */}
                 <div>
-                  <p className="mb-1.5 text-[11px] font-body font-semibold text-muted-foreground">Formato (pode marcar mais de um)</p>
+                  <p className="mb-1.5 text-[0.6875rem] font-body font-semibold text-muted-foreground">Formato (pode marcar mais de um)</p>
                   <div className="flex flex-wrap gap-1.5">
                     <button type="button" onClick={() => setFilterFormats([])}
                       className={`h-8 px-3 rounded-full text-xs font-body border transition-colors ${filterFormats.length === 0 ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:bg-muted"}`}>Todos</button>
@@ -932,7 +932,7 @@ const Criando = () => {
                 <span className="hidden md:inline">{mostrarMidia ? "Mídia: aparecendo" : "Mídia: oculta"}</span>
               </button>
               {porData && (
-                <span className="hidden md:inline text-[11px] font-body text-muted-foreground">Post sem data fica no fim da coluna.</span>
+                <span className="hidden md:inline text-[0.6875rem] font-body text-muted-foreground">Post sem data fica no fim da coluna.</span>
               )}
             </>
           )}
@@ -955,7 +955,7 @@ const Criando = () => {
             secondary={
               <a
                 href="/app/ideias"
-                className="text-[13px] font-body text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                className="text-[0.8125rem] font-body text-muted-foreground underline underline-offset-2 hover:text-foreground"
               >
                 ou puxe uma ideia que você já anotou
               </a>
@@ -987,8 +987,8 @@ const Criando = () => {
                    itálico. O lápis (personalizar) aparece no hover e o + cria
                    direto na coluna. */}
                 <div className="mb-1 flex items-center gap-1.5 px-1 py-1" title={COLUMN_TOOLTIPS[col.key]}>
-                  <span className="min-w-0 truncate rounded-md px-2 py-0.5 text-[11.5px] font-body font-bold" style={{ background: cFrom, color: cInk }}>{cTitle}</span>
-                  <span className="rounded-full bg-muted px-2 text-[11px] font-body font-bold text-muted-foreground tabular-nums">{colPosts.length}</span>
+                  <span className="min-w-0 truncate rounded-md px-2 py-0.5 text-[0.71875rem] font-body font-bold" style={{ background: cFrom, color: cInk }}>{cTitle}</span>
+                  <span className="rounded-full bg-muted px-2 text-[0.6875rem] font-body font-bold text-muted-foreground tabular-nums">{colPosts.length}</span>
                   <span className="ml-auto flex items-center gap-0.5">
                     <button onClick={() => openEditCover(col.key)} aria-label="Personalizar coluna"
                       className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -1124,7 +1124,7 @@ const Criando = () => {
                               {(() => { const q = comQuem(post); return q ? <span className="block mt-0.5"><SeloParceiro nome={q.nome} etapa={q.etapa} /></span> : null; })()}
                             </td>
                             <td className="px-3 md:px-4 py-2.5">
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium"
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[0.6875rem] font-medium"
                                 style={{ background: st.from, color: st.ink }}>{stLabel}</span>
                             </td>
                             <td className="hidden md:table-cell px-4 py-2.5 text-muted-foreground whitespace-nowrap">{FORMAT_LABELS[post.format] || post.format}</td>
@@ -1230,7 +1230,7 @@ const Criando = () => {
                   />
                   <div className="hidden md:grid grid-cols-7 gap-1.5 mb-1.5">
                     {weekdays.map(w => (
-                      <div key={w} className="text-center text-[11px] font-body font-medium text-muted-foreground py-1">{w}</div>
+                      <div key={w} className="text-center text-[0.6875rem] font-body font-medium text-muted-foreground py-1">{w}</div>
                     ))}
                   </div>
                   <div className="hidden md:grid grid-cols-7 gap-1.5">
@@ -1250,7 +1250,7 @@ const Criando = () => {
                             calDragOverKey === cell.key ? "ring-2 ring-primary border-primary" : (isToday ? "border-primary" : "border-border")
                           )}>
                           <span className="flex items-center justify-between">
-                            <span className={cn("text-[11px] font-body font-semibold w-5 h-5 flex items-center justify-center rounded-full",
+                            <span className={cn("text-[0.6875rem] font-body font-semibold w-5 h-5 flex items-center justify-center rounded-full",
                               isToday ? "bg-primary text-primary-foreground" : cell.fora ? "text-muted-foreground/45" : "text-muted-foreground")}>{cell.day}</span>
                             {/* + do dia: cria o post já com esta data. */}
                             <button type="button" onClick={(e) => { e.stopPropagation(); openNewAtDay(cell.key); }}
@@ -1277,15 +1277,15 @@ const Criando = () => {
                                   palavra e trabalhos diferentes. O dado já vinha no
                                   post, só não aparecia aqui. */}
                               <span className="flex items-center gap-1 mb-0.5">
-                                <span className={cn("shrink-0 inline-block rounded-full border px-1.5 py-px text-[8.5px] font-body font-bold leading-tight", getStatusClasses(post.status))}>
+                                <span className={cn("shrink-0 inline-block rounded-full border px-1.5 py-px text-[0.53125rem] font-body font-bold leading-tight", getStatusClasses(post.status))}>
                                   {CAL_ETAPA[post.status ?? ""] ?? post.status ?? "Post"}
                                 </span>
                                 {(() => { const q = comQuem(post); return q ? <SeloParceiro pilula nome={q.nome} etapa={q.etapa} /> : null; })()}
                                 <PlatformIcon platform={post.platform} size="sm"
                                   className="h-3 w-3 ml-auto shrink-0 text-muted-foreground" />
                               </span>
-                              <span className="block text-[10px] font-body font-semibold text-foreground leading-tight truncate">{post.title}</span>
-                              <span className={cn("block text-[8.5px] font-body font-bold uppercase tracking-wide truncate", FORMAT_TEXT_CLASS)}>
+                              <span className="block text-[0.625rem] font-body font-semibold text-foreground leading-tight truncate">{post.title}</span>
+                              <span className={cn("block text-[0.53125rem] font-body font-bold uppercase tracking-wide truncate", FORMAT_TEXT_CLASS)}>
                                 {FORMAT_LABELS[post.format] ?? post.format}
                                 {post.scheduled_time ? <span className="text-muted-foreground font-medium normal-case"> · {post.scheduled_time.slice(0, 5)}</span> : null}
                               </span>
@@ -1297,7 +1297,7 @@ const Criando = () => {
                                 e.stopPropagation();
                                 setDiasAbertos((prev) => { const n = new Set(prev); if (n.has(cell.key)) n.delete(cell.key); else n.add(cell.key); return n; });
                               }}
-                              className="self-start rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-body font-bold text-primary hover:bg-primary/10">
+                              className="self-start rounded-full border border-border bg-card px-2 py-0.5 text-[0.625rem] font-body font-bold text-primary hover:bg-primary/10">
                               {diasAbertos.has(cell.key) ? "mostrar menos" : `+${dayPosts.length - 3} ${dayPosts.length - 3 === 1 ? "post" : "posts"}`}
                             </button>
                           )}
@@ -1311,7 +1311,7 @@ const Criando = () => {
                       VER quais são e puxar cada um pro dia certo. */}
                   {noDate.length > 0 && (
                     <div className="mt-4 rounded-xl border border-dashed border-border p-3">
-                      <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground mb-2">
+                      <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground mb-2">
                         Sem data ({noDate.length}), arraste pra um dia
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -1326,15 +1326,15 @@ const Criando = () => {
                             {/* Etapa TAMBÉM no sem-data (pedido do Walter, 31/08):
                                sem ela não dava pra saber o que já está pronto. */}
                             <span className="flex items-center gap-1 mb-0.5">
-                              <span className={cn("shrink-0 inline-block rounded-full border px-1.5 py-px text-[8.5px] font-body font-bold leading-tight", getStatusClasses(post.status))}>
+                              <span className={cn("shrink-0 inline-block rounded-full border px-1.5 py-px text-[0.53125rem] font-body font-bold leading-tight", getStatusClasses(post.status))}>
                                 {CAL_ETAPA[post.status ?? ""] ?? post.status ?? "Post"}
                               </span>
                               {(() => { const q = comQuem(post); return q ? <SeloParceiro pilula nome={q.nome} etapa={q.etapa} /> : null; })()}
                               <PlatformIcon platform={post.platform} size="sm"
                                 className="h-3 w-3 ml-auto shrink-0 text-muted-foreground" />
                             </span>
-                            <span className="block text-[11px] font-body font-semibold text-foreground leading-tight truncate">{post.title}</span>
-                            <span className={cn("block text-[9px] font-body font-bold uppercase tracking-wide truncate", FORMAT_TEXT_CLASS)}>
+                            <span className="block text-[0.6875rem] font-body font-semibold text-foreground leading-tight truncate">{post.title}</span>
+                            <span className={cn("block text-[0.5625rem] font-body font-bold uppercase tracking-wide truncate", FORMAT_TEXT_CLASS)}>
                               {FORMAT_LABELS[post.format] ?? post.format}
                             </span>
                           </button>
@@ -1382,7 +1382,7 @@ const Criando = () => {
                               className={cn("min-h-[84px] md:min-h-[320px] border rounded-lg p-1.5 bg-background flex flex-col gap-1 overflow-y-auto transition-all",
                                 calDragOverKey === key ? "ring-2 ring-primary border-primary" : (isToday ? "border-primary" : "border-border"))}>
                               <div className="flex items-center justify-between px-0.5 mb-0.5 gap-1">
-                                <span className="text-[12px] md:text-[10px] font-body font-semibold md:font-normal text-muted-foreground">
+                                <span className="text-[0.75rem] md:text-[0.625rem] font-body font-semibold md:font-normal text-muted-foreground">
                                   {weekdays[i]}<span className="md:hidden">, {fmt(d)}</span>
                                 </span>
                                 <span className="flex items-center gap-0.5">
@@ -1391,7 +1391,7 @@ const Criando = () => {
                                     className="h-5 w-5 rounded-full grid place-items-center text-muted-foreground/50 hover:text-primary hover:bg-primary/10 transition-colors">
                                     <Plus className="h-3.5 w-3.5" />
                                   </button>
-                                  <span className={cn("text-[11px] font-body font-semibold w-5 h-5 flex items-center justify-center rounded-full", isToday ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{d.getDate()}</span>
+                                  <span className={cn("text-[0.6875rem] font-body font-semibold w-5 h-5 flex items-center justify-center rounded-full", isToday ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{d.getDate()}</span>
                                 </span>
                               </div>
                               {dayPosts.map(post => (
@@ -1404,20 +1404,20 @@ const Criando = () => {
                                   className={cn("w-full text-left rounded-lg border border-border bg-card px-1.5 py-1 shadow-sm hover:bg-muted/40 transition-colors cursor-grab active:cursor-grabbing",
                                     "border-l-[3px]", FORMAT_BORDER_CLASS)}>
                                   <span className="flex items-center gap-1 mb-0.5">
-                                    <span className={cn("inline-block rounded-full border px-1.5 py-px text-[8.5px] font-body font-bold leading-tight", getStatusClasses(post.status))}>
+                                    <span className={cn("inline-block rounded-full border px-1.5 py-px text-[0.53125rem] font-body font-bold leading-tight", getStatusClasses(post.status))}>
                                       {CAL_ETAPA[post.status ?? ""] ?? post.status ?? "Post"}
                                     </span>
                                     <PlatformIcon platform={post.platform} size="sm"
                                       className="h-3 w-3 ml-auto shrink-0 text-muted-foreground" />
                                   </span>
-                                  <span className="block text-[10px] font-body font-semibold text-foreground leading-tight truncate">{post.title}</span>
-                                  <span className={cn("block text-[8.5px] font-body font-bold uppercase tracking-wide truncate", FORMAT_TEXT_CLASS)}>
+                                  <span className="block text-[0.625rem] font-body font-semibold text-foreground leading-tight truncate">{post.title}</span>
+                                  <span className={cn("block text-[0.53125rem] font-body font-bold uppercase tracking-wide truncate", FORMAT_TEXT_CLASS)}>
                                     {FORMAT_LABELS[post.format] ?? post.format}
                                     {post.scheduled_time ? <span className="text-muted-foreground font-medium normal-case"> · {post.scheduled_time.slice(0, 5)}</span> : null}
                                   </span>
                                 </button>
                               ))}
-                              {dayPosts.length === 0 && <div className="text-[10px] text-muted-foreground/50 text-center py-4">-</div>}
+                              {dayPosts.length === 0 && <div className="text-[0.625rem] text-muted-foreground/50 text-center py-4">-</div>}
                             </div>
                           );
                         })}
@@ -1428,7 +1428,7 @@ const Criando = () => {
                         if (semData.length === 0) return null;
                         return (
                           <div className="mt-4 rounded-xl border border-dashed border-border p-3">
-                            <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground mb-2">
+                            <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground mb-2">
                               Sem data ({semData.length}), arraste pra um dia
                             </p>
                             <div className="flex flex-wrap gap-2">
@@ -1441,14 +1441,14 @@ const Criando = () => {
                                   style={formatColorVars(post.format)}
                                   className={cn("text-left rounded-lg border border-border bg-card px-2 py-1.5 shadow-sm hover:bg-muted/40 transition-colors cursor-grab active:cursor-grabbing border-l-[3px] max-w-[220px]", FORMAT_BORDER_CLASS)}>
                                   <span className="flex items-center gap-1 mb-0.5">
-                                    <span className={cn("inline-block rounded-full border px-1.5 py-px text-[8.5px] font-body font-bold leading-tight", getStatusClasses(post.status))}>
+                                    <span className={cn("inline-block rounded-full border px-1.5 py-px text-[0.53125rem] font-body font-bold leading-tight", getStatusClasses(post.status))}>
                                       {CAL_ETAPA[post.status ?? ""] ?? post.status ?? "Post"}
                                     </span>
                                     <PlatformIcon platform={post.platform} size="sm"
                                       className="h-3 w-3 ml-auto shrink-0 text-muted-foreground" />
                                   </span>
-                                  <span className="block text-[11px] font-body font-semibold text-foreground leading-tight truncate">{post.title}</span>
-                                  <span className={cn("block text-[9px] font-body font-bold uppercase tracking-wide truncate", FORMAT_TEXT_CLASS)}>
+                                  <span className="block text-[0.6875rem] font-body font-semibold text-foreground leading-tight truncate">{post.title}</span>
+                                  <span className={cn("block text-[0.5625rem] font-body font-bold uppercase tracking-wide truncate", FORMAT_TEXT_CLASS)}>
                                     {FORMAT_LABELS[post.format] ?? post.format}
                                   </span>
                                 </button>
@@ -1494,8 +1494,8 @@ const Criando = () => {
                 return (
                   <div key={col.key} className="min-w-full pr-1">
                     <div className="flex items-center gap-1.5 px-1 py-1">
-                      <span className="min-w-0 truncate rounded-md px-2 py-0.5 text-[12.5px] font-body font-bold" style={{ background: from, color: ink }}>{title}</span>
-                      <span className="rounded-full bg-muted px-2 text-[11px] font-body font-bold text-muted-foreground tabular-nums">{colPosts.length}</span>
+                      <span className="min-w-0 truncate rounded-md px-2 py-0.5 text-[0.78125rem] font-body font-bold" style={{ background: from, color: ink }}>{title}</span>
+                      <span className="rounded-full bg-muted px-2 text-[0.6875rem] font-body font-bold text-muted-foreground tabular-nums">{colPosts.length}</span>
                       <button onClick={() => openEditCover(col.key)} className="ml-auto grid h-7 w-7 place-items-center rounded-md text-muted-foreground" aria-label="Personalizar coluna">
                         <Pencil className="h-3.5 w-3.5" />
                       </button>

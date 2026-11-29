@@ -222,7 +222,7 @@ export function BottomBar() {
     : isActive("/app/criando") ? 3
     : isMoreActive ? 4 : -1;
 
-  const rotulo = cn("overflow-hidden text-[11.5px] font-body transition-[opacity,max-height] duration-300",
+  const rotulo = cn("overflow-hidden text-[0.71875rem] font-body transition-[opacity,max-height] duration-300",
     mini ? "max-h-0 opacity-0" : "max-h-4 opacity-100");
 
   const renderNavItem = (item: { title: string; url: string; icon: typeof Home; exact?: boolean }) => {
@@ -281,19 +281,19 @@ export function BottomBar() {
             <label className="mb-[18px] flex items-center gap-2.5 rounded-full bg-[#F1EEE4] px-4 py-3 text-[#5B574E]">
               <Search className="h-[17px] w-[17px] shrink-0" strokeWidth={2} />
               <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar no Cria" aria-label="Buscar no menu"
-                className="min-w-0 flex-1 bg-transparent text-[14.5px] font-body text-foreground placeholder:text-muted-foreground outline-none" />
+                className="min-w-0 flex-1 bg-transparent text-[0.90625rem] font-body text-foreground placeholder:text-muted-foreground outline-none" />
             </label>
 
             {!termo && maisUsados.length >= 2 && (
               <div className="mb-5">
-                <p className="mb-2.5 text-[15px] font-display font-extrabold text-foreground">Você mais usa</p>
+                <p className="mb-2.5 text-[0.9375rem] font-display font-extrabold text-foreground">Você mais usa</p>
                 <div className="grid grid-cols-4 gap-[9px]">
                   {maisUsados.map(({ item, cor }) => (
                     <NavLink key={"mu" + item.url} to={item.url} onClick={() => setMoreOpen(false)}
                       className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] bg-card px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform"
                       style={{ borderColor: cor.borda }}>
                       <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: cor.borda }} />
-                      <span className="text-center text-[11.5px] font-body font-bold leading-[1.15] text-foreground">{item.title}</span>
+                      <span className="text-center text-[0.71875rem] font-body font-bold leading-[1.15] text-foreground">{item.title}</span>
                     </NavLink>
                   ))}
                 </div>
@@ -304,7 +304,7 @@ export function BottomBar() {
               const cor = corDoGrupo(sec.title);
               return (
                 <div key={sec.title} className="mb-[18px]">
-                  <p className="mb-2.5 text-[15px] font-display font-extrabold text-foreground">{sec.title === "Mundo CRIA" ? "Mundo Cria" : sec.title}</p>
+                  <p className="mb-2.5 text-[0.9375rem] font-display font-extrabold text-foreground">{sec.title === "Mundo CRIA" ? "Mundo Cria" : sec.title}</p>
                   <div className="grid grid-cols-4 gap-[9px]">
                     {sec.items.map((item) => (
                       <NavLink key={item.url + item.title} to={item.url} onClick={() => setMoreOpen(false)}
@@ -313,7 +313,7 @@ export function BottomBar() {
                         style={{ background: cor.fundo, color: cor.texto }}>
                         <span className="absolute right-1 top-1"><PlanTag to={item.url} /></span>
                         <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
-                        <span className="text-center text-[11.5px] font-body font-semibold leading-[1.15]">{item.title}</span>
+                        <span className="text-center text-[0.71875rem] font-body font-semibold leading-[1.15]">{item.title}</span>
                       </NavLink>
                     ))}
                   </div>
@@ -322,7 +322,7 @@ export function BottomBar() {
             })}
 
             {termo && gruposGrade.length === 0 && pilulas.length === 0 && (
-              <p className="py-6 text-center text-[14px] font-body text-muted-foreground">Nada com esse nome no menu.</p>
+              <p className="py-6 text-center text-[0.875rem] font-body text-muted-foreground">Nada com esse nome no menu.</p>
             )}
 
             {/* O ÚLTIMO GRUPO IGUAL AOS OUTROS (Walter, 12/11/2026: "achei feio
@@ -331,7 +331,7 @@ export function BottomBar() {
                 ícone coloridos. Feedback e Sair entram como blocos do grupo. */}
             {(pilulas.length > 0 || !termo) && (
               <div className="mb-2">
-                <p className="mb-2.5 text-[15px] font-display font-extrabold text-foreground">Mais</p>
+                <p className="mb-2.5 text-[0.9375rem] font-display font-extrabold text-foreground">Mais</p>
                 <div className="grid grid-cols-4 gap-[9px]">
                   {pilulas.map((item) => (
                     <NavLink key={item.url + item.title} to={item.url} onClick={() => setMoreOpen(false)}
@@ -339,7 +339,7 @@ export function BottomBar() {
                         isActive(item.url) && "ring-[3px] ring-foreground ring-offset-2 ring-offset-card")}
                       style={{ borderColor: COR_MAIS }}>
                       <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: COR_MAIS }} />
-                      <span className="text-center text-[11.5px] font-body font-bold leading-[1.15] text-foreground">{item.title}</span>
+                      <span className="text-center text-[0.71875rem] font-body font-bold leading-[1.15] text-foreground">{item.title}</span>
                     </NavLink>
                   ))}
                   {!termo && (
@@ -348,7 +348,7 @@ export function BottomBar() {
                         <button type="button" onClick={() => { setMoreOpen(false); comunidade.abrir(); }}
                           className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] border-[#01A652] bg-[#D9F2E0] px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform">
                           <IconeComunidade className="h-[22px] w-[22px] text-[#01A652]" />
-                          <span className="text-center text-[11.5px] font-body font-bold leading-[1.15] text-foreground">Comunidade</span>
+                          <span className="text-center text-[0.71875rem] font-body font-bold leading-[1.15] text-foreground">Comunidade</span>
                         </button>
                       )}
                       {/* Feedback: abre o mesmo diálogo do desktop, mas acessível no celular. */}
@@ -356,12 +356,12 @@ export function BottomBar() {
                         className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] bg-card px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform"
                         style={{ borderColor: COR_MAIS }}>
                         <MessageSquarePlus className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: COR_MAIS }} />
-                        <span className="text-center text-[11.5px] font-body font-bold leading-[1.15] text-foreground">Feedback</span>
+                        <span className="text-center text-[0.71875rem] font-body font-bold leading-[1.15] text-foreground">Feedback</span>
                       </button>
                       <button type="button" onClick={handleSignOut}
                         className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] border-destructive bg-card px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform">
                         <LogOut className="h-[22px] w-[22px] text-destructive" strokeWidth={1.9} />
-                        <span className="text-center text-[11.5px] font-body font-bold leading-[1.15] text-destructive">Sair</span>
+                        <span className="text-center text-[0.71875rem] font-body font-bold leading-[1.15] text-destructive">Sair</span>
                       </button>
                     </>
                   )}

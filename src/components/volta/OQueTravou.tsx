@@ -209,9 +209,9 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
   };
 
   const voltar = <button type="button" onClick={() => { setTela("pergunta"); setErro(null); }}
-    className="inline-flex items-center gap-1 text-[13px] font-body font-bold text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Voltar</button>;
+    className="inline-flex items-center gap-1 text-[0.8125rem] font-body font-bold text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Voltar</button>;
 
-  const botao = "inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-foreground px-4 h-11 text-[13.5px] font-body font-extrabold disabled:opacity-60";
+  const botao = "inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-foreground px-4 h-11 text-[0.84375rem] font-body font-extrabold disabled:opacity-60";
   const cheio = "bg-[#2D4A2B] border-[#2D4A2B] text-white";
 
   return (
@@ -220,18 +220,18 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
         <div className="overflow-y-auto px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-2">
           {tela === "pergunta" && (
             <>
-              <DrawerTitle className="font-display font-extrabold text-[23px] leading-tight text-foreground">Que bom te ver. O que travou nesses dias?</DrawerTitle>
-              <DrawerDescription className="mt-1.5 mb-3.5 text-[14px] font-body text-muted-foreground">Um toque, e eu te ajudo com isso agora.</DrawerDescription>
+              <DrawerTitle className="font-display font-extrabold text-[1.4375rem] leading-tight text-foreground">Que bom te ver. O que travou nesses dias?</DrawerTitle>
+              <DrawerDescription className="mt-1.5 mb-3.5 text-[0.875rem] font-body text-muted-foreground">Um toque, e eu te ajudo com isso agora.</DrawerDescription>
               <div className="flex flex-col gap-2">
                 {OPCOES.map((o) => (
                   <button key={o.motivo} type="button" onClick={() => escolher(o.motivo)}
-                    className="flex items-center gap-2.5 rounded-2xl border-2 border-border bg-card px-3 py-[11px] text-left text-[15px] font-body font-bold text-foreground active:border-foreground active:bg-[#FFF1EA]">
+                    className="flex items-center gap-2.5 rounded-2xl border-2 border-border bg-card px-3 py-[11px] text-left text-[0.9375rem] font-body font-bold text-foreground active:border-foreground active:bg-[#FFF1EA]">
                     <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[10px] text-foreground" style={{ background: o.cor }}>{o.icone}</span>
                     {o.rotulo}
                   </button>
                 ))}
               </div>
-              <button type="button" onClick={agoraNao} className="mt-3 w-full text-center text-[12.5px] font-body text-muted-foreground underline-offset-2 hover:underline">
+              <button type="button" onClick={agoraNao} className="mt-3 w-full text-center text-[0.78125rem] font-body text-muted-foreground underline-offset-2 hover:underline">
                 Agora não · pergunto de novo só daqui a 30 dias
               </button>
             </>
@@ -247,7 +247,7 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
                   {ideias.map((s, i) => (
                     <button key={`${s.titulo}-${i}`} type="button" disabled={createPost.isPending}
                       onClick={() => void abrirPost({ title: s.titulo, hook: s.gancho, cta: s.cta, script: s.estrutura?.map((x) => `- ${x}`).join("\n") })}
-                      className="flex items-center gap-2.5 rounded-[14px] border-[1.5px] border-border bg-card p-2.5 text-left text-[14px] font-body font-bold text-foreground active:border-foreground disabled:opacity-60">
+                      className="flex items-center gap-2.5 rounded-[14px] border-[1.5px] border-border bg-card p-2.5 text-left text-[0.875rem] font-body font-bold text-foreground active:border-foreground disabled:opacity-60">
                       <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: CORES_IDEIA[i % 3] }} />
                       {s.titulo}
                     </button>
@@ -258,7 +258,7 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
                 <button type="button" onClick={() => void gerarIdeias()} disabled={carregando} className={cn(botao, "flex-1 bg-card")}>
                   <RefreshCw className="h-4 w-4" /> Gerar outras</button>
               </div>
-              {!carregando && ideias.length > 0 && <p className="mt-2 text-[12px] font-body text-muted-foreground">Toque numa ideia: ela vira post de amanhã e o editor abre.</p>}
+              {!carregando && ideias.length > 0 && <p className="mt-2 text-[0.75rem] font-body text-muted-foreground">Toque numa ideia: ela vira post de amanhã e o editor abre.</p>}
             </Cartao>
           )}
 
@@ -266,14 +266,14 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
             <>
               <Cartao titulo="Um post de 5 minutos, pra hoje." sub="Formato curto, roteiro em 3 linhas e a legenda pronta.">
                 {carregando ? <Carregando texto="Escrevendo o roteiro..." /> : erro ? <Erro texto={erro} /> : rapido && (
-                  <div className="mt-2 space-y-2 text-[13.5px] font-body text-foreground">
+                  <div className="mt-2 space-y-2 text-[0.84375rem] font-body text-foreground">
                     <p className="font-bold">{rapido.titulo}</p>
                     <ol className="list-decimal space-y-1 pl-5">{rapido.roteiro.map((l, i) => <li key={i}>{l}</li>)}</ol>
-                    {rapido.legenda && <p className="rounded-xl bg-[#FFF1EA] dark:bg-orange-500/10 px-3 py-2 text-[13px]">{rapido.legenda}</p>}
+                    {rapido.legenda && <p className="rounded-xl bg-[#FFF1EA] dark:bg-orange-500/10 px-3 py-2 text-[0.8125rem]">{rapido.legenda}</p>}
                   </div>
                 )}
                 <div className="mt-3.5 flex gap-2">
-                  <button type="button" onClick={() => void gerarRapido()} disabled={carregando} className={cn(botao, "bg-card")}><RefreshCw className="h-4 w-4" /></button>
+                  <button aria-label="Atualizar" type="button" onClick={() => void gerarRapido()} disabled={carregando} className={cn(botao, "bg-card")}><RefreshCw className="h-4 w-4" /></button>
                   <button type="button" disabled={!rapido || carregando || createPost.isPending}
                     onClick={() => rapido && void abrirPost({ title: rapido.titulo, hook: rapido.roteiro[0], script: rapido.roteiro.map((l) => `- ${l}`).join("\n"), caption: rapido.legenda })}
                     className={cn(botao, cheio, "flex-1")}><Sparkles className="h-4 w-4" /> Criar e abrir</button>
@@ -282,23 +282,23 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
               <div className="mt-3 flex flex-col gap-2">
                 {(p?.weekly_goal ?? 0) > 1 && (
                   <button type="button" onClick={() => void baixarMeta()} disabled={metaBaixada || updateProfile.isPending}
-                    className="flex items-center gap-2.5 rounded-2xl border-2 border-border bg-card px-3 py-[11px] text-left text-[14px] font-body font-bold disabled:opacity-70">
+                    className="flex items-center gap-2.5 rounded-2xl border-2 border-border bg-card px-3 py-[11px] text-left text-[0.875rem] font-body font-bold disabled:opacity-70">
                     <Target className="h-4 w-4 shrink-0" />
                     {metaBaixada ? "Pronto: sua meta agora é 1 post por semana." : "Baixar minha meta pra 1 por semana"}
                   </button>
                 )}
                 <div className="rounded-2xl border-2 border-border bg-card px-3 py-[11px]">
-                  <p className="flex items-center gap-2 text-[14px] font-body font-bold"><Bell className="h-4 w-4 shrink-0" />
+                  <p className="flex items-center gap-2 text-[0.875rem] font-body font-bold"><Bell className="h-4 w-4 shrink-0" />
                     {lembreteFeito ? `Combinado: toda ${DIAS_SEMANA[diaLembrete]} de manhã eu te lembro de criar.` : "Me lembrar de manhã de criar, toda:"}</p>
                   {!lembreteFeito && (
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       {DIAS_SEMANA.map((d, i) => (
                         <button key={d} type="button" onClick={() => setDiaLembrete(i)} aria-pressed={diaLembrete === i}
-                          className={cn("rounded-full border-2 px-2.5 h-8 text-[12px] font-body font-bold", diaLembrete === i ? "border-foreground bg-[#FFF1EA]" : "border-border")}>
+                          className={cn("rounded-full border-2 px-2.5 h-8 text-[0.75rem] font-body font-bold", diaLembrete === i ? "border-foreground bg-[#FFF1EA]" : "border-border")}>
                           {d.slice(0, 3)}</button>
                       ))}
                       <button type="button" onClick={() => void lembrar()} disabled={updateProfile.isPending}
-                        className="ml-auto rounded-full border-2 border-foreground bg-foreground px-3 h-8 text-[12px] font-body font-bold text-background">Salvar</button>
+                        className="ml-auto rounded-full border-2 border-foreground bg-foreground px-3 h-8 text-[0.75rem] font-body font-bold text-background">Salvar</button>
                     </div>
                   )}
                 </div>
@@ -329,9 +329,9 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
                 sub={tela === "faltou_funcao" ? "Uma frase já ajuda. Cai direto no painel de quem constrói o Cria." : "Pode ser curto. Eu leio tudo."}>
                 <textarea value={texto} onChange={(e) => setTexto(e.target.value.slice(0, 2000))} rows={4} autoFocus
                   placeholder={tela === "faltou_funcao" ? "Ex.: queria agendar direto no TikTok" : "Escreva aqui"}
-                  className="mt-2 w-full rounded-xl border-2 border-border bg-card p-3 text-[15px] font-body focus:border-foreground focus:outline-none" />
+                  className="mt-2 w-full rounded-xl border-2 border-border bg-card p-3 text-[0.9375rem] font-body focus:border-foreground focus:outline-none" />
                 {tela === "faltou_funcao" && (
-                  <label className="mt-2 flex items-center gap-2 text-[13.5px] font-body">
+                  <label className="mt-2 flex items-center gap-2 text-[0.84375rem] font-body">
                     <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="h-4 w-4 accent-[#EA4918]" />
                     Me avisa quando sair
                   </label>
@@ -350,14 +350,14 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
 function Cartao({ titulo, sub, children }: { titulo: string; sub?: string; children?: ReactNode }) {
   return (
     <div className="rounded-[20px] border-2 border-foreground bg-card p-3.5">
-      <DrawerTitle className="font-display font-extrabold text-[18px] leading-tight text-foreground">{titulo}</DrawerTitle>
-      {sub ? <DrawerDescription className="mt-1.5 text-[13.5px] font-body text-muted-foreground">{sub}</DrawerDescription> : null}
+      <DrawerTitle className="font-display font-extrabold text-[1.125rem] leading-tight text-foreground">{titulo}</DrawerTitle>
+      {sub ? <DrawerDescription className="mt-1.5 text-[0.84375rem] font-body text-muted-foreground">{sub}</DrawerDescription> : null}
       {children}
     </div>
   );
 }
 
 const Carregando = ({ texto }: { texto: string }) => (
-  <p className="mt-3 flex items-center gap-2 text-[13.5px] font-body text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> {texto}</p>
+  <p className="mt-3 flex items-center gap-2 text-[0.84375rem] font-body text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> {texto}</p>
 );
-const Erro = ({ texto }: { texto: string }) => <p className="mt-3 text-[13.5px] font-body text-[#B4441A]">{texto}</p>;
+const Erro = ({ texto }: { texto: string }) => <p className="mt-3 text-[0.84375rem] font-body text-[#B4441A]">{texto}</p>;

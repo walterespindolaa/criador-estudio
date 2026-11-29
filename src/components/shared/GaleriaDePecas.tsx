@@ -73,11 +73,11 @@ export function GaleriaDePecas({ pecas, indice, aoMudar, aoFechar }: {
       >
         <DialogTitle className="sr-only">Peça {atual + 1} de {total}</DialogTitle>
         <div className="flex items-center gap-3 px-4 pr-14 h-14 shrink-0 text-white">
-          <span className="text-[13px] font-body font-bold tabular-nums">{atual + 1} de {total}</span>
-          <span className="min-w-0 flex-1 truncate text-[13px] font-body text-white/70">{m.nome ?? ""}</span>
+          <span className="text-[0.8125rem] font-body font-bold tabular-nums">{atual + 1} de {total}</span>
+          <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-body text-white/70">{m.nome ?? ""}</span>
           {original && (
             <a href={original} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-body font-bold text-white/90 hover:bg-white/10">
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[0.75rem] font-body font-bold text-white/90 hover:bg-white/10">
               <ExternalLink className="h-3.5 w-3.5" /> Abrir original
             </a>
           )}
@@ -102,7 +102,7 @@ export function GaleriaDePecas({ pecas, indice, aoMudar, aoFechar }: {
           ) : (
             <div className="text-center text-white">
               <p className="text-sm font-body font-semibold">{m.nome || "Arquivo"}</p>
-              <p className="text-[12px] font-body text-white/60 mt-1">Este arquivo não abre aqui. Use "Abrir original".</p>
+              <p className="text-[0.75rem] font-body text-white/60 mt-1">Este arquivo não abre aqui. Use "Abrir original".</p>
             </div>
           )}
 
@@ -128,7 +128,7 @@ export function GaleriaDePecas({ pecas, indice, aoMudar, aoFechar }: {
                     i === atual ? "border-white" : "border-transparent opacity-60 hover:opacity-100")}>
                   {ehImg
                     ? <img src={mini} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    : <span className="h-full w-full grid place-items-center bg-white/10 text-[10px] font-body font-bold text-white">{i + 1}</span>}
+                    : <span className="h-full w-full grid place-items-center bg-white/10 text-[0.625rem] font-body font-bold text-white">{i + 1}</span>}
                 </button>
               );
             })}

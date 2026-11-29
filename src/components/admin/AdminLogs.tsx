@@ -58,15 +58,15 @@ export function AdminLogs() {
           {logs.map((l) => (
             <div key={l.id} className="rounded-xl border border-border bg-card p-3">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${LEVEL_STYLE[l.level] ?? "bg-muted text-muted-foreground"}`}>{l.level}</span>
-                <span className="text-[11px] text-muted-foreground">{formatDistanceToNow(new Date(l.created_at), { locale: ptBR, addSuffix: true })}</span>
+                <span className={`text-[0.625rem] font-bold uppercase px-2 py-0.5 rounded-full ${LEVEL_STYLE[l.level] ?? "bg-muted text-muted-foreground"}`}>{l.level}</span>
+                <span className="text-[0.6875rem] text-muted-foreground">{formatDistanceToNow(new Date(l.created_at), { locale: ptBR, addSuffix: true })}</span>
               </div>
               <p className="text-sm font-medium text-foreground break-words">{l.message}</p>
-              {l.url && <p className="text-[11px] text-muted-foreground truncate mt-0.5">{l.url}</p>}
+              {l.url && <p className="text-[0.6875rem] text-muted-foreground truncate mt-0.5">{l.url}</p>}
               {l.context && (
                 <details className="mt-1.5">
-                  <summary className="text-[11px] text-primary cursor-pointer">detalhes</summary>
-                  <pre className="text-[10px] text-muted-foreground bg-muted/40 rounded-lg p-2 mt-1 overflow-x-auto whitespace-pre-wrap break-words">{JSON.stringify(l.context, null, 2)}</pre>
+                  <summary className="text-[0.6875rem] text-primary cursor-pointer">detalhes</summary>
+                  <pre className="text-[0.625rem] text-muted-foreground bg-muted/40 rounded-lg p-2 mt-1 overflow-x-auto whitespace-pre-wrap break-words">{JSON.stringify(l.context, null, 2)}</pre>
                 </details>
               )}
             </div>

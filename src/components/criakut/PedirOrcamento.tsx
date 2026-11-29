@@ -61,7 +61,7 @@ export function PedirOrcamento({ open, onOpenChange, contratadoId, nome, servico
           <DialogDescription>O pedido abre uma conversa só de vocês dois. Nada é cobrado pelo Cria.</DialogDescription>
         </DialogHeader>
         {semPagina ? (
-          <div className="rounded-xl bg-muted p-4 text-[13.5px]">
+          <div className="rounded-xl bg-muted p-4 text-[0.84375rem]">
             Pra pedir orçamento você precisa ter sua página no Criakut (é ela que a outra pessoa vê).
             <Button className="mt-3 w-full rounded-xl" onClick={() => { onOpenChange(false); navigate(base); }}>Criar minha página</Button>
           </div>
@@ -69,11 +69,11 @@ export function PedirOrcamento({ open, onOpenChange, contratadoId, nome, servico
           <div className="grid gap-3.5">
             {servicos.length > 0 && (
               <div>
-                <Label className="text-[12px] text-muted-foreground">Partir de um serviço da tabela</Label>
+                <Label className="text-[0.75rem] text-muted-foreground">Partir de um serviço da tabela</Label>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {servicos.map((s, i) => (
                     <button key={s.id ?? i} type="button" onClick={() => usarServico(s)}
-                      className={cn("rounded-full border px-3 py-1 text-[12px] font-semibold", titulo === s.titulo ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
+                      className={cn("rounded-full border px-3 py-1 text-[0.75rem] font-semibold", titulo === s.titulo ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
                       {s.titulo} · {precoTexto(s.preco_centavos, s.unidade)}
                     </button>
                   ))}
@@ -88,16 +88,16 @@ export function PedirOrcamento({ open, onOpenChange, contratadoId, nome, servico
               <div className="grid gap-1.5"><Label>Quanto você pensa em pagar (R$)</Label>
                 <Input inputMode="decimal" value={valor} placeholder="em branco = a combinar" onChange={(e) => setValor(e.target.value)} /></div>
               <div className="grid gap-1.5"><Label>Por</Label>
-                <select className="h-10 rounded-md border border-input bg-background px-2 text-[13px]" value={unidade} onChange={(e) => setUnidade(e.target.value as Unidade)}>
+                <select className="h-10 rounded-md border border-input bg-background px-2 text-[0.8125rem]" value={unidade} onChange={(e) => setUnidade(e.target.value as Unidade)}>
                   {UNIDADES.map((u) => <option key={u.valor} value={u.valor}>{u.sufixo.replace("/", "").trim()}</option>)}
                 </select></div>
             </div>
             <div className="grid grid-cols-2 gap-2 items-end">
               <div className="grid gap-1.5"><Label>Prazo (opcional)</Label>
                 <Input type="date" min={hoje} value={prazo} onChange={(e) => setPrazo(e.target.value)} /></div>
-              <label className="flex h-10 items-center gap-2 text-[13px]"><Switch checked={recorrente} onCheckedChange={setRecorrente} /> Todo mês</label>
+              <label className="flex h-10 items-center gap-2 text-[0.8125rem]"><Switch checked={recorrente} onCheckedChange={setRecorrente} /> Todo mês</label>
             </div>
-            <p className="text-[11.5px] text-muted-foreground">Combine tudo pela conversa: é ela que conta como histórico se der algum problema, e é por ela que a nota e o depoimento ficam valendo.</p>
+            <p className="text-[0.71875rem] text-muted-foreground">Combine tudo pela conversa: é ela que conta como histórico se der algum problema, e é por ela que a nota e o depoimento ficam valendo.</p>
             <Button className="h-11 rounded-xl" disabled={pedir.isPending || titulo.trim().length < 2} onClick={() => void mandar().catch(() => undefined)}>
               {pedir.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Mandar pedido
             </Button>

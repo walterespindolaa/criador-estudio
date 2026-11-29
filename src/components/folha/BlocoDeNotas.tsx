@@ -107,10 +107,10 @@ export function BlocoDeNotas({
 
               {/* cabeçalho: ícone, rótulo e a data escrita à mão */}
               <div className="flex h-8 items-center gap-2 pr-10">
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-[12px]" style={{ background: corIcone, borderColor: TINTA }}>{icone}</span>
-                <span className="font-body text-[11.5px] font-bold uppercase tracking-[0.07em] text-muted-foreground">{rotulo}</span>
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-[0.75rem]" style={{ background: corIcone, borderColor: TINTA }}>{icone}</span>
+                <span className="font-body text-[0.71875rem] font-bold uppercase tracking-[0.07em] text-muted-foreground">{rotulo}</span>
                 {acao}
-                <span className="ml-auto text-[20px] leading-none text-[#0061EE]" style={MAO}>{hoje}</span>
+                <span className="ml-auto text-[1.25rem] leading-none text-[#0061EE]" style={MAO}>{hoje}</span>
               </div>
 
               {children}
@@ -131,7 +131,7 @@ export function CampoDaFolha({ rotulo, children, className }: { rotulo: string; 
        folha escorregava 2px por campo. Etiquetas que quebram de linha usam
        gap-y de 8px: 24 + 8 = 32, a segunda fileira cai na linha de baixo. */
     <div className={cn("flex items-start gap-2", className)} style={{ minHeight: LINHA }}>
-      <span className="w-[62px] shrink-0 text-right text-[17px] leading-[32px] text-muted-foreground sm:w-[78px] sm:text-[19px]" style={{ ...MAO, height: LINHA }}>{rotulo}</span>
+      <span className="w-[62px] shrink-0 text-right text-[1.0625rem] leading-[2rem] text-muted-foreground sm:w-[78px] sm:text-[1.1875rem]" style={{ ...MAO, height: LINHA }}>{rotulo}</span>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-2 py-1">{children}</div>
     </div>
   );
@@ -147,7 +147,7 @@ export function Etiqueta({ ativa, cor, onClick, children, className }: {
       onClick={onClick}
       aria-pressed={ativa}
       className={cn(
-        "inline-flex h-[24px] items-center gap-1 whitespace-nowrap rounded-[9px] px-2.5 font-body text-[12px] font-bold transition-colors",
+        "inline-flex h-[24px] items-center gap-1 whitespace-nowrap rounded-[9px] px-2.5 font-body text-[0.75rem] font-bold transition-colors",
         ativa ? "border-2 text-foreground shadow-[0_2px_0_hsl(var(--foreground))]" : "border-[1.5px] border-dashed border-[#b9b09a] bg-transparent text-muted-foreground hover:text-foreground hover:border-foreground",
         className,
       )}
@@ -164,7 +164,7 @@ export function BotaoFolha({ tipo = "principal", className, ...props }: React.Bu
     <button
       {...props}
       className={cn(
-        "inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 px-5 font-body text-[14px] font-extrabold shadow-[0_2px_0_hsl(var(--foreground))] transition-transform active:translate-y-[1px] active:shadow-none disabled:opacity-50 disabled:pointer-events-none",
+        "inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 px-5 font-body text-[0.875rem] font-extrabold shadow-[0_2px_0_hsl(var(--foreground))] transition-transform active:translate-y-[1px] active:shadow-none disabled:opacity-50 disabled:pointer-events-none",
         tipo === "principal" ? "bg-primary text-primary-foreground" : "bg-card text-foreground",
         className,
       )}

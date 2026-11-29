@@ -424,9 +424,9 @@ function CaixaInner() {
         ))}
       </div>
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="icon" className="h-8 w-8 bg-background/70" onClick={() => shift(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+        <Button aria-label="Voltar" variant="outline" size="icon" className="h-8 w-8 bg-background/70" onClick={() => shift(-1)}><ChevronLeft className="h-4 w-4" /></Button>
         <span className="text-sm font-display font-bold text-foreground min-w-[100px] text-center">{MONTHS[ym.m]} {ym.y}</span>
-        <Button variant="outline" size="icon" className="h-8 w-8 bg-background/70" onClick={() => shift(1)}><ChevronRight className="h-4 w-4" /></Button>
+        <Button aria-label="Avançar" variant="outline" size="icon" className="h-8 w-8 bg-background/70" onClick={() => shift(1)}><ChevronRight className="h-4 w-4" /></Button>
       </div>
     </div>
   );
@@ -477,7 +477,7 @@ function CaixaInner() {
       {actingAsTeam && (
         <div className="mb-5 flex items-start gap-2 rounded-2xl bg-amber-500/[0.08] border border-amber-500/25 px-4 py-3">
           <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
-          <p className="text-[13px] font-body text-amber-900/80 leading-relaxed">
+          <p className="text-[0.8125rem] font-body text-amber-900/80 leading-relaxed">
             Você vê só o financeiro <strong>da empresa</strong>. O <strong>Pessoal</strong> é privado do dono da conta e não aparece aqui.
           </p>
         </div>
@@ -498,7 +498,7 @@ function CaixaInner() {
           <div className="mt-2 flex flex-wrap gap-1.5">
             {pendingRecurring.map((t) => (
               <span key={t.id}
-                className={cn("text-[11.5px] font-body font-semibold px-2.5 py-1 rounded-full border",
+                className={cn("text-[0.71875rem] font-body font-semibold px-2.5 py-1 rounded-full border",
                   t.type === "entrada" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-border bg-card text-foreground")}>
                 {t.description} · {brl(Number(t.amount))} · dia {Math.min(t.due_day, 28)}
               </span>
@@ -533,12 +533,12 @@ function CaixaInner() {
             <div className="mt-2 flex flex-wrap gap-1.5">
               {prox.slice(0, 8).map(({ c, dias }) => (
                 <button key={c.id} onClick={() => navigate(`/socialmidia/clientes/${c.id}/cadastro`)}
-                  className="inline-flex items-center gap-1.5 text-[11.5px] font-body font-semibold px-2.5 py-1 rounded-full border border-border bg-card text-foreground hover:border-amber-400">
+                  className="inline-flex items-center gap-1.5 text-[0.71875rem] font-body font-semibold px-2.5 py-1 rounded-full border border-border bg-card text-foreground hover:border-amber-400">
                   <i className="block h-2 w-2 rounded-full" style={{ background: c.color || "#EB4918" }} />
                   {nomeExibidoCliente(c)} · {quando(dias)}
                 </button>
               ))}
-              {prox.length > 8 && <span className="text-[11.5px] font-body font-semibold px-2 py-1 text-muted-foreground">+{prox.length - 8}</span>}
+              {prox.length > 8 && <span className="text-[0.71875rem] font-body font-semibold px-2 py-1 text-muted-foreground">+{prox.length - 8}</span>}
             </div>
           </div>
         );
@@ -551,21 +551,21 @@ function CaixaInner() {
           <div className="rounded-2xl border border-primary/25 bg-primary/[0.04] p-4 mb-3">
             <div className="flex items-end justify-between gap-4 flex-wrap">
               <div>
-                <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider">Previsão total do mês (bruto)</p>
+                <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider">Previsão total do mês (bruto)</p>
                 <p className="text-3xl font-display font-extrabold text-foreground mt-0.5">{brl(previstoBruto)}</p>
-                <p className="text-[12px] font-body text-muted-foreground mt-0.5">
+                <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">
                   {brl(recebido)} já recebido + {brl(aReceber)} a receber
                 </p>
                 {/* Reconcilia com a home: mensalidades da carteira + o que é avulso. */}
-                <p className="text-[12px] font-body text-muted-foreground mt-0.5">
+                <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">
                   {brl(mensalidadesDoMes)} em mensalidades da carteira
                   {outrasReceitas > 0.005 ? <> + <strong className="text-foreground">{brl(outrasReceitas)}</strong> em outras receitas (avulsas)</> : ""}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider">Líquido previsto</p>
+                <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider">Líquido previsto</p>
                 <p className={cn("text-2xl font-display font-extrabold mt-0.5", previstoLiquido >= 0 ? "text-green-600" : "text-red-500")}>{brl(previstoLiquido)}</p>
-                <p className="text-[12px] font-body text-muted-foreground mt-0.5">depois de {brl(despesas)} de despesas</p>
+                <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">depois de {brl(despesas)} de despesas</p>
               </div>
             </div>
           </div>
@@ -646,7 +646,7 @@ function CaixaInner() {
         <div className="rounded-2xl border border-border bg-card p-4 mb-5">
           <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
             <h3 className="text-sm font-display font-bold text-foreground">Mensalidades do mês</h3>
-            <span className="text-[11px] text-muted-foreground font-body">Receita mensal: <span className="font-bold text-foreground">{brl(mrr)}</span></span>
+            <span className="text-[0.6875rem] text-muted-foreground font-body">Receita mensal: <span className="font-bold text-foreground">{brl(mrr)}</span></span>
           </div>
           <div className="space-y-1">
             {visibleMonthlies.map((m) => {
@@ -663,15 +663,15 @@ function CaixaInner() {
                   <div className="flex items-center gap-3 sm:gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-body font-semibold text-foreground truncate">{nome}</p>
-                      <p className="text-[11px] font-body text-muted-foreground truncate">
+                      <p className="text-[0.6875rem] font-body text-muted-foreground truncate">
                         vence {venc}
                         {m.status === "pulado" && m.skip_reason ? ` · pulado: ${m.skip_reason}` : ""}
                       </p>
                     </div>
                     <span className="text-sm font-display font-bold text-foreground shrink-0 whitespace-nowrap">{brl(Number(m.amount))}</span>
-                    {m.status === "pago" && <Badge className="bg-green-100 text-green-700 text-[10px] shrink-0">Recebido</Badge>}
-                    {m.status === "pulado" && <Badge className="bg-muted text-muted-foreground text-[10px] shrink-0">Pulado</Badge>}
-                    {m.status === "pendente" && atrasado && <Badge className="bg-red-100 text-red-700 text-[10px] shrink-0">Atrasado</Badge>}
+                    {m.status === "pago" && <Badge className="bg-green-100 text-green-700 text-[0.625rem] shrink-0">Recebido</Badge>}
+                    {m.status === "pulado" && <Badge className="bg-muted text-muted-foreground text-[0.625rem] shrink-0">Pulado</Badge>}
+                    {m.status === "pendente" && atrasado && <Badge className="bg-red-100 text-red-700 text-[0.625rem] shrink-0">Atrasado</Badge>}
                   </div>
 
                   <div className="flex items-center gap-1.5 mt-2.5 sm:mt-2">
@@ -705,7 +705,7 @@ function CaixaInner() {
       <Dialog open={!!skipping} onOpenChange={(o) => { if (!o) { setSkipping(null); setSkipReason(""); } }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader><DialogTitle className="font-display">Pular esta mensalidade</DialogTitle></DialogHeader>
-          <p className="text-[13px] font-body text-muted-foreground -mt-1">
+          <p className="text-[0.8125rem] font-body text-muted-foreground -mt-1">
             O mês fica registrado como <strong>pulado</strong>, não vira lançamento e não conta na previsão. Dá pra reverter depois.
           </p>
           <Input value={skipReason} onChange={(e) => setSkipReason(e.target.value)} placeholder="Motivo (ex.: cliente pausou em julho)" className="rounded-xl" />
@@ -725,12 +725,12 @@ function CaixaInner() {
           <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 mb-5">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
                   <Receipt className="h-3.5 w-3.5" /> Imposto de {MONTHS[ym.m]} · {regimeLabel(fin.regime)}
                   {isPctRegime(fin.regime) && Number(fin.taxPct) > 0 && <span className="font-body normal-case tracking-normal text-muted-foreground">({fin.taxPct}%)</span>}
                 </p>
                 <p className="text-2xl font-display font-extrabold text-foreground mt-1">{brl(imposto)}</p>
-                <p className="text-[12px] font-body text-muted-foreground mt-0.5">
+                <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">
                   {isPctRegime(fin.regime)
                     ? <>sobre os {brl(recebido)} que já entraram · fecha o mês em <strong className="text-foreground">{brl(impostoPrevisto)}</strong> se receber tudo</>
                     : <>DAS fixo do MEI, não muda com o faturamento</>}
@@ -743,7 +743,7 @@ function CaixaInner() {
                 </div>
               )}
             </div>
-            <p className="text-[10.5px] font-body text-muted-foreground mt-2.5 pt-2.5 border-t border-primary/15">
+            <p className="text-[0.65625rem] font-body text-muted-foreground mt-2.5 pt-2.5 border-t border-primary/15">
               Estimativa de organização com base no que você configurou, não é apuração fiscal. Confirme com sua contabilidade.
             </p>
           </div>
@@ -751,7 +751,7 @@ function CaixaInner() {
           <button onClick={() => setCompanyOpen(true)}
             className="w-full rounded-2xl border border-dashed border-primary/40 bg-primary/[0.03] p-4 mb-5 text-left hover:bg-primary/[0.07] transition-colors">
             <p className="text-sm font-display font-bold text-foreground">Configure o regime tributário</p>
-            <p className="text-[12px] font-body text-muted-foreground mt-0.5">
+            <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">
               Diga se você é MEI, Simples ou Presumido em <strong>Minha empresa</strong> e o Caixa passa a calcular sozinho quanto separar de imposto, no mês e por cliente.
             </p>
           </button>
@@ -771,9 +771,9 @@ function CaixaInner() {
         <div className="rounded-2xl border border-border bg-card p-4 mb-5">
           <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
             <h3 className="text-sm font-display font-bold text-foreground">Rentabilidade por cliente ({MONTHS[ym.m]})</h3>
-            <span className="text-[11px] font-body text-muted-foreground">margem = receita − custos − imposto</span>
+            <span className="text-[0.6875rem] font-body text-muted-foreground">margem = receita − custos − imposto</span>
           </div>
-          <p className="text-[11px] font-body text-muted-foreground mb-3">
+          <p className="text-[0.6875rem] font-body text-muted-foreground mb-3">
             Só entra aqui o que você <strong>vinculou ao cliente</strong> no lançamento. Despesa sem cliente vira custo da operação, não do cliente.
           </p>
 
@@ -786,15 +786,15 @@ function CaixaInner() {
             return (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-xl bg-muted/40 p-2.5 mb-3">
                 <div className="text-center">
-                  <p className="text-[10px] font-body font-bold uppercase tracking-wide text-muted-foreground">Receita</p>
+                  <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Receita</p>
                   <p className="text-sm font-display font-extrabold text-green-700">{brl(tReceita)}</p>
                 </div>
                 <div className="text-center border-x border-border/60">
-                  <p className="text-[10px] font-body font-bold uppercase tracking-wide text-muted-foreground">Custos + imposto</p>
+                  <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Custos + imposto</p>
                   <p className="text-sm font-display font-extrabold text-destructive">{brl(tCusto + tImposto)}</p>
                 </div>
                 <div className="text-center">
-                  <p className="text-[10px] font-body font-bold uppercase tracking-wide text-muted-foreground">Margem</p>
+                  <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Margem</p>
                   <p className={cn("text-sm font-display font-extrabold", tMargem >= 0 ? "text-green-700" : "text-destructive")}>{brl(tMargem)}</p>
                 </div>
               </div>
@@ -807,27 +807,27 @@ function CaixaInner() {
                 <div className="flex items-center gap-3 flex-wrap">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-display font-bold text-foreground truncate">{c.name}</p>
-                    <p className="text-[11px] text-muted-foreground font-body">
+                    <p className="text-[0.6875rem] text-muted-foreground font-body">
                       {brl(c.recebido)} recebido{c.aReceber > 0 ? ` + ${brl(c.aReceber)} a receber` : ""}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className={cn("text-base font-display font-extrabold", c.margem >= 0 ? "text-green-700" : "text-destructive")}>{brl(c.margem)}</p>
-                    <p className={cn("text-[11px] font-body font-semibold", c.margemPct >= 0 ? "text-green-700/80" : "text-destructive/80")}>
+                    <p className={cn("text-[0.6875rem] font-body font-semibold", c.margemPct >= 0 ? "text-green-700/80" : "text-destructive/80")}>
                       {c.margemPct.toFixed(0)}% de margem
                     </p>
                   </div>
                   {/* Lançar direto PRA ESTE cliente, sem sair da tela. */}
-                  <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 text-primary border-primary/40 hover:bg-primary/10"
+                  <Button aria-label="Novo lançamento pra este cliente" variant="outline" size="icon" className="h-8 w-8 shrink-0 text-primary border-primary/40 hover:bg-primary/10"
                     title="Novo lançamento pra este cliente" onClick={() => { setEditing(null); setNovoCliente(c.id); setDialog(true); }}>
                     <Plus className="h-4 w-4" />
                   </Button>
                   {/* Atalho pra aba Financeiro da ficha: é lá que se lança e edita os custos por categoria. */}
-                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
+                  <Button aria-label="Custos e margem na ficha do cliente" variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
                     title="Custos e margem na ficha do cliente" onClick={() => navigate(`/socialmidia/clientes/${c.id}/financeiro`)}>
                     <Receipt className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
+                  <Button aria-label="Abrir no Cria Gestão" variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
                     title="Abrir no Cria Gestão" onClick={() => navigate(`/socialmidia/clientes/${c.id}/cadastro`)}>
                     <ExternalLink className="h-4 w-4" />
                   </Button>
@@ -857,19 +857,19 @@ function CaixaInner() {
                   if (linhas.length === 0 && c.aReceber <= 0) return null;
                   return (
                     <details className="mt-2 group/ext">
-                      <summary className="cursor-pointer text-[11px] font-body font-semibold text-primary list-none [&::-webkit-details-marker]:hidden inline-flex items-center gap-1">
+                      <summary className="cursor-pointer text-[0.6875rem] font-body font-semibold text-primary list-none [&::-webkit-details-marker]:hidden inline-flex items-center gap-1">
                         <ChevronRight className="h-3 w-3 transition-transform group-open/ext:rotate-90" />
                         Ver extrato do mês ({linhas.length + (c.aReceber > 0 ? 1 : 0)})
                       </summary>
                       <div className="mt-1.5 rounded-lg border border-border/60 divide-y divide-border/60">
                         {c.aReceber > 0 && (
-                          <div className="flex items-center justify-between px-3 py-1.5 text-[11px] font-body">
+                          <div className="flex items-center justify-between px-3 py-1.5 text-[0.6875rem] font-body">
                             <span className="text-muted-foreground">Mensalidade a receber</span>
                             <span className="font-semibold text-green-700">{brl(c.aReceber)}</span>
                           </div>
                         )}
                         {linhas.map((r) => (
-                          <div key={r.id} className="flex items-center justify-between gap-2 px-3 py-1.5 text-[11px] font-body">
+                          <div key={r.id} className="flex items-center justify-between gap-2 px-3 py-1.5 text-[0.6875rem] font-body">
                             <span className="min-w-0 truncate text-foreground">
                               {r.description || (r.type === "entrada" ? "Entrada" : "Despesa")}
                               <span className="text-muted-foreground"> · {STATUS_LABEL[r.status] ?? r.status}</span>
@@ -925,7 +925,7 @@ function CaixaInner() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-display font-bold text-foreground leading-snug">Mensalidade, {it.nome}</p>
-                      <p className="text-[11px] text-muted-foreground font-body mt-0.5">
+                      <p className="text-[0.6875rem] text-muted-foreground font-body mt-0.5">
                         vence {venc} · Mensalidade · a receber
                         {it.atrasada ? " · vencida" : ""}
                       </p>
@@ -936,7 +936,7 @@ function CaixaInner() {
                   </div>
 
                   <div className="flex items-center gap-2 mt-2.5 pt-2.5 border-t border-border/60">
-                    <span className={cn("text-[11px] font-bold rounded-full px-2.5 py-1.5", it.atrasada ? STATUS_STYLE.atrasado : STATUS_STYLE.pendente)}>
+                    <span className={cn("text-[0.6875rem] font-bold rounded-full px-2.5 py-1.5", it.atrasada ? STATUS_STYLE.atrasado : STATUS_STYLE.pendente)}>
                       {it.atrasada ? "Atrasado" : "Pendente"}
                     </span>
                     <div className="ml-auto flex items-center gap-1">
@@ -961,7 +961,7 @@ function CaixaInner() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-display font-bold text-foreground leading-snug">{r.description}</p>
-                    <p className="text-[11px] text-muted-foreground font-body mt-0.5">
+                    <p className="text-[0.6875rem] text-muted-foreground font-body mt-0.5">
                       {new Date(r.date + "T00:00:00").toLocaleDateString("pt-BR")}
                       {r.category ? ` · ${r.category}${r.subcategory ? ` › ${r.subcategory}` : ""}` : ""}
                       {clientName(r.crm_client_id) ? ` · ${clientName(r.crm_client_id)}` : ""}
@@ -977,14 +977,14 @@ function CaixaInner() {
                   {/* Status editável direto na lista (antes era só um badge de leitura). */}
                   <select value={r.status} onClick={(e) => e.stopPropagation()}
                     onChange={(e) => upd.mutate({ id: r.id, status: e.target.value as FinStatus })}
-                    className={cn("text-[11px] font-bold rounded-full px-2.5 py-1.5 border-0 outline-none cursor-pointer", STATUS_STYLE[r.status])}>
+                    className={cn("text-[0.6875rem] font-bold rounded-full px-2.5 py-1.5 border-0 outline-none cursor-pointer", STATUS_STYLE[r.status])}>
                     {(["pendente", "pago", "atrasado"] as FinStatus[]).map((s) => (
                       <option key={s} value={s}>{STATUS_LABEL[s]}</option>
                     ))}
                   </select>
                   <div className="ml-auto flex items-center gap-1">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setEditing(r); setDialog(true); }}><Pencil className="h-3.5 w-3.5" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={async () => { if (r.transfer_group) { if (await confirmar({ titulo: "Excluir esta transferência?", descricao: "Ela existe nos dois lados: sai da Empresa e do Pessoal ao mesmo tempo." })) delGroup.mutate(r.transfer_group); } else if (await confirmar({ titulo: "Excluir este lançamento?" })) del.mutate(r.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    <Button aria-label="Editar" variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setEditing(r); setDialog(true); }}><Pencil className="h-3.5 w-3.5" /></Button>
+                    <Button aria-label="Excluir" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={async () => { if (r.transfer_group) { if (await confirmar({ titulo: "Excluir esta transferência?", descricao: "Ela existe nos dois lados: sai da Empresa e do Pessoal ao mesmo tempo." })) delGroup.mutate(r.transfer_group); } else if (await confirmar({ titulo: "Excluir este lançamento?" })) del.mutate(r.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
                   </div>
                 </div>
               </div>
@@ -1060,19 +1060,19 @@ function PessoalVisao({ recebido, despesas, monthCtx, recurring, fin, ym, onNovo
       <div className="rounded-2xl border border-primary/25 bg-primary/[0.04] p-4 mb-3">
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider">Sobra real de {MONTHS[ym.m]}</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider">Sobra real de {MONTHS[ym.m]}</p>
             <p className={cn("text-3xl font-display font-extrabold mt-0.5", sobraReal >= 0 ? "text-foreground" : "text-red-500")}>{brl(sobraReal)}</p>
-            <p className="text-[12px] font-body text-muted-foreground mt-0.5">
+            <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">
               {brl(recebido)} entrou − {brl(jaGastou)} já gasto
               {aPagarFixo > 0 && <> − <strong className="text-foreground">{brl(aPagarFixo)}</strong> de contas fixas que ainda vão cair</>}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider">Comprometido</p>
+            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider">Comprometido</p>
             <p className={cn("text-2xl font-display font-extrabold mt-0.5", comprometido > 90 ? "text-red-500" : comprometido > 70 ? "text-amber-600" : "text-green-600")}>
               {recebido > 0 ? `${comprometido.toFixed(0)}%` : "-"}
             </p>
-            <p className="text-[12px] font-body text-muted-foreground mt-0.5">da sua renda do mês</p>
+            <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">da sua renda do mês</p>
           </div>
         </div>
       </div>
@@ -1089,7 +1089,7 @@ function PessoalVisao({ recebido, despesas, monthCtx, recurring, fin, ym, onNovo
       {fixasPendentes.length > 0 && (
         <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.05] p-4 mb-5">
           <p className="text-sm font-display font-bold text-foreground mb-1">Contas fixas que ainda vão cair</p>
-          <p className="text-[11.5px] font-body text-muted-foreground mb-3">
+          <p className="text-[0.71875rem] font-body text-muted-foreground mb-3">
             Já estão descontadas da sua sobra. Use “Lançar do mês” lá em cima pra registrar todas de uma vez.
           </p>
           <div className="space-y-1.5">
@@ -1097,7 +1097,7 @@ function PessoalVisao({ recebido, despesas, monthCtx, recurring, fin, ym, onNovo
               <div key={t.id} className="flex items-center gap-3 rounded-xl bg-card border border-border px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-body font-medium text-foreground truncate">{t.description}</p>
-                  <p className="text-[11px] font-body text-muted-foreground">vence dia {t.due_day}{t.category ? ` · ${t.category}` : ""}</p>
+                  <p className="text-[0.6875rem] font-body text-muted-foreground">vence dia {t.due_day}{t.category ? ` · ${t.category}` : ""}</p>
                 </div>
                 <span className="text-sm font-display font-bold text-destructive shrink-0">−{brl(Number(t.amount))}</span>
               </div>
@@ -1110,11 +1110,11 @@ function PessoalVisao({ recebido, despesas, monthCtx, recurring, fin, ym, onNovo
       <div className="rounded-2xl border border-border bg-card p-4 mb-5">
         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
           <h3 className="text-sm font-display font-bold text-foreground">Pra onde vai o seu dinheiro</h3>
-          <span className="text-[11px] font-body text-muted-foreground">inclui as contas a vencer</span>
+          <span className="text-[0.6875rem] font-body text-muted-foreground">inclui as contas a vencer</span>
         </div>
         {porCat.length === 0 ? (
           <div className="text-center py-4">
-            <p className="text-[12.5px] font-body text-muted-foreground mb-3">Nenhum gasto em {MONTHS[ym.m]} ainda.</p>
+            <p className="text-[0.78125rem] font-body text-muted-foreground mb-3">Nenhum gasto em {MONTHS[ym.m]} ainda.</p>
             <Button size="sm" variant="outline" onClick={onNovo}><Plus className="h-3.5 w-3.5 mr-1.5" /> Lançar um gasto</Button>
           </div>
         ) : (
@@ -1122,8 +1122,8 @@ function PessoalVisao({ recebido, despesas, monthCtx, recurring, fin, ym, onNovo
             {porCat.map((c) => (
               <div key={c.cat}>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[12.5px] font-body font-medium text-foreground truncate">{c.cat}</span>
-                  <span className="text-[12.5px] font-body text-muted-foreground shrink-0">
+                  <span className="text-[0.78125rem] font-body font-medium text-foreground truncate">{c.cat}</span>
+                  <span className="text-[0.78125rem] font-body text-muted-foreground shrink-0">
                     <strong className="text-foreground">{brl(c.v)}</strong> · {c.pct.toFixed(0)}%
                   </span>
                 </div>
@@ -1140,7 +1140,7 @@ function PessoalVisao({ recebido, despesas, monthCtx, recurring, fin, ym, onNovo
       <div className="rounded-2xl border border-border bg-card p-4 mb-5">
         <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
           <h3 className="text-sm font-display font-bold text-foreground">Reserva do mês</h3>
-          <span className="text-[11px] font-body text-muted-foreground">
+          <span className="text-[0.6875rem] font-body text-muted-foreground">
             {metaPct > 0 ? <>meta: guardar {metaPct}% ({brl(metaReserva)})</> : "defina a meta em “Minha empresa”"}
           </span>
         </div>
@@ -1149,14 +1149,14 @@ function PessoalVisao({ recebido, despesas, monthCtx, recurring, fin, ym, onNovo
             <div className="h-2.5 rounded-full bg-muted overflow-hidden mb-2">
               <div className={cn("h-full rounded-full transition-all", atingido >= 100 ? "bg-green-600" : "bg-primary")} style={{ width: `${Math.max(2, atingido)}%` }} />
             </div>
-            <p className="text-[12px] font-body text-muted-foreground">
+            <p className="text-[0.75rem] font-body text-muted-foreground">
               {guardado > 0
                 ? <>Sobrou <strong className="text-foreground">{brl(guardado)}</strong>, {atingido >= 100 ? "meta batida 🎯" : `${atingido.toFixed(0)}% da meta`}</>
                 : "Este mês não sobrou nada pra guardar."}
             </p>
           </>
         ) : (
-          <p className="text-[12.5px] font-body text-muted-foreground">
+          <p className="text-[0.78125rem] font-body text-muted-foreground">
             Quanto da sua renda você quer guardar todo mês? Defina em <strong>Minha empresa → Reserva</strong> e a barra passa a te cobrar.
           </p>
         )}
@@ -1169,11 +1169,11 @@ function Metric({ label, value, tone, hint }: { label: string; value: string; to
   const c = tone === "green" ? "text-green-700" : tone === "red" ? "text-destructive" : "text-amber-600";
   return (
     <div className="rounded-2xl border border-border bg-card p-4">
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-body font-semibold">{label}</p>
+      <p className="text-[0.6875rem] uppercase tracking-wider text-muted-foreground font-body font-semibold">{label}</p>
       {/* break-words: uma mensalidade alta (ex.: R$ 120.000,00) quebra a linha em
           vez de estourar o card no grid de 2 colunas do mobile. */}
       <p className={cn("text-xl font-display font-extrabold mt-1 leading-tight tabular-nums break-words", c)}>{value}</p>
-      {hint && <p className="text-[10.5px] font-body text-muted-foreground mt-0.5 leading-tight">{hint}</p>}
+      {hint && <p className="text-[0.65625rem] font-body text-muted-foreground mt-0.5 leading-tight">{hint}</p>}
     </div>
   );
 }
@@ -1182,9 +1182,9 @@ function MiniStat({ label, value, tone, hint }: { label: string; value: string; 
   const c = tone === "green" ? "text-green-700" : tone === "red" ? "text-destructive" : "text-foreground";
   return (
     <div className="min-w-0">
-      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-body font-semibold">{label}</p>
+      <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-body font-semibold">{label}</p>
       <p className={cn("text-sm font-display font-bold mt-0.5 leading-tight tabular-nums break-words", c)}>{value}</p>
-      {hint && <p className="text-[10px] font-body text-muted-foreground truncate" title={hint}>{hint}</p>}
+      {hint && <p className="text-[0.625rem] font-body text-muted-foreground truncate" title={hint}>{hint}</p>}
     </div>
   );
 }
@@ -1192,7 +1192,7 @@ function MiniStat({ label, value, tone, hint }: { label: string; value: string; 
 function Alloc({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[11px] text-muted-foreground font-body font-semibold">{label}</p>
+      <p className="text-[0.6875rem] text-muted-foreground font-body font-semibold">{label}</p>
       <p className="text-base font-display font-extrabold text-foreground mt-0.5 leading-tight tabular-nums break-words">{value}</p>
     </div>
   );
@@ -1384,8 +1384,8 @@ function RecordDialog({ record, context, clients, defaultDate, defaultCats, cust
                 {repeat && <Check className="h-3 w-3" strokeWidth={3} />}
               </span>
               <span className="min-w-0">
-                <span className="block text-[13px] font-body font-semibold text-foreground">Repetir todo mês</span>
-                <span className="block text-[11.5px] font-body text-muted-foreground leading-tight">
+                <span className="block text-[0.8125rem] font-body font-semibold text-foreground">Repetir todo mês</span>
+                <span className="block text-[0.71875rem] font-body text-muted-foreground leading-tight">
                   {repeat
                     ? `Vira um recorrente todo dia ${Number((f.date ?? defaultDate).slice(8, 10)) || 1}. Você lança os próximos meses com um clique.`
                     : "Ex.: Canva, editor, mensalidade fixa."}
@@ -1529,9 +1529,9 @@ function CalendarioFinanceiro({ monthlies, billablePendingIds, records, recurrin
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <div>
           <h3 className="text-sm font-display font-bold text-foreground">Calendário de entradas e saídas</h3>
-          {temPrevisto && <p className="text-[11px] font-body text-muted-foreground">Tracejado = previsto (recorrente ainda não lançado).</p>}
+          {temPrevisto && <p className="text-[0.6875rem] font-body text-muted-foreground">Tracejado = previsto (recorrente ainda não lançado).</p>}
         </div>
-        <div className="flex items-center gap-x-3 gap-y-1 flex-wrap text-[11px] font-body">
+        <div className="flex items-center gap-x-3 gap-y-1 flex-wrap text-[0.6875rem] font-body">
           <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500" /> entra <strong className="text-foreground">{brl(totalEntrou)}</strong></span>
           <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500" /> sai <strong className="text-foreground">{brl(totalSaiu)}</strong></span>
           <span className={cn("inline-flex items-center gap-1 font-bold", totalEntrou - totalSaiu >= 0 ? "text-green-700" : "text-red-600")}>
@@ -1547,7 +1547,7 @@ function CalendarioFinanceiro({ monthlies, billablePendingIds, records, recurrin
 
       <div className="grid grid-cols-7 gap-0.5 sm:gap-1 mb-1">
         {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
-          <p key={i} className="text-[10px] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">
+          <p key={i} className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">
             <span className="sm:hidden">{d}</span>
             <span className="hidden sm:inline">{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][i]}</span>
           </p>
@@ -1585,7 +1585,7 @@ function CalendarioFinanceiro({ monthlies, billablePendingIds, records, recurrin
               )}
               aria-label={`Dia ${day}${vazio ? ", sem movimento" : `, ${list.length} item(ns)`}`}
             >
-              <span className={cn("text-[12px] sm:text-[11px] font-display font-bold",
+              <span className={cn("text-[0.75rem] sm:text-[0.6875rem] font-display font-bold",
                 aberto || isToday ? "text-primary" : vazio ? "text-muted-foreground/45" : "text-foreground")}>
                 {day}
               </span>
@@ -1601,7 +1601,7 @@ function CalendarioFinanceiro({ monthlies, billablePendingIds, records, recurrin
               {/* Desktop: as etiquetas com valor, como antes. */}
               {list.map((e) => (
                 <div key={e.id}
-                  className={cn("hidden sm:block rounded px-1 py-0.5 text-[10px] font-body leading-tight truncate",
+                  className={cn("hidden sm:block rounded px-1 py-0.5 text-[0.625rem] font-body leading-tight truncate",
                     e.done && "opacity-50 line-through",
                     e.previsto && "border border-dashed opacity-80",
                     e.kind === "receber"
@@ -1658,7 +1658,7 @@ function DiaDetalhe({ dia, mes, itens, clientName, acoes, onFechar }: {
       <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
         <div>
           <h4 className="text-sm font-display font-bold text-foreground">Dia {dia} de {mes}</h4>
-          <p className="text-[11.5px] font-body text-muted-foreground">
+          <p className="text-[0.71875rem] font-body text-muted-foreground">
             {itens.length === 0
               ? "Nada marcado neste dia."
               : <>{brl(entra)} a entrar · {brl(sai)} a sair</>}
@@ -1668,7 +1668,7 @@ function DiaDetalhe({ dia, mes, itens, clientName, acoes, onFechar }: {
       </div>
 
       {itens.length === 0 ? (
-        <p className="text-[12.5px] font-body text-muted-foreground py-2">Sem pendências neste dia.</p>
+        <p className="text-[0.78125rem] font-body text-muted-foreground py-2">Sem pendências neste dia.</p>
       ) : (
         <div className="space-y-2">
           {itens.map((e) => {
@@ -1682,7 +1682,7 @@ function DiaDetalhe({ dia, mes, itens, clientName, acoes, onFechar }: {
                 <div key={e.id} className="rounded-xl border border-border bg-card p-3 flex items-center gap-3 flex-wrap">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-body font-semibold text-foreground truncate">{nome}</p>
-                    <p className="text-[11px] font-body text-muted-foreground">
+                    <p className="text-[0.6875rem] font-body text-muted-foreground">
                       Mensalidade
                       {m.status === "pulado" && m.skip_reason ? ` · pulada: ${m.skip_reason}` : ""}
                     </p>
@@ -1691,7 +1691,7 @@ function DiaDetalhe({ dia, mes, itens, clientName, acoes, onFechar }: {
 
                   {m.status === "pago" ? (
                     <>
-                      <Badge className="bg-green-100 text-green-700 text-[10px] shrink-0">Recebido</Badge>
+                      <Badge className="bg-green-100 text-green-700 text-[0.625rem] shrink-0">Recebido</Badge>
                       <Button size="sm" variant="outline" className="h-8 shrink-0" disabled={acoes.ocupado}
                         onClick={() => acoes.desfazerMensalidade(m)}>
                         <RotateCcw className="h-3 w-3 mr-1" /> Desfazer
@@ -1699,7 +1699,7 @@ function DiaDetalhe({ dia, mes, itens, clientName, acoes, onFechar }: {
                     </>
                   ) : m.status === "pulado" ? (
                     <>
-                      <Badge className="bg-muted text-muted-foreground text-[10px] shrink-0">Pulada</Badge>
+                      <Badge className="bg-muted text-muted-foreground text-[0.625rem] shrink-0">Pulada</Badge>
                       <Button size="sm" variant="outline" className="h-8 shrink-0" disabled={acoes.ocupado}
                         onClick={() => acoes.desfazerMensalidade(m)}>
                         <RotateCcw className="h-3 w-3 mr-1" /> Reverter
@@ -1729,7 +1729,7 @@ function DiaDetalhe({ dia, mes, itens, clientName, acoes, onFechar }: {
                 <div key={e.id} className="rounded-xl border border-border bg-card p-3 flex items-center gap-3 flex-wrap">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-body font-semibold text-foreground truncate">{r.description}</p>
-                    <p className="text-[11px] font-body text-muted-foreground truncate">
+                    <p className="text-[0.6875rem] font-body text-muted-foreground truncate">
                       {r.category ?? "sem categoria"}{clientName(r.crm_client_id) ? ` · ${clientName(r.crm_client_id)}` : ""}
                     </p>
                   </div>
@@ -1738,12 +1738,12 @@ function DiaDetalhe({ dia, mes, itens, clientName, acoes, onFechar }: {
                   </span>
                   <select value={r.status} disabled={acoes.ocupado}
                     onChange={(ev) => acoes.mudarStatus(r.id, ev.target.value as FinStatus)}
-                    className={cn("text-[11px] font-bold shrink-0 rounded-lg px-2 py-1.5 border-0 outline-none cursor-pointer", STATUS_STYLE[r.status])}>
+                    className={cn("text-[0.6875rem] font-bold shrink-0 rounded-lg px-2 py-1.5 border-0 outline-none cursor-pointer", STATUS_STYLE[r.status])}>
                     {(["pendente", "pago", "atrasado"] as FinStatus[]).map((st) => (
                       <option key={st} value={st}>{STATUS_LABEL[st]}</option>
                     ))}
                   </select>
-                  <Button size="sm" variant="ghost" className="h-8 w-8 p-0 shrink-0" onClick={() => acoes.editarLancamento(r)}>
+                  <Button aria-label="Editar" size="sm" variant="ghost" className="h-8 w-8 p-0 shrink-0" onClick={() => acoes.editarLancamento(r)}>
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -1756,7 +1756,7 @@ function DiaDetalhe({ dia, mes, itens, clientName, acoes, onFechar }: {
               <div key={e.id} className="rounded-xl border border-dashed border-border bg-card/60 p-3 flex items-center gap-3 flex-wrap">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-body font-semibold text-foreground truncate">{tpl.description}</p>
-                  <p className="text-[11px] font-body text-muted-foreground">Previsto (recorrente ainda não lançado)</p>
+                  <p className="text-[0.6875rem] font-body text-muted-foreground">Previsto (recorrente ainda não lançado)</p>
                 </div>
                 <span className={cn("text-sm font-display font-bold shrink-0", tpl.type === "entrada" ? "text-green-700" : "text-destructive")}>
                   {tpl.type === "entrada" ? "+" : "−"}{brl(Number(tpl.amount))}
@@ -1886,8 +1886,8 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
 
       <div className="flex items-end gap-2 flex-wrap mb-3">
         {/* Mobile: os dois campos de data dividem a linha (flex-1); no desktop voltam ao w-40 fixo. */}
-        <div className="flex-1 min-w-[9rem]"><p className="text-[10px] font-body font-semibold text-muted-foreground uppercase mb-1">De</p><Input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="h-9 rounded-xl w-full sm:w-40" /></div>
-        <div className="flex-1 min-w-[9rem]"><p className="text-[10px] font-body font-semibold text-muted-foreground uppercase mb-1">Até</p><Input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="h-9 rounded-xl w-full sm:w-40" /></div>
+        <div className="flex-1 min-w-[9rem]"><p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase mb-1">De</p><Input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="h-9 rounded-xl w-full sm:w-40" /></div>
+        <div className="flex-1 min-w-[9rem]"><p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase mb-1">Até</p><Input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="h-9 rounded-xl w-full sm:w-40" /></div>
         <div className="flex gap-1 flex-wrap">
           {([["mes", "Este mês"], ["12m", "12 meses"], ["ano", "Este ano"]] as const).map(([k, l]) => (
             <Button key={k} size="sm" variant="ghost" className="h-9 text-xs" onClick={() => preset(k)}>{l}</Button>
@@ -1904,7 +1904,7 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
       {/* ── RECEITA: mensalidade × avulso, e o que ainda falta receber ── */}
       {isPj && entradas > 0 && (
         <div className="mb-4">
-          <p className="text-[10px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Composição da receita recebida</p>
+          <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Composição da receita recebida</p>
           <div className="h-2.5 rounded-full overflow-hidden flex bg-muted mb-2">
             <div className="h-full bg-primary" style={{ width: `${(mensalRecebida / entradas) * 100}%` }} title="Mensalidades" />
             <div className="h-full bg-emerald-400" style={{ width: `${(avulsaRecebida / entradas) * 100}%` }} title="Avulsas" />
@@ -1922,14 +1922,14 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
       {isPj && inadimplentes.length > 0 && (
         <div className="mb-4 rounded-xl border border-red-500/25 bg-red-500/[0.04] p-3">
           <div className="flex items-center justify-between mb-2 flex-wrap gap-1">
-            <p className="text-[11px] font-body font-bold text-red-600 uppercase tracking-wider flex items-center gap-1.5">
+            <p className="text-[0.6875rem] font-body font-bold text-red-600 uppercase tracking-wider flex items-center gap-1.5">
               <AlertTriangle className="h-3.5 w-3.5" /> Inadimplência do mês
             </p>
-            <span className="text-[12px] font-display font-bold text-red-600">{brl(inadimplenciaTotal)}</span>
+            <span className="text-[0.75rem] font-display font-bold text-red-600">{brl(inadimplenciaTotal)}</span>
           </div>
           <div className="space-y-1">
             {inadimplentes.map((i) => (
-              <div key={i.nome + i.venc} className="flex items-center gap-2 text-[12px] font-body">
+              <div key={i.nome + i.venc} className="flex items-center gap-2 text-[0.75rem] font-body">
                 <span className="min-w-0 flex-1 truncate text-foreground">{i.nome}</span>
                 <span className="text-muted-foreground shrink-0">venceu {i.venc.split("-").reverse().slice(0, 2).join("/")}</span>
                 <span className="shrink-0 font-semibold text-red-600 tabular-nums">{brl(i.valor)}</span>
@@ -1942,13 +1942,13 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
       {/* ── RANKING POR CLIENTE: receita, custo e margem no período ── */}
       {isPj && porCliente.length > 0 && (
         <div className="mb-4">
-          <p className="text-[10px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Receita por cliente (recebido no período)</p>
+          <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Receita por cliente (recebido no período)</p>
           <div className="space-y-2">
             {porCliente.slice(0, 8).map((c) => (
               <div key={c.id}>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[12.5px] font-body font-medium text-foreground truncate min-w-0">{c.nome}</span>
-                  <span className="text-[12px] font-body text-muted-foreground shrink-0 tabular-nums">
+                  <span className="text-[0.78125rem] font-body font-medium text-foreground truncate min-w-0">{c.nome}</span>
+                  <span className="text-[0.75rem] font-body text-muted-foreground shrink-0 tabular-nums">
                     <strong className="text-foreground">{brl(c.recebido)}</strong>
                     {c.custo > 0 ? <> · custo {brl(c.custo)}</> : ""}
                     {" · "}<span className={cn("font-semibold", c.margem >= 0 ? "text-green-700" : "text-red-600")}>margem {brl(c.margem)}</span>
@@ -1960,30 +1960,30 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
               </div>
             ))}
           </div>
-          {porCliente.length > 8 && <p className="text-[10.5px] font-body text-muted-foreground mt-1.5">+{porCliente.length - 8} outro(s) cliente(s)</p>}
+          {porCliente.length > 8 && <p className="text-[0.65625rem] font-body text-muted-foreground mt-1.5">+{porCliente.length - 8} outro(s) cliente(s)</p>}
         </div>
       )}
 
       {/* ── PROJEÇÃO: com base na carteira atual (MRR) ── */}
       {isPj && mrr > 0 && (
         <div className="mb-4 rounded-xl border border-primary/20 bg-primary/[0.03] p-3">
-          <p className="text-[10px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Projeção pela carteira atual</p>
+          <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Projeção pela carteira atual</p>
           <div className="grid grid-cols-3 gap-3">
             <MiniStat label="Por mês" value={brl(mrr)} tone="green" hint="MRR da carteira" />
             <MiniStat label="Trimestre" value={brl(mrr * 3)} tone="muted" hint="3 meses" />
             <MiniStat label="12 meses" value={brl(mrr * 12)} tone="muted" hint="recorrência anual" />
           </div>
-          <p className="text-[10.5px] font-body text-muted-foreground mt-2">
+          <p className="text-[0.65625rem] font-body text-muted-foreground mt-2">
             Estimativa: mantém a carteira de hoje, sem contar avulsos nem reajustes. Clientes encerrados já saíram da conta.
           </p>
         </div>
       )}
 
       {meses.length === 0 ? (
-        <p className="text-[12px] font-body text-muted-foreground text-center py-3">Nenhum lançamento nesse período.</p>
+        <p className="text-[0.75rem] font-body text-muted-foreground text-center py-3">Nenhum lançamento nesse período.</p>
       ) : (
         <div className="space-y-1">
-          <p className="text-[10px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Evolução mês a mês</p>
+          <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Evolução mês a mês</p>
           {meses.map(([k, v]) => {
             const [yy, mm] = k.split("-");
             const label = new Date(Number(yy), Number(mm) - 1, 1).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" });
@@ -1992,21 +1992,21 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
               <div key={k} className="rounded-lg px-2 py-1.5 hover:bg-muted/40">
                 {/* Desktop: linha única (mês · receita · custo · saldo). */}
                 <div className="hidden sm:flex items-center gap-3">
-                  <span className="text-[12px] font-body font-semibold text-foreground w-20 shrink-0 capitalize">{label}</span>
-                  <span className="text-[12px] font-body text-green-700 shrink-0">+{brl(v.receita)}</span>
-                  <span className="text-[12px] font-body text-red-600 shrink-0">−{brl(v.custo)}</span>
-                  <span className={cn("text-[12px] font-display font-bold ml-auto shrink-0", saldo >= 0 ? "text-green-700" : "text-red-600")}>{brl(saldo)}</span>
+                  <span className="text-[0.75rem] font-body font-semibold text-foreground w-20 shrink-0 capitalize">{label}</span>
+                  <span className="text-[0.75rem] font-body text-green-700 shrink-0">+{brl(v.receita)}</span>
+                  <span className="text-[0.75rem] font-body text-red-600 shrink-0">−{brl(v.custo)}</span>
+                  <span className={cn("text-[0.75rem] font-display font-bold ml-auto shrink-0", saldo >= 0 ? "text-green-700" : "text-red-600")}>{brl(saldo)}</span>
                 </div>
                 {/* Mobile: mês + saldo em cima; receita e custo embaixo, pra três valores
                     em reais nunca estourarem a largura em 390px. */}
                 <div className="sm:hidden">
                   <div className="flex items-center gap-2">
-                    <span className="text-[12px] font-body font-semibold text-foreground flex-1 min-w-0 truncate capitalize">{label}</span>
-                    <span className={cn("text-[12px] font-display font-bold shrink-0", saldo >= 0 ? "text-green-700" : "text-red-600")}>{brl(saldo)}</span>
+                    <span className="text-[0.75rem] font-body font-semibold text-foreground flex-1 min-w-0 truncate capitalize">{label}</span>
+                    <span className={cn("text-[0.75rem] font-display font-bold shrink-0", saldo >= 0 ? "text-green-700" : "text-red-600")}>{brl(saldo)}</span>
                   </div>
                   <div className="flex items-center gap-3 mt-0.5">
-                    <span className="text-[11.5px] font-body text-green-700">+{brl(v.receita)}</span>
-                    <span className="text-[11.5px] font-body text-red-600">−{brl(v.custo)}</span>
+                    <span className="text-[0.71875rem] font-body text-green-700">+{brl(v.receita)}</span>
+                    <span className="text-[0.71875rem] font-body text-red-600">−{brl(v.custo)}</span>
                   </div>
                 </div>
               </div>

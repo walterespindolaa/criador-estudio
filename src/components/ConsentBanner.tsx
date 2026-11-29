@@ -34,16 +34,16 @@ export function ConsentBanner() {
     <div role="dialog" aria-label="Aviso de cookies"
       className="fixed left-1/2 -translate-x-1/2 z-[70] w-[calc(100vw-1.5rem)] max-w-[440px] sm:left-auto sm:right-4 sm:translate-x-0 rounded-full border border-border bg-card/95 backdrop-blur shadow-md pl-3.5 pr-1.5 py-1.5 flex items-center gap-2"
       style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-      <p className="flex-1 min-w-0 text-[11.5px] font-body text-muted-foreground leading-snug">
+      <p className="flex-1 min-w-0 text-[0.71875rem] font-body text-muted-foreground leading-snug">
         Pixel da Meta só se você deixar.{" "}
         <Link to="/privacidade" className="underline underline-offset-2 text-foreground/80">Saiba mais</Link>
       </p>
       <button type="button" onClick={() => decidir("recusado")}
-        className="shrink-0 h-8 px-2.5 rounded-full text-[11.5px] font-body font-semibold text-foreground/80 hover:bg-muted">
+        className="shrink-0 h-8 px-2.5 rounded-full text-[0.71875rem] font-body font-semibold text-foreground/80 hover:bg-muted">
         Só essencial
       </button>
       <button type="button" onClick={() => decidir("aceito")}
-        className="shrink-0 h-8 px-3.5 rounded-full bg-primary text-primary-foreground text-[11.5px] font-body font-bold">
+        className="shrink-0 h-8 px-3.5 rounded-full bg-primary text-primary-foreground text-[0.71875rem] font-body font-bold">
         Aceitar
       </button>
     </div>

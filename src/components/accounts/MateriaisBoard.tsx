@@ -240,11 +240,11 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
     <div data-tour="mat-quadro">
       <div className="flex items-start justify-between gap-3 mb-4">
         <div className="min-w-0">
-          <p className="text-[12px] font-body text-muted-foreground leading-relaxed">
+          <p className="text-[0.75rem] font-body text-muted-foreground leading-relaxed">
             Demandas de material fora do fluxo de posts (apresentação, flyer, arte avulsa, logo…). O que o cliente pedir pelo link cai aqui em <span className="font-semibold text-foreground">Solicitado</span> e entra na Agenda na data que ele marcou.
           </p>
           {pedidosCliente > 0 && (
-            <p className="text-[12px] font-body text-amber-700 mt-1 flex items-center gap-1.5">
+            <p className="text-[0.75rem] font-body text-amber-700 mt-1 flex items-center gap-1.5">
               <User className="h-3.5 w-3.5" /> {pedidosCliente} pedido{pedidosCliente > 1 ? "s" : ""} do cliente aguardando.
             </p>
           )}
@@ -267,7 +267,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
         <div className="flex flex-wrap items-center gap-1.5 mb-3">
           <OrdemDataToggle valor={porData} direcao={ordemDir} onChange={setPorData} onToggle={alternarOrdem} rotuloPadrao="Mais recentes" />
           {porData && (
-            <span className="text-[11px] font-body text-muted-foreground">Sem prazo fica no fim.</span>
+            <span className="text-[0.6875rem] font-body text-muted-foreground">Sem prazo fica no fim.</span>
           )}
         </div>
       )}
@@ -289,7 +289,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
                   <div className="flex items-center gap-2 mb-2.5 px-1">
                     <span className={`w-2 h-2 rounded-full ${col.dot}`} />
                     <h3 className="text-sm font-display font-bold text-foreground">{col.label}</h3>
-                    <span className="text-[11px] font-body text-muted-foreground">{items.length}</span>
+                    <span className="text-[0.6875rem] font-body text-muted-foreground">{items.length}</span>
                   </div>
                   <Droppable droppableId={col.key}>
                     {(dropProvided, dropSnapshot) => (
@@ -297,7 +297,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
                         className={cn("space-y-2.5 min-h-[64px] rounded-2xl transition-colors p-0.5 -m-0.5",
                           dropSnapshot.isDraggingOver && "bg-primary/5 ring-2 ring-primary/30")}>
                         {items.length === 0 && !dropSnapshot.isDraggingOver && (
-                          <div className="rounded-2xl border border-dashed border-border/70 py-6 text-center text-[12px] text-muted-foreground font-body">
+                          <div className="rounded-2xl border border-dashed border-border/70 py-6 text-center text-[0.75rem] text-muted-foreground font-body">
                             Vazio
                           </div>
                         )}
@@ -341,7 +341,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {TIPOS_NO_SELETOR.map((k) => (
                   <button key={k} type="button" onClick={() => setForm({ ...form, kind: k })}
-                    className={cn("rounded-full border px-3 py-1 text-[12px] font-body font-semibold transition-colors",
+                    className={cn("rounded-full border px-3 py-1 text-[0.75rem] font-body font-semibold transition-colors",
                       form.kind === k ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
                     {TIPO_MATERIAL[k]}
                   </button>
@@ -351,7 +351,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
             <div>
               <label className="text-xs font-body font-semibold text-muted-foreground">Briefing</label>
               <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Especificações, dimensões, instruções, referências…" rows={5} className="mt-1 resize-none" />
-              <p className="text-[11px] font-body text-muted-foreground mt-1">Descreva tudo que a arte precisa: medidas, textos, cores, o que não pode faltar.</p>
+              <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">Descreva tudo que a arte precisa: medidas, textos, cores, o que não pode faltar.</p>
             </div>
             <div>
               <label className="text-xs font-body font-semibold text-muted-foreground">Prazo / data pra ficar pronto (opcional)</label>
@@ -380,7 +380,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
                       {a.kind === "drive"
                         ? <Link2 className="h-4 w-4 text-muted-foreground shrink-0" />
                         : <FileText className="h-4 w-4 text-muted-foreground shrink-0" />}
-                      <a href={a.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 text-[12px] font-body text-foreground truncate hover:text-primary hover:underline">
+                      <a href={a.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 text-[0.75rem] font-body text-foreground truncate hover:text-primary hover:underline">
                         {a.name}
                       </a>
                       <button type="button" onClick={() => removeAttachment(i)} aria-label="Remover anexo"
@@ -398,11 +398,11 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
                 no Caixa. Vale no material novo também: delega ao Salvar. */}
             {parceiros.length > 0 && (
               <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-3 space-y-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-violet-800 flex items-center gap-1.5">
+                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-violet-800 flex items-center gap-1.5">
                   <Send className="h-3.5 w-3.5" /> Enviar para
                 </p>
                 <select value={form.parceiroId} onChange={(e) => setForm({ ...form, parceiroId: e.target.value })}
-                  aria-label="Parceiro" className="w-full h-9 rounded-xl border border-border bg-card px-3 text-[13px] font-body">
+                  aria-label="Parceiro" className="w-full h-9 rounded-xl border border-border bg-card px-3 text-[0.8125rem] font-body">
                   <option value="">Ninguém (a equipe faz)</option>
                   {parceiros.map((p) => (
                     <option key={p.member_id} value={p.member_id}>{p.nome} · {ROTULO_PAPEL[p.role] ?? p.role}</option>
@@ -411,16 +411,16 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
                 {form.parceiroId && (
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[11px] font-body font-semibold text-muted-foreground">Prazo pro parceiro</label>
+                      <label className="text-[0.6875rem] font-body font-semibold text-muted-foreground">Prazo pro parceiro</label>
                       <Input type="date" value={form.prazo} onChange={(e) => setForm({ ...form, prazo: e.target.value })} className="mt-1 h-9 rounded-xl bg-card" />
                     </div>
                     <div>
-                      <label className="text-[11px] font-body font-semibold text-muted-foreground">Cachê</label>
+                      <label className="text-[0.6875rem] font-body font-semibold text-muted-foreground">Cachê</label>
                       <MoneyInput value={form.cache} onChange={(v) => setForm({ ...form, cache: v })} className="mt-1 h-9 rounded-xl bg-card" />
                     </div>
                   </div>
                 )}
-                <p className="text-[11px] font-body text-violet-900/70 leading-snug">
+                <p className="text-[0.6875rem] font-body text-violet-900/70 leading-snug">
                   {editing?.assignee_id && form.parceiroId && editing.assignee_id !== form.parceiroId
                     ? "Trocar de parceiro recomeça o material do zero com a pessoa nova."
                     : form.parceiroId
@@ -479,7 +479,7 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
         <div className="min-w-0 flex items-center gap-1.5">
           <DragGrip handleProps={handleProps} />
           {atts.length > 0 && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-body font-bold uppercase tracking-wide text-primary bg-primary/10 rounded-md px-1.5 py-0.5">
+            <span className="inline-flex items-center gap-1 text-[0.625rem] font-body font-bold uppercase tracking-wide text-primary bg-primary/10 rounded-md px-1.5 py-0.5">
               <Paperclip className="h-3 w-3" /> {atts.length} {atts.length > 1 ? "anexos" : "anexo"}
             </span>
           )}
@@ -511,34 +511,34 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
         </div>
       </div>
       <h4 className="text-sm font-display font-bold text-foreground mt-1.5 leading-snug">{m.title}</h4>
-      {m.description && <p className="text-[12px] font-body text-muted-foreground mt-1 line-clamp-2">{m.description}</p>}
+      {m.description && <p className="text-[0.75rem] font-body text-muted-foreground mt-1 line-clamp-2">{m.description}</p>}
       {atts.length > 0 && (
         <div className="mt-2 space-y-1">
           {atts.slice(0, 3).map((a, i) => (
             // stopPropagation: abrir o anexo NÃO pode abrir o editor do material.
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
-              className="flex items-center gap-1.5 text-[11px] font-body text-muted-foreground hover:text-primary hover:underline">
+              className="flex items-center gap-1.5 text-[0.6875rem] font-body text-muted-foreground hover:text-primary hover:underline">
               {a.kind === "drive" ? <Link2 className="h-3 w-3 shrink-0" /> : <FileText className="h-3 w-3 shrink-0" />}
               <span className="truncate">{a.name}</span>
               <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-60" />
             </a>
           ))}
-          {atts.length > 3 && <p className="text-[10px] font-body text-muted-foreground">+{atts.length - 3} anexo(s)</p>}
+          {atts.length > 3 && <p className="text-[0.625rem] font-body text-muted-foreground">+{atts.length - 3} anexo(s)</p>}
         </div>
       )}
       <div className="flex items-center gap-2 flex-wrap mt-2.5">
         {fromClient && (
-          <span className="inline-flex items-center gap-1 text-[10px] font-body font-bold text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-1.5 py-0.5">
+          <span className="inline-flex items-center gap-1 text-[0.625rem] font-body font-bold text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-1.5 py-0.5">
             <User className="h-3 w-3" /> Pedido do cliente
           </span>
         )}
         {due && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-body text-muted-foreground">
+          <span className="inline-flex items-center gap-1 text-[0.6875rem] font-body text-muted-foreground">
             <CalendarDays className="h-3 w-3" /> {due}
           </span>
         )}
         {m.kind && m.kind !== "arte_avulsa" && TIPO_MATERIAL[m.kind] && (
-          <span className="text-[10px] font-body font-bold rounded-md px-1.5 py-0.5 bg-muted text-muted-foreground">{TIPO_MATERIAL[m.kind]}</span>
+          <span className="text-[0.625rem] font-body font-bold rounded-md px-1.5 py-0.5 bg-muted text-muted-foreground">{TIPO_MATERIAL[m.kind]}</span>
         )}
       </div>
       {/* COM O PARCEIRO: quem, em que etapa, e o atalho pra entrega e a
@@ -548,22 +548,22 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
           m.producao_status === "entregue" && !["em_aprovacao", "finalizado"].includes(m.status)
             ? "border-green-300 bg-green-50" : "border-violet-200 bg-violet-50/60")}>
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="w-5 h-5 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[9px] font-bold shrink-0">
+            <span className="w-5 h-5 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.5625rem] font-bold shrink-0">
               {(parceiroNome ?? "P").charAt(0).toUpperCase()}
             </span>
-            <span className="text-[11.5px] font-body font-semibold text-foreground truncate max-w-[110px]">{parceiroNome?.split(" ")[0] ?? "Parceiro"}</span>
+            <span className="text-[0.71875rem] font-body font-semibold text-foreground truncate max-w-[110px]">{parceiroNome?.split(" ")[0] ?? "Parceiro"}</span>
             {m.producao_status && ETAPA_PARCEIRO[m.producao_status] && (
-              <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded-full", ETAPA_PARCEIRO[m.producao_status].cls)}>
+              <span className={cn("text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full", ETAPA_PARCEIRO[m.producao_status].cls)}>
                 {ETAPA_PARCEIRO[m.producao_status].txt}
               </span>
             )}
             {m.cache_parceiro != null && Number(m.cache_parceiro) > 0
-              ? <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-green-50 text-green-800 border border-green-200">{brlReais(Number(m.cache_parceiro))}</span>
-              : <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">sem cachê</span>}
+              ? <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-green-50 text-green-800 border border-green-200">{brlReais(Number(m.cache_parceiro))}</span>
+              : <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">sem cachê</span>}
           </div>
           {onAbrir && (
             <button type="button" onClick={(e) => { e.stopPropagation(); onAbrir(); }}
-              className="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-body font-bold text-violet-700 hover:underline">
+              className="mt-1.5 inline-flex items-center gap-1 text-[0.71875rem] font-body font-bold text-violet-700 hover:underline">
               <MessageCircle className="h-3.5 w-3.5" />
               {m.producao_status === "entregue" && !["em_aprovacao", "finalizado"].includes(m.status) ? "Revisar entrega" : "Entrega e conversa"}
             </button>

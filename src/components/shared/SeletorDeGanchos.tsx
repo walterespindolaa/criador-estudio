@@ -90,11 +90,11 @@ export function SeletorDeGanchos({ onPick, valorAtual, label = "Ideias de gancho
 
   return (
     <>
-      <button
+      <button aria-label="60 ganchos prontos pra abrir seu post"
         type="button"
         onClick={() => abrir(true)}
         title="60 ganchos prontos pra abrir seu post"
-        className={`inline-flex items-center gap-1 h-7 px-2 rounded-lg text-[11px] font-body font-semibold text-muted-foreground hover:text-primary hover:bg-primary/[0.06] transition-colors ${className ?? ""}`}
+        className={`inline-flex items-center gap-1 h-7 px-2 rounded-lg text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-primary hover:bg-primary/[0.06] transition-colors ${className ?? ""}`}
       >
         <Lightbulb className="h-3.5 w-3.5" /> {label}
       </button>
@@ -176,7 +176,7 @@ export function SeletorDeGanchos({ onPick, valorAtual, label = "Ideias de gancho
                     <Copy className="h-3.5 w-3.5 mt-0.5 shrink-0 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                   )}
                 </span>
-                <span className="block text-[10px] font-body text-muted-foreground/70 mt-0.5">
+                <span className="block text-[0.625rem] font-body text-muted-foreground/70 mt-0.5">
                   {CATEGORIAS_GANCHO.find((c) => c.key === g.categoria)?.label}
                 </span>
               </button>

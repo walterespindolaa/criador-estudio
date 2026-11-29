@@ -69,7 +69,7 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
       <div className="w-full space-y-2" onClick={(e) => e.stopPropagation()}>
         <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} autoFocus
           placeholder={`O que ${quem} precisa mudar? Junte tudo num texto só.`}
-          className="resize-none text-[13px] bg-card" />
+          className="resize-none text-[0.8125rem] bg-card" />
         <div className="flex items-center gap-2 justify-end">
           <Button size="sm" variant="ghost" className="rounded-xl h-8" disabled={ocupado} onClick={() => { setPedindo(false); setMotivo(""); }}>
             Cancelar
@@ -87,8 +87,8 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
     return (
       <div className="w-full space-y-2" onClick={(e) => e.stopPropagation()}>
         <div className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2">
-          <p className="text-[10.5px] font-bold uppercase tracking-wider text-orange-800">O cliente pediu ajuste</p>
-          <p className={cn("text-[12.5px] font-body text-orange-950 whitespace-pre-line", compacto && "line-clamp-3")}>{pedidoCliente.texto}</p>
+          <p className="text-[0.65625rem] font-bold uppercase tracking-wider text-orange-800">O cliente pediu ajuste</p>
+          <p className={cn("text-[0.78125rem] font-body text-orange-950 whitespace-pre-line", compacto && "line-clamp-3")}>{pedidoCliente.texto}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Button size="sm" className="rounded-xl h-8 bg-violet-600 hover:bg-violet-700 text-white" disabled={ocupado} onClick={abrirPedido}
@@ -117,11 +117,11 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
     return (
       <div className="w-full space-y-2" onClick={(e) => e.stopPropagation()}>
         <div className={cn("rounded-xl border-2 border-amber-300 bg-amber-50 px-3 py-2.5", compacto && "py-2")}>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+          <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
             <AlertTriangle className="h-3.5 w-3.5" /> {entrega?.link ? "A entrega veio só como link" : "A entrega veio sem arquivo"}
           </p>
           {!compacto && (
-            <p className="text-[12.5px] font-body text-amber-950/80 leading-snug mt-1">
+            <p className="text-[0.78125rem] font-body text-amber-950/80 leading-snug mt-1">
               {entrega?.link
                 ? <>{nomeQuem} mandou o link e não subiu o arquivo. O link fica na <b>Pasta do Drive</b> do post e o cliente abre por lá. Pra publicar pelo Cria, anexe a arte no post.</>
                 : <>{nomeQuem} marcou como entregue sem link e sem arquivo. Confira com {quem === "o parceiro" ? "ele" : quem} antes de mandar pro cliente.</>}
@@ -129,13 +129,13 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
           )}
           {entrega?.link && (
             <a href={entrega.link} target="_blank" rel="noreferrer"
-              className="mt-2 flex items-center gap-2 rounded-lg border border-amber-200 bg-card px-2.5 py-1.5 text-[12px] font-semibold text-[#0050C8] min-w-0">
+              className="mt-2 flex items-center gap-2 rounded-lg border border-amber-200 bg-card px-2.5 py-1.5 text-[0.75rem] font-semibold text-[#0050C8] min-w-0">
               <Link2 className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{entrega.link.replace(/^https?:\/\//, "")}</span>
             </a>
           )}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <Button size="sm" className="rounded-xl h-8 bg-green-600 hover:bg-green-700 text-white" disabled={ocupado}
+          <Button aria-label="A peça vai pra 'Aguardando cliente'. O cliente abre o link pela pasta do Drive." size="sm" className="rounded-xl h-8 bg-green-600 hover:bg-green-700 text-white" disabled={ocupado}
             title="A peça vai pra 'Aguardando cliente'. O cliente abre o link pela pasta do Drive."
             onClick={() => aprovar.mutate({ postId, destino: "cliente" })}>
             {aprovar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Check className="h-3.5 w-3.5 mr-1" /> Tá ok</>}
@@ -151,7 +151,7 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
           )}
         </div>
         <button type="button" disabled={ocupado} onClick={pedirArquivo}
-          className="text-[11.5px] font-body text-muted-foreground hover:text-foreground underline underline-offset-2">
+          className="text-[0.71875rem] font-body text-muted-foreground hover:text-foreground underline underline-offset-2">
           pedir pra {quem} subir o arquivo no card
         </button>
       </div>
@@ -160,7 +160,7 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
 
   return (
     <div className="flex items-center gap-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
-      <Button size="sm" className="rounded-xl h-8 bg-green-600 hover:bg-green-700 text-white" disabled={ocupado}
+      <Button aria-label="A peça vai pra 'Aguardando cliente' no quadro do Cria Post" size="sm" className="rounded-xl h-8 bg-green-600 hover:bg-green-700 text-white" disabled={ocupado}
         title="A peça vai pra 'Aguardando cliente' no quadro do Cria Post"
         onClick={() => aprovar.mutate({ postId, destino: "cliente" })}>
         {aprovar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Check className="h-3.5 w-3.5 mr-1" /> Tá ok</>}
@@ -171,7 +171,7 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
       </Button>
       {!compacto && (
         <button type="button" disabled={ocupado} onClick={() => aprovar.mutate({ postId, destino: "direto" })}
-          className="text-[11.5px] font-body text-muted-foreground hover:text-foreground underline underline-offset-2">
+          className="text-[0.71875rem] font-body text-muted-foreground hover:text-foreground underline underline-offset-2">
           aprovar sem mandar pro cliente
         </button>
       )}
@@ -210,10 +210,10 @@ export function PainelDaAgenciaNoCard({ postId, producaoStatus, aprovacao, cache
       )}
       {revisar && !semArquivo && (
         <div className="rounded-2xl border-2 border-green-200 bg-green-50/60 p-3.5">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-green-800 flex items-center gap-1.5 mb-0.5">
+          <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-green-800 flex items-center gap-1.5 mb-0.5">
             <CheckCircle2 className="h-3.5 w-3.5" /> {pedido ? "Volta do cliente pra você decidir" : "Entrega pra você revisar"}
           </p>
-          <p className="text-[12px] font-body text-green-900/75 mb-2.5 leading-snug">
+          <p className="text-[0.75rem] font-body text-green-900/75 mb-2.5 leading-snug">
             {pedido
               ? <>O parceiro ainda não sabe deste pedido. <b>Mandar pro parceiro</b> devolve a peça pra ele com o texto do cliente; <b>Eu resolvo</b> é quando o ajuste é seu (legenda, data).</>
               : <>Confira o material. <b>Tá ok</b> manda a peça pra "Aguardando cliente". <b>Pedir ajuste</b> devolve pro parceiro com o motivo.</>}
@@ -227,10 +227,10 @@ export function PainelDaAgenciaNoCard({ postId, producaoStatus, aprovacao, cache
       )}
 
       <div className={cn("rounded-2xl border p-3.5", semCache ? "border-amber-200 bg-amber-50/60" : "border-border bg-muted/30")}>
-        <p className={cn("text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 mb-2",
+        <p className={cn("text-[0.6875rem] font-bold uppercase tracking-wider flex items-center gap-1.5 mb-2",
           semCache ? "text-amber-800" : "text-muted-foreground")}>
           <Wallet className="h-3.5 w-3.5" /> Cachê desta peça
-          {!semCache && <span className="normal-case tracking-normal font-display text-[13px] text-foreground ml-auto">{brlReais(Number(cache))}</span>}
+          {!semCache && <span className="normal-case tracking-normal font-display text-[0.8125rem] text-foreground ml-auto">{brlReais(Number(cache))}</span>}
         </p>
         <div className="flex items-center gap-2">
           <MoneyInput value={valor} onChange={setValor} className="h-9 rounded-xl flex-1 bg-card" />
@@ -239,7 +239,7 @@ export function PainelDaAgenciaNoCard({ postId, producaoStatus, aprovacao, cache
             {salvarCache.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Salvar"}
           </Button>
         </div>
-        <p className="text-[11px] font-body text-muted-foreground mt-1.5 leading-snug">
+        <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5 leading-snug">
           {semCache
             ? "Sem valor, a peça não entra no seu Caixa nem no \"a receber\" do parceiro."
             : producaoStatus === "entregue"
@@ -294,22 +294,22 @@ function AjusteForaDoCria({ postId, aprovacao, nomeParceiro }: {
 
   return (
     <div className="rounded-2xl border-2 border-violet-200 bg-violet-50/50 p-3.5 space-y-2">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-violet-800">Ajuste pedido fora do Cria</p>
+      <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-violet-800">Ajuste pedido fora do Cria</p>
       <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} autoFocus
         placeholder={`O que o cliente pediu? Junte tudo num texto só pra ${quem}.`}
-        className="resize-none text-[13px] bg-card" />
+        className="resize-none text-[0.8125rem] bg-card" />
       <div className="flex items-center gap-2 flex-wrap">
-        <label htmlFor={`nova-data-${postId}`} className="text-[12px] font-body font-semibold text-violet-900">
+        <label htmlFor={`nova-data-${postId}`} className="text-[0.75rem] font-body font-semibold text-violet-900">
           Nova data de entrega
         </label>
         <input id={`nova-data-${postId}`} type="date" value={novaData} min={hojeBR()}
           onChange={(e) => setNovaData(e.target.value)}
-          className="h-8 rounded-lg border border-violet-200 bg-card px-2 text-[12.5px] font-body text-foreground" />
-        <span className="text-[11px] font-body text-muted-foreground">
+          className="h-8 rounded-lg border border-violet-200 bg-card px-2 text-[0.78125rem] font-body text-foreground" />
+        <span className="text-[0.6875rem] font-body text-muted-foreground">
           {novaData ? `${quem} topa ou sugere outra.` : "Opcional. Vazio, o prazo fica como está."}
         </span>
       </div>
-      <p className="text-[11px] font-body text-muted-foreground leading-snug">
+      <p className="text-[0.6875rem] font-body text-muted-foreground leading-snug">
         {aprovado ? "A aprovação do cliente é desfeita" : "A peça sai de \"Aguardando cliente\""}: quando {quem} entregar de novo, volta pra você revisar e depois vai pro cliente.
       </p>
       <div className="flex items-center gap-2 justify-end">

@@ -182,9 +182,9 @@ export function FirstStepsPanel() {
         {ideiaDaVez && (
           <div className="mb-4 rounded-2xl border border-primary/25 bg-primary/[0.06] p-3.5 sm:flex sm:items-center sm:gap-4">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-body font-bold uppercase tracking-wider text-primary">Comece por aqui</p>
-              <p className="mt-1 text-[15px] font-display font-bold leading-snug text-foreground line-clamp-2">“{ideiaDaVez.title}”</p>
-              <p className="mt-1 text-[12.5px] font-body text-muted-foreground">Sua ideia já está guardada. Um toque e ela vira post, com gancho, roteiro e data pra você preencher.</p>
+              <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-primary">Comece por aqui</p>
+              <p className="mt-1 text-[0.9375rem] font-display font-bold leading-snug text-foreground line-clamp-2">“{ideiaDaVez.title}”</p>
+              <p className="mt-1 text-[0.78125rem] font-body text-muted-foreground">Sua ideia já está guardada. Um toque e ela vira post, com gancho, roteiro e data pra você preencher.</p>
             </div>
             <div className="mt-3 flex flex-col gap-1.5 sm:mt-0 sm:shrink-0 sm:items-end">
               <button type="button" onClick={virarPost} disabled={promoteToPost.isPending}
@@ -221,14 +221,14 @@ export function FirstStepsPanel() {
                   {s.label}
                 </span>
                 {s.note && !s.done && (
-                  <span className="text-[11px] text-muted-foreground/80 font-body">{s.note}</span>
+                  <span className="text-[0.6875rem] text-muted-foreground/80 font-body">{s.note}</span>
                 )}
               </span>
               {/* SELOS (onboarding v3): o fim do onboarding mostra o 001 e
                   diz que o 002 e o 003 estão aqui. */}
               {s.selo && (
                 <span className={cn(
-                  "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-display font-bold tracking-wide",
+                  "shrink-0 rounded-full px-1.5 py-0.5 text-[0.625rem] font-display font-bold tracking-wide",
                   s.done ? "bg-[#EA4918] text-[#0A0A0A]" : "border border-dashed border-muted-foreground/40 text-muted-foreground",
                 )}>
                   {s.done ? `selo ${s.selo}` : `vale selo ${s.selo}`}

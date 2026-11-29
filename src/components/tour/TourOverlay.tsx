@@ -305,7 +305,7 @@ export function TourOverlay({
             <ul className="relative mt-4 space-y-2">
               {tour.benefits.map((b, i) => (
                 <li key={i} className="flex items-start gap-2.5 text-sm font-body text-foreground">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-black text-secondary-foreground">✓</span>
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-[0.625rem] font-black text-secondary-foreground">✓</span>
                   {b}
                 </li>
               ))}

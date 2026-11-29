@@ -272,7 +272,7 @@ export function PublicacoesBoard() {
         ].map((x) => (
           <div key={x.r} className="rounded-2xl border bg-card px-2.5 py-2 sm:px-4 min-w-0">
             <p className={cn("font-display font-extrabold text-xl sm:text-2xl leading-tight", x.cls)}>{x.n}</p>
-            <p className="text-[10.5px] sm:text-xs text-muted-foreground leading-tight">{x.r}</p>
+            <p className="text-[0.65625rem] sm:text-xs text-muted-foreground leading-tight">{x.r}</p>
           </div>
         ))}
       </div>
@@ -288,9 +288,9 @@ export function PublicacoesBoard() {
           const preso = c.id !== "todos" && !!travados[c.id];
           return (
             <button key={c.id} type="button" aria-pressed={on} onClick={() => setCli(c.id)}
-              className={cn("shrink-0 h-9 pl-1 pr-3 rounded-full border text-[12.5px] font-semibold flex items-center gap-1.5 transition-colors",
+              className={cn("shrink-0 h-9 pl-1 pr-3 rounded-full border text-[0.78125rem] font-semibold flex items-center gap-1.5 transition-colors",
                 on ? "bg-foreground text-background border-foreground" : "bg-card hover:bg-muted")}>
-              <span className="w-7 h-7 rounded-full grid place-items-center text-[10.5px] font-bold text-white shrink-0" style={{ background: cor }}>
+              <span className="w-7 h-7 rounded-full grid place-items-center text-[0.65625rem] font-bold text-white shrink-0" style={{ background: cor }}>
                 {c.id === "todos" ? comPost.size : c.nome.slice(0, 2).toUpperCase()}
               </span>
               <span className="max-w-[120px] truncate">{c.nome}</span>
@@ -311,10 +311,10 @@ export function PublicacoesBoard() {
               <article key={a.chave} className="rounded-2xl border bg-card p-3.5 flex flex-col gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   {a.cliente && <span className="text-xs font-bold">{a.cliente.name}</span>}
-                  <span className={cn("text-[10px] font-bold rounded-full px-2 py-0.5", a.tagCls)}>{a.tag}</span>
+                  <span className={cn("text-[0.625rem] font-bold rounded-full px-2 py-0.5", a.tagCls)}>{a.tag}</span>
                 </div>
-                <p className="font-display font-bold text-[15px] leading-snug">{a.titulo}</p>
-                <p className="text-[13px] text-foreground/80 leading-relaxed">{a.texto}</p>
+                <p className="font-display font-bold text-[0.9375rem] leading-snug">{a.titulo}</p>
+                <p className="text-[0.8125rem] text-foreground/80 leading-relaxed">{a.texto}</p>
                 <div className="flex flex-wrap gap-2 mt-auto pt-1">
                   {a.acoes.map((x) => (
                     <Button key={x.txt} type="button" size="sm" variant={x.principal ? "default" : "outline"} onClick={x.fn}
@@ -395,19 +395,19 @@ function CardPublicacao({ previa, p, s, cli, st, numeros, onConferir, onAbrir, o
       <div className={cn("relative overflow-hidden shrink-0 rounded-xl w-16 grid place-items-start p-1.5", f === "foto" || f === "carrossel" ? "h-20" : "h-24")}
         style={{ background: `linear-gradient(160deg, ${cli?.cor ?? "#888"}, ${cli?.cor ?? "#888"}88)` }}>
         {previa && <PreviaDoCard src={previa} logo={!p.cover_url && previa === cli?.c.logo_url} />}
-        <span className="relative text-[9px] font-extrabold tracking-wide text-white bg-black/45 rounded px-1.5 py-0.5">{rotuloFmt}</span>
+        <span className="relative text-[0.5625rem] font-extrabold tracking-wide text-white bg-black/45 rounded px-1.5 py-0.5">{rotuloFmt}</span>
       </div>
       <div className="min-w-0 flex-1 flex flex-col gap-1">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-xs font-semibold truncate max-w-[130px]">{cli?.c.name ?? "Cliente"}</span>
-          <span className={cn("text-[10px] font-bold rounded-full px-2 py-0.5", selo.cls)}>{selo.txt}</span>
+          <span className={cn("text-[0.625rem] font-bold rounded-full px-2 py-0.5", selo.cls)}>{selo.txt}</span>
         </div>
         <button type="button" onClick={onAbrir} className="text-left font-display font-bold text-sm leading-snug hover:underline">{p.title || "Post sem título"}</button>
         <p className="text-xs text-muted-foreground flex items-center gap-1">
           <CalendarClock className="h-3 w-3" /> {quando(p.scheduled_date, p.scheduled_time)}{st?.username ? ` · @${st.username}` : ""}
         </p>
         {extras.length > 0 && (
-          <div className="flex flex-wrap gap-1">{extras.map((x) => <span key={x} className="text-[10.5px] font-semibold bg-muted rounded-full px-2 py-0.5">{x}</span>)}</div>
+          <div className="flex flex-wrap gap-1">{extras.map((x) => <span key={x} className="text-[0.65625rem] font-semibold bg-muted rounded-full px-2 py-0.5">{x}</span>)}</div>
         )}
 
         {s === "saiu" && (
@@ -416,20 +416,20 @@ function CardPublicacao({ previa, p, s, cli, st, numeros, onConferir, onAbrir, o
               {[["views", "Visualiz."], ["reach", "Alcance"], ["saved", "Salvos"], ["shares", "Compart."]].map(([k, r]) => (
                 <div key={k} className="rounded-lg bg-muted/60 px-1.5 py-1">
                   <p className="font-display font-extrabold text-sm leading-none">{fmt(m[k])}</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{r}</p>
+                  <p className="text-[0.625rem] text-muted-foreground mt-0.5">{r}</p>
                 </div>
               ))}
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-muted-foreground">{numeros ? haQuanto(numeros.captured_at) : p.approval_status === "postado" && !p.ig_permalink ? "postado pelo celular · ligue no Instagram do cliente" : "números em até 20 min"}</span>
-              {p.ig_permalink && <a href={p.ig_permalink} target="_blank" rel="noreferrer" className="text-[11px] font-semibold flex items-center gap-1 hover:underline">Ver <ExternalLink className="h-3 w-3" /></a>}
+              <span className="text-[0.6875rem] text-muted-foreground">{numeros ? haQuanto(numeros.captured_at) : p.approval_status === "postado" && !p.ig_permalink ? "postado pelo celular · ligue no Instagram do cliente" : "números em até 20 min"}</span>
+              {p.ig_permalink && <a href={p.ig_permalink} target="_blank" rel="noreferrer" className="text-[0.6875rem] font-semibold flex items-center gap-1 hover:underline">Ver <ExternalLink className="h-3 w-3" /></a>}
             </div>
           </>
         )}
 
         {s === "conferido" && (
           <>
-            <p className="text-[11.5px] text-muted-foreground">Conferido{p.publish_conferido_em ? ` ${new Date(p.publish_conferido_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}{p.publish_sem_aprovacao_motivo ? ` · sem aprovação: ${p.publish_sem_aprovacao_motivo}` : ""}.</p>
+            <p className="text-[0.71875rem] text-muted-foreground">Conferido{p.publish_conferido_em ? ` ${new Date(p.publish_conferido_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}{p.publish_sem_aprovacao_motivo ? ` · sem aprovação: ${p.publish_sem_aprovacao_motivo}` : ""}.</p>
             <div className="flex flex-wrap gap-1.5">
               <Button type="button" size="sm" className={cn(btn, "bg-foreground text-background")} disabled={publicar.isPending} onClick={() => publicar.mutate()}>
                 {publicar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Send className="h-3 w-3 mr-1" /> Publicar agora</>}
@@ -440,7 +440,7 @@ function CardPublicacao({ previa, p, s, cli, st, numeros, onConferir, onAbrir, o
         )}
         {s === "conferir" && (
           <>
-            <p className="text-[11.5px] text-muted-foreground">Aprovado pelo cliente. Só sai depois da conferência.</p>
+            <p className="text-[0.71875rem] text-muted-foreground">Aprovado pelo cliente. Só sai depois da conferência.</p>
             <div className="flex flex-wrap gap-1.5">
               <Button type="button" size="sm" className={cn(btn, "bg-[#EA4918] hover:bg-[#d23f12] text-white")} onClick={() => onConferir(false, false)}>Conferir</Button>
               <Button type="button" size="sm" variant="outline" className={btn} onClick={() => onConferir(true, false)}>Publicar agora</Button>
@@ -449,7 +449,7 @@ function CardPublicacao({ previa, p, s, cli, st, numeros, onConferir, onAbrir, o
         )}
         {s === "esperando" && (
           <>
-            <p className="text-[11.5px] text-muted-foreground">Aprovou, vem pra conferência.</p>
+            <p className="text-[0.71875rem] text-muted-foreground">Aprovou, vem pra conferência.</p>
             <div className="flex flex-wrap gap-1.5">
               {st?.pode_publicar && (
                 <Button type="button" size="sm" variant="outline" className={cn(btn, "border-amber-300 text-amber-900")} onClick={() => onConferir(false, true)}>Publicar sem aprovação</Button>
@@ -466,18 +466,18 @@ function CardPublicacao({ previa, p, s, cli, st, numeros, onConferir, onAbrir, o
           </div>
         )}
         {s === "saindo" && (
-          <p className="text-[11.5px] text-violet-800 flex items-start gap-1">
+          <p className="text-[0.71875rem] text-violet-800 flex items-start gap-1">
             <Loader2 className="h-3 w-3 animate-spin shrink-0 mt-0.5" />
             {saindoAgora(p) === "processando"
               ? `O Instagram está processando o vídeo. O Cria tenta de novo sozinho às ${horaBrCurta(p.publicar_em)}.`
               : "Na fila pra sair. O horário chegou e este post sai em instantes."}
           </p>
         )}
-        {s === "publicando" && <p className="text-[11.5px] text-violet-800 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Publicando agora.</p>}
-        {s === "celular" && <p className="text-[11.5px] text-muted-foreground flex items-center gap-1"><Smartphone className="h-3 w-3" /> {p.ig_opcoes?.pelo_celular ? "Tem figurinha" : "Vai com música do Instagram"}: baixe a mídia e publique pelo app.</p>}
+        {s === "publicando" && <p className="text-[0.71875rem] text-violet-800 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Publicando agora.</p>}
+        {s === "celular" && <p className="text-[0.71875rem] text-muted-foreground flex items-center gap-1"><Smartphone className="h-3 w-3" /> {p.ig_opcoes?.pelo_celular ? "Tem figurinha" : "Vai com música do Instagram"}: baixe a mídia e publique pelo app.</p>}
         {s === "sem_conexao" && (
           <>
-            <p className="text-[11.5px] text-red-800">{st?.motivo ?? "O Instagram deste cliente não está conectado."}</p>
+            <p className="text-[0.71875rem] text-red-800">{st?.motivo ?? "O Instagram deste cliente não está conectado."}</p>
             {cli?.c.crm_client_id && (
               <div><Button type="button" size="sm" variant="outline" className={btn} onClick={onConvite}><Instagram className="h-3 w-3 mr-1" /> Mandar convite</Button></div>
             )}

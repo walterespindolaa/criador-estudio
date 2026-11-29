@@ -47,7 +47,7 @@ export function ModuleGate({ code, teamCode, nivelCode, children }: {
         <>
           <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2">
             <Eye className="h-4 w-4 text-muted-foreground shrink-0" />
-            <p className="text-[12.5px] font-body text-muted-foreground">
+            <p className="text-[0.78125rem] font-body text-muted-foreground">
               Seu acesso aqui é <strong className="text-foreground">só pra ver</strong>. Pra criar ou editar, peça pra dona liberar em Equipe &gt; Pessoas.
             </p>
           </div>
@@ -76,7 +76,7 @@ export function AvisoSoVer({ code }: { code: string }) {
   return (
     <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2">
       <Eye className="h-4 w-4 text-muted-foreground shrink-0" />
-      <p className="text-[12.5px] font-body text-muted-foreground">
+      <p className="text-[0.78125rem] font-body text-muted-foreground">
         Seu acesso aqui é <strong className="text-foreground">só pra ver</strong>. Pra criar ou editar, peça pra dona liberar em Equipe &gt; Pessoas.
       </p>
     </div>

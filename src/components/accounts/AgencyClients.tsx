@@ -92,7 +92,7 @@ export function AgencyClients({ seatsFree }: { seatsFree: number }) {
                 <p className="text-sm font-body font-semibold text-foreground truncate">{c.name || "Sem nome"}</p>
                 <p className="text-xs font-body text-muted-foreground truncate">{c.email}</p>
                 {parked && (
-                  <p className="text-[11px] font-body text-amber-600 mt-0.5 flex items-center gap-1">
+                  <p className="text-[0.6875rem] font-body text-amber-600 mt-0.5 flex items-center gap-1">
                     <PackageOpen className="h-3 w-3" /> Em inventário até {new Date(c.parked_until!).toLocaleDateString("pt-BR")}
                   </p>
                 )}
@@ -130,7 +130,7 @@ export function AgencyClients({ seatsFree }: { seatsFree: number }) {
             <div className="space-y-1.5">
               <Label className="font-body text-xs">E-mail de acesso</Label>
               <Input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} disabled={savingEdit} className="rounded-xl" />
-              <p className="text-[11px] font-body text-muted-foreground">Trocar o e-mail muda o login do cliente. Avise ele.</p>
+              <p className="text-[0.6875rem] font-body text-muted-foreground">Trocar o e-mail muda o login do cliente. Avise ele.</p>
             </div>
           </div>
           <div className="flex justify-end gap-2 mt-6">

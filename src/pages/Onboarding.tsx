@@ -629,7 +629,7 @@ const Onboarding = () => {
         <>
           <BotaoOnb onClick={goNext}>Bora começar</BotaoOnb>
           {mostrarSaidas && (
-            <p className="m-0 text-center text-[13px]" style={{ color: COR.apagado }}>
+            <p className="m-0 text-center text-[0.8125rem]" style={{ color: COR.apagado }}>
               Gerencia clientes? <Link to="/comecar-agencia" className="font-bold underline underline-offset-2" style={{ color: COR.tinta }}>Sou social mídia ou agência</Link>
             </p>
           )}
@@ -687,7 +687,7 @@ const Onboarding = () => {
                 subia e ficava por cima do selo e do "Post aprovado". Agora elas
                 vivem numa caixa com altura própria e o título vem embaixo. */}
             <img src="/stickers/selo-social-club-azul.png" alt="" className="absolute right-1 top-0 z-10 w-[70px] rotate-12" />
-            <div className="relative font-display text-[34px] font-extrabold tracking-[-1px]">cria<span style={{ color: COR.laranja }}>.</span></div>
+            <div className="relative font-display text-[2.125rem] font-extrabold tracking-[-1px]">cria<span style={{ color: COR.laranja }}>.</span></div>
             <div aria-hidden="true" className="relative mt-1 h-[clamp(240px,44dvh,370px)] w-full">
               <span className="absolute left-1/2 top-1/2 h-[80%] w-[290px] -translate-x-1/2 -translate-y-1/2" style={{ background: "#FBE39A", borderRadius: FORMAS[0] }} />
               <div className="absolute -left-2 top-[4%] w-[128px] -rotate-[8deg] p-3 shadow-[0_6px_14px_rgba(10,10,10,0.12)]" style={{ background: COR.amarelo, fontFamily: "'Grand Hotel', cursive", fontSize: 20, lineHeight: 1.05 }}>
@@ -697,21 +697,21 @@ const Onboarding = () => {
               <div className="absolute -right-2 top-[30%] w-[126px] rotate-[7deg] p-3 shadow-[0_6px_14px_rgba(10,10,10,0.12)]" style={{ background: COR.rosa, fontFamily: "'Grand Hotel', cursive", fontSize: 20, lineHeight: 1.05 }}>
                 3 ideias pro Dia das Mães
               </div>
-              <div className="absolute bottom-[6%] right-0 flex -rotate-[5deg] items-center gap-2 rounded-2xl px-3.5 py-2.5 text-[13px] font-semibold shadow-[0_6px_14px_rgba(10,10,10,0.12)]" style={{ background: COR.papel }}>
+              <div className="absolute bottom-[6%] right-0 flex -rotate-[5deg] items-center gap-2 rounded-2xl px-3.5 py-2.5 text-[0.8125rem] font-semibold shadow-[0_6px_14px_rgba(10,10,10,0.12)]" style={{ background: COR.papel }}>
                 <span className="grid h-[22px] w-[22px] place-items-center rounded-full" style={{ background: COR.verde }}><Check className="h-3 w-3 text-white" strokeWidth={4} /></span>
                 Post aprovado
               </div>
               <img src="/stickers/selo-sem-formula.png" alt="" className="absolute -left-3 bottom-[2%] w-[104px] -rotate-12" />
             </div>
             <div className="relative mt-auto flex flex-col items-center pt-4 text-center">
-              <h1 className="m-0 font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.5px]">
+              <h1 className="m-0 font-display text-[1.875rem] font-extrabold leading-[1.02] tracking-[-0.5px]">
                 {ehMeuPerfil
                   ? <>Seu lado criadora <span style={{ color: COR.laranja }}>começa aqui.</span></>
                   : <>Suas ideias, roteiros e posts. Tudo começa <span style={{ color: COR.laranja }}>aqui.</span></>}
               </h1>
               {mostrarSaidas && (
                 <div className="w-full">
-                  <button type="button" onClick={souPrestador} className="min-h-11 text-[13px] font-semibold underline underline-offset-2">Sou designer, editor ou filmmaker</button>
+                  <button type="button" onClick={souPrestador} className="min-h-11 text-[0.8125rem] font-semibold underline underline-offset-2">Sou designer, editor ou filmmaker</button>
                 </div>
               )}
             </div>
@@ -723,7 +723,7 @@ const Onboarding = () => {
           <motion.div key="t2" {...anim}>
             <div className="mt-2 flex flex-col items-center">
               <button type="button" onClick={() => fileInputRef.current?.click()} aria-label="Adicionar foto"
-                className="relative grid h-[104px] w-[104px] place-items-center font-display text-[42px] font-extrabold"
+                className="relative grid h-[104px] w-[104px] place-items-center font-display text-[2.625rem] font-extrabold"
                 style={{ background: COR.amarelo, borderRadius: FORMAS[0] }}>
                 {avatarPreview ? <img src={avatarPreview} alt="" className="h-full w-full object-cover" style={{ borderRadius: FORMAS[0] }} /> : initial}
                 <span className="absolute bottom-1 right-0 grid h-[34px] w-[34px] place-items-center rounded-full" style={{ background: COR.tinta }}>
@@ -745,8 +745,8 @@ const Onboarding = () => {
                   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={COR.tinta} strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill={COR.tinta} /></svg>
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="m-0 font-display text-[15px] font-bold">{igConectado ? (igConexao?.username ? `@${igConexao.username} conectado` : "Instagram conectado") : "Conecte seu Instagram"}</p>
-                  <p className="m-0 mt-0.5 text-[12.5px] leading-snug" style={{ color: COR.apagado }}>{igConectado ? "Seus números já entram no app." : "Conta profissional. Leva 20 segundos e volta pra cá."}</p>
+                  <p className="m-0 font-display text-[0.9375rem] font-bold">{igConectado ? (igConexao?.username ? `@${igConexao.username} conectado` : "Instagram conectado") : "Conecte seu Instagram"}</p>
+                  <p className="m-0 mt-0.5 text-[0.78125rem] leading-snug" style={{ color: COR.apagado }}>{igConectado ? "Seus números já entram no app." : "Conta profissional. Leva 20 segundos e volta pra cá."}</p>
                 </div>
                 {igConectado
                   ? <span className="grid h-11 w-11 place-items-center rounded-full" style={{ background: COR.verde }}><Check className="h-5 w-5" strokeWidth={3} /></span>
@@ -763,7 +763,7 @@ const Onboarding = () => {
                 </div>
               )}
 
-              <button type="button" onClick={() => setMaisAberto((v) => !v)} aria-expanded={maisAberto} className="flex min-h-11 items-center gap-1.5 text-left text-[13.5px] font-semibold" style={{ color: "#4A463D" }}>
+              <button type="button" onClick={() => setMaisAberto((v) => !v)} aria-expanded={maisAberto} className="flex min-h-11 items-center gap-1.5 text-left text-[0.84375rem] font-semibold" style={{ color: "#4A463D" }}>
                 <ChevronDown className={`h-4 w-4 transition-transform ${maisAberto ? "rotate-180" : ""}`} strokeWidth={2.6} />
                 WhatsApp e cidade (opcional)
               </button>
@@ -787,7 +787,7 @@ const Onboarding = () => {
                 const on = niches.includes(n.valor);
                 return (
                   <button key={n.valor} type="button" onClick={() => toggleNiche(n.valor)} aria-pressed={on}
-                    className="flex min-h-[46px] items-center gap-2 rounded-full border-2 pl-2.5 pr-4 text-[15px] font-semibold transition-transform"
+                    className="flex min-h-[46px] items-center gap-2 rounded-full border-2 pl-2.5 pr-4 text-[0.9375rem] font-semibold transition-transform"
                     style={{ ...estiloMarcado(on), transform: on ? `rotate(${i % 2 ? 2 : -2}deg)` : undefined }}>
                     <span aria-hidden="true" className="h-5 w-[22px]" style={{ background: n.cor, borderRadius: FORMAS[i % 3] }} />
                     {n.valor}
@@ -798,7 +798,7 @@ const Onboarding = () => {
             <div className="mt-4 flex gap-2">
               <input value={customNiche} onChange={(e) => setCustomNiche(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustomNiche(); } }}
                 aria-label="Outro nicho" placeholder="Outro? Ex.: cultura geek" maxLength={40}
-                className="h-12 min-w-0 flex-1 rounded-full border-2 border-dashed bg-transparent px-[18px] text-[15px] font-medium outline-none" style={{ borderColor: "#C9C2AC" }} />
+                className="h-12 min-w-0 flex-1 rounded-full border-2 border-dashed bg-transparent px-[18px] text-[0.9375rem] font-medium outline-none" style={{ borderColor: "#C9C2AC" }} />
               <button type="button" onClick={addCustomNiche} aria-label="Adicionar nicho" className="grid h-12 w-12 shrink-0 place-items-center rounded-full" style={{ background: COR.tinta }}>
                 <Plus className="h-[18px] w-[18px]" style={{ color: COR.papel }} strokeWidth={2.6} />
               </button>
@@ -818,8 +818,8 @@ const Onboarding = () => {
                     className="flex min-h-[66px] w-full items-center gap-3 rounded-[20px] border-2 py-2.5 pl-[18px] pr-3 text-left"
                     style={estiloMarcado(on)}>
                     <span className="flex-1">
-                      <span className="block font-display text-[16.5px] font-bold leading-tight">{o.titulo}</span>
-                      <span className="mt-0.5 block text-[12.5px] opacity-75">{o.desc}</span>
+                      <span className="block font-display text-[1.03125rem] font-bold leading-tight">{o.titulo}</span>
+                      <span className="mt-0.5 block text-[0.78125rem] opacity-75">{o.desc}</span>
                     </span>
                     <Bicho cor={o.cor} forma={o.forma} giro={o.giro} tamanho={52} />
                   </button>
@@ -853,10 +853,10 @@ const Onboarding = () => {
                     <Bicho cor={p.cor} forma={p.forma} giro={p.giro} tamanho={132} boca={p.boca} />
                     <span aria-hidden="true" className="absolute -right-6 -top-2 rotate-12 text-2xl" style={{ fontFamily: "'Grand Hotel', cursive" }}>{p.ono}</span>
                   </span>
-                  <span className="mt-5 rounded-full px-3 py-1 text-[11.5px] font-bold tracking-[1.4px]" style={{ background: COR.papel }}>{p.rotulo}</span>
-                  <p className="m-0 mt-4 min-h-[68px] text-center font-display text-[17px] font-semibold leading-snug">“{p.frase}”</p>
-                  <p className="m-0 mt-auto font-display text-[26px] font-extrabold">{p.nome}</p>
-                  <p className="m-0 text-[12.5px]" style={{ color: "#3D3A33" }}>{p.desc}</p>
+                  <span className="mt-5 rounded-full px-3 py-1 text-[0.71875rem] font-bold tracking-[1.4px]" style={{ background: COR.papel }}>{p.rotulo}</span>
+                  <p className="m-0 mt-4 min-h-[68px] text-center font-display text-[1.0625rem] font-semibold leading-snug">“{p.frase}”</p>
+                  <p className="m-0 mt-auto font-display text-[1.625rem] font-extrabold">{p.nome}</p>
+                  <p className="m-0 text-[0.78125rem]" style={{ color: "#3D3A33" }}>{p.desc}</p>
                 </motion.div>
               </AnimatePresence>
             </div>
@@ -891,8 +891,8 @@ const Onboarding = () => {
                   strokeDasharray={`${((502.65 * weeklyGoal) / 7).toFixed(1)} 502.65`} transform="rotate(-90 100 100)" style={{ transition: "stroke-dasharray .3s" }} />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-display text-[64px] font-extrabold leading-[0.9]">{weeklyGoal}</span>
-                <span className="text-[11px] font-bold tracking-[1.5px]" style={{ color: "#4A463D" }}>POSTS / SEMANA</span>
+                <span className="font-display text-[4rem] font-extrabold leading-[0.9]">{weeklyGoal}</span>
+                <span className="text-[0.6875rem] font-bold tracking-[1.5px]" style={{ color: "#4A463D" }}>POSTS / SEMANA</span>
               </div>
             </div>
             <p className="m-0 mt-2.5 text-center font-display text-base font-bold">{META_ROTULO[weeklyGoal]}</p>
@@ -903,13 +903,13 @@ const Onboarding = () => {
               ))}
             </div>
 
-            <p className="mb-2 ml-1 mt-5 text-[13px] font-semibold" style={{ color: "#4A463D" }}>Onde você posta?</p>
+            <p className="mb-2 ml-1 mt-5 text-[0.8125rem] font-semibold" style={{ color: "#4A463D" }}>Onde você posta?</p>
             <div className="flex gap-2">
               {PLATAFORMAS.map((r) => {
                 const on = platforms.includes(r.id);
                 return (
                   <button key={r.id} type="button" onClick={() => togglePlatform(r.id)} aria-pressed={on}
-                    className="h-[46px] flex-1 rounded-full border-2 text-[14.5px] font-semibold" style={estiloMarcado(on)}>{r.rotulo}</button>
+                    className="h-[46px] flex-1 rounded-full border-2 text-[0.90625rem] font-semibold" style={estiloMarcado(on)}>{r.rotulo}</button>
                 );
               })}
             </div>
@@ -918,7 +918,7 @@ const Onboarding = () => {
               <div className="mt-3 flex items-center gap-3 rounded-[18px] border-2 py-2.5 pl-3.5 pr-2" style={{ background: COR.papel, borderColor: COR.borda }}>
                 <Bell className="h-5 w-5 shrink-0" />
                 <div className="flex-1">
-                  <p className="m-0 font-display text-[14.5px] font-bold">Um empurrãozinho?</p>
+                  <p className="m-0 font-display text-[0.90625rem] font-bold">Um empurrãozinho?</p>
                   <p className="m-0 text-xs leading-snug" style={{ color: COR.apagado }}>Te aviso de manhã quando a meta da semana estiver ficando pra trás.</p>
                 </div>
                 <button type="button" role="switch" aria-checked={lembrete} aria-label="Lembrete da meta" onClick={() => setLembrete((v) => !v)} className="grid h-11 w-[54px] place-items-center">
@@ -938,7 +938,7 @@ const Onboarding = () => {
             <div className="mt-4 rounded-[30px] px-4 pb-4 pt-[18px]" style={{ background: p.fundo }}>
               <div className="mb-3 flex items-end gap-2.5">
                 <Bicho cor={p.cor} forma={p.forma} giro={p.giro} tamanho={64} boca={p.boca} />
-                <div className="rounded-[18px_18px_18px_4px] px-3.5 py-2.5 text-[13px] leading-snug" style={{ background: COR.papel }}>
+                <div className="rounded-[18px_18px_18px_4px] px-3.5 py-2.5 text-[0.8125rem] leading-snug" style={{ background: COR.papel }}>
                   <b className="font-display">Fala sobre:</b> quem você é, o que você faz, pra quem você fala, por que começou e onde quer chegar.
                 </div>
               </div>
@@ -958,11 +958,11 @@ const Onboarding = () => {
                   Joga aqui o que tá na sua cabeça. Eu ajudo a virar post.
                 </div>
               </div>
-              <label htmlFor="onb-ideia" className="mb-1.5 ml-1 block text-[11px] font-bold tracking-[1.4px]" style={{ color: "#3D3A33" }}>SUA PRIMEIRA IDEIA</label>
+              <label htmlFor="onb-ideia" className="mb-1.5 ml-1 block text-[0.6875rem] font-bold tracking-[1.4px]" style={{ color: "#3D3A33" }}>SUA PRIMEIRA IDEIA</label>
               <div className="rounded-[20px] px-3.5 py-3" style={{ background: COR.papel }}>
                 <textarea id="onb-ideia" rows={4} maxLength={280} value={primeiraIdeia} onChange={(e) => setPrimeiraIdeia(e.target.value.slice(0, 280))}
                   placeholder="Ex.: mostrar minha rotina de 5 minutos antes do trabalho"
-                  className="w-full resize-none border-0 bg-transparent text-[15px] font-medium leading-snug outline-none placeholder:text-[#8A8577]" />
+                  className="w-full resize-none border-0 bg-transparent text-[0.9375rem] font-medium leading-snug outline-none placeholder:text-[#8A8577]" />
                 <div className="flex items-center justify-between">
                   <VoiceInput onTranscript={(t) => setPrimeiraIdeia((prev) => `${prev ? `${prev} ` : ""}${t}`.slice(0, 280))} title="Falar em vez de digitar" />
                   <span className="text-xs" style={{ color: COR.apagado }}>{primeiraIdeia.length} / 280</span>
@@ -975,16 +975,16 @@ const Onboarding = () => {
             </div>
 
             <div className="mt-3.5 rounded-[18px] border-2 px-3.5 py-3" style={{ background: COR.papel, borderColor: COR.borda }}>
-              <p className="m-0 mb-2 font-display text-[13px] font-bold">Enquanto isso, montando seu estúdio</p>
+              <p className="m-0 mb-2 font-display text-[0.8125rem] font-bold">Enquanto isso, montando seu estúdio</p>
               {setupError ? (
                 <div className="flex items-center justify-between gap-3">
-                  <p className="m-0 text-[13px]" style={{ color: COR.laranja }}>{setupError}</p>
+                  <p className="m-0 text-[0.8125rem]" style={{ color: COR.laranja }}>{setupError}</p>
                   <button type="button" onClick={() => { setupStartedRef.current = false; void runSetup(); }} className="min-h-10 rounded-full px-3.5 text-sm font-bold" style={{ background: COR.tinta, color: COR.papel }}>Tentar</button>
                 </div>
               ) : (
                 <div className="flex flex-col gap-1.5">
                   {["Seus pilares de conteúdo", "Seus hábitos da semana", "Suas primeiras ideias", ...(sobre.trim().length >= MIN_FALA ? ["Seu Brandbook, com o que você contou"] : [])].map((t) => (
-                    <div key={t} className="flex items-center gap-2 text-[13px]" style={{ color: setupDone ? COR.tinta : COR.apagado }}>
+                    <div key={t} className="flex items-center gap-2 text-[0.8125rem]" style={{ color: setupDone ? COR.tinta : COR.apagado }}>
                       {setupDone
                         ? <span className="grid h-[18px] w-[18px] place-items-center rounded-full" style={{ background: COR.verde }}><Check className="h-2.5 w-2.5 text-white" strokeWidth={4} /></span>
                         : <Loader2 className="mx-0.5 h-3.5 w-3.5 animate-spin" />}
@@ -1009,20 +1009,20 @@ const Onboarding = () => {
             {temIdeiaPropria && <motion.div initial={{ scale: 1.5, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.15 }} className="mx-auto mt-5">
               <SeloPicotado>
                 <span className="flex h-[220px] w-[190px] flex-col p-3 text-left" style={{ background: COR.laranja }}>
-                  <span className="text-[9px] font-bold tracking-[1.6px]">CRIA · EDIÇÃO 001</span>
+                  <span className="text-[0.5625rem] font-bold tracking-[1.6px]">CRIA · EDIÇÃO 001</span>
                   <img src="/stickers/selo-da-ideia-ao-post-amarelo.png" alt="" className="m-auto w-[150px] -rotate-[8deg]" />
-                  <span className="flex justify-between font-display text-[13px] font-extrabold"><span>PRIMEIRA IDEIA</span><span>001</span></span>
+                  <span className="flex justify-between font-display text-[0.8125rem] font-extrabold"><span>PRIMEIRA IDEIA</span><span>001</span></span>
                 </span>
               </SeloPicotado>
             </motion.div>}
 
-            <p className="mb-2 ml-1 mt-5 text-[11px] font-bold tracking-[1.4px]" style={{ color: "#4A463D" }}>PRÓXIMOS SELOS · NOS SEUS PRIMEIROS PASSOS</p>
+            <p className="mb-2 ml-1 mt-5 text-[0.6875rem] font-bold tracking-[1.4px]" style={{ color: "#4A463D" }}>PRÓXIMOS SELOS · NOS SEUS PRIMEIROS PASSOS</p>
             <div className="flex gap-2">
               {temIdeiaPropria
-                ? <span className="flex-1 rounded-[14px] px-2.5 py-2 text-[11.5px] leading-tight" style={{ background: COR.tinta, color: COR.papel }}><b className="block font-display text-sm">001</b>Primeira ideia</span>
-                : <span className="flex-1 rounded-[14px] border-2 border-dashed px-2.5 py-1.5 text-[11.5px] leading-tight" style={{ borderColor: "#C9C2AC", color: COR.apagado }}><b className="block font-display text-sm">001</b>Primeira ideia</span>}
-              <span className="flex-1 rounded-[14px] border-2 border-dashed px-2.5 py-1.5 text-[11.5px] leading-tight" style={{ borderColor: "#C9C2AC", color: COR.apagado }}><b className="block font-display text-sm">002</b>Primeiro post no ar</span>
-              <span className="flex-1 rounded-[14px] border-2 border-dashed px-2.5 py-1.5 text-[11.5px] leading-tight" style={{ borderColor: "#C9C2AC", color: COR.apagado }}><b className="block font-display text-sm">003</b>Link na bio no ar</span>
+                ? <span className="flex-1 rounded-[14px] px-2.5 py-2 text-[0.71875rem] leading-tight" style={{ background: COR.tinta, color: COR.papel }}><b className="block font-display text-sm">001</b>Primeira ideia</span>
+                : <span className="flex-1 rounded-[14px] border-2 border-dashed px-2.5 py-1.5 text-[0.71875rem] leading-tight" style={{ borderColor: "#C9C2AC", color: COR.apagado }}><b className="block font-display text-sm">001</b>Primeira ideia</span>}
+              <span className="flex-1 rounded-[14px] border-2 border-dashed px-2.5 py-1.5 text-[0.71875rem] leading-tight" style={{ borderColor: "#C9C2AC", color: COR.apagado }}><b className="block font-display text-sm">002</b>Primeiro post no ar</span>
+              <span className="flex-1 rounded-[14px] border-2 border-dashed px-2.5 py-1.5 text-[0.71875rem] leading-tight" style={{ borderColor: "#C9C2AC", color: COR.apagado }}><b className="block font-display text-sm">003</b>Link na bio no ar</span>
             </div>
 
             <div className="mt-3.5 rounded-[20px] border-2 px-3.5 py-3" style={{ background: COR.papel, borderColor: COR.borda }}>
@@ -1030,7 +1030,7 @@ const Onboarding = () => {
                 <>
                   <p className="m-0 mb-2 font-display text-sm font-bold">{todasIdeias.length ? `Sua semana já tem ${todasIdeias.length === 1 ? "1 ideia" : `${todasIdeias.length} ideias`}` : "Seu estúdio está montado"}</p>
                   {ideiasFinais.length > 0 ? (
-                    <div className="flex flex-col gap-1.5 text-[13px]">
+                    <div className="flex flex-col gap-1.5 text-[0.8125rem]">
                       {ideiasFinais.map((t, i) => (
                         <div key={i} className="flex items-center gap-2">
                           <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: [COR.rosa, COR.azul, COR.amarelo][i % 3] }} />
@@ -1039,16 +1039,16 @@ const Onboarding = () => {
                       ))}
                     </div>
                   ) : (
-                    <p className="m-0 text-[13px]" style={{ color: COR.apagado }}>Pilares, hábitos e linha editorial já estão te esperando.</p>
+                    <p className="m-0 text-[0.8125rem]" style={{ color: COR.apagado }}>Pilares, hábitos e linha editorial já estão te esperando.</p>
                   )}
                 </>
               ) : setupError ? (
                 <div className="flex items-center justify-between gap-3">
-                  <p className="m-0 text-[13px]" style={{ color: COR.laranja }}>{setupError}</p>
+                  <p className="m-0 text-[0.8125rem]" style={{ color: COR.laranja }}>{setupError}</p>
                   <button type="button" onClick={() => { setupStartedRef.current = false; void runSetup(); }} className="min-h-10 rounded-full px-3.5 text-sm font-bold" style={{ background: COR.tinta, color: COR.papel }}>Tentar</button>
                 </div>
               ) : (
-                <p className="m-0 flex items-center gap-2 text-[13px]" style={{ color: COR.apagado }}>
+                <p className="m-0 flex items-center gap-2 text-[0.8125rem]" style={{ color: COR.apagado }}>
                   <Loader2 className="h-4 w-4 animate-spin" /> Separando suas primeiras ideias{setupLoading ? "..." : ""}
                 </p>
               )}
@@ -1057,10 +1057,10 @@ const Onboarding = () => {
             {setupDone && !ehMeuPerfil && (todasIdeias.length > 0) && (
               <button type="button" onClick={() => setPostAmanha((v) => !v)} aria-pressed={postAmanha}
                 className="mt-2.5 flex w-full items-center gap-3 rounded-[20px] border-2 px-3.5 py-3 text-left" style={{ background: COR.papel, borderColor: postAmanha ? COR.tinta : COR.borda }}>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] font-display text-[11px] font-extrabold leading-none" style={{ background: COR.rosa }}>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] font-display text-[0.6875rem] font-extrabold leading-none" style={{ background: COR.rosa }}>
                   AMANHÃ
                 </span>
-                <span className="min-w-0 flex-1 text-[13px] leading-snug">
+                <span className="min-w-0 flex-1 text-[0.8125rem] leading-snug">
                   <b className="font-display">Seu 1º post fica marcado pra amanhã</b>
                   <span className="block truncate" style={{ color: COR.apagado }}>{todasIdeias[0]}</span>
                 </span>
@@ -1074,10 +1074,10 @@ const Onboarding = () => {
                 Primeiros passos (é lá que a pessoa vai terminar). */}
             {setupDone && respostasBrandbook > 0 && (
               <div className="mt-2.5 flex items-center gap-3 rounded-[20px] border-2 px-3.5 py-3" style={{ background: COR.papel, borderColor: COR.borda }}>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] font-display text-[13px] font-extrabold" style={{ background: COR.amarelo }}>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] font-display text-[0.8125rem] font-extrabold" style={{ background: COR.amarelo }}>
                   {respostasBrandbook}
                 </span>
-                <p className="m-0 text-[13px] leading-snug">
+                <p className="m-0 text-[0.8125rem] leading-snug">
                   <b className="font-display">Seu Brandbook já começou:</b> {respostasBrandbook} de {TOTAL_PERGUNTAS} respostas.
                   <span style={{ color: COR.apagado }}> O resto você completa quando quiser.</span>
                 </p>

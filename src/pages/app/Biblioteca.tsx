@@ -319,12 +319,12 @@ const Biblioteca = () => {
     <div className="space-y-3">
       <div className="rounded-[18px] border-2 border-foreground bg-card p-4 shadow-[3px_3px_0_hsl(var(--foreground))]">
         <div className="flex items-center justify-between">
-          <p className="font-display font-extrabold text-[15px]">Filtrar</p>
-          {temFiltro && <button type="button" onClick={limparFiltros} className="text-[11.5px] font-body font-semibold text-muted-foreground underline">limpar</button>}
+          <p className="font-display font-extrabold text-[0.9375rem]">Filtrar</p>
+          {temFiltro && <button type="button" onClick={limparFiltros} className="text-[0.71875rem] font-body font-semibold text-muted-foreground underline">limpar</button>}
         </div>
         {(aba === "formatos" || aba === "templates") && (
           <>
-            <p className="text-[11.5px] font-body text-muted-foreground mt-3 mb-1.5">Formato</p>
+            <p className="text-[0.71875rem] font-body text-muted-foreground mt-3 mb-1.5">Formato</p>
             <div className="flex flex-wrap gap-1.5">
               {["reels", "carrossel", "story", "estatico"].map((f) => (
                 <button key={f} type="button" className={chip(formato === f)} onClick={() => setFormato(formato === f ? null : f)}>{FORMATO[f]}</button>
@@ -332,13 +332,13 @@ const Biblioteca = () => {
             </div>
           </>
         )}
-        <p className="text-[11.5px] font-body text-muted-foreground mt-3 mb-1.5">Rede</p>
+        <p className="text-[0.71875rem] font-body text-muted-foreground mt-3 mb-1.5">Rede</p>
         <div className="flex flex-wrap gap-1.5">
           {Object.entries(REDE).map(([k, v]) => (
             <button key={k} type="button" className={chip(rede === k)} onClick={() => setRede(rede === k ? null : k)}>{v}</button>
           ))}
         </div>
-        <p className="text-[11.5px] font-body text-muted-foreground mt-3 mb-1.5">Mostrar</p>
+        <p className="text-[0.71875rem] font-body text-muted-foreground mt-3 mb-1.5">Mostrar</p>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" className={chip(mostrar === "todos")} onClick={() => setMostrar("todos")}>Curados e meus</button>
           <button type="button" className={chip(mostrar === "meus")} onClick={() => setMostrar("meus")}>Só os meus</button>
@@ -348,17 +348,17 @@ const Biblioteca = () => {
 
       {aba === "hooks" && tiposDeHook.length > 0 && (
         <div className="rounded-[18px] border-2 border-foreground bg-card p-4 shadow-[3px_3px_0_hsl(var(--foreground))]">
-          <p className="font-display font-extrabold text-[15px] mb-2">Tipos de hook</p>
+          <p className="font-display font-extrabold text-[0.9375rem] mb-2">Tipos de hook</p>
           {(verTodosTipos ? tiposDeHook : tiposDeHook.slice(0, 5)).map(([t, n]) => (
             <button key={t} type="button" onClick={() => setTipoHook(tipoHook === t ? null : t)}
-              className={cn("w-full flex items-center justify-between py-1.5 border-b border-dashed border-border last:border-0 text-[13px] font-body capitalize",
+              className={cn("w-full flex items-center justify-between py-1.5 border-b border-dashed border-border last:border-0 text-[0.8125rem] font-body capitalize",
                 tipoHook === t ? "font-extrabold text-foreground" : "text-foreground/85")}>
               <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: corDoTipo(t) }} />{t}</span>
               <span className="font-bold tabular-nums">{n}</span>
             </button>
           ))}
           {tiposDeHook.length > 5 && (
-            <button type="button" onClick={() => setVerTodosTipos((v) => !v)} className="mt-1 text-[12px] font-body font-semibold text-muted-foreground">
+            <button type="button" onClick={() => setVerTodosTipos((v) => !v)} className="mt-1 text-[0.75rem] font-body font-semibold text-muted-foreground">
               {verTodosTipos ? "mostrar menos" : `+ ${tiposDeHook.length - 5} tipos`}
             </button>
           )}
@@ -366,8 +366,8 @@ const Biblioteca = () => {
       )}
 
       <div className="rounded-[18px] border-2 border-foreground bg-[#FFCF03] text-[#1D1B18] p-4 shadow-[3px_3px_0_hsl(var(--foreground))]">
-        <p className="font-display font-extrabold text-[15px]">O que você mais usa</p>
-        <p className="text-[12.5px] font-body mt-1 leading-snug">
+        <p className="font-display font-extrabold text-[0.9375rem]">O que você mais usa</p>
+        <p className="text-[0.78125rem] font-body mt-1 leading-snug">
           {maisUsa
             ? <>Hook de <b className="capitalize">{maisUsa.top}</b>.{maisUsa.nunca && <> Que tal testar um de <b className="capitalize">{maisUsa.nunca}</b> no próximo post?</>}</>
             : "Ainda nada. Toque em Usar no post ou Copiar numa ficha e eu conto aqui."}
@@ -386,7 +386,7 @@ const Biblioteca = () => {
           <Search className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
           <input ref={buscaRef} value={busca} onChange={(e) => setBusca(e.target.value)}
             placeholder="Procure por palavra: segredo, erro, antes e depois..."
-            className="w-full h-12 sm:h-14 rounded-full border-2 border-foreground bg-card pl-11 sm:pl-14 pr-12 sm:pr-32 text-[15px] sm:text-base font-body outline-none shadow-[0_4px_0_hsl(var(--foreground))] focus:shadow-[0_2px_0_hsl(var(--foreground))] focus:translate-y-[2px] transition-all" />
+            className="w-full h-12 sm:h-14 rounded-full border-2 border-foreground bg-card pl-11 sm:pl-14 pr-12 sm:pr-32 text-[0.9375rem] sm:text-base font-body outline-none shadow-[0_4px_0_hsl(var(--foreground))] focus:shadow-[0_2px_0_hsl(var(--foreground))] focus:translate-y-[2px] transition-all" />
           {busca ? (
             <button type="button" onClick={() => { setBusca(""); buscaRef.current?.focus(); }} aria-label="Limpar busca"
               className="absolute right-3 sm:right-28 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
@@ -399,12 +399,12 @@ const Biblioteca = () => {
         <div className="mt-3 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap pb-1">
           {OBJETIVOS.map((o) => (
             <button key={o.key} type="button" onClick={() => setObjetivo(objetivo === o.key ? null : o.key)}
-              className={cn("shrink-0 rounded-full border-2 border-foreground px-3.5 sm:px-4 py-1.5 sm:py-2 text-[12.5px] sm:text-[13px] font-body font-extrabold transition-all",
+              className={cn("shrink-0 rounded-full border-2 border-foreground px-3.5 sm:px-4 py-1.5 sm:py-2 text-[0.78125rem] sm:text-[0.8125rem] font-body font-extrabold transition-all",
                 objetivo === o.key ? "shadow-[0_3px_0_hsl(var(--foreground))] -translate-y-0.5" : "bg-card")}
               style={objetivo === o.key ? { background: o.cor, color: "#1D1B18" } : undefined}>{o.label}</button>
           ))}
           <button type="button" onClick={() => setFiltrosCelular((v) => !v)}
-            className={cn("order-first lg:hidden shrink-0 inline-flex items-center gap-1.5 rounded-full border-2 border-foreground px-3.5 py-1.5 text-[12.5px] font-body font-extrabold",
+            className={cn("order-first lg:hidden shrink-0 inline-flex items-center gap-1.5 rounded-full border-2 border-foreground px-3.5 py-1.5 text-[0.78125rem] font-body font-extrabold",
               filtrosCelular || (temFiltro && !busca && !objetivo) ? "bg-foreground text-background" : "bg-card")}>
             <SlidersHorizontal className="h-3.5 w-3.5" /> Filtros
           </button>
@@ -420,10 +420,10 @@ const Biblioteca = () => {
                 const on = aba === a.key;
                 return (
                   <button key={a.key} type="button" onClick={() => { setAba(a.key); setTipoHook(null); }}
-                    className={cn("shrink-0 rounded-t-[14px] border-2 border-b-0 border-foreground px-3.5 sm:px-4 font-display font-extrabold text-[13px] sm:text-sm transition-all",
+                    className={cn("shrink-0 rounded-t-[14px] border-2 border-b-0 border-foreground px-3.5 sm:px-4 font-display font-extrabold text-[0.8125rem] sm:text-sm transition-all",
                       on ? "pt-2.5 pb-2.5 relative z-10 -mb-[2px]" : "pt-2 pb-1.5 mt-1 opacity-90 hover:opacity-100")}
                     style={{ background: a.cor, color: a.texto }}>
-                    {a.label} <span className="ml-0.5 text-[11px] font-body font-bold opacity-80 tabular-nums">{contagem[a.key]}</span>
+                    {a.label} <span className="ml-0.5 text-[0.6875rem] font-body font-bold opacity-80 tabular-nums">{contagem[a.key]}</span>
                   </button>
                 );
               })}
@@ -435,18 +435,18 @@ const Biblioteca = () => {
                 <div className="py-14 text-center">
                   <p className="font-display font-extrabold text-lg">Nada por aqui{busca.trim() ? ` com "${busca.trim()}"` : ""}</p>
                   {aba === "favoritos" && !busca && (
-                    <p className="text-[13px] font-body text-muted-foreground mt-1">Toque na estrela de uma ficha pra ela aparecer aqui.</p>
+                    <p className="text-[0.8125rem] font-body text-muted-foreground mt-1">Toque na estrela de uma ficha pra ela aparecer aqui.</p>
                   )}
                   {outrasAbasComResultado.length > 0 && (
                     <div className="mt-3 flex flex-wrap justify-center gap-2">
-                      <span className="text-[13px] font-body text-muted-foreground self-center">Achei em:</span>
+                      <span className="text-[0.8125rem] font-body text-muted-foreground self-center">Achei em:</span>
                       {outrasAbasComResultado.map((a) => (
                         <button key={a.key} type="button" onClick={() => setAba(a.key)} className="rounded-full border-2 border-foreground px-3 py-1 text-xs font-body font-extrabold"
                           style={{ background: a.cor, color: a.texto }}>{a.label} ({contagem[a.key]})</button>
                       ))}
                     </div>
                   )}
-                  {temFiltro && <button type="button" onClick={limparFiltros} className="mt-3 text-[13px] font-body font-semibold underline">Limpar filtros</button>}
+                  {temFiltro && <button type="button" onClick={limparFiltros} className="mt-3 text-[0.8125rem] font-body font-semibold underline">Limpar filtros</button>}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-6 pt-2">
@@ -459,7 +459,7 @@ const Biblioteca = () => {
                   ))}
                   {novoMeu && !busca && (
                     <button type="button" onClick={() => openSheet(novoMeu.tipo)}
-                      className="min-h-[150px] rounded-[18px] border-2 border-dashed border-foreground/40 text-[13.5px] font-body font-bold text-muted-foreground hover:text-foreground hover:border-foreground inline-flex items-center justify-center gap-1.5">
+                      className="min-h-[150px] rounded-[18px] border-2 border-dashed border-foreground/40 text-[0.84375rem] font-body font-bold text-muted-foreground hover:text-foreground hover:border-foreground inline-flex items-center justify-center gap-1.5">
                       <Plus className="h-4 w-4" /> {novoMeu.label}
                     </button>
                   )}
@@ -598,37 +598,37 @@ function FichaCard({ f, vezes, favorito, podeFavoritar, onCopiar, onFavoritar, o
 
   return (
     <div className="relative flex flex-col rounded-[18px] border-2 border-foreground bg-card p-4 pt-5 shadow-[4px_4px_0_hsl(var(--foreground))]">
-      <span className="absolute -top-3 left-4 rounded-full border-2 border-foreground px-2.5 py-0.5 text-[10px] font-body font-extrabold uppercase tracking-wider text-foreground"
+      <span className="absolute -top-3 left-4 rounded-full border-2 border-foreground px-2.5 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wider text-foreground"
         style={{ background: f.meu ? "#fff" : corDoTipo(f.tag) }}>
         {f.meu ? `Meu · ${f.tag}` : f.tag}
       </span>
 
-      {f.titulo && <p className="font-display font-extrabold text-[15px] leading-tight mb-1.5">{f.titulo}</p>}
+      {f.titulo && <p className="font-display font-extrabold text-[0.9375rem] leading-tight mb-1.5">{f.titulo}</p>}
       {f.aba === "hooks" ? (
-        <p className="font-body font-bold text-[15.5px] leading-snug text-foreground">“{f.texto}”</p>
+        <p className="font-body font-bold text-[0.96875rem] leading-snug text-foreground">“{f.texto}”</p>
       ) : f.aba === "prompts" ? (
-        <p className={cn("text-[13px] font-body text-foreground/85 leading-relaxed whitespace-pre-line", !aberto && "line-clamp-5")}>
+        <p className={cn("text-[0.8125rem] font-body text-foreground/85 leading-relaxed whitespace-pre-line", !aberto && "line-clamp-5")}>
           {f.texto.split(/(\[[^\]]+\])/).map((part, j) => part.startsWith("[") ? <span key={j} className="text-[#EB4918] font-bold">{part}</span> : <span key={j}>{part}</span>)}
         </p>
       ) : (
-        <p className={cn("text-[13px] font-body text-foreground/85 leading-relaxed whitespace-pre-line rounded-lg bg-muted/50 px-3 py-2", !aberto && "line-clamp-5")}>{f.texto}</p>
+        <p className={cn("text-[0.8125rem] font-body text-foreground/85 leading-relaxed whitespace-pre-line rounded-lg bg-muted/50 px-3 py-2", !aberto && "line-clamp-5")}>{f.texto}</p>
       )}
       {longo && f.texto.length > 180 && (
-        <button type="button" onClick={() => setAberto((v) => !v)} className="self-start mt-1 text-[11.5px] font-body font-semibold text-muted-foreground underline">
+        <button type="button" onClick={() => setAberto((v) => !v)} className="self-start mt-1 text-[0.71875rem] font-body font-semibold text-muted-foreground underline">
           {aberto ? "ver menos" : "ver tudo"}
         </button>
       )}
 
       {f.exemplo && (
-        <div className="mt-2.5 rounded-lg border-l-4 border-[#FFCF03] bg-[#FFF8DC] dark:bg-amber-950/30 px-3 py-2 text-[12.5px] font-body leading-snug text-foreground/85">
+        <div className="mt-2.5 rounded-lg border-l-4 border-[#FFCF03] bg-[#FFF8DC] dark:bg-amber-950/30 px-3 py-2 text-[0.78125rem] font-body leading-snug text-foreground/85">
           <b>Exemplo:</b> “{f.exemplo}”
         </div>
       )}
       {f.dica && f.aba !== "hooks" && (
-        <p className="mt-2 text-[12px] font-body text-muted-foreground leading-snug">{f.dica}</p>
+        <p className="mt-2 text-[0.75rem] font-body text-muted-foreground leading-snug">{f.dica}</p>
       )}
 
-      <p className="mt-2.5 text-[11.5px] font-body text-muted-foreground">{meta}</p>
+      <p className="mt-2.5 text-[0.71875rem] font-body text-muted-foreground">{meta}</p>
 
       <div className="mt-auto pt-3 flex flex-wrap items-center gap-1.5">
         {onUsar && (
@@ -683,25 +683,25 @@ function UsarNoPost({ ficha, posts, onFechar, onEscolher, onRascunho }: {
     <Dialog open={!!ficha} onOpenChange={(o) => { if (!o) { setQ(""); onFechar(); } }}>
       <DialogContent className="sm:max-w-lg">
         <DialogTitle className="font-display text-lg pr-8">Usar este hook num post</DialogTitle>
-        {ficha && <p className="-mt-2 rounded-xl bg-[#FFF8DC] px-3 py-2 text-[13.5px] font-body font-bold">“{ficha.texto}”</p>}
+        {ficha && <p className="-mt-2 rounded-xl bg-[#FFF8DC] px-3 py-2 text-[0.84375rem] font-body font-bold">“{ficha.texto}”</p>}
         <button type="button" disabled={ocupado} onClick={async () => { setOcupado(true); try { await onRascunho(); } finally { setOcupado(false); } }}
           className="w-full h-11 rounded-full bg-foreground text-background font-body font-extrabold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60">
           <Plus className="h-4 w-4" /> Criar um rascunho novo com ele
         </button>
         <div>
-          <p className="text-[12px] font-body font-bold uppercase tracking-wide text-muted-foreground mb-2">Ou pôr num post que já está na produção</p>
+          <p className="text-[0.75rem] font-body font-bold uppercase tracking-wide text-muted-foreground mb-2">Ou pôr num post que já está na produção</p>
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar post pelo título" className="rounded-full mb-2" />
           <div className="max-h-[40vh] overflow-y-auto space-y-1.5 pr-1">
             {lista.length === 0 ? (
-              <p className="text-[13px] font-body text-muted-foreground py-4 text-center">Nenhum post em produção{q ? " com esse título" : ""}.</p>
+              <p className="text-[0.8125rem] font-body text-muted-foreground py-4 text-center">Nenhum post em produção{q ? " com esse título" : ""}.</p>
             ) : lista.map((p) => (
               <button key={p.id} type="button" disabled={ocupado}
                 onClick={async () => { setOcupado(true); try { await onEscolher(p.id, p.title || "Sem título"); } finally { setOcupado(false); } }}
                 className="w-full text-left flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 hover:border-foreground/40 disabled:opacity-60">
                 <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-body font-semibold truncate">{p.title || "Sem título"}</span>
-                  <span className="block text-[11.5px] font-body text-muted-foreground truncate">
+                  <span className="block text-[0.84375rem] font-body font-semibold truncate">{p.title || "Sem título"}</span>
+                  <span className="block text-[0.71875rem] font-body text-muted-foreground truncate">
                     {STATUS[p.status ?? ""] ?? p.status}{p.hook ? " · já tem hook, vai trocar" : ""}
                   </span>
                 </span>

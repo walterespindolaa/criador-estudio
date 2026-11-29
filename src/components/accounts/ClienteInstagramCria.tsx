@@ -244,7 +244,7 @@ export function ClienteInstagramCria({ criaOwnerId, crmClientId, clientName, ext
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-display font-bold text-foreground truncate">@{data.username ?? clientName ?? "conta"}</p>
-          <p className="text-[11px] font-body text-muted-foreground flex items-center gap-1">
+          <p className="text-[0.6875rem] font-body text-muted-foreground flex items-center gap-1">
             <RefreshCw className="h-3 w-3" /> {lastSync ? `Atualizado em ${lastSync}` : "Aguardando primeira sincronização"}
             {gerenciado ? " · conectado por você" : " · sincronizado pelo cliente no CRIA dele"}
           </p>
@@ -252,13 +252,13 @@ export function ClienteInstagramCria({ criaOwnerId, crmClientId, clientName, ext
         {/* No modo gerenciado, quem atualiza é a social mídia, daqui mesmo. */}
         {gerenciado && (
           <button onClick={() => void atualizarAgora()} disabled={syncManaged.isPending}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-[12px] font-display font-bold text-foreground hover:border-primary hover:text-primary transition-colors disabled:opacity-50 shrink-0">
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-[0.75rem] font-display font-bold text-foreground hover:border-primary hover:text-primary transition-colors disabled:opacity-50 shrink-0">
             {syncManaged.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Atualizar
           </button>
         )}
         {gerenciado && (
           <button onClick={() => setConfirmDesconectar(true)} disabled={desconectar.isPending}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-display font-bold text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 shrink-0">
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.75rem] font-display font-bold text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 shrink-0">
             <Unplug className="h-3.5 w-3.5" /> Desconectar
           </button>
         )}
@@ -339,15 +339,15 @@ export function ClienteInstagramCria({ criaOwnerId, crmClientId, clientName, ext
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               <div className="rounded-2xl border border-border bg-card p-4">
                 <div className="flex items-center gap-2 mb-1"><TrendingUp className="h-4 w-4 text-primary" /><p className="text-sm font-display font-bold text-foreground">Alcance médio por formato</p></div>
-                <p className="text-[11.5px] font-body text-muted-foreground mb-3">
+                <p className="text-[0.71875rem] font-body text-muted-foreground mb-3">
                   Média de alcance de cada formato publicado.{vinculados > 0 ? ` ${vinculados} vinculado${vinculados > 1 ? "s" : ""} ao Cria.` : " Vincule ao Cria pra cruzar com o que você produziu."}
                 </p>
                 <div className="space-y-2.5">
                   {porFormato.rows.map((r) => (
                     <div key={r.f} className="flex items-center gap-3">
-                      <span className="w-20 text-[12.5px] font-body font-semibold text-foreground shrink-0 truncate">{r.f}</span>
+                      <span className="w-20 text-[0.78125rem] font-body font-semibold text-foreground shrink-0 truncate">{r.f}</span>
                       <span className="flex-1 h-2 rounded-full bg-muted overflow-hidden"><span className="block h-full rounded-full bg-primary" style={{ width: `${porFormato.max > 0 ? Math.max(4, (r.media / porFormato.max) * 100) : 0}%` }} /></span>
-                      <span className="w-24 text-right text-[12px] font-body shrink-0"><b className="text-foreground">{fmt(r.media)}</b> <span className="text-muted-foreground">· {r.n}</span></span>
+                      <span className="w-24 text-right text-[0.75rem] font-body shrink-0"><b className="text-foreground">{fmt(r.media)}</b> <span className="text-muted-foreground">· {r.n}</span></span>
                     </div>
                   ))}
                 </div>
@@ -405,7 +405,7 @@ export function ClienteInstagramCria({ criaOwnerId, crmClientId, clientName, ext
             <div>
               <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
                 <p className="text-sm font-display font-bold text-foreground">Análise por post</p>
-                {extClientId && <p className="text-[11px] font-body text-muted-foreground">Vincule cada publicação ao post que você fez no Cria pra cruzar o resultado.</p>}
+                {extClientId && <p className="text-[0.6875rem] font-body text-muted-foreground">Vincule cada publicação ao post que você fez no Cria pra cruzar o resultado.</p>}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
                 {media.map((mi) => {
@@ -416,14 +416,14 @@ export function ClienteInstagramCria({ criaOwnerId, crmClientId, clientName, ext
                     <div key={mi.id} className="bg-card border border-border rounded-xl overflow-hidden flex flex-col">
                       <div className="relative aspect-square bg-muted">
                         {mi.thumbnail_url && <img src={mi.thumbnail_url} referrerPolicy="no-referrer" alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
-                        <span className="absolute top-1.5 left-1.5 flex items-center gap-1 text-[9px] font-body font-semibold px-1.5 py-0.5 rounded-full bg-black/55 text-white"><Icon className="h-2.5 w-2.5" /> {mi.media_type ? (MEDIA_LABEL[mi.media_type] ?? mi.media_type) : "Post"}</span>
-                        {mi.metrics?.reach != null && <span className="absolute bottom-1.5 left-1.5 text-[9px] font-body font-bold px-1.5 py-0.5 rounded-full bg-black/60 text-white">{eng.toFixed(1)}%</span>}
+                        <span className="absolute top-1.5 left-1.5 flex items-center gap-1 text-[0.5625rem] font-body font-semibold px-1.5 py-0.5 rounded-full bg-black/55 text-white"><Icon className="h-2.5 w-2.5" /> {mi.media_type ? (MEDIA_LABEL[mi.media_type] ?? mi.media_type) : "Post"}</span>
+                        {mi.metrics?.reach != null && <span className="absolute bottom-1.5 left-1.5 text-[0.5625rem] font-body font-bold px-1.5 py-0.5 rounded-full bg-black/60 text-white">{eng.toFixed(1)}%</span>}
                         {mi.permalink && <a href={mi.permalink} target="_blank" rel="noreferrer" aria-label="Abrir no Instagram" className="absolute top-1.5 right-1.5 grid h-5 w-5 place-items-center rounded-full bg-black/55 text-white hover:bg-black/75 transition-colors"><ExternalLink className="h-2.5 w-2.5" /></a>}
                       </div>
                       <div className="p-2 flex flex-col gap-1.5 flex-1">
-                        {mi.posted_at && <p className="text-[10px] font-body font-semibold text-foreground flex items-center gap-1"><CalendarDays className="h-3 w-3 text-primary shrink-0" /> {dataBR(mi.posted_at)}</p>}
-                        <p className="text-[10.5px] font-body text-muted-foreground line-clamp-1">{mi.caption || "(sem legenda)"}</p>
-                        <div className="flex items-center gap-2 text-[10px] font-body text-muted-foreground flex-wrap">
+                        {mi.posted_at && <p className="text-[0.625rem] font-body font-semibold text-foreground flex items-center gap-1"><CalendarDays className="h-3 w-3 text-primary shrink-0" /> {dataBR(mi.posted_at)}</p>}
+                        <p className="text-[0.65625rem] font-body text-muted-foreground line-clamp-1">{mi.caption || "(sem legenda)"}</p>
+                        <div className="flex items-center gap-2 text-[0.625rem] font-body text-muted-foreground flex-wrap">
                           <span className="flex items-center gap-0.5"><Heart className="h-2.5 w-2.5" />{fmt(m(mi, "likes"))}</span>
                           <span className="flex items-center gap-0.5"><MessageCircle className="h-2.5 w-2.5" />{fmt(m(mi, "comments"))}</span>
                           <span className="flex items-center gap-0.5"><Eye className="h-2.5 w-2.5" />{fmt(m(mi, "reach"))}</span>
@@ -433,11 +433,11 @@ export function ClienteInstagramCria({ criaOwnerId, crmClientId, clientName, ext
                         {(extClientId || criaOwnerId) && (linked ? (
                           <div className="flex items-center gap-1 rounded-md bg-primary/8 px-1.5 py-1">
                             <Layers className="h-3 w-3 text-primary shrink-0" />
-                            <span className="text-[9.5px] font-body font-semibold text-foreground truncate flex-1">Cria · {MEDIA_LABEL[linked.format] ?? linked.format}</span>
+                            <span className="text-[0.59375rem] font-body font-semibold text-foreground truncate flex-1">Cria · {MEDIA_LABEL[linked.format] ?? linked.format}</span>
                             <button onClick={() => unlink(mi)} title="Desvincular" aria-label="Desvincular" className="text-muted-foreground/60 hover:text-destructive"><X className="h-3 w-3" /></button>
                           </div>
                         ) : (
-                          <button onClick={() => setLinkingMedia(mi)} className="flex items-center gap-1 rounded-md border border-dashed border-border px-1.5 py-1 text-[9.5px] font-body font-semibold text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors">
+                          <button onClick={() => setLinkingMedia(mi)} className="flex items-center gap-1 rounded-md border border-dashed border-border px-1.5 py-1 text-[0.59375rem] font-body font-semibold text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors">
                             <Link2 className="h-3 w-3 shrink-0" /> Vincular ao Cria
                           </button>
                         ))}
@@ -464,10 +464,10 @@ export function ClienteInstagramCria({ criaOwnerId, crmClientId, clientName, ext
             ) : criaPosts.map((p) => (
               <button key={p.id} onClick={() => doLink(p.id)} disabled={link.isPending}
                 className="w-full flex items-center gap-3 rounded-xl border border-border p-3 text-left hover:border-primary/50 hover:bg-primary/5 transition-colors disabled:opacity-60">
-                <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary text-[10px] font-display font-bold shrink-0">{(MEDIA_LABEL[p.format] ?? p.format ?? "POST").slice(0, 4).toUpperCase()}</span>
+                <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary text-[0.625rem] font-display font-bold shrink-0">{(MEDIA_LABEL[p.format] ?? p.format ?? "POST").slice(0, 4).toUpperCase()}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-body font-semibold text-foreground truncate">{p.title || "Post"}</span>
-                  <span className="block text-[11px] font-body text-muted-foreground truncate">{MEDIA_LABEL[p.format] ?? p.format}{p.scheduled_date ? ` · ${new Date(p.scheduled_date + "T00:00:00").toLocaleDateString("pt-BR")}` : ""}{p.doKanban ? " · kanban do cliente" : " · Cria Post"}</span>
+                  <span className="block text-[0.8125rem] font-body font-semibold text-foreground truncate">{p.title || "Post"}</span>
+                  <span className="block text-[0.6875rem] font-body text-muted-foreground truncate">{MEDIA_LABEL[p.format] ?? p.format}{p.scheduled_date ? ` · ${new Date(p.scheduled_date + "T00:00:00").toLocaleDateString("pt-BR")}` : ""}{p.doKanban ? " · kanban do cliente" : " · Cria Post"}</span>
                 </span>
                 {link.isPending ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground shrink-0" /> : <Check className="h-4 w-4 text-muted-foreground/40 shrink-0" />}
               </button>
@@ -504,13 +504,13 @@ function EvolucaoSeguidores({ daily }: { daily: CriaClientIgDaily[] }) {
       <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
         <div className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /><p className="text-sm font-display font-bold text-foreground">Seguidores no período</p></div>
         {pts.length > 1 && (
-          <span className={`text-[12px] font-display font-bold px-2 py-0.5 rounded-full ${delta > 0 ? "bg-emerald-500/15 text-emerald-700" : delta < 0 ? "bg-red-500/10 text-red-600" : "bg-muted text-muted-foreground"}`}>
+          <span className={`text-[0.75rem] font-display font-bold px-2 py-0.5 rounded-full ${delta > 0 ? "bg-emerald-500/15 text-emerald-700" : delta < 0 ? "bg-red-500/10 text-red-600" : "bg-muted text-muted-foreground"}`}>
             {delta > 0 ? "+" : ""}{fmt(delta)} no período
           </span>
         )}
       </div>
       {pts.length < 2 ? (
-        <p className="text-[12px] font-body text-muted-foreground leading-relaxed">
+        <p className="text-[0.75rem] font-body text-muted-foreground leading-relaxed">
           A linha de seguidores é montada dia a dia a partir da conexão (o Instagram não entrega o histórico pra trás).
           {pts.length === 1 ? ` Primeiro ponto registrado: ${fmt(pts[0].followers)} seguidores em ${diaBR(pts[0].date)}. Amanhã já dá pra ver a variação.` : " Sincronize pra registrar o primeiro ponto."}
         </p>
@@ -519,7 +519,7 @@ function EvolucaoSeguidores({ daily }: { daily: CriaClientIgDaily[] }) {
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-16" preserveAspectRatio="none" aria-hidden="true">
             <polyline points={linha!} fill="none" stroke="currentColor" strokeWidth="2.5" className="text-primary" strokeLinejoin="round" strokeLinecap="round" />
           </svg>
-          <div className="flex items-center justify-between text-[11px] font-body text-muted-foreground">
+          <div className="flex items-center justify-between text-[0.6875rem] font-body text-muted-foreground">
             <span>{diaBR(first.date)} · {fmt(first.followers)}</span>
             <span>{diaBR(last.date)} · <b className="text-foreground">{fmt(last.followers)}</b></span>
           </div>
@@ -532,10 +532,10 @@ function EvolucaoSeguidores({ daily }: { daily: CriaClientIgDaily[] }) {
 function DestaqueRow({ bg, ico, titulo, cap, extra }: { bg: string; ico: string; titulo: string; cap: string | null; extra: string }) {
   return (
     <div className="flex items-start gap-2.5 py-2 border-b border-dashed border-border last:border-none">
-      <span className="grid h-6 w-6 place-items-center rounded-lg text-white text-[13px] font-bold shrink-0" style={{ background: bg }}>{ico}</span>
+      <span className="grid h-6 w-6 place-items-center rounded-lg text-white text-[0.8125rem] font-bold shrink-0" style={{ background: bg }}>{ico}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-[12.5px] font-body font-bold text-foreground">{titulo} <span className="font-normal text-muted-foreground">· {extra}</span></p>
-        <p className="text-[11.5px] font-body text-muted-foreground truncate">{cap || "(sem legenda)"}</p>
+        <p className="text-[0.78125rem] font-body font-bold text-foreground">{titulo} <span className="font-normal text-muted-foreground">· {extra}</span></p>
+        <p className="text-[0.71875rem] font-body text-muted-foreground truncate">{cap || "(sem legenda)"}</p>
       </div>
     </div>
   );
@@ -544,9 +544,9 @@ function DestaqueRow({ bg, ico, titulo, cap, extra }: { bg: string; ico: string;
 function KpiCard({ icon: Icon, label, value, sub }: { icon: typeof Users; label: string; value: string; sub?: string }) {
   return (
     <div className="bg-card border border-border rounded-2xl p-4">
-      <div className="flex items-center gap-1.5 text-muted-foreground mb-1"><Icon className="h-3.5 w-3.5" /><p className="text-[11px] font-body uppercase tracking-wide">{label}</p></div>
+      <div className="flex items-center gap-1.5 text-muted-foreground mb-1"><Icon className="h-3.5 w-3.5" /><p className="text-[0.6875rem] font-body uppercase tracking-wide">{label}</p></div>
       <p className="text-xl font-display font-extrabold text-foreground">{value}</p>
-      {sub && <p className="text-[11px] font-body text-muted-foreground mt-0.5">{sub}</p>}
+      {sub && <p className="text-[0.6875rem] font-body text-muted-foreground mt-0.5">{sub}</p>}
     </div>
   );
 }

@@ -31,7 +31,7 @@ const copiar = (t: string, msg: string) => { void navigator.clipboard.writeText(
 function Bloco({ titulo, cor, children }: { titulo: string; cor?: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-[10.5px] font-body font-bold uppercase tracking-wider mb-1" style={{ color: cor ?? undefined }}>
+      <p className="text-[0.65625rem] font-body font-bold uppercase tracking-wider mb-1" style={{ color: cor ?? undefined }}>
         {titulo}
       </p>
       {children}
@@ -46,7 +46,7 @@ function Texto({ titulo, valor, cor }: { titulo: string; valor: string | null; c
   if (!valor?.trim()) return null;
   return (
     <Bloco titulo={titulo} cor={cor}>
-      <p className="text-[13px] font-body text-foreground/90 leading-relaxed whitespace-pre-line rounded-xl bg-card border border-border border-l-[3px] px-3 py-2"
+      <p className="text-[0.8125rem] font-body text-foreground/90 leading-relaxed whitespace-pre-line rounded-xl bg-card border border-border border-l-[3px] px-3 py-2"
         style={{ borderLeftColor: cor ?? undefined }}>
         {valor}
       </p>
@@ -97,7 +97,7 @@ export function FichaDaMarca({ m, aoFechar }: { m: MarcaDoParceiro | null; aoFec
               </span>
               <div className="min-w-0">
                 <DialogTitle className="font-display text-lg font-extrabold leading-tight truncate">{m.nome}</DialogTitle>
-                <p className="text-[11.5px] font-body text-muted-foreground">
+                <p className="text-[0.71875rem] font-body text-muted-foreground">
                   via {m.agencia_nome}{m.segmento ? ` · ${m.segmento}` : ""}
                 </p>
               </div>
@@ -107,23 +107,23 @@ export function FichaDaMarca({ m, aoFechar }: { m: MarcaDoParceiro | null; aoFec
           {/* IDENTIDADE: o que ele copia e cola enquanto monta a arte. */}
           <div className="flex flex-wrap items-center gap-2">
             {m.cor && (
-              <button type="button" onClick={() => copiar(m.cor!, `${m.cor} copiado.`)}
+              <button aria-label="Copiar o hex" type="button" onClick={() => copiar(m.cor!, `${m.cor} copiado.`)}
                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-1.5 hover:border-primary/40 transition-colors"
                 title="Copiar o hex">
                 <span className="w-5 h-5 rounded-md border border-border" style={{ background: m.cor }} />
-                <span className="text-[11.5px] font-mono text-muted-foreground">{m.cor}</span>
+                <span className="text-[0.71875rem] font-mono text-muted-foreground">{m.cor}</span>
                 <Copy className="h-3 w-3 text-muted-foreground" />
               </button>
             )}
             {m.handle && (
               <a href={`https://instagram.com/${m.handle.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-body font-bold text-foreground hover:border-primary/40 transition-colors">
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-[0.71875rem] font-body font-bold text-foreground hover:border-primary/40 transition-colors">
                 <Instagram className="h-3.5 w-3.5" /> @{m.handle.replace(/^@/, "")}
               </a>
             )}
             {m.logo && (
               <a href={m.logo} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-body font-bold text-foreground hover:border-primary/40 transition-colors">
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-[0.71875rem] font-body font-bold text-foreground hover:border-primary/40 transition-colors">
                 <ExternalLink className="h-3.5 w-3.5" /> abrir o logo
               </a>
             )}
@@ -137,8 +137,8 @@ export function FichaDaMarca({ m, aoFechar }: { m: MarcaDoParceiro | null; aoFec
               tudo porque é regra, não material. */}
           {m.observacoes?.trim() && (
             <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-3">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900 mb-1">Recado da social mídia</p>
-              <p className="text-[13px] font-body text-foreground whitespace-pre-line leading-relaxed">{m.observacoes}</p>
+              <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-amber-900 mb-1">Recado da social mídia</p>
+              <p className="text-[0.8125rem] font-body text-foreground whitespace-pre-line leading-relaxed">{m.observacoes}</p>
             </div>
           )}
           {links.length > 0 && (
@@ -146,7 +146,7 @@ export function FichaDaMarca({ m, aoFechar }: { m: MarcaDoParceiro | null; aoFec
               <div className="grid gap-1.5">
                 {links.map((l, i) => (
                   <a key={`${l.url}-${i}`} href={l.url} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[12.5px] font-body font-bold text-foreground hover:border-primary/40 transition-colors">
+                    className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[0.78125rem] font-body font-bold text-foreground hover:border-primary/40 transition-colors">
                     {/drive\.google|dropbox|onedrive/i.test(l.url)
                       ? <FolderOpen className="h-3.5 w-3.5 text-primary shrink-0" />
                       : <Link2 className="h-3.5 w-3.5 text-primary shrink-0" />}
@@ -160,14 +160,14 @@ export function FichaDaMarca({ m, aoFechar }: { m: MarcaDoParceiro | null; aoFec
 
           {m.paleta?.trim() && (
             <Bloco titulo="Paleta" cor={cor}>
-              <p className="text-[13px] font-body text-foreground/90 leading-relaxed flex items-start gap-1.5 rounded-xl bg-card border border-border border-l-[3px] px-3 py-2" style={{ borderLeftColor: cor }}>
+              <p className="text-[0.8125rem] font-body text-foreground/90 leading-relaxed flex items-start gap-1.5 rounded-xl bg-card border border-border border-l-[3px] px-3 py-2" style={{ borderLeftColor: cor }}>
                 <Palette className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0" />{m.paleta}
               </p>
             </Bloco>
           )}
           {m.fontes?.trim() && (
             <Bloco titulo="Fontes" cor={cor}>
-              <p className="text-[13px] font-body text-foreground/90 leading-relaxed flex items-start gap-1.5 rounded-xl bg-card border border-border border-l-[3px] px-3 py-2" style={{ borderLeftColor: cor }}>
+              <p className="text-[0.8125rem] font-body text-foreground/90 leading-relaxed flex items-start gap-1.5 rounded-xl bg-card border border-border border-l-[3px] px-3 py-2" style={{ borderLeftColor: cor }}>
                 <Type className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0" />{m.fontes}
               </p>
             </Bloco>
@@ -193,7 +193,7 @@ export function FichaDaMarca({ m, aoFechar }: { m: MarcaDoParceiro | null; aoFec
               "não usar o Frederico nas fotos individuais" do Trello dela. */}
           {m.evitar?.trim() && (
             <Bloco titulo="O que evitar">
-              <p className="text-[13px] font-body text-foreground leading-relaxed whitespace-pre-line rounded-xl bg-red-50/70 border border-red-200 px-3 py-2.5">
+              <p className="text-[0.8125rem] font-body text-foreground leading-relaxed whitespace-pre-line rounded-xl bg-red-50/70 border border-red-200 px-3 py-2.5">
                 {m.evitar}
               </p>
             </Bloco>
@@ -208,12 +208,12 @@ export function FichaDaMarca({ m, aoFechar }: { m: MarcaDoParceiro | null; aoFec
               <div className="flex flex-wrap gap-1.5">
                 {tags.map((h) => (
                   <button key={h} type="button" onClick={() => copiar(h, "Hashtag copiada.")}
-                    className="text-[11.5px] font-body px-2 py-1 rounded-lg bg-muted border border-border/60 hover:border-primary/40 transition-colors">
+                    className="text-[0.71875rem] font-body px-2 py-1 rounded-lg bg-muted border border-border/60 hover:border-primary/40 transition-colors">
                     {h}
                   </button>
                 ))}
                 <button type="button" onClick={() => copiar(tags.join(" "), "Todas as hashtags copiadas.")}
-                  className="text-[11.5px] font-body font-bold px-2 py-1 rounded-lg text-primary hover:underline">
+                  className="text-[0.71875rem] font-body font-bold px-2 py-1 rounded-lg text-primary hover:underline">
                   copiar todas
                 </button>
               </div>
@@ -233,7 +233,7 @@ export function FichaDaMarca({ m, aoFechar }: { m: MarcaDoParceiro | null; aoFec
             </Bloco>
           )}
 
-          <p className="text-[11px] font-body text-muted-foreground pt-1 border-t border-border">
+          <p className="text-[0.6875rem] font-body text-muted-foreground pt-1 border-t border-border">
             Quem mantém esta ficha é a agência. Faltou alguma coisa aqui, é com ela.
           </p>
         </div>
@@ -254,7 +254,7 @@ function CorDaAgencia({ agenciaId }: { agenciaId: string }) {
   const atual = cores[agenciaId] ?? null;
   return (
     <div className="mt-3 pt-3 border-t border-border/70">
-      <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">Minha cor pra esta agência</p>
+      <p className="text-[0.65625rem] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">Minha cor pra esta agência</p>
       <div className="flex flex-wrap items-center gap-1.5">
         {CORES_DE_AGENCIA.map((c) => (
           <button key={c} type="button" title={c}
@@ -267,10 +267,10 @@ function CorDaAgencia({ agenciaId }: { agenciaId: string }) {
         ))}
         {atual && (
           <button type="button" onClick={() => salvar.mutate({ agenciaId, cor: null })}
-            className="text-[11px] font-body text-muted-foreground hover:text-foreground ml-1">sem cor</button>
+            className="text-[0.6875rem] font-body text-muted-foreground hover:text-foreground ml-1">sem cor</button>
         )}
       </div>
-      <p className="text-[10.5px] font-body text-muted-foreground mt-1.5">Pinta as mensagens dela e o topo do card. Só você vê.</p>
+      <p className="text-[0.65625rem] font-body text-muted-foreground mt-1.5">Pinta as mensagens dela e o topo do card. Só você vê.</p>
     </div>
   );
 }
@@ -288,10 +288,10 @@ export default function Marcas() {
       {/* AS MARCAS: o miolo da tela. Cada uma abre a ficha. */}
       <section data-tour="pm-marcas">
         <div className="flex items-baseline gap-2 mb-2 px-0.5">
-          <h2 className="font-display font-bold text-[15px] text-foreground flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /> As marcas que passam pela sua mão</h2>
-          {marcas.length > 0 && <span className="text-[11.5px] font-body text-muted-foreground">{marcas.length}</span>}
+          <h2 className="font-display font-bold text-[0.9375rem] text-foreground flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /> As marcas que passam pela sua mão</h2>
+          {marcas.length > 0 && <span className="text-[0.71875rem] font-body text-muted-foreground">{marcas.length}</span>}
         </div>
-        <p className="text-[11.5px] font-body text-muted-foreground mb-3 px-0.5">
+        <p className="text-[0.71875rem] font-body text-muted-foreground mb-3 px-0.5">
           Clique numa marca pra abrir a ficha: cor, fontes, hashtags, tom de voz, o que evitar e as referências.
           É a informação que antes vinha repetida em cada card de peça.
         </p>
@@ -324,28 +324,28 @@ export default function Marcas() {
                           : <span className="text-white font-display font-bold text-sm">{m.nome.charAt(0).toUpperCase()}</span>}
                       </span>
                       <span className="min-w-0">
-                        <span className="block font-display font-bold text-[14px] text-foreground truncate">{m.nome}</span>
-                        <span className="block text-[11px] font-body text-muted-foreground truncate">via {m.agencia_nome}</span>
+                        <span className="block font-display font-bold text-[0.875rem] text-foreground truncate">{m.nome}</span>
+                        <span className="block text-[0.6875rem] font-body text-muted-foreground truncate">via {m.agencia_nome}</span>
                       </span>
                     </span>
                     <span className="flex items-center gap-1.5 mt-2.5 flex-wrap">
                       {m.abertos > 0 && (
-                        <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                        <span className="text-[0.65625rem] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
                           {m.abertos} na sua mão
                         </span>
                       )}
                       {m.entregues_30d > 0 && (
-                        <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">
+                        <span className="text-[0.65625rem] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">
                           {m.entregues_30d} em 30 dias
                         </span>
                       )}
                       {m.evitar?.trim() && (
-                        <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+                        <span className="text-[0.65625rem] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
                           tem regra
                         </span>
                       )}
                       {(m.links ?? []).length > 0 && (
-                        <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground inline-flex items-center gap-1">
+                        <span className="text-[0.65625rem] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground inline-flex items-center gap-1">
                           <FolderOpen className="h-2.5 w-2.5" /> {(m.links ?? []).length} link{(m.links ?? []).length > 1 ? "s" : ""}
                         </span>
                       )}
@@ -361,7 +361,7 @@ export default function Marcas() {
       {/* AS AGÊNCIAS: quem me acoplou. Ficou depois das marcas porque é o dado
           de relação, não o de trabalho do dia. */}
       <section data-tour="pm-agencias">
-        <h2 className="font-display font-bold text-[15px] text-foreground mb-2 px-0.5">Quem me acoplou</h2>
+        <h2 className="font-display font-bold text-[0.9375rem] text-foreground mb-2 px-0.5">Quem me acoplou</h2>
         {isLoading ? (
           <div className="grid place-items-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : erroAgencias && agencias.length === 0 ? (
@@ -383,8 +383,8 @@ export default function Marcas() {
                       {a.agencia_nome.charAt(0).toUpperCase()}
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-display font-bold text-[14px] text-foreground truncate">{a.agencia_nome}</span>
-                      <span className="block text-[11.5px] font-body text-muted-foreground">
+                      <span className="block font-display font-bold text-[0.875rem] text-foreground truncate">{a.agencia_nome}</span>
+                      <span className="block text-[0.71875rem] font-body text-muted-foreground">
                         Você atende como {ROTULO_PAPEL[a.meu_papel] ?? a.meu_papel}
                         {" · "}{a.abertos} na mão{" · "}{a.entregues_30d} em 30 dias
                       </span>

@@ -224,7 +224,7 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
               active ? "bg-primary/15 text-primary" : "bg-primary/10 text-primary/90 hover:bg-primary/15 hover:text-primary",
             )}
           >
-            <span className="truncate text-[10.5px] font-display font-extrabold uppercase tracking-[0.1em]">{t(n.label)}</span>
+            <span className="truncate text-[0.65625rem] font-display font-extrabold uppercase tracking-[0.1em]">{t(n.label)}</span>
             <ChevronDown className={cn("h-3 w-3 shrink-0 transition-transform duration-200", !isOpen && "-rotate-90")} />
           </button>
           {/* Abre/fecha deslizando (truque do grid 0fr → 1fr): nada de sumir

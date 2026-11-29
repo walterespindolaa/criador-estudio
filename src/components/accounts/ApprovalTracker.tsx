@@ -54,14 +54,14 @@ export function ApprovalTracker({ hideHeader = false, limit, statusFilter = null
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-body font-medium text-foreground truncate">{it.title}</p>
-                <p className="text-[11px] text-muted-foreground font-body truncate">
+                <p className="text-[0.6875rem] text-muted-foreground font-body truncate">
                   {it.client_name ?? "Cliente"}{it.scheduled_date ? ` · ${it.scheduled_date}` : ""}
                 </p>
                 {isAdjust && it.last_comment && (
-                  <p className="text-[11px] text-orange-700 font-body truncate mt-0.5">“{it.last_comment}”</p>
+                  <p className="text-[0.6875rem] text-orange-700 font-body truncate mt-0.5">“{it.last_comment}”</p>
                 )}
               </div>
-              <span className={`shrink-0 text-[11px] font-body font-semibold px-2 py-1 rounded-full inline-flex items-center gap-1 ${
+              <span className={`shrink-0 text-[0.6875rem] font-body font-semibold px-2 py-1 rounded-full inline-flex items-center gap-1 ${
                 isAdjust ? "bg-orange-100 text-orange-800 border border-orange-200" : "bg-yellow-100 text-yellow-900 border border-yellow-300"
               }`}>
                 {isAdjust ? <RotateCcw className="h-3 w-3" /> : <Clock className="h-3 w-3" />}

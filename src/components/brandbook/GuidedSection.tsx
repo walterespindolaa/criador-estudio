@@ -92,12 +92,12 @@ export function GuidedSection({
           <div className="min-w-0">
             <h3 className="font-display font-bold text-base text-foreground">{title}</h3>
             {descricao && (
-              <p className="text-[12px] font-body text-muted-foreground mt-0.5 leading-snug">{descricao}</p>
+              <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5 leading-snug">{descricao}</p>
             )}
           </div>
         </div>
         <span className={cn(
-          "shrink-0 text-[11px] font-body font-bold tabular-nums rounded-full px-2 py-0.5",
+          "shrink-0 text-[0.6875rem] font-body font-bold tabular-nums rounded-full px-2 py-0.5",
           completo ? (cor?.feito ?? "bg-emerald-100 text-emerald-700") : "bg-muted text-muted-foreground",
         )}>
           {feitas}/{questions.length}
@@ -112,7 +112,7 @@ export function GuidedSection({
             <div key={q.key}>
               <label
                 htmlFor={idDaPergunta(sectionKey, q.key)}
-                className="block text-[13px] font-body font-semibold text-foreground leading-snug mb-1.5"
+                className="block text-[0.8125rem] font-body font-semibold text-foreground leading-snug mb-1.5"
               >
                 {q.label}
               </label>
@@ -146,7 +146,7 @@ export function GuidedSection({
           <button
             type="button"
             onClick={() => setPromptAberto((v) => !v)}
-            className="w-full flex items-center gap-2 text-left text-[12.5px] font-body text-muted-foreground hover:text-foreground transition-colors"
+            className="w-full flex items-center gap-2 text-left text-[0.78125rem] font-body text-muted-foreground hover:text-foreground transition-colors"
           >
             <Sparkles className="h-3.5 w-3.5 text-primary shrink-0" />
             <span className="flex-1">Quer um guia a partir dessas respostas? Copie o prompt e cole no ChatGPT ou Claude.</span>
@@ -157,7 +157,7 @@ export function GuidedSection({
               <div className="bg-muted/30 rounded-xl p-4 border border-border max-h-48 overflow-y-auto">
                 <pre className="text-xs font-body text-foreground whitespace-pre-wrap">{chatPrompt}</pre>
               </div>
-              <p className="text-[11.5px] font-body text-muted-foreground leading-relaxed">
+              <p className="text-[0.71875rem] font-body text-muted-foreground leading-relaxed">
                 O guia é ponto de partida, não roteiro fechado. A sua essência e a sua experiência são o que a Cria IA não tem.
               </p>
               <CopyButton text={chatPrompt} />

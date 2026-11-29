@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 export function SeloDestaque({ curto = false, className }: { curto?: boolean; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-0.5 rounded-full bg-primary px-2 py-0.5 align-middle text-[10px] font-bold tracking-wide text-primary-foreground", className)}
+    <span className={cn("inline-flex items-center gap-0.5 rounded-full bg-primary px-2 py-0.5 align-middle text-[0.625rem] font-bold tracking-wide text-primary-foreground", className)}
       title="Destaque no Criakut">
       <Star className="h-2.5 w-2.5 fill-current" />{!curto && " DESTAQUE"}
     </span>

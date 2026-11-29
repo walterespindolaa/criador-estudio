@@ -149,7 +149,7 @@ export function PipelineBoard() {
           { label: "Receita mensal", value: brl(metrics.mrr) },
         ].map((m) => (
           <div key={m.label} className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-body font-semibold">{m.label}</p>
+            <p className="text-[0.6875rem] uppercase tracking-wider text-muted-foreground font-body font-semibold">{m.label}</p>
             <p className="text-xl font-display font-extrabold text-foreground mt-1">{m.value}</p>
           </div>
         ))}
@@ -171,8 +171,8 @@ export function PipelineBoard() {
             return (
               <div key={stage} className="w-60 shrink-0">
                 <div className="flex items-center justify-between px-2 py-2">
-                  <h4 className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">{CRM_STAGE_LABELS[stage]}</h4>
-                  <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{col.length}</Badge>
+                  <h4 className="text-[0.6875rem] font-bold text-muted-foreground uppercase tracking-wider">{CRM_STAGE_LABELS[stage]}</h4>
+                  <Badge variant="secondary" className="text-[0.625rem] h-4 px-1.5">{col.length}</Badge>
                 </div>
                 <Droppable droppableId={stage}>
                 {(dropP, dropS) => (
@@ -188,20 +188,20 @@ export function PipelineBoard() {
                         style={{ ...dragP.draggableProps.style, ...(lead.color ? { borderLeftColor: lead.color, borderLeftWidth: 4 } : {}) }}
                         className={cn("rounded-xl border border-border bg-card p-3 cursor-grab active:cursor-grabbing hover:shadow-md transition-all", dragS.isDragging && "shadow-warm-lg ring-2 ring-primary/40")}>
                         <p className="text-xs font-display font-bold text-foreground truncate">{lead.name}</p>
-                        {lead.company && <p className="text-[10px] text-muted-foreground truncate">{lead.company}</p>}
+                        {lead.company && <p className="text-[0.625rem] text-muted-foreground truncate">{lead.company}</p>}
                         <div className="flex flex-wrap gap-1 mt-1.5">
-                          {lead.segment && <Badge variant="outline" className="text-[9px] h-4">{lead.segment}</Badge>}
-                          {lead.closing_potential && <Badge variant="outline" className="text-[9px] h-4">{POT[lead.closing_potential]} {lead.closing_potential}</Badge>}
-                          {openCount > 0 && <Badge variant="outline" className="text-[9px] h-4 gap-0.5"><ListTodo className="h-2.5 w-2.5" />{openCount}</Badge>}
+                          {lead.segment && <Badge variant="outline" className="text-[0.5625rem] h-4">{lead.segment}</Badge>}
+                          {lead.closing_potential && <Badge variant="outline" className="text-[0.5625rem] h-4">{POT[lead.closing_potential]} {lead.closing_potential}</Badge>}
+                          {openCount > 0 && <Badge variant="outline" className="text-[0.5625rem] h-4 gap-0.5"><ListTodo className="h-2.5 w-2.5" />{openCount}</Badge>}
                         </div>
-                        {Number(lead.monthly_value) > 0 && <p className="text-[11px] font-semibold text-primary flex items-center gap-0.5 mt-1.5"><DollarSign className="h-3 w-3" />{brl(lead.monthly_value)}</p>}
-                        {lead.next_interaction_date && <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-1"><Target className="h-2.5 w-2.5" />{new Date(lead.next_interaction_date + "T00:00:00").toLocaleDateString("pt-BR")}</p>}
+                        {Number(lead.monthly_value) > 0 && <p className="text-[0.6875rem] font-semibold text-primary flex items-center gap-0.5 mt-1.5"><DollarSign className="h-3 w-3" />{brl(lead.monthly_value)}</p>}
+                        {lead.next_interaction_date && <p className="text-[0.625rem] text-muted-foreground flex items-center gap-1 mt-1"><Target className="h-2.5 w-2.5" />{new Date(lead.next_interaction_date + "T00:00:00").toLocaleDateString("pt-BR")}</p>}
                       </div>
                       )}
                       </Draggable>
                     );
                   })}
-                  {col.length === 0 && <div className="text-center py-12 text-muted-foreground/40 text-[10px]">Arraste leads aqui</div>}
+                  {col.length === 0 && <div className="text-center py-12 text-muted-foreground/40 text-[0.625rem]">Arraste leads aqui</div>}
                   {dropP.placeholder}
                 </div>
                 )}
@@ -228,10 +228,10 @@ export function PipelineBoard() {
                       const overdue = !!t.due_date && t.due_date < today;
                       return (
                         <div key={t.id} className="flex items-center gap-2 text-xs rounded-lg hover:bg-muted/40 px-1.5 py-1 -mx-1.5 transition-colors">
-                          <button onClick={() => updateTask.mutate({ id: t.id, status: "concluida" })} className="shrink-0 text-muted-foreground hover:text-primary" title="Concluir"><Circle className="h-3.5 w-3.5" /></button>
+                          <button aria-label="Concluir" onClick={() => updateTask.mutate({ id: t.id, status: "concluida" })} className="shrink-0 text-muted-foreground hover:text-primary" title="Concluir"><Circle className="h-3.5 w-3.5" /></button>
                           <button onClick={() => setPanelEdit(t)} className="flex-1 truncate text-left text-foreground hover:text-primary">{t.title}</button>
-                          {t.due_date && <span className={cn("text-[10px] shrink-0", overdue ? "text-destructive font-semibold" : "text-muted-foreground")}>{shortDate(t.due_date)}</span>}
-                          <button onClick={() => setPanelEdit(t)} className="shrink-0 text-muted-foreground hover:text-primary" title="Editar"><Pencil className="h-3 w-3" /></button>
+                          {t.due_date && <span className={cn("text-[0.625rem] shrink-0", overdue ? "text-destructive font-semibold" : "text-muted-foreground")}>{shortDate(t.due_date)}</span>}
+                          <button aria-label="Editar" onClick={() => setPanelEdit(t)} className="shrink-0 text-muted-foreground hover:text-primary" title="Editar"><Pencil className="h-3 w-3" /></button>
                         </div>
                       );
                     })}
@@ -319,7 +319,7 @@ function LeadDialog({ lead, onClose, onCreate, onUpdate, onDelete, saving }: {
                 type="button"
                 onClick={() => set({ color: null })}
                 className={cn(
-                  "h-7 rounded-full border px-3 text-[11px] font-body transition-colors",
+                  "h-7 rounded-full border px-3 text-[0.6875rem] font-body transition-colors",
                   f.color ? "border-border text-muted-foreground hover:bg-muted" : "border-foreground/40 bg-muted text-foreground",
                 )}
               >
@@ -357,9 +357,9 @@ function NewLeadTasks({ tasks, onAdd, onRemove }: {
         <div className="space-y-1 mb-2">
           {tasks.map((t, i) => (
             <div key={i} className="flex items-center gap-2 rounded-lg bg-card border border-border px-2.5 py-1.5">
-              <span className="text-[13px] font-body text-foreground flex-1 min-w-0 truncate">{t.title}</span>
-              {t.due && <span className="text-[11px] font-body text-muted-foreground shrink-0">{t.due.split("-").reverse().slice(0, 2).join("/")}</span>}
-              <button type="button" onClick={() => onRemove(i)} className="text-muted-foreground hover:text-destructive shrink-0"><X className="h-3.5 w-3.5" /></button>
+              <span className="text-[0.8125rem] font-body text-foreground flex-1 min-w-0 truncate">{t.title}</span>
+              {t.due && <span className="text-[0.6875rem] font-body text-muted-foreground shrink-0">{t.due.split("-").reverse().slice(0, 2).join("/")}</span>}
+              <button aria-label="Fechar" type="button" onClick={() => onRemove(i)} className="text-muted-foreground hover:text-destructive shrink-0"><X className="h-3.5 w-3.5" /></button>
             </div>
           ))}
         </div>
@@ -368,9 +368,9 @@ function NewLeadTasks({ tasks, onAdd, onRemove }: {
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nova tarefa…" className="h-9 rounded-xl flex-1"
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
         <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="h-9 rounded-xl w-36" />
-        <Button type="button" size="sm" className="h-9 px-3" onClick={add} disabled={!title.trim()}><Plus className="h-4 w-4" /></Button>
+        <Button aria-label="Adicionar" type="button" size="sm" className="h-9 px-3" onClick={add} disabled={!title.trim()}><Plus className="h-4 w-4" /></Button>
       </div>
-      <p className="text-[11px] font-body text-muted-foreground mt-1.5">Elas são criadas junto com o lead.</p>
+      <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5">Elas são criadas junto com o lead.</p>
     </div>
   );
 }
@@ -400,9 +400,9 @@ function LeadTasks({ leadId }: { leadId: string }) {
                 {t.status === "concluida" ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4" />}
               </button>
               <button type="button" onClick={() => setEditing(t)} className={cn("flex-1 truncate text-left hover:text-primary", t.status === "concluida" && "line-through text-muted-foreground")}>{t.title}</button>
-              {t.due_date && <span className="text-[10px] text-muted-foreground shrink-0">{new Date(t.due_date + "T00:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</span>}
-              <button type="button" onClick={() => setEditing(t)} className="shrink-0 text-muted-foreground hover:text-primary" title="Editar"><Pencil className="h-3.5 w-3.5" /></button>
-              <button type="button" onClick={() => deleteTask.mutate(t.id)} className="shrink-0 text-muted-foreground hover:text-destructive" title="Excluir"><Trash2 className="h-3.5 w-3.5" /></button>
+              {t.due_date && <span className="text-[0.625rem] text-muted-foreground shrink-0">{new Date(t.due_date + "T00:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</span>}
+              <button aria-label="Editar" type="button" onClick={() => setEditing(t)} className="shrink-0 text-muted-foreground hover:text-primary" title="Editar"><Pencil className="h-3.5 w-3.5" /></button>
+              <button aria-label="Excluir" type="button" onClick={() => deleteTask.mutate(t.id)} className="shrink-0 text-muted-foreground hover:text-destructive" title="Excluir"><Trash2 className="h-3.5 w-3.5" /></button>
             </div>
           ))}
         </div>
@@ -410,7 +410,7 @@ function LeadTasks({ leadId }: { leadId: string }) {
       <div className="flex items-center gap-2">
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nova tarefa..." className="rounded-lg h-9 text-sm" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
         <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="rounded-lg h-9 text-sm w-36" />
-        <Button type="button" size="sm" onClick={add} disabled={!title.trim() || createTask.isPending}><Plus className="h-3.5 w-3.5" /></Button>
+        <Button aria-label="Adicionar" type="button" size="sm" onClick={add} disabled={!title.trim() || createTask.isPending}><Plus className="h-3.5 w-3.5" /></Button>
       </div>
       {editing && <TaskEditDialog task={editing} onClose={() => setEditing(null)} />}
     </div>
@@ -458,7 +458,7 @@ function TaskEditDialog({ task, onClose }: { task: CrmTask; onClose: () => void 
               <div className="flex items-baseline justify-between gap-2">
                 <Label className="text-xs">Horário</Label>
                 {/* O input de hora do navegador não tem como esvaziar. */}
-                {dueTime && <button type="button" onClick={() => setDueTime("")} className="text-[11px] font-body text-muted-foreground hover:text-destructive transition-colors">Limpar</button>}
+                {dueTime && <button type="button" onClick={() => setDueTime("")} className="text-[0.6875rem] font-body text-muted-foreground hover:text-destructive transition-colors">Limpar</button>}
               </div>
               <Input type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} className="rounded-xl" />
             </div>

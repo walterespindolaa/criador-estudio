@@ -109,11 +109,11 @@ export function AdminRecados() {
                 <div className="min-w-0 flex-1">
                   {b.title && <p className="text-sm font-semibold text-foreground">{b.title}</p>}
                   <p className="text-sm text-muted-foreground break-words">{b.message}</p>
-                  <p className="text-[11px] text-muted-foreground/70 mt-1">{new Date(b.created_at).toLocaleString("pt-BR")} · {AUD_LABEL[b.audience] ?? "Todos"} · {b.active ? "ativo" : "inativo"}</p>
+                  <p className="text-[0.6875rem] text-muted-foreground/70 mt-1">{new Date(b.created_at).toLocaleString("pt-BR")} · {AUD_LABEL[b.audience] ?? "Todos"} · {b.active ? "ativo" : "inativo"}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Switch checked={b.active} onCheckedChange={(v) => setActive.mutate({ id: b.id, active: v })} />
-                  <button onClick={async () => { if (await confirmar({ titulo: "Excluir este recado?" })) remove.mutate(b.id); }} className="text-destructive p-1 rounded-lg hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></button>
+                  <button aria-label="Excluir" onClick={async () => { if (await confirmar({ titulo: "Excluir este recado?" })) remove.mutate(b.id); }} className="text-destructive p-1 rounded-lg hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></button>
                 </div>
               </div>
             ))}

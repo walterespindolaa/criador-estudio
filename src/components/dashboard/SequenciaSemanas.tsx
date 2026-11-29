@@ -49,8 +49,8 @@ export function SequenciaSemanas({ seq, temMeta, hoje, proximo, onNovoPost, onDe
             <Flame className="h-6 w-6" strokeWidth={2.4} />
           </span>
           <div className="min-w-0">
-            <p className="font-display font-extrabold text-[22px] leading-tight text-foreground">Comece sua sequência</p>
-            <p className="text-[13px] font-body text-muted-foreground">
+            <p className="font-display font-extrabold text-[1.375rem] leading-tight text-foreground">Comece sua sequência</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground">
               {temMeta
                 ? `Publique ${plural(seq.meta, "post", "posts")} até domingo e a 1ª semana entra na conta.`
                 : "Escolha quantos posts quer publicar por semana e a gente conta as semanas seguidas."}
@@ -64,15 +64,15 @@ export function SequenciaSemanas({ seq, temMeta, hoje, proximo, onNovoPost, onDe
         )}
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={onNovoPost}
-            className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#2D4A2B] bg-[#2D4A2B] px-4 h-10 text-[13px] font-body font-extrabold text-white">
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#2D4A2B] bg-[#2D4A2B] px-4 h-10 text-[0.8125rem] font-body font-extrabold text-white">
             <Plus className="h-4 w-4" /> Publicar o 1º post da semana
           </button>
           {!temMeta && (
             <button type="button" onClick={onDefinirMeta}
-              className="inline-flex items-center rounded-full border-2 border-foreground bg-card px-4 h-10 text-[13px] font-body font-extrabold">Definir minha meta</button>
+              className="inline-flex items-center rounded-full border-2 border-foreground bg-card px-4 h-10 text-[0.8125rem] font-body font-extrabold">Definir minha meta</button>
           )}
         </div>
-        {temMeta && avisoProximo && <p className="text-[12.5px] font-body text-muted-foreground">{avisoProximo.trim()}</p>}
+        {temMeta && avisoProximo && <p className="text-[0.78125rem] font-body text-muted-foreground">{avisoProximo.trim()}</p>}
       </section>
     );
   }
@@ -88,10 +88,10 @@ export function SequenciaSemanas({ seq, temMeta, hoje, proximo, onNovoPost, onDe
           <Flame className="h-6 w-6" strokeWidth={2.4} />
         </span>
         <div className="min-w-0">
-          <p className="font-display font-extrabold text-[30px] sm:text-[34px] leading-none text-foreground tabular-nums">
+          <p className="font-display font-extrabold text-[1.875rem] sm:text-[2.125rem] leading-none text-foreground tabular-nums">
             {plural(seq.atual, "semana", "semanas")}
           </p>
-          <p className="text-[13px] font-body text-muted-foreground">
+          <p className="text-[0.8125rem] font-body text-muted-foreground">
             {seq.atual === 1 ? "batendo" : "seguidas batendo"} a sua meta de {plural(seq.meta, "post", "posts")}
           </p>
         </div>
@@ -107,14 +107,14 @@ export function SequenciaSemanas({ seq, temMeta, hoje, proximo, onNovoPost, onDe
             <li key={s.inicio} className="flex flex-col items-center gap-1"
               title={`${s.inicio.slice(8)}/${mes} a ${fim.slice(8)}/${fim.slice(5, 7)}: ${plural(s.total, "post", "posts")}`}>
               <span className={cn(
-                "grid h-[30px] w-[30px] place-items-center rounded-full border-2 text-[11px] font-body font-extrabold",
+                "grid h-[30px] w-[30px] place-items-center rounded-full border-2 text-[0.6875rem] font-body font-extrabold",
                 s.atual
                   ? s.batida ? "border-[#2D4A2B] bg-[#2D4A2B] text-white" : "border-dashed border-[#EA4918] text-[#EA4918]"
                   : s.batida ? "border-[#2D4A2B] bg-[#2D4A2B] text-white" : "border-border text-muted-foreground",
               )}>
                 {s.batida ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : s.atual ? `${s.total}/${seq.meta}` : "·"}
               </span>
-              <span className="h-3 text-[10px] font-body font-bold leading-3 text-muted-foreground">{rotulo}</span>
+              <span className="h-3 text-[0.625rem] font-body font-bold leading-3 text-muted-foreground">{rotulo}</span>
             </li>
           );
         })}
@@ -124,8 +124,8 @@ export function SequenciaSemanas({ seq, temMeta, hoje, proximo, onNovoPost, onDe
         <i className="block h-full rounded-full bg-[#EA4918] transition-[width]" style={{ width: `${pct}%` }} />
       </div>
 
-      <p className="rounded-xl bg-[#FFF1EA] dark:bg-orange-500/10 px-3 py-2 text-[13px] font-body text-foreground">{dica}</p>
-      <p className="text-[11.5px] font-body text-muted-foreground">Maior sequência: {plural(seq.maior, "semana", "semanas")}</p>
+      <p className="rounded-xl bg-[#FFF1EA] dark:bg-orange-500/10 px-3 py-2 text-[0.8125rem] font-body text-foreground">{dica}</p>
+      <p className="text-[0.71875rem] font-body text-muted-foreground">Maior sequência: {plural(seq.maior, "semana", "semanas")}</p>
     </section>
   );
 }

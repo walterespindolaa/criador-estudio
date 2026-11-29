@@ -41,7 +41,7 @@ export function PedidoPortfolioDoCard({ postId }: { postId: string }) {
             </Button>
           </div>
         )}
-        <p className="mt-3 text-[11px] text-muted-foreground">Cliente que nunca deixa (ou sempre deixa)? Na ficha dele, em Canal da marca, dá pra deixar fixo e não perguntar mais.</p>
+        <p className="mt-3 text-[0.6875rem] text-muted-foreground">Cliente que nunca deixa (ou sempre deixa)? Na ficha dele, em Canal da marca, dá pra deixar fixo e não perguntar mais.</p>
       </PopoverContent>
     </Popover>
   );

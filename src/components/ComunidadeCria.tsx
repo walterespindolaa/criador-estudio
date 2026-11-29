@@ -90,19 +90,19 @@ export function FaixaComunidade({ semMargem = false, lugar = "topo" }: { semMarg
           <img src="/comunidade-cria.webp" alt="" width={72} height={72}
             className="h-14 w-14 shrink-0 -rotate-6 rounded-full border-2 border-foreground bg-[#F4EFE3] md:h-16 md:w-16 lg:h-[72px] lg:w-[72px]" />
           <div className="min-w-0">
-            <span className="inline-block -rotate-2 rounded-full border-2 border-foreground bg-[#FFCF03] px-2.5 py-0.5 font-display text-[12px] font-extrabold text-[#0A0A0A]">cupons só lá</span>
-            <p className="mt-1 font-display text-[19px] font-extrabold leading-[1.05] [text-wrap:balance] md:text-[21px] lg:text-[23px]">Entra pra comunidade do Cria no WhatsApp</p>
-            <p className="mt-1 max-w-[62ch] text-[13.5px] font-body leading-snug text-white/90">Dicas de conteúdo toda semana, novidades antes de todo mundo e cupons que não saem em outro lugar.</p>
+            <span className="inline-block -rotate-2 rounded-full border-2 border-foreground bg-[#FFCF03] px-2.5 py-0.5 font-display text-[0.75rem] font-extrabold text-[#0A0A0A]">cupons só lá</span>
+            <p className="mt-1 font-display text-[1.1875rem] font-extrabold leading-[1.05] [text-wrap:balance] md:text-[1.3125rem] lg:text-[1.4375rem]">Entra pra comunidade do Cria no WhatsApp</p>
+            <p className="mt-1 max-w-[62ch] text-[0.84375rem] font-body leading-snug text-white/90">Dicas de conteúdo toda semana, novidades antes de todo mundo e cupons que não saem em outro lugar.</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <button type="button" onClick={abrir}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-foreground bg-[#F4EFE3] px-5 font-display text-[15px] font-extrabold text-[#0A0A0A] shadow-[0_3px_0_hsl(var(--foreground))] transition-transform active:translate-y-[2px] active:shadow-[0_1px_0_hsl(var(--foreground))] md:flex-none">
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-foreground bg-[#F4EFE3] px-5 font-display text-[0.9375rem] font-extrabold text-[#0A0A0A] shadow-[0_3px_0_hsl(var(--foreground))] transition-transform active:translate-y-[2px] active:shadow-[0_1px_0_hsl(var(--foreground))] md:flex-none">
             <Balao className="h-5 w-5 text-[#01A652]" />Quero entrar
           </button>
           {!rodape && (
             <button type="button" onClick={adiar}
-              className="h-11 px-1 text-[13px] font-semibold text-white/90 underline underline-offset-2">Agora não</button>
+              className="h-11 px-1 text-[0.8125rem] font-semibold text-white/90 underline underline-offset-2">Agora não</button>
           )}
         </div>
       </div>

@@ -91,19 +91,19 @@ export function FichaDono({ partnerId, aoFechar, aPagar }: { partnerId: string |
           <>
             <SheetHeader className="mb-4 text-left">
               <div className="flex items-center gap-3">
-                <span className="h-11 w-11 rounded-full border-2 grid place-items-center font-display font-extrabold text-[18px] bg-[#FFE46B]" style={{ borderColor: TINTA }}>
+                <span className="h-11 w-11 rounded-full border-2 grid place-items-center font-display font-extrabold text-[1.125rem] bg-[#FFE46B]" style={{ borderColor: TINTA }}>
                   {(data.dono.nome ?? "?").trim()[0]?.toUpperCase()}
                 </span>
                 <div className="min-w-0">
-                  <SheetTitle className="font-display font-extrabold text-[20px] leading-tight">{data.dono.nome ?? "Sem nome"}</SheetTitle>
-                  <p className="text-[12.5px] text-muted-foreground">
+                  <SheetTitle className="font-display font-extrabold text-[1.25rem] leading-tight">{data.dono.nome ?? "Sem nome"}</SheetTitle>
+                  <p className="text-[0.78125rem] text-muted-foreground">
                     {ROTULO_DONO[data.dono.tipo] ?? data.dono.tipo} · {data.dono.cupons.join(", ") || "sem código"} · desde {dataBR(data.dono.desde)}
                     {data.dono.tem_conta ? "" : " · sem conta no Cria"}
                   </p>
-                  <p className="text-[12.5px] mt-0.5 inline-flex items-center gap-1">
+                  <p className="text-[0.78125rem] mt-0.5 inline-flex items-center gap-1">
                     Pix: {mascararPix(data.dono.pix) ?? <span className="text-[#EA4918] font-bold">sem chave Pix</span>}
                     {data.dono.pix && (
-                      <button type="button" className="text-muted-foreground hover:text-foreground" title="Copiar chave completa"
+                      <button aria-label="Copiar chave completa" type="button" className="text-muted-foreground hover:text-foreground" title="Copiar chave completa"
                         onClick={async () => { try { await navigator.clipboard.writeText(data.dono.pix!); setCopiou(true); setTimeout(() => setCopiou(false), 1500); } catch { toast.error("Não consegui copiar."); } }}>
                         {copiou ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                       </button>
@@ -114,18 +114,18 @@ export function FichaDono({ partnerId, aoFechar, aPagar }: { partnerId: string |
             </SheetHeader>
 
             <div className="grid grid-cols-3 gap-3 mb-4">
-              <Cartao><p className="text-[11px] font-extrabold uppercase text-muted-foreground">A pagar</p><p className="font-display font-extrabold text-[20px]">{brl(data.totais.a_pagar)}</p></Cartao>
-              <Cartao><p className="text-[11px] font-extrabold uppercase text-muted-foreground">Já pago</p><p className="font-display font-extrabold text-[20px]">{brl(data.totais.pago)}</p></Cartao>
-              <Cartao><p className="text-[11px] font-extrabold uppercase text-muted-foreground">Previsto 3 meses</p><p className="font-display font-extrabold text-[20px]">{brl(previsto3)}</p></Cartao>
+              <Cartao><p className="text-[0.6875rem] font-extrabold uppercase text-muted-foreground">A pagar</p><p className="font-display font-extrabold text-[1.25rem]">{brl(data.totais.a_pagar)}</p></Cartao>
+              <Cartao><p className="text-[0.6875rem] font-extrabold uppercase text-muted-foreground">Já pago</p><p className="font-display font-extrabold text-[1.25rem]">{brl(data.totais.pago)}</p></Cartao>
+              <Cartao><p className="text-[0.6875rem] font-extrabold uppercase text-muted-foreground">Previsto 3 meses</p><p className="font-display font-extrabold text-[1.25rem]">{brl(previsto3)}</p></Cartao>
             </div>
 
             <Cartao className="mb-4">
-              <p className="font-display font-extrabold text-[15px] mb-2">Clientes que vieram pelo código · mensalidade a mensalidade</p>
+              <p className="font-display font-extrabold text-[0.9375rem] mb-2">Clientes que vieram pelo código · mensalidade a mensalidade</p>
               {!data.clientes.length ? (
-                <p className="text-[13px] text-muted-foreground">Ninguém assinou com esse código ainda.</p>
+                <p className="text-[0.8125rem] text-muted-foreground">Ninguém assinou com esse código ainda.</p>
               ) : (
                 <div className="overflow-x-auto -mx-1 px-1">
-                  <table className="w-full text-[11px] border-separate border-spacing-[3px] min-w-[620px]">
+                  <table className="w-full text-[0.6875rem] border-separate border-spacing-[3px] min-w-[620px]">
                     <thead>
                       <tr className="text-muted-foreground">
                         <th className="text-left font-extrabold">cliente</th>
@@ -141,7 +141,7 @@ export function FichaDono({ partnerId, aoFechar, aPagar }: { partnerId: string |
                             <td className="pr-2 whitespace-nowrap">
                               <span className="font-bold">{iniciais(c.nome)}</span>
                               <span className="text-muted-foreground"> · {c.status === "teste" ? "teste" : (c.plano ?? "")}</span>
-                              <span className="block text-[10px] text-muted-foreground">{textoRegra(c.regra, true)}</span>
+                              <span className="block text-[0.625rem] text-muted-foreground">{textoRegra(c.regra, true)}</span>
                             </td>
                             {Array.from({ length: 12 }, (_, i) => {
                               const cel = celulaDe(c, i + 1);
@@ -159,7 +159,7 @@ export function FichaDono({ partnerId, aoFechar, aPagar }: { partnerId: string |
                   </table>
                 </div>
               )}
-              <div className="flex flex-wrap gap-2 mt-3 text-[11px]">
+              <div className="flex flex-wrap gap-2 mt-3 text-[0.6875rem]">
                 {([["teste", "teste"], ["paga", "paga"], ["apagar", "a pagar"], ["prevista", "prevista"], ["fora", "fora da regra (carência)"], ["cancelou", "cancelou"]] as [Celula["tipo"], string][]).map(([t, r]) => (
                   <span key={t} className="inline-flex items-center gap-1"><span className={`h-3 w-4 rounded-sm border-[1.5px] ${ESTILO[t]}`} style={{ borderColor: TINTA }} />{r}</span>
                 ))}
@@ -169,7 +169,7 @@ export function FichaDono({ partnerId, aoFechar, aPagar }: { partnerId: string |
             <Cartao className="mb-4">
               <div className="flex flex-wrap items-end gap-2">
                 <div className="flex-1 min-w-[200px]">
-                  <p className="text-[11px] font-extrabold uppercase text-muted-foreground mb-1">Comprovante (link ou nota)</p>
+                  <p className="text-[0.6875rem] font-extrabold uppercase text-muted-foreground mb-1">Comprovante (link ou nota)</p>
                   <Input value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Pix enviado 10/11, id E123..." />
                 </div>
                 <BotaoAcao primario disabled={!grupos.length || pagando} onClick={pagar}
@@ -179,20 +179,20 @@ export function FichaDono({ partnerId, aoFechar, aPagar }: { partnerId: string |
                 <BotaoAcao onClick={csv}><Download className="h-3.5 w-3.5" />CSV</BotaoAcao>
               </div>
               {grupos.length > 0 && (
-                <p className="text-[11.5px] text-muted-foreground mt-2">
+                <p className="text-[0.71875rem] text-muted-foreground mt-2">
                   Fecha {grupos.map((g) => mesNome(g.competencia)).join(", ")}. O mês corrente continua acumulando.
                 </p>
               )}
             </Cartao>
 
             <Cartao>
-              <p className="font-display font-extrabold text-[15px] mb-2">Pagamentos feitos</p>
+              <p className="font-display font-extrabold text-[0.9375rem] mb-2">Pagamentos feitos</p>
               {!data.pagamentos.length ? (
-                <p className="text-[13px] text-muted-foreground">Nenhum ainda.</p>
+                <p className="text-[0.8125rem] text-muted-foreground">Nenhum ainda.</p>
               ) : (
                 <ul className="divide-y">
                   {data.pagamentos.map((p) => (
-                    <li key={p.competencia} className="py-2 flex items-center gap-3 text-[13px]">
+                    <li key={p.competencia} className="py-2 flex items-center gap-3 text-[0.8125rem]">
                       <span className="font-bold w-14">{dataBR(p.pago_em)}</span>
                       <span className="flex-1 min-w-0 truncate">{mesNome(p.competencia)} · {p.mensalidades} {p.mensalidades === 1 ? "mensalidade" : "mensalidades"}</span>
                       {(p.comprovante || p.nota) && <Etiqueta cor="#fff">comprovante</Etiqueta>}

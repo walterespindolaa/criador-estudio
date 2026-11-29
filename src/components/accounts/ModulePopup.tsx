@@ -196,14 +196,14 @@ export function ModulePopup({ module: m, onClose }: { module: ModuleWithStatus |
                 {/* ── A dor (só pra quem ainda não tem) ── */}
                 {!active && dor && (
                   <div className="mt-5 rounded-2xl px-4 py-3" style={{ background: `${cor}0F`, borderLeft: `3px solid ${cor}` }}>
-                    <p className="text-[10.5px] uppercase tracking-wider font-body font-bold mb-1" style={{ color: cor }}>Te soa familiar?</p>
-                    <p className="text-[13px] font-body text-foreground/90 leading-relaxed">{dor}</p>
+                    <p className="text-[0.65625rem] uppercase tracking-wider font-body font-bold mb-1" style={{ color: cor }}>Te soa familiar?</p>
+                    <p className="text-[0.8125rem] font-body text-foreground/90 leading-relaxed">{dor}</p>
                   </div>
                 )}
 
                 {/* ── O que destrava ── */}
                 <div className="mt-4 text-left">
-                  <p className="text-[10.5px] uppercase tracking-wider text-muted-foreground font-body font-bold mb-2.5">O que você destrava</p>
+                  <p className="text-[0.65625rem] uppercase tracking-wider text-muted-foreground font-body font-bold mb-2.5">O que você destrava</p>
                   <ul className="space-y-2">
                     {benefits.map((b, i) => (
                       <li key={i} className="flex items-start gap-2.5 text-sm font-body text-foreground/90">
@@ -219,10 +219,10 @@ export function ModulePopup({ module: m, onClose }: { module: ModuleWithStatus |
                 {/* ── Na prática: cenários concretos que dão ideia de uso ── */}
                 {napratica.length > 0 && (
                   <div className="mt-4 rounded-2xl border border-border bg-muted/30 px-4 py-3">
-                    <p className="text-[10.5px] uppercase tracking-wider text-muted-foreground font-body font-bold mb-2">Na prática</p>
+                    <p className="text-[0.65625rem] uppercase tracking-wider text-muted-foreground font-body font-bold mb-2">Na prática</p>
                     <ul className="space-y-2">
                       {napratica.map((t, i) => (
-                        <li key={i} className="flex items-start gap-2 text-[13px] font-body text-foreground leading-relaxed">
+                        <li key={i} className="flex items-start gap-2 text-[0.8125rem] font-body text-foreground leading-relaxed">
                           <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: cor }} />
                           {t}
                         </li>
@@ -231,7 +231,7 @@ export function ModulePopup({ module: m, onClose }: { module: ModuleWithStatus |
                   </div>
                 )}
 
-                <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground font-body mt-4">
+                <p className="flex items-center justify-center gap-1.5 text-[0.6875rem] text-muted-foreground font-body mt-4">
                   <Check className="h-3.5 w-3.5" /> {active ? "Assinatura ativa" : m.coming_soon ? "Avisamos quando estiver disponível" : "Ativa na hora · cobrança separada · cancele quando quiser"}
                 </p>
 
@@ -251,7 +251,7 @@ export function ModulePopup({ module: m, onClose }: { module: ModuleWithStatus |
                   ) : m.coming_soon ? (
                     <Button className="w-full rounded-xl h-12" disabled>Em breve</Button>
                   ) : (
-                    <Button className="w-full rounded-xl h-12 text-[15px]" onClick={() => onBuy(m.code)} disabled={busy}>
+                    <Button className="w-full rounded-xl h-12 text-[0.9375rem]" onClick={() => onBuy(m.code)} disabled={busy}>
                       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Quero o {m.name} · {brl(m.price_cents)}/mês</>}
                     </Button>
                   )}

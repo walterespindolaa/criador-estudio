@@ -83,7 +83,7 @@ export function UpgradeGate({ feature, children }: { feature: FeatureKey; childr
             ? `Essa ferramenta está no ${plano.name}. A conta de ${primeiro} não tem esse plano, então ela fica fechada aqui também.`
             : `A conta de ${primeiro} não tem acesso a essa ferramenta.`}
         </p>
-        <p className="mt-2 text-[12px] font-body text-muted-foreground max-w-sm">
+        <p className="mt-2 text-[0.75rem] font-body text-muted-foreground max-w-sm">
           Quem libera é a dona da conta, assinando pelo Cria dela.
         </p>
       </div>
@@ -97,7 +97,7 @@ export function UpgradeGate({ feature, children }: { feature: FeatureKey; childr
       <div className="relative max-w-xl">
         <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1 mb-3">
           <Sparkles className="h-3.5 w-3.5" />
-          <span className="text-[11px] font-body font-bold uppercase tracking-wider">
+          <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wider">
             {plano ? `Está no ${plano.name}` : "Faça upgrade"}
           </span>
         </span>
@@ -110,7 +110,7 @@ export function UpgradeGate({ feature, children }: { feature: FeatureKey; childr
         <ul className="mt-5 space-y-2.5">
           {def.ganhos.map((g) => (
             <li key={g} className="flex items-start gap-2.5 text-sm font-body text-foreground">
-              <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-secondary text-[10px] font-black text-secondary-foreground">
+              <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-secondary text-[0.625rem] font-black text-secondary-foreground">
                 <Check className="h-3 w-3" />
               </span>
               {g}
@@ -124,7 +124,7 @@ export function UpgradeGate({ feature, children }: { feature: FeatureKey; childr
             <ArrowRight className="h-4 w-4 ml-1.5" />
           </Button>
           {plano && (
-            <p className="text-[12px] font-body text-muted-foreground">
+            <p className="text-[0.75rem] font-body text-muted-foreground">
               {plano.tagline}. Cancela quando quiser.
             </p>
           )}

@@ -50,35 +50,35 @@ export function AdminCriakut() {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
         {kpis.map(([n, l, alerta]) => (
-          <div key={l} className="rounded-2xl border border-border bg-card p-3 text-[12px] text-muted-foreground">
-            <b className={cn("block font-display text-[24px] text-foreground", alerta && "text-red-600")}>{n}</b>{l}
+          <div key={l} className="rounded-2xl border border-border bg-card p-3 text-[0.75rem] text-muted-foreground">
+            <b className={cn("block font-display text-[1.5rem] text-foreground", alerta && "text-red-600")}>{n}</b>{l}
           </div>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-border bg-card p-4 text-[13px]">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-border bg-card p-4 text-[0.8125rem]">
         <label className="flex items-center gap-2"><Switch checked={p.aberto} disabled={acao.isPending}
           onCheckedChange={async (v) => { if (await confirmar({ titulo: v ? "Abrir o Criakut pra todo mundo?" : "Voltar a ser só pra convidados?", acao: v ? "Abrir" : "Voltar", destrutivo: false })) acao.mutate({ tipo: "config", chave: "aberto", ligar: v }); }} />
-          <span><b>Criakut aberto pra todos</b><span className="block text-[11.5px] text-muted-foreground">{p.aberto ? "qualquer conta entra" : `só admin e ${p.convidados} convidados`}</span></span></label>
+          <span><b>Criakut aberto pra todos</b><span className="block text-[0.71875rem] text-muted-foreground">{p.aberto ? "qualquer conta entra" : `só admin e ${p.convidados} convidados`}</span></span></label>
         <label className="flex items-center gap-2"><Switch checked={p.destaque_ativo} disabled={acao.isPending}
           onCheckedChange={async (v) => { if (await confirmar({ titulo: v ? "Começar a vender o Destaque (R$ 14,90/mês)?" : "Parar de vender o Destaque?", descricao: v ? undefined : "Quem já pagou continua até cancelar.", acao: v ? "Começar" : "Parar", destrutivo: !v })) acao.mutate({ tipo: "config", chave: "destaque_ativo", ligar: v }); }} />
-          <span><b>Vender Destaque</b><span className="block text-[11.5px] text-muted-foreground">{p.destaque_ativo ? "botão aparece pra prestador e social mídia" : "desligado"}</span></span></label>
+          <span><b>Vender Destaque</b><span className="block text-[0.71875rem] text-muted-foreground">{p.destaque_ativo ? "botão aparece pra prestador e social mídia" : "desligado"}</span></span></label>
         <div className="flex min-w-[260px] flex-1 items-center gap-2">
           <Input value={email} placeholder="e-mail pra convidar" onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") convidar(); }} />
           <Button variant="outline" disabled={acao.isPending} onClick={convidar}>Convidar</Button>
         </div>
-        {p.pontes && <span className="text-[12px] text-muted-foreground">Pontes: {Object.entries(p.pontes).map(([k, v]) => `${k} ${v}`).join(" · ")}</span>}
+        {p.pontes && <span className="text-[0.75rem] text-muted-foreground">Pontes: {Object.entries(p.pontes).map(([k, v]) => `${k} ${v}`).join(" · ")}</span>}
       </div>
 
       {(p.comunidades_pendentes?.length ?? 0) > 0 && (
         <div className="rounded-2xl border border-amber-300 bg-card p-4">
-          <p className="mb-2 font-display text-[16px] font-bold">Comunidades pra aprovar ({p.comunidades_pendentes!.length})</p>
+          <p className="mb-2 font-display text-[1rem] font-bold">Comunidades pra aprovar ({p.comunidades_pendentes!.length})</p>
           <div className="divide-y divide-border">
             {p.comunidades_pendentes!.map((c) => (
-              <div key={c.id} className="flex flex-wrap items-start gap-3 py-3 text-[13px]">
+              <div key={c.id} className="flex flex-wrap items-start gap-3 py-3 text-[0.8125rem]">
                 <CapaComunidade tema={c.emoji} forma="mini" className="h-10 w-10 shrink-0 rounded-lg" />
                 <div className="min-w-0 flex-1">
-                  <b>{c.nome}</b> <span className="text-[11.5px] text-muted-foreground">· pra {c.publico} · sugerida por {c.autor?.nome ?? "?"} {quandoFoi(c.criado_em)}</span>
+                  <b>{c.nome}</b> <span className="text-[0.71875rem] text-muted-foreground">· pra {c.publico} · sugerida por {c.autor?.nome ?? "?"} {quandoFoi(c.criado_em)}</span>
                   {c.descricao && <p className="mt-0.5 text-muted-foreground">{c.descricao}</p>}
                 </div>
                 <div className="flex gap-1.5">
@@ -95,15 +95,15 @@ export function AdminCriakut() {
       )}
 
       <div className="rounded-2xl border border-border bg-card p-4">
-        <p className="mb-2 font-display text-[16px] font-bold">Denúncias abertas ({p.denuncias.length})</p>
-        {p.denuncias.length === 0 ? <p className="text-[13px] text-muted-foreground">Nenhuma.</p> : (
+        <p className="mb-2 font-display text-[1rem] font-bold">Denúncias abertas ({p.denuncias.length})</p>
+        {p.denuncias.length === 0 ? <p className="text-[0.8125rem] text-muted-foreground">Nenhuma.</p> : (
           <div className="divide-y divide-border">
             {p.denuncias.map((d) => (
-              <div key={d.tipo + d.alvo_id} className="flex flex-wrap items-start gap-3 py-3 text-[13px]">
+              <div key={d.tipo + d.alvo_id} className="flex flex-wrap items-start gap-3 py-3 text-[0.8125rem]">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11.5px] text-muted-foreground">{TIPO[d.tipo]} de <b className="text-foreground">{d.autor?.nome ?? "?"}</b> · {d.quantas} {d.quantas === 1 ? "denúncia" : "denúncias"} · {quandoFoi(d.ultima)} {d.oculto && <span className="font-bold text-red-600">· OCULTO</span>}</p>
+                  <p className="text-[0.71875rem] text-muted-foreground">{TIPO[d.tipo]} de <b className="text-foreground">{d.autor?.nome ?? "?"}</b> · {d.quantas} {d.quantas === 1 ? "denúncia" : "denúncias"} · {quandoFoi(d.ultima)} {d.oculto && <span className="font-bold text-red-600">· OCULTO</span>}</p>
                   <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap">{d.texto ?? "(apagado)"}</p>
-                  {d.motivos?.length ? <p className="mt-0.5 text-[11.5px] text-muted-foreground">Motivos: {d.motivos.join(" / ")}</p> : null}
+                  {d.motivos?.length ? <p className="mt-0.5 text-[0.71875rem] text-muted-foreground">Motivos: {d.motivos.join(" / ")}</p> : null}
                 </div>
                 <div className="flex gap-1.5">
                   <Button size="sm" variant="destructive" disabled={acao.isPending} onClick={() => acao.mutate({ tipo: "moderar", qual: d.tipo, alvo: d.alvo_id, ocultar: true })}>{d.tipo === "perfil" ? "Esconder página" : "Esconder"}</Button>
@@ -116,8 +116,8 @@ export function AdminCriakut() {
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-        <table className="w-full text-[12.5px]">
-          <thead className="bg-muted/50 text-[11px] uppercase tracking-wide text-muted-foreground">
+        <table className="w-full text-[0.78125rem]">
+          <thead className="bg-muted/50 text-[0.6875rem] uppercase tracking-wide text-muted-foreground">
             <tr>{["Página", "Propostas", "Fechadas", "Concluídas", "Pagas", "Avaliadas", "Paradas", "Avisos de contato"].map((h, i) => <th key={h} className={cn("px-3 py-2 font-semibold", i ? "text-right" : "text-left")}>{h}</th>)}</tr>
           </thead>
           <tbody>
@@ -136,7 +136,7 @@ export function AdminCriakut() {
           </tbody>
         </table>
       </div>
-      <p className="text-[11.5px] text-muted-foreground">Linha vermelha: muita proposta, nenhuma conclusão e vários avisos de contato. É o padrão de quem puxa o cliente pra fora do Cria.</p>
+      <p className="text-[0.71875rem] text-muted-foreground">Linha vermelha: muita proposta, nenhuma conclusão e vários avisos de contato. É o padrão de quem puxa o cliente pra fora do Cria.</p>
     </div>
   );
 }

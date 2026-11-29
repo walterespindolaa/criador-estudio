@@ -165,7 +165,7 @@ export function RichTextInput({ value, onChange, placeholder, rows = 3 }: RichTe
         >
           U
         </button>
-        <span className="ml-auto text-[10.5px] font-body text-muted-foreground hidden sm:inline">
+        <span className="ml-auto text-[0.65625rem] font-body text-muted-foreground hidden sm:inline">
           selecione o texto e clique
         </span>
       </div>
@@ -182,7 +182,7 @@ export function RichTextInput({ value, onChange, placeholder, rows = 3 }: RichTe
           nenhuma não precisa de uma cópia de si mesmo embaixo. */}
       {temMarcador && (
         <div className="border-t border-border bg-muted/20 px-3 py-2">
-          <p className="text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground mb-0.5">
+          <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-0.5">
             Fica assim
           </p>
           <p className="text-sm font-body text-foreground whitespace-pre-wrap break-words">

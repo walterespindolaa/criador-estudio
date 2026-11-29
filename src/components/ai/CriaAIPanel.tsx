@@ -380,7 +380,7 @@ export function CriaAIPanel() {
       }
     : undefined;
 
-  const botaoTopo = "h-11 rounded-full border-2 border-foreground bg-background hover:bg-muted font-body font-bold text-[14px] inline-flex items-center justify-center gap-1.5 transition-colors";
+  const botaoTopo = "h-11 rounded-full border-2 border-foreground bg-background hover:bg-muted font-body font-bold text-[0.875rem] inline-flex items-center justify-center gap-1.5 transition-colors";
 
   return (
     <>
@@ -403,8 +403,8 @@ export function CriaAIPanel() {
             >
               <AvatarCria size={isMobile ? 40 : 46} />
               <div className="flex-1 min-w-0">
-                <p className="font-display font-extrabold text-[18px] md:text-[20px] leading-tight">Cria IA</p>
-                <p className="text-[12px] md:text-[13px] text-muted-foreground font-body flex items-center gap-1.5 truncate">
+                <p className="font-display font-extrabold text-[1.125rem] md:text-[1.25rem] leading-tight">Cria IA</p>
+                <p className="text-[0.75rem] md:text-[0.8125rem] text-muted-foreground font-body flex items-center gap-1.5 truncate">
                   <span className="h-2 w-2 rounded-full bg-[#01A652] shrink-0" />
                   <span className="truncate">{hasBrandContext ? "Já conhece sua marca" : "Pronta pra criar"}</span>
                 </p>
@@ -454,11 +454,11 @@ export function CriaAIPanel() {
               <div className="max-w-[780px] mx-auto">
                 {!hasMessages && !loading ? (
                   <div data-tour="cria-ia-atalhos" className="pt-1 md:pt-5">
-                    <p className="[font-family:'Grand_Hotel',cursive] text-[28px] md:text-[34px] text-[#D9480F] -rotate-2 origin-left leading-none">
+                    <p className="[font-family:'Grand_Hotel',cursive] text-[1.75rem] md:text-[2.125rem] text-[#D9480F] -rotate-2 origin-left leading-none">
                       oi{primeiroNome ? `, ${primeiroNome}` : ""}!
                     </p>
-                    <h2 className="font-display font-extrabold text-[30px] md:text-[40px] leading-[1.05] mt-1">O que vamos criar hoje?</h2>
-                    <p className="text-[14px] md:text-[16px] text-muted-foreground font-body mt-2 mb-5 md:mb-6 leading-relaxed">
+                    <h2 className="font-display font-extrabold text-[1.875rem] md:text-[2.5rem] leading-[1.05] mt-1">O que vamos criar hoje?</h2>
+                    <p className="text-[0.875rem] md:text-[1rem] text-muted-foreground font-body mt-2 mb-5 md:mb-6 leading-relaxed">
                       {hasBrandContext
                         ? "Já li o seu brandbook, então tudo sai no seu tom. Escolhe um atalho ou escreve do seu jeito."
                         : "Escolhe um atalho ou escreve do seu jeito. Preenche o brandbook pra eu criar com a sua cara."}
@@ -470,8 +470,8 @@ export function CriaAIPanel() {
                           <span className="grid h-10 w-10 place-items-center rounded-[38%_62%_55%_45%/48%_42%_58%_52%]" style={{ background: qa.color }}>
                             <qa.Icon className="h-[19px] w-[19px]" style={{ color: qa.dark ? "#0A0A0A" : "#fff" }} />
                           </span>
-                          <span className="font-display font-extrabold text-[15px] md:text-[17px] leading-tight">{qa.label}</span>
-                          <span className="text-[12.5px] md:text-[13px] text-muted-foreground font-body leading-snug">{qa.desc}</span>
+                          <span className="font-display font-extrabold text-[0.9375rem] md:text-[1.0625rem] leading-tight">{qa.label}</span>
+                          <span className="text-[0.78125rem] md:text-[0.8125rem] text-muted-foreground font-body leading-snug">{qa.desc}</span>
                         </button>
                       ))}
                     </div>
@@ -482,7 +482,7 @@ export function CriaAIPanel() {
                       msg.role === "user" ? (
                         <div key={msg.id} className="flex justify-end">
                           <div className="max-w-[85%] md:max-w-[70%] rounded-[20px] rounded-br-md border-2 border-[#F4B79C] bg-[#FFE3D6] text-[#0A0A0A] px-4 py-2.5">
-                            <p className="text-[14.5px] md:text-[15px] font-body whitespace-pre-line leading-relaxed">{msg.content}</p>
+                            <p className="text-[0.90625rem] md:text-[0.9375rem] font-body whitespace-pre-line leading-relaxed">{msg.content}</p>
                           </div>
                         </div>
                       ) : (
@@ -490,7 +490,7 @@ export function CriaAIPanel() {
                           <AvatarCria size={isMobile ? 30 : 36} className="mt-0.5" />
                           <div className="flex-1 min-w-0 space-y-3">
                             {msg.content && (
-                              <p className="text-[14.5px] md:text-[15.5px] font-body leading-relaxed"
+                              <p className="text-[0.90625rem] md:text-[0.96875rem] font-body leading-relaxed"
                                 dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderMarkdown(msg.content)) }} />
                             )}
                             {msg.ideias?.map((i, idx) => {
@@ -498,32 +498,32 @@ export function CriaAIPanel() {
                               return (
                                 <div key={idx} className="rounded-[22px] border-2 border-foreground bg-card p-4 md:p-[18px] space-y-2.5">
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-[#0A0A0A]" style={{ background: CORES_IDEIA[idx % CORES_IDEIA.length] }}>
+                                    <span className="text-[0.6875rem] font-bold px-2.5 py-0.5 rounded-full text-[#0A0A0A]" style={{ background: CORES_IDEIA[idx % CORES_IDEIA.length] }}>
                                       Ideia {idx + 1}
                                     </span>
-                                    {i.formato && <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-muted text-foreground/80">{i.formato}</span>}
+                                    {i.formato && <span className="text-[0.6875rem] font-bold px-2.5 py-0.5 rounded-full bg-muted text-foreground/80">{i.formato}</span>}
                                   </div>
-                                  <p className="font-display font-extrabold text-[18px] md:text-[20px] leading-tight">{i.titulo}</p>
-                                  {i.descricao && <p className="text-[14px] md:text-[14.5px] font-body text-foreground/80 leading-relaxed">{i.descricao}</p>}
+                                  <p className="font-display font-extrabold text-[1.125rem] md:text-[1.25rem] leading-tight">{i.titulo}</p>
+                                  {i.descricao && <p className="text-[0.875rem] md:text-[0.90625rem] font-body text-foreground/80 leading-relaxed">{i.descricao}</p>}
                                   {i.texto_tela && (
                                     <div className="rounded-[14px] bg-muted/60 px-3.5 py-2.5">
-                                      <span className="block text-[10.5px] font-bold tracking-wider text-muted-foreground">TEXTO NA TELA</span>
-                                      <span className="text-[14px] font-body leading-snug">{i.texto_tela}</span>
+                                      <span className="block text-[0.65625rem] font-bold tracking-wider text-muted-foreground">TEXTO NA TELA</span>
+                                      <span className="text-[0.875rem] font-body leading-snug">{i.texto_tela}</span>
                                     </div>
                                   )}
                                   <div className="flex gap-2 flex-wrap pt-0.5">
                                     <button type="button" onClick={() => void salvarIdeia(msg.id, idx, i)} disabled={salva || createIdea.isPending}
-                                      className={cn("h-10 px-3.5 rounded-full border-2 border-foreground font-body font-bold text-[13.5px] text-background transition-colors",
+                                      className={cn("h-10 px-3.5 rounded-full border-2 border-foreground font-body font-bold text-[0.84375rem] text-background transition-colors",
                                         salva ? "bg-[#01A652] border-[#01A652]" : "bg-foreground hover:bg-[#2a2722]")}>
                                       {salva ? "Salva no banco de ideias" : "Salvar no banco de ideias"}
                                     </button>
                                     <button type="button" disabled={loading}
                                       onClick={() => void sendMessage(`Transforma a ideia "${i.titulo}" num roteiro de reels com gancho, desenvolvimento e chamada pra ação.`)}
-                                      className="h-10 px-3.5 rounded-full border-2 border-border bg-background hover:border-foreground font-body font-bold text-[13.5px] disabled:opacity-50">
+                                      className="h-10 px-3.5 rounded-full border-2 border-border bg-background hover:border-foreground font-body font-bold text-[0.84375rem] disabled:opacity-50">
                                       Virar roteiro
                                     </button>
                                     <button type="button" onClick={() => copiar(textoDaIdeia(i))}
-                                      className="h-10 px-3 rounded-full font-body font-semibold text-[13.5px] text-foreground/80 hover:bg-muted inline-flex items-center gap-1.5">
+                                      className="h-10 px-3 rounded-full font-body font-semibold text-[0.84375rem] text-foreground/80 hover:bg-muted inline-flex items-center gap-1.5">
                                       <Copy className="h-3.5 w-3.5" /> Copiar
                                     </button>
                                   </div>
@@ -532,11 +532,11 @@ export function CriaAIPanel() {
                             })}
                             {msg.id === ultimaIA?.id && !loading && !!msg.sugestoes?.length && (
                               <div>
-                                <p className="text-[12.5px] font-body font-bold text-muted-foreground mb-2">Quer seguir por onde?</p>
+                                <p className="text-[0.78125rem] font-body font-bold text-muted-foreground mb-2">Quer seguir por onde?</p>
                                 <div className="flex gap-2 flex-wrap">
                                   {msg.sugestoes.map((s) => (
                                     <button key={s} type="button" onClick={() => void sendMessage(s)}
-                                      className="h-10 px-3.5 rounded-full border-2 border-dashed border-foreground font-body font-semibold text-[13.5px] hover:bg-muted">
+                                      className="h-10 px-3.5 rounded-full border-2 border-dashed border-foreground font-body font-semibold text-[0.84375rem] hover:bg-muted">
                                       {s}
                                     </button>
                                   ))}
@@ -570,7 +570,7 @@ export function CriaAIPanel() {
                   <div className="flex gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1">
                     {QUICK_ACTIONS.map((qa) => (
                       <button key={qa.label} type="button" disabled={loading} onClick={() => void sendMessage(qa.build(ctx))}
-                        className="shrink-0 h-8 px-3 rounded-full bg-muted hover:bg-muted/70 font-body font-semibold text-[12.5px] text-foreground/80 inline-flex items-center gap-1.5 disabled:opacity-50">
+                        className="shrink-0 h-8 px-3 rounded-full bg-muted hover:bg-muted/70 font-body font-semibold text-[0.78125rem] text-foreground/80 inline-flex items-center gap-1.5 disabled:opacity-50">
                         <span className="h-2 w-2 rounded-full" style={{ background: qa.color }} />
                         {qa.label}
                       </button>
@@ -592,7 +592,7 @@ export function CriaAIPanel() {
                     placeholder="Me conta o que você precisa criar..."
                     disabled={loading}
                     rows={1}
-                    className="flex-1 border-0 shadow-none focus-visible:ring-0 resize-none min-h-[44px] max-h-32 px-0 py-2.5 text-[16px] md:text-[15px] font-body bg-transparent"
+                    className="flex-1 border-0 shadow-none focus-visible:ring-0 resize-none min-h-[44px] max-h-32 px-0 py-2.5 text-[1rem] md:text-[0.9375rem] font-body bg-transparent"
                   />
                   <button type="submit" disabled={!input.trim() || loading} aria-label="Enviar"
                     className="h-11 w-11 shrink-0 rounded-2xl bg-[#EA4918] text-white grid place-items-center disabled:opacity-40 transition-opacity">
@@ -600,7 +600,7 @@ export function CriaAIPanel() {
                   </button>
                 </form>
                 {!isMobile && (
-                  <p className="text-[12px] text-muted-foreground font-body text-center">Enter envia. Shift + Enter pula linha. As conversas ficam no Histórico.</p>
+                  <p className="text-[0.75rem] text-muted-foreground font-body text-center">Enter envia. Shift + Enter pula linha. As conversas ficam no Histórico.</p>
                 )}
               </div>
             </div>
@@ -631,7 +631,7 @@ export function CriaAIPanel() {
         >
           <AvatarCria size={56} />
           {unread > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1.5 rounded-full bg-pink-500 border-2 border-background flex items-center justify-center text-[10px] font-display font-bold text-white">
+            <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1.5 rounded-full bg-pink-500 border-2 border-background flex items-center justify-center text-[0.625rem] font-display font-bold text-white">
               {unread > 9 ? "9+" : unread}
             </span>
           )}
@@ -647,11 +647,11 @@ function ListaHistorico({ conversas, atual, onAbrir }: {
   return (
     <div className="flex flex-col min-h-0">
       <div className="flex items-baseline justify-between px-4 pt-3.5 pb-2">
-        <span className="font-display font-extrabold text-[17px]">Suas últimas conversas</span>
-        <span className="text-[12px] text-muted-foreground font-body">10 mais recentes</span>
+        <span className="font-display font-extrabold text-[1.0625rem]">Suas últimas conversas</span>
+        <span className="text-[0.75rem] text-muted-foreground font-body">10 mais recentes</span>
       </div>
       {conversas.length === 0 ? (
-        <p className="px-4 pb-5 pt-1 text-[13.5px] text-muted-foreground font-body">
+        <p className="px-4 pb-5 pt-1 text-[0.84375rem] text-muted-foreground font-body">
           Ainda não tem conversa guardada. As próximas que você fizer aparecem aqui.
         </p>
       ) : (
@@ -667,10 +667,10 @@ function ListaHistorico({ conversas, atual, onAbrir }: {
                 <span className="h-8 w-8 shrink-0 rounded-[10px]" style={{ background: CORES_IDEIA[n % CORES_IDEIA.length] }} />
                 <span className="flex-1 min-w-0">
                   <span className="flex justify-between gap-2">
-                    <span className="font-body font-bold text-[14px] truncate">{c.titulo}</span>
-                    <span className="text-[12px] text-muted-foreground font-body shrink-0">{quandoFoi(c.updated_at)}</span>
+                    <span className="font-body font-bold text-[0.875rem] truncate">{c.titulo}</span>
+                    <span className="text-[0.75rem] text-muted-foreground font-body shrink-0">{quandoFoi(c.updated_at)}</span>
                   </span>
-                  {previa && <span className="block text-[12.5px] text-muted-foreground font-body truncate mt-0.5">{previa}</span>}
+                  {previa && <span className="block text-[0.78125rem] text-muted-foreground font-body truncate mt-0.5">{previa}</span>}
                 </span>
               </button>
             );

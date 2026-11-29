@@ -224,12 +224,12 @@ export function RoteiroEditor({ open, onOpenChange, inicial, salvando, onSalvar,
                 <p className="text-sm font-display font-bold text-foreground flex items-center gap-1.5">
                   <Film className="h-4 w-4 text-primary" /> Cenas
                 </p>
-                <p className="text-[11.5px] font-body text-muted-foreground">
+                <p className="text-[0.71875rem] font-body text-muted-foreground">
                   O que se FALA e o que se FAZ em cada cena. Arraste pra trocar a ordem.
                 </p>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <Button type="button" size="sm" variant="outline" className="rounded-xl h-9"
+                <Button aria-label="Copia a fala de todas as cenas de uma vez, na ordem" type="button" size="sm" variant="outline" className="rounded-xl h-9"
                   disabled={!temFala} onClick={() => void copiarFalas()}
                   title="Copia a fala de todas as cenas de uma vez, na ordem">
                   {copiado ? <Check className="h-3.5 w-3.5 mr-1.5 text-green-600" /> : <Copy className="h-3.5 w-3.5 mr-1.5" />}
@@ -259,7 +259,7 @@ export function RoteiroEditor({ open, onOpenChange, inicial, salvando, onSalvar,
                               <span {...drag.dragHandleProps} className="grid h-7 w-7 place-items-center rounded-lg text-muted-foreground/60 hover:text-foreground cursor-grab active:cursor-grabbing" aria-label="Mover cena">
                                 <GripVertical className="h-4 w-4" />
                               </span>
-                              <span className="text-[12px] font-display font-extrabold text-primary">Cena {i + 1}</span>
+                              <span className="text-[0.75rem] font-display font-extrabold text-primary">Cena {i + 1}</span>
                               <button type="button" onClick={() => delCena(i)}
                                 className="ml-auto grid h-7 w-7 place-items-center rounded-lg text-muted-foreground/50 hover:text-destructive transition-colors" aria-label="Remover cena">
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -271,7 +271,7 @@ export function RoteiroEditor({ open, onOpenChange, inicial, salvando, onSalvar,
                               <Video className="h-3.5 w-3.5 shrink-0 mt-1.5 text-muted-foreground" />
                               <Textarea rows={1} value={c.direcao} onChange={(e) => setCena(i, { direcao: e.target.value })}
                                 placeholder="Direção: o que fazer/filmar aqui (ex.: close no rosto, mostrar o antes e depois)"
-                                className="rounded-lg text-[12.5px] bg-transparent border-none focus-visible:ring-0 min-h-0 py-1" />
+                                className="rounded-lg text-[0.78125rem] bg-transparent border-none focus-visible:ring-0 min-h-0 py-1" />
                             </div>
                           </div>
                           </NoCorpoQuandoArrasta>
@@ -287,7 +287,7 @@ export function RoteiroEditor({ open, onOpenChange, inicial, salvando, onSalvar,
             {/* Antes era outline sobre fundo creme: sumia. A cena é a ação
                 principal desta tela, então ela precisa se ver de longe. */}
             <button type="button" onClick={addCena}
-              className="mt-2 w-full inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary/50 bg-primary/[0.06] px-4 h-11 text-[13px] font-body font-bold text-primary hover:bg-primary/[0.12] hover:border-primary transition-colors">
+              className="mt-2 w-full inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary/50 bg-primary/[0.06] px-4 h-11 text-[0.8125rem] font-body font-bold text-primary hover:bg-primary/[0.12] hover:border-primary transition-colors">
               <Plus className="h-4 w-4" /> Adicionar cena
             </button>
           </div>
@@ -305,5 +305,5 @@ export function RoteiroEditor({ open, onOpenChange, inicial, salvando, onSalvar,
 }
 
 function Rotulo({ children }: { children: React.ReactNode }) {
-  return <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase mb-1">{children}</p>;
+  return <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">{children}</p>;
 }

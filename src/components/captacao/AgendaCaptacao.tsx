@@ -99,13 +99,13 @@ export function AgendaCaptacao({ onVoltar, abaInicial = "calendario", onAbrirPas
           </button>
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-display font-extrabold text-foreground">Agenda de captação</h2>
-            <p className="text-[12px] font-body text-muted-foreground">Libere os horários, mande o link de cada cliente e confirme os pedidos.</p>
+            <p className="text-[0.75rem] font-body text-muted-foreground">Libere os horários, mande o link de cada cliente e confirme os pedidos.</p>
           </div>
         </div>
         <div className="mt-3 flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
           {([["calendario", "Calendário", CalendarRange], ["pedidos", `Pedidos${pendentes.length ? ` (${pendentes.length})` : ""}`, Inbox], ["links", "Links dos clientes", Link2]] as const).map(([v, l, Icone]) => (
             <button key={v} type="button" onClick={() => setAba(v)}
-              className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12.5px] font-body font-bold transition-colors",
+              className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[0.78125rem] font-body font-bold transition-colors",
                 aba === v ? "bg-foreground text-background border-foreground" : "bg-card border-border text-foreground hover:border-blue-300")}>
               <Icone className="h-3.5 w-3.5" /> {l}
               {v === "pedidos" && pendentes.length > 0 && aba !== v && <span className="h-2 w-2 rounded-full bg-amber-500" />}
@@ -214,10 +214,10 @@ function AbaCalendario({ ym, setYm, hoje, onAbrirPasta, onMensagem }: {
           ["3", "Mande o link", "Cada cliente escolhe um. Você confirma."],
         ] as const).map(([n, t, d]) => (
           <div key={n} className="flex items-start gap-2.5 rounded-2xl bg-muted/50 px-3.5 py-2.5">
-            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-foreground text-background text-[11px] font-bold">{n}</span>
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-foreground text-background text-[0.6875rem] font-bold">{n}</span>
             <span className="min-w-0">
-              <span className="block text-[12.5px] font-body font-bold text-foreground">{t}</span>
-              <span className="block text-[11.5px] font-body text-muted-foreground">{d}</span>
+              <span className="block text-[0.78125rem] font-body font-bold text-foreground">{t}</span>
+              <span className="block text-[0.71875rem] font-body text-muted-foreground">{d}</span>
             </span>
           </div>
         ))}
@@ -237,7 +237,7 @@ function AbaCalendario({ ym, setYm, hoje, onAbrirPasta, onMensagem }: {
             </button>
           </div>
           <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
-            {WD.map((w) => <p key={w} className="text-center text-[10px] sm:text-[10.5px] font-body font-bold text-muted-foreground py-1">{w}</p>)}
+            {WD.map((w) => <p key={w} className="text-center text-[0.625rem] sm:text-[0.65625rem] font-body font-bold text-muted-foreground py-1">{w}</p>)}
             {celulas.map((d, i) => {
               if (d == null) return <span key={`v${i}`} />;
               const dia = isoDia(ym, d);
@@ -253,7 +253,7 @@ function AbaCalendario({ ym, setYm, hoje, onAbrirPasta, onMensagem }: {
                     sel && "border-blue-500 bg-blue-50/70 ring-2 ring-blue-200 dark:bg-blue-500/10 dark:ring-blue-500/30",
                     dia === hoje && !sel && "ring-1 ring-blue-400")}>
                   <div className="flex items-center justify-between px-0.5">
-                    <span className="text-[11px] sm:text-[12px] font-body font-bold text-foreground/80">{d}</span>
+                    <span className="text-[0.6875rem] sm:text-[0.75rem] font-body font-bold text-foreground/80">{d}</span>
                     {/* Quadradinho sempre visível nos dias que dá pra marcar: dia cheio
                         de horários não tinha onde tocar pra selecionar (20/10/2026). */}
                     {!passado && (
@@ -268,7 +268,7 @@ function AbaCalendario({ ym, setYm, hoje, onAbrirPasta, onMensagem }: {
                       const si = situacao(s, nomePorId);
                       return (
                         <button key={s.id} type="button" onClick={(e) => { e.stopPropagation(); setDetalheId(s.id); }}
-                          className={cn("block w-full truncate rounded-md px-1 py-[2px] text-left text-[9.5px] sm:text-[10.5px] font-body font-bold leading-tight hover:brightness-95", si.cls)}
+                          className={cn("block w-full truncate rounded-md px-1 py-[2px] text-left text-[0.59375rem] sm:text-[0.65625rem] font-body font-bold leading-tight hover:brightness-95", si.cls)}
                           title={`${horaCurta(s.hora)} ${si.nome}${si.sub ? ` · ${si.sub}` : ""}`}>
                           {horaCurta(s.hora)} <span className="hidden sm:inline">{si.nome}</span>
                           {si.sub && <span className="hidden sm:block truncate font-medium opacity-85">{si.sub}</span>}
@@ -277,15 +277,15 @@ function AbaCalendario({ ym, setYm, hoje, onAbrirPasta, onMensagem }: {
                     })}
                     {doDia.length > 3 && (
                       <button type="button" onClick={(e) => { e.stopPropagation(); setDetalheId(doDia[3].id); }}
-                        className="block text-[9.5px] text-muted-foreground px-1">+{doDia.length - 3}</button>
+                        className="block text-[0.59375rem] text-muted-foreground px-1">+{doDia.length - 3}</button>
                     )}
                   </div>
                 </div>
               );
             })}
           </div>
-          {isLoading && <p className="text-[12px] text-muted-foreground mt-2">Carregando...</p>}
-          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-body text-muted-foreground">
+          {isLoading && <p className="text-[0.75rem] text-muted-foreground mt-2">Carregando...</p>}
+          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[0.6875rem] font-body text-muted-foreground">
             <span className="inline-flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-[3px] bg-blue-100 border border-blue-200" /> livre</span>
             <span className="inline-flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-[3px] bg-violet-100 border border-violet-200" /> só pra um cliente</span>
             <span className="inline-flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-[3px] bg-amber-100 border border-amber-200" /> pedido esperando você</span>
@@ -309,8 +309,8 @@ function AbaCalendario({ ym, setYm, hoje, onAbrirPasta, onMensagem }: {
             <div className="flex items-start gap-2.5">
               <Repeat className="h-4 w-4 text-blue-600 mt-0.5 shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-[12.5px] font-body font-bold text-foreground">Atalho: repetir toda semana</p>
-                <p className="text-[12px] font-body text-muted-foreground">
+                <p className="text-[0.78125rem] font-body font-bold text-foreground">Atalho: repetir toda semana</p>
+                <p className="text-[0.75rem] font-body text-muted-foreground">
                   {resumoSemana ?? "Escolha dias e horários e toque em \"Usar estes horários toda semana\" no painel acima."}
                 </p>
               </div>
@@ -414,8 +414,8 @@ function PainelLiberar({ dias, porDia, slots, semana, duracaoPadrao, local, clie
   if (!dias.length) {
     return (
       <div className="rounded-2xl border border-dashed border-blue-200 bg-blue-50/40 dark:bg-blue-500/5 p-4">
-        <p className="text-[13.5px] font-body font-bold text-foreground">Nenhum dia selecionado</p>
-        <p className="text-[12.5px] font-body text-muted-foreground mt-1">
+        <p className="text-[0.84375rem] font-body font-bold text-foreground">Nenhum dia selecionado</p>
+        <p className="text-[0.78125rem] font-body text-muted-foreground mt-1">
           Toque nos dias do calendário em que você pode gravar. Os horários e pra quem é aparecem aqui.
         </p>
       </div>
@@ -425,17 +425,17 @@ function PainelLiberar({ dias, porDia, slots, semana, duracaoPadrao, local, clie
   const nomesDias = dias.map((d) => `${WD_CURTO[dowDe(d)]} ${d.slice(8, 10)}`);
   return (
     <div className="rounded-2xl border border-blue-200 bg-card p-4">
-      <p className="text-[15px] font-display font-extrabold text-foreground">{dias.length} {dias.length === 1 ? "dia selecionado" : "dias selecionados"}</p>
-      <p className="text-[12px] font-body text-muted-foreground">{juntarE(nomesDias)} de {MESES[Number(dias[0].slice(5, 7)) - 1]}</p>
+      <p className="text-[0.9375rem] font-display font-extrabold text-foreground">{dias.length} {dias.length === 1 ? "dia selecionado" : "dias selecionados"}</p>
+      <p className="text-[0.75rem] font-body text-muted-foreground">{juntarE(nomesDias)} de {MESES[Number(dias[0].slice(5, 7)) - 1]}</p>
 
-      <p className="mt-3 mb-1.5 text-[12px] font-body font-bold text-muted-foreground">Horários</p>
+      <p className="mt-3 mb-1.5 text-[0.75rem] font-body font-bold text-muted-foreground">Horários</p>
       <div className="flex flex-wrap gap-1.5">
         {chips.map((h) => {
           const on = horas.has(h);
           return (
             <button key={h} type="button" aria-pressed={on}
               onClick={() => setHoras((p) => { const n = new Set(p); if (n.has(h)) n.delete(h); else n.add(h); return n; })}
-              className={cn("rounded-full border-[1.5px] px-3 py-1.5 text-[12.5px] font-body font-bold transition-colors",
+              className={cn("rounded-full border-[1.5px] px-3 py-1.5 text-[0.78125rem] font-body font-bold transition-colors",
                 on ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-200" : "border-border bg-background text-foreground hover:border-blue-300")}>
               {horaCurta(h)}
             </button>
@@ -443,14 +443,14 @@ function PainelLiberar({ dias, porDia, slots, semana, duracaoPadrao, local, clie
         })}
         {!abrirNova && (
           <button type="button" onClick={() => setAbrirNova(true)}
-            className="rounded-full border-[1.5px] border-dashed border-border px-3 py-1.5 text-[12.5px] font-body font-bold text-muted-foreground hover:border-blue-300">
+            className="rounded-full border-[1.5px] border-dashed border-border px-3 py-1.5 text-[0.78125rem] font-body font-bold text-muted-foreground hover:border-blue-300">
             + outro
           </button>
         )}
       </div>
       {abrirNova && (
         <div className="mt-2 flex gap-1.5">
-          <Input type="time" value={nova} onChange={(e) => setNova(e.target.value)} className="h-9 rounded-xl text-[13px]" aria-label="Outro horário" autoFocus />
+          <Input type="time" value={nova} onChange={(e) => setNova(e.target.value)} className="h-9 rounded-xl text-[0.8125rem]" aria-label="Outro horário" autoFocus />
           <Button size="sm" variant="outline" disabled={!/^\d{2}:\d{2}$/.test(nova)} className="h-9 rounded-xl"
             onClick={() => { setExtras((p) => [...new Set([...p, nova])]); setHoras((p) => new Set([...p, nova])); setNova(""); setAbrirNova(false); }}>
             Adicionar
@@ -458,22 +458,22 @@ function PainelLiberar({ dias, porDia, slots, semana, duracaoPadrao, local, clie
         </div>
       )}
 
-      <p className="mt-3 mb-1.5 text-[12px] font-body font-bold text-muted-foreground">Duração</p>
+      <p className="mt-3 mb-1.5 text-[0.75rem] font-body font-bold text-muted-foreground">Duração</p>
       <div className="flex gap-1.5">
         {[1, 2, 3, 4].map((h) => (
           <button key={h} type="button" onClick={() => setDur(h)}
-            className={cn("rounded-full border-[1.5px] px-3.5 py-1.5 text-[12.5px] font-body font-bold",
+            className={cn("rounded-full border-[1.5px] px-3.5 py-1.5 text-[0.78125rem] font-body font-bold",
               dur === h ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-200" : "border-border bg-background text-foreground")}>
             {h}h
           </button>
         ))}
       </div>
 
-      <p className="mt-3 mb-1.5 text-[12px] font-body font-bold text-muted-foreground">Pra quem</p>
+      <p className="mt-3 mb-1.5 text-[0.75rem] font-body font-bold text-muted-foreground">Pra quem</p>
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
         {([[true, "Todos os clientes"], [false, "Escolher clientes"]] as const).map(([v, l]) => (
           <button key={String(v)} type="button" onClick={() => setTodos(v)}
-            className={cn("rounded-lg py-2 text-[12px] font-body font-bold transition-colors", todos === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
+            className={cn("rounded-lg py-2 text-[0.75rem] font-body font-bold transition-colors", todos === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
             {l}
           </button>
         ))}
@@ -482,14 +482,14 @@ function PainelLiberar({ dias, porDia, slots, semana, duracaoPadrao, local, clie
         <div className="mt-2 max-h-44 overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
           {listaClientes.map((c) => (
             <button key={c.id} type="button" onClick={() => setCli((p) => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}
-              className="w-full flex items-center gap-2 px-3 py-2 text-left text-[12.5px]">
+              className="w-full flex items-center gap-2 px-3 py-2 text-left text-[0.78125rem]">
               <span className={cn("h-4 w-4 rounded border grid place-items-center shrink-0", cli.has(c.id) ? "bg-violet-600 border-violet-600" : "border-muted-foreground/40")}>
                 {cli.has(c.id) && <Check className="h-3 w-3 text-white" />}
               </span>
               <span className="truncate">{c.name}</span>
             </button>
           ))}
-          {listaClientes.length === 0 && <p className="px-3 py-2 text-[12px] text-muted-foreground">Nenhum cliente ativo.</p>}
+          {listaClientes.length === 0 && <p className="px-3 py-2 text-[0.75rem] text-muted-foreground">Nenhum cliente ativo.</p>}
         </div>
       )}
 
@@ -506,13 +506,13 @@ function PainelLiberar({ dias, porDia, slots, semana, duracaoPadrao, local, clie
         </Button>
       )}
       {plano.pulados.length > 0 && (
-        <p className="mt-2 text-[11.5px] font-body text-muted-foreground leading-relaxed">
+        <p className="mt-2 text-[0.71875rem] font-body text-muted-foreground leading-relaxed">
           Já existem e ficam como estão: {juntarE(plano.pulados)}. Pra tirar um horário, toque nele no calendário.
         </p>
       )}
       {!temSemana && horas.size > 0 && (
         <button type="button" onClick={() => void onSalvarSemana([...new Set(dias.map(dowDe))].sort(), [...horas].sort(ordenaHoras), dur)}
-          className="mt-2 w-full text-[12px] font-body font-bold text-blue-700 hover:underline inline-flex items-center justify-center gap-1.5">
+          className="mt-2 w-full text-[0.75rem] font-body font-bold text-blue-700 hover:underline inline-flex items-center justify-center gap-1.5">
           <Repeat className="h-3.5 w-3.5" /> Usar estes horários toda semana
         </button>
       )}
@@ -550,19 +550,19 @@ function DetalheHorario({ slot, nomePorId, hoje, onFechar, onAbrirPasta, onMensa
   if (sugerir && p) return <SugerirOutro pedido={pedidoCompleto()!} hoje={hoje} onFechar={onFechar} />;
 
   const pedidoEm = p ? new Date(p.created_at) : null;
-  const rotulo = "text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground pt-0.5";
+  const rotulo = "text-[0.65625rem] font-bold uppercase tracking-wider text-muted-foreground pt-0.5";
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onFechar(); }}>
       <DialogContent className="max-w-sm rounded-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between gap-2 pr-6">
             <span className="truncate">{cliente ?? (slot.para_todos ? "Horário livre" : "Horário reservado")}</span>
-            <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-bold", si.cls)}>
+            <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[0.65625rem] font-bold", si.cls)}>
               {slot.status === "livre" ? (slot.para_todos ? "livre pra todos" : "livre") : si.sub}
             </span>
           </DialogTitle>
         </DialogHeader>
-        <dl className="grid grid-cols-[70px_1fr] gap-x-3 gap-y-2 text-[13px] font-body">
+        <dl className="grid grid-cols-[70px_1fr] gap-x-3 gap-y-2 text-[0.8125rem] font-body">
           <dt className={rotulo}>Quando</dt>
           <dd>{dataLonga(slot.dia)} · {faixaDeHorario(slot.hora, slot.duracao)}</dd>
           {slot.local && <><dt className={rotulo}>Local</dt><dd>{slot.local}</dd></>}
@@ -633,14 +633,14 @@ function PraQuem({ slot, onFechar }: { slot: SlotCaptacao; onFechar: () => void 
           {([[true, "Todos os clientes", "Aparece no link de todos."], [false, "Só clientes escolhidos", "Aparece só no link deles."]] as const).map(([v, t, d]) => (
             <button key={String(v)} type="button" onClick={() => setTodos(v)}
               className={cn("w-full text-left rounded-xl border px-3 py-2.5", todos === v ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-border")}>
-              <span className="block text-[13px] font-bold">{t}</span><span className="block text-[11.5px] text-muted-foreground">{d}</span>
+              <span className="block text-[0.8125rem] font-bold">{t}</span><span className="block text-[0.71875rem] text-muted-foreground">{d}</span>
             </button>
           ))}
           {!todos && (
             <div className="max-h-48 overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
               {lista.map((c) => (
                 <button key={c.id} type="button" onClick={() => setSel((p) => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-left text-[13px]">
+                  className="w-full flex items-center gap-2 px-3 py-2 text-left text-[0.8125rem]">
                   <span className={cn("h-4 w-4 rounded border grid place-items-center", sel.has(c.id) ? "bg-blue-600 border-blue-600" : "border-muted-foreground/40")}>
                     {sel.has(c.id) && <Check className="h-3 w-3 text-white" />}
                   </span>
@@ -680,26 +680,26 @@ function EditarSemana({ onFechar }: { onFechar: () => void }) {
     <Dialog open onOpenChange={(v) => { if (!v) onFechar(); }}>
       <DialogContent className="max-w-md rounded-2xl">
         <DialogHeader><DialogTitle>Repetir toda semana</DialogTitle></DialogHeader>
-        <p className="text-[12.5px] text-muted-foreground -mt-2">
+        <p className="text-[0.78125rem] text-muted-foreground -mt-2">
           É só um atalho: "Aplicar no mês" cria estes horários em todas as semanas do mês. Dá pra ajustar dia a dia depois.
         </p>
         <div className="space-y-4">
           <div>
-            <p className="text-[12px] font-bold text-muted-foreground mb-1.5">Dias da semana</p>
+            <p className="text-[0.75rem] font-bold text-muted-foreground mb-1.5">Dias da semana</p>
             <div className="grid grid-cols-7 gap-1">
               {WD_CURTO.map((w, i) => (
                 <button key={w} type="button" onClick={() => setDias((p) => { const n = new Set(p); if (n.has(i)) n.delete(i); else n.add(i); return n; })}
-                  className={cn("rounded-xl border py-2 text-[12px] font-bold", dias.has(i) ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-200" : "border-border text-muted-foreground")}>
+                  className={cn("rounded-xl border py-2 text-[0.75rem] font-bold", dias.has(i) ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-200" : "border-border text-muted-foreground")}>
                   {w}
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <p className="text-[12px] font-bold text-muted-foreground mb-1.5">Horários</p>
+            <p className="text-[0.75rem] font-bold text-muted-foreground mb-1.5">Horários</p>
             <div className="flex flex-wrap gap-1.5">
               {horas.map((h) => (
-                <span key={h} className="inline-flex items-center gap-1 rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-200 px-2.5 py-1.5 text-[12.5px] font-bold">
+                <span key={h} className="inline-flex items-center gap-1 rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-200 px-2.5 py-1.5 text-[0.78125rem] font-bold">
                   {horaCurta(h)}
                   <button type="button" onClick={() => setHoras((p) => p.filter((x) => x !== h))} aria-label={`Tirar ${h}`}><X className="h-3 w-3" /></button>
                 </span>
@@ -715,18 +715,18 @@ function EditarSemana({ onFechar }: { onFechar: () => void }) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <p className="text-[12px] font-bold text-muted-foreground mb-1.5">Duração</p>
+              <p className="text-[0.75rem] font-bold text-muted-foreground mb-1.5">Duração</p>
               <div className="flex gap-1">
                 {[1, 2, 3, 4].map((h) => (
                   <button key={h} type="button" onClick={() => setDur(h)}
-                    className={cn("flex-1 rounded-xl border py-2 text-[12px] font-bold", dur === h ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-200" : "border-border text-muted-foreground")}>
+                    className={cn("flex-1 rounded-xl border py-2 text-[0.75rem] font-bold", dur === h ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-200" : "border-border text-muted-foreground")}>
                     {h}h
                   </button>
                 ))}
               </div>
             </div>
             <div>
-              <p className="text-[12px] font-bold text-muted-foreground mb-1.5">Local padrão (opcional)</p>
+              <p className="text-[0.75rem] font-bold text-muted-foreground mb-1.5">Local padrão (opcional)</p>
               <Input value={local} onChange={(e) => setLocal(e.target.value)} placeholder="Ex.: no cliente" className="h-9 rounded-xl" />
             </div>
           </div>
@@ -766,7 +766,7 @@ function SugerirOutro({ pedido, hoje, onFechar }: { pedido: PedidoCaptacao; hoje
         <DialogHeader><DialogTitle>Sugerir outro horário</DialogTitle></DialogHeader>
         {texto == null ? (
           <>
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-[0.8125rem] text-muted-foreground">
               O horário de {pedido.slot ? `${dataLonga(pedido.slot.dia)} às ${horaCurta(pedido.slot.hora)}` : "este pedido"} volta a ficar livre
               e eu monto uma mensagem com outros horários livres do cliente.
             </p>
@@ -814,24 +814,24 @@ function AbaPedidos({ pedidos, hoje, onMensagem }: { pedidos: PedidoCaptacao[]; 
       {pendentes.length === 0 && (
         <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-center">
           <Inbox className="h-6 w-6 mx-auto text-muted-foreground" />
-          <p className="mt-2 text-[13px] font-body font-bold">Nenhum pedido esperando você</p>
-          <p className="text-[12px] text-muted-foreground">Quando um cliente escolher um horário pelo link, ele aparece aqui e você recebe um aviso.</p>
+          <p className="mt-2 text-[0.8125rem] font-body font-bold">Nenhum pedido esperando você</p>
+          <p className="text-[0.75rem] text-muted-foreground">Quando um cliente escolher um horário pelo link, ele aparece aqui e você recebe um aviso.</p>
         </div>
       )}
       {pendentes.map((p) => (
         <div key={p.id} className="rounded-2xl border border-border bg-card p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[14px] font-body font-bold truncate">{nomePorId.get(p.crm_client_id) ?? "Cliente"}</p>
-              <p className="text-[12.5px] text-muted-foreground flex items-center gap-1">
+              <p className="text-[0.875rem] font-body font-bold truncate">{nomePorId.get(p.crm_client_id) ?? "Cliente"}</p>
+              <p className="text-[0.78125rem] text-muted-foreground flex items-center gap-1">
                 <Clock className="h-3 w-3" /> {p.slot ? `${dataLonga(p.slot.dia)} · ${faixaDeHorario(p.slot.hora, p.slot.duracao)}` : "horário removido"}
               </p>
-              {p.slot?.local && <p className="text-[12px] text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" /> {p.slot.local}</p>}
+              {p.slot?.local && <p className="text-[0.75rem] text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" /> {p.slot.local}</p>}
             </div>
-            <span className="shrink-0 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 px-2.5 py-1 text-[10.5px] font-bold">esperando</span>
+            <span className="shrink-0 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 px-2.5 py-1 text-[0.65625rem] font-bold">esperando</span>
           </div>
-          {p.ideias && <p className="mt-2 text-[13px]"><span className="text-[10.5px] font-bold text-muted-foreground tracking-wider mr-1.5">IDEIAS</span>{p.ideias}</p>}
-          {p.recado && <p className="mt-1 text-[13px]"><span className="text-[10.5px] font-bold text-muted-foreground tracking-wider mr-1.5">RECADO</span>{p.recado}</p>}
+          {p.ideias && <p className="mt-2 text-[0.8125rem]"><span className="text-[0.65625rem] font-bold text-muted-foreground tracking-wider mr-1.5">IDEIAS</span>{p.ideias}</p>}
+          {p.recado && <p className="mt-1 text-[0.8125rem]"><span className="text-[0.65625rem] font-bold text-muted-foreground tracking-wider mr-1.5">RECADO</span>{p.recado}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" onClick={() => void onConfirmar(p)} disabled={confirmar.isPending || !p.slot}
               className="rounded-xl h-9 bg-emerald-600 hover:bg-emerald-700 text-white">
@@ -844,15 +844,15 @@ function AbaPedidos({ pedidos, hoje, onMensagem }: { pedidos: PedidoCaptacao[]; 
 
       {decididos.length > 0 && (
         <div className="rounded-2xl border border-border bg-card">
-          <button type="button" onClick={() => setVerDecididos((v) => !v)} className="w-full flex items-center justify-between px-4 py-3 text-[13px] font-bold">
+          <button type="button" onClick={() => setVerDecididos((v) => !v)} className="w-full flex items-center justify-between px-4 py-3 text-[0.8125rem] font-bold">
             Decididos nos últimos 30 dias <span className="text-muted-foreground font-normal">{decididos.length} · {verDecididos ? "fechar" : "ver"}</span>
           </button>
           {verDecididos && (
             <div className="border-t border-border divide-y divide-border/60">
               {decididos.map((p) => (
-                <div key={p.id} className="px-4 py-2.5 flex items-center gap-2 text-[12.5px]">
+                <div key={p.id} className="px-4 py-2.5 flex items-center gap-2 text-[0.78125rem]">
                   <span className="flex-1 min-w-0 truncate"><b>{nomePorId.get(p.crm_client_id) ?? "Cliente"}</b> · {p.slot ? `${dataLonga(p.slot.dia)} ${horaCurta(p.slot.hora)}` : ""}</span>
-                  <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-bold", p.status === "confirmado" ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground")}>
+                  <span className={cn("rounded-full px-2 py-0.5 text-[0.65625rem] font-bold", p.status === "confirmado" ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground")}>
                     {p.status === "confirmado" ? "confirmada" : "outro horário"}
                   </span>
                   {p.status === "confirmado" && (
@@ -878,7 +878,7 @@ function BolhaWhatsApp({ valor, onChange }: { valor: string; onChange: (v: strin
     <div className="rounded-2xl bg-[#EFE7DE] dark:bg-[#1f2c33] p-3">
       <Textarea value={valor} onChange={(e) => onChange(e.target.value)} rows={Math.min(18, Math.max(8, valor.split("\n").length + 1))}
         aria-label="Mensagem pro grupo (dá pra editar)"
-        className="resize-none rounded-xl border-0 bg-[#D9FDD3] dark:bg-[#005c4b] text-[13.5px] leading-relaxed text-[#111b21] dark:text-white shadow-sm focus-visible:ring-1 focus-visible:ring-emerald-400" />
+        className="resize-none rounded-xl border-0 bg-[#D9FDD3] dark:bg-[#005c4b] text-[0.84375rem] leading-relaxed text-[#111b21] dark:text-white shadow-sm focus-visible:ring-1 focus-visible:ring-emerald-400" />
     </div>
   );
 }
@@ -966,15 +966,15 @@ function MensagemGrupo({ pedido, slot, onFechar }: { pedido: PedidoCaptacao | nu
         <DialogHeader>
           <DialogTitle>Mensagem pro grupo{cliente ? ` · ${cliente}` : ""}</DialogTitle>
         </DialogHeader>
-        <p className="text-[12.5px] text-muted-foreground -mt-2">Assim que vai ficar no WhatsApp. Pode editar antes de copiar.</p>
+        <p className="text-[0.78125rem] text-muted-foreground -mt-2">Assim que vai ficar no WhatsApp. Pode editar antes de copiar.</p>
         <div className={cn("grid gap-4", editModelo && "md:grid-cols-[1fr_300px]")}>
           <BolhaWhatsApp valor={texto} onChange={(v) => { setTexto(v); setMexeu(true); }} />
           {editModelo && (
             <div className="space-y-1">
-              <p className="text-[13px] font-bold">Editar modelo</p>
-              <p className="text-[11.5px] text-muted-foreground mb-2">Liga e desliga o que entra. Vale pras próximas mensagens.</p>
+              <p className="text-[0.8125rem] font-bold">Editar modelo</p>
+              <p className="text-[0.71875rem] text-muted-foreground mb-2">Liga e desliga o que entra. Vale pras próximas mensagens.</p>
               {ITENS.filter(([, , mostra]) => mostra).map(([k, l]) => (
-                <div key={k} className="flex items-center justify-between gap-3 py-1.5 border-b border-dashed border-border text-[12.5px]">
+                <div key={k} className="flex items-center justify-between gap-3 py-1.5 border-b border-dashed border-border text-[0.78125rem]">
                   <span>{l}</span>
                   <button type="button" role="switch" aria-checked={opcoes[k]} aria-label={l}
                     onClick={() => { setOpcoes((o) => ({ ...o, [k]: !o[k] })); setMexeu(false); }}
@@ -983,8 +983,8 @@ function MensagemGrupo({ pedido, slot, onFechar }: { pedido: PedidoCaptacao | nu
                   </button>
                 </div>
               ))}
-              <p className="text-[12px] font-bold text-muted-foreground pt-2">Checklist (um por linha)</p>
-              <Textarea value={checklist} onChange={(e) => { setChecklist(e.target.value); setMexeu(false); }} rows={4} className="rounded-xl text-[12.5px]" />
+              <p className="text-[0.75rem] font-bold text-muted-foreground pt-2">Checklist (um por linha)</p>
+              <Textarea value={checklist} onChange={(e) => { setChecklist(e.target.value); setMexeu(false); }} rows={4} className="rounded-xl text-[0.78125rem]" />
             </div>
           )}
         </div>
@@ -1023,7 +1023,7 @@ function AbaLinks({ ym, hoje }: { ym: string; hoje: string }) {
 
   return (
     <div className="rounded-2xl border border-border bg-card">
-      <p className="px-4 pt-4 text-[12.5px] text-muted-foreground">
+      <p className="px-4 pt-4 text-[0.78125rem] text-muted-foreground">
         Cada cliente tem o link dele: abre com o nome, sem ele digitar nada, e mostra os horários de todos mais os reservados pra ele.
       </p>
       <div className="mt-2 divide-y divide-border/60">
@@ -1032,8 +1032,8 @@ function AbaLinks({ ym, hoje }: { ym: string; hoje: string }) {
           return (
             <div key={c.id} className="px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
               <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-bold truncate">{c.name}</p>
-                <p className="text-[11.5px] text-muted-foreground">
+                <p className="text-[0.84375rem] font-bold truncate">{c.name}</p>
+                <p className="text-[0.71875rem] text-muted-foreground">
                   {livresTodos + exclusivos} {livresTodos + exclusivos === 1 ? "horário livre" : "horários livres"} em {MESES[Number(ym.slice(5, 7)) - 1]}
                   {exclusivos > 0 ? ` · ${exclusivos} só dele` : ""}{temLink.has(c.id) ? "" : " · link ainda não criado"}
                 </p>

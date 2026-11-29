@@ -212,7 +212,7 @@ export default function OnboardingAgencia() {
         <>
           <BotaoOnb onClick={() => irPara(2)}>Montar minha agência</BotaoOnb>
           {ehCriadoraVirando && (
-            <p className="m-0 text-center text-[13px]" style={{ color: COR.apagado }}>
+            <p className="m-0 text-center text-[0.8125rem]" style={{ color: COR.apagado }}>
               Cria conteúdo pra você mesma? <Link to="/onboarding" className="font-bold underline underline-offset-2" style={{ color: COR.tinta }}>Sou criadora</Link>
             </p>
           )}
@@ -239,7 +239,7 @@ export default function OnboardingAgencia() {
             {/* Colagem numa área com altura própria (mesmo conserto da tela 1
                 do criador): em celular baixo o título subia por cima dela. */}
             <img src="/stickers/selo-social-club-verde.png" alt="" className="absolute right-3 top-0 z-10 w-[70px] -rotate-[10deg]" />
-            <div className="relative font-display text-[34px] font-extrabold tracking-[-1px]">cria<span style={{ color: COR.laranja }}>.</span></div>
+            <div className="relative font-display text-[2.125rem] font-extrabold tracking-[-1px]">cria<span style={{ color: COR.laranja }}>.</span></div>
             <div aria-hidden="true" className="relative mt-1 h-[clamp(240px,44dvh,370px)] w-full">
               <span className="absolute left-1/2 top-1/2 h-[80%] w-[300px] -translate-x-1/2 -translate-y-1/2" style={{ background: "#BCD3F7", borderRadius: "58% 42% 37% 63% / 40% 55% 45% 60%" }} />
               {[
@@ -248,7 +248,7 @@ export default function OnboardingAgencia() {
                 { n: "Verde Vivo Pet", c: COR.verde, cls: "left-2 bottom-[8%] rotate-[4deg]" },
               ].map((x) => (
                 <div key={x.n} className={`absolute flex items-center gap-2.5 rounded-[18px] py-2.5 pl-2.5 pr-3.5 font-display text-sm font-bold shadow-[0_6px_14px_rgba(10,10,10,0.12)] ${x.cls}`} style={{ background: COR.papel }}>
-                  <span className="grid h-[34px] w-[34px] place-items-center rounded-full font-display text-[15px] font-extrabold" style={{ background: x.c }}>{x.n.charAt(0)}</span>
+                  <span className="grid h-[34px] w-[34px] place-items-center rounded-full font-display text-[0.9375rem] font-extrabold" style={{ background: x.c }}>{x.n.charAt(0)}</span>
                   {x.n}
                 </div>
               ))}
@@ -259,7 +259,7 @@ export default function OnboardingAgencia() {
             </div>
             <div className="relative mt-auto flex flex-col items-center gap-3 pb-2 pt-4 text-center">
               <span className="-rotate-3 rounded-full px-3 py-1 text-xs font-bold tracking-[1px]" style={{ background: COR.verde }}>GRÁTIS PRA SEMPRE</span>
-              <h1 className="m-0 font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.5px]">Seus clientes numa <span style={{ color: COR.laranja }}>aba só.</span></h1>
+              <h1 className="m-0 font-display text-[2.125rem] font-extrabold leading-[1.02] tracking-[-0.5px]">Seus clientes numa <span style={{ color: COR.laranja }}>aba só.</span></h1>
             </div>
           </motion.div>
         )}
@@ -283,14 +283,14 @@ export default function OnboardingAgencia() {
               </div>
             </div>
 
-            <p className="mb-2 ml-1 mt-6 text-[11px] font-bold tracking-[1.4px]" style={{ color: "#4A463D" }}>É ASSIM QUE SEU CLIENTE VÊ</p>
+            <p className="mb-2 ml-1 mt-6 text-[0.6875rem] font-bold tracking-[1.4px]" style={{ color: "#4A463D" }}>É ASSIM QUE SEU CLIENTE VÊ</p>
             <div className="overflow-hidden rounded-[26px] border-2" style={{ background: COR.papel, borderColor: COR.borda }}>
               <div className="flex items-center gap-2.5 border-b-2 px-3.5 py-3" style={{ borderColor: "#F0EBDD" }}>
-                <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-[10px] font-display text-[15px] font-extrabold" style={{ background: logoUrl ? COR.papel : COR.amarelo }}>
+                <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-[10px] font-display text-[0.9375rem] font-extrabold" style={{ background: logoUrl ? COR.papel : COR.amarelo }}>
                   {logoUrl ? <img src={logoUrl} alt="" className="h-full w-full object-contain" /> : inicialAg}
                 </span>
-                <span className="min-w-0 flex-1 truncate font-display text-[15px] font-bold">{nomeAg || "Sua agência"}</span>
-                <span className="text-[11px]" style={{ color: COR.apagado }}>pra seu cliente</span>
+                <span className="min-w-0 flex-1 truncate font-display text-[0.9375rem] font-bold">{nomeAg || "Sua agência"}</span>
+                <span className="text-[0.6875rem]" style={{ color: COR.apagado }}>pra seu cliente</span>
               </div>
               <div className="flex gap-3 p-3.5">
                 <div aria-hidden="true" className="flex h-[120px] w-24 shrink-0 items-end rounded-[14px] p-2 font-display text-sm font-extrabold leading-none" style={{ background: COR.amarelo }}>Pão de fermentação natural</div>
@@ -298,8 +298,8 @@ export default function OnboardingAgencia() {
                   <p className="m-0 font-display text-sm font-bold">Post de sexta · Reels</p>
                   <p className="m-0 text-xs leading-snug" style={{ color: "#4A463D" }}>48 horas de fermentação pra uma casca assim. Passa aqui no sábado.</p>
                   <div className="mt-auto flex gap-1.5" aria-hidden="true">
-                    <span className="grid h-[34px] flex-1 place-items-center rounded-full text-[12.5px] font-bold" style={{ background: COR.verde }}>Aprovar</span>
-                    <span className="grid h-[34px] flex-1 place-items-center rounded-full border-2 text-[12.5px] font-bold" style={{ borderColor: COR.tinta }}>Ajustar</span>
+                    <span className="grid h-[34px] flex-1 place-items-center rounded-full text-[0.78125rem] font-bold" style={{ background: COR.verde }}>Aprovar</span>
+                    <span className="grid h-[34px] flex-1 place-items-center rounded-full border-2 text-[0.78125rem] font-bold" style={{ borderColor: COR.tinta }}>Ajustar</span>
                   </div>
                 </div>
               </div>
@@ -317,7 +317,7 @@ export default function OnboardingAgencia() {
                 <span className="grid h-[52px] w-14 shrink-0 place-items-center font-display text-2xl font-extrabold" style={{ background: COR.papel, borderRadius: FORMAS[0] }}>{(nomeCli.charAt(0) || "C").toUpperCase()}</span>
                 <span className="min-w-0">
                   <span className="block truncate font-display text-lg font-extrabold leading-tight" style={{ color: cor.tinta }}>{nomeCli || "Seu cliente"}</span>
-                  <span className="mt-0.5 block text-[12.5px] font-medium" style={{ color: cor.tinta }}>{arroba}</span>
+                  <span className="mt-0.5 block text-[0.78125rem] font-medium" style={{ color: cor.tinta }}>{arroba}</span>
                 </span>
               </div>
             </div>
@@ -370,8 +370,8 @@ export default function OnboardingAgencia() {
             <div className="mt-1 flex flex-col gap-2.5">
               <div className="flex items-center gap-3 rounded-[22px] border-2 p-3.5" style={{ background: COR.papel, borderColor: voltouDoInstagram ? COR.verde : COR.borda }}>
                 <div className="flex-1">
-                  <p className="m-0 font-display text-[15.5px] font-bold">Eu tenho o acesso</p>
-                  <p className="m-0 mt-0.5 text-[12.5px] leading-snug" style={{ color: COR.apagado }}>{voltouDoInstagram ? "Conectado. Os números aparecem na ficha em alguns minutos." : "Abre o Instagram, você autoriza e volta pra cá."}</p>
+                  <p className="m-0 font-display text-[0.96875rem] font-bold">Eu tenho o acesso</p>
+                  <p className="m-0 mt-0.5 text-[0.78125rem] leading-snug" style={{ color: COR.apagado }}>{voltouDoInstagram ? "Conectado. Os números aparecem na ficha em alguns minutos." : "Abre o Instagram, você autoriza e volta pra cá."}</p>
                 </div>
                 {voltouDoInstagram
                   ? <span className="grid h-11 w-11 place-items-center rounded-full" style={{ background: COR.verde }}><Check className="h-5 w-5" strokeWidth={3} /></span>
@@ -381,8 +381,8 @@ export default function OnboardingAgencia() {
                 <div className="rounded-[22px] border-2 p-3.5" style={{ background: COR.papel, borderColor: modoIg === "cliente" ? COR.tinta : COR.borda }}>
                   <div className="flex items-center gap-3">
                     <div className="flex-1">
-                      <p className="m-0 font-display text-[15.5px] font-bold">O cliente conecta</p>
-                      <p className="m-0 mt-0.5 text-[12.5px] leading-snug" style={{ color: COR.apagado }}>Você manda um link no WhatsApp e ele autoriza do celular dele.</p>
+                      <p className="m-0 font-display text-[0.96875rem] font-bold">O cliente conecta</p>
+                      <p className="m-0 mt-0.5 text-[0.78125rem] leading-snug" style={{ color: COR.apagado }}>Você manda um link no WhatsApp e ele autoriza do celular dele.</p>
                     </div>
                     {modoIg !== "cliente" && (
                       <button type="button" onClick={() => setModoIg("cliente")} disabled={!clienteId} className="h-11 shrink-0 rounded-full border-2 px-4 font-display text-sm font-bold disabled:opacity-40" style={{ borderColor: COR.tinta }}>Gerar link</button>
@@ -403,13 +403,13 @@ export default function OnboardingAgencia() {
             <div className="flex items-center gap-4">
               <SeloPicotado giro={-5} className="shrink-0 p-2.5">
                 <span className="flex h-[140px] w-[118px] flex-col p-2.5" style={{ background: cor.hex }}>
-                  <span className="text-[8px] font-bold tracking-[1.4px]" style={{ color: cor.tinta }}>CARTEIRA · Nº 001</span>
+                  <span className="text-[0.5rem] font-bold tracking-[1.4px]" style={{ color: cor.tinta }}>CARTEIRA · Nº 001</span>
                   <img src="/stickers/selo-social-club-azul.png" alt="" className="m-auto w-[76px]" />
                   <span className="truncate font-display text-xs font-extrabold leading-none" style={{ color: cor.tinta }}>{(nomeCli || "Seu cliente").toUpperCase()}</span>
                 </span>
               </SeloPicotado>
               <div>
-                <h1 className="m-0 font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.5px]">Cliente nº 001 <span style={{ color: COR.laranja }}>na casa.</span></h1>
+                <h1 className="m-0 font-display text-[1.875rem] font-extrabold leading-[1.02] tracking-[-0.5px]">Cliente nº 001 <span style={{ color: COR.laranja }}>na casa.</span></h1>
                 <p className="m-0 mt-1.5 text-sm leading-snug" style={{ color: "#4A463D" }}>Agora o trabalho de verdade. Por onde quer começar?</p>
               </div>
             </div>
@@ -427,8 +427,8 @@ export default function OnboardingAgencia() {
                       <span className="flex items-center gap-2">
                         <span className="font-display text-base font-bold leading-tight">{a.titulo}</span>
                       </span>
-                      <span className="mt-0.5 block text-[12.5px] leading-snug opacity-80">{a.desc}</span>
-                      <span className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10.5px] font-bold tracking-[0.6px]"
+                      <span className="mt-0.5 block text-[0.78125rem] leading-snug opacity-80">{a.desc}</span>
+                      <span className="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[0.65625rem] font-bold tracking-[0.6px]"
                         style={{ background: on ? "rgba(253,251,245,0.16)" : "#F0EBDD" }}>{a.modulo === "Grátis" ? "GRÁTIS" : `MÓDULO ${a.modulo.toUpperCase()}`}</span>
                     </span>
                   </button>

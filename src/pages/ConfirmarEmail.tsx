@@ -45,12 +45,12 @@ export default function ConfirmarEmail() {
           <p className="mt-2 font-body text-sm text-[#5d554e]">{TEXTO.texto}</p>
           {estado === "pergunta" && (
             <button type="button" onClick={confirmar} disabled={enviando}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#2E5A3A] px-6 py-3 font-display text-[15px] font-bold text-white disabled:opacity-60">
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#2E5A3A] px-6 py-3 font-display text-[0.9375rem] font-bold text-white disabled:opacity-60">
               {enviando && <Loader2 className="h-4 w-4 animate-spin" />}Confirmar meu e-mail
             </button>
           )}
           {estado !== "pergunta" && (
-            <a href="/app" className="mt-6 inline-flex rounded-full bg-[#1E1A17] px-6 py-3 font-display text-[15px] font-bold text-white">Abrir o Cria</a>
+            <a href="/app" className="mt-6 inline-flex rounded-full bg-[#1E1A17] px-6 py-3 font-display text-[0.9375rem] font-bold text-white">Abrir o Cria</a>
           )}
         </div>
         <a href="https://criasocialclub.com.br" className="mt-6 inline-block font-body text-xs text-[#8A7F76] underline">criasocialclub.com.br</a>

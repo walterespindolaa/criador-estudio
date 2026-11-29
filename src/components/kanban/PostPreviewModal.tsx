@@ -143,7 +143,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
           <Play className="h-5 w-5 translate-x-0.5" fill="currentColor" />
         </span>
       </span>
-      <span className="absolute left-2.5 bottom-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[10.5px] font-body font-bold text-white">capa</span>
+      <span className="absolute left-2.5 bottom-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[0.65625rem] font-body font-bold text-white">capa</span>
     </button>
   ) : null;
   const [igTabEscolhida, setIgTab] = useState<"feed" | "reels">("feed");
@@ -252,12 +252,12 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
   const CarouselNav = ({ total, current, onChange }: { total: number; current: number; onChange: (i: number) => void }) => (
     <>
       {current > 0 && (
-        <button onClick={() => onChange(current - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-white/80 rounded-full flex items-center justify-center shadow-md z-20">
+        <button aria-label="Voltar" onClick={() => onChange(current - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-white/80 rounded-full flex items-center justify-center shadow-md z-20">
           <ChevronLeft className="h-4 w-4 text-gray-800" />
         </button>
       )}
       {current < total - 1 && (
-        <button onClick={() => onChange(current + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-white/80 rounded-full flex items-center justify-center shadow-md z-20">
+        <button aria-label="Avançar" onClick={() => onChange(current + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-white/80 rounded-full flex items-center justify-center shadow-md z-20">
           <ChevronRight className="h-4 w-4 text-gray-800" />
         </button>
       )}
@@ -266,7 +266,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
           <button key={i} onClick={() => onChange(i)} className={`w-1.5 h-1.5 rounded-full transition-colors ${i === current ? "bg-card" : "bg-white/40"}`} />
         ))}
       </div>
-      <div className="absolute top-3 right-3 bg-black/50 text-white text-[10px] px-2 py-0.5 rounded-full font-body z-20">
+      <div className="absolute top-3 right-3 bg-black/50 text-white text-[0.625rem] px-2 py-0.5 rounded-full font-body z-20">
         {current + 1}/{total}
       </div>
     </>
@@ -364,17 +364,17 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
           {/* Top bar */}
           {isShorts ? (
             <div className="absolute top-3 left-0 right-0 text-center z-10 pointer-events-none">
-              <span className="text-white text-[10px] font-bold bg-red-600 px-2.5 py-0.5 rounded">Shorts</span>
+              <span className="text-white text-[0.625rem] font-bold bg-red-600 px-2.5 py-0.5 rounded">Shorts</span>
             </div>
           ) : (
             <div className="absolute top-3 left-3 flex items-center gap-2 z-10 pointer-events-none">
               <AvatarCircle size={28} border />
               <div>
-                <p className="text-white text-[11px] font-semibold leading-tight">{userName}</p>
-                {!isTiktok && <p className="text-white/50 text-[9px]">@{userHandle}</p>}
+                <p className="text-white text-[0.6875rem] font-semibold leading-tight">{userName}</p>
+                {!isTiktok && <p className="text-white/50 text-[0.5625rem]">@{userHandle}</p>}
               </div>
               {!isTiktok && (
-                <button className="ml-1 border border-white/60 text-white text-[9px] px-2 py-0.5 rounded-full">Seguir</button>
+                <button className="ml-1 border border-white/60 text-white text-[0.5625rem] px-2 py-0.5 rounded-full">Seguir</button>
               )}
             </div>
           )}
@@ -384,35 +384,35 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
             {isTiktok && (
               <div className="flex flex-col items-center gap-0.5">
                 <AvatarCircle size={34} border />
-                <span className="text-white text-[9px] mt-0.5">+</span>
+                <span className="text-white text-[0.5625rem] mt-0.5">+</span>
               </div>
             )}
             <div className="flex flex-col items-center gap-0.5">
               <Heart className="h-6 w-6 text-white drop-shadow" />
-              <span className="text-white text-[9px]">{isTiktok ? "98,3k" : isShorts ? "24k" : "1,2k"}</span>
+              <span className="text-white text-[0.5625rem]">{isTiktok ? "98,3k" : isShorts ? "24k" : "1,2k"}</span>
             </div>
             <div className="flex flex-col items-center gap-0.5">
               <MessageCircle className="h-6 w-6 text-white drop-shadow" />
-              <span className="text-white text-[9px]">{isTiktok ? "1.234" : isShorts ? "482" : "48"}</span>
+              <span className="text-white text-[0.5625rem]">{isTiktok ? "1.234" : isShorts ? "482" : "48"}</span>
             </div>
             <div className="flex flex-col items-center gap-0.5">
               {isTiktok ? <Share2 className="h-6 w-6 text-white drop-shadow" /> : <Send className="h-6 w-6 text-white drop-shadow" />}
-              <span className="text-white text-[9px]">{isTiktok ? "Salvar" : isShorts ? "Salvar" : "Enviar"}</span>
+              <span className="text-white text-[0.5625rem]">{isTiktok ? "Salvar" : isShorts ? "Salvar" : "Enviar"}</span>
             </div>
             {!isTiktok && <Bookmark className="h-6 w-6 text-white drop-shadow" />}
           </div>
 
           {/* Bottom text */}
           <div className="absolute bottom-4 left-3 right-14 z-10 pointer-events-none">
-            {isTiktok && <p className="text-white text-[11px] font-semibold mb-0.5">@{userHandle}</p>}
+            {isTiktok && <p className="text-white text-[0.6875rem] font-semibold mb-0.5">@{userHandle}</p>}
             {(hook || title) && <p className="text-white text-xs font-semibold mb-0.5 line-clamp-2 drop-shadow">{hook || title}</p>}
-            {caption && <p className="text-white/80 text-[10px] line-clamp-2">{caption}</p>}
+            {caption && <p className="text-white/80 text-[0.625rem] line-clamp-2">{caption}</p>}
             {!isShorts && (
-              <p className="text-white/40 text-[9px] mt-1 flex items-center gap-1">
+              <p className="text-white/40 text-[0.5625rem] mt-1 flex items-center gap-1">
                 <Music2 className="h-2.5 w-2.5" /> Som original · {userName}
               </p>
             )}
-            {isShorts && <p className="text-white/60 text-[10px] mt-0.5">{userName}</p>}
+            {isShorts && <p className="text-white/60 text-[0.625rem] mt-0.5">{userName}</p>}
           </div>
         </div>
       </div>
@@ -427,7 +427,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
           {/* LinkedIn só entra nas abas quando o post é de LinkedIn (25/11/2026). */}
           <TabsList className={`${semAbasPlataforma ? "hidden" : "grid"} ml-2 mt-2 mb-1 ${platform === "linkedin" ? "grid-cols-4" : "grid-cols-3"} h-8 rounded-xl bg-muted/60 p-0.5 gap-0.5 ${folgaParaFechar ? "mr-12" : "mr-2"}`}>
             {["instagram", "tiktok", "youtube", ...(platform === "linkedin" ? ["linkedin"] : [])].map(p => (
-              <TabsTrigger key={p} value={p} className="font-body text-[11px] gap-1 rounded-[10px] data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm">
+              <TabsTrigger key={p} value={p} className="font-body text-[0.6875rem] gap-1 rounded-[10px] data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm">
                 <PlatformIcon platform={p} size="sm" />
                 <span className="capitalize">{p === "youtube" ? "YT" : p === "instagram" ? "IG" : p === "linkedin" ? "in" : "TK"}</span>
               </TabsTrigger>
@@ -439,7 +439,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
             <div className={`mx-2 mb-1.5 grid-cols-2 gap-0.5 rounded-xl bg-muted/40 p-0.5 ${fmtIg ? "hidden" : "grid"}`}>
               {(["feed", "reels"] as const).map(t => (
                 <button key={t} onClick={() => setIgTab(t)}
-                  className={`h-7 rounded-[10px] text-[10.5px] font-body font-semibold transition-colors ${igTab === t ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                  className={`h-7 rounded-[10px] text-[0.65625rem] font-body font-semibold transition-colors ${igTab === t ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
                   {t === "feed" ? "Feed 4:5" : "Reels / Story"}
                 </button>
               ))}
@@ -456,9 +456,9 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-semibold text-foreground truncate">{userName}</p>
-                    <p className="text-[10px] text-muted-foreground">@{userHandle}</p>
+                    <p className="text-[0.625rem] text-muted-foreground">@{userHandle}</p>
                   </div>
-                  <span className="text-[10px] font-bold text-primary">Seguir</span>
+                  <span className="text-[0.625rem] font-bold text-primary">Seguir</span>
                 </div>
 
                 {/* Media */}
@@ -472,7 +472,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                     <Send className="h-5 w-5" />
                     <Bookmark className="h-5 w-5 ml-auto" />
                   </div>
-                  <p className="text-[10px] text-muted-foreground mb-1">1.234 curtidas</p>
+                  <p className="text-[0.625rem] text-muted-foreground mb-1">1.234 curtidas</p>
                   {/* A LEGENDA É A LEGENDA (Walter, 15/09/2026).
                       Aqui era `caption || hook`: com a legenda ainda vazia, a
                       prévia mostrava o GANCHO no lugar dela. No carrossel isso
@@ -482,11 +482,11 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                       olha a prévia e acha que já escreveu.
                       Sem legenda, a prévia mostra que falta escrever. */}
                   {caption ? (
-                    <p className="text-[11px] text-foreground line-clamp-2">
+                    <p className="text-[0.6875rem] text-foreground line-clamp-2">
                       <span className="font-semibold">{userName}</span>{" "}{caption}
                     </p>
                   ) : (
-                    <p className="text-[11px] text-muted-foreground/70 italic">A legenda aparece aqui</p>
+                    <p className="text-[0.6875rem] text-muted-foreground/70 italic">A legenda aparece aqui</p>
                   )}
                 </div>
               </div>
@@ -514,9 +514,9 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                       <div className="relative aspect-[4/5] overflow-hidden">
                         {carouselMedia?.[0] || activeMediaUrl
                           ? <img src={carouselMedia?.[0] || activeMediaUrl} alt="" className="h-full w-full object-cover" onError={seImagemFalhar} />
-                          : <GradientPlaceholder icone={false}><FileText className="h-10 w-10 text-white/40" /><span className="mt-2 text-[11px] text-white/60">Primeira página do PDF</span></GradientPlaceholder>}
+                          : <GradientPlaceholder icone={false}><FileText className="h-10 w-10 text-white/40" /><span className="mt-2 text-[0.6875rem] text-white/60">Primeira página do PDF</span></GradientPlaceholder>}
                       </div>
-                      <div className="flex items-center justify-between px-3 py-2 text-[11px] text-white"><span>Documento</span><span>1 / {Math.max(1, nMidias)}</span></div>
+                      <div className="flex items-center justify-between px-3 py-2 text-[0.6875rem] text-white"><span>Documento</span><span>1 / {Math.max(1, nMidias)}</span></div>
                     </div>
                   ) : format !== "texto" ? (
                     <FeedMedia />
@@ -535,7 +535,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
             <div className="flex border-b border-border/50 bg-card/50">
               {(["thumbnail", "shorts"] as const).map(t => (
                 <button key={t} onClick={() => setYtTab(t)}
-                  className={`flex-1 py-1.5 text-[11px] font-body transition-colors ${ytTab === t ? "text-primary border-b-2 border-primary" : "text-muted-foreground"}`}>
+                  className={`flex-1 py-1.5 text-[0.6875rem] font-body transition-colors ${ytTab === t ? "text-primary border-b-2 border-primary" : "text-muted-foreground"}`}>
                   {t === "thumbnail" ? "Thumbnail 16:9" : "Shorts"}
                 </button>
               ))}
@@ -572,13 +572,13 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                       <span className="grid h-11 w-16 place-items-center rounded-xl bg-white/15 backdrop-blur-sm">
                         <Play className="h-5 w-5 text-white/80" fill="currentColor" />
                       </span>
-                      <span className="mt-2 text-[10px] font-body text-white/45">a capa do vídeo entra aqui</span>
+                      <span className="mt-2 text-[0.625rem] font-body text-white/45">a capa do vídeo entra aqui</span>
                     </GradientPlaceholder>
                   )}
                   {/* Duração de verdade (lida do vídeo). Sem ela, não mostra: o
                       "8:42" fixo era um número inventado (mockup de 25/11/2026). */}
                   {duracaoYouTube(duracaoSeg) && (
-                    <div className="absolute bottom-2 right-1.5 bg-black/80 text-white text-[10px] px-1.5 py-0.5 rounded font-body pointer-events-none">{duracaoYouTube(duracaoSeg)}</div>
+                    <div className="absolute bottom-2 right-1.5 bg-black/80 text-white text-[0.625rem] px-1.5 py-0.5 rounded font-body pointer-events-none">{duracaoYouTube(duracaoSeg)}</div>
                   )}
                   {/* Barra cortada nos capítulos, como no player do YouTube. */}
                   {ytCapitulos.length >= 3 && (
@@ -588,9 +588,9 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                   )}
                 </div>
                 <div className="px-3 pt-2.5">
-                  {ytHashtags.length > 0 && <p className="text-[11px] text-[#065fd4] truncate">{ytHashtags.join(" ")}</p>}
-                  <p className="text-[15px] font-medium text-foreground line-clamp-2 leading-snug mt-0.5">{ytTitulo}</p>
-                  <p className="text-[10.5px] text-muted-foreground mt-1">Prévia de como vai aparecer</p>
+                  {ytHashtags.length > 0 && <p className="text-[0.6875rem] text-[#065fd4] truncate">{ytHashtags.join(" ")}</p>}
+                  <p className="text-[0.9375rem] font-medium text-foreground line-clamp-2 leading-snug mt-0.5">{ytTitulo}</p>
+                  <p className="text-[0.65625rem] text-muted-foreground mt-1">Prévia de como vai aparecer</p>
                 </div>
                 <div className="flex items-center gap-2.5 px-3 py-2.5">
                   <div className="w-8 h-8 rounded-full overflow-hidden bg-primary/20 flex items-center justify-center shrink-0">
@@ -598,24 +598,24 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                       ? <img src={avatarUrl} className="w-full h-full object-cover" alt={userName} loading="lazy" />
                       : <span className="text-xs font-bold text-primary">{initials}</span>}
                   </div>
-                  <p className="text-[13px] font-medium text-foreground truncate">{userName}</p>
-                  <span className="ml-auto rounded-full bg-foreground text-background px-3 py-1.5 text-[12px] font-medium">Inscrever-se</span>
+                  <p className="text-[0.8125rem] font-medium text-foreground truncate">{userName}</p>
+                  <span className="ml-auto rounded-full bg-foreground text-background px-3 py-1.5 text-[0.75rem] font-medium">Inscrever-se</span>
                 </div>
                 {ytDescricao && (
-                  <div className="mx-3 mb-3 rounded-xl bg-muted/60 px-3 py-2 text-[12.5px] leading-snug text-foreground whitespace-pre-line">
+                  <div className="mx-3 mb-3 rounded-xl bg-muted/60 px-3 py-2 text-[0.78125rem] leading-snug text-foreground whitespace-pre-line">
                     {ytDescricao.slice(0, ytCorte)}{ytCorte < ytDescricao.length && <span className="font-medium"> ...mais</span>}
                   </div>
                 )}
                 {ytCapitulos.length >= 3 && (
                   <div className="px-3 pb-3">
-                    <p className="text-[13px] font-medium mb-1.5">Capítulos</p>
+                    <p className="text-[0.8125rem] font-medium mb-1.5">Capítulos</p>
                     <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
                       {ytCapitulos.map((c, i) => (
                         <div key={c.minuto} className="w-28 shrink-0">
                           <div className={`relative aspect-video rounded-lg ${["bg-[#EA4918]", "bg-[#FF77B9]", "bg-[#0061EE]", "bg-[#FFCF03]", "bg-[#00A652]"][i % 5]}`}>
-                            <span className="absolute left-1 bottom-1 rounded bg-black/80 px-1 text-[9.5px] text-white">{c.minuto}</span>
+                            <span className="absolute left-1 bottom-1 rounded bg-black/80 px-1 text-[0.59375rem] text-white">{c.minuto}</span>
                           </div>
-                          <p className="mt-1 text-[11px] leading-tight line-clamp-2">{c.titulo}</p>
+                          <p className="mt-1 text-[0.6875rem] leading-tight line-clamp-2">{c.titulo}</p>
                         </div>
                       ))}
                     </div>

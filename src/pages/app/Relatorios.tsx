@@ -710,7 +710,7 @@ const Relatorios = () => {
               <h2 className="text-lg sm:text-xl font-display font-extrabold text-foreground tracking-tight">
                 Desempenho
               </h2>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-body font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[0.625rem] font-body font-bold uppercase tracking-wider">
                 Instagram
               </span>
               {hasPerformance && (
@@ -853,7 +853,7 @@ const Relatorios = () => {
                         <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" strokeWidth={2} />
                         <p className="text-sm font-display font-bold text-foreground">O que tá indo bem</p>
                       </div>
-                      <ul className="space-y-2 text-[13px] font-body text-foreground/90">
+                      <ul className="space-y-2 text-[0.8125rem] font-body text-foreground/90">
                         {goodPoints.map((h, i) => (
                           <li key={i} className="flex gap-2">
                             <TrendingUp className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5 dark:text-emerald-400" />
@@ -869,7 +869,7 @@ const Relatorios = () => {
                         <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" strokeWidth={2} />
                         <p className="text-sm font-display font-bold text-foreground">O que dá pra melhorar</p>
                       </div>
-                      <ul className="space-y-2 text-[13px] font-body text-foreground/90">
+                      <ul className="space-y-2 text-[0.8125rem] font-body text-foreground/90">
                         {improvePoints.map((h, i) => (
                           <li key={i} className="flex gap-2">
                             <ArrowRight className="h-4 w-4 text-amber-600 shrink-0 mt-0.5 dark:text-amber-400" />
@@ -928,14 +928,14 @@ const Relatorios = () => {
                             </p>
                             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                               <span
-                                className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-body font-medium text-white"
+                                className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[0.625rem] font-body font-medium text-white"
                                 style={{ backgroundColor: p.formatColor }}
                               >
                                 {p.formatLabel}
                               </span>
                               {p.pillarName && (
                                 <span
-                                  className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-body font-medium text-white"
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[0.625rem] font-body font-medium text-white"
                                   style={{ backgroundColor: p.pillarColor }}
                                 >
                                   {p.pillarName}
@@ -946,15 +946,15 @@ const Relatorios = () => {
                           <div className="shrink-0 flex items-center gap-3 text-right">
                             <div>
                               <p className="text-sm font-display font-bold text-foreground leading-none">{fmtNum(p.reach)}</p>
-                              <p className="text-[9px] uppercase tracking-wider font-body text-muted-foreground mt-0.5">alcance</p>
+                              <p className="text-[0.5625rem] uppercase tracking-wider font-body text-muted-foreground mt-0.5">alcance</p>
                             </div>
                             <div>
                               <p className="text-sm font-display font-bold text-foreground leading-none">{fmtNum(p.saved)}</p>
-                              <p className="text-[9px] uppercase tracking-wider font-body text-muted-foreground mt-0.5">salvos</p>
+                              <p className="text-[0.5625rem] uppercase tracking-wider font-body text-muted-foreground mt-0.5">salvos</p>
                             </div>
                             <div>
                               <p className="text-sm font-display font-bold text-primary leading-none">{formatEngagement(p.eng)}</p>
-                              <p className="text-[9px] uppercase tracking-wider font-body text-muted-foreground mt-0.5">eng.</p>
+                              <p className="text-[0.5625rem] uppercase tracking-wider font-body text-muted-foreground mt-0.5">eng.</p>
                             </div>
                           </div>
                         </Row>
@@ -987,7 +987,7 @@ const Relatorios = () => {
               ) : (
                 <div className="mt-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/20 p-4">
                   <Link2 className="h-5 w-5 text-muted-foreground shrink-0" />
-                  <p className="flex-1 text-[13px] font-body text-muted-foreground">
+                  <p className="flex-1 text-[0.8125rem] font-body text-muted-foreground">
                     {linkedWithoutPillar
                       ? "Seus posts vinculados ainda estão sem pilar definido. Defina o pilar de cada post pra ver o alcance médio por pilar e o tema que mais rende."
                       : "Vincule seus posts do Instagram aos do CRIA pra ver o alcance médio por pilar e o tema que mais rende."}
@@ -1022,7 +1022,7 @@ const Relatorios = () => {
             ) : (
               <TrendingDown className="h-5 w-5 text-amber-600 shrink-0 mt-0.5 dark:text-amber-400" strokeWidth={2} />
             )}
-            <p className="text-[13px] font-body text-foreground/90 leading-snug">
+            <p className="text-[0.8125rem] font-body text-foreground/90 leading-snug">
               Você publicou{" "}
               <span className="font-semibold text-foreground">
                 {postsPerWeek.toFixed(1).replace(".0", "").replace(".", ",")}/semana
@@ -1148,7 +1148,7 @@ const Relatorios = () => {
               </div>
               <div>
                 <h3 className="text-sm font-display font-semibold text-foreground">Streak de publicação</h3>
-                <p className="text-[10px] text-muted-foreground font-body">Semanas seguidas batendo a meta</p>
+                <p className="text-[0.625rem] text-muted-foreground font-body">Semanas seguidas batendo a meta</p>
               </div>
             </div>
             <p className="text-3xl font-display font-extrabold text-orange-700 dark:text-orange-400">
@@ -1163,7 +1163,7 @@ const Relatorios = () => {
                 : "Comece sua sequência publicando essa semana."}
             </p>
             {streak.longest > 0 && (
-              <p className="text-[11px] text-muted-foreground font-body mt-1.5">
+              <p className="text-[0.6875rem] text-muted-foreground font-body mt-1.5">
                 Recorde: {streak.longest} {streak.longest === 1 ? "semana" : "semanas"}
               </p>
             )}
@@ -1180,7 +1180,7 @@ const Relatorios = () => {
               </div>
               <div>
                 <h3 className="text-sm font-display font-semibold text-foreground">Insight da cria</h3>
-                <p className="text-[10px] text-muted-foreground font-body">Análise dos seus dados</p>
+                <p className="text-[0.625rem] text-muted-foreground font-body">Análise dos seus dados</p>
               </div>
             </div>
 
@@ -1239,11 +1239,11 @@ function MetricCard({ label, value, delta, subLabel, gradient, iconBg }: MetricC
       </div>
       <p className="text-2xl font-display font-extrabold text-foreground tracking-tight">{value}</p>
       <div className="flex items-center justify-between mt-1">
-        <p className="text-[10px] uppercase tracking-wider font-body font-semibold text-muted-foreground">{label}</p>
+        <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground">{label}</p>
         {typeof delta === "number" && (
           <span
             className={cn(
-              "inline-flex items-center gap-0.5 text-[10px] font-body font-semibold px-1.5 py-0.5 rounded-full",
+              "inline-flex items-center gap-0.5 text-[0.625rem] font-body font-semibold px-1.5 py-0.5 rounded-full",
               delta > 0 ? "bg-emerald-100 text-emerald-700" : delta < 0 ? "bg-red-100 text-red-700" : "bg-muted text-muted-foreground"
             )}
           >
@@ -1258,7 +1258,7 @@ function MetricCard({ label, value, delta, subLabel, gradient, iconBg }: MetricC
           </span>
         )}
       </div>
-      {subLabel && <p className="text-[10px] text-muted-foreground font-body mt-0.5">{subLabel}</p>}
+      {subLabel && <p className="text-[0.625rem] text-muted-foreground font-body mt-0.5">{subLabel}</p>}
     </div>
   );
 }
@@ -1281,7 +1281,7 @@ function WinnerCard({ icon, iconBg, label, value, valueColor, sub, delta, deltaL
         <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0", iconBg)}>
           {icon}
         </div>
-        <p className="text-[10px] uppercase tracking-wider font-body font-semibold text-muted-foreground">
+        <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground">
           {label}
         </p>
       </div>
@@ -1292,11 +1292,11 @@ function WinnerCard({ icon, iconBg, label, value, valueColor, sub, delta, deltaL
         {value}
       </p>
       <div className="flex items-center justify-between gap-2 mt-1">
-        <p className="text-[11px] font-body text-muted-foreground">{sub}</p>
+        <p className="text-[0.6875rem] font-body text-muted-foreground">{sub}</p>
         {typeof delta === "number" && (
           <span
             className={cn(
-              "inline-flex items-center gap-0.5 text-[10px] font-body font-semibold px-1.5 py-0.5 rounded-full shrink-0",
+              "inline-flex items-center gap-0.5 text-[0.625rem] font-body font-semibold px-1.5 py-0.5 rounded-full shrink-0",
               delta > 0 ? "bg-emerald-100 text-emerald-700" : delta < 0 ? "bg-red-100 text-red-700" : "bg-muted text-muted-foreground"
             )}
             title={deltaLabel}
@@ -1322,7 +1322,7 @@ function ChartCard({ title, subtitle, className, children }: ChartCardProps) {
     <div className={cn("bg-card rounded-xl border border-border p-5 shadow-warm-sm", className)}>
       <div className="mb-4">
         <h3 className="text-sm font-display font-semibold text-foreground">{title}</h3>
-        {subtitle && <p className="text-[11px] text-muted-foreground font-body mt-0.5">{subtitle}</p>}
+        {subtitle && <p className="text-[0.6875rem] text-muted-foreground font-body mt-0.5">{subtitle}</p>}
       </div>
       {children}
     </div>

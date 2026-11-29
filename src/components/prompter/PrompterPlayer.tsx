@@ -1924,7 +1924,7 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
         <button className="pbtn" id="modeBtn"><i data-lucide="mic" /><small>Por voz</small></button>
         <button className="pbtn" id="playBtn"><i data-lucide="play" /><small>Play</small></button>
         <div id="shutterWrap">
-          <button id="shutter" className="camoff" title="Gravar"><em /></button>
+          <button aria-label="Gravar" id="shutter" className="camoff" title="Gravar"><em /></button>
           <small id="shutterLbl">Ligar câmera</small>
         </div>
         <button className="pbtn" id="restartBtn" title="Recomeçar do início"><i data-lucide="rotate-ccw" /><small>Do começo</small></button>

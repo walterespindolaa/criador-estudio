@@ -36,9 +36,9 @@ const BLOB_A = "rounded-[38%_62%_55%_45%/48%_42%_58%_52%]";
 const BLOB_B = "rounded-[55%_45%_40%_60%/50%_60%_40%_50%]";
 const DISPLAY = "[font-family:'Baloo_2',sans-serif]";
 const SCRIPT = "[font-family:'Grand_Hotel',cursive]";
-const campo = "w-full h-[50px] rounded-2xl border-2 border-[#CFC8B6] bg-white px-4 text-[16px] text-[#0A0A0A] placeholder:text-[#8A8478] outline-none transition-[border-color,box-shadow] focus:border-[#0061EE] focus:shadow-[0_0_0_4px_rgba(0,97,238,.15)] aria-[invalid=true]:border-[#D9480F]";
-const rotulo = cn(DISPLAY, "text-[15px] font-bold text-[#0A0A0A]");
-const erroTxt = "text-[13px] text-[#B3330C]";
+const campo = "w-full h-[50px] rounded-2xl border-2 border-[#CFC8B6] bg-white px-4 text-[1rem] text-[#0A0A0A] placeholder:text-[#8A8478] outline-none transition-[border-color,box-shadow] focus:border-[#0061EE] focus:shadow-[0_0_0_4px_rgba(0,97,238,.15)] aria-[invalid=true]:border-[#D9480F]";
+const rotulo = cn(DISPLAY, "text-[0.9375rem] font-bold text-[#0A0A0A]");
+const erroTxt = "text-[0.8125rem] text-[#B3330C]";
 
 const TIPOS: { k: Tipo; titulo: string; desc: string; cor: string }[] = [
   { k: "creator", titulo: "Criador de conteúdo", desc: "Crio pro meu perfil", cor: "#FFCF03" },
@@ -263,12 +263,12 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
           <Logo variant="light" className="h-[50px] w-auto" />
         </a>
         <div className="absolute left-14 top-[150px] w-[560px] [@media(max-height:780px)]:top-[120px]">
-          <p className={cn(SCRIPT, "mb-1 origin-left -rotate-3 text-[40px] text-[#D9480F]")}>bem-vindo(a) ao clube</p>
-          <h1 className={cn(DISPLAY, "text-[58px] font-extrabold leading-[0.98] tracking-[-1px] [@media(max-height:780px)]:text-[48px]")}>
+          <p className={cn(SCRIPT, "mb-1 origin-left -rotate-3 text-[2.5rem] text-[#D9480F]")}>bem-vindo(a) ao clube</p>
+          <h1 className={cn(DISPLAY, "text-[3.625rem] font-extrabold leading-[0.98] tracking-[-1px] [@media(max-height:780px)]:text-[3rem]")}>
             Hoje é o dia em que<br />
             <span className="inline-block -rotate-2 rounded-[14px] bg-[#FFCF03] px-3">o caos acaba.</span>
           </h1>
-          <ul className="mt-7 flex flex-col gap-3 text-[17px] text-[#3D3A33]">
+          <ul className="mt-7 flex flex-col gap-3 text-[1.0625rem] text-[#3D3A33]">
             {(accountType === "manager"
               ? ["Seus clientes, agenda e aprovações num lugar só", "Portal de aprovação com a marca de cada cliente", "A base é grátis pra sempre. Módulo, só se usar"]
               : ["Suas ideias, roteiros e calendário num lugar só", "Cria IA que escreve no SEU tom de voz", "Insights reais do Instagram, sem achismo"]).map((b) => (
@@ -282,15 +282,15 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
         {/* Post-it e selo: a mesma mesa de criação do login, em versão curta. */}
         <div aria-hidden className="pointer-events-none absolute bottom-16 left-16 [@media(max-height:820px)]:hidden">
           <div className="h-[140px] w-[160px] -rotate-6 rounded-[4px_4px_22px_4px] bg-[#FFCF03] p-[13px_15px] shadow-[0_8px_18px_rgba(10,10,10,.22)]">
-            <p className="text-[11px] font-bold uppercase tracking-[.8px] text-[#6B4E00]">Ideia</p>
-            <p className={cn(SCRIPT, "mt-1 text-[24px] leading-[1.05]")}>primeiro post do meu novo ritmo</p>
+            <p className="text-[0.6875rem] font-bold uppercase tracking-[.8px] text-[#6B4E00]">Ideia</p>
+            <p className={cn(SCRIPT, "mt-1 text-[1.5rem] leading-[1.05]")}>primeiro post do meu novo ritmo</p>
           </div>
           <div className="absolute left-[190px] top-[40px] w-[170px] rotate-[5deg] rounded-[18px] bg-[#0A0A0A] p-[12px_14px] text-[#F5F3E7]">
             {/* Conta de social mídia não tem teste: a base é grátis pra sempre e
                 o anúncio promete isso. "7 dias grátis" aqui parecia pegadinha
                 pra quem chegou da LP de social mídia (22/10/2026). */}
-            <p className="text-[11px] font-bold tracking-[.6px] text-[#FFCF03]">{accountType === "manager" ? "CONTA GRÁTIS" : "7 DIAS GRÁTIS"}</p>
-            <p className={cn(DISPLAY, "mt-0.5 text-[15px] font-semibold leading-tight text-white")}>{accountType === "manager" ? "Grátis pra sempre. Sem cartão." : "Sem cartão. Entra e usa tudo."}</p>
+            <p className="text-[0.6875rem] font-bold tracking-[.6px] text-[#FFCF03]">{accountType === "manager" ? "CONTA GRÁTIS" : "7 DIAS GRÁTIS"}</p>
+            <p className={cn(DISPLAY, "mt-0.5 text-[0.9375rem] font-semibold leading-tight text-white")}>{accountType === "manager" ? "Grátis pra sempre. Sem cartão." : "Sem cartão. Entra e usa tudo."}</p>
           </div>
         </div>
         <img src="/stickers/selo-sem-formula.png" alt="" aria-hidden className="pointer-events-none absolute left-[440px] bottom-10 w-[120px] rotate-[10deg] [@media(max-height:820px)]:hidden" />
@@ -302,7 +302,7 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
         <a href="https://criasocialclub.com.br" aria-label="Cria, voltar pro site" className="relative inline-block">
           <Logo variant="light" className="h-9 w-auto" />
         </a>
-        <p className={cn(DISPLAY, "relative mt-3 text-[26px] font-extrabold leading-[1.05]")}>Hoje é o dia em que o caos acaba.</p>
+        <p className={cn(DISPLAY, "relative mt-3 text-[1.625rem] font-extrabold leading-[1.05]")}>Hoje é o dia em que o caos acaba.</p>
       </div>
 
       {/* ── O cartão: folha no celular, cartão largo em duas colunas no computador ── */}
@@ -323,12 +323,12 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
             <span className={cn("grid h-[76px] w-[76px] place-items-center bg-[#01A652] text-white", BLOB_A)}>
               <Mail className="h-8 w-8" strokeWidth={2.4} />
             </span>
-            <h2 className={cn(DISPLAY, "text-[28px] font-extrabold leading-[1.05]")}>{t("signup.confirmTitle")}</h2>
-            <p className={cn(SCRIPT, "-mt-2 -rotate-2 text-[26px] text-[#D9480F]")}>falta só um clique!</p>
-            <p className="text-[15px] leading-[1.5] text-[#5B574E]">
+            <h2 className={cn(DISPLAY, "text-[1.75rem] font-extrabold leading-[1.05]")}>{t("signup.confirmTitle")}</h2>
+            <p className={cn(SCRIPT, "-mt-2 -rotate-2 text-[1.625rem] text-[#D9480F]")}>falta só um clique!</p>
+            <p className="text-[0.9375rem] leading-[1.5] text-[#5B574E]">
               {t("signup.confirmLead")} <strong className="text-[#0A0A0A]">{emailValue}</strong>{t("signup.confirmTail")}
             </p>
-            <p className="text-[13px] text-[#5B574E]">
+            <p className="text-[0.8125rem] text-[#5B574E]">
               {t("signup.notReceived")}{" "}
               <button type="button" className="font-semibold text-[#0050C8] underline underline-offset-2" onClick={() => setEmailSent(false)}>
                 {t("signup.tryAgain")}
@@ -340,17 +340,17 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
             <span className={cn("grid h-[76px] w-[76px] place-items-center bg-[#FFCF03] text-[#0A0A0A] border-2 border-[#0A0A0A]", BLOB_A)}>
               <Mail className="h-8 w-8" strokeWidth={2.4} />
             </span>
-            <h2 className={cn(DISPLAY, "text-[28px] font-extrabold leading-[1.05]")}>Seu e-mail está certo?</h2>
-            <p className="max-w-full break-all rounded-2xl border-2 border-[#0A0A0A] bg-white px-4 py-3 text-[18px] font-bold text-[#0A0A0A]">{conferindo.email}</p>
-            <p className="text-[15px] leading-[1.5] text-[#5B574E]">
+            <h2 className={cn(DISPLAY, "text-[1.75rem] font-extrabold leading-[1.05]")}>Seu e-mail está certo?</h2>
+            <p className="max-w-full break-all rounded-2xl border-2 border-[#0A0A0A] bg-white px-4 py-3 text-[1.125rem] font-bold text-[#0A0A0A]">{conferindo.email}</p>
+            <p className="text-[0.9375rem] leading-[1.5] text-[#5B574E]">
               É por ele que você recupera a senha e recebe os avisos da conta.
             </p>
             <button type="button" disabled={loading} onClick={() => void criarConta(conferindo)}
-              className={cn(DISPLAY, "flex h-[54px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#0A0A0A] bg-[#0A0A0A] text-[17px] font-bold text-[#F5F3E7] disabled:opacity-60")}>
+              className={cn(DISPLAY, "flex h-[54px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#0A0A0A] bg-[#0A0A0A] text-[1.0625rem] font-bold text-[#F5F3E7] disabled:opacity-60")}>
               {loading ? "Criando sua conta..." : "Está certo, criar conta"}
             </button>
             <button type="button" disabled={loading} onClick={() => setConferindo(null)}
-              className="text-[14px] font-semibold text-[#0050C8] underline underline-offset-2 disabled:opacity-60">
+              className="text-[0.875rem] font-semibold text-[#0050C8] underline underline-offset-2 disabled:opacity-60">
               Corrigir o e-mail
             </button>
           </div>
@@ -358,25 +358,25 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
             {/* Entrar / Criar conta: o mesmo seletor do login. */}
             <div className="hidden lg:grid grid-cols-2 gap-1 rounded-full bg-[#EFEBDD] p-1">
-              <Link to="/login" className={cn(DISPLAY, "grid h-11 place-items-center rounded-full text-[16px] font-bold text-[#3D3A33] hover:text-[#0A0A0A]")}>{t("auth.signIn")}</Link>
-              <span className={cn(DISPLAY, "grid h-11 place-items-center rounded-full bg-[#0A0A0A] text-[16px] font-bold text-[#F5F3E7]")}>{t("signup.title")}</span>
+              <Link to="/login" className={cn(DISPLAY, "grid h-11 place-items-center rounded-full text-[1rem] font-bold text-[#3D3A33] hover:text-[#0A0A0A]")}>{t("auth.signIn")}</Link>
+              <span className={cn(DISPLAY, "grid h-11 place-items-center rounded-full bg-[#0A0A0A] text-[1rem] font-bold text-[#F5F3E7]")}>{t("signup.title")}</span>
             </div>
 
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className={cn(DISPLAY, "text-[28px] font-extrabold leading-[1.05] lg:text-[30px]")}>{t("signup.title")}</h2>
+              <h2 className={cn(DISPLAY, "text-[1.75rem] font-extrabold leading-[1.05] lg:text-[1.875rem]")}>{t("signup.title")}</h2>
               {/* Parceiro não tem teste nem plano: o trabalho das agências é grátis
                   pra ele (Walter, 19/10/2026). "7 dias grátis" ali confundia. */}
               {accountType === "parceiro"
-                ? <span className="shrink-0 rounded-full bg-[#7C5CFF] px-3 py-1 text-[13px] font-bold text-white">Grátis pra você</span>
+                ? <span className="shrink-0 rounded-full bg-[#7C5CFF] px-3 py-1 text-[0.8125rem] font-bold text-white">Grátis pra você</span>
                 : accountType === "manager"
-                ? <p className={cn(SCRIPT, "shrink-0 -rotate-2 text-[22px] text-[#D9480F]")}>grátis pra sempre</p>
-                : <p className={cn(SCRIPT, "shrink-0 -rotate-2 text-[22px] text-[#D9480F]")}>7 dias grátis</p>}
+                ? <p className={cn(SCRIPT, "shrink-0 -rotate-2 text-[1.375rem] text-[#D9480F]")}>grátis pra sempre</p>
+                : <p className={cn(SCRIPT, "shrink-0 -rotate-2 text-[1.375rem] text-[#D9480F]")}>7 dias grátis</p>}
             </div>
 
             {compraPaga && (
               <div className="rounded-2xl border-2 border-[#01A652] bg-[#E5F2E9] px-4 py-3">
-                <p className={cn(DISPLAY, "text-[15px] font-bold")}>Pagamento confirmado!</p>
-                <p className="mt-0.5 text-[13px] leading-snug text-[#3D3A33]">
+                <p className={cn(DISPLAY, "text-[0.9375rem] font-bold")}>Pagamento confirmado!</p>
+                <p className="mt-0.5 text-[0.8125rem] leading-snug text-[#3D3A33]">
                   Seu plano <strong>CRIA {nomePlano}</strong> está reservado pra <strong>{compraPaga.email}</strong>. Crie a conta com esse e-mail e o acesso é liberado na hora.
                 </p>
               </div>
@@ -396,8 +396,8 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
                         {ativo && <Check className="h-3.5 w-3.5 text-[#0A0A0A]" strokeWidth={3} />}
                       </span>
                       <span className="min-w-0">
-                        <span className={cn(DISPLAY, "block text-[14px] font-bold leading-tight")}>{tp.titulo}</span>
-                        <span className="block text-[12px] leading-snug text-[#5B574E]">{tp.desc}</span>
+                        <span className={cn(DISPLAY, "block text-[0.875rem] font-bold leading-tight")}>{tp.titulo}</span>
+                        <span className="block text-[0.75rem] leading-snug text-[#5B574E]">{tp.desc}</span>
                       </span>
                     </button>
                   );
@@ -408,13 +408,13 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
                   <div className="flex flex-wrap gap-1.5">
                     {([["designer", "Design"], ["editor_video", "Edição de vídeo"], ["filmmaker", "Captação"], ["copy", "Copy"], ["trafego", "Tráfego"]] as const).map(([k, l]) => (
                       <button key={k} type="button" onClick={() => setParceiroRole(k)} aria-pressed={parceiroRole === k}
-                        className={cn(DISPLAY, "h-9 rounded-full border-2 px-3.5 text-[13px] font-bold transition-colors",
+                        className={cn(DISPLAY, "h-9 rounded-full border-2 px-3.5 text-[0.8125rem] font-bold transition-colors",
                           parceiroRole === k ? "border-[#0A0A0A] bg-[#0A0A0A] text-[#F5F3E7]" : "border-[#CFC8B6] text-[#3D3A33] hover:border-[#0A0A0A]")}>
                         {l}
                       </button>
                     ))}
                   </div>
-                  <p className="mt-1.5 text-[12px] leading-snug text-[#5B574E]">O trabalho que vem das agências é sempre grátis pra você.</p>
+                  <p className="mt-1.5 text-[0.75rem] leading-snug text-[#5B574E]">O trabalho que vem das agências é sempre grátis pra você.</p>
                 </div>
               )}
             </fieldset>
@@ -429,7 +429,7 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
                 const { error } = await entrarComGoogle(escolhasDaTela());
                 if (error) { setAbrindoGoogle(false); toast.error("Não deu pra abrir o Google. Tenta de novo ou cria com e-mail."); }
               }} />
-              <p className="text-center text-[13px] leading-snug text-[#6A665D]">
+              <p className="text-center text-[0.8125rem] leading-snug text-[#6A665D]">
                 Ao continuar, você aceita os{" "}
                 <Link to="/termos" target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>.
               </p>
@@ -470,29 +470,29 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
               </div>
               <div className="flex flex-col gap-1.5 rounded-[20px] border-2 border-dashed border-[#01A652] bg-[#EAF5EC] px-3.5 py-3 lg:col-span-2">
                 <label htmlFor="whatsapp" className={rotulo}>
-                  WhatsApp <span className="font-body text-[13px] font-normal text-[#5B574E]">(opcional)</span>
-                  <span className={cn(DISPLAY, "ml-1.5 inline-block rounded-full border-2 border-[#0A0A0A] bg-[#FFCF03] px-2.5 text-[12px] font-extrabold align-[2px]")}>cupons + dicas</span>
+                  WhatsApp <span className="font-body text-[0.8125rem] font-normal text-[#5B574E]">(opcional)</span>
+                  <span className={cn(DISPLAY, "ml-1.5 inline-block rounded-full border-2 border-[#0A0A0A] bg-[#FFCF03] px-2.5 text-[0.75rem] font-extrabold align-[2px]")}>cupons + dicas</span>
                 </label>
                 <div className="flex items-center gap-2">
-                  <span className="flex h-[50px] shrink-0 items-center rounded-2xl border-2 border-[#CFC8B6] bg-white px-3 text-[15px]">+55</span>
+                  <span className="flex h-[50px] shrink-0 items-center rounded-2xl border-2 border-[#CFC8B6] bg-white px-3 text-[0.9375rem]">+55</span>
                   <input id="whatsapp" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 00000-0000"
                     value={whats} aria-invalid={!!erroWhats} className={campo}
                     onChange={(e) => { setWhats(mascaraWhats(e.target.value)); if (erroWhats) setErroWhats(null); }} />
                 </div>
                 {erroWhats && <p className={erroTxt}>{erroWhats}</p>}
-                <p className="text-[12.5px] leading-snug text-[#3D3A33]">Entra na comunidade do Cria no WhatsApp: <strong className="font-semibold text-[#0A0A0A]">cupons exclusivos, dicas de conteúdo e as novidades do app em primeira mão.</strong> Nada de spam.</p>
+                <p className="text-[0.78125rem] leading-snug text-[#3D3A33]">Entra na comunidade do Cria no WhatsApp: <strong className="font-semibold text-[#0A0A0A]">cupons exclusivos, dicas de conteúdo e as novidades do app em primeira mão.</strong> Nada de spam.</p>
                 {whats.replace(/\D/g, "").length > 0 && (
                   <label className="mt-0.5 flex cursor-pointer select-none items-start gap-2.5">
                     <input type="checkbox" checked={whatsAceite} onChange={(e) => setWhatsAceite(e.target.checked)}
                       className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-[#0A0A0A]/30 accent-[#EA4918]" />
-                    <span className="text-[13.5px] leading-snug text-[#3D3A33]">Quero receber mensagens do Cria no WhatsApp. Posso sair quando quiser.</span>
+                    <span className="text-[0.84375rem] leading-snug text-[#3D3A33]">Quero receber mensagens do Cria no WhatsApp. Posso sair quando quiser.</span>
                   </label>
                 )}
               </div>
             </div>
 
             {formError && (
-              <p role="alert" className="flex items-center gap-1.5 rounded-2xl border-2 border-[#F4B79C] bg-[#FFE3D6] px-3 py-2.5 text-[14px] font-semibold text-[#B3330C]">
+              <p role="alert" className="flex items-center gap-1.5 rounded-2xl border-2 border-[#F4B79C] bg-[#FFE3D6] px-3 py-2.5 text-[0.875rem] font-semibold text-[#B3330C]">
                 <AlertCircle className="h-4 w-4 shrink-0" /> {formError}
               </p>
             )}
@@ -502,7 +502,7 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
                 <input type="checkbox" checked={aceitouTermos}
                   onChange={(e) => { setAceitouTermos(e.target.checked); if (e.target.checked) setErroTermos(false); }}
                   className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-[#0A0A0A]/30 accent-[#EA4918]" />
-                <span className="text-[13.5px] leading-snug text-[#3D3A33]">
+                <span className="text-[0.84375rem] leading-snug text-[#3D3A33]">
                   Li e aceito os{" "}
                   <Link to="/termos" target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>
                   {" "}e a{" "}
@@ -513,15 +513,15 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
             </div>
 
             <button type="submit" disabled={loading}
-              className={cn(DISPLAY, "h-14 w-full rounded-full border-2 border-[#0A0A0A] bg-[#EA4918] text-[18px] font-extrabold text-white shadow-[0_5px_0_#0A0A0A] transition-all hover:-translate-y-0.5 hover:bg-[#FF5A24] active:translate-y-0.5 active:shadow-[0_2px_0_#0A0A0A] disabled:opacity-70 disabled:hover:translate-y-0")}>
+              className={cn(DISPLAY, "h-14 w-full rounded-full border-2 border-[#0A0A0A] bg-[#EA4918] text-[1.125rem] font-extrabold text-white shadow-[0_5px_0_#0A0A0A] transition-all hover:-translate-y-0.5 hover:bg-[#FF5A24] active:translate-y-0.5 active:shadow-[0_2px_0_#0A0A0A] disabled:opacity-70 disabled:hover:translate-y-0")}>
               {loading ? t("signup.creating") : t("signup.createMyAccount")}
             </button>
 
-            <p className="text-center text-[14px] text-[#3D3A33] lg:hidden">
+            <p className="text-center text-[0.875rem] text-[#3D3A33] lg:hidden">
               {t("signup.haveAccount")}{" "}
               <Link to="/login" className="font-bold text-[#0050C8] underline underline-offset-[3px]">{t("auth.signIn")}</Link>
             </p>
-            <p className="-mt-1 hidden text-center text-[12.5px] text-[#5B574E] lg:block">
+            <p className="-mt-1 hidden text-center text-[0.78125rem] text-[#5B574E] lg:block">
               {accountType === "parceiro" ? "Sem cartão. Quem paga o Cria é a agência."
                 : accountType === "manager" ? "Sem cartão. Você só paga os módulos que ligar."
                 : "Sem cartão. Você só escolhe um plano no 8º dia, se gostar."}

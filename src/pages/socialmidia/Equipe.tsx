@@ -253,18 +253,18 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
       {members.length > 0 && (
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="rounded-xl bg-primary/[0.04] border border-primary/15 px-4 py-3">
-          <p className="text-[13px] font-body font-bold text-foreground flex items-center gap-1.5">
+          <p className="text-[0.8125rem] font-body font-bold text-foreground flex items-center gap-1.5">
             <Users className="h-3.5 w-3.5 text-primary" /> Colaborador
           </p>
-          <p className="text-[12.5px] font-body text-foreground/80 leading-relaxed mt-1">
+          <p className="text-[0.78125rem] font-body text-foreground/80 leading-relaxed mt-1">
             Trabalha <strong>dentro da sua conta</strong>, como você. No Editar você escolhe os <strong>módulos</strong>, os <strong>clientes</strong> e as chaves de confiança. Usa assento: o 1º é grátis, depois R$ 29,90/mês por pessoa.
           </p>
         </div>
         <div className="rounded-xl bg-violet-500/[0.05] border border-violet-300/40 px-4 py-3">
-          <p className="text-[13px] font-body font-bold text-foreground flex items-center gap-1.5">
+          <p className="text-[0.8125rem] font-body font-bold text-foreground flex items-center gap-1.5">
             <Palette className="h-3.5 w-3.5 text-violet-600" /> Parceiro
           </p>
-          <p className="text-[12.5px] font-body text-foreground/80 leading-relaxed mt-1">
+          <p className="text-[0.78125rem] font-body text-foreground/80 leading-relaxed mt-1">
             Designer, editor, filmmaker: <strong>não entra na sua conta</strong>. Só recebe os posts que você manda pelo <strong>"Enviar para"</strong>. No Editar você escolhe os <strong>clientes que ele atende</strong> e o pagamento. Não usa assento.
           </p>
         </div>
@@ -276,13 +276,13 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Users className="h-5 w-5" /></div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-display font-bold text-foreground">Assentos: {used} de {total} em uso</p>
-          <p className="text-[12px] font-body text-muted-foreground">1 grátis + {seats?.paid ?? 0} pago(s). Cada assento extra é R$ 29,90/mês.</p>
+          <p className="text-[0.75rem] font-body text-muted-foreground">1 grátis + {seats?.paid ?? 0} pago(s). Cada assento extra é R$ 29,90/mês.</p>
         </div>
         {/* COBRANÇA COM CONFIRMAÇÃO (pente fino 23/09/2026, UX 1). Com assinatura
             ativa, um clique aqui alterava o Stripe na hora, com pró-rata, sem
             perguntar. Agora diz o valor e o novo total antes. */}
         {comoGerente ? (
-          <p className="text-[12px] font-body text-muted-foreground">Assento novo quem compra é a dona da conta.</p>
+          <p className="text-[0.75rem] font-body text-muted-foreground">Assento novo quem compra é a dona da conta.</p>
         ) : (
         <Button variant="outline" size="sm" disabled={buySeats.isPending}
           onClick={async () => {
@@ -330,34 +330,34 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
           <span aria-hidden className="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full bg-primary/10 blur-2xl" />
           <div className="relative">
             <h2 className="text-lg font-display font-extrabold text-foreground">Sua operação não precisa depender só de você</h2>
-            <p className="text-[13px] font-body text-muted-foreground mt-1 max-w-2xl leading-relaxed">
+            <p className="text-[0.8125rem] font-body text-muted-foreground mt-1 max-w-2xl leading-relaxed">
               Colaborador entra <strong className="text-foreground">dentro da sua conta</strong>, com o próprio login, vendo só o que você liberar: por módulo E por cliente. Sem senha compartilhada, sem print no WhatsApp.
             </p>
 
             <div className="grid sm:grid-cols-2 gap-x-8 gap-y-4 mt-5">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-primary mb-2">Te soa familiar?</p>
+                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-primary mb-2">Te soa familiar?</p>
                 <div className="space-y-1.5">
                   {[
                     "O designer manda a arte no WhatsApp e VOCÊ sobe post por post",
                     "Você viaja e a operação inteira para junto",
                     "Alguém pediu sua senha pra ajudar e você (com razão) travou",
                   ].map((b) => (
-                    <div key={b} className="flex items-start gap-2 text-[13px] font-body text-foreground">
+                    <div key={b} className="flex items-start gap-2 text-[0.8125rem] font-body text-foreground">
                       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" /> {b}
                     </div>
                   ))}
                 </div>
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-primary mb-2">Na prática</p>
+                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-primary mb-2">Na prática</p>
                 <div className="space-y-1.5">
                   {[
                     "O designer entra só no Cria Post dos clientes dele: sobe a arte direto no kanban e você só aprova",
                     "A assistente cuida da Agenda e do CRM sem enxergar o seu Caixa",
                     "Saiu do time? Pausa o acesso num clique e o assento fica livre",
                   ].map((b) => (
-                    <div key={b} className="flex items-start gap-2 text-[13px] font-body text-foreground">
+                    <div key={b} className="flex items-start gap-2 text-[0.8125rem] font-body text-foreground">
                       <Check className="h-4 w-4 shrink-0 mt-0.5 text-[hsl(var(--cria-verde))]" /> {b}
                     </div>
                   ))}
@@ -367,7 +367,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
 
             <div className="mt-5 flex items-center gap-3 flex-wrap">
               <Button onClick={openInvite}><UserPlus className="h-4 w-4 mr-2" /> Convidar meu 1º colaborador</Button>
-              <p className="text-[12px] font-body text-muted-foreground">
+              <p className="text-[0.75rem] font-body text-muted-foreground">
                 O <strong className="text-foreground">1º colaborador é grátis</strong>. A partir do 2º, R$ 29,90/mês por pessoa.
               </p>
             </div>
@@ -410,23 +410,23 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-body font-semibold text-foreground truncate">{m.name || m.email || "(sem nome)"}</p>
-                  <p className="text-[12px] font-body text-muted-foreground truncate">{resumo}{contato?.cidade ? ` · ${contato.cidade}` : ""}</p>
+                  <p className="text-[0.75rem] font-body text-muted-foreground truncate">{resumo}{contato?.cidade ? ` · ${contato.cidade}` : ""}</p>
                   {papelParc && (zap || portfolio || insta) && (
-                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] font-body">
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.75rem] font-body">
                       {zap && <a href={zap} target="_blank" rel="noopener noreferrer" className="font-semibold text-[hsl(var(--cria-verde))] hover:underline">WhatsApp</a>}
                       {portfolio && <a href={portfolio} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">Portfólio</a>}
                       {insta && <a href={`https://instagram.com/${insta}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">@{insta}</a>}
                     </div>
                   )}
                 </div>
-                <span className={cn("hidden sm:inline text-[10px] font-body font-bold px-2.5 py-1 rounded-full shrink-0",
+                <span className={cn("hidden sm:inline text-[0.625rem] font-body font-bold px-2.5 py-1 rounded-full shrink-0",
                   papelParc ? "bg-violet-100 text-violet-700" : "bg-primary/10 text-primary")}>
                   {papelParc ? "Parceiro" : "Colaborador"}
                 </span>
                 <span title={paused ? "Pausado" : "Ativo"} aria-label={paused ? "Pausado" : "Ativo"}
                   className={cn("h-2 w-2 rounded-full shrink-0", paused ? "bg-muted-foreground/40" : "bg-emerald-500")} />
                 {souEu ? (
-                  <span className="text-[12px] font-body text-muted-foreground shrink-0 px-2">Você</span>
+                  <span className="text-[0.75rem] font-body text-muted-foreground shrink-0 px-2">Você</span>
                 ) : (
                   <Button variant="outline" size="sm" className="shrink-0 h-9 rounded-xl" onClick={() => setEditId(m.id)}>
                     <Pencil className="h-3.5 w-3.5 mr-1.5" /> Editar
@@ -456,26 +456,26 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <p className="text-[10px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Nome (opcional)</p>
+                <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Nome (opcional)</p>
                 <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Ana Souza" className="h-9" />
               </div>
               <div>
-                <p className="text-[10px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">E-mail</p>
+                <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">E-mail</p>
                 <Input value={email} type="email" onChange={(e) => setEmail(e.target.value)} placeholder="colaborador@email.com" className="h-9" />
               </div>
             </div>
 
             {/* Tipo de acesso: a escolha que muda todo o resto do formulário. */}
             <div>
-              <p className="text-[11px] font-body font-semibold text-foreground mb-1.5">Tipo de acesso</p>
+              <p className="text-[0.6875rem] font-body font-semibold text-foreground mb-1.5">Tipo de acesso</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button type="button" onClick={() => setTipoAcesso("colaborador")}
                   className={cn("rounded-xl border-2 bg-card px-3 py-2.5 text-left transition-all",
                     tipoAcesso === "colaborador"
                       ? "border-primary shadow-[0_4px_14px_rgba(234,73,24,0.16)]"
                       : "border-border hover:border-primary/50 hover:shadow-sm")}>
-                  <span className="block text-[13px] font-body font-bold text-foreground">Colaborador</span>
-                  <span className="block text-[11px] font-body text-muted-foreground leading-snug mt-0.5">
+                  <span className="block text-[0.8125rem] font-body font-bold text-foreground">Colaborador</span>
+                  <span className="block text-[0.6875rem] font-body text-muted-foreground leading-snug mt-0.5">
                     Trabalha dentro da sua conta, nos módulos e clientes que você escolher. Usa assento.
                   </span>
                 </button>
@@ -484,11 +484,11 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                     tipoAcesso === "parceiro"
                       ? "border-violet-500 shadow-[0_4px_14px_rgba(124,58,237,0.18)]"
                       : "border-border hover:border-violet-400 hover:shadow-sm")}>
-                  <span className="flex items-center gap-1.5 text-[13px] font-body font-bold text-foreground">
+                  <span className="flex items-center gap-1.5 text-[0.8125rem] font-body font-bold text-foreground">
                     Parceiro de produção
-                    <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-violet-100 text-violet-700">grátis</span>
+                    <span className="text-[0.5625rem] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-violet-100 text-violet-700">grátis</span>
                   </span>
-                  <span className="block text-[11px] font-body text-muted-foreground leading-snug mt-0.5">
+                  <span className="block text-[0.6875rem] font-body text-muted-foreground leading-snug mt-0.5">
                     Designer, editor ou copy. Só vê os posts que você enviar pra ele, com prazo e a identidade do cliente.
                   </span>
                 </button>
@@ -503,7 +503,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                     { v: "trafego", r: "Tráfego" },
                   ].map((o) => (
                     <button key={o.v} type="button" onClick={() => setPapelParceiro(o.v)}
-                      className={cn("px-2.5 py-1.5 rounded-lg text-[12px] font-body border transition-colors",
+                      className={cn("px-2.5 py-1.5 rounded-lg text-[0.75rem] font-body border transition-colors",
                         papelParceiro === o.v ? "bg-violet-100 border-violet-400 text-violet-800" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
                       {o.r}
                     </button>
@@ -515,17 +515,17 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
             {/* Módulos (só colaborador: parceiro não tem módulo, tem card) */}
             {tipoAcesso === "colaborador" && (
             <div>
-              <p className="text-[11px] font-body font-semibold text-foreground mb-1.5">O que ele pode acessar</p>
+              <p className="text-[0.6875rem] font-body font-semibold text-foreground mb-1.5">O que ele pode acessar</p>
               <div className="flex flex-wrap gap-2">
                 {TEAM_MODULES.map((mod) => {
                   const on = mods.has(mod.code);
                   return (
                     <button key={mod.code} type="button" onClick={() => toggleMod(mod.code)}
-                      className={cn("flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-body border transition-colors",
+                      className={cn("flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[0.75rem] font-body border transition-colors",
                         on ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
                       {on && <Check className="h-3 w-3" />} {mod.label}
                       {mod.code === "cria_caixa" && (
-                        <span className="ml-0.5 rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wide text-amber-700 bg-amber-500/15">financeiro</span>
+                        <span className="ml-0.5 rounded px-1 py-px text-[0.5625rem] font-semibold uppercase tracking-wide text-amber-700 bg-amber-500/15">financeiro</span>
                       )}
                     </button>
                   );
@@ -534,7 +534,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
               {mods.has("cria_caixa") && (
                 <div className="mt-2 flex items-start gap-2 rounded-xl bg-amber-500/[0.08] border border-amber-500/25 px-3 py-2">
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-600 mt-0.5 shrink-0" />
-                  <p className="text-[11.5px] font-body text-amber-900/80 leading-relaxed">
+                  <p className="text-[0.71875rem] font-body text-amber-900/80 leading-relaxed">
                     O <strong>Cria Caixa</strong> libera o financeiro da <strong>empresa</strong> (faturamento, despesas e mensalidades dos clientes). O colaborador <strong>não vê o seu financeiro pessoal</strong>.
                   </p>
                 </div>
@@ -545,20 +545,20 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
             {/* Escopo de clientes */}
             {tipoAcesso === "colaborador" && (
             <div>
-              <p className="text-[11px] font-body font-semibold text-foreground mb-1.5">Quais clientes</p>
+              <p className="text-[0.6875rem] font-body font-semibold text-foreground mb-1.5">Quais clientes</p>
               <div className="flex gap-2 mb-2">
                 <button type="button" onClick={() => setScope("all")}
-                  className={cn("px-3 py-1.5 rounded-lg text-[12px] font-body border transition-colors", scope === "all" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
+                  className={cn("px-3 py-1.5 rounded-lg text-[0.75rem] font-body border transition-colors", scope === "all" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
                   Todos os clientes
                 </button>
                 <button type="button" onClick={() => setScope("some")}
-                  className={cn("px-3 py-1.5 rounded-lg text-[12px] font-body border transition-colors", scope === "some" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
+                  className={cn("px-3 py-1.5 rounded-lg text-[0.75rem] font-body border transition-colors", scope === "some" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
                   Clientes específicos
                 </button>
               </div>
               {scope === "some" && (
                 clients.length === 0 ? (
-                  <p className="text-[11px] font-body text-muted-foreground">Você ainda não tem clientes cadastrados.</p>
+                  <p className="text-[0.6875rem] font-body text-muted-foreground">Você ainda não tem clientes cadastrados.</p>
                 ) : (
                   <div className="max-h-44 overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
                     {clients.filter((c) => !clienteInativo(c) || cliIds.has(c.id)).map((c) => {
@@ -569,7 +569,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                           <span className={cn("h-4 w-4 rounded border flex items-center justify-center shrink-0", on ? "bg-primary border-primary" : "border-muted-foreground/40")}>
                             {on && <Check className="h-3 w-3 text-primary-foreground" />}
                           </span>
-                          <span className="text-[13px] font-body text-foreground truncate">{c.name}</span>
+                          <span className="text-[0.8125rem] font-body text-foreground truncate">{c.name}</span>
                         </button>
                       );
                     })}
@@ -578,7 +578,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
               )}
             </div>
             )}
-            <p className="text-[11px] font-body text-muted-foreground">
+            <p className="text-[0.6875rem] font-body text-muted-foreground">
               {tipoAcesso === "parceiro"
                 ? 'Ele recebe um e-mail pra definir a senha e cai direto na área de parceiro. Depois é só abrir um post e usar o "Enviar para": a peça aparece em Equipe > Produção.'
                 : "Ele recebe um e-mail pra definir a senha e já entra na sua conta. Dá pra ajustar tudo isso depois."}
@@ -655,20 +655,20 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
       <div key={code} className="py-2">
         <label className="flex items-center justify-between gap-4 min-h-[44px] cursor-pointer">
           <span className="min-w-0">
-            <span className="block text-[13px] font-body font-semibold text-foreground">{titulo}</span>
-            <span className="block text-[12px] font-body text-muted-foreground leading-relaxed">{desc}</span>
+            <span className="block text-[0.8125rem] font-body font-semibold text-foreground">{titulo}</span>
+            <span className="block text-[0.75rem] font-body text-muted-foreground leading-relaxed">{desc}</span>
           </span>
           <input type="checkbox" checked={on} disabled={setModule.isPending}
             onChange={() => setModule.mutate({ memberRowId: m.id, moduleCode: code, enabled: !on })}
             className="h-5 w-5 shrink-0 accent-[hsl(var(--primary))]" />
         </label>
-        {on && aviso && <p className="mt-1 text-[12px] font-body text-amber-700 dark:text-amber-400">{aviso}</p>}
+        {on && aviso && <p className="mt-1 text-[0.75rem] font-body text-amber-700 dark:text-amber-400">{aviso}</p>}
       </div>
     );
   };
 
   const secao = "py-4 border-b border-border/60 last:border-b-0";
-  const titSecao = "text-[10.5px] font-body font-bold uppercase tracking-wider text-muted-foreground mb-2";
+  const titSecao = "text-[0.65625rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-2";
 
   return (
     <div className="pb-4">
@@ -680,9 +680,9 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
           </div>
           <div className="min-w-0 flex-1">
             <SheetTitle className="text-base truncate">{m.name || m.email || "(sem nome)"}</SheetTitle>
-            <SheetDescription className="text-[12px] truncate">{[m.email, papelParc].filter(Boolean).join(" · ")}</SheetDescription>
+            <SheetDescription className="text-[0.75rem] truncate">{[m.email, papelParc].filter(Boolean).join(" · ")}</SheetDescription>
           </div>
-          <span className={cn("text-[10px] font-body font-bold px-2.5 py-1 rounded-full shrink-0",
+          <span className={cn("text-[0.625rem] font-body font-bold px-2.5 py-1 rounded-full shrink-0",
             papelParc ? "bg-violet-100 text-violet-700" : "bg-primary/10 text-primary")}>
             {papelParc ? "Parceiro" : "Colaborador"}
           </span>
@@ -694,14 +694,14 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
           <div className={secao}>
             <p className={titSecao}>Clientes que atende</p>
             {ativos.length === 0 ? (
-              <p className="text-[12px] font-body text-muted-foreground">Você ainda não tem clientes cadastrados.</p>
+              <p className="text-[0.75rem] font-body text-muted-foreground">Você ainda não tem clientes cadastrados.</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {ativos.map((c) => {
                   const on = parcSel.has(c.id);
                   return (
                     <button key={c.id} type="button" onClick={() => toggleParc(c.id)} aria-pressed={on}
-                      className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-body font-semibold transition-colors min-h-[34px]",
+                      className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-body font-semibold transition-colors min-h-[34px]",
                         on ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/40")}>
                       <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: c.color || "#9CA3AF" }} />
                       {c.name}
@@ -710,7 +710,7 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
                 })}
               </div>
             )}
-            <p className="mt-2 text-[12px] font-body text-muted-foreground leading-relaxed">
+            <p className="mt-2 text-[0.75rem] font-body text-muted-foreground leading-relaxed">
               {parcSel.size === 0
                 ? <><strong className="text-foreground">Nenhum marcado: atende todos os clientes.</strong> Marque os clientes pra limitar.</>
                 : <>No <strong className="text-foreground">Enviar para</strong> de um post, só aparece nos {parcSel.size} cliente{parcSel.size === 1 ? "" : "s"} marcado{parcSel.size === 1 ? "" : "s"}.</>}
@@ -724,19 +724,19 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
                 <>
                   <div className="grid sm:grid-cols-2 gap-2.5">
                     <label className="block">
-                      <span className="text-[11px] font-body text-muted-foreground">Fechamento</span>
+                      <span className="text-[0.6875rem] font-body text-muted-foreground">Fechamento</span>
                       <select value={fechamento} onChange={(e) => setFechamento(e.target.value as Fechamento)}
                         className="mt-1 w-full h-10 rounded-xl border border-input bg-card px-3 text-sm">
                         {FECHAMENTOS.map((f) => <option key={f} value={f}>{ROTULO_FECHAMENTO[f]}</option>)}
                       </select>
                     </label>
                     <label className="block">
-                      <span className="text-[11px] font-body text-muted-foreground">Forma de pagamento</span>
+                      <span className="text-[0.6875rem] font-body text-muted-foreground">Forma de pagamento</span>
                       <Input value={pagamento} onChange={(e) => setPagamento(e.target.value)} placeholder="Ex.: Pix no celular" className="mt-1 h-10 rounded-xl bg-card" />
                     </label>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2">
-                    <p className="text-[11.5px] font-body text-muted-foreground">É a mesma ficha do Caixa &gt; Terceiros. Mudou aqui, muda lá.</p>
+                    <p className="text-[0.71875rem] font-body text-muted-foreground">É a mesma ficha do Caixa &gt; Terceiros. Mudou aqui, muda lá.</p>
                     {mudouFicha && (
                       <Button size="sm" className="rounded-xl shrink-0" disabled={salvarFicha.isPending}
                         onClick={() => salvarFicha.mutate({ terceiro_id: ficha.terceiro_id, member_id: m.member_id, fechamento, pagamento: pagamento.trim() },
@@ -747,7 +747,7 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
                   </div>
                 </>
               ) : (
-                <p className="text-[12px] font-body text-muted-foreground">O combinado de pagamento fica no Cria Caixa &gt; Terceiros.</p>
+                <p className="text-[0.75rem] font-body text-muted-foreground">O combinado de pagamento fica no Cria Caixa &gt; Terceiros.</p>
               )}
             </div>
           )}
@@ -771,12 +771,12 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
                 };
                 return (
                   <div key={mod.code} className="grid grid-cols-1 sm:grid-cols-[150px_1fr] items-center gap-1.5 sm:gap-3">
-                    <span className="text-[12.5px] font-body font-semibold text-foreground">{mod.label}</span>
+                    <span className="text-[0.78125rem] font-body font-semibold text-foreground">{mod.label}</span>
                     <div className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1">
                       {([["nenhum", "Sem acesso"], ["ver", "Ver"], ["editar", "Editar"], ["total", "Total"]] as const).map(([v, l]) => (
                         <button key={v} type="button" disabled={setModule.isPending} onClick={() => escolher(v)}
                           aria-pressed={atual === v}
-                          className={cn("rounded-lg py-1.5 text-[11.5px] font-body font-bold transition-colors",
+                          className={cn("rounded-lg py-1.5 text-[0.71875rem] font-body font-bold transition-colors",
                             atual === v
                               ? v === "total" ? "bg-primary text-primary-foreground" : v === "nenhum" ? "bg-card text-muted-foreground shadow-sm" : "bg-card text-foreground shadow-sm"
                               : "text-muted-foreground hover:text-foreground")}>
@@ -788,7 +788,7 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
                 );
               })}
             </div>
-            <p className="mt-2 text-[11.5px] font-body text-muted-foreground leading-relaxed">
+            <p className="mt-2 text-[0.71875rem] font-body text-muted-foreground leading-relaxed">
               <strong className="text-foreground">Ver</strong>: só olha. <strong className="text-foreground">Editar</strong>: cria, edita, sobe mídia, comenta e muda de coluna. <strong className="text-foreground">Total</strong>: tudo do Editar e mais apagar, mandar pro cliente aprovar e gerar o link de aprovação.
             </p>
           </div>
@@ -797,17 +797,17 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
             <p className={titSecao}>Quais clientes</p>
             <div className="flex gap-2 mb-2">
               <button type="button" onClick={() => { setModoClientes("all"); gravarEscopo("all", cliSel); }}
-                className={cn("px-3 py-1.5 rounded-lg text-[12px] font-body border transition-colors", modoClientes === "all" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
+                className={cn("px-3 py-1.5 rounded-lg text-[0.75rem] font-body border transition-colors", modoClientes === "all" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
                 Todos os clientes
               </button>
               <button type="button" onClick={() => { setModoClientes("some"); gravarEscopo("some", cliSel); }}
-                className={cn("px-3 py-1.5 rounded-lg text-[12px] font-body border transition-colors", modoClientes === "some" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
+                className={cn("px-3 py-1.5 rounded-lg text-[0.75rem] font-body border transition-colors", modoClientes === "some" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
                 Escolher clientes
               </button>
             </div>
             {modoClientes === "some" && (
               ativos.length === 0 ? (
-                <p className="text-[12px] font-body text-muted-foreground">Você ainda não tem clientes cadastrados.</p>
+                <p className="text-[0.75rem] font-body text-muted-foreground">Você ainda não tem clientes cadastrados.</p>
               ) : (
                 <>
                   <div className="flex flex-wrap gap-1.5">
@@ -816,7 +816,7 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
                       return (
                         <button key={c.id} type="button" aria-pressed={on}
                           onClick={() => { const n = new Set(cliSel); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); setCliSel(n); gravarEscopo("some", n); }}
-                          className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-body font-semibold transition-colors min-h-[34px]",
+                          className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-body font-semibold transition-colors min-h-[34px]",
                             on ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/40")}>
                           <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: c.color || "#9CA3AF" }} />
                           {c.name}
@@ -825,7 +825,7 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
                     })}
                   </div>
                   {cliSel.size === 0 && (
-                    <p className="mt-2 text-[12px] font-body text-amber-700 dark:text-amber-400">Marque ao menos um cliente. Até lá, ela continua vendo todos.</p>
+                    <p className="mt-2 text-[0.75rem] font-body text-amber-700 dark:text-amber-400">Marque ao menos um cliente. Até lá, ela continua vendo todos.</p>
                   )}
                 </>
               )
@@ -849,17 +849,17 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
         <p className={titSecao}>Acesso</p>
         <div className="flex gap-2">
           <button type="button" disabled={setStatus.isPending} onClick={() => paused && setStatus.mutate({ id: m.id, status: "ativo" })}
-            className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-body font-semibold border transition-colors min-h-[34px]",
+            className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[0.75rem] font-body font-semibold border transition-colors min-h-[34px]",
               !paused ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-foreground")}>
             <Play className="h-3.5 w-3.5" /> Ativo
           </button>
           <button type="button" disabled={setStatus.isPending} onClick={() => !paused && setStatus.mutate({ id: m.id, status: "pausado" })}
-            className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-body font-semibold border transition-colors min-h-[34px]",
+            className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[0.75rem] font-body font-semibold border transition-colors min-h-[34px]",
               paused ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-foreground")}>
             <Pause className="h-3.5 w-3.5" /> Pausado
           </button>
         </div>
-        <p className="mt-2 text-[12px] font-body text-muted-foreground">
+        <p className="mt-2 text-[0.75rem] font-body text-muted-foreground">
           {papelParc ? "Pausado, não recebe card novo." : "Pausado, perde o acesso à conta e o assento fica livre."}
         </p>
       </div>

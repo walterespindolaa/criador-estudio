@@ -83,14 +83,14 @@ export default function EntrarGoogle() {
   const cancelou = /access_denied|denied|cancel/i.test(erro);
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-background px-8 text-center font-body text-foreground">
-      <h1 className="font-display text-[26px] font-extrabold leading-tight">
+      <h1 className="font-display text-[1.625rem] font-extrabold leading-tight">
         {cancelou ? "Entrada pelo Google cancelada" : "Não deu pra entrar pelo Google"}
       </h1>
-      <p className="mt-2 max-w-[320px] text-[15px] text-muted-foreground">
+      <p className="mt-2 max-w-[320px] text-[0.9375rem] text-muted-foreground">
         {cancelou ? "Nada foi criado. Dá pra tentar de novo ou entrar com e-mail e senha."
           : "Tenta de novo em instantes. Se continuar, entra com e-mail e senha."}
       </p>
-      <Link to="/login" className="mt-6 grid h-12 place-items-center rounded-full bg-foreground px-8 font-display text-[16px] font-bold text-background">
+      <Link to="/login" className="mt-6 grid h-12 place-items-center rounded-full bg-foreground px-8 font-display text-[1rem] font-bold text-background">
         Voltar pro login
       </Link>
     </div>

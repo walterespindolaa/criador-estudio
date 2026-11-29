@@ -144,7 +144,7 @@ export function FinRecurringDialog({ open, onOpenChange, ctx, defaultCats, custo
               </div>
             )}
 
-            <p className="text-[11.5px] font-body text-muted-foreground rounded-xl bg-muted/40 px-3 py-2">
+            <p className="text-[0.71875rem] font-body text-muted-foreground rounded-xl bg-muted/40 px-3 py-2">
               Vincular ao cliente é o que faz esse custo aparecer na <strong>rentabilidade daquele cliente</strong>. Sem cliente, vira custo da operação.
             </p>
 
@@ -162,9 +162,9 @@ export function FinRecurringDialog({ open, onOpenChange, ctx, defaultCats, custo
 function Resumo({ label, value, tone, sub }: { label: string; value: string; tone: "green" | "red"; sub: string }) {
   return (
     <div className="rounded-xl border border-border bg-card p-3">
-      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-body font-semibold">{label}</p>
+      <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-body font-semibold">{label}</p>
       <p className={cn("text-base font-display font-extrabold mt-0.5", tone === "green" ? "text-green-700" : "text-destructive")}>{value}</p>
-      <p className="text-[10px] font-body text-muted-foreground">{sub}</p>
+      <p className="text-[0.625rem] font-body text-muted-foreground">{sub}</p>
     </div>
   );
 }
@@ -181,13 +181,13 @@ function Grupo({ titulo, icone, tone, itens, clientName, onAdd, onEdit, onToggle
   return (
     <div>
       <div className="flex items-center justify-between gap-2 mb-2">
-        <p className={cn("text-[11px] font-body font-bold uppercase tracking-wider flex items-center gap-1.5", cor)}>{icone} {titulo}</p>
+        <p className={cn("text-[0.6875rem] font-body font-bold uppercase tracking-wider flex items-center gap-1.5", cor)}>{icone} {titulo}</p>
         <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={onAdd}><Plus className="h-3.5 w-3.5 mr-1" /> Adicionar</Button>
       </div>
 
       {itens.length === 0 ? (
         <button onClick={onAdd} className="w-full rounded-xl border border-dashed border-border px-3 py-3 text-left hover:border-primary/40 transition-colors">
-          <p className="text-[12px] font-body text-muted-foreground">{vazio}</p>
+          <p className="text-[0.75rem] font-body text-muted-foreground">{vazio}</p>
         </button>
       ) : (
         <div className="space-y-1.5">
@@ -198,9 +198,9 @@ function Grupo({ titulo, icone, tone, itens, clientName, onAdd, onEdit, onToggle
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-sm font-display font-bold text-foreground truncate">{t.description}</p>
-                    {!t.active && <span className="text-[9.5px] font-body font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Pausado</span>}
+                    {!t.active && <span className="text-[0.59375rem] font-body font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Pausado</span>}
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-body truncate">
+                  <p className="text-[0.6875rem] text-muted-foreground font-body truncate">
                     todo dia <strong className="text-foreground">{t.due_day}</strong>
                     {t.category ? ` · ${t.category}${t.subcategory ? ` › ${t.subcategory}` : ""}` : ""}
                     {cli ? ` · ${cli}` : ""}
@@ -211,8 +211,8 @@ function Grupo({ titulo, icone, tone, itens, clientName, onAdd, onEdit, onToggle
                   <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" title={t.active ? "Pausar" : "Reativar"} onClick={() => onToggle(t)}>
                     {t.active ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(t)}><Pencil className="h-3.5 w-3.5" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => onDelete(t)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                  <Button aria-label="Editar" variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(t)}><Pencil className="h-3.5 w-3.5" /></Button>
+                  <Button aria-label="Excluir" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => onDelete(t)}><Trash2 className="h-3.5 w-3.5" /></Button>
                 </div>
               </div>
             );

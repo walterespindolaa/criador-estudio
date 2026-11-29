@@ -31,8 +31,8 @@ export function CardInicio({ titulo, direita, faixa, corpo, children, className,
     <section className={cn(CARTAO_INICIO, className)} {...rest}>
       <header className={cn("h-14 shrink-0 px-5 flex items-center gap-3 border-b-2 border-foreground", faixa ? "text-white" : "bg-card")}
         style={faixa ? { background: faixa } : undefined}>
-        <h3 className="font-display font-extrabold text-[16px] leading-none truncate">{titulo}</h3>
-        {direita && <div className={cn("ml-auto shrink-0 text-[12px] font-body", faixa ? "text-white/85" : "text-muted-foreground")}>{direita}</div>}
+        <h3 className="font-display font-extrabold text-[1rem] leading-none truncate">{titulo}</h3>
+        {direita && <div className={cn("ml-auto shrink-0 text-[0.75rem] font-body", faixa ? "text-white/85" : "text-muted-foreground")}>{direita}</div>}
       </header>
       <div className={cn("flex-1 min-h-0 p-5", corpo)}>{children}</div>
     </section>
@@ -49,19 +49,19 @@ const TRAVA_INFO: Record<Trava, { um: string; varios: string; curto: string; cor
 export function FaixaTrava({ contagem, onAbrir }: { contagem: Record<Trava, number>; onAbrir: (t: Trava) => void }) {
   const itens = (Object.keys(TRAVA_INFO) as Trava[]).filter((k) => contagem[k] > 0);
   if (!itens.length) {
-    return <p className="text-[13px] font-body text-muted-foreground"><b className="text-foreground">Nada travado.</b> Todos os posts estão andando.</p>;
+    return <p className="text-[0.8125rem] font-body text-muted-foreground"><b className="text-foreground">Nada travado.</b> Todos os posts estão andando.</p>;
   }
   return (
     /* No celular tudo aparece de uma vez, lado a lado, com o número em cima
        (Walter, 06/11/2026: "ficar tudo aparecendo ao invés de scrollar pro lado"). */
     <div className="grid [grid-template-columns:repeat(var(--n),minmax(0,1fr))] sm:flex sm:items-center gap-2 py-1"
       style={{ ["--n" as string]: itens.length } as CSSProperties}>
-      <span className="hidden sm:inline shrink-0 text-[12.5px] font-body italic text-muted-foreground">o que trava:</span>
+      <span className="hidden sm:inline shrink-0 text-[0.78125rem] font-body italic text-muted-foreground">o que trava:</span>
       {itens.map((k) => (
         <button key={k} type="button" onClick={() => onAbrir(k)}
-          className="min-w-0 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl border-2 border-foreground px-2 sm:px-3 py-1.5 sm:py-0 sm:h-9 text-[11.5px] sm:text-[12.5px] font-body font-semibold text-foreground hover:-translate-y-0.5 transition-transform text-center leading-tight"
+          className="min-w-0 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl border-2 border-foreground px-2 sm:px-3 py-1.5 sm:py-0 sm:h-9 text-[0.71875rem] sm:text-[0.78125rem] font-body font-semibold text-foreground hover:-translate-y-0.5 transition-transform text-center leading-tight"
           style={{ background: TRAVA_INFO[k].cor }}>
-          <b className="font-display text-[18px] sm:text-[16px] leading-none">{contagem[k]}</b>
+          <b className="font-display text-[1.125rem] sm:text-[1rem] leading-none">{contagem[k]}</b>
           <span className="sm:hidden">{TRAVA_INFO[k].curto}</span>
           <span className="hidden sm:inline">{contagem[k] === 1 ? TRAVA_INFO[k].um : TRAVA_INFO[k].varios}</span>
         </button>
@@ -106,19 +106,19 @@ export function SemanaDoCriador({ posts, comMidia, thumbs, hoje, linha, pilares,
         <div key={d.iso}
           className={cn("snap-start shrink-0 w-[38%] sm:w-[24%] lg:w-[23%] xl:w-auto min-w-0 rounded-xl p-2 flex flex-col gap-1.5 min-h-[196px]",
             d.hoje ? "bg-[#FFF1A8] border-2 border-foreground" : "bg-muted/45 border-2 border-transparent")}>
-          <div className="flex items-center text-[10.5px] font-body font-extrabold tracking-wide">
+          <div className="flex items-center text-[0.65625rem] font-body font-extrabold tracking-wide">
             <span>{d.curto} {d.num}</span>
             {d.hoje && <span className="ml-auto">HOJE</span>}
           </div>
           <span className="h-[18px]">
             {d.pilar && (
-              <span className="inline-block max-w-full truncate rounded-full px-2 py-[1px] text-[9.5px] font-body font-bold text-white align-top"
+              <span className="inline-block max-w-full truncate rounded-full px-2 py-[1px] text-[0.59375rem] font-body font-bold text-white align-top"
                 style={{ background: d.pilar.color || "#6F675C" }}>{d.pilar.name}</span>
             )}
           </span>
           {d.doDia.length === 0 ? (
             <button type="button" onClick={() => onNovo(d.pilar?.name ?? null)}
-              className="rounded-lg border-2 border-dashed border-foreground/25 px-1.5 py-2 text-[10.5px] font-body font-semibold text-muted-foreground hover:text-foreground hover:border-foreground/50 text-center leading-tight">
+              className="rounded-lg border-2 border-dashed border-foreground/25 px-1.5 py-2 text-[0.65625rem] font-body font-semibold text-muted-foreground hover:text-foreground hover:border-foreground/50 text-center leading-tight">
               {d.pilar ? <>nada marcado<br />+ ideia do pilar</> : <>nada marcado<br />+ ideia</>}
             </button>
           ) : (
@@ -136,12 +136,12 @@ export function SemanaDoCriador({ posts, comMidia, thumbs, hoje, linha, pilares,
                       {th ? <img src={th} alt="" loading="lazy" className="h-full w-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
                         : <span className="block h-full w-full bg-[repeating-linear-gradient(45deg,#F2ECDD_0_6px,#EADFC8_6px_12px)]" />}
                     </span>
-                    <span className="mt-1 block text-[11px] font-body font-bold leading-tight line-clamp-2">{p.title || "Sem título"}</span>
-                    <span className={cn("block text-[10px] font-body truncate", tv.length ? "text-[#C2410C] font-semibold" : "text-muted-foreground")}>{meta}</span>
+                    <span className="mt-1 block text-[0.6875rem] font-body font-bold leading-tight line-clamp-2">{p.title || "Sem título"}</span>
+                    <span className={cn("block text-[0.625rem] font-body truncate", tv.length ? "text-[#C2410C] font-semibold" : "text-muted-foreground")}>{meta}</span>
                   </button>
                 );
               })}
-              {d.doDia.length > 2 && <button type="button" onClick={onAbrirPost} className="text-[10.5px] font-body font-semibold text-muted-foreground hover:text-foreground">+{d.doDia.length - 2} no dia</button>}
+              {d.doDia.length > 2 && <button type="button" onClick={onAbrirPost} className="text-[0.65625rem] font-body font-semibold text-muted-foreground hover:text-foreground">+{d.doDia.length - 2} no dia</button>}
             </>
           )}
         </div>
@@ -184,11 +184,11 @@ export function HojeDoCriador({ tarefas, hoje, onAlternar, onCriar, habitos, onH
                 className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 border-foreground", feita && "bg-[#00A652] text-white")}>
                 {feita && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
               </button>
-              <span className={cn("min-w-0 flex-1 truncate text-[13.5px] font-body", feita && "line-through text-muted-foreground")}>{t.title}</span>
+              <span className={cn("min-w-0 flex-1 truncate text-[0.84375rem] font-body", feita && "line-through text-muted-foreground")}>{t.title}</span>
               {!feita && (t.priority === "alta" || t.priority === "urgente") && (
-                <span className="shrink-0 rounded-full border-[1.5px] border-foreground bg-[#FFCF03] px-2 text-[10px] font-body font-bold">{t.priority}</span>
+                <span className="shrink-0 rounded-full border-[1.5px] border-foreground bg-[#FFCF03] px-2 text-[0.625rem] font-body font-bold">{t.priority}</span>
               )}
-              {atras && <span className="shrink-0 rounded-full border-[1.5px] border-foreground bg-[#FFE0D6] px-2 text-[10px] font-body font-bold">{t.due_date === ontem ? "ontem" : "atrasada"}</span>}
+              {atras && <span className="shrink-0 rounded-full border-[1.5px] border-foreground bg-[#FFE0D6] px-2 text-[0.625rem] font-body font-bold">{t.due_date === ontem ? "ontem" : "atrasada"}</span>}
             </li>
           );
         })}
@@ -196,11 +196,11 @@ export function HojeDoCriador({ tarefas, hoje, onAlternar, onCriar, habitos, onH
           <span className="h-5 w-5 shrink-0 rounded-md border-2 border-dashed border-foreground/40" />
           <input value={nova} onChange={(e) => setNova(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void criar(); }}
             disabled={salvando} placeholder="Escreva e aperte Enter" aria-label="Nova tarefa para hoje"
-            className="min-w-0 flex-1 bg-transparent text-[13.5px] font-body outline-none placeholder:text-muted-foreground" />
+            className="min-w-0 flex-1 bg-transparent text-[0.84375rem] font-body outline-none placeholder:text-muted-foreground" />
         </li>
       </ul>
       {tarefas.length > visiveis.length && (
-        <button type="button" onClick={onVerTodas} className="mt-2 self-start text-[12px] font-body font-semibold text-muted-foreground underline">
+        <button type="button" onClick={onVerTodas} className="mt-2 self-start text-[0.75rem] font-body font-semibold text-muted-foreground underline">
           Ver as {tarefas.length} tarefas de hoje
         </button>
       )}
@@ -208,7 +208,7 @@ export function HojeDoCriador({ tarefas, hoje, onAlternar, onCriar, habitos, onH
         <div className="mt-auto pt-4 flex flex-wrap gap-1.5">
           {habitos.map((h) => (
             <button key={h.id} type="button" onClick={() => onHabito(h.id)}
-              className={cn("inline-flex items-center gap-1 rounded-full border-[1.5px] border-foreground px-2.5 h-7 text-[11.5px] font-body font-semibold",
+              className={cn("inline-flex items-center gap-1 rounded-full border-[1.5px] border-foreground px-2.5 h-7 text-[0.71875rem] font-body font-semibold",
                 h.feito ? "bg-[#D8F2E0]" : "bg-card")}>
               {h.feito && <Check className="h-3 w-3" strokeWidth={3} />}{h.name}
             </button>
@@ -228,8 +228,8 @@ export function AtalhoInicio({ cor, titulo, curto, sub, onClick, icone }: { cor:
       style={{ background: cor }}>
       {icone ?? <Plus className="h-4 w-4 shrink-0" />}
       <span className="min-w-0 max-w-full">
-        <b className="block truncate text-[12.5px] sm:text-[13px] font-body font-extrabold leading-tight"><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{titulo}</span></b>
-        {sub && <small className="hidden sm:block truncate text-[10.5px] font-body leading-tight opacity-80">{sub}</small>}
+        <b className="block truncate text-[0.78125rem] sm:text-[0.8125rem] font-body font-extrabold leading-tight"><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{titulo}</span></b>
+        {sub && <small className="hidden sm:block truncate text-[0.65625rem] font-body leading-tight opacity-80">{sub}</small>}
       </span>
     </button>
   );

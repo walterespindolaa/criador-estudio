@@ -29,7 +29,7 @@ export function BestTimeToPost({ media, niche }: Props) {
         </div>
         <div>
           <h3 className="text-sm font-display font-semibold text-foreground">Melhores horários</h3>
-          <p className="text-[11px] text-muted-foreground font-body">
+          <p className="text-[0.6875rem] text-muted-foreground font-body">
             {real ? `Pelo desempenho de ${real.sample} posts seus no Instagram` : "Sugestão pro seu nicho no Instagram BR"}
           </p>
         </div>
@@ -45,7 +45,7 @@ export function BestTimeToPost({ media, niche }: Props) {
             <span className="text-sm font-body font-semibold text-foreground w-12">{hora}</span>
             {real && (
               <span className={cn(
-                "text-[11px] font-body font-semibold px-1.5 py-0.5 rounded-full",
+                "text-[0.6875rem] font-body font-semibold px-1.5 py-0.5 rounded-full",
                 i === 0 ? "bg-emerald-50 text-emerald-700" : i === 1 ? "bg-amber-50 text-amber-700" : "bg-muted text-muted-foreground",
               )}>
                 {ROTULOS[i]}
@@ -56,7 +56,7 @@ export function BestTimeToPost({ media, niche }: Props) {
       </div>
 
       {!real && (
-        <p className="text-[11px] text-muted-foreground font-body mt-3">
+        <p className="text-[0.6875rem] text-muted-foreground font-body mt-3">
           Com uns 6 posts publicados (e o Instagram conectado), o Cria passa a usar o horário em que os SEUS posts rendem mais.
         </p>
       )}

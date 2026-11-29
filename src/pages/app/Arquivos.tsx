@@ -272,9 +272,9 @@ function UserDriveFolders({ links }: { links: UserLink[] }) {
                 {it.isFolder
                   ? <FolderOpen className="h-5 w-5 text-primary shrink-0" />
                   : <FileIcon className="h-5 w-5 text-muted-foreground shrink-0" />}
-                <span className="text-[13px] font-body text-foreground truncate flex-1 min-w-0">{it.name}</span>
+                <span className="text-[0.8125rem] font-body text-foreground truncate flex-1 min-w-0">{it.name}</span>
                 {it.modifiedTime && (
-                  <span className="text-[11px] font-body text-muted-foreground shrink-0 hidden sm:inline">{fmtDriveDate(it.modifiedTime)}</span>
+                  <span className="text-[0.6875rem] font-body text-muted-foreground shrink-0 hidden sm:inline">{fmtDriveDate(it.modifiedTime)}</span>
                 )}
                 <ExternalLink className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               </a>
@@ -288,7 +288,7 @@ function UserDriveFolders({ links }: { links: UserLink[] }) {
                 onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={safePage === 0}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <span className="text-[12px] font-body text-muted-foreground tabular-nums">
+              <span className="text-[0.75rem] font-body text-muted-foreground tabular-nums">
                 Página {safePage + 1} de {totalPages}
               </span>
               <Button variant="outline" size="sm" className="rounded-xl h-8 w-8 p-0" aria-label="Próxima página"
@@ -316,8 +316,8 @@ function PastaRecolhivel({ titulo, resumo, cor, aberta, onToggle, children }: {
         <button type="button" onClick={onToggle} aria-expanded={aberta}
           className="w-full flex items-center gap-3 px-4 py-3 text-left text-[#1d1b18]">
           <span className="min-w-0 flex-1">
-            <span className="block font-display font-extrabold text-[15px] leading-tight">{titulo}</span>
-            <span className="block text-[11.5px] font-body text-[#1d1b18]/70">{resumo}</span>
+            <span className="block font-display font-extrabold text-[0.9375rem] leading-tight">{titulo}</span>
+            <span className="block text-[0.71875rem] font-body text-[#1d1b18]/70">{resumo}</span>
           </span>
           <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", aberta && "rotate-180")} />
         </button>
@@ -387,16 +387,16 @@ function FichaArquivo({ f, resolver, onAbrir, onApagar }: {
               <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-foreground bg-white"><Play className="h-4 w-4 ml-0.5 text-[#1d1b18]" fill="currentColor" /></span>
             </span>
           )}
-          <span className="absolute left-2 top-2 rounded-full border-[1.5px] border-foreground bg-white px-2 py-px text-[9.5px] font-body font-extrabold tracking-wide text-[#1d1b18]">{ROTULO_TIPO[f.tipo]}</span>
+          <span className="absolute left-2 top-2 rounded-full border-[1.5px] border-foreground bg-white px-2 py-px text-[0.59375rem] font-body font-extrabold tracking-wide text-[#1d1b18]">{ROTULO_TIPO[f.tipo]}</span>
           {f.dias !== null && f.dias <= 7 && (
-            <span className="absolute right-2 bottom-2 -rotate-6 rounded border-2 border-[#D93A12] bg-white/90 px-1.5 py-px text-[10px] font-body font-extrabold uppercase text-[#D93A12]">
+            <span className="absolute right-2 bottom-2 -rotate-6 rounded border-2 border-[#D93A12] bg-white/90 px-1.5 py-px text-[0.625rem] font-body font-extrabold uppercase text-[#D93A12]">
               {f.dias <= 0 ? "some hoje" : `some em ${f.dias} ${f.dias === 1 ? "dia" : "dias"}`}
             </span>
           )}
         </div>
         <div className="px-2.5 py-2">
-          <p className="text-[12.5px] font-body font-bold text-foreground truncate">{f.nome}</p>
-          <p className="text-[11.5px] font-body italic text-muted-foreground truncate">
+          <p className="text-[0.78125rem] font-body font-bold text-foreground truncate">{f.nome}</p>
+          <p className="text-[0.71875rem] font-body italic text-muted-foreground truncate">
             {f.origem === "posts"
               ? (f.postTitulo ? <>no post <span className="text-[#0061EE] not-italic font-semibold">{f.postTitulo}</span></> : "mídia vinculada")
               : <>upload · {(f.categoria ?? "geral")}{f.dias === null ? " · permanente" : ""}</>}
@@ -698,9 +698,9 @@ const Arquivos = () => {
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
         {/* Topo: título, cota numa linha, Drive e Enviar. */}
         <div data-tour="arquivos-topo" className="flex items-center gap-2.5 flex-wrap mb-4">
-          <h1 className="md:hidden text-[26px] font-display font-extrabold text-foreground tracking-tight mr-1">Arquivos</h1>
+          <h1 className="md:hidden text-[1.625rem] font-display font-extrabold text-foreground tracking-tight mr-1">Arquivos</h1>
           <span data-tour="arquivos-cota" title={`${Math.round(usagePct)}% usado`}
-            className="order-3 sm:order-none inline-flex items-center gap-2 rounded-full border-2 border-foreground bg-card px-3 h-8 text-[12px] font-body font-bold tabular-nums">
+            className="order-3 sm:order-none inline-flex items-center gap-2 rounded-full border-2 border-foreground bg-card px-3 h-8 text-[0.75rem] font-body font-bold tabular-nums">
             {formatStorage(storageUsed)} de {formatStorage(storageQuota)}
             <span className="h-2 w-14 rounded-full border border-foreground bg-background overflow-hidden">
               <span className={cn("block h-full", usagePct >= 80 ? "bg-red-500" : usagePct >= 60 ? "bg-amber-500" : "bg-[#00A652]")} style={{ width: `${Math.max(3, usagePct)}%` }} />
@@ -708,7 +708,7 @@ const Arquivos = () => {
           </span>
           {upgradeStorage && usagePct >= 60 && (
             <button type="button" onClick={() => navigate(`/app/assinar?plano=${upgradeStorage.plano}`)}
-              className="order-4 sm:order-none text-[11.5px] text-muted-foreground hover:text-primary font-body inline-flex items-center gap-1">
+              className="order-4 sm:order-none text-[0.71875rem] text-muted-foreground hover:text-primary font-body inline-flex items-center gap-1">
               <Crown className="h-3 w-3" /> No {upgradeStorage.nome} são {upgradeStorage.espaco}
             </button>
           )}
@@ -726,7 +726,7 @@ const Arquivos = () => {
         <div className="relative mb-4">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nome do arquivo ou pelo post onde foi usado"
-            className="w-full h-12 rounded-xl border-2 border-foreground bg-card pl-11 pr-4 text-[14px] font-body outline-none shadow-[3px_3px_0_hsl(var(--foreground))] focus:shadow-[3px_3px_0_#EB4918]" />
+            className="w-full h-12 rounded-xl border-2 border-foreground bg-card pl-11 pr-4 text-[0.875rem] font-body outline-none shadow-[3px_3px_0_hsl(var(--foreground))] focus:shadow-[3px_3px_0_#EB4918]" />
         </div>
 
         {/* A GAVETA: abas por tipo coladas no corpo. */}
@@ -735,7 +735,7 @@ const Arquivos = () => {
             const on = aba === a.k;
             return (
               <button key={a.k} type="button" onClick={() => setAba(a.k)} aria-pressed={on}
-                className={cn("shrink-0 rounded-t-lg border-2 border-foreground px-3 sm:px-4 text-[12px] sm:text-[13px] font-body font-extrabold text-[#1d1b18] transition-all",
+                className={cn("shrink-0 rounded-t-lg border-2 border-foreground px-3 sm:px-4 text-[0.75rem] sm:text-[0.8125rem] font-body font-extrabold text-[#1d1b18] transition-all",
                   on ? "h-10 border-b-card" : "h-8 opacity-80 hover:opacity-100")}
                 style={{ background: on && a.k === "tudo" ? "hsl(var(--card))" : a.cor }}>
                 {a.rotulo} <span className="font-semibold opacity-60 tabular-nums">{contagem(a.k)}</span>
@@ -753,7 +753,7 @@ const Arquivos = () => {
               ...CATEGORIES.filter((c) => c !== "geral" && porBusca.some((f) => f.categoria === c)).map((c) => ({ k: c, r: c[0].toUpperCase() + c.slice(1), n: -1 })),
             ].map((o) => (
               <button key={o.k} type="button" onClick={() => setOrigem(o.k)} aria-pressed={origem === o.k}
-                className={cn("shrink-0 h-7 rounded-full border-2 border-foreground px-3 text-[11.5px] font-body font-bold",
+                className={cn("shrink-0 h-7 rounded-full border-2 border-foreground px-3 text-[0.71875rem] font-body font-bold",
                   origem === o.k ? "bg-foreground text-background" : "bg-card text-foreground")}>
                 {o.r}{o.n >= 0 && <span className="ml-1 opacity-60 tabular-nums">{o.n}</span>}
               </button>
@@ -763,10 +763,10 @@ const Arquivos = () => {
           {visiveis.length === 0 ? (
             <div className="rounded-xl border-2 border-dashed border-foreground/30 py-14 text-center">
               <FolderOpen className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-              <p className="font-display font-extrabold text-[17px]">
+              <p className="font-display font-extrabold text-[1.0625rem]">
                 {itens.length === 0 ? "Seus arquivos aparecem aqui" : "Nada com esse filtro"}
               </p>
-              <p className="text-[13px] font-body text-muted-foreground mt-1">
+              <p className="text-[0.8125rem] font-body text-muted-foreground mt-1">
                 {itens.length === 0 ? "Envie imagens, PDFs e referências, ou arraste pra cá." : aba === "vencendo" ? "Nenhum arquivo temporário some nos próximos 7 dias." : "Troque a aba, a origem ou limpe a busca."}
               </p>
             </div>
@@ -780,7 +780,7 @@ const Arquivos = () => {
               {visiveis.length > mostradas.length && (
                 <div className="flex justify-center pt-4">
                   <button type="button" onClick={() => setQuantos((q) => q + PASSO)}
-                    className="h-9 rounded-full border-2 border-foreground bg-card px-5 text-[12.5px] font-body font-extrabold shadow-[3px_3px_0_hsl(var(--foreground))]">
+                    className="h-9 rounded-full border-2 border-foreground bg-card px-5 text-[0.78125rem] font-body font-extrabold shadow-[3px_3px_0_hsl(var(--foreground))]">
                     Ver mais {Math.min(PASSO, visiveis.length - mostradas.length)} de {visiveis.length - mostradas.length}
                   </button>
                 </div>
@@ -791,7 +791,7 @@ const Arquivos = () => {
 
         <UserLinksSection />
 
-        <p className="text-center text-[12px] font-body italic text-muted-foreground mt-5">
+        <p className="text-center text-[0.75rem] font-body italic text-muted-foreground mt-5">
           arraste arquivos em qualquer lugar desta tela pra enviar · temporários somem em {retentionDays} dias
         </p>
       </motion.div>
@@ -845,7 +845,7 @@ const Arquivos = () => {
                   Permanente
                 </button>
               </div>
-              <p className="text-[11px] text-muted-foreground font-body">
+              <p className="text-[0.6875rem] text-muted-foreground font-body">
                 Permanente ocupa sua cota e não é apagado. Temporário some em {retentionDays} dias.
               </p>
             </div>

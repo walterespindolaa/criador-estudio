@@ -118,7 +118,7 @@ export function ModuleUpsell({ code, clientName }: { code: string; clientName?: 
       <div className="relative">
         <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1 mb-3">
           <Icone className="h-3.5 w-3.5" />
-          <span className="text-[11px] font-body font-bold uppercase tracking-wider">{def.selo}</span>
+          <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wider">{def.selo}</span>
         </div>
 
         <h2 className="font-display font-extrabold text-xl sm:text-2xl text-foreground tracking-tight">
@@ -135,9 +135,9 @@ export function ModuleUpsell({ code, clientName }: { code: string; clientName?: 
               <div key={g.t} className="rounded-2xl border border-border bg-background/70 backdrop-blur-sm p-4">
                 <div className="flex items-center gap-2 mb-1">
                   <G className="h-4 w-4 text-primary shrink-0" />
-                  <p className="text-[13px] font-display font-bold text-foreground">{g.t}</p>
+                  <p className="text-[0.8125rem] font-display font-bold text-foreground">{g.t}</p>
                 </div>
-                <p className="text-[12px] font-body text-muted-foreground leading-relaxed">{g.d}</p>
+                <p className="text-[0.75rem] font-body text-muted-foreground leading-relaxed">{g.d}</p>
               </div>
             );
           })}
@@ -149,9 +149,9 @@ export function ModuleUpsell({ code, clientName }: { code: string; clientName?: 
               Ativar o {mod.name} <ArrowRight className="h-4 w-4 ml-1.5" />
             </Button>
           ) : (
-            <p className="text-[13px] font-body text-muted-foreground">Este módulo ainda está em desenvolvimento.</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground">Este módulo ainda está em desenvolvimento.</p>
           )}
-          <p className="text-[12px] font-body text-muted-foreground">{def.rodape}</p>
+          <p className="text-[0.75rem] font-body text-muted-foreground">{def.rodape}</p>
         </div>
       </div>
     </div>

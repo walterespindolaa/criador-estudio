@@ -233,19 +233,19 @@ export default function CriaStories() {
       </div>
 
       {!vazia && slots.length > 0 && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-body text-muted-foreground">
-          <span><b className="text-foreground text-[15px] tabular-nums">{resumo.total}</b> stories</span>
-          {resumo.gravar > 0 && <span><b className="text-emerald-700 dark:text-emerald-400 text-[15px] tabular-nums">{resumo.gravar}</b> pra gravar</span>}
-          {resumo.celular > 0 && <span><b className="text-amber-700 dark:text-amber-400 text-[15px] tabular-nums">{resumo.celular}</b> pelo celular</span>}
-          {resumo.midia > 0 && <span><b className="text-foreground text-[15px] tabular-nums">{resumo.midia}</b> {resumo.midia === 1 ? "falta mídia" : "faltam mídia"}</span>}
-          {resumo.saiu > 0 && <span><b className="text-emerald-700 dark:text-emerald-400 text-[15px] tabular-nums">{resumo.saiu}</b> já {resumo.saiu === 1 ? "saiu" : "saíram"}</span>}
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem] font-body text-muted-foreground">
+          <span><b className="text-foreground text-[0.9375rem] tabular-nums">{resumo.total}</b> stories</span>
+          {resumo.gravar > 0 && <span><b className="text-emerald-700 dark:text-emerald-400 text-[0.9375rem] tabular-nums">{resumo.gravar}</b> pra gravar</span>}
+          {resumo.celular > 0 && <span><b className="text-amber-700 dark:text-amber-400 text-[0.9375rem] tabular-nums">{resumo.celular}</b> pelo celular</span>}
+          {resumo.midia > 0 && <span><b className="text-foreground text-[0.9375rem] tabular-nums">{resumo.midia}</b> {resumo.midia === 1 ? "falta mídia" : "faltam mídia"}</span>}
+          {resumo.saiu > 0 && <span><b className="text-emerald-700 dark:text-emerald-400 text-[0.9375rem] tabular-nums">{resumo.saiu}</b> já {resumo.saiu === 1 ? "saiu" : "saíram"}</span>}
         </div>
       )}
 
       {!avisoOk && resumo.celular > 0 && (
         <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 px-3.5 py-3 flex flex-wrap items-center gap-2.5">
-          <span className="text-[11px] font-body font-bold rounded-full px-2.5 py-0.5 bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100">Pelo celular</span>
-          <span className="text-[12.8px] font-body text-foreground flex-1 min-w-[200px]">Figurinha e música o Instagram não deixa publicar por sistema. Esses stories ficam com lembrete: baixe a mídia aqui e poste pelo app.</span>
+          <span className="text-[0.6875rem] font-body font-bold rounded-full px-2.5 py-0.5 bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100">Pelo celular</span>
+          <span className="text-[0.8rem] font-body text-foreground flex-1 min-w-[200px]">Figurinha e música o Instagram não deixa publicar por sistema. Esses stories ficam com lembrete: baixe a mídia aqui e poste pelo app.</span>
           <Button size="sm" variant="outline" className="rounded-full h-8" onClick={() => { setAvisoOk(true); try { localStorage.setItem(AVISO_KEY, "1"); } catch { /* ok */ } }}>Entendi</Button>
         </div>
       )}
@@ -261,7 +261,7 @@ export default function CriaStories() {
           const d = new Date(iso + "T00:00:00");
           return (
             <button key={iso} type="button" onClick={() => setDiaSel(iso)}
-              className={cn("shrink-0 w-[46px] rounded-[14px] border py-1.5 text-center font-body text-[11px]",
+              className={cn("shrink-0 w-[46px] rounded-[14px] border py-1.5 text-center font-body text-[0.6875rem]",
                 on ? "bg-foreground border-foreground text-background" : "bg-card border-border text-muted-foreground",
                 !on && iso === hoje && "border-primary")}>
               {DIA_CURTO[d.getDay()]}
@@ -279,7 +279,7 @@ export default function CriaStories() {
       ) : vazia ? (
         !painel && (
           <div className="rounded-[22px] bg-card border border-border px-4 py-8 md:py-10 text-center">
-            <h2 className="font-display font-extrabold text-[19px] md:text-[22px] text-foreground">{dias.includes(hoje) ? "Sua semana de stories está vazia" : "Essa semana ainda está vazia"}</h2>
+            <h2 className="font-display font-extrabold text-[1.1875rem] md:text-[1.375rem] text-foreground">{dias.includes(hoje) ? "Sua semana de stories está vazia" : "Essa semana ainda está vazia"}</h2>
             <p className="text-sm font-body text-muted-foreground max-w-[460px] mx-auto mt-1.5 mb-5">
               A <b className="text-foreground">Cria IA</b> monta os dias com o que está em alta no seu nicho. Você só revisa e grava.
             </p>
@@ -293,8 +293,8 @@ export default function CriaStories() {
             </div>
             <div className="hidden md:flex flex-wrap justify-center gap-2.5 mt-6">
               {[["1. A Cria IA sugere", "gancho, interação e horário de cada dia"], ["2. Você ajusta", "troca, arrasta ou apaga o que não fizer sentido"], ["3. Grava no Prompter", "a fala rola na tela no seu ritmo"]].map(([t, d]) => (
-                <div key={t} className="w-[200px] rounded-2xl bg-muted/60 px-3 py-2.5 text-left text-[12.5px] font-body text-muted-foreground">
-                  <b className="block text-[13px] text-foreground">{t}</b>{d}
+                <div key={t} className="w-[200px] rounded-2xl bg-muted/60 px-3 py-2.5 text-left text-[0.78125rem] font-body text-muted-foreground">
+                  <b className="block text-[0.8125rem] text-foreground">{t}</b>{d}
                 </div>
               ))}
             </div>
@@ -315,7 +315,7 @@ export default function CriaStories() {
                   onDrop={() => { if (arrastando) reagendar(arrastando, iso); setArrastando(null); setSobre(null); }}
                   className={cn("min-w-0 rounded-2xl bg-card border border-border p-2 flex flex-col gap-1.5 transition-shadow",
                     ehHoje && "border-2 border-primary", sobre === iso && "ring-2 ring-primary/60")}>
-                  <div className="flex items-center justify-between gap-1 text-[12.5px] font-body font-extrabold">
+                  <div className="flex items-center justify-between gap-1 text-[0.78125rem] font-body font-extrabold">
                     <span className="truncate">{diaRotulo(iso)}{ehHoje ? " · hoje" : ""}</span>
                     <button type="button" aria-label={`Novo story em ${diaRotulo(iso)}`} onClick={() => novoStory(iso)}
                       className="shrink-0 h-6 w-6 rounded-lg border border-dashed border-border grid place-items-center text-muted-foreground hover:text-primary hover:border-primary/50">
@@ -323,7 +323,7 @@ export default function CriaStories() {
                     </button>
                   </div>
                   {feed.length > 0 && (
-                    <span className="text-[11px] font-body text-muted-foreground inline-flex items-center gap-1 cursor-default"
+                    <span className="text-[0.6875rem] font-body text-muted-foreground inline-flex items-center gap-1 cursor-default"
                       title={feed.map((p: ScheduledPostLite) => p.title || "sem título").join(" · ")}>
                       <i className="h-1.5 w-1.5 rounded-sm bg-muted-foreground/50" />{feed.length} no feed
                     </span>
@@ -334,7 +334,7 @@ export default function CriaStories() {
                       onAcao={(a) => agir(s, a)}
                       onArrastar={() => setArrastando(s.id)} onSoltar={() => { setArrastando(null); setSobre(null); }} />
                   ))}
-                  {doDia.length === 0 && <span className="text-[11.5px] font-body text-muted-foreground text-center py-2.5 rounded-xl border border-dashed border-border">livre</span>}
+                  {doDia.length === 0 && <span className="text-[0.71875rem] font-body text-muted-foreground text-center py-2.5 rounded-xl border border-dashed border-border">livre</span>}
                 </div>
               );
             })}
@@ -342,7 +342,7 @@ export default function CriaStories() {
 
           {/* Celular: a lista do dia escolhido */}
           <div className="md:hidden flex flex-col gap-2">
-            <p className="text-[11px] font-body font-extrabold uppercase tracking-wider text-muted-foreground first-letter:uppercase">
+            <p className="text-[0.6875rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground first-letter:uppercase">
               {nomeCompleto(diaMobile)}{diaMobile === hoje ? ", hoje" : ""}
             </p>
             {slots.filter((s) => s.slot_date === diaMobile).map((s) => (
@@ -365,15 +365,15 @@ export default function CriaStories() {
         const feedDia = postsFeed.filter((p) => p.scheduled_date === diaMobile);
         return feedDia.length > 0 && (
           <div className="md:hidden">
-            <p className="text-[11px] font-body font-extrabold uppercase tracking-wider text-muted-foreground mb-1.5">No feed nesse dia</p>
-            <div className="rounded-xl border border-dashed border-border px-3 py-2 text-[12.5px] font-body text-muted-foreground flex flex-col gap-0.5">
+            <p className="text-[0.6875rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground mb-1.5">No feed nesse dia</p>
+            <div className="rounded-xl border border-dashed border-border px-3 py-2 text-[0.78125rem] font-body text-muted-foreground flex flex-col gap-0.5">
               {feedDia.map((p) => <span key={p.id}>{p.title || "sem título"}{p.scheduled_time ? ` · ${p.scheduled_time.slice(0, 5)}` : ""}</span>)}
             </div>
           </div>
         );
       })()}
       {vazia && postsFeed.length > 0 && (
-        <div className="hidden md:flex flex-wrap items-center gap-2 text-[12.5px] font-body text-muted-foreground">
+        <div className="hidden md:flex flex-wrap items-center gap-2 text-[0.78125rem] font-body text-muted-foreground">
           <span>No feed esta semana:</span>
           {postsFeed.map((p) => (
             <span key={p.id} className="rounded-full bg-card border border-border px-2.5 py-1 text-foreground">{diaRotulo(p.scheduled_date).split(" ")[0]} · {p.title || "sem título"}</span>
@@ -419,27 +419,27 @@ function CardStory({ slot, estado, ocupado, onAbrir, onAcao, onArrastar, onSolta
       className={cn("flex flex-col gap-1.5 text-xs",
         grande ? "rounded-2xl bg-card border border-border p-3.5" : "rounded-xl bg-muted/60 p-2 cursor-grab active:cursor-grabbing")}>
       <div className="flex items-center justify-between gap-1.5">
-        <span className={cn("text-[10.5px] font-body font-bold rounded-full px-2 py-0.5 truncate", seloCls)}>{selo}</span>
-        {hora && <span className="text-[11px] font-body text-muted-foreground tabular-nums">{hora}</span>}
+        <span className={cn("text-[0.65625rem] font-body font-bold rounded-full px-2 py-0.5 truncate", seloCls)}>{selo}</span>
+        {hora && <span className="text-[0.6875rem] font-body text-muted-foreground tabular-nums">{hora}</span>}
       </div>
-      <button type="button" onClick={onAbrir} className={cn("text-left font-body font-bold leading-snug text-foreground hover:underline line-clamp-3", grande ? "text-[15px]" : "text-[12.5px]")}>{slot.title}</button>
-      {grande && falaDoStory(slot.script).fala.trim() && <span className="text-[12.5px] font-body text-muted-foreground line-clamp-2">"{falaDoStory(slot.script).fala.trim()}"</span>}
+      <button type="button" onClick={onAbrir} className={cn("text-left font-body font-bold leading-snug text-foreground hover:underline line-clamp-3", grande ? "text-[0.9375rem]" : "text-[0.78125rem]")}>{slot.title}</button>
+      {grande && falaDoStory(slot.script).fala.trim() && <span className="text-[0.78125rem] font-body text-muted-foreground line-clamp-2">"{falaDoStory(slot.script).fala.trim()}"</span>}
       {estado?.numeros && estado.numeros.length > 0 && (
-        <span className="text-[11px] font-body text-muted-foreground">{estado.numeros.map((n) => `${n.v.toLocaleString("pt-BR")} ${n.r}`).join(" · ")}</span>
+        <span className="text-[0.6875rem] font-body text-muted-foreground">{estado.numeros.map((n) => `${n.v.toLocaleString("pt-BR")} ${n.r}`).join(" · ")}</span>
       )}
-      {estado?.nota && estado.selo !== "Pelo celular" && <span className="text-[10.5px] font-body text-muted-foreground leading-snug line-clamp-2">{estado.nota}</span>}
+      {estado?.nota && estado.selo !== "Pelo celular" && <span className="text-[0.65625rem] font-body text-muted-foreground leading-snug line-clamp-2">{estado.nota}</span>}
       {(estado?.acao || estado?.acao2) && (
         <div className="flex flex-wrap items-center gap-1.5">
           {estado.acao && (
             <button type="button" disabled={ocupado} onClick={() => onAcao(estado.acao!.tipo)}
-              className={cn("rounded-full font-body font-bold disabled:opacity-60 inline-flex items-center gap-1", grande ? "h-9 px-3.5 text-[12.5px]" : "h-7 px-2.5 text-[11px]",
+              className={cn("rounded-full font-body font-bold disabled:opacity-60 inline-flex items-center gap-1", grande ? "h-9 px-3.5 text-[0.78125rem]" : "h-7 px-2.5 text-[0.6875rem]",
                 estado.acao.tipo === "gravar" ? "bg-primary text-primary-foreground" : "border border-border bg-background")}>
               {ocupado && <Loader2 className="h-3 w-3 animate-spin" />}{estado.acao.txt}
             </button>
           )}
           {estado.acao2 && (
             <button type="button" disabled={ocupado} onClick={() => onAcao(estado.acao2!.tipo)}
-              className="text-[11px] font-body font-semibold text-muted-foreground hover:text-foreground underline-offset-2 hover:underline">
+              className="text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground underline-offset-2 hover:underline">
               {estado.acao2.txt}
             </button>
           )}
@@ -500,7 +500,7 @@ function MontarSemana({ dias, hoje, nicho, chavesIniciais = [], onFechar, onSalv
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="font-display font-extrabold text-lg">Montar a semana com a <CrIA /></h2>
-            <p className="text-[13px] font-body text-muted-foreground">Ela escreve os stories e encaixa nos dias. Você revisa antes de entrar no plano.</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground">Ela escreve os stories e encaixa nos dias. Você revisa antes de entrar no plano.</p>
           </div>
           <button type="button" onClick={onFechar} aria-label="Fechar" className="text-muted-foreground hover:text-foreground"><X className="h-5 w-5" /></button>
         </div>
@@ -508,7 +508,7 @@ function MontarSemana({ dias, hoje, nicho, chavesIniciais = [], onFechar, onSalv
           <div className="flex flex-col gap-2.5">
             {semanas.map((sem, i) => (
               <div key={sem[0]}>
-                <p className="text-[11px] font-body font-semibold text-muted-foreground mb-1">{rotuloSemana(i)}</p>
+                <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground mb-1">{rotuloSemana(i)}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {sem.map((d) => (
                     <Chip key={d} on={escolhidos.includes(d)} className={d < hoje ? "opacity-40 pointer-events-none" : ""}
@@ -529,7 +529,7 @@ function MontarSemana({ dias, hoje, nicho, chavesIniciais = [], onFechar, onSalv
           <div className="flex rounded-xl border-[1.5px] border-border overflow-hidden max-w-[260px]">
             {[1, 2, 3, 4].map((n) => (
               <button key={n} type="button" onClick={() => setPorDia(n)} aria-pressed={porDia === n}
-                className={cn("flex-1 py-2 text-[13px] font-body font-bold", porDia === n ? "bg-foreground text-background" : "bg-card")}>{n}</button>
+                className={cn("flex-1 py-2 text-[0.8125rem] font-body font-bold", porDia === n ? "bg-foreground text-background" : "bg-card")}>{n}</button>
             ))}
           </div>
         </Campo>
@@ -541,7 +541,7 @@ function MontarSemana({ dias, hoje, nicho, chavesIniciais = [], onFechar, onSalv
         <Campo rotulo="Tendências como base">
           <div className="flex flex-wrap items-center gap-1.5">
             {tendencias.map((t) => (
-              <span key={t.chave} className="text-[11.5px] font-body font-bold rounded-full px-2.5 py-1 bg-primary/10 text-primary inline-flex items-center gap-1">
+              <span key={t.chave} className="text-[0.71875rem] font-body font-bold rounded-full px-2.5 py-1 bg-primary/10 text-primary inline-flex items-center gap-1">
                 {t.titulo}
                 <button type="button" aria-label={`Tirar ${t.titulo}`} onClick={() => setTendencias((l) => l.filter((x) => x.chave !== t.chave))}><X className="h-3 w-3" /></button>
               </span>
@@ -559,19 +559,19 @@ function MontarSemana({ dias, hoje, nicho, chavesIniciais = [], onFechar, onSalv
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <p className="text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">Como vai ficar</p>
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Como vai ficar</p>
         {!previa ? (
           <>
             {[["Ter · 9h · Falado", "Bom dia com a meta da semana"], ["Ter · 13h · Figurinha", "Enquete: grava tudo num dia?"], ["Ter · 19h · Foto", "Set montado pro dia de gravação"]].map(([a, b]) => (
-              <div key={a} className="rounded-xl bg-muted/60 px-3 py-2.5 flex justify-between gap-2 text-[12.5px] font-body opacity-60"><span>{a}</span><b className="text-right">{b}</b></div>
+              <div key={a} className="rounded-xl bg-muted/60 px-3 py-2.5 flex justify-between gap-2 text-[0.78125rem] font-body opacity-60"><span>{a}</span><b className="text-right">{b}</b></div>
             ))}
-            <p className="text-[13px] font-body text-muted-foreground mt-1">Mistura tipos pra não ficar tudo falado. Os falados já entram no Prompter em “Pra gravar”.</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground mt-1">Mistura tipos pra não ficar tudo falado. Os falados já entram no Prompter em “Pra gravar”.</p>
           </>
         ) : (
           <>
             <div className="flex flex-col gap-1.5 max-h-[340px] overflow-y-auto pr-1">
               {previa.map((p, i) => (
-                <div key={i} className="rounded-xl bg-muted/60 px-3 py-2.5 flex justify-between gap-2 text-[12.5px] font-body">
+                <div key={i} className="rounded-xl bg-muted/60 px-3 py-2.5 flex justify-between gap-2 text-[0.78125rem] font-body">
                   <span className="text-muted-foreground shrink-0">{diaRotulo(p.date).split(" ")[0]} · {p.slot_time ?? "--"} · {NOME_TIPO[p.tipo]}</span>
                   <b className="text-right">{p.title}</b>
                   <button type="button" aria-label="Tirar da prévia" className="text-muted-foreground hover:text-destructive shrink-0"
@@ -604,7 +604,7 @@ function MontarSemana({ dias, hoje, nicho, chavesIniciais = [], onFechar, onSalv
 function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1.5">{rotulo}</p>
+      <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1.5">{rotulo}</p>
       {children}
     </div>
   );

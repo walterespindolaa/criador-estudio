@@ -97,12 +97,12 @@ function Corrigir({ onFechar, corrigir, ocupado }: { onFechar: () => void; corri
       onSubmit={async (e) => { e.preventDefault(); if (await corrigir(novo)) onFechar(); }}>
       <input type="email" inputMode="email" autoComplete="email" required value={novo} onChange={(e) => setNovo(e.target.value)}
         placeholder="seu e-mail certo" aria-label="E-mail certo"
-        className="h-10 min-w-0 flex-1 rounded-xl border-2 border-foreground bg-card px-3 text-[14px] font-body text-foreground outline-none" />
+        className="h-10 min-w-0 flex-1 rounded-xl border-2 border-foreground bg-card px-3 text-[0.875rem] font-body text-foreground outline-none" />
       <button type="submit" disabled={ocupado}
-        className="h-10 rounded-xl border-2 border-foreground bg-foreground px-4 text-[13px] font-bold text-background disabled:opacity-60">
+        className="h-10 rounded-xl border-2 border-foreground bg-foreground px-4 text-[0.8125rem] font-bold text-background disabled:opacity-60">
         {ocupado ? "Trocando..." : "Trocar e mandar"}
       </button>
-      <button type="button" onClick={onFechar} className="h-10 px-2 text-[13px] font-semibold underline underline-offset-2">Cancelar</button>
+      <button type="button" onClick={onFechar} className="h-10 px-2 text-[0.8125rem] font-semibold underline underline-offset-2">Cancelar</button>
     </form>
   );
 }
@@ -117,20 +117,20 @@ export function FaixaConfirmarEmail({ semMargem = false }: { semMargem?: boolean
   return (
     <div role="status" className={`rounded-2xl border-2 border-foreground bg-[#FFE27A] px-4 py-3 text-[#0A0A0A] shadow-[0_3px_0_hsl(var(--foreground))] ${semMargem ? "mb-5" : "mx-3 mt-3 md:mx-6"}`}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="min-w-0 flex-1 basis-[240px] text-[14px] font-body leading-snug">
+        <p className="min-w-0 flex-1 basis-[240px] text-[0.875rem] font-body leading-snug">
           <strong className="font-display font-extrabold">Confirme seu e-mail.</strong>{" "}
           Mandamos um link pra <strong className="break-all">{data.email}</strong>. {faltam === 1 ? "Falta 1 dia" : `Faltam ${faltam} dias`} pra confirmar sem travar o acesso.
         </p>
         {!trocando && (
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={reenviar} disabled={ocupado !== ""}
-              className="h-9 rounded-xl border-2 border-foreground bg-card px-3 text-[13px] font-bold disabled:opacity-60">
+              className="h-9 rounded-xl border-2 border-foreground bg-card px-3 text-[0.8125rem] font-bold disabled:opacity-60">
               {ocupado === "enviar" ? "Mandando..." : "Reenviar"}
             </button>
             <button type="button" onClick={() => setTrocando(true)}
-              className="h-9 rounded-xl border-2 border-foreground bg-card px-3 text-[13px] font-bold">E-mail errado?</button>
+              className="h-9 rounded-xl border-2 border-foreground bg-card px-3 text-[0.8125rem] font-bold">E-mail errado?</button>
             <button type="button" onClick={conferir} disabled={ocupado !== ""}
-              className="h-9 px-1 text-[13px] font-semibold underline underline-offset-2 disabled:opacity-60">Já confirmei</button>
+              className="h-9 px-1 text-[0.8125rem] font-semibold underline underline-offset-2 disabled:opacity-60">Já confirmei</button>
           </div>
         )}
       </div>
@@ -148,8 +148,8 @@ export function TravaConfirmarEmail({ email }: { email: string | null }) {
     <div className="min-h-[100dvh] grid place-items-center bg-[#F5F3E7] px-5 py-10 text-[#0A0A0A]">
       <div className="w-full max-w-[440px] rounded-[28px] border-2 border-foreground bg-background p-6 text-center shadow-[0_8px_0_hsl(var(--foreground))]">
         <img src="/logo-cria.png" alt="Cria" className="mx-auto mb-5 h-9 w-auto" />
-        <h1 className="font-display text-[26px] font-extrabold leading-[1.05]">Confirme seu e-mail pra continuar</h1>
-        <p className="mt-3 text-[15px] font-body leading-[1.5] text-muted-foreground">
+        <h1 className="font-display text-[1.625rem] font-extrabold leading-[1.05]">Confirme seu e-mail pra continuar</h1>
+        <p className="mt-3 text-[0.9375rem] font-body leading-[1.5] text-muted-foreground">
           Mandamos um link pra <strong className="break-all text-foreground">{email}</strong>. É só abrir o e-mail e tocar em "Confirmar meu e-mail". Tudo o que você fez no Cria continua guardado.
         </p>
         {trocando ? (
@@ -157,17 +157,17 @@ export function TravaConfirmarEmail({ email }: { email: string | null }) {
         ) : (
           <div className="mt-6 flex flex-col gap-2">
             <button type="button" onClick={conferir} disabled={ocupado !== ""}
-              className="h-12 rounded-2xl border-2 border-foreground bg-foreground font-display text-[16px] font-bold text-background disabled:opacity-60">
+              className="h-12 rounded-2xl border-2 border-foreground bg-foreground font-display text-[1rem] font-bold text-background disabled:opacity-60">
               {ocupado === "conferir" ? "Conferindo..." : "Já confirmei, entrar"}
             </button>
             <button type="button" onClick={reenviar} disabled={ocupado !== ""}
-              className="h-12 rounded-2xl border-2 border-foreground bg-card font-display text-[16px] font-bold disabled:opacity-60">
+              className="h-12 rounded-2xl border-2 border-foreground bg-card font-display text-[1rem] font-bold disabled:opacity-60">
               {ocupado === "enviar" ? "Mandando..." : "Reenviar o e-mail"}
             </button>
-            <button type="button" onClick={() => setTrocando(true)} className="mt-1 text-[14px] font-semibold underline underline-offset-2">Digitei o e-mail errado</button>
+            <button type="button" onClick={() => setTrocando(true)} className="mt-1 text-[0.875rem] font-semibold underline underline-offset-2">Digitei o e-mail errado</button>
           </div>
         )}
-        <button type="button" onClick={() => void signOut()} className="mt-6 text-[13px] text-muted-foreground underline underline-offset-2">Sair da conta</button>
+        <button type="button" onClick={() => void signOut()} className="mt-6 text-[0.8125rem] text-muted-foreground underline underline-offset-2">Sair da conta</button>
       </div>
     </div>
   );

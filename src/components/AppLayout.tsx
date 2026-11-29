@@ -300,7 +300,7 @@ const AppLayout = () => {
   const heroMeta = isDash && (displayHandle || displayNiche) ? (
     <>
       {displayHandle && <span>@{displayHandle}</span>}
-      {displayNiche && <span className="rounded-full border-[1.5px] border-foreground bg-card px-2.5 py-0.5 text-[11.5px] font-bold text-foreground">{displayNiche}</span>}
+      {displayNiche && <span className="rounded-full border-[1.5px] border-foreground bg-card px-2.5 py-0.5 text-[0.71875rem] font-bold text-foreground">{displayNiche}</span>}
     </>
   ) : undefined;
   const avatarNode = isDash ? (
@@ -315,11 +315,11 @@ const AppLayout = () => {
   const quickActions = isDash ? (
     <>
       <button onClick={() => setCapturaAberta(true)} data-tour="dash-captura"
-        className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-card px-4 py-2 text-[13.5px] font-extrabold text-foreground shadow-[0_2px_0_hsl(var(--foreground))] transition hover:-translate-y-px">
+        className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-card px-4 py-2 text-[0.84375rem] font-extrabold text-foreground shadow-[0_2px_0_hsl(var(--foreground))] transition hover:-translate-y-px">
         <Lightbulb className="h-4 w-4" /> Nova ideia
       </button>
       <button onClick={() => navigate("/app/criando")}
-        className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-primary px-4 py-2 text-[13.5px] font-extrabold text-primary-foreground shadow-[0_2px_0_hsl(var(--foreground))] transition hover:-translate-y-px">
+        className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-primary px-4 py-2 text-[0.84375rem] font-extrabold text-primary-foreground shadow-[0_2px_0_hsl(var(--foreground))] transition hover:-translate-y-px">
         <Plus className="h-4 w-4" /> Novo post
       </button>
     </>

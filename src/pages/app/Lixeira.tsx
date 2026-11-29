@@ -129,7 +129,7 @@ export default function Lixeira() {
         <Cesto className="w-14 h-12 sm:w-[86px] sm:h-[72px] shrink-0" />
         <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight leading-none">Lixeira</h1>
-          <p className="text-muted-foreground font-body text-[13px] mt-1.5">
+          <p className="text-muted-foreground font-body text-[0.8125rem] mt-1.5">
             {todos.length === 0 ? `O que você excluir fica aqui por ${DIAS} dias.` : (
               <>
                 {todos.length} {todos.length === 1 ? "item" : "itens"}
@@ -177,7 +177,7 @@ export default function Lixeira() {
           {filtrados.length === 0 ? (
             <div className="mt-6 rounded-2xl border border-dashed border-border py-10 text-center">
               <p className="text-sm font-display font-bold text-foreground">Nada com essa busca</p>
-              <p className="text-[13px] font-body text-muted-foreground mt-1">Limpe a busca ou troque o tipo.</p>
+              <p className="text-[0.8125rem] font-body text-muted-foreground mt-1">Limpe a busca ou troque o tipo.</p>
             </div>
           ) : (
             <div className="mt-3 grid lg:grid-cols-[minmax(0,1fr)_280px] gap-5 items-start">
@@ -185,7 +185,7 @@ export default function Lixeira() {
                 {grupos.map((g) => (
                   <section key={g.titulo}>
                     <div className="flex items-center gap-3 mb-2.5">
-                      <h2 className={cn("text-[13px] font-display font-extrabold", g.urgente ? "text-[#EB4918]" : "text-foreground")}>{g.titulo}</h2>
+                      <h2 className={cn("text-[0.8125rem] font-display font-extrabold", g.urgente ? "text-[#EB4918]" : "text-foreground")}>{g.titulo}</h2>
                       <span className="h-px flex-1 bg-border" />
                     </div>
                     <div className="grid sm:grid-cols-2 gap-2.5">
@@ -201,11 +201,11 @@ export default function Lixeira() {
 
               {/* PRÉVIA (computador) */}
               <aside className="hidden lg:block sticky top-4">
-                <p className="text-[13px] font-display font-extrabold text-foreground mb-2.5">Prévia</p>
+                <p className="text-[0.8125rem] font-display font-extrabold text-foreground mb-2.5">Prévia</p>
                 {itemPrevia ? (
                   <Previa row={itemPrevia} onRestaurar={() => restaurarItens([itemPrevia])} onApagar={() => void apagarItens([itemPrevia])} />
                 ) : (
-                  <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-[12.5px] font-body text-muted-foreground">
+                  <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-[0.78125rem] font-body text-muted-foreground">
                     Toque num item pra ver quando foi excluído e quanto falta pra sumir.
                   </div>
                 )}
@@ -234,16 +234,16 @@ export default function Lixeira() {
         <div className="fixed inset-x-3 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[min(760px,calc(100vw-8rem))] bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-5 z-40 rounded-2xl bg-foreground text-background shadow-2xl px-4 py-3 flex items-center gap-3">
           <button type="button" onClick={limparSel} aria-label="Limpar seleção" className="shrink-0 rounded-full p-1 text-white/70 hover:text-white"><X className="h-4 w-4" /></button>
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-body font-extrabold whitespace-nowrap">{selecionados.length} {selecionados.length === 1 ? "selecionado" : "selecionados"}</p>
-            <p className="hidden sm:block text-[11.5px] font-body text-white/60 truncate">{selecionados.map((s) => s.label).join(", ")}</p>
+            <p className="text-[0.8125rem] font-body font-extrabold whitespace-nowrap">{selecionados.length} {selecionados.length === 1 ? "selecionado" : "selecionados"}</p>
+            <p className="hidden sm:block text-[0.71875rem] font-body text-white/60 truncate">{selecionados.map((s) => s.label).join(", ")}</p>
           </div>
           <button type="button" disabled={restaurar.isPending} onClick={() => restaurarItens(selecionados)}
-            className="shrink-0 h-9 rounded-full bg-[#00A652] px-4 text-[13px] font-body font-bold inline-flex items-center gap-1.5 disabled:opacity-60">
+            className="shrink-0 h-9 rounded-full bg-[#00A652] px-4 text-[0.8125rem] font-body font-bold inline-flex items-center gap-1.5 disabled:opacity-60">
             {restaurar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
             <span className="sm:hidden">Restaurar</span><span className="hidden sm:inline">Restaurar {selecionados.length === 1 ? "" : `os ${selecionados.length}`}</span>
           </button>
           <button type="button" disabled={apagar.isPending} onClick={() => void apagarItens(selecionados)}
-            className="shrink-0 h-9 rounded-full border border-white/60 px-4 text-[13px] font-body font-bold disabled:opacity-60">
+            className="shrink-0 h-9 rounded-full border border-white/60 px-4 text-[0.8125rem] font-body font-bold disabled:opacity-60">
             <span className="sm:hidden">Apagar</span><span className="hidden sm:inline">Apagar de vez</span>
           </button>
         </div>
@@ -287,13 +287,13 @@ function Papel({ row, inclinacao, marcado, emPrevia, onMarcar, onAbrir }: {
             marcado ? "bg-foreground border-foreground text-background" : "border-foreground/40 bg-card")}>
           {marcado && <Check className="h-3 w-3" strokeWidth={3} />}
         </button>
-        <span className="rounded-full px-2 py-0.5 text-[10px] font-body font-extrabold uppercase tracking-wide" style={{ background: t.cor, color: t.texto ?? "#fff" }}>{t.nome}</span>
-        <span className={cn("ml-auto font-display font-extrabold italic text-[15px] -rotate-2", perto ? "text-[#EB4918]" : "text-foreground/80")}>
+        <span className="rounded-full px-2 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wide" style={{ background: t.cor, color: t.texto ?? "#fff" }}>{t.nome}</span>
+        <span className={cn("ml-auto font-display font-extrabold italic text-[0.9375rem] -rotate-2", perto ? "text-[#EB4918]" : "text-foreground/80")}>
           {dias === 0 ? "hoje" : `${dias} ${dias === 1 ? "dia" : "dias"}`}
         </span>
       </div>
-      <p className="mt-2 text-[14px] font-body font-bold text-foreground leading-snug line-clamp-2">{row.label}</p>
-      <p className="text-[11.5px] font-body text-muted-foreground mt-0.5 truncate">
+      <p className="mt-2 text-[0.875rem] font-body font-bold text-foreground leading-snug line-clamp-2">{row.label}</p>
+      <p className="text-[0.71875rem] font-body text-muted-foreground mt-0.5 truncate">
         {row.detalhe ? `${row.detalhe} · ` : ""}excluído {dataCurta(row.deleted_at)}
       </p>
     </div>
@@ -306,22 +306,22 @@ function Previa({ row, solta, onRestaurar, onApagar }: { row: TrashRow; solta?: 
   const quando = new Date(row.deleted_at);
   return (
     <div className={cn(!solta && "rounded-2xl border-2 border-foreground bg-card p-4 shadow-[4px_4px_0_hsl(var(--foreground))]")}>
-      <span className="rounded-full px-2 py-0.5 text-[10px] font-body font-extrabold uppercase tracking-wide" style={{ background: t.cor, color: t.texto ?? "#fff" }}>{t.nome}</span>
+      <span className="rounded-full px-2 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wide" style={{ background: t.cor, color: t.texto ?? "#fff" }}>{t.nome}</span>
       <p className="mt-2 text-lg font-display font-extrabold text-foreground leading-tight">{row.label}</p>
-      {row.detalhe && <p className="text-[12.5px] font-body text-muted-foreground mt-0.5">{row.detalhe}</p>}
-      <p className="text-[12.5px] font-body text-muted-foreground mt-2">
+      {row.detalhe && <p className="text-[0.78125rem] font-body text-muted-foreground mt-0.5">{row.detalhe}</p>}
+      <p className="text-[0.78125rem] font-body text-muted-foreground mt-2">
         Excluído em {quando.toLocaleDateString("pt-BR")} às {quando.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
       </p>
-      <p className="mt-3 font-display font-extrabold italic text-[#EB4918] text-[17px] -rotate-1">
+      <p className="mt-3 font-display font-extrabold italic text-[#EB4918] text-[1.0625rem] -rotate-1">
         {dias === 0 ? "some hoje à noite" : `some em ${dias} ${dias === 1 ? "dia" : "dias"}`}
       </p>
       <div className="mt-3 flex gap-2">
         <button type="button" onClick={onRestaurar}
-          className="flex-1 h-10 rounded-full bg-[#00A652] text-white text-[13px] font-body font-bold border-2 border-foreground shadow-[0_3px_0_hsl(var(--foreground))] inline-flex items-center justify-center gap-1.5">
+          className="flex-1 h-10 rounded-full bg-[#00A652] text-white text-[0.8125rem] font-body font-bold border-2 border-foreground shadow-[0_3px_0_hsl(var(--foreground))] inline-flex items-center justify-center gap-1.5">
           <RotateCcw className="h-3.5 w-3.5" /> Restaurar
         </button>
         <button type="button" onClick={onApagar}
-          className="flex-1 h-10 rounded-full bg-card text-foreground text-[13px] font-body font-bold border-2 border-foreground">
+          className="flex-1 h-10 rounded-full bg-card text-foreground text-[0.8125rem] font-body font-bold border-2 border-foreground">
           Apagar de vez
         </button>
       </div>

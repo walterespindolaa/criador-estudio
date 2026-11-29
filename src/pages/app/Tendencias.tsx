@@ -121,10 +121,10 @@ export default function Tendencias() {
 
   const abaBtn = (k: Aba, rotulo: string, n: number) => (
     <button type="button" role="tab" aria-selected={aba === k} onClick={() => setAba(k)}
-      className={cn("flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-body font-bold transition-colors",
+      className={cn("flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[0.84375rem] font-body font-bold transition-colors",
         aba === k ? "bg-foreground text-background" : "text-foreground hover:bg-muted")}>
       {rotulo}
-      <span className={cn("text-[11px] rounded-full px-1.5 py-px tabular-nums", aba === k ? "bg-background/20" : "bg-muted")}>{n}</span>
+      <span className={cn("text-[0.6875rem] rounded-full px-1.5 py-px tabular-nums", aba === k ? "bg-background/20" : "bg-muted")}>{n}</span>
     </button>
   );
 
@@ -172,7 +172,7 @@ export default function Tendencias() {
           </div>
 
           <section>
-            <p className="text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground mb-2">Datas que vêm aí</p>
+            <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-2">Datas que vêm aí</p>
             <div className="flex gap-2 overflow-x-auto pb-1">
               {datas.map((d) => (
                 <div key={d.iso} className="min-w-[150px] rounded-2xl bg-card border border-border p-3 flex flex-col gap-0.5">
@@ -188,12 +188,12 @@ export default function Tendencias() {
               const on = marcadas.includes(t.chave);
               return (
                 <div key={t.chave} className={cn("bg-card rounded-[18px] p-3.5 flex flex-col gap-2 border-[1.5px]", on ? "border-primary" : "border-transparent")}>
-                  <span className={cn("self-start text-[11px] font-body font-bold rounded-full px-2.5 py-0.5", COR_TIPO_TENDENCIA[t.tipo as TipoTendencia])}>
+                  <span className={cn("self-start text-[0.6875rem] font-body font-bold rounded-full px-2.5 py-0.5", COR_TIPO_TENDENCIA[t.tipo as TipoTendencia])}>
                     {NOME_TIPO_TENDENCIA[t.tipo]}
                   </span>
-                  <h3 className="font-display font-semibold text-[15px] leading-snug text-foreground">{t.titulo}</h3>
-                  {t.descricao && <p className="text-[12.8px] font-body text-muted-foreground leading-relaxed">{t.descricao}</p>}
-                  {t.exemplo && <p className="text-[12.5px] font-body text-foreground bg-primary/[0.06] rounded-lg px-2.5 py-2"><b className="text-primary">Exemplo:</b> {t.exemplo}</p>}
+                  <h3 className="font-display font-semibold text-[0.9375rem] leading-snug text-foreground">{t.titulo}</h3>
+                  {t.descricao && <p className="text-[0.8rem] font-body text-muted-foreground leading-relaxed">{t.descricao}</p>}
+                  {t.exemplo && <p className="text-[0.78125rem] font-body text-foreground bg-primary/[0.06] rounded-lg px-2.5 py-2"><b className="text-primary">Exemplo:</b> {t.exemplo}</p>}
                   <div className="flex flex-wrap gap-1.5 mt-auto pt-2 border-t border-border">
                     <Button size="sm" variant={on ? "default" : "outline"} className="rounded-full h-8" onClick={() => alternar(t.chave)}>
                       {on ? <><Check className="h-3.5 w-3.5" /> Marcada</> : "Marcar"}
@@ -210,7 +210,7 @@ export default function Tendencias() {
 
           {sel.length > 0 && (
             <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+84px)] md:bottom-3 z-20 rounded-[18px] bg-foreground text-background px-3.5 py-3 flex flex-wrap items-center gap-2 shadow-xl">
-              <span className="flex-1 min-w-[150px] text-[13px] font-body">{sel.length} tendência{sel.length > 1 ? "s" : ""} marcada{sel.length > 1 ? "s" : ""}</span>
+              <span className="flex-1 min-w-[150px] text-[0.8125rem] font-body">{sel.length} tendência{sel.length > 1 ? "s" : ""} marcada{sel.length > 1 ? "s" : ""}</span>
               <Button size="sm" variant="secondary" className="rounded-full h-8 bg-white/10 text-background hover:bg-white/20" onClick={() => ideiaCom(sel)}><span aria-hidden>✦</span> Ideias de post com a <CrIA /></Button>
               <Button size="sm" variant="secondary" className="rounded-full h-8 bg-white/10 text-background hover:bg-white/20" onClick={() => levar("/app/stories")}>Montar stories com elas</Button>
               <Button size="sm" className="rounded-full h-8" onClick={() => levar("/app/autopilot")}>Levar pro Cria Plano</Button>
@@ -221,8 +221,8 @@ export default function Tendencias() {
         <>
           <div className="rounded-[18px] bg-card border border-border px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 max-w-[640px]">
-              <h2 className="font-display font-bold text-[16px] text-foreground">Formatos de story em alta nesta semana</h2>
-              <p className="text-[13px] font-body text-muted-foreground leading-relaxed mt-0.5">
+              <h2 className="font-display font-bold text-[1rem] text-foreground">Formatos de story em alta nesta semana</h2>
+              <p className="text-[0.8125rem] font-body text-muted-foreground leading-relaxed mt-0.5">
                 Cada cartão já vem com o jeito de fazer. Toque em “Criar este story” pra abrir um pronto pra adaptar, ou marque vários e monte a semana inteira com a <CrIA />.
               </p>
             </div>
@@ -241,17 +241,17 @@ export default function Tendencias() {
               return (
                 <div key={t.chave} className={cn("bg-card rounded-[18px] p-3.5 flex flex-col gap-2 border-[1.5px]", on ? "border-primary" : "border-transparent")}>
                   <div className="flex flex-wrap gap-1.5">
-                    <span className={cn("text-[11px] font-body font-bold rounded-full px-2.5 py-0.5", COR_TIPO_STORY[tp])}>{NOME_TIPO[tp]}{fmt ? ` · ${fmt}` : ""}</span>
-                    {n > 1 && <span className="text-[11px] font-body rounded-full px-2.5 py-0.5 bg-muted text-muted-foreground">{n} stories</span>}
+                    <span className={cn("text-[0.6875rem] font-body font-bold rounded-full px-2.5 py-0.5", COR_TIPO_STORY[tp])}>{NOME_TIPO[tp]}{fmt ? ` · ${fmt}` : ""}</span>
+                    {n > 1 && <span className="text-[0.6875rem] font-body rounded-full px-2.5 py-0.5 bg-muted text-muted-foreground">{n} stories</span>}
                   </div>
-                  <h3 className="font-display font-bold text-[16.5px] leading-snug text-foreground">{t.titulo}</h3>
-                  {t.descricao && <p className="text-[12.8px] font-body text-muted-foreground leading-relaxed">{t.descricao}</p>}
+                  <h3 className="font-display font-bold text-[1.03125rem] leading-snug text-foreground">{t.titulo}</h3>
+                  {t.descricao && <p className="text-[0.8rem] font-body text-muted-foreground leading-relaxed">{t.descricao}</p>}
                   {t.exemplo && (
-                    <div className="text-[12.5px] font-body text-foreground bg-primary/[0.06] rounded-xl px-2.5 py-2 leading-relaxed">
-                      <b className="block text-[10.5px] uppercase tracking-wider text-primary mb-0.5">Como fazer</b>{t.exemplo}
+                    <div className="text-[0.78125rem] font-body text-foreground bg-primary/[0.06] rounded-xl px-2.5 py-2 leading-relaxed">
+                      <b className="block text-[0.65625rem] uppercase tracking-wider text-primary mb-0.5">Como fazer</b>{t.exemplo}
                     </div>
                   )}
-                  {t.porque && <p className="text-[12px] font-body text-muted-foreground leading-relaxed"><b className="text-foreground">Por que agora:</b> {t.porque}</p>}
+                  {t.porque && <p className="text-[0.75rem] font-body text-muted-foreground leading-relaxed"><b className="text-foreground">Por que agora:</b> {t.porque}</p>}
                   <div className="flex flex-wrap gap-1.5 mt-auto pt-2.5 border-t border-border">
                     <Button size="sm" className="rounded-full h-9" onClick={() => criarStory(t)}>Criar este story</Button>
                     <Button size="sm" variant="outline" className={cn("rounded-full h-9", on && "border-primary text-primary")} onClick={() => alternar(t.chave)}>
@@ -266,7 +266,7 @@ export default function Tendencias() {
 
           {sel.length > 0 && (
             <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+84px)] md:bottom-3 z-20 rounded-[18px] bg-foreground text-background px-3.5 py-3 flex flex-wrap items-center gap-2 shadow-xl">
-              <span className="flex-1 min-w-[150px] text-[13px] font-body">{sel.length} formato{sel.length > 1 ? "s" : ""} marcado{sel.length > 1 ? "s" : ""} pra semana</span>
+              <span className="flex-1 min-w-[150px] text-[0.8125rem] font-body">{sel.length} formato{sel.length > 1 ? "s" : ""} marcado{sel.length > 1 ? "s" : ""} pra semana</span>
               <Button size="sm" variant="secondary" className="rounded-full h-9 bg-white/10 text-background hover:bg-white/20" onClick={limpar}>Limpar</Button>
               <Button size="sm" className="rounded-full h-9" onClick={() => { registrarUsoTendencias(sel, "tendencias-montar-semana"); levar("/app/stories"); }}>
                 <span aria-hidden>✦</span> Montar a semana com a <CrIA sobreLaranja />
@@ -282,9 +282,9 @@ export default function Tendencias() {
 function Destaque({ selo, seloCls, titulo, texto }: { selo: string; seloCls: string; titulo: string; texto?: string | null }) {
   return (
     <div className="rounded-[18px] bg-foreground text-background p-4 flex flex-col gap-2">
-      <span className={cn("self-start text-[11px] font-body font-bold rounded-full px-2.5 py-0.5 text-white", seloCls)}>{selo}</span>
-      <b className="font-display font-semibold text-[17px] leading-snug">{titulo}</b>
-      {texto && <p className="text-[13px] font-body opacity-85 leading-relaxed">{texto}</p>}
+      <span className={cn("self-start text-[0.6875rem] font-body font-bold rounded-full px-2.5 py-0.5 text-white", seloCls)}>{selo}</span>
+      <b className="font-display font-semibold text-[1.0625rem] leading-snug">{titulo}</b>
+      {texto && <p className="text-[0.8125rem] font-body opacity-85 leading-relaxed">{texto}</p>}
     </div>
   );
 }

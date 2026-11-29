@@ -86,7 +86,7 @@ export function EtapasChecklist({ post, busy, onApproveStage, onAdjustStage }: {
   return (
     <div>
       <h3 className="text-lg font-display font-extrabold text-foreground">Aprovação por etapas</h3>
-      <p className="text-[13px] text-muted-foreground font-body mt-0.5">Revise cada etapa abaixo. Aprove ou peça ajuste, uma por uma.</p>
+      <p className="text-[0.8125rem] text-muted-foreground font-body mt-0.5">Revise cada etapa abaixo. Aprove ou peça ajuste, uma por uma.</p>
 
       <div className="flex items-center gap-3 mt-3.5 mb-4">
         <div className="flex-1 h-1.5 rounded-full bg-primary/10 overflow-hidden">
@@ -101,7 +101,7 @@ export function EtapasChecklist({ post, busy, onApproveStage, onAdjustStage }: {
             <Check className="h-7 w-7" strokeWidth={3} />
           </div>
           <p className="font-display font-extrabold text-green-800 text-base">Tudo aprovado, obrigado!</p>
-          <p className="text-[13px] font-body text-green-700 mt-1">Quem cuida do seu conteúdo já foi avisado e vai seguir com a publicação.</p>
+          <p className="text-[0.8125rem] font-body text-green-700 mt-1">Quem cuida do seu conteúdo já foi avisado e vai seguir com a publicação.</p>
         </div>
       )}
 
@@ -124,13 +124,13 @@ export function EtapasChecklist({ post, busy, onApproveStage, onAdjustStage }: {
                 ) : st === "ajuste_solicitado" ? (
                   <span className="w-8 h-8 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center shrink-0"><RotateCcw className="h-4 w-4" /></span>
                 ) : (
-                  <span className={`w-8 h-8 rounded-full border-[1.5px] flex items-center justify-center text-[13px] font-body font-extrabold shrink-0 ${isOpen ? "border-primary text-primary" : "border-border text-muted-foreground"}`}>{i + 1}</span>
+                  <span className={`w-8 h-8 rounded-full border-[1.5px] flex items-center justify-center text-[0.8125rem] font-body font-extrabold shrink-0 ${isOpen ? "border-primary text-primary" : "border-border text-muted-foreground"}`}>{i + 1}</span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-display font-bold text-foreground leading-tight">{STAGE_LABEL[s]}</span>
-                  <span className="block text-[11.5px] font-body text-muted-foreground truncate">{STAGE_HINT[s]}</span>
+                  <span className="block text-[0.9375rem] font-display font-bold text-foreground leading-tight">{STAGE_LABEL[s]}</span>
+                  <span className="block text-[0.71875rem] font-body text-muted-foreground truncate">{STAGE_HINT[s]}</span>
                 </span>
-                <span className={`text-[11px] font-body font-bold px-2.5 py-1 rounded-full shrink-0 ${st === "aprovado" ? "bg-green-100 text-green-700" : st === "ajuste_solicitado" ? "bg-orange-100 text-orange-700" : "bg-muted text-muted-foreground"}`}>
+                <span className={`text-[0.6875rem] font-body font-bold px-2.5 py-1 rounded-full shrink-0 ${st === "aprovado" ? "bg-green-100 text-green-700" : st === "ajuste_solicitado" ? "bg-orange-100 text-orange-700" : "bg-muted text-muted-foreground"}`}>
                   {st === "aprovado" ? "Aprovada" : st === "ajuste_solicitado" ? "Em ajuste" : "Pendente"}
                 </span>
                 <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
@@ -146,7 +146,7 @@ export function EtapasChecklist({ post, busy, onApproveStage, onAdjustStage }: {
                         <Check className="h-4 w-4 shrink-0" /> Etapa aprovada
                       </div>
                       {recadoFeito === s ? (
-                        <p className="text-[12.5px] font-body text-muted-foreground px-1">Recado enviado, valeu!</p>
+                        <p className="text-[0.78125rem] font-body text-muted-foreground px-1">Recado enviado, valeu!</p>
                       ) : okFor === s ? (
                         <>
                           <Textarea
@@ -159,7 +159,7 @@ export function EtapasChecklist({ post, busy, onApproveStage, onAdjustStage }: {
                             autoFocus
                           />
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-[11px] font-body text-muted-foreground">{nota.length}/{LIMITE_NOTA}</p>
+                            <p className="text-[0.6875rem] font-body text-muted-foreground">{nota.length}/{LIMITE_NOTA}</p>
                             <Button variant="secondary" className="h-10 rounded-xl" disabled={busy || !nota.trim()}
                               onClick={() => { onApproveStage(s, nota.trim()); setOkFor(null); setNota(""); setRecadoFeito(s); }}>
                               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar recado"}
@@ -168,7 +168,7 @@ export function EtapasChecklist({ post, busy, onApproveStage, onAdjustStage }: {
                         </>
                       ) : (
                         <button type="button" onClick={() => { setOkFor(s); setNota(""); }}
-                          className="text-[12.5px] font-body font-semibold text-primary hover:underline px-1">
+                          className="text-[0.78125rem] font-body font-semibold text-primary hover:underline px-1">
                           deixar um recado sobre esta etapa
                         </button>
                       )}
@@ -195,7 +195,7 @@ export function EtapasChecklist({ post, busy, onApproveStage, onAdjustStage }: {
                     <div className="mt-3.5 flex flex-col sm:flex-row gap-2.5">
                       {/* Um clique aprova a etapa. O recado virou opcional e
                           aparece DEPOIS, dentro da etapa já aprovada. */}
-                      <Button className="flex-1 h-12 rounded-xl text-[15px] font-bold shadow-lg shadow-primary/20" onClick={() => onApproveStage(s)} disabled={busy}>
+                      <Button className="flex-1 h-12 rounded-xl text-[0.9375rem] font-bold shadow-lg shadow-primary/20" onClick={() => onApproveStage(s)} disabled={busy}>
                         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Check className="h-4 w-4 mr-1.5" /> Aprovar esta etapa</>}
                       </Button>
                       <Button variant="secondary" className="h-12 rounded-xl px-4" onClick={() => openAdjust(s)} disabled={busy}>

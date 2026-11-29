@@ -85,7 +85,7 @@ export function HashtagsSection({
 
   const chipClasses = (tag: string) =>
     cn(
-      "px-2 py-0.5 rounded-full text-[11px] font-body border transition-all",
+      "px-2 py-0.5 rounded-full text-[0.6875rem] font-body border transition-all",
       selected.includes(tag)
         ? "bg-primary/10 text-primary border-primary/30"
         : "bg-card border-border text-muted-foreground hover:border-primary/20"
@@ -119,7 +119,7 @@ export function HashtagsSection({
         <div className="space-y-2">
           {groups.high.length > 0 && (
             <div>
-              <p className="text-[10px] uppercase tracking-wider font-body font-semibold text-emerald-600 mb-1">Alta relevância</p>
+              <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-emerald-600 mb-1">Alta relevância</p>
               <div className="flex flex-wrap gap-1">
                 {groups.high.map(tag => (
                   <button key={tag} type="button" onClick={() => toggle(tag)} className={chipClasses(tag)}>
@@ -131,7 +131,7 @@ export function HashtagsSection({
           )}
           {groups.medium.length > 0 && (
             <div>
-              <p className="text-[10px] uppercase tracking-wider font-body font-semibold text-amber-600 mb-1">Média relevância</p>
+              <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-amber-600 mb-1">Média relevância</p>
               <div className="flex flex-wrap gap-1">
                 {groups.medium.map(tag => (
                   <button key={tag} type="button" onClick={() => toggle(tag)} className={chipClasses(tag)}>
@@ -143,7 +143,7 @@ export function HashtagsSection({
           )}
           {groups.niche.length > 0 && (
             <div>
-              <p className="text-[10px] uppercase tracking-wider font-body font-semibold text-violet-600 mb-1">Nicho específico</p>
+              <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-violet-600 mb-1">Nicho específico</p>
               <div className="flex flex-wrap gap-1">
                 {groups.niche.map(tag => (
                   <button key={tag} type="button" onClick={() => toggle(tag)} className={chipClasses(tag)}>
@@ -157,7 +157,7 @@ export function HashtagsSection({
           {selected.length > 0 && (
             <div className="pt-2 border-t border-border/50">
               <div className="flex items-center justify-between mb-1">
-                <p className="text-[10px] text-muted-foreground font-body">{selected.length} selecionadas</p>
+                <p className="text-[0.625rem] text-muted-foreground font-body">{selected.length} selecionadas</p>
                 <Button
                   variant="ghost"
                   size="sm"
