@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A828C3FC19F9D00FEBD1EB5B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = FC905E7FBE509862973B844D /* PrivacyInfo.xcprivacy */; };
+		3578BA0F633606B68DAD50C6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2C454051E5E14DB4D276139F /* PrivacyInfo.xcprivacy */; };
+		A71732F6934501BA09DAC3B5 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5F55109DBCA32DA082B6044E /* PrivacyInfo.xcprivacy */; };
 		C20AF988FC0CC527D4652B8E /* WidgetsPapel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A526106F0CECA6B5E644E86C /* WidgetsPapel.swift */; };
 		B79890CBE7F29943A3A3848F /* RetratoDoCria.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7825094FC9F1FAFF7994F11 /* RetratoDoCria.swift */; };
 		96ACE977D6B03EFC3945DFB7 /* RetratoDoCria.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7825094FC9F1FAFF7994F11 /* RetratoDoCria.swift */; };
@@ -76,6 +79,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		FC905E7FBE509862973B844D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		2C454051E5E14DB4D276139F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		5F55109DBCA32DA082B6044E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A526106F0CECA6B5E644E86C /* WidgetsPapel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetsPapel.swift; sourceTree = "<group>"; };
 		D7825094FC9F1FAFF7994F11 /* RetratoDoCria.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RetratoDoCria.swift; sourceTree = "<group>"; };
 		050EF87FD634BE01825B0236 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -162,6 +168,7 @@
 			isa = PBXGroup;
 			children = (
 				4A39BAF78DB67377662DB74A /* WidgetsDoCria.swift */,
+				2C454051E5E14DB4D276139F /* PrivacyInfo.xcprivacy */,
 				A526106F0CECA6B5E644E86C /* WidgetsPapel.swift */,
 				DCB47E19E6FBA310B6E8C43D /* Info.plist */,
 				69FD7365EB9FE94A51A16B7C /* WidgetsDoCria.entitlements */,
@@ -201,6 +208,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				5F55109DBCA32DA082B6044E /* PrivacyInfo.xcprivacy */,
 				C41A00032FF0000100A1B2C3 /* MainViewController.swift */,
 				C41A00012FF0000100A1B2C3 /* EntrarComApple.swift */,
 				C41A00052FF0000100A1B2C3 /* App.entitlements */,
@@ -225,6 +233,7 @@
 			isa = PBXGroup;
 			children = (
 				B8E146BAA02F445CAECA0A9A /* ShareViewController.swift */,
+				FC905E7FBE509862973B844D /* PrivacyInfo.xcprivacy */,
 				A574E5B1093313A92A2ED13D /* Info.plist */,
 				218F313FED3D6F0BB4C2DC41 /* CompartilharComCria.entitlements */,
 			);
@@ -367,6 +376,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A71732F6934501BA09DAC3B5 /* PrivacyInfo.xcprivacy in Resources */,
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
@@ -380,6 +390,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A828C3FC19F9D00FEBD1EB5B /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -387,6 +398,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3578BA0F633606B68DAD50C6 /* PrivacyInfo.xcprivacy in Resources */,
 				C6E6D829CBBDB40A0051FCAD /* Assets.xcassets in Resources */,
 				2F6EC93D371BBDC8DD2DE50B /* Baloo2.ttf in Resources */,
 				0EE7A0B4D5F9DC85B1C209A8 /* Roboto.ttf in Resources */,
