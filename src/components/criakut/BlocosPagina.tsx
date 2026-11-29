@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Flag, Loader2, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { confirmar } from "@/components/shared/Confirm";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -68,7 +69,7 @@ export function Recados({ dados, modoDono, embutido = false }: { dados: PaginaCr
                   <div className="mt-1 flex gap-3 text-[11.5px] text-muted-foreground">
                     {r.posso_apagar && !(modoDono === false && dados.eh_meu) && (
                       <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" disabled={apagar.isPending}
-                        onClick={() => { if (window.confirm("Apagar esse recado?")) apagar.mutate(r.id); }}><Trash2 className="h-3 w-3" /> apagar</button>
+                        onClick={async () => { if (await confirmar({ titulo: "Apagar esse recado?", acao: "Apagar" })) apagar.mutate(r.id); }}><Trash2 className="h-3 w-3" /> apagar</button>
                     )}
                     {!r.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "recado", id: r.id })}><Flag className="h-3 w-3" /> denunciar</button>}
                   </div>

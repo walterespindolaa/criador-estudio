@@ -22,6 +22,7 @@ import { useSouParceiro } from "@/hooks/useParceiro";
 import { deriveTier } from "@/hooks/useTier";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { applyTheme, applyHero } from "@/lib/applyTheme";
+import { receberModoDoPerfil } from "@/lib/tema";
 import { BgShapes } from "@/components/BgShapes";
 import { TourProvider } from "@/components/tour/TourProvider";
 import { HelpButton } from "@/components/tour/HelpButton";
@@ -160,6 +161,9 @@ const AppLayout = () => {
   }, []);
 
   useEffect(() => {
+    // Modo (sistema, claro, escuro) é da pessoa, vem do PRÓPRIO perfil, mesmo
+    // gerenciando cliente (Walter, 29/11/2026).
+    receberModoDoPerfil((profile as { theme_mode?: string | null } | null | undefined)?.theme_mode);
     if (profile?.theme_preset) {
       // Accent personalizado vale pra todos (inclusive managers); fallback no laranja da marca.
       applyTheme(profile.theme_preset, profile.theme_accent || '#EA4918');

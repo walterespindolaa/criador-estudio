@@ -40,8 +40,20 @@ export function isDarkColor(hex: string): boolean {
  * Apply sidebar color to CSS variables with auto-contrast.
  * Pass empty string or null to reset to theme defaults.
  */
+let ultimaBarra: string | null = null;
+
+/* Modo trocou (lib/tema.ts): pinta de novo a barra que a pessoa escolheu. */
+export function reaplicarBarra() {
+  applySidebarColor(ultimaBarra);
+}
+
 export function applySidebarColor(hex: string | null | undefined) {
   const root = document.documentElement;
+  ultimaBarra = hex || null;
+  // Barra clara (creme, bege, branco...) no modo escuro virava uma faixa
+  // branca do lado da tela escura (Walter, 29/11/2026, modo escuro de verdade).
+  // No escuro, só vale a barra escura ou o vidro; a clara volta pro padrão.
+  if (hex && hex !== "glass" && root.classList.contains("dark") && /^#[0-9a-fA-F]{6}$/.test(hex) && !isDarkColor(hex)) hex = null;
 
   root.removeAttribute("data-bar");
   if (hex === "glass") {

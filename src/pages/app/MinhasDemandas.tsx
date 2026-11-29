@@ -31,7 +31,7 @@ import { GaleriaDePecas } from "@/components/shared/GaleriaDePecas";
 import { BaixarMidiasDoPost } from "@/components/kanban/BaixarMidiasDoPost";
 import {
   ROTULO_PAPEL, useAcoesDoParceiro, useCardDoParceiro, useConversaDoCard, useCoresDasAgencias, useEntreguesDoParceiro,
-  useFilaDoParceiro, useMarcarConversaLida, useMeusCaches, useMinhasAgencias, useMinhasMarcas, usePausadoEmTudo, useProporPrazo, useResolverPrazoSugerido, useVersoesDaPeca, useEntregasRemoviveis, useMarcarUrgente, useEditarAjuste,
+  useFilaDoParceiro, useMarcarConversaLida, useAcompanhamento, useMarcarVisto, rotuloVisto, useMeusCaches, useMinhasAgencias, useMinhasMarcas, usePausadoEmTudo, useProporPrazo, useResolverPrazoSugerido, useVersoesDaPeca, useEntregasRemoviveis, useMarcarUrgente, useEditarAjuste,
   type CardAberto, type CardDaFila, type EntregueDoParceiro, type MarcaDoParceiro, type MarcaLiberada, type VersaoDaPeca,
 } from "@/hooks/useParceiro";
 import {
@@ -728,6 +728,8 @@ function QuadroDoParceiro({ fila, hoje, aoAbrir, papel }: {
   const [editandoEtapas, setEditandoEtapas] = useState(false);
   // Mesma chave da tela Entregues: compartilha o cache, sem consulta dobrada.
   const { data: entregues = [] } = useEntreguesDoParceiro();
+  // Cliente aprovou a peça que ele fez (29/11/2026).
+  const { data: acompEntregues } = useAcompanhamento(entregues.slice(0, 6).map((e) => e.post_id));
 
   const novos = fila.filter((c) => c.producao_status === "aguardando");
   const fazendo = fila.filter((c) => c.producao_status === "em_producao");
@@ -845,6 +847,9 @@ function QuadroDoParceiro({ fila, hoje, aoAbrir, papel }: {
               <span className="block text-[11px] font-body text-muted-foreground mt-1">
                 {e.cliente_nome} · ✓ {new Date(e.entregue_em).toLocaleDateString("pt-BR")}
               </span>
+              {acompEntregues?.get(e.post_id)?.cliente_decisao === "aprovado" && (
+                <span className="inline-block mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">Cliente aprovou</span>
+              )}
             </button>
           ))}
         {entregues.length > 6 && (
@@ -1799,6 +1804,15 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: card, isLoading } = useCardDoParceiro(postId);
+  /* VISTO E DECISÃO DO CLIENTE (Walter, 29/11/2026): o prestador abrir a peça
+     carimba "visto" pra social mídia; os dois lados leem o acompanhamento. */
+  const marcarVisto = useMarcarVisto();
+  const { data: acompanhamentos } = useAcompanhamento(postId ? [postId] : []);
+  const acomp = postId ? acompanhamentos?.get(postId) : undefined;
+  useEffect(() => {
+    if (!agencia && postId) marcarVisto.mutate(postId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agencia ? null : postId]);
   const { marcar, impedimento, comentar, responderPrazo, anexar, remover } = useAcoesDoParceiro(postId);
   const marcarUrgente = useMarcarUrgente();
   /* O que o parceiro ainda pode tirar do card (a entrega DELE nesta rodada,
@@ -2219,6 +2233,14 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                     const r = card.producao_status === "entregue" && card.aprovacao ? mapa[card.aprovacao] : null;
                     return r ? <span className={cn("text-[11px] font-bold px-2 py-1 rounded-full", r.cls)}>{r.txt}</span> : null;
                   })()}
+                  {!agencia && acomp?.cliente_decisao === "aprovado" && (
+                    <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-green-100 text-green-700">Cliente aprovou</span>
+                  )}
+                  {agencia && rotuloVisto(acomp?.visto_em) && (
+                    <span className="text-[11px] font-bold px-2 py-1 rounded-full border border-border text-muted-foreground">
+                      {rotuloVisto(acomp?.visto_em)} pelo prestador
+                    </span>
+                  )}
                 </div>
 
                 {/* OBSERVAÇÕES DA SOCIAL MÍDIA LOGO ABAIXO DO FORMATO (Walter,

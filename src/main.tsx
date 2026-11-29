@@ -4,7 +4,7 @@ import { I18nProvider } from "./lib/i18n";
 import App from "./App.tsx";
 import "./index.css";
 import { installGlobalErrorLogging } from "./lib/logError";
-import { applyTheme, applyAccent, applyHero } from "./lib/applyTheme";
+import { iniciarTema, applyHero } from "./lib/applyTheme";
 import { applySidebarColor } from "./lib/sidebarTheme";
 import { estaInstalado } from "./lib/pwa";
 import { carregarFontesDoTema } from "./lib/fontesSobDemanda";
@@ -36,8 +36,8 @@ installGlobalErrorLogging();
 try {
   const savedPreset = localStorage.getItem("theme_preset");
   const savedAccent = localStorage.getItem("theme_accent");
-  if (savedPreset) applyTheme(savedPreset, savedAccent || "#EA4918");
-  else if (savedAccent) applyAccent(savedAccent);
+  // Modo (sistema, claro, escuro) + paleta, pelo dono único do tema.
+  iniciarTema(savedPreset, savedAccent || "#EA4918");
   const savedSidebar = localStorage.getItem("theme_sidebar");
   if (savedSidebar) applySidebarColor(savedSidebar);
   applyHero(localStorage.getItem("theme_hero"));

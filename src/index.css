@@ -137,6 +137,8 @@ button, a, [role="button"] {
 
 @layer base {
   :root {
+    /* Controles nativos (rolagem, data, select) no tom do modo. */
+    color-scheme: light;
     /* ===== BASE: branco =====
        O creme (#F6F2E8) virou o tema "CRIA", opcional em Ajustes → Visual.
        Aqui a base é branca: card branco sobre fundo quase-branco cria hierarquia
@@ -199,6 +201,7 @@ button, a, [role="button"] {
   }
 
   .dark {
+    color-scheme: dark;
     /* dark = ink quente com o mesmo laranja de ação */
     --background: 45 8% 8%;
     --foreground: 43 30% 90%;

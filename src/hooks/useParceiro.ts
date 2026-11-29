@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveAccount } from "@/contexts/AccountContext";
+import { ritmoDaFila, useAoVivo, useSincroniaAoVivo } from "@/hooks/useSincroniaAoVivo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CRIA PARCEIROS, o lado de quem produz
@@ -220,12 +221,17 @@ export const ROTULO_PAPEL: Record<string, string> = {
   filmmaker: "Captação / filmmaker",
 };
 
-/* SINCRONIA ENTRE DOIS LADOS (auditoria 04/09): não há realtime no app, e o
-   cache global fica 5 min sem revalidar e não refaz ao focar a janela. Quem
-   delega de um lado e quem entrega do outro estão em sessões diferentes: sem
-   isto, a demanda nova só aparecia com F5. Estas queries revalidam a cada 45s
-   e ao voltar pra aba. */
-const SINCRONIA = { staleTime: 20_000, refetchInterval: 45_000, refetchOnWindowFocus: true } as const;
+/* SINCRONIA ENTRE DOIS LADOS (auditoria 04/09): o cache global fica 5 min sem
+   revalidar e não refaz ao focar a janela. Quem delega de um lado e quem
+   entrega do outro estão em sessões diferentes: sem isto, a demanda nova só
+   aparecia com F5.
+   Desde 29/11/2026 (Walter, fase 3 do plano) a atualização vem pelo Realtime
+   (useSincroniaAoVivo). As queries abaixo ligam o canal e mantêm um polling de
+   reserva: 45 s se o tempo real cair, 5 min com ele de pé. */
+function useSincronia() {
+  useSincroniaAoVivo();
+  return ritmoDaFila(useAoVivo());
+}
 
 /* ── A FILA DO PARCEIRO (todas as agências de uma vez) ──────────────────── */
 export function useFilaDoParceiro() {
@@ -233,7 +239,7 @@ export function useFilaDoParceiro() {
   return useQuery<CardDaFila[]>({
     queryKey: ["parceiro-fila", user?.id],
     enabled: !!user,
-    ...SINCRONIA,
+    ...useSincronia(),
     queryFn: async () => {
       const [{ data, error }, { data: impData }] = await Promise.all([
         sbRpc("parceiro_minha_fila"),
@@ -332,7 +338,7 @@ export function useCardDoParceiro(postId: string | null) {
   return useQuery<CardAberto | null>({
     queryKey: ["parceiro-card", postId],
     enabled: !!postId,
-    ...SINCRONIA,
+    ...useSincronia(),
     queryFn: async () => {
       const { data, error } = await sbRpc("parceiro_abrir_card", { _post_id: postId });
       if (error) throw error;
@@ -621,7 +627,7 @@ export function useConversaDoCard(postId: string | null) {
   const chave = ["conversa-card", postId] as const;
   const lista = useQuery<MensagemCard[]>({
     queryKey: chave,
-    ...SINCRONIA,
+    ...useSincronia(),
     enabled: !!postId,
     queryFn: async () => {
       // select("*") traz `canal` quando existe, sem quebrar quando não existe.
@@ -711,7 +717,7 @@ export function useConversasComParceiros(ativo: boolean) {
   return useQuery<ConversaResumo[]>({
     queryKey: ["conversas-parceiros", user?.id, actingAsTeam ? agencyOwnerId : "proprias"],
     enabled: !!user && ativo && (!actingAsTeam || !!agencyOwnerId),
-    ...SINCRONIA,
+    ...useSincronia(),
     queryFn: async () => {
       const { data, error } = actingAsTeam
         ? await sbRpc("conversas_com_parceiros_da_conta", { _manager: agencyOwnerId })
@@ -1133,7 +1139,7 @@ export function usePecasComParceiros(temParceiros: boolean) {
   const { agencyOwnerId } = useActiveAccount();
   return useQuery<PecaExterna[]>({
     queryKey: ["pecas-com-parceiros", user?.id, agencyOwnerId],
-    ...SINCRONIA,
+    ...useSincronia(),
     enabled: !!user && !!agencyOwnerId && temParceiros,
     queryFn: async () => {
       const COLUNAS = "id, title, format, producao_status, prazo_producao, prazo_status, prazo_sugerido, approval_status, scheduled_date, assignee_id, external_client_id, updated_at, cache_parceiro, entregue_em, revisoes, user_id";
@@ -1279,7 +1285,7 @@ export function usePedidosDoCliente(postIds: string[]) {
   return useQuery<Record<string, PedidoDoCliente>>({
     queryKey: ["pedidos-do-cliente", ids.join(",")],
     enabled: ids.length > 0,
-    ...SINCRONIA,
+    ...useSincronia(),
     queryFn: async () => {
       const [{ data: posts, error: e1 }, { data: coms, error: e2 }] = await Promise.all([
         sbFrom("posts").select("id, entregue_em").in("id", ids),
@@ -1751,4 +1757,61 @@ export function useDispensarCache() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["cache-dispensado"] }),
     onError: () => toast.error("Não deu pra salvar agora. Tente de novo."),
   });
+}
+
+/* ── VISTO PELO PRESTADOR E DECISÃO DO CLIENTE (Walter, 29/11/2026) ──────────
+   Tabela demanda_acompanhamento (migration 20261129000020): uma linha por peça
+   delegada. A RLS só mostra ao prestador a peça que é dele (vínculo ativo) e à
+   agência as peças dela. Os dois lados leem daqui:
+     * a social mídia vê "visto às 14:20" no card;
+     * o prestador vê "Cliente aprovou" na peça que já entregou. */
+export type Acompanhamento = {
+  post_id: string;
+  visto_em: string | null;
+  cliente_decisao: "aprovado" | "ajuste_solicitado" | null;
+  cliente_decisao_em: string | null;
+};
+
+export function useAcompanhamento(postIds: string[]) {
+  const ids = [...new Set(postIds.filter(Boolean))].sort();
+  return useQuery<Map<string, Acompanhamento>>({
+    queryKey: ["demanda-acompanhamento", ids.join(",")],
+    enabled: ids.length > 0,
+    staleTime: 20_000,
+    queryFn: async () => {
+      const mapa = new Map<string, Acompanhamento>();
+      for (let i = 0; i < ids.length; i += 150) {
+        const { data, error } = await sbFrom("demanda_acompanhamento")
+          .select("post_id, visto_em, cliente_decisao, cliente_decisao_em")
+          .in("post_id", ids.slice(i, i + 150));
+        if (error) {
+          // Migration ainda não rodou: sem selo, a tela segue igual.
+          if (aindaNaoExisteNoBanco(error.message)) return mapa;
+          throw error;
+        }
+        for (const r of (data ?? []) as Acompanhamento[]) mapa.set(r.post_id, r);
+      }
+      return mapa;
+    },
+  });
+}
+
+/** O prestador abriu a peça: grava o "visto" (só a primeira vez da rodada). */
+export function useMarcarVisto() {
+  return useMutation({
+    mutationFn: async (postId: string) => {
+      const { error } = await sbRpc("parceiro_marcar_visto", { _post_id: postId });
+      // Carimbo é cortesia: falhar aqui nunca pode atrapalhar abrir a peça.
+      if (error && !aindaNaoExisteNoBanco(error.message)) console.warn("[visto]", error.message);
+    },
+  });
+}
+
+/** "visto hoje às 14:20" / "visto em 28/11 às 09:10". */
+export function rotuloVisto(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const mesmoDia = d.toDateString() === new Date().toDateString();
+  return mesmoDia ? `visto hoje às ${hora}` : `visto em ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às ${hora}`;
 }

@@ -140,6 +140,10 @@ project_id = "ecbzfjzoqidowrsfsfih"
     verify_jwt = false
   [functions.lifecycle-emails]
     verify_jwt = false
+  [functions.email-tendencias-semana]
+    verify_jwt = false
+  [functions.email-eventos-sync]
+    verify_jwt = false
   [functions.aviso-teste-modulos]
     verify_jwt = false
   [functions.wa-robo]

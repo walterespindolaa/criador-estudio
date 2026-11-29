@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { estaInstalado, ehIOS } from "@/lib/pwa";
 
 /* RASTRO DE TELAS (Walter, 20/10/2026: "ver a última entrada, o que mais
    acessou"). Cada vez que a pessoa ENTRA num módulo do app (/app/<módulo> ou
@@ -36,6 +37,20 @@ export function RastroDeTelas() {
       (supabase.rpc as unknown as (fn: string, args: unknown) => PromiseLike<unknown>)("registrar_tela", { _modulo: modulo }),
     ).catch(() => { /* contador não pode atrapalhar ninguém */ });
   }, [pathname, user]);
+
+  /* APP NA TELA INICIAL (Walter, 29/11/2026: "teve alguem que adicionou como PWA
+     no celular?"). O app já sabia que estava instalado, mas não guardava. Uma
+     vez por sessão, se abriu pelo ícone, marca a conta em app_instalado. Só o
+     tipo de aparelho vai junto. Falha em silêncio, como o contador de cima. */
+  const marcouInstalado = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user || marcouInstalado.current === user.id || !estaInstalado()) return;
+    marcouInstalado.current = user.id;
+    const aparelho = ehIOS() ? "iphone" : /android/i.test(navigator.userAgent) ? "android" : "computador";
+    void Promise.resolve(
+      (supabase.rpc as unknown as (fn: string, args: unknown) => PromiseLike<unknown>)("registrar_app_instalado", { _aparelho: aparelho }),
+    ).catch(() => { /* registro não pode atrapalhar ninguém */ });
+  }, [user]);
 
   return null;
 }

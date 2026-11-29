@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, MapPin, Pin, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
+import { confirmar } from "@/components/shared/Confirm";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -115,7 +116,7 @@ function CartaoPedido({ p, onPropor }: { p: PedidoMural; onPropor: () => void })
             <Button variant="outline" className="flex-1 rounded-xl" onClick={() => navigate(`${base}?aba=propostas`)}>Ver propostas</Button>
             {p.status === "aberto" && (
               <Button variant="ghost" className="rounded-xl text-muted-foreground" disabled={cancelar.isPending}
-                onClick={() => { if (window.confirm("Retirar esse trabalho do mural? As propostas abertas são avisadas.")) cancelar.mutate(p.id, { onSuccess: () => toast.success("Trabalho retirado.") }); }}>
+                onClick={async () => { if (await confirmar({ titulo: "Retirar esse trabalho do mural?", descricao: "As propostas abertas são avisadas.", acao: "Retirar" })) cancelar.mutate(p.id, { onSuccess: () => toast.success("Trabalho retirado.") }); }}>
                 <X className="mr-1 h-4 w-4" /> Retirar
               </Button>
             )}

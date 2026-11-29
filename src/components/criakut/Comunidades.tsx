@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Flag, Loader2, MessageSquare, Pin, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { confirmar } from "@/components/shared/Confirm";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -354,7 +355,7 @@ function Topico({ id, onVoltar }: { id: string; onVoltar: () => void }) {
             <p className="text-[12.5px]"><NomeAutor autor={t.autor} /> <span className="text-muted-foreground">· {quandoFoi(t.criado_em)}</span></p>
             {t.texto && <p className="mt-1 whitespace-pre-wrap break-words text-[14px] leading-relaxed">{t.texto}</p>}
             <div className="mt-1.5 flex gap-3 text-[11.5px] text-muted-foreground">
-              {(t.meu || souAdmin) && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => { if (window.confirm("Apagar esse tópico e as respostas dele?")) acao.mutate({ tipo: "apagar", alvo: "topico", id: t.id }, { onSuccess: onVoltar }); }}><Trash2 className="h-3 w-3" /> apagar</button>}
+              {(t.meu || souAdmin) && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={async () => { if (await confirmar({ titulo: "Apagar esse tópico e as respostas dele?", acao: "Apagar" })) acao.mutate({ tipo: "apagar", alvo: "topico", id: t.id }, { onSuccess: onVoltar }); }}><Trash2 className="h-3 w-3" /> apagar</button>}
               {!t.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "topico", id: t.id })}><Flag className="h-3 w-3" /> denunciar</button>}
               {souAdmin && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => admin.mutate({ tipo: "fixar", topico: t.id, fixo: !t.fixo })}><Pin className="h-3 w-3" /> {t.fixo ? "desafixar" : "fixar"}</button>}
               {souAdmin && t.oculto && <button type="button" className="text-red-600" onClick={() => admin.mutate({ tipo: "moderar", qual: "topico", alvo: t.id, ocultar: false })}>reexibir</button>}
@@ -372,7 +373,7 @@ function Topico({ id, onVoltar }: { id: string; onVoltar: () => void }) {
               <p className="text-[12.5px]"><NomeAutor autor={r.autor} /> <span className="text-muted-foreground">· {quandoFoi(r.criado_em)}</span>{r.oculto && <span className="ml-1 text-[10px] font-bold text-red-600">OCULTA</span>}</p>
               <p className="mt-0.5 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed">{r.texto}</p>
               <div className="mt-1 flex gap-3 text-[11.5px] text-muted-foreground">
-                {(r.meu || souAdmin) && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => { if (window.confirm("Apagar essa resposta?")) acao.mutate({ tipo: "apagar", alvo: "resposta", id: r.id }); }}><Trash2 className="h-3 w-3" /> apagar</button>}
+                {(r.meu || souAdmin) && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={async () => { if (await confirmar({ titulo: "Apagar essa resposta?", acao: "Apagar" })) acao.mutate({ tipo: "apagar", alvo: "resposta", id: r.id }); }}><Trash2 className="h-3 w-3" /> apagar</button>}
                 {!r.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "resposta", id: r.id })}><Flag className="h-3 w-3" /> denunciar</button>}
                 {souAdmin && r.oculto && <button type="button" className="text-red-600" onClick={() => admin.mutate({ tipo: "moderar", qual: "resposta", alvo: r.id, ocultar: false })}>reexibir</button>}
               </div>
