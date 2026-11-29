@@ -17,7 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
        aprovação, recado no canal do prestador). A RLS dela só deixa passar o
        prestador da peça (com vínculo ativo) e quem age pela agência. O prestador
        não pode escutar `posts` direto: a RLS de posts não deixa ele ler, e ela
-       não muda (migration 20261129000002).
+       não muda (migration 20261129000020).
      * notifications do próprio usuário: o sino atualiza sozinho e, de quebra,
        quem perdeu uma peça (delegação removida) refaz a fila.
 

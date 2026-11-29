@@ -1760,7 +1760,7 @@ export function useDispensarCache() {
 }
 
 /* ── VISTO PELO PRESTADOR E DECISÃO DO CLIENTE (Walter, 29/11/2026) ──────────
-   Tabela demanda_acompanhamento (migration 20261129000002): uma linha por peça
+   Tabela demanda_acompanhamento (migration 20261129000020): uma linha por peça
    delegada. A RLS só mostra ao prestador a peça que é dele (vínculo ativo) e à
    agência as peças dela. Os dois lados leem daqui:
      * a social mídia vê "visto às 14:20" no card;
