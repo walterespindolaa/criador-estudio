@@ -318,7 +318,9 @@ export default function Aprovacoes() {
           </div>
 
           {/* ── IPAD E COMPUTADOR: lista de um lado, peça aberta do outro ── */}
-          <div className={cn("mt-4 hidden md:grid md:gap-5", temPecas && "md:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] md:items-start")}>
+          {/* iPad em pé (768 a 1023): lista mais estreita pra sobrar espaço pra
+              peça aberta ao lado (Walter, 29/11/2026, plano do app, fase 4). */}
+          <div className={cn("mt-4 hidden md:grid md:gap-4 lg:gap-5", temPecas && "md:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] md:items-start")}>
             <div>
               {grupos.map((g) => (
                 <section key={g.t}>
