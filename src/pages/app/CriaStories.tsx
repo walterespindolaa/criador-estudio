@@ -250,7 +250,8 @@ export default function CriaStories() {
         </div>
       )}
 
-      {painel && <MontarSemana dias={dias} hoje={hoje} nicho={contaAtiva?.niche ?? undefined} chavesIniciais={chavesVindas} onFechar={() => setPainel(false)} />}
+      {painel && <MontarSemana key={de} dias={dias} hoje={hoje} nicho={contaAtiva?.niche ?? undefined} chavesIniciais={chavesVindas} onFechar={() => setPainel(false)}
+        onSalvo={(dia) => { setSemana(segundaDe(new Date(dia + "T00:00:00"))); setDiaSel(dia); }} />}
 
       {/* Seletor de dias: só no celular */}
       <div className="md:hidden flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-1">
@@ -449,11 +450,24 @@ function CardStory({ slot, estado, ocupado, onAbrir, onAcao, onArrastar, onSolta
 }
 
 /* ── Montar a semana com a Cria IA ─────────────────────────────────────────── */
-function MontarSemana({ dias, hoje, nicho, chavesIniciais = [], onFechar }: { dias: string[]; hoje: string; nicho?: string; chavesIniciais?: string[]; onFechar: () => void }) {
+function MontarSemana({ dias, hoje, nicho, chavesIniciais = [], onFechar, onSalvo }: { dias: string[]; hoje: string; nicho?: string; chavesIniciais?: string[]; onFechar: () => void; onSalvo?: (primeiroDia: string) => void }) {
   const { data: storyTrends = [] } = useStoryTrends();
   const { data: todasTend } = useTendencias();
-  const futuros = dias.filter((d) => d >= hoje);
-  const [escolhidos, setEscolhidos] = useState<string[]>(() => (futuros.length ? futuros : dias).slice(0, 5));
+  /* DUAS SEMANAS NO PAINEL (Walter, 28/11/2026: "se eu quiser me organizar de
+     uma semana pra outra eu não consigo, dá só até domingo"). O painel só
+     mostrava a semana da tela, e no fim de semana sobravam sábado e domingo.
+     Agora mostra a semana da tela e a seguinte (nunca uma semana que já
+     passou), e quando sobra pouco desta semana já abre marcando a próxima. */
+  const segundaAtual = localIso(segundaDe(new Date()));
+  const base = dias[0] > segundaAtual ? dias[0] : segundaAtual;
+  const semanas = [0, 7].map((k) => Array.from({ length: 7 }, (_, i) => isoAddDays(base, k + i)));
+  const todosDias = semanas.flat();
+  const rotuloSemana = (i: number) => base === segundaAtual
+    ? (i === 0 ? "Esta semana" : "Semana que vem")
+    : `Semana de ${dm(semanas[i][0])}`;
+  const futuros = semanas[0].filter((d) => d >= hoje);
+  const [escolhidos, setEscolhidos] = useState<string[]>(() =>
+    futuros.length >= 2 ? futuros.slice(0, 5) : semanas[1].slice(0, 5));
   const [porDia, setPorDia] = useState(3);
   const [objetivo, setObjetivo] = useState(OBJETIVOS[0]);
   const [tendencias, setTendencias] = useState<Tendencia[]>([]);
@@ -467,7 +481,7 @@ function MontarSemana({ dias, hoje, nicho, chavesIniciais = [], onFechar }: { di
   const gerar = useGerarStoriesPrevia();
   const salvar = useSalvarStoriesPrevia();
 
-  const datas = dias.filter((d) => escolhidos.includes(d));
+  const datas = todosDias.filter((d) => escolhidos.includes(d));
   const total = datas.length * porDia;
 
   const rodar = () => {
@@ -490,11 +504,24 @@ function MontarSemana({ dias, hoje, nicho, chavesIniciais = [], onFechar }: { di
           </div>
           <button type="button" onClick={onFechar} aria-label="Fechar" className="text-muted-foreground hover:text-foreground"><X className="h-5 w-5" /></button>
         </div>
-        <Campo rotulo="Dias">
-          <div className="flex flex-wrap gap-1.5">
-            {dias.map((d) => (
-              <Chip key={d} on={escolhidos.includes(d)} className={d < hoje ? "opacity-40 pointer-events-none" : ""}
-                onClick={() => setEscolhidos((l) => (l.includes(d) ? l.filter((x) => x !== d) : [...l, d]))}>{diaRotulo(d)}</Chip>
+        <Campo rotulo="Dias (até 7)">
+          <div className="flex flex-col gap-2.5">
+            {semanas.map((sem, i) => (
+              <div key={sem[0]}>
+                <p className="text-[11px] font-body font-semibold text-muted-foreground mb-1">{rotuloSemana(i)}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {sem.map((d) => (
+                    <Chip key={d} on={escolhidos.includes(d)} className={d < hoje ? "opacity-40 pointer-events-none" : ""}
+                      onClick={() => {
+                        if (escolhidos.includes(d)) { setEscolhidos((l) => l.filter((x) => x !== d)); return; }
+                        /* Até 7 dias por vez: é o volume que a IA escreve sem cortar
+                           a resposta (4 por dia x 7 = 28 stories). */
+                        if (escolhidos.length >= 7) { toast.info("Até 7 dias por vez. Tire um dia pra escolher outro."); return; }
+                        setEscolhidos((l) => [...l, d]);
+                      }}>{diaRotulo(d)}</Chip>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </Campo>
@@ -554,7 +581,11 @@ function MontarSemana({ dias, hoje, nicho, chavesIniciais = [], onFechar }: { di
             </div>
             <div className="flex flex-wrap gap-2 mt-1">
               <Button className="rounded-full" disabled={!previa.length || salvar.isPending}
-                onClick={() => salvar.mutate(previa, { onSuccess: () => { setPrevia(null); onFechar(); } })}>
+                onClick={() => salvar.mutate(previa, { onSuccess: () => {
+                  // Leva a tela pra semana onde os stories entraram.
+                  const primeiro = [...previa].map((p) => p.date).sort()[0];
+                  setPrevia(null); onFechar(); if (primeiro) onSalvo?.(primeiro);
+                } })}>
                 {salvar.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Colocar na semana ({previa.length})
               </Button>
               <Button variant="outline" className="rounded-full" onClick={rodar} disabled={gerar.isPending}>Gerar de novo</Button>

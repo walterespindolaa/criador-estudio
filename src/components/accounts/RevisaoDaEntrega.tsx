@@ -61,8 +61,6 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
   const { data: midia } = useMidiaDaEntrega([postId]);
   const entrega = midia?.[postId];
   const semArquivo = !!entrega && !entrega.temMidia;
-  const [confirmando, setConfirmando] = useState(false);
-  useEffect(() => { setConfirmando(false); }, [postId]);
 
   if (pedindo) {
     return (
@@ -108,19 +106,25 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
     );
   }
 
-  /* Entrega sem arquivo (19/11/2026): o "Tá ok" não manda direto pro cliente.
-     Primeiro anexa a arte (ou pede pro parceiro subir o arquivo). */
+  /* Entrega sem arquivo (19/11/2026). Gabriela, 29/11/2026: "quando a pessoa
+     coloca o link, não consigo dar o tá ok". O "Tá ok" e o "Pedir ajuste"
+     voltam pro lugar de sempre. O link da entrega já fica gravado na Pasta do
+     Drive do post (RPC parceiro_marcar) e o cliente abre por lá na aprovação.
+     Anexar a arte continua aqui pra quem quer o post pronto pra publicar. */
   if (semArquivo) {
-    const pedirArquivo = () => ajuste.mutate({ postId, motivo: "Sobe o arquivo final no card, por favor. O link não vai pro cliente." });
+    const pedirArquivo = () => ajuste.mutate({ postId, motivo: "Sobe o arquivo final no card, por favor." });
+    const nomeQuem = quem === "o parceiro" ? "O parceiro" : quem;
     return (
       <div className="w-full space-y-2" onClick={(e) => e.stopPropagation()}>
         <div className={cn("rounded-xl border-2 border-amber-300 bg-amber-50 px-3 py-2.5", compacto && "py-2")}>
           <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
-            <AlertTriangle className="h-3.5 w-3.5" /> A entrega veio só como link
+            <AlertTriangle className="h-3.5 w-3.5" /> {entrega?.link ? "A entrega veio só como link" : "A entrega veio sem arquivo"}
           </p>
           {!compacto && (
             <p className="text-[12.5px] font-body text-amber-950/80 leading-snug mt-1">
-              {quem === "o parceiro" ? "O parceiro" : quem} não subiu o arquivo no card, então o post está <b>sem imagem</b>. Se for pro cliente assim, ele aprova sem ver a arte e o post não tem o que publicar.
+              {entrega?.link
+                ? <>{nomeQuem} mandou o link e não subiu o arquivo. O link fica na <b>Pasta do Drive</b> do post e o cliente abre por lá. Pra publicar pelo Cria, anexe a arte no post.</>
+                : <>{nomeQuem} marcou como entregue sem link e sem arquivo. Confira com {quem === "o parceiro" ? "ele" : quem} antes de mandar pro cliente.</>}
             </p>
           )}
           {entrega?.link && (
@@ -131,30 +135,25 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, pedidoC
           )}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Button size="sm" className="rounded-xl h-8 bg-green-600 hover:bg-green-700 text-white" disabled={ocupado}
+            title="A peça vai pra 'Aguardando cliente'. O cliente abre o link pela pasta do Drive."
+            onClick={() => aprovar.mutate({ postId, destino: "cliente" })}>
+            {aprovar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Check className="h-3.5 w-3.5 mr-1" /> Tá ok</>}
+          </Button>
+          <Button size="sm" variant="outline" className="rounded-xl h-8 border-violet-300 text-violet-700 hover:bg-violet-50" disabled={ocupado}
+            onClick={abrirPedido}>
+            <RotateCcw className="h-3.5 w-3.5 mr-1" /> Pedir ajuste
+          </Button>
           {onAbrirPost && (
-            <Button size="sm" className="rounded-xl h-8" disabled={ocupado} onClick={onAbrirPost}>
-              <Paperclip className="h-3.5 w-3.5 mr-1" /> Anexar a arte no post
+            <Button size="sm" variant="outline" className="rounded-xl h-8" disabled={ocupado} onClick={onAbrirPost}>
+              <Paperclip className="h-3.5 w-3.5 mr-1" /> Anexar a arte
             </Button>
           )}
-          <Button size="sm" variant="outline" className="rounded-xl h-8 border-violet-300 text-violet-700 hover:bg-violet-50" disabled={ocupado} onClick={pedirArquivo}>
-            {ajuste.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <>Pedir pra {quem} subir o arquivo</>}
-          </Button>
         </div>
-        {confirmando ? (
-          <div className="flex items-center gap-2 flex-wrap text-[12px] font-body">
-            <span className="text-muted-foreground">O cliente vai aprovar sem ver a arte. Mandar mesmo assim?</span>
-            <Button size="sm" variant="outline" className="rounded-xl h-7" disabled={ocupado} onClick={() => setConfirmando(false)}>Não</Button>
-            <Button size="sm" className="rounded-xl h-7 bg-green-600 hover:bg-green-700 text-white" disabled={ocupado}
-              onClick={() => aprovar.mutate({ postId, destino: "cliente" }, { onSuccess: () => setConfirmando(false) })}>
-              Sim, mandar
-            </Button>
-          </div>
-        ) : (
-          <button type="button" disabled={ocupado} onClick={() => setConfirmando(true)}
-            className="text-[11.5px] font-body text-muted-foreground hover:text-foreground underline underline-offset-2">
-            mandar pro cliente mesmo assim
-          </button>
-        )}
+        <button type="button" disabled={ocupado} onClick={pedirArquivo}
+          className="text-[11.5px] font-body text-muted-foreground hover:text-foreground underline underline-offset-2">
+          pedir pra {quem} subir o arquivo no card
+        </button>
       </div>
     );
   }
