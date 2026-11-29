@@ -38,6 +38,7 @@ import { useManagerApprovalOverview } from "@/hooks/useApprovals";
 import { NotificationsBell } from "@/components/notifications/NotificationsBell";
 import { GlobalSearch } from "@/components/shared/GlobalSearch";
 import { applyTheme, applyHero } from "@/lib/applyTheme";
+import { receberModoDoPerfil } from "@/lib/tema";
 import { BgShapes } from "@/components/BgShapes";
 import { TourProvider } from "@/components/tour/TourProvider";
 import { VideoPublicConfirmProvider } from "@/contexts/VideoPublicConfirmContext";
@@ -159,6 +160,9 @@ export default function ManagerLayout() {
 
   // Tema: managers agora escolhem o próprio accent (igual usuário normal). Sem trava de roxo.
   useEffect(() => {
+    // Modo (sistema, claro, escuro) é da pessoa, vem do PRÓPRIO perfil, mesmo
+    // gerenciando cliente (Walter, 29/11/2026).
+    receberModoDoPerfil((profile as { theme_mode?: string | null } | null | undefined)?.theme_mode);
     if (profile?.theme_preset) {
       applyTheme(profile.theme_preset, profile.theme_accent || "#EA4918");
     }
