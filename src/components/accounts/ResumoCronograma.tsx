@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ChevronDown, ClipboardCopy, FileDown } from "lucide-react";
 import { toast } from "sonner";
+import { pdfDeHtml, nomeDeArquivo } from "@/lib/pdfDeHtml";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import type { Cronograma, CronogramaData, CronogramaItem } from "@/hooks/useCronograma";
@@ -73,6 +74,7 @@ export function ResumoCronograma({ c, items, datas, link }: {
   const [aberto, setAberto] = useState(true);
   const [todosAprovados, setTodosAprovados] = useState(false);
   const [historicoTodo, setHistoricoTodo] = useState(false);
+  const [gerandoPdf, setGerandoPdf] = useState(false);
   const { data: visitas = [] } = useVisitas(c.id);
   if (items.length === 0) return null;
 
@@ -142,9 +144,11 @@ export function ResumoCronograma({ c, items, datas, link }: {
       .catch(() => toast.error("Não consegui copiar. Tente de novo."));
   };
 
-  /* PDF: abre o resumo numa janela limpa e chama a impressão do navegador
-     ("Salvar como PDF"). Sem biblioteca nova e sem subir nada pra lugar nenhum. */
-  const baixarPdf = () => {
+  /* PDF do resumo. Antes abria uma janela e chamava a impressão do navegador,
+     o que não faz nada no app de loja; agora o mesmo HTML vira arquivo PDF
+     (download no site, folha de compartilhar no app). Walter, 29/11/2026. */
+  const baixarPdf = async () => {
+    if (gerandoPdf) return;
     const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch] as string));
     const origem = window.location.origin;
     const linhaItem = (l: Linha, extra: string) => `<tr><td class="n">#${l.n}</td><td><b>${esc(l.nome)}</b><span class="tp">${esc(l.it.type ?? "Post")} · ${dataItem(l.it.date)}</span>${l.it.client_comment ? `<div class="com">"${esc(resumir(l.it.client_comment))}"${l.it.client_comment.length > LIMITE_COMENTARIO ? `<i>O comentário inteiro está no card do post.</i>` : ""}</div>` : ""}</td><td class="r">${extra}</td></tr>`;
@@ -196,11 +200,11 @@ ${bloco("Esperando o cliente", "#b9b3a6", pendentes, () => "")}
 ${bloco("Aprovados", "#16a34a", aprovados, (l) => (l.it.respondido_em ? `aprovado em ${diaHora(l.it.respondido_em)}` : "aprovado"))}
 ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marcadas.map((d) => esc(d.label) + (d.day_label ? ` (${esc(d.day_label)})` : "")).join(" · ")}</p>` : ""}
 <div class="rod"><img src="${origem}/logo-cria.png" alt=""> Feito com o Cria Social Club · criasocialclub.com.br</div>
-</div><script>window.onload=function(){setTimeout(function(){window.print()},150)}</script></body></html>`;
-    const w = window.open("", "_blank");
-    if (!w) { toast.error("O navegador bloqueou a janela. Libere pop-up pro Cria e tente de novo."); return; }
-    w.document.write(html);
-    w.document.close();
+</div></body></html>`;
+    setGerandoPdf(true);
+    try { await pdfDeHtml(html, nomeDeArquivo("resumo", c.title, c.client_label)); }
+    catch (e) { console.error("[pdf]", e); toast.error("Não consegui gerar o PDF. Tente de novo."); }
+    finally { setGerandoPdf(false); }
   };
 
   const Item = ({ l, direita, detalhe }: { l: Linha; direita?: string | null; detalhe?: string | null }) => (
@@ -240,7 +244,7 @@ ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marc
         <span className="text-[12px] text-muted-foreground">{aprovados.length} de {total} aprovados</span>
         <div className="ml-auto flex gap-1.5">
           <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[12px]" onClick={copiar}><ClipboardCopy className="h-3.5 w-3.5" /> Copiar pro WhatsApp</Button>
-          <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[12px]" onClick={baixarPdf}><FileDown className="h-3.5 w-3.5" /> Baixar PDF</Button>
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[12px]" onClick={baixarPdf} disabled={gerandoPdf}><FileDown className="h-3.5 w-3.5" /> {gerandoPdf ? "Gerando..." : "Baixar PDF"}</Button>
         </div>
       </div>
 
