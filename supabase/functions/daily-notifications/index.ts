@@ -539,6 +539,59 @@ Deno.serve(async (req) => {
       }
     }
 
+    // ── CRIA RADAR QUE AVISA (Walter, 29/11/2026; plano do Cria completo, fase 3).
+    //    Bloco da sessão "social mídia", separado dos outros de propósito.
+    //    Antes era preciso abrir o Radar pra ver as pesquisas. Toda segunda de
+    //    manhã a social mídia recebe, por cliente, quantas pautas novas o Radar
+    //    trouxe na última semana e ainda não viraram post. Pauta do Radar =
+    //    source 'scrape' ou 'referencia' (a 'manual' é ideia dela mesma).
+    //    O link abre as Ideias do cliente, onde cada pauta vira post num toque.
+    //    Dedupe por cliente e semana: mesmo tipo e mesmo link nos últimos 6 dias. ──
+    if (diaSemanaBR === "Mon") {
+      try {
+        const { data: pautas } = await svc.from("creative_ideas")
+          .select("manager_id, crm_client_id")
+          .in("source", ["scrape", "referencia"])
+          .in("status", ["novo", "usar"])
+          .not("crm_client_id", "is", null)
+          .gte("created_at", iso(now - 7 * dayMs));
+        const porCliente = new Map<string, { manager_id: string; n: number }>();
+        for (const p of (pautas ?? []) as { manager_id: string; crm_client_id: string }[]) {
+          const k = `${p.manager_id}:${p.crm_client_id}`;
+          const a = porCliente.get(k) ?? { manager_id: p.manager_id, n: 0 };
+          a.n += 1; porCliente.set(k, a);
+        }
+        if (porCliente.size) {
+          const ids = [...new Set([...porCliente.keys()].map((k) => k.split(":")[1]))];
+          const [cli, ja] = await Promise.all([
+            svc.from("crm_clients").select("id, name, display_name, deleted_at").in("id", ids),
+            svc.from("notifications").select("user_id, link").eq("type", "radar_pautas").gte("created_at", iso(now - 6 * dayMs)),
+          ]);
+          const nomes = new Map<string, string>();
+          for (const c of (cli.data ?? []) as { id: string; name: string | null; display_name: string | null; deleted_at: string | null }[]) {
+            if (!c.deleted_at) nomes.set(c.id, c.display_name?.trim() || c.name?.trim() || "seu cliente");
+          }
+          const jaFoiRadar = new Set((ja.data ?? []).map((r: { user_id: string; link: string }) => `${r.user_id}:${r.link}`));
+          for (const [k, a] of porCliente) {
+            const clienteId = k.split(":")[1];
+            const nome = nomes.get(clienteId);
+            if (!nome) continue; // cliente apagado
+            const link = `/socialmidia/clientes/${clienteId}/ideias`;
+            if (jaFoiRadar.has(`${a.manager_id}:${link}`)) continue;
+            rows.push({
+              user_id: a.manager_id, type: "radar_pautas",
+              title: a.n === 1 ? `1 pauta nova do Radar pra ${nome}` : `${a.n} pautas novas do Radar pra ${nome}`,
+              description: "Abra as ideias do cliente: cada pauta vira post num toque.",
+              link,
+            });
+          }
+        }
+      } catch (e) {
+        // Falha aqui não pode derrubar os outros avisos do dia.
+        console.error("[daily-notifications] radar_pautas:", e);
+      }
+    }
+
     // Insert em lote (1 chamada), o trigger de push dispara por linha.
     // Checa o erro: sem isso, uma falha no insert passava batido e o cron
     // reportava "created:N" sem ter criado nada (e o heartbeat dizia ok:true).
