@@ -32,6 +32,7 @@ export function HelpButton({ light = false, trilhas }: { light?: boolean; trilha
       <DropdownMenuTrigger asChild>
         <button
           aria-label="Ajuda e tutorial"
+          data-ajuda-botao
           className={
             light
               ? "rounded-xl p-2 text-white/85 transition-colors hover:bg-white/15 hover:text-white"
