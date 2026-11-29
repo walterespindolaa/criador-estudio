@@ -1,7 +1,7 @@
 /**
  * TourProvider, cérebro do tour guiado.
- * - Auto-start na primeira visita de cada tela (persistido; nunca repete sozinho)
- * - startTour manual via botão "?" (HelpButton)
+ * - Mini tutorial de boas-vindas, uma vez, depois do cadastro inicial (29/11/2026)
+ * - Tour de cada tela só pelo botão "?" (HelpButton): não abre mais sozinho
  * - step -1 = card de abertura (valueProp + benefícios); 0..N-1 = passos com spotlight
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -19,6 +19,8 @@ import {
 import { useModules } from "@/hooks/useModules";
 import { loadSeenTours, markTourSeen } from "@/lib/tours/progress";
 import { TourOverlay } from "./TourOverlay";
+import { BoasVindas } from "./BoasVindas";
+import { BOAS_VINDAS, deveMostrarBoasVindas, varianteDaRota, type VarianteBoasVindas } from "@/lib/tours/boasVindas";
 
 type TourContextValue = {
   active: TourConfig | null;
@@ -80,6 +82,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   /** fila do modo treinamento: ids que ainda faltam */
   const trainingRef = useRef<string[] | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [boasVindas, setBoasVindas] = useState<VarianteBoasVindas | null>(null);
 
   // Carrega o progresso uma vez por sessão
   useEffect(() => {
@@ -136,33 +139,37 @@ export function TourProvider({ children }: { children: ReactNode }) {
     return parar;
   }, [pendingId, location.pathname, begin]);
 
-  // Auto-start: primeira visita da tela (depois que soubermos o que já foi visto)
+  /* O TOUR NÃO ABRE MAIS SOZINHO EM CADA ABA (Walter, 29/11/2026: "aquele tour
+     que abre em cada aba poderia parar e só ter um no final desse apontando pro
+     (?) da barra superior"). Antes, a primeira visita de cada tela abria o tour
+     dela. Agora a pessoa vê o mini tutorial de boas-vindas uma vez e, dali em
+     diante, o tour de cada tela existe só no "?". */
   useEffect(() => {
-    if (!seenLoaded || active || pendingId) return;
-    /* SEM TOUR EM CIMA DO ONBOARDING (onboarding v2, 23/09/2026). Quem acabou de
-       passar por seis passos caía no app com tour, checklist e pedido de
-       notificação empilhados. O tour fica pra próxima sessão. */
-    let adiado = false;
-    try { adiado = sessionStorage.getItem("cria.tour-adiado") === "1"; } catch { adiado = false; }
-    if (adiado) return;
-    const tour = findTourByRoute(location.pathname);
-    // Com versão alternativa (home do prestador), quem decide se já viu é o
-    // tour que vai rodar de fato, e isso só se sabe com a tela montada.
-    if (tour && (tour.alternativa || (!seenRef.current.has(tour.id) && !tourBloqueado(tour.id)))) {
-      const parar = quandoDecidir(tour, () => {
-        /* TELA SEM CONTEÚDO PRA MOSTRAR (pente fino 23/09/2026). A tela pode
-           pedir pra adiar o tour com um marcador [data-tour-adiar] no DOM: a
-           home da gestora faz isso com a carteira vazia, porque o tour apontava
-           pra clientes e aprovações que ainda não existiam. Não marca como
-           visto: na próxima visita com conteúdo, o tour roda normalmente. */
-        if (document.querySelector("[data-tour-adiar]")) return;
-        const real = resolverTour(tour);
-        if (seenRef.current.has(real.id) || tourBloqueado(real.id)) return;
-        begin(real);
-      }, 400); // deixa a tela montar
-      return parar;
-    }
-  }, [location.pathname, seenLoaded, active, pendingId, begin, tourBloqueado]);
+    if (!seenLoaded || !user?.id || active || pendingId || boasVindas) return;
+    const variante = varianteDaRota(location.pathname);
+    if (!variante || !deveMostrarBoasVindas(seenRef.current, variante)) return;
+    let id = 0;
+    let tentativas = 0;
+    const tentar = () => {
+      // Na área da social mídia, espera o layout dizer o papel: o prestador
+      // puro divide as rotas e este roteiro não é pra ele.
+      const pronto = variante !== "social" || !!document.querySelector("[data-papel-definido]") || tentativas >= 25;
+      if (!pronto) { tentativas += 1; id = window.setTimeout(tentar, 200); return; }
+      if (variante === "social" && document.querySelector("[data-parceiro-puro]")) return;
+      setBoasVindas(variante);
+    };
+    id = window.setTimeout(tentar, 500); // deixa a tela montar
+    return () => window.clearTimeout(id);
+  }, [location.pathname, seenLoaded, user?.id, active, pendingId, boasVindas]);
+
+  const fecharBoasVindas = useCallback((concluiu: boolean, passo: number, destino?: string) => {
+    if (!boasVindas) return;
+    const id = BOAS_VINDAS[boasVindas].id;
+    seenRef.current.add(id);
+    if (user?.id) markTourSeen(user.id, id, concluiu, passo);
+    setBoasVindas(null);
+    if (concluiu && destino && destino !== location.pathname) navigate(destino);
+  }, [boasVindas, user?.id, navigate, location.pathname]);
 
   const finish = useCallback(
     (completed: boolean) => {
@@ -205,14 +212,10 @@ export function TourProvider({ children }: { children: ReactNode }) {
     [location.pathname, begin],
   );
 
-  const startTourOnce = useCallback(
-    (id: string) => {
-      if (!seenLoaded || active || seenRef.current.has(id)) return;
-      const tour = findTourById(id);
-      if (tour) begin(tour);
-    },
-    [seenLoaded, active, begin],
-  );
+  /* Também não abre mais sozinho (29/11/2026): o tour de modal (ex.: editor de
+     post) era o mesmo incômodo do tour de aba. Quem chama continua chamando,
+     pra não mexer nas telas; a função só não faz nada. O tour segue no "?". */
+  const startTourOnce = useCallback((_id: string) => { /* de propósito */ }, []);
 
   const startTraining = useCallback(() => {
     const area = areaDoTreino(location.pathname);
@@ -246,6 +249,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     <TourContext.Provider value={{ active, step, hasTourForRoute, startTour, startTourOnce, startTraining, next, prev, skip }}>
       {children}
       {active && <TourOverlay tour={active} step={step} onNext={next} onPrev={prev} onSkip={skip} />}
+      {boasVindas && !active && <BoasVindas variante={boasVindas} onFechar={fecharBoasVindas} />}
     </TourContext.Provider>
   );
 }
