@@ -116,12 +116,12 @@ export function MetasPanel({ scope, externalClientId, compacto }: { scope: MetaS
           </div>
           <div className="flex gap-1 shrink-0">
             {feita ? (
-              <Button aria-label="Reabrir" variant="ghost" size="sm" className="h-7 w-7 p-0" title="Reabrir" onClick={() => reabrir.mutate(m.id)}><RotateCcw className="h-3.5 w-3.5" /></Button>
+              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="Reabrir" onClick={() => reabrir.mutate(m.id)}><RotateCcw className="h-3.5 w-3.5" /></Button>
             ) : (
-              <Button aria-label="Marcar como concluída" variant="ghost" size="sm" className="h-7 w-7 p-0 text-emerald-600" title="Marcar como concluída" onClick={() => concluir.mutate(m.id)}><Check className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-emerald-600" title="Marcar como concluída" onClick={() => concluir.mutate(m.id)}><Check className="h-4 w-4" /></Button>
             )}
-            <Button aria-label="Editar meta" variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground" title="Editar meta" onClick={() => abrirEdicao(m)}><Pencil className="h-3.5 w-3.5" /></Button>
-            <Button aria-label="Excluir" variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" title="Excluir" onClick={() => excluir.mutate(m.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+            <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground" title="Editar meta" onClick={() => abrirEdicao(m)}><Pencil className="h-3.5 w-3.5" /></Button>
+            <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" title="Excluir" onClick={() => excluir.mutate(m.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
           </div>
         </div>
         {m.target_value != null && m.target_value > 0 && (

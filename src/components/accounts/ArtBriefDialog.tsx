@@ -151,7 +151,7 @@ export function ArtBriefDialog({
                     <p className="font-display text-[0.75rem] font-bold text-foreground mb-2">Paleta</p>
                     <div className="flex flex-wrap gap-2">
                       {cores.map((h) => (
-                        <button aria-label="Copiar o hex"
+                        <button
                           key={h}
                           type="button"
                           onClick={() => copiar(h, h)}

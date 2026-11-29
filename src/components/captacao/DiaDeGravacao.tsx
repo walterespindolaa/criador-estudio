@@ -192,7 +192,7 @@ export function DiaDeGravacao({
                         {local && (
                           <a href={`https://waze.com/ul?q=${busca}&navigate=yes`} target="_blank" rel="noopener noreferrer"
                             className="h-9 px-2.5 grid place-items-center rounded-xl border border-border text-[0.75rem] font-body font-bold text-foreground hover:border-primary/40"
-                            aria-label="Abrir no Waze" title="Abrir no Waze">Waze</a>
+                            title="Abrir no Waze">Waze</a>
                         )}
                         {local && (
                           <a href={`https://www.google.com/maps/search/?api=1&query=${busca}`} target="_blank" rel="noopener noreferrer"

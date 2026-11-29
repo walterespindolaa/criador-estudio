@@ -224,7 +224,7 @@ export function LinkCadastroCliente({ crmClientId, clienteNome, temCria = false 
                       <Link2 className="h-3.5 w-3.5" />
                     </Button>
                   )}
-                  <button type="button" aria-label="Excluir este formulário" title="Excluir este formulário"
+                  <button type="button" title="Excluir este formulário"
                     onClick={async () => {
                       const ok = await confirmar({
                         titulo: "Excluir este formulário?",

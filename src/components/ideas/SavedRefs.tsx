@@ -264,10 +264,10 @@ function SavedCard({ r, open, onToggleMenu, onOpen, onCriar, onMove, onDelete, o
           <PenLine className="h-3.5 w-3.5 sm:h-3 sm:w-3 mr-1" /> Criar post
         </Button>
         <div className="flex items-center gap-1.5 sm:gap-1">
-          <button aria-label="Abrir original" onClick={onOpen} title="Abrir original" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground"><ExternalLink className="h-4 w-4 sm:h-3 sm:w-3" /></button>
-          <button aria-label="Atualizar capa" onClick={onRefreshCover} disabled={refreshing} title="Atualizar capa" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground disabled:opacity-50"><RefreshCw className={cn("h-4 w-4 sm:h-3 sm:w-3", refreshing && "animate-spin")} /></button>
-          <button aria-label="Mover de pasta" onClick={onMove} title="Mover de pasta" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground"><FolderInput className="h-4 w-4 sm:h-3 sm:w-3" /></button>
-          <button aria-label="Excluir" onClick={onDelete} title="Excluir" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4 sm:h-3 sm:w-3" /></button>
+          <button onClick={onOpen} title="Abrir original" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground"><ExternalLink className="h-4 w-4 sm:h-3 sm:w-3" /></button>
+          <button onClick={onRefreshCover} disabled={refreshing} title="Atualizar capa" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground disabled:opacity-50"><RefreshCw className={cn("h-4 w-4 sm:h-3 sm:w-3", refreshing && "animate-spin")} /></button>
+          <button onClick={onMove} title="Mover de pasta" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground"><FolderInput className="h-4 w-4 sm:h-3 sm:w-3" /></button>
+          <button onClick={onDelete} title="Excluir" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4 sm:h-3 sm:w-3" /></button>
         </div>
       </div>
     </div>

@@ -2393,7 +2393,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                     variant="outline"
                     size="sm"
                     className="gap-1.5"
-                    aria-label="Reciclar conteúdo (repostar com ângulo novo)"
+                   
                     title="Reciclar conteúdo (repostar com ângulo novo)"
                     onClick={() => { setRepurposeMode("recycle"); setRepurposeOpen(true); }}
                   >
@@ -2406,7 +2406,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                     variant="outline"
                     size="sm"
                     className="gap-1.5"
-                    aria-label="Reaproveitar (adaptar para outra plataforma)"
+                   
                     title="Reaproveitar (adaptar para outra plataforma)"
                     onClick={() => { setRepurposeMode("repurpose"); setRepurposeOpen(true); }}
                   >

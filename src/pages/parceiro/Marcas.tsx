@@ -107,7 +107,7 @@ export function FichaDaMarca({ m, aoFechar }: { m: MarcaDoParceiro | null; aoFec
           {/* IDENTIDADE: o que ele copia e cola enquanto monta a arte. */}
           <div className="flex flex-wrap items-center gap-2">
             {m.cor && (
-              <button aria-label="Copiar o hex" type="button" onClick={() => copiar(m.cor!, `${m.cor} copiado.`)}
+              <button type="button" onClick={() => copiar(m.cor!, `${m.cor} copiado.`)}
                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-1.5 hover:border-primary/40 transition-colors"
                 title="Copiar o hex">
                 <span className="w-5 h-5 rounded-md border border-border" style={{ background: m.cor }} />

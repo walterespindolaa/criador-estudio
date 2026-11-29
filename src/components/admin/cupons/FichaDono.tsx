@@ -103,7 +103,7 @@ export function FichaDono({ partnerId, aoFechar, aPagar }: { partnerId: string |
                   <p className="text-[0.78125rem] mt-0.5 inline-flex items-center gap-1">
                     Pix: {mascararPix(data.dono.pix) ?? <span className="text-[#EA4918] font-bold">sem chave Pix</span>}
                     {data.dono.pix && (
-                      <button aria-label="Copiar chave completa" type="button" className="text-muted-foreground hover:text-foreground" title="Copiar chave completa"
+                      <button type="button" className="text-muted-foreground hover:text-foreground" title="Copiar chave completa"
                         onClick={async () => { try { await navigator.clipboard.writeText(data.dono.pix!); setCopiou(true); setTimeout(() => setCopiou(false), 1500); } catch { toast.error("Não consegui copiar."); } }}>
                         {copiou ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                       </button>

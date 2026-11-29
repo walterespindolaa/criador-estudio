@@ -818,16 +818,16 @@ function CaixaInner() {
                     </p>
                   </div>
                   {/* Lançar direto PRA ESTE cliente, sem sair da tela. */}
-                  <Button aria-label="Novo lançamento pra este cliente" variant="outline" size="icon" className="h-8 w-8 shrink-0 text-primary border-primary/40 hover:bg-primary/10"
+                  <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 text-primary border-primary/40 hover:bg-primary/10"
                     title="Novo lançamento pra este cliente" onClick={() => { setEditing(null); setNovoCliente(c.id); setDialog(true); }}>
                     <Plus className="h-4 w-4" />
                   </Button>
                   {/* Atalho pra aba Financeiro da ficha: é lá que se lança e edita os custos por categoria. */}
-                  <Button aria-label="Custos e margem na ficha do cliente" variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
+                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
                     title="Custos e margem na ficha do cliente" onClick={() => navigate(`/socialmidia/clientes/${c.id}/financeiro`)}>
                     <Receipt className="h-4 w-4" />
                   </Button>
-                  <Button aria-label="Abrir no Cria Gestão" variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
+                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
                     title="Abrir no Cria Gestão" onClick={() => navigate(`/socialmidia/clientes/${c.id}/cadastro`)}>
                     <ExternalLink className="h-4 w-4" />
                   </Button>

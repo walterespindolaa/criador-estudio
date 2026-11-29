@@ -268,7 +268,7 @@ export function PainelAprovacoes({
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <Button aria-label="Abre o que o cliente escreveu: texto, ordem e comentários" size="sm" variant={voltou ? "default" : "outline"} onClick={() => setVendo(a)}
+                  <Button size="sm" variant={voltou ? "default" : "outline"} onClick={() => setVendo(a)}
                     className="rounded-xl h-8"
                     title="Abre o que o cliente escreveu: texto, ordem e comentários">
                     {voltou ? "Ver o que mudou" : feito ? "Ver a revisão" : "Acompanhar"}
@@ -279,7 +279,7 @@ export function PainelAprovacoes({
                     </Button>
                   )}
                   {!feito && <PreviaWhatsApp url={`${window.location.origin}/roteiros/${a.token}`} />}
-                  <button type="button" aria-label="Excluir este envio" title="Excluir este envio"
+                  <button type="button" title="Excluir este envio"
                     onClick={async () => {
                       const ok = await confirmar({
                         titulo: "Excluir este envio?",

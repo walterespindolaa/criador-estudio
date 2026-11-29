@@ -5,6 +5,8 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CardAbertoDialog } from "@/pages/app/MinhasDemandas";
 import { Card } from "@/components/ui/card";
+import { brlReais } from "@/lib/money";
+import { FORMAT_CHIP_SOFT_CLASS, formatColorVars } from "@/lib/format-colors";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -26,13 +28,22 @@ type Entrega = {
 
 /* Onde a peça está DEPOIS de entregue. Sem isto o histórico era cego: o
    parceiro não sabia se o cliente aprovou ou pediu ajuste (auditoria 07/09). */
+/* Cores por token do tema (29/11/2026), pra já nascer pronto pro modo escuro. */
 const APROVACAO: Record<string, { txt: string; cls: string }> = {
-  em_producao: { txt: "com a social mídia", cls: "bg-slate-100 text-slate-700" },
-  pendente: { txt: "cliente avaliando", cls: "bg-amber-100 text-amber-800" },
-  ajuste_solicitado: { txt: "cliente pediu ajuste", cls: "bg-orange-100 text-orange-800" },
-  aprovado: { txt: "aprovado", cls: "bg-green-100 text-green-800" },
-  postado: { txt: "postado", cls: "bg-slate-200 text-slate-700" },
+  em_producao: { txt: "com a social mídia", cls: "bg-muted text-muted-foreground" },
+  pendente: { txt: "cliente avaliando", cls: "bg-[hsl(var(--cria-amarelo)/0.28)] text-foreground" },
+  ajuste_solicitado: { txt: "cliente pediu ajuste", cls: "bg-[hsl(var(--cria-laranja)/0.14)] text-[hsl(var(--cria-laranja))]" },
+  aprovado: { txt: "aprovado", cls: "bg-[hsl(var(--cria-verde)/0.14)] text-[hsl(var(--cria-verde))]" },
+  postado: { txt: "postado", cls: "bg-muted text-foreground" },
 };
+// Filtro de situação no topo (celular primeiro: lista longa vira filtro).
+const SITUACOES: { id: string | null; txt: string }[] = [
+  { id: null, txt: "Todas" },
+  { id: "pendente", txt: "Cliente avaliando" },
+  { id: "ajuste_solicitado", txt: "Ajuste" },
+  { id: "aprovado", txt: "Aprovadas" },
+  { id: "postado", txt: "Postadas" },
+];
 
 const FORMATO: Record<string, string> = {
   reels: "Reels", carrossel: "Carrossel", foto: "Estático", story: "Story",
@@ -42,6 +53,8 @@ const FORMATO: Record<string, string> = {
 export default function Entregues() {
   const { user } = useAuth();
   const [aberto, setAberto] = useState<string | null>(null);
+  const [agenciaSel, setAgenciaSel] = useState<string | null>(null);
+  const [situacao, setSituacao] = useState<string | null>(null);
   const { data: entregas = [], isLoading, isError, isFetching, refetch } = useQuery<Entrega[]>({
     queryKey: ["parceiro-entregues", user?.id],
     enabled: !!user,
@@ -56,17 +69,40 @@ export default function Entregues() {
   });
 
   // Agrupado por agência: é assim que a conversa de cobrança acontece.
+  // Filtros no topo (Walter, 29/11/2026; fase 3 do plano): agência e situação.
+  const agencias = [...new Set(entregas.map((e) => e.agencia_nome))];
+  const filtradas = entregas.filter((e) => (!agenciaSel || e.agencia_nome === agenciaSel) && (!situacao || e.aprovacao === situacao));
   const porAgencia = new Map<string, Entrega[]>();
-  for (const e of entregas) porAgencia.set(e.agencia_nome, [...(porAgencia.get(e.agencia_nome) ?? []), e]);
+  for (const e of filtradas) porAgencia.set(e.agencia_nome, [...(porAgencia.get(e.agencia_nome) ?? []), e]);
+  const chip = (on: boolean) => cn("inline-flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[13px] font-body font-bold transition-colors",
+    on ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground");
 
   return (
     <div>
       {/* O título mora na faixa do topo do ManagerLayout. */}
       <div data-tour="pt-lista">
       {entregas.length > 0 && (
-        <p className="text-sm font-body text-muted-foreground mb-4">
-          {entregas.length} peça{entregas.length === 1 ? "" : "s"} entregues, o seu histórico de trabalho.
-        </p>
+        <>
+          <p className="text-sm font-body text-muted-foreground mb-3">
+            {entregas.length} peça{entregas.length === 1 ? "" : "s"} entregues, o seu histórico de trabalho.
+          </p>
+          <div className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:px-0">
+            {SITUACOES.map((f) => (
+              <button key={f.txt} type="button" aria-pressed={situacao === f.id} onClick={() => setSituacao(f.id)} className={chip(situacao === f.id)}>{f.txt}</button>
+            ))}
+          </div>
+          {agencias.length > 1 && (
+            <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:px-0">
+              <button type="button" aria-pressed={!agenciaSel} onClick={() => setAgenciaSel(null)} className={chip(!agenciaSel)}>Todas as agências</button>
+              {agencias.map((a) => (
+                <button key={a} type="button" aria-pressed={agenciaSel === a} onClick={() => setAgenciaSel(a)} className={chip(agenciaSel === a)}>{a}</button>
+              ))}
+            </div>
+          )}
+          {filtradas.length === 0 && (
+            <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-[13px] font-body text-muted-foreground">Nenhuma entrega com esse filtro.</p>
+          )}
+        </>
       )}
 
       {isLoading ? (
@@ -89,25 +125,36 @@ export default function Entregues() {
             </p>
             <Card className="rounded-2xl border-border overflow-hidden divide-y divide-border">
               {lista.map((e) => (
+                /* Cartão por peça (29/11/2026): no celular a situação desce pra
+                   baixo do título em vez de espremer o título numa coluna à direita. */
                 <button key={e.post_id} type="button" onClick={() => setAberto(e.post_id)}
-                  className="w-full flex items-center gap-3.5 px-4 py-3 text-left hover:bg-muted/40 transition-colors">
-                  <span className="w-10 h-10 rounded-xl grid place-items-center text-white font-display font-bold shrink-0 overflow-hidden"
-                    style={{ background: e.cliente_cor || "#01A652" }}>
+                  className="flex min-h-[64px] w-full items-start gap-3.5 px-4 py-3 text-left transition-colors hover:bg-muted/40 sm:items-center">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-[hsl(var(--cria-verde))] font-display font-bold text-white"
+                    style={e.cliente_cor ? { background: e.cliente_cor } : undefined}>
                     {e.cliente_logo
                       ? <img src={e.cliente_logo} alt="" className="w-full h-full object-cover" />
                       : (e.cliente_nome || "C").charAt(0).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-display font-bold text-[14px] text-foreground truncate">{e.titulo || "Sem título"}</span>
-                    <span className="block text-xs font-body text-muted-foreground mt-0.5">
+                    <span className="block font-display font-bold text-[15px] leading-tight text-foreground sm:truncate">{e.titulo || "Sem título"}</span>
+                    <span className="mt-0.5 block text-[12.5px] font-body text-muted-foreground">
                       {e.cliente_nome}
-                      {e.formato && ` · ${FORMATO[e.formato] ?? e.formato}`}
-                      {e.cache != null && e.cache > 0 && ` · R$ ${Number(e.cache).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`}
+                      {e.cache != null && e.cache > 0 && ` · ${brlReais(Number(e.cache))}`}
+                    </span>
+                    <span className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:hidden">
+                      {e.formato && <span style={formatColorVars(e.formato)} className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-bold", FORMAT_CHIP_SOFT_CLASS)}>{FORMATO[e.formato] ?? e.formato}</span>}
+                      <span className="text-[11px] font-body font-semibold text-muted-foreground">entregue {new Date(e.entregue_em).toLocaleDateString("pt-BR")}</span>
+                      {e.aprovacao && APROVACAO[e.aprovacao] && (
+                        <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-bold", APROVACAO[e.aprovacao].cls)}>{APROVACAO[e.aprovacao].txt}</span>
+                      )}
                     </span>
                   </span>
-                  <span className="flex flex-col items-end gap-1 shrink-0">
-                    <span className="text-[11px] font-body font-semibold text-green-700 bg-green-50 rounded-full px-2.5 py-1">
-                      ✓ {new Date(e.entregue_em).toLocaleDateString("pt-BR")}
+                  <span className="hidden shrink-0 flex-col items-end gap-1 sm:flex">
+                    <span className="flex items-center gap-1.5">
+                      {e.formato && <span style={formatColorVars(e.formato)} className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-bold", FORMAT_CHIP_SOFT_CLASS)}>{FORMATO[e.formato] ?? e.formato}</span>}
+                      <span className="rounded-full bg-[hsl(var(--cria-verde)/0.12)] px-2.5 py-1 text-[11px] font-body font-semibold text-[hsl(var(--cria-verde))]">
+                        ✓ {new Date(e.entregue_em).toLocaleDateString("pt-BR")}
+                      </span>
                     </span>
                     {e.aprovacao && APROVACAO[e.aprovacao] && (
                       <span className={cn("text-[10px] font-bold rounded-full px-2 py-0.5", APROVACAO[e.aprovacao].cls)}>{APROVACAO[e.aprovacao].txt}</span>

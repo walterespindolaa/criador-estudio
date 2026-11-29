@@ -352,7 +352,7 @@ ${blocos}
             <Plus className="h-3.5 w-3.5 mr-1" /> Lançar avulso
           </Button>
           {ehDono && !t.no_cria && t.terceiro_id && (
-            <Button aria-label="Arquivar" variant="ghost" size="sm" onClick={aoArquivar} title="Arquivar"><Archive className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="sm" onClick={aoArquivar} title="Arquivar"><Archive className="h-4 w-4" /></Button>
           )}
         </div>
       </div>

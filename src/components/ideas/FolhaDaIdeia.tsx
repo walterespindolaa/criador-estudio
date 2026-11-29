@@ -334,10 +334,10 @@ export function FolhaDaIdeia({
             </div>
 
             <div className="sticky top-2 z-10 mt-3 mb-2 flex flex-nowrap sm:flex-wrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden items-center gap-1.5 shrink-0 rounded-full bg-white/95 dark:bg-card/95 backdrop-blur px-2 py-1.5 w-fit max-w-full border border-black/10 dark:border-border shadow-sm">
-              <button aria-label="Negrito" type="button" className={btn} title="Negrito" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")}><Bold className="h-3.5 w-3.5" /></button>
-              <button aria-label="Tópico" type="button" className={btn} title="Tópico" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertUnorderedList")}><List className="h-3.5 w-3.5" /></button>
-              <button aria-label="Título" type="button" className={btn} title="Título" onMouseDown={(e) => e.preventDefault()} onClick={titulo4}><Heading className="h-3.5 w-3.5" /></button>
-              <button aria-label="Checklist" type="button" className={btn} title="Checklist" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertText", "☐ ")}><Square className="h-3.5 w-3.5" /></button>
+              <button type="button" className={btn} title="Negrito" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")}><Bold className="h-3.5 w-3.5" /></button>
+              <button type="button" className={btn} title="Tópico" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertUnorderedList")}><List className="h-3.5 w-3.5" /></button>
+              <button type="button" className={btn} title="Título" onMouseDown={(e) => e.preventDefault()} onClick={titulo4}><Heading className="h-3.5 w-3.5" /></button>
+              <button type="button" className={btn} title="Checklist" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertText", "☐ ")}><Square className="h-3.5 w-3.5" /></button>
               <span className="w-px h-5 bg-border mx-0.5" />
               {GRIFOS.map((g) => (
                 <button key={g.cor} type="button" title={`Grifar de ${g.nome}`} aria-label={`Grifar de ${g.nome}`}

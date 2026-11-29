@@ -17,7 +17,7 @@ import {
 } from "@/hooks/useParceiro";
 import { brlReais } from "@/lib/money";
 import { FORMAT_CHIP_SOLID_CLASS, formatColorVars } from "@/lib/format-colors";
-import { useAssumirRevisao, useCacheDispensado, useDispensarCache, useMarcaDosClientes, usePedidosDoCliente } from "@/hooks/useParceiro";
+import { rotuloVisto, useAcompanhamento, useAssumirRevisao, useCacheDispensado, useDispensarCache, useMarcaDosClientes, usePedidosDoCliente } from "@/hooks/useParceiro";
 import { AcoesDeRevisao } from "@/components/accounts/RevisaoDaEntrega";
 import { MaterialAbertoDialog } from "@/components/parceiro/MaterialAbertoDialog";
 import { FechamentoDoParceiroDialog } from "@/components/accounts/CaixaTerceiros";
@@ -395,6 +395,9 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
     return extClients.filter((c) => ids.has(c.id)).sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
   }, [pecas, extClients]);
 
+  /* VISTO PELO PRESTADOR (Walter, 29/11/2026): o card diz se quem recebeu a
+     peça já abriu. Só as que ainda estão com ele. */
+  const { data: acomp } = useAcompanhamento(pecas.filter((p) => p.producao_status !== "entregue").map((p) => p.id));
   const visiveis = useMemo(() => pecas.filter((p) =>
     (quem === "todos" || p.assignee_id === quem)
     && (cliente === "todos" || p.external_client_id === cliente)
@@ -459,6 +462,12 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
               </span>
             )}
             <ChipCache valor={p.cache_parceiro} />
+            {!entregue && rotuloVisto(acomp?.get(p.id)?.visto_em) && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-border text-muted-foreground"
+                title={`O prestador abriu a peça (${rotuloVisto(acomp?.get(p.id)?.visto_em)})`}>
+                {rotuloVisto(acomp?.get(p.id)?.visto_em)}
+              </span>
+            )}
             {p.prazo_status === "negociando" && (
               <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-800">prazo pra responder</span>
             )}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AvisoSoVer } from "@/components/accounts/ModuleGate";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { DragDropContext, Droppable, Draggable, type DropResult, type DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import { useQueryClient } from "@tanstack/react-query";
@@ -632,6 +632,24 @@ export default function AgendaCriacao() {
      Semeado a cada post que abre, pra não carregar o valor do anterior. */
   const [criaDia, setCriaDia] = useState("");
   const [criaHora, setCriaHora] = useState("");
+
+  /* LINK DIRETO PRO ITEM (Walter, 29/11/2026; Hoje do Início): ?captura=<id> e
+     ?tarefa=<id> abrem a captação ou a tarefa certa assim que a lista carrega.
+     O parâmetro sai do endereço depois, pra o voltar não reabrir o diálogo. */
+  const [linkParams, setLinkParams] = useSearchParams();
+  useEffect(() => {
+    const capId = linkParams.get("captura");
+    const taskId = linkParams.get("tarefa");
+    if (!capId && !taskId) return;
+    const cap = capId ? captures.find((c) => c.id === capId) : undefined;
+    const task = taskId ? crmTasks.find((t) => t.id === taskId) : undefined;
+    if (!cap && !task) return; // ainda carregando
+    if (cap) setEditCap(cap);
+    if (task) setEditTask(task);
+    const next = new URLSearchParams(linkParams);
+    next.delete("captura"); next.delete("tarefa");
+    setLinkParams(next, { replace: true });
+  }, [linkParams, setLinkParams, captures, crmTasks]);
 
   // Itens do dia já ordenados (mesma lista que a grade renderiza).
   const itensDoDia = (iso: string) => buildDayItems(
@@ -2930,7 +2948,7 @@ function AddAnyDialog({ open, day, clients, teamNames, onClose, onCreation, onTa
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button type="button" onClick={() => setTaskCol(null)}
                     className={cn("h-7 w-7 rounded-full border grid place-items-center text-muted-foreground transition-colors", !taskCol ? "border-foreground" : "border-border hover:border-foreground/40")}
-                    aria-label="Sem cor" title="Sem cor"><X className="h-3.5 w-3.5" /></button>
+                    title="Sem cor"><X className="h-3.5 w-3.5" /></button>
                   {TASK_COLORS.map((hex) => (
                     <button key={hex} type="button" onClick={() => setTaskCol(hex)}
                       className={cn("h-7 w-7 rounded-full border-2 transition-transform", taskCol === hex ? "border-foreground scale-110" : "border-transparent hover:scale-105")}
@@ -3410,7 +3428,7 @@ function TaskDialog({ task, clients, onClose, onOpenCrm, onSave, onDelete }: {
             <div className="flex flex-wrap items-center gap-1.5">
               <button type="button" onClick={() => setColor(null)}
                 className={cn("h-7 w-7 rounded-full border grid place-items-center text-muted-foreground transition-colors", !color ? "border-foreground" : "border-border hover:border-foreground/40")}
-                aria-label="Sem cor" title="Sem cor"><X className="h-3.5 w-3.5" /></button>
+                title="Sem cor"><X className="h-3.5 w-3.5" /></button>
               {TASK_COLORS.map((hex) => (
                 <button key={hex} type="button" onClick={() => setColor(hex)}
                   className={cn("h-7 w-7 rounded-full border-2 transition-transform", color === hex ? "border-foreground scale-110" : "border-transparent hover:scale-105")}
@@ -3606,7 +3624,7 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
                               <HardDrive className="h-4 w-4" />
                             </a>
                           )}
-                          <button aria-label="Baixar este anexo" type="button" onClick={(e) => { e.stopPropagation(); onDownloadOne(m, i); }} disabled={dlId === m.id} title="Baixar este anexo"
+                          <button type="button" onClick={(e) => { e.stopPropagation(); onDownloadOne(m, i); }} disabled={dlId === m.id} title="Baixar este anexo"
                             className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-black/40 text-white hover:bg-black/60 disabled:opacity-50 transition-colors">
                             {dlId === m.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                           </button>

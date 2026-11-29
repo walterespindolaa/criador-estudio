@@ -729,7 +729,7 @@ function OutroDia({ onEscolher, rotulo }: { onEscolher: (d: string) => void; rot
   const ref = useRef<HTMLInputElement>(null);
   return (
     <span className="relative inline-flex shrink-0">
-      <button type="button" aria-label="Escolher outro dia" title="Escolher outro dia"
+      <button type="button" title="Escolher outro dia"
         onClick={() => { const el = ref.current; if (!el) return; if (typeof el.showPicker === "function") el.showPicker(); else el.click(); }}
         className={cn("inline-flex items-center gap-1 text-[0.6875rem] font-body font-bold", rotulo ? "text-primary hover:underline" : "p-1 rounded hover:bg-black/10")}>
         <CalendarClock className="h-3.5 w-3.5" />{rotulo && "Escolher outro dia"}

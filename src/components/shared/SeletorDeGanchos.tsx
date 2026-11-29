@@ -90,7 +90,7 @@ export function SeletorDeGanchos({ onPick, valorAtual, label = "Ideias de gancho
 
   return (
     <>
-      <button aria-label="60 ganchos prontos pra abrir seu post"
+      <button
         type="button"
         onClick={() => abrir(true)}
         title="60 ganchos prontos pra abrir seu post"

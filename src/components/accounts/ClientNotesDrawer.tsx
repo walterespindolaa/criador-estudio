@@ -442,7 +442,7 @@ export function ClientNotesDrawer({ open, onOpenChange, ownerId, crmClientId, cl
                 type="button"
                 onClick={() => void novaNota()}
                 disabled={criar.isPending}
-                aria-label="Nova nota"
+               
                 title="Nova nota"
                 className="h-10 w-10 shrink-0 grid place-items-center rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-60"
               >

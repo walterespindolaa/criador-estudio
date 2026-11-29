@@ -47,6 +47,7 @@ import { applySidebarColor } from "@/lib/sidebarTheme";
 import { applyThemeFont } from "@/components/settings/SettingsVisual";
 import { LABELS } from "@/lib/labels";
 import { useAtalhoMeuCria } from "@/hooks/useMeuPerfil";
+import { useEntregasPraRevisar } from "@/hooks/useEntregasPraRevisar";
 import { brlCentavos } from "@/lib/money";
 
 const brl = brlCentavos;
@@ -240,6 +241,10 @@ export default function ManagerLayout() {
   const hojeDemandas = hojeBR();
   const atrasadasParceiro = filaParceiro.filter((c) => !!c.prazo_producao && c.prazo_producao < hojeDemandas).length;
   const atalhoMeuCria = useAtalhoMeuCria();
+  /* ENTREGAS À VISTA NO DOCK (Walter, 29/11/2026; fase 3 do plano): a revisão da
+     equipe agora mora na central de Aprovações, então o "Aprov." do dock mostra
+     quantas entregas esperam ela. Sem parceiros na equipe, as peças nem são buscadas. */
+  const { praRevisar: entregasPraRevisar } = useEntregasPraRevisar();
   // VOLTA DO STRIPE (auditoria 07/09): a compra de módulo devolvia pra
   // /app/modulos, uma tela da área de criador. O parceiro puro nem chega lá
   // (é redirecionado) e perdia o "contratado!". Agora o Stripe volta pra cá,
@@ -667,7 +672,7 @@ export default function ManagerLayout() {
       {(() => {
         const dockItem = (active: boolean, Icon: typeof Home, label: string, onClick: () => void, badge?: { n: number; vermelho: boolean }) => (
           <button key={label} type="button" onClick={onClick}
-            className="relative flex flex-col items-center justify-center gap-1 px-2 py-1.5 rounded-2xl">
+            className="relative flex min-h-[48px] min-w-[52px] flex-col items-center justify-center gap-1 px-2 py-1.5 rounded-2xl">
             <Icon className={cn("h-5 w-5", active ? "text-primary" : "text-muted-foreground")} strokeWidth={active ? 2 : 1.6} />
             {badge && badge.n > 0 && (
               <span className={cn("absolute right-0 top-0 grid h-[17px] min-w-[17px] place-items-center rounded-full px-1 text-[0.59375rem] font-bold text-white", badge.vermelho ? "bg-red-600" : "bg-violet-600")}>{badge.n}</span>
@@ -819,13 +824,13 @@ export default function ManagerLayout() {
                       {canClients && dockItem(isActive("/socialmidia/clientes"), Contact, "Clientes", () => navigate("/socialmidia/clientes"))}
                       {dockItem(isActive("/socialmidia/demandas"), Briefcase, "Demandas", () => navigate("/socialmidia/demandas"),
                         { n: atrasadasParceiro > 0 ? atrasadasParceiro : filaParceiro.length, vermelho: atrasadasParceiro > 0 })}
-                      {dockItem(isActive("/socialmidia/aprovacoes"), ListChecks, "Aprov.", () => navigate("/socialmidia/aprovacoes"))}
+                      {dockItem(isActive("/socialmidia/aprovacoes"), ListChecks, "Aprov.", () => navigate("/socialmidia/aprovacoes"), { n: entregasPraRevisar.length, vermelho: false })}
                     </>
                   ) : (
                     <>
                       {canClients && dockItem(isActive("/socialmidia/clientes"), Contact, "Clientes", () => navigate("/socialmidia/clientes"))}
                       {canAgenda && dockItem(isActive("/socialmidia/agenda"), CalendarDays, "Agenda", () => navigate("/socialmidia/agenda"))}
-                      {dockItem(isActive("/socialmidia/aprovacoes"), ListChecks, "Aprov.", () => navigate("/socialmidia/aprovacoes"))}
+                      {dockItem(isActive("/socialmidia/aprovacoes"), ListChecks, "Aprov.", () => navigate("/socialmidia/aprovacoes"), { n: entregasPraRevisar.length, vermelho: false })}
                     </>
                   )}
                 </div>

@@ -229,7 +229,7 @@ export function RoteiroEditor({ open, onOpenChange, inicial, salvando, onSalvar,
                 </p>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <Button aria-label="Copia a fala de todas as cenas de uma vez, na ordem" type="button" size="sm" variant="outline" className="rounded-xl h-9"
+                <Button type="button" size="sm" variant="outline" className="rounded-xl h-9"
                   disabled={!temFala} onClick={() => void copiarFalas()}
                   title="Copia a fala de todas as cenas de uma vez, na ordem">
                   {copiado ? <Check className="h-3.5 w-3.5 mr-1.5 text-green-600" /> : <Copy className="h-3.5 w-3.5 mr-1.5" />}

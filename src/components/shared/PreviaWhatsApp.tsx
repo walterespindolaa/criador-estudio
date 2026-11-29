@@ -64,7 +64,7 @@ export function PreviaWhatsApp({ url, obterUrl, className, rotulo = "Ver prévia
 
   return (
     <>
-      <button aria-label="Ver como o link chega no WhatsApp" type="button" onClick={() => void abrir()} disabled={desabilitado}
+      <button type="button" onClick={() => void abrir()} disabled={desabilitado}
         className={cn("inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 h-8 text-[0.75rem] font-body font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-50", className)}
         title="Ver como o link chega no WhatsApp">
         <Eye className="h-3.5 w-3.5" /> {rotulo}

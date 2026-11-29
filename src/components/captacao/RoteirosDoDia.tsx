@@ -93,7 +93,7 @@ export function RoteirosDoDia({
             </Button>
           )}
           {acaoExtra}
-          <Button aria-label="Adiciona mais um vídeo pra gravar neste dia" size="sm" variant="outline" onClick={onAdicionar} disabled={salvando}
+          <Button size="sm" variant="outline" onClick={onAdicionar} disabled={salvando}
             className="rounded-xl h-8" title="Adiciona mais um vídeo pra gravar neste dia">
             {salvando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Plus className="h-3.5 w-3.5 mr-1" /> Adicionar roteiro</>}
           </Button>
@@ -195,7 +195,7 @@ export function RoteirosDoDia({
                                   s.done ? "bg-emerald-500 border-emerald-500 text-white" : "border-border text-muted-foreground/60 hover:border-emerald-500 hover:text-emerald-600")}>
                                 <Check className="h-3.5 w-3.5" strokeWidth={3} />
                               </button>
-                              <button type="button" aria-label="Excluir roteiro" title="Excluir roteiro"
+                              <button type="button" title="Excluir roteiro"
                                 onClick={async () => {
                                   const ok = await confirmar({
                                     titulo: "Excluir este roteiro?",

@@ -161,29 +161,56 @@ Deno.serve(async (req) => {
     //    tarefas vencendo hoje (ou atrasadas) e, pra social mídia, posts de
     //    clientes esperando aprovação. Uma por pessoa por dia (dedupe). ──────
     const hojeBR = fmtBR.format(new Date(now));
-    const [postsHoje, tarefasHoje, aprovPend] = await Promise.all([
-      svc.from("posts").select("id, user_id, title, status")
+    /* POR PAPEL (Walter, 29/11/2026). A social mídia recebia o resumo com
+       links do criador (/app/...) e as tarefas da tabela do criador (tasks),
+       que ela não usa: as dela moram em crm_tasks. Agora a manager lê
+       crm_tasks e vai pra /socialmidia; o prestador vai pra /demandas. */
+    const [postsHoje, tarefasHoje, tarefasCrm, aprovPend] = await Promise.all([
+      svc.from("posts").select("id, user_id, title, status, external_client_id")
         .eq("scheduled_date", hojeBR).is("deleted_at", null)
         .not("status", "in", "(publicado)"),
       svc.from("tasks").select("user_id, title, due_date")
         .lte("due_date", hojeBR).neq("status", "concluida").neq("status", "done"),
+      svc.from("crm_tasks").select("manager_id, title, due_date")
+        .lte("due_date", hojeBR).neq("status", "concluida"),
       // Posts em "Pronto" com cliente externo e aprovação pendente: cobra a social mídia.
       svc.from("posts").select("user_id, title")
         .eq("status", "editando").is("deleted_at", null)
         .not("external_client_id", "is", null)
         .or("approval_status.is.null,approval_status.eq.pendente"),
     ]);
-    type Agg = { posts: string[]; postIds: string[]; tarefas: string[]; atrasadas: number; aprov: number };
+    type Agg = { posts: string[]; postIds: string[]; postClientes: (string | null)[]; tarefas: string[]; atrasadas: number; aprov: number };
     const porUser = new Map<string, Agg>();
-    const pega = (id: string) => porUser.get(id) ?? porUser.set(id, { posts: [], postIds: [], tarefas: [], atrasadas: 0, aprov: 0 }).get(id)!;
-    for (const p of (postsHoje.data ?? []) as { id: string; user_id: string; title: string }[]) {
-      const a = pega(p.user_id); a.posts.push(p.title); a.postIds.push(p.id);
+    const pega = (id: string) => porUser.get(id) ?? porUser.set(id, { posts: [], postIds: [], postClientes: [], tarefas: [], atrasadas: 0, aprov: 0 }).get(id)!;
+    for (const p of (postsHoje.data ?? []) as { id: string; user_id: string; title: string; external_client_id: string | null }[]) {
+      const a = pega(p.user_id); a.posts.push(p.title); a.postIds.push(p.id); a.postClientes.push(p.external_client_id);
     }
+    for (const p of (aprovPend.data ?? []) as { user_id: string }[]) pega(p.user_id).aprov++;
+
+    // Papel de cada um: decide de qual tabela vêm as tarefas e pra onde o link aponta.
+    const papelDe = new Map<string, string | null>();
+    {
+      const candidatos = [...new Set([
+        ...porUser.keys(),
+        ...((tarefasHoje.data ?? []) as { user_id: string }[]).map((t) => t.user_id),
+        ...((tarefasCrm.data ?? []) as { manager_id: string }[]).map((t) => t.manager_id),
+      ])];
+      for (let i = 0; i < candidatos.length; i += 500) {
+        const { data: perfis } = await svc.from("profiles").select("id, account_type").in("id", candidatos.slice(i, i + 500));
+        for (const p of (perfis ?? []) as { id: string; account_type: string | null }[]) papelDe.set(p.id, p.account_type);
+      }
+    }
+    const ehManager = (id: string) => papelDe.get(id) === "manager";
     for (const t of (tarefasHoje.data ?? []) as { user_id: string; title: string; due_date: string }[]) {
+      if (ehManager(t.user_id)) continue; // a manager trabalha nas tarefas do CRM
       const a = pega(t.user_id);
       if (t.due_date === hojeBR) a.tarefas.push(t.title); else a.atrasadas++;
     }
-    for (const p of (aprovPend.data ?? []) as { user_id: string }[]) pega(p.user_id).aprov++;
+    for (const t of (tarefasCrm.data ?? []) as { manager_id: string; title: string; due_date: string }[]) {
+      if (!ehManager(t.manager_id)) continue;
+      const a = pega(t.manager_id);
+      if (t.due_date === hojeBR) a.tarefas.push(t.title); else a.atrasadas++;
+    }
 
     if (porUser.size) {
       const ids = [...porUser.keys()];
@@ -191,6 +218,29 @@ Deno.serve(async (req) => {
         .select("user_id").eq("type", "resumo_dia")
         .in("user_id", ids).gte("created_at", iso(now - 20 * 60 * 60 * 1000));
       const jaTem = new Set((jaResumo ?? []).map((r: { user_id: string }) => r.user_id));
+      // Post único da social mídia abre direto na ficha do cliente.
+      const ecIds = [...new Set([...porUser.values()].flatMap((a) => a.postClientes).filter((x): x is string => !!x))];
+      const crmDoEc = new Map<string, string>();
+      if (ecIds.length) {
+        const { data: ecs } = await svc.from("external_clients").select("id, crm_client_id").in("id", ecIds);
+        for (const e of (ecs ?? []) as { id: string; crm_client_id: string | null }[]) if (e.crm_client_id) crmDoEc.set(e.id, e.crm_client_id);
+      }
+      const linkDoResumo = (uid: string, a: Agg) => {
+        const papel = papelDe.get(uid);
+        if (papel === "parceiro") return "/socialmidia/demandas";
+        if (papel === "manager") {
+          if (a.posts.length === 1) {
+            const crm = a.postClientes[0] ? crmDoEc.get(a.postClientes[0]) : undefined;
+            return crm ? `/socialmidia/clientes/${crm}/posts?post=${a.postIds[0]}` : "/socialmidia/criapost";
+          }
+          if (a.posts.length) return "/socialmidia/criapost";
+          if (a.aprov) return "/socialmidia/aprovacoes";
+          return "/socialmidia/criacrm/tarefas";
+        }
+        /* Um post só: abre direto nele (Walter, 26/11/2026). É o caso do 1º
+           post que o onboarding marca pra amanhã. */
+        return a.posts.length === 1 ? `/app/criando?post=${a.postIds[0]}` : a.posts.length ? "/app/criando" : a.aprov ? "/app/aprovacao" : "/app/tarefas";
+      };
       const corta = (s: string, n = 42) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
       for (const [uid, a] of porUser) {
         if (jaTem.has(uid)) continue;
@@ -209,9 +259,7 @@ Deno.serve(async (req) => {
         rows.push({
           user_id: uid, type: "resumo_dia", title,
           description: descricao.charAt(0).toUpperCase() + descricao.slice(1) + ".",
-          /* Um post só: abre direto nele (Walter, 26/11/2026). É o caso do 1º
-             post que o onboarding marca pra amanhã. */
-          link: a.posts.length === 1 ? `/app/criando?post=${a.postIds[0]}` : a.posts.length ? "/app/criando" : a.aprov ? "/app/aprovacao" : "/app/tarefas",
+          link: linkDoResumo(uid, a),
         });
       }
     }
@@ -243,7 +291,10 @@ Deno.serve(async (req) => {
 
     // ── PRAZO DO PARCEIRO (Cria Parceiros, fase 3): demanda que vence hoje ou
     //    amanhã e ainda não foi entregue avisa o parceiro. Uma por pessoa/dia. ──
-    const { data: demandasPerto } = await svc.from("posts").select("user_id, assignee_id, title, prazo_producao")
+    /* Peça na conta do cliente (agencia_id, 19/10/2026): o dono do post é o
+       cliente e o vínculo do prestador é com a agência. Conferir user_id:assignee_id
+       pulava essas peças (Walter, 29/11/2026). */
+    const { data: demandasPerto } = await svc.from("posts").select("id, user_id, agencia_id, assignee_id, title, prazo_producao")
       .not("assignee_id", "is", null).is("deleted_at", null)
       .in("producao_status", ["aguardando", "em_producao", "ajuste"])
       .in("prazo_producao", [hojeBR, amanhaBR]);
@@ -256,11 +307,12 @@ Deno.serve(async (req) => {
         .eq("status", "ativo").in("member_id", [...new Set((demandasPerto as { assignee_id: string }[]).map((d) => d.assignee_id))]);
       for (const v of (vinc ?? []) as { manager_id: string; member_id: string }[]) vinculosAtivos.add(`${v.manager_id}:${v.member_id}`);
     }
-    const porParceiro = new Map<string, { hoje: string[]; amanha: string[] }>();
-    for (const d of (demandasPerto ?? []) as { user_id: string; assignee_id: string; title: string; prazo_producao: string }[]) {
-      if (!vinculosAtivos.has(`${d.user_id}:${d.assignee_id}`)) continue;
-      const a = porParceiro.get(d.assignee_id) ?? porParceiro.set(d.assignee_id, { hoje: [], amanha: [] }).get(d.assignee_id)!;
+    const porParceiro = new Map<string, { hoje: string[]; amanha: string[]; ids: string[] }>();
+    for (const d of (demandasPerto ?? []) as { id: string; user_id: string; agencia_id: string | null; assignee_id: string; title: string; prazo_producao: string }[]) {
+      if (!vinculosAtivos.has(`${d.agencia_id ?? d.user_id}:${d.assignee_id}`)) continue;
+      const a = porParceiro.get(d.assignee_id) ?? porParceiro.set(d.assignee_id, { hoje: [], amanha: [], ids: [] }).get(d.assignee_id)!;
       (d.prazo_producao === hojeBR ? a.hoje : a.amanha).push(d.title);
+      a.ids.push(d.id);
     }
     if (porParceiro.size) {
       const ids = [...porParceiro.keys()];
@@ -276,7 +328,8 @@ Deno.serve(async (req) => {
           user_id: uid, type: "demanda_prazo_amanha",
           title: a.hoje.length ? "⏰ Entrega vence hoje" : "⏰ Entrega vence amanhã",
           description: partes.join(" · ") + ".",
-          link: "/socialmidia/demandas",
+          // Uma peça só: abre ela. Várias: a fila.
+          link: a.ids.length === 1 ? `/socialmidia/demandas?post=${a.ids[0]}` : "/socialmidia/demandas",
         });
       }
     }
@@ -287,7 +340,7 @@ Deno.serve(async (req) => {
     // é tarde demais pra remanejar. Agora a dona do post recebe o resumo do que
     // passou do prazo e ainda não foi entregue, uma vez por dia.
     const { data: atrasadas } = await svc.from("posts")
-      .select("user_id, assignee_id, title, prazo_producao")
+      .select("id, user_id, agencia_id, assignee_id, title, prazo_producao")
       .not("assignee_id", "is", null).is("deleted_at", null)
       .in("producao_status", ["aguardando", "em_producao", "ajuste"])
       .lt("prazo_producao", hojeBR);
@@ -302,15 +355,17 @@ Deno.serve(async (req) => {
         ativos.add(`${v.manager_id}:${v.member_id}`);
         if (v.name) nomePor.set(`${v.manager_id}:${v.member_id}`, v.name);
       }
-      const porAgencia = new Map<string, { titulo: string; quem: string; dias: number }[]>();
-      for (const d of (atrasadas ?? []) as { user_id: string; assignee_id: string; title: string; prazo_producao: string }[]) {
-        const chave = `${d.user_id}:${d.assignee_id}`;
+      const porAgencia = new Map<string, { id: string; titulo: string; quem: string; dias: number }[]>();
+      for (const d of (atrasadas ?? []) as { id: string; user_id: string; agencia_id: string | null; assignee_id: string; title: string; prazo_producao: string }[]) {
+        // A cobrança vai pra agência que delegou, mesmo com a peça na conta do cliente.
+        const agencia = d.agencia_id ?? d.user_id;
+        const chave = `${agencia}:${d.assignee_id}`;
         if (!ativos.has(chave)) continue;
         const dias = Math.round(
           (Date.parse(`${hojeBR}T00:00:00Z`) - Date.parse(`${d.prazo_producao}T00:00:00Z`)) / dayMs);
-        const lista = porAgencia.get(d.user_id) ?? [];
-        lista.push({ titulo: d.title, quem: (nomePor.get(chave) ?? "Parceiro").split(" ")[0], dias });
-        porAgencia.set(d.user_id, lista);
+        const lista = porAgencia.get(agencia) ?? [];
+        lista.push({ id: d.id, titulo: d.title, quem: (nomePor.get(chave) ?? "Parceiro").split(" ")[0], dias });
+        porAgencia.set(agencia, lista);
       }
       if (porAgencia.size) {
         const donos = [...porAgencia.keys()];
@@ -330,7 +385,7 @@ Deno.serve(async (req) => {
               : `🔴 ${itens.length} entregas atrasadas com parceiros`,
             description: `${p.quem} está ${p.dias} dia${p.dias === 1 ? "" : "s"} além do prazo em "${p.titulo.slice(0, 40)}"`
               + (resto > 0 ? ` e mais ${resto}.` : ".") + " Cobre ou remaneje antes do cliente perguntar.",
-            link: "/socialmidia/equipe/producao",
+            link: itens.length === 1 ? `/socialmidia/equipe/producao?post=${p.id}` : "/socialmidia/equipe/producao",
           });
         }
       }
@@ -536,6 +591,59 @@ Deno.serve(async (req) => {
             link: "/app/criando",
           });
         }
+      }
+    }
+
+    // ── CRIA RADAR QUE AVISA (Walter, 29/11/2026; plano do Cria completo, fase 3).
+    //    Bloco da sessão "social mídia", separado dos outros de propósito.
+    //    Antes era preciso abrir o Radar pra ver as pesquisas. Toda segunda de
+    //    manhã a social mídia recebe, por cliente, quantas pautas novas o Radar
+    //    trouxe na última semana e ainda não viraram post. Pauta do Radar =
+    //    source 'scrape' ou 'referencia' (a 'manual' é ideia dela mesma).
+    //    O link abre as Ideias do cliente, onde cada pauta vira post num toque.
+    //    Dedupe por cliente e semana: mesmo tipo e mesmo link nos últimos 6 dias. ──
+    if (diaSemanaBR === "Mon") {
+      try {
+        const { data: pautas } = await svc.from("creative_ideas")
+          .select("manager_id, crm_client_id")
+          .in("source", ["scrape", "referencia"])
+          .in("status", ["novo", "usar"])
+          .not("crm_client_id", "is", null)
+          .gte("created_at", iso(now - 7 * dayMs));
+        const porCliente = new Map<string, { manager_id: string; n: number }>();
+        for (const p of (pautas ?? []) as { manager_id: string; crm_client_id: string }[]) {
+          const k = `${p.manager_id}:${p.crm_client_id}`;
+          const a = porCliente.get(k) ?? { manager_id: p.manager_id, n: 0 };
+          a.n += 1; porCliente.set(k, a);
+        }
+        if (porCliente.size) {
+          const ids = [...new Set([...porCliente.keys()].map((k) => k.split(":")[1]))];
+          const [cli, ja] = await Promise.all([
+            svc.from("crm_clients").select("id, name, display_name, deleted_at").in("id", ids),
+            svc.from("notifications").select("user_id, link").eq("type", "radar_pautas").gte("created_at", iso(now - 6 * dayMs)),
+          ]);
+          const nomes = new Map<string, string>();
+          for (const c of (cli.data ?? []) as { id: string; name: string | null; display_name: string | null; deleted_at: string | null }[]) {
+            if (!c.deleted_at) nomes.set(c.id, c.display_name?.trim() || c.name?.trim() || "seu cliente");
+          }
+          const jaFoiRadar = new Set((ja.data ?? []).map((r: { user_id: string; link: string }) => `${r.user_id}:${r.link}`));
+          for (const [k, a] of porCliente) {
+            const clienteId = k.split(":")[1];
+            const nome = nomes.get(clienteId);
+            if (!nome) continue; // cliente apagado
+            const link = `/socialmidia/clientes/${clienteId}/ideias`;
+            if (jaFoiRadar.has(`${a.manager_id}:${link}`)) continue;
+            rows.push({
+              user_id: a.manager_id, type: "radar_pautas",
+              title: a.n === 1 ? `1 pauta nova do Radar pra ${nome}` : `${a.n} pautas novas do Radar pra ${nome}`,
+              description: "Abra as ideias do cliente: cada pauta vira post num toque.",
+              link,
+            });
+          }
+        }
+      } catch (e) {
+        // Falha aqui não pode derrubar os outros avisos do dia.
+        console.error("[daily-notifications] radar_pautas:", e);
       }
     }
 

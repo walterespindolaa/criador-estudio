@@ -95,7 +95,7 @@ export function BaixarMidiasDoPost({ postId, midias, titulo, rotulo: rotuloFixo,
 
   if (chip) {
     return (
-      <button aria-label="Baixar as mídias (.zip com a legenda)" type="button" className={chipCls} onClick={() => void baixarZip()} disabled={zipando} title="Baixar as mídias (.zip com a legenda)">
+      <button type="button" className={chipCls} onClick={() => void baixarZip()} disabled={zipando} title="Baixar as mídias (.zip com a legenda)">
         {zipando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
         {rotuloChip}
       </button>

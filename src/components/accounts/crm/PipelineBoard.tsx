@@ -228,10 +228,10 @@ export function PipelineBoard() {
                       const overdue = !!t.due_date && t.due_date < today;
                       return (
                         <div key={t.id} className="flex items-center gap-2 text-xs rounded-lg hover:bg-muted/40 px-1.5 py-1 -mx-1.5 transition-colors">
-                          <button aria-label="Concluir" onClick={() => updateTask.mutate({ id: t.id, status: "concluida" })} className="shrink-0 text-muted-foreground hover:text-primary" title="Concluir"><Circle className="h-3.5 w-3.5" /></button>
+                          <button onClick={() => updateTask.mutate({ id: t.id, status: "concluida" })} className="shrink-0 text-muted-foreground hover:text-primary" title="Concluir"><Circle className="h-3.5 w-3.5" /></button>
                           <button onClick={() => setPanelEdit(t)} className="flex-1 truncate text-left text-foreground hover:text-primary">{t.title}</button>
                           {t.due_date && <span className={cn("text-[0.625rem] shrink-0", overdue ? "text-destructive font-semibold" : "text-muted-foreground")}>{shortDate(t.due_date)}</span>}
-                          <button aria-label="Editar" onClick={() => setPanelEdit(t)} className="shrink-0 text-muted-foreground hover:text-primary" title="Editar"><Pencil className="h-3 w-3" /></button>
+                          <button onClick={() => setPanelEdit(t)} className="shrink-0 text-muted-foreground hover:text-primary" title="Editar"><Pencil className="h-3 w-3" /></button>
                         </div>
                       );
                     })}
@@ -401,8 +401,8 @@ function LeadTasks({ leadId }: { leadId: string }) {
               </button>
               <button type="button" onClick={() => setEditing(t)} className={cn("flex-1 truncate text-left hover:text-primary", t.status === "concluida" && "line-through text-muted-foreground")}>{t.title}</button>
               {t.due_date && <span className="text-[0.625rem] text-muted-foreground shrink-0">{new Date(t.due_date + "T00:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</span>}
-              <button aria-label="Editar" type="button" onClick={() => setEditing(t)} className="shrink-0 text-muted-foreground hover:text-primary" title="Editar"><Pencil className="h-3.5 w-3.5" /></button>
-              <button aria-label="Excluir" type="button" onClick={() => deleteTask.mutate(t.id)} className="shrink-0 text-muted-foreground hover:text-destructive" title="Excluir"><Trash2 className="h-3.5 w-3.5" /></button>
+              <button type="button" onClick={() => setEditing(t)} className="shrink-0 text-muted-foreground hover:text-primary" title="Editar"><Pencil className="h-3.5 w-3.5" /></button>
+              <button type="button" onClick={() => deleteTask.mutate(t.id)} className="shrink-0 text-muted-foreground hover:text-destructive" title="Excluir"><Trash2 className="h-3.5 w-3.5" /></button>
             </div>
           ))}
         </div>

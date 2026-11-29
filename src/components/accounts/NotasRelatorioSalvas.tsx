@@ -86,7 +86,7 @@ export function NotasRelatorioSalvas({ crmClientId, onAbrirPeriodo }: Props) {
                     {n.updated_at ? `editada em ${new Date(n.updated_at).toLocaleDateString("pt-BR")}` : ""}
                   </span>
                   {onAbrirPeriodo && since && until && (
-                    <button aria-label="Reabrir o relatório deste período (editar, baixar, compartilhar)"
+                    <button
                       type="button"
                       title="Reabrir o relatório deste período (editar, baixar, compartilhar)"
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); onAbrirPeriodo(since, until); }}
@@ -95,7 +95,7 @@ export function NotasRelatorioSalvas({ crmClientId, onAbrirPeriodo }: Props) {
                       <FileText className="h-3.5 w-3.5" />
                     </button>
                   )}
-                  <button aria-label="Excluir nota"
+                  <button
                     type="button"
                     title="Excluir nota"
                     onClick={async (e) => {

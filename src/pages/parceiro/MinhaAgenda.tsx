@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Plus, Loader2, Video, Package, CalendarClock, ListTodo, Trash2, Pencil } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -67,7 +68,10 @@ type LinhaDoDia =
 export default function MinhaAgenda() {
   const hoje = hojeBR();
   const [h1, h2] = hoje.split("-").map(Number);
-  const [ref, setRef] = useState({ ano: h1, mes: h2 });
+  /* Aviso de gravação (29/11/2026) chega com ?dia=AAAA-MM-DD: abre no mês dela. */
+  const [params] = useSearchParams();
+  const diaDoAviso = /^\d{4}-\d{2}-\d{2}$/.test(params.get("dia") ?? "") ? params.get("dia")!.split("-").map(Number) : null;
+  const [ref, setRef] = useState({ ano: diaDoAviso?.[0] ?? h1, mes: diaDoAviso?.[1] ?? h2 });
   const [editando, setEditando] = useState<ItemDaAgenda | "novo" | null>(null);
   const [cardAberto, setCardAberto] = useState<string | null>(null);
 
