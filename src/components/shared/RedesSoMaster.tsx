@@ -3,8 +3,9 @@ import { useProfile } from "@/hooks/useProfile";
 
 /* Painel "Publicar também em" (LinkedIn, YouTube, TikTok). Nasceu só pro
    master (03/11/2026). Desde 25/11/2026 o LinkedIn é de todo mundo ("linkedin
-   acho que ja da pra liberar pra todos"); YouTube e TikTok seguem só pro
-   master, e quem filtra as abas é o próprio painel (redeLiberada). O código
+   acho que ja da pra liberar pra todos") e o YouTube desde 29/11/2026; o
+   TikTok segue só pro master, e quem filtra as abas é o próprio painel
+   (redeLiberada). O código
    continua num pedaço separado, baixado só quando o editor abre. */
 const Painel = lazy(() => import("@/components/shared/PublicarNasRedes").then((m) => ({ default: m.PublicarNasRedes })));
 
