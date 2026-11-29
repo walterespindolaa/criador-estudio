@@ -74,7 +74,7 @@ export default function Entregues() {
   const filtradas = entregas.filter((e) => (!agenciaSel || e.agencia_nome === agenciaSel) && (!situacao || e.aprovacao === situacao));
   const porAgencia = new Map<string, Entrega[]>();
   for (const e of filtradas) porAgencia.set(e.agencia_nome, [...(porAgencia.get(e.agencia_nome) ?? []), e]);
-  const chip = (on: boolean) => cn("inline-flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[13px] font-body font-bold transition-colors",
+  const chip = (on: boolean) => cn("inline-flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[0.8125rem] font-body font-bold transition-colors",
     on ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground");
 
   return (
@@ -100,7 +100,7 @@ export default function Entregues() {
             </div>
           )}
           {filtradas.length === 0 && (
-            <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-[13px] font-body text-muted-foreground">Nenhuma entrega com esse filtro.</p>
+            <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-[0.8125rem] font-body text-muted-foreground">Nenhuma entrega com esse filtro.</p>
           )}
         </>
       )}
@@ -120,7 +120,7 @@ export default function Entregues() {
       ) : (
         [...porAgencia.entries()].map(([agencia, lista]) => (
           <section key={agencia} className="mb-5">
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground mb-2 px-0.5">
+            <p className="text-[0.65625rem] font-bold uppercase tracking-wider text-muted-foreground mb-2 px-0.5">
               {agencia} · {lista.length} entrega{lista.length === 1 ? "" : "s"}
             </p>
             <Card className="rounded-2xl border-border overflow-hidden divide-y divide-border">
@@ -136,28 +136,28 @@ export default function Entregues() {
                       : (e.cliente_nome || "C").charAt(0).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-display font-bold text-[15px] leading-tight text-foreground sm:truncate">{e.titulo || "Sem título"}</span>
-                    <span className="mt-0.5 block text-[12.5px] font-body text-muted-foreground">
+                    <span className="block font-display font-bold text-[0.9375rem] leading-tight text-foreground sm:truncate">{e.titulo || "Sem título"}</span>
+                    <span className="mt-0.5 block text-[0.78125rem] font-body text-muted-foreground">
                       {e.cliente_nome}
                       {e.cache != null && e.cache > 0 && ` · ${brlReais(Number(e.cache))}`}
                     </span>
                     <span className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:hidden">
-                      {e.formato && <span style={formatColorVars(e.formato)} className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-bold", FORMAT_CHIP_SOFT_CLASS)}>{FORMATO[e.formato] ?? e.formato}</span>}
-                      <span className="text-[11px] font-body font-semibold text-muted-foreground">entregue {new Date(e.entregue_em).toLocaleDateString("pt-BR")}</span>
+                      {e.formato && <span style={formatColorVars(e.formato)} className={cn("rounded-full px-2 py-0.5 text-[0.65625rem] font-bold", FORMAT_CHIP_SOFT_CLASS)}>{FORMATO[e.formato] ?? e.formato}</span>}
+                      <span className="text-[0.6875rem] font-body font-semibold text-muted-foreground">entregue {new Date(e.entregue_em).toLocaleDateString("pt-BR")}</span>
                       {e.aprovacao && APROVACAO[e.aprovacao] && (
-                        <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-bold", APROVACAO[e.aprovacao].cls)}>{APROVACAO[e.aprovacao].txt}</span>
+                        <span className={cn("rounded-full px-2 py-0.5 text-[0.65625rem] font-bold", APROVACAO[e.aprovacao].cls)}>{APROVACAO[e.aprovacao].txt}</span>
                       )}
                     </span>
                   </span>
                   <span className="hidden shrink-0 flex-col items-end gap-1 sm:flex">
                     <span className="flex items-center gap-1.5">
-                      {e.formato && <span style={formatColorVars(e.formato)} className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-bold", FORMAT_CHIP_SOFT_CLASS)}>{FORMATO[e.formato] ?? e.formato}</span>}
-                      <span className="rounded-full bg-[hsl(var(--cria-verde)/0.12)] px-2.5 py-1 text-[11px] font-body font-semibold text-[hsl(var(--cria-verde))]">
+                      {e.formato && <span style={formatColorVars(e.formato)} className={cn("rounded-full px-2 py-0.5 text-[0.65625rem] font-bold", FORMAT_CHIP_SOFT_CLASS)}>{FORMATO[e.formato] ?? e.formato}</span>}
+                      <span className="rounded-full bg-[hsl(var(--cria-verde)/0.12)] px-2.5 py-1 text-[0.6875rem] font-body font-semibold text-[hsl(var(--cria-verde))]">
                         ✓ {new Date(e.entregue_em).toLocaleDateString("pt-BR")}
                       </span>
                     </span>
                     {e.aprovacao && APROVACAO[e.aprovacao] && (
-                      <span className={cn("text-[10px] font-bold rounded-full px-2 py-0.5", APROVACAO[e.aprovacao].cls)}>{APROVACAO[e.aprovacao].txt}</span>
+                      <span className={cn("text-[0.625rem] font-bold rounded-full px-2 py-0.5", APROVACAO[e.aprovacao].cls)}>{APROVACAO[e.aprovacao].txt}</span>
                     )}
                   </span>
                 </button>

@@ -52,7 +52,7 @@ function Painel({ color, icon: Icon, valor, label, to, destaque, masked }: {
       {/* min-w-0 no card + break-words no valor: uma mensalidade alta (ex.: R$ 120.000,00)
           quebra a linha em vez de estourar o card na grade de 2 colunas do mobile. */}
       <p className="text-lg sm:text-xl font-display font-extrabold text-foreground leading-tight tabular-nums break-words">{masked ? "••••" : valor}</p>
-      <p className="text-[11px] font-body text-muted-foreground mt-1 leading-tight">{label}</p>
+      <p className="text-[0.6875rem] font-body text-muted-foreground mt-1 leading-tight">{label}</p>
     </Link>
   );
 }
@@ -352,8 +352,8 @@ function ManagerHomeSocialMidia() {
                 {lastClient.logo && <img src={lastClient.logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" />}
               </span>
               <span className="min-w-0">
-                <span className="block text-[10px] font-body font-semibold uppercase tracking-wider text-muted-foreground">Continuar de onde parou</span>
-                <span className="block truncate text-[13px] font-display font-bold text-foreground max-w-[160px]">{lastClient.name}</span>
+                <span className="block text-[0.625rem] font-body font-semibold uppercase tracking-wider text-muted-foreground">Continuar de onde parou</span>
+                <span className="block truncate text-[0.8125rem] font-display font-bold text-foreground max-w-[160px]">{lastClient.name}</span>
               </span>
               <ArrowRight className="h-4 w-4 shrink-0 text-primary" />
             </button>
@@ -375,7 +375,7 @@ function ManagerHomeSocialMidia() {
       <div data-tour="gh-numeros" className="relative mt-6 mb-7">
         {/* Olho único: oculta TODOS os números dos cards de uma vez. */}
         <button type="button" onClick={toggleMasked}
-          className="absolute -top-6 right-0 flex items-center gap-1.5 text-[11px] font-body font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          className="absolute -top-6 right-0 flex items-center gap-1.5 text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground transition-colors"
           aria-label={masked ? "Mostrar números" : "Ocultar números"}>
           {masked ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           {masked ? "Mostrar" : "Ocultar"}
@@ -400,19 +400,19 @@ function ManagerHomeSocialMidia() {
             className={cn("flex min-h-[112px] w-[68vw] max-w-[260px] shrink-0 snap-start flex-col items-stretch justify-start rounded-2xl border bg-card p-3.5 text-left transition-shadow hover:shadow-warm-md md:w-auto md:max-w-none",
               d.hoje ? "border-primary ring-1 ring-primary/30" : "border-border")}>
             <div className="mb-2 flex items-baseline gap-1.5">
-              <span className={cn("text-[11px] font-body font-bold uppercase tracking-wider", d.hoje ? "text-primary" : "text-muted-foreground")}>{d.rot}</span>
+              <span className={cn("text-[0.6875rem] font-body font-bold uppercase tracking-wider", d.hoje ? "text-primary" : "text-muted-foreground")}>{d.rot}</span>
               <span className="text-xl font-display font-extrabold text-foreground">{d.num}</span>
-              {d.hoje && <span className="ml-auto text-[10px] font-body font-bold uppercase text-primary">Hoje</span>}
+              {d.hoje && <span className="ml-auto text-[0.625rem] font-body font-bold uppercase text-primary">Hoje</span>}
             </div>
             {d.itens.length === 0
-              ? <p className="text-[12.5px] font-body text-muted-foreground/70">dia livre</p>
+              ? <p className="text-[0.78125rem] font-body text-muted-foreground/70">dia livre</p>
               : d.itens.slice(0, 4).map((it, i) => (
-                <p key={i} className="mt-1 flex items-center gap-1.5 text-[12.5px] font-body font-medium text-foreground">
+                <p key={i} className="mt-1 flex items-center gap-1.5 text-[0.78125rem] font-body font-medium text-foreground">
                   <i className="block h-2 w-2 shrink-0 rounded-full" style={{ background: it.cor }} />
                   <span className="truncate">{it.texto}</span>
                 </p>
               ))}
-            {d.itens.length > 4 && <p className="mt-1 text-[11.5px] font-body font-semibold text-muted-foreground">+{d.itens.length - 4} no dia</p>}
+            {d.itens.length > 4 && <p className="mt-1 text-[0.71875rem] font-body font-semibold text-muted-foreground">+{d.itens.length - 4} no dia</p>}
           </button>
         ))}
       </div>
@@ -433,11 +433,11 @@ function ManagerHomeSocialMidia() {
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl" style={{ background: `${cor}1f`, color: cor }}>
                   <Icon className="h-4 w-4" />
                 </span>
-                <span className="font-display font-bold text-foreground text-[13px] leading-tight truncate">{m.name}</span>
+                <span className="font-display font-bold text-foreground text-[0.8125rem] leading-tight truncate">{m.name}</span>
               </div>
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 shrink-0">Ativo</span>
-                <span className="text-[10px] text-muted-foreground font-body truncate">Toque para abrir</span>
+                <span className="text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 shrink-0">Ativo</span>
+                <span className="text-[0.625rem] text-muted-foreground font-body truncate">Toque para abrir</span>
               </div>
             </button>
           );
@@ -452,14 +452,13 @@ function ManagerHomeSocialMidia() {
             const Icon = MODULE_ICON[m.code] ?? Sparkles;
             return (
               <button key={m.code} type="button" onClick={() => openModule(m)}
-                className="relative overflow-hidden text-left rounded-2xl border border-border p-3 transition-all hover:-translate-y-0.5 hover:shadow-md"
-                style={{ background: "#F6F2E8" }}>
+                className="relative overflow-hidden text-left rounded-2xl border border-border p-3 transition-all hover:-translate-y-0.5 hover:shadow-md bg-[#F6F2E8] dark:bg-muted">
                 <span className="absolute -top-7 -right-7 h-16 w-16 rounded-full opacity-90" style={{ background: cor }} aria-hidden />
-                <span className="relative grid h-8 w-8 place-items-center rounded-xl bg-white shadow-sm mb-2" style={{ color: cor }}>
+                <span className="relative grid h-8 w-8 place-items-center rounded-xl bg-card shadow-sm mb-2" style={{ color: cor }}>
                   <Icon className="h-4 w-4" />
                 </span>
-                <p className="relative font-display font-bold text-[13px] leading-tight truncate text-[#1a1a2e]">{m.name}</p>
-                <p className="relative mt-1 text-[10.5px] font-body font-semibold" style={{ color: cor }}>
+                <p className="relative font-display font-bold text-[0.8125rem] leading-tight truncate text-foreground">{m.name}</p>
+                <p className="relative mt-1 text-[0.65625rem] font-body font-semibold" style={{ color: cor }}>
                   R$ {(m.price_cents / 100).toFixed(2).replace(".", ",")}/mês · conhecer
                 </p>
               </button>
@@ -534,7 +533,7 @@ function ManagerHomeSocialMidia() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-display font-bold text-foreground truncate">{nomeDe(c) || c.name || "Sem nome"}</span>
-                    {c.instagram && <span className="block text-[11px] font-body text-muted-foreground truncate">@{c.instagram.replace(/^@/, "")}</span>}
+                    {c.instagram && <span className="block text-[0.6875rem] font-body text-muted-foreground truncate">@{c.instagram.replace(/^@/, "")}</span>}
                   </span>
                   {/* Bolinha de saúde: tooltip no hover diz o que significa. */}
                   {h && (
@@ -547,9 +546,9 @@ function ManagerHomeSocialMidia() {
                   )}
                 </div>
                 {/* Texto do status: no mobile (sem hover) é onde a saúde aparece. */}
-                {h && <p className="text-[11px] font-body text-muted-foreground mt-2 leading-snug line-clamp-1">{h.reason}</p>}
+                {h && <p className="text-[0.6875rem] font-body text-muted-foreground mt-2 leading-snug line-clamp-1">{h.reason}</p>}
                 <div className="flex gap-1.5 mt-2.5 flex-wrap">
-                  <span className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full ${c.cria_owner_id ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{c.cria_owner_id ? "Usa o Cria" : "Aprova por link"}</span>
+                  <span className={`text-[0.65625rem] font-bold px-2 py-0.5 rounded-full ${c.cria_owner_id ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{c.cria_owner_id ? "Usa o Cria" : "Aprova por link"}</span>
                 </div>
               </button>
             );
@@ -583,12 +582,12 @@ function ManagerHomeSocialMidia() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-body font-medium text-foreground truncate">{p.title || "Sem título"}</p>
-                  <p className="text-[11px] text-muted-foreground font-body truncate">{ext?.name ?? "Cliente"}</p>
+                  <p className="text-[0.6875rem] text-muted-foreground font-body truncate">{ext?.name ?? "Cliente"}</p>
                   {p.approval_status === "ajuste_solicitado" && p.last_comment && (
-                    <p className="text-[11px] text-orange-700 font-body truncate mt-0.5">"{p.last_comment}"</p>
+                    <p className="text-[0.6875rem] text-orange-700 font-body truncate mt-0.5">"{p.last_comment}"</p>
                   )}
                 </div>
-                <span className={`shrink-0 text-[11px] font-body font-semibold px-2 py-1 rounded-full inline-flex items-center gap-1 ${meta.cls}`}>
+                <span className={`shrink-0 text-[0.6875rem] font-body font-semibold px-2 py-1 rounded-full inline-flex items-center gap-1 ${meta.cls}`}>
                   <MetaIcon className="h-3 w-3" />{meta.label}
                 </span>
                 <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -608,7 +607,7 @@ function ManagerHomeSocialMidia() {
           <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-card px-4 py-3 flex items-center gap-3 mb-8">
             <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center shrink-0"><Ticket className="h-5 w-5 text-primary" /></div>
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Seu cupom</p>
+              <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Seu cupom</p>
               <p className="text-lg font-display font-extrabold text-foreground tracking-wider truncate">{partner.coupon_code}</p>
             </div>
             <CopyButton text={partner.coupon_code} />
@@ -645,7 +644,7 @@ function ManagerHomeSocialMidia() {
 
             <div className="grid sm:grid-cols-2 gap-x-8 gap-y-4 mt-5">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-primary mb-2">O que muda pra você</p>
+                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-primary mb-2">O que muda pra você</p>
                 <div className="space-y-1.5">
                   {[
                     "Cada cliente com login próprio no Cria",
@@ -654,12 +653,12 @@ function ManagerHomeSocialMidia() {
                     "Cliente cancelou? Pausa no inventário e libera o assento",
                     "Adiciona cliente na hora, sem depender de ninguém",
                   ].map((b) => (
-                    <div key={b} className="flex items-start gap-2 text-[13px] font-body text-foreground"><Check className="h-4 w-4 shrink-0 mt-0.5 text-[hsl(var(--cria-verde))]" /> {b}</div>
+                    <div key={b} className="flex items-start gap-2 text-[0.8125rem] font-body text-foreground"><Check className="h-4 w-4 shrink-0 mt-0.5 text-[hsl(var(--cria-verde))]" /> {b}</div>
                   ))}
                 </div>
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-primary mb-2">O que cada cliente recebe</p>
+                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-primary mb-2">O que cada cliente recebe</p>
                 <div className="space-y-1.5">
                   {[
                     "Cria Plano: a Cria IA monta o mês de conteúdo",
@@ -668,7 +667,7 @@ function ManagerHomeSocialMidia() {
                     "Calendário + melhor horário pra postar",
                     "Link na bio, Brandbook e insights do Instagram",
                   ].map((b) => (
-                    <div key={b} className="flex items-start gap-2 text-[13px] font-body text-foreground"><Check className="h-4 w-4 shrink-0 mt-0.5 text-[hsl(var(--cria-verde))]" /> {b}</div>
+                    <div key={b} className="flex items-start gap-2 text-[0.8125rem] font-body text-foreground"><Check className="h-4 w-4 shrink-0 mt-0.5 text-[hsl(var(--cria-verde))]" /> {b}</div>
                   ))}
                 </div>
               </div>

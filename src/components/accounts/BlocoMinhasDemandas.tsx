@@ -54,7 +54,7 @@ export function BlocoMinhasDemandas() {
           <strong>Nenhuma demanda aberta.</strong>{" "}
           <span className="text-muted-foreground">{entregues > 0 ? `Entregues nos últimos 30 dias: ${entregues}.` : "Quando uma agência te mandar trabalho, aparece aqui."}</span>
         </span>
-        <span className="hidden shrink-0 items-center gap-1 text-[13px] font-body font-bold text-violet-700 sm:inline-flex">Minhas demandas <ArrowRight className="h-3.5 w-3.5" /></span>
+        <span className="hidden shrink-0 items-center gap-1 text-[0.8125rem] font-body font-bold text-violet-700 sm:inline-flex">Minhas demandas <ArrowRight className="h-3.5 w-3.5" /></span>
       </button>
     );
   }
@@ -80,7 +80,7 @@ export function BlocoMinhasDemandas() {
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violet-600 text-white"><Briefcase className="h-6 w-6" /></span>
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-xl font-extrabold leading-tight text-foreground">{titulo}</h2>
-          <p className="text-[13.5px] font-body text-muted-foreground">
+          <p className="text-[0.84375rem] font-body text-muted-foreground">
             O que as agências te pediram.
             {atrasadas.length > 0 && <> <span className="font-semibold text-red-700">{atrasadas.length === 1 ? "1 está atrasada." : `${atrasadas.length} estão atrasadas.`}</span></>}
           </p>
@@ -95,9 +95,9 @@ export function BlocoMinhasDemandas() {
         {numeros.map(({ n, txt, Icon, tom }) => (
           <div key={txt} className={cn("rounded-2xl border bg-card px-3.5 py-3",
             tom === "vermelho" && n > 0 ? "border-red-300 bg-red-50" : "border-border")}>
-            <p className={cn("font-display text-[28px] font-extrabold leading-none",
+            <p className={cn("font-display text-[1.75rem] font-extrabold leading-none",
               tom === "vermelho" && n > 0 ? "text-red-600" : tom === "ambar" && n > 0 ? "text-amber-700" : "text-foreground")}>{n}</p>
-            <p className="mt-1 flex items-center gap-1.5 text-[12.5px] font-body text-muted-foreground"><Icon className="h-3.5 w-3.5" />{txt}</p>
+            <p className="mt-1 flex items-center gap-1.5 text-[0.78125rem] font-body text-muted-foreground"><Icon className="h-3.5 w-3.5" />{txt}</p>
           </div>
         ))}
       </div>
@@ -117,7 +117,7 @@ export function BlocoMinhasDemandas() {
                 <span className="block truncate text-sm font-body font-bold text-foreground">{c.titulo || "Peça sem título"}</span>
                 <span className="block truncate text-xs font-body text-muted-foreground">{c.cliente_nome} · {c.agencia_nome}</span>
               </span>
-              <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-body font-bold",
+              <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[0.6875rem] font-body font-bold",
                 late ? "bg-red-600 text-white" : c.prazo_producao === hoje ? "bg-red-100 text-red-700" : "bg-muted text-muted-foreground")}>
                 {!c.prazo_producao ? "sem prazo"
                   : late ? `atrasada ${dias} ${dias === 1 ? "dia" : "dias"}`
@@ -129,7 +129,7 @@ export function BlocoMinhasDemandas() {
         })}
       </div>
       {resto > 0 && (
-        <button type="button" onClick={abrir} className="relative mt-2.5 text-[13px] font-body font-bold text-violet-700 hover:underline">
+        <button type="button" onClick={abrir} className="relative mt-2.5 text-[0.8125rem] font-body font-bold text-violet-700 hover:underline">
           + {resto} {resto === 1 ? "demanda" : "demandas"} na fila
         </button>
       )}

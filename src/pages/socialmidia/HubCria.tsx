@@ -118,11 +118,11 @@ export default function HubCria() {
             <div className="flex items-center justify-between gap-2 mb-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary px-3 py-1">
                 <Radar className="h-3.5 w-3.5" />
-                <span className="text-[10px] font-body font-bold uppercase tracking-wider">Cria Radar</span>
+                <span className="text-[0.625rem] font-body font-bold uppercase tracking-wider">Cria Radar</span>
               </span>
               {/* No celular os créditos viram uma pílula ao lado da etiqueta. */}
               {quota > 0 && (
-                <span className="sm:hidden inline-flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 py-1 text-[11.5px] font-body font-bold text-foreground tabular-nums">
+                <span className="sm:hidden inline-flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 py-1 text-[0.71875rem] font-body font-bold text-foreground tabular-nums">
                   {restantes}/{quota} créditos
                   <span className="h-1.5 w-8 overflow-hidden rounded-full bg-muted">
                     <span
@@ -144,7 +144,7 @@ export default function HubCria() {
 
           {quota > 0 && (
             <div className="hidden sm:block relative w-full sm:w-auto sm:shrink-0 rounded-2xl border border-border bg-background/70 backdrop-blur-sm px-4 py-3 sm:min-w-[172px]">
-              <p className="text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground">Créditos do mês</p>
+              <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Créditos do mês</p>
               <p className="font-display text-2xl font-extrabold text-foreground tabular-nums leading-none mt-1">
                 {restantes}<span className="text-sm font-bold text-muted-foreground">/{quota}</span>
               </p>
@@ -166,7 +166,7 @@ export default function HubCria() {
         <div className="order-3 sm:order-2 border border-dashed border-border rounded-3xl py-16 px-6 text-center">
           <TrendingUp className="h-7 w-7 text-muted-foreground/40 mx-auto mb-3" strokeWidth={1.5} />
           <p className="text-sm font-display font-bold text-foreground">Nenhum cliente ainda</p>
-          <p className="text-[13px] font-body text-muted-foreground mt-1 mb-4">Cadastre um cliente pra começar a espiar os concorrentes dele.</p>
+          <p className="text-[0.8125rem] font-body text-muted-foreground mt-1 mb-4">Cadastre um cliente pra começar a espiar os concorrentes dele.</p>
           <Button onClick={() => navigate("/socialmidia/clientes")}>Ir para Clientes</Button>
         </div>
       ) : (
@@ -175,7 +175,7 @@ export default function HubCria() {
             <AlertTriangle className="h-4 w-4 text-amber-600" />
             <h2 className="text-sm font-display font-extrabold text-foreground">Precisa de atenção</h2>
             {emDia > 0 && (
-              <span className="ml-auto flex items-center gap-1.5 text-[12px] font-body text-muted-foreground">
+              <span className="ml-auto flex items-center gap-1.5 text-[0.75rem] font-body text-muted-foreground">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                 {atencao.length > 0 && <span className="sm:hidden">{atencao.length} · </span>}
                 {emDia} <span className="sm:hidden">em dia</span><span className="hidden sm:inline">{emDia === 1 ? "cliente em dia" : "clientes em dia"}</span>
@@ -187,7 +187,7 @@ export default function HubCria() {
             <div className="rounded-3xl border border-border bg-card p-8 text-center">
               <CheckCircle2 className="h-7 w-7 text-emerald-600 mx-auto mb-2" />
               <p className="text-sm font-display font-bold text-foreground">Está tudo em dia</p>
-              <p className="text-[13px] font-body text-muted-foreground mt-1">
+              <p className="text-[0.8125rem] font-body text-muted-foreground mt-1">
                 Todos os clientes têm concorrente no radar e leitura recente. Bom momento pra usar as pautas paradas.
               </p>
             </div>
@@ -214,8 +214,8 @@ export default function HubCria() {
                       {cli.logo && <img src={cli.logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-display font-bold text-foreground truncate">{cli.name}</span>
-                      <span className="block text-[11.5px] font-body text-muted-foreground truncate">
+                      <span className="block text-[0.875rem] font-display font-bold text-foreground truncate">{cli.name}</span>
+                      <span className="block text-[0.71875rem] font-body text-muted-foreground truncate">
                         {semRadar ? "nenhum concorrente no radar" : `${comps.length} ${comps.length === 1 ? "concorrente" : "concorrentes"}`}
                       </span>
                     </span>
@@ -224,18 +224,18 @@ export default function HubCria() {
 
                   <div className="flex flex-wrap gap-1.5 mt-3">
                     {semRadar ? (
-                      <span className="text-[11px] font-body font-bold px-2 py-0.5 rounded-full bg-destructive/12 text-destructive">
+                      <span className="text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full bg-destructive/12 text-destructive">
                         nunca foi lido
                       </span>
                     ) : (
                       frios.length > 0 && (
-                        <span className="text-[11px] font-body font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700">
+                        <span className="text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700">
                           {frios.length} {frios.length === 1 ? "esfriando" : "esfriando"}
                         </span>
                       )
                     )}
                     {paradas > 0 && (
-                      <span className="text-[11px] font-body px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                      <span className="text-[0.6875rem] font-body px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
                         {paradas} {paradas === 1 ? "pauta parada" : "pautas paradas"}
                       </span>
                     )}
@@ -244,7 +244,7 @@ export default function HubCria() {
               ))}
             </div>
             {atencao.length > 1 && (
-              <p className="sm:hidden mt-1.5 text-center text-[11px] font-body text-muted-foreground">arraste pro lado</p>
+              <p className="sm:hidden mt-1.5 text-center text-[0.6875rem] font-body text-muted-foreground">arraste pro lado</p>
             )}
             </>
           )}
@@ -262,7 +262,7 @@ export default function HubCria() {
             <Placar label="Ninguém abriu" curto="ninguém abriu" valor={placar.novas} cor={placar.novas > 0 ? "text-amber-600" : undefined} />
           </div>
           {placar.novas > 0 && (
-            <p className="text-[12.5px] font-body text-muted-foreground mt-2.5 leading-relaxed rounded-2xl sm:rounded-none bg-amber-500/10 sm:bg-transparent border border-amber-500/25 sm:border-0 px-3 py-2.5 sm:p-0">
+            <p className="text-[0.78125rem] font-body text-muted-foreground mt-2.5 leading-relaxed rounded-2xl sm:rounded-none bg-amber-500/10 sm:bg-transparent border border-amber-500/25 sm:border-0 px-3 py-2.5 sm:p-0">
               <strong className="text-foreground">{placar.novas} pautas prontas estão paradas.</strong>{" "}
               Cada uma custou crédito e ninguém olhou. É aqui que o módulo deixa de se pagar.
             </p>
@@ -292,8 +292,8 @@ export default function HubCria() {
             <Search className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-display font-extrabold text-foreground">Espiar alguém que não é cliente</span>
-            <span className="block text-[12.5px] font-body text-muted-foreground">
+            <span className="block text-[0.875rem] font-display font-extrabold text-foreground">Espiar alguém que não é cliente</span>
+            <span className="block text-[0.78125rem] font-body text-muted-foreground">
               Uma prospecção ou referência de outro nicho. A leitura fica no histórico, em Pesquisas avulsas, fora da ficha de qualquer cliente.
             </span>
           </span>
@@ -313,7 +313,7 @@ function Placar({ label, curto, valor, cor }: { label: string; curto: string; va
   return (
     <div className="rounded-2xl border border-border bg-card px-1.5 py-3 text-center sm:p-4 sm:text-left min-w-0">
       <p className={cn("font-display text-xl sm:text-2xl font-extrabold tabular-nums leading-none", cor ?? "text-foreground")}>{valor}</p>
-      <p className="text-[10.5px] sm:text-[11.5px] font-body text-muted-foreground mt-1.5 leading-tight"><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{label}</span></p>
+      <p className="text-[0.65625rem] sm:text-[0.71875rem] font-body text-muted-foreground mt-1.5 leading-tight"><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{label}</span></p>
     </div>
   );
 }

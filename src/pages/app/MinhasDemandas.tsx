@@ -92,21 +92,21 @@ function rotuloDoDia(chave: string, hoje: string): { titulo: string; tom: "hoje"
 
 /** Selo vermelho de prioridade (15/10/2026). */
 const SeloUrgente = () => (
-  <span className="inline-flex items-center gap-1 rounded-full bg-red-600 text-white text-[11px] font-extrabold pl-1 pr-2 py-0.5">
+  <span className="inline-flex items-center gap-1 rounded-full bg-red-600 text-white text-[0.6875rem] font-extrabold pl-1 pr-2 py-0.5">
     <AlertCircle className="h-3 w-3" strokeWidth={3} /> Urgente
   </span>
 );
 
 /** Selo âmbar de pausa esperando material ou briefing (Walter e Agatha, 09/11/2026). */
 const SeloImpedimento = ({ motivo }: { motivo: string }) => (
-  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2 py-0.5 max-w-full">
+  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[0.6875rem] font-bold px-2 py-0.5 max-w-full">
     <PauseCircle className="h-3 w-3 shrink-0 text-amber-700" strokeWidth={2.5} />
     <span className="truncate">Pausado: {motivo}</span>
   </span>
 );
 
 const EstadoPill = ({ s }: { s: CardDaFila["producao_status"] }) => (
-  <span className={cn("shrink-0 text-[12px] font-bold px-3 py-1.5 rounded-full",
+  <span className={cn("shrink-0 text-[0.75rem] font-bold px-3 py-1.5 rounded-full",
     s === "aguardando" && "bg-foreground text-background",
     s === "em_producao" && "bg-blue-100 text-blue-700",
     s === "ajuste" && "bg-violet-100 text-violet-700",
@@ -170,13 +170,13 @@ function FaixaDoDia({ nome, total, atrasadas, venceHoje, fazendo, emAjuste, entr
       <span aria-hidden className="pointer-events-none absolute right-36 -bottom-20 h-32 w-32 rounded-full bg-violet-200/50 blur-[2px] dark:bg-violet-400/10" />
       <div className="relative flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-body font-extrabold uppercase tracking-[0.09em] text-orange-800/80 dark:text-orange-300">
+          <p className="text-[0.6875rem] font-body font-extrabold uppercase tracking-[0.09em] text-orange-800/80 dark:text-orange-300">
             Sua bancada · {new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" })}
           </p>
-          <h2 className="font-display font-extrabold text-[21px] sm:text-[26px] leading-tight text-foreground mt-1">
+          <h2 className="font-display font-extrabold text-[1.3125rem] sm:text-[1.625rem] leading-tight text-foreground mt-1">
             <span className="hidden sm:inline">{saudacao}{primeiro ? `, ${primeiro}` : ""}. </span>{titulo}
           </h2>
-          <p className="text-[13px] sm:text-sm font-body text-muted-foreground mt-1">{sub}</p>
+          <p className="text-[0.8125rem] sm:text-sm font-body text-muted-foreground mt-1">{sub}</p>
         </div>
         <div className="relative h-[66px] w-[66px] sm:h-[84px] sm:w-[84px] shrink-0" title={`${emDia} de ${total} no prazo`}>
           <svg viewBox="0 0 84 84" className="h-full w-full -rotate-90">
@@ -193,7 +193,7 @@ function FaixaDoDia({ nome, total, atrasadas, venceHoje, fazendo, emAjuste, entr
           <span className="absolute inset-0 grid place-items-center text-center leading-none">
             <span>
               <span className="block font-display font-extrabold text-base sm:text-xl text-foreground">{emDia}/{total}</span>
-              <span className="block text-[9.5px] sm:text-[10px] font-body font-bold text-muted-foreground mt-0.5">em dia</span>
+              <span className="block text-[0.59375rem] sm:text-[0.625rem] font-body font-bold text-muted-foreground mt-0.5">em dia</span>
             </span>
           </span>
         </div>
@@ -210,7 +210,7 @@ function FaixaDoDia({ nome, total, atrasadas, venceHoje, fazendo, emAjuste, entr
               <b.Icon className={cn("h-[18px] w-[18px]", b.cor)} strokeWidth={2.2} />
             </span>
             <span className="min-w-0">
-              <span className={cn("flex items-center gap-1.5 font-display font-extrabold text-[22px] sm:text-2xl leading-none",
+              <span className={cn("flex items-center gap-1.5 font-display font-extrabold text-[1.375rem] sm:text-2xl leading-none",
                 b.alerta && b.v > 0 ? b.cor : "text-foreground")}>
                 {b.v}
                 {b.alerta && b.v > 0 && (
@@ -220,7 +220,7 @@ function FaixaDoDia({ nome, total, atrasadas, venceHoje, fazendo, emAjuste, entr
                   </span>
                 )}
               </span>
-              <span className="block text-[11.5px] sm:text-[12px] font-body font-semibold text-muted-foreground mt-1 leading-tight">{b.l}</span>
+              <span className="block text-[0.71875rem] sm:text-[0.75rem] font-body font-semibold text-muted-foreground mt-1 leading-tight">{b.l}</span>
             </span>
           </div>
         ))}
@@ -298,7 +298,7 @@ export default function MinhasDemandas() {
             cobrança no fim do mês. */}
         {agencias.length > 0 && (
           <div data-tour="pd-agencias" className="mb-5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2 px-0.5">
+            <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-2 px-0.5">
               Trabalho com {agencias.length === 1 ? "esta agência" : `${agencias.length} agências`}
             </p>
             <div className="flex gap-2.5 overflow-x-auto pb-1">
@@ -316,8 +316,8 @@ export default function MinhasDemandas() {
                       {a.agencia_nome.charAt(0).toUpperCase()}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[14px] font-body font-bold text-foreground truncate max-w-[170px]">{a.agencia_nome}</span>
-                      <span className="block text-[12px] font-body text-muted-foreground">
+                      <span className="block text-[0.875rem] font-body font-bold text-foreground truncate max-w-[170px]">{a.agencia_nome}</span>
+                      <span className="block text-[0.75rem] font-body text-muted-foreground">
                         {ROTULO_PAPEL[a.meu_papel] ?? a.meu_papel} · {a.abertos} na mão · {a.entregues_30d} entregues/30d
                       </span>
                       {/* Carga relativa: quanto desta agência está na sua mão,
@@ -330,11 +330,11 @@ export default function MinhasDemandas() {
                     <span className="ml-2 shrink-0 text-right whitespace-nowrap">
                       {receber > 0 ? (
                         <>
-                          <span className="block font-display font-extrabold text-[17px] leading-none text-emerald-600">{brl(receber)}</span>
-                          <span className="block text-[11px] font-body text-muted-foreground mt-1">a receber</span>
+                          <span className="block font-display font-extrabold text-[1.0625rem] leading-none text-emerald-600">{brl(receber)}</span>
+                          <span className="block text-[0.6875rem] font-body text-muted-foreground mt-1">a receber</span>
                         </>
                       ) : null}
-                      <span className={cn("block text-[11px] font-body font-bold", receber > 0 && "mt-0.5",
+                      <span className={cn("block text-[0.6875rem] font-body font-bold", receber > 0 && "mt-0.5",
                         ativa ? "text-primary" : "text-muted-foreground/70")}>
                         {ativa ? "vendo só esta" : "ver clientes"}
                       </span>
@@ -345,7 +345,7 @@ export default function MinhasDemandas() {
             </div>
             {soAgencia && (
               <button type="button" onClick={() => setSoAgencia(null)}
-                className="mt-2 text-[12px] font-body font-bold text-primary hover:underline px-0.5">
+                className="mt-2 text-[0.75rem] font-body font-bold text-primary hover:underline px-0.5">
                 mostrar todas as agências de novo
               </button>
             )}
@@ -370,7 +370,7 @@ export default function MinhasDemandas() {
         <div data-tour="pd-visoes" className="inline-flex gap-1 rounded-full border border-border bg-card p-1 mb-4 flex-wrap">
           {([["prazo", "Por prazo"], ["quadro", "Quadro"], ["cliente", "Por cliente"], ["semana", "Semana"], ["mes", "Mês"]] as const).map(([v, r]) => (
             <button key={v} type="button" onClick={() => setVisao(v)}
-              className={cn("px-4 py-1.5 rounded-full text-[13px] font-display font-semibold transition-colors",
+              className={cn("px-4 py-1.5 rounded-full text-[0.8125rem] font-display font-semibold transition-colors",
                 visao === v ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
               {r}
             </button>
@@ -407,8 +407,8 @@ export default function MinhasDemandas() {
             return (
               <section key={chave} className="mb-5">
                 <div className="flex items-center gap-2.5 mb-2 px-0.5">
-                  <h2 className="font-display font-bold text-[15px] text-foreground">{r.titulo}</h2>
-                  <span className={cn("text-[11px] font-bold px-2.5 py-0.5 rounded-full",
+                  <h2 className="font-display font-bold text-[0.9375rem] text-foreground">{r.titulo}</h2>
+                  <span className={cn("text-[0.6875rem] font-bold px-2.5 py-0.5 rounded-full",
                     r.tom === "hoje" && "bg-red-100 text-red-700",
                     r.tom === "atrasado" && "bg-red-600 text-white",
                     r.tom === "perto" && "bg-amber-100 text-amber-700",
@@ -428,24 +428,24 @@ export default function MinhasDemandas() {
                           : (c.cliente_nome || "C").charAt(0).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block font-display font-bold text-[14.5px] text-foreground leading-tight truncate">{c.titulo || "Sem título"}</span>
+                        <span className="block font-display font-bold text-[0.90625rem] text-foreground leading-tight truncate">{c.titulo || "Sem título"}</span>
                         <span className="flex items-center gap-2 mt-1 flex-wrap">
                           {c.urgente && <SeloUrgente />}
                           {c.impedimento && <SeloImpedimento motivo={c.impedimento} />}
                           <span className="text-xs font-body font-semibold text-foreground/85 truncate">{c.cliente_nome}</span>
-                          <span className="text-[12px] font-body text-muted-foreground">via {c.agencia_nome}</span>
-                          {c.formato && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{FORMATO[c.formato] ?? c.formato}</span>}
-                          {c.publica_em && <span className="text-[12px] font-body text-muted-foreground">publica {dataBR(c.publica_em)}</span>}
+                          <span className="text-[0.75rem] font-body text-muted-foreground">via {c.agencia_nome}</span>
+                          {c.formato && <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{FORMATO[c.formato] ?? c.formato}</span>}
+                          {c.publica_em && <span className="text-[0.75rem] font-body text-muted-foreground">publica {dataBR(c.publica_em)}</span>}
                           {c.cache != null && c.cache > 0 && (
-                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-800">
+                            <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-800">
                               R$ {c.cache.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                             </span>
                           )}
                           {c.prazo_status === "proposto" && (
-                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">prazo pra confirmar</span>
+                            <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">prazo pra confirmar</span>
                           )}
                           {c.prazo_status === "negociando" && (
-                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">prazo em negociação</span>
+                            <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">prazo em negociação</span>
                           )}
                         </span>
                       </span>
@@ -493,22 +493,22 @@ function SemanaDoParceiro({ fila, hoje, aoAbrir }: {
             <div key={d.iso} className={cn("rounded-2xl border bg-card p-2.5 min-h-[150px]",
               d.iso === hoje ? "border-violet-400 ring-1 ring-violet-300" : "border-border")}>
               <p className="flex items-baseline gap-1.5 mb-2 px-0.5">
-                <span className="text-[11px] font-bold uppercase text-muted-foreground">{d.rotulo}</span>
-                <span className={cn("font-display font-extrabold text-[15px]", d.iso === hoje && "text-violet-600")}>{d.dia}</span>
-                {doDia.length > 0 && <span className="ml-auto text-[11px] font-bold text-muted-foreground bg-muted rounded-full px-1.5">{doDia.length}</span>}
+                <span className="text-[0.6875rem] font-bold uppercase text-muted-foreground">{d.rotulo}</span>
+                <span className={cn("font-display font-extrabold text-[0.9375rem]", d.iso === hoje && "text-violet-600")}>{d.dia}</span>
+                {doDia.length > 0 && <span className="ml-auto text-[0.6875rem] font-bold text-muted-foreground bg-muted rounded-full px-1.5">{doDia.length}</span>}
               </p>
               {doDia.length === 0 ? (
-                <p className="text-[11px] font-body text-muted-foreground/50 text-center pt-6">livre</p>
+                <p className="text-[0.6875rem] font-body text-muted-foreground/50 text-center pt-6">livre</p>
               ) : doDia.map((c) => (
                 <button key={c.post_id} onClick={() => aoAbrir(c.post_id)}
-                  className={cn("w-full text-left rounded-lg px-2 py-1.5 mb-1.5 border-l-[3px] text-[12px] leading-tight transition-transform hover:translate-x-0.5",
+                  className={cn("w-full text-left rounded-lg px-2 py-1.5 mb-1.5 border-l-[3px] text-[0.75rem] leading-tight transition-transform hover:translate-x-0.5",
                     c.urgente ? "bg-red-50 border-red-600 ring-1 ring-red-300"
                     : c.producao_status === "ajuste" ? "bg-violet-50 border-violet-500"
                     : c.producao_status === "em_producao" ? "bg-blue-50 border-blue-500"
                     : "bg-orange-50 border-orange-500")}>
-                  {c.urgente && <span className="block text-[10px] font-extrabold uppercase tracking-wide text-red-700">Urgente</span>}
+                  {c.urgente && <span className="block text-[0.625rem] font-extrabold uppercase tracking-wide text-red-700">Urgente</span>}
                   <span className="block font-bold truncate">{c.titulo || "Sem título"}</span>
-                  <span className="block text-[11px] text-muted-foreground truncate mt-0.5">{c.cliente_nome}</span>
+                  <span className="block text-[0.6875rem] text-muted-foreground truncate mt-0.5">{c.cliente_nome}</span>
                 </button>
               ))}
             </div>
@@ -516,7 +516,7 @@ function SemanaDoParceiro({ fila, hoje, aoAbrir }: {
         })}
       </div>
       {semPrazo.length > 0 && (
-        <p className="text-[12px] font-body text-muted-foreground mt-3 px-0.5">
+        <p className="text-[0.75rem] font-body text-muted-foreground mt-3 px-0.5">
           {semPrazo.length} card{semPrazo.length === 1 ? "" : "s"} sem prazo combinado (aparecem na visão Por prazo).
         </p>
       )}
@@ -565,14 +565,14 @@ function HistoricoDeVersoes({ aberto, aoFechar, versoes, carregando }: {
   return (
     <Dialog open={aberto} onOpenChange={(v) => !v && aoFechar()}>
       <DialogContent className="sm:max-w-lg rounded-2xl max-h-[85vh] overflow-y-auto">
-        <DialogTitle className="font-display font-bold text-[16px]">Versões desta peça</DialogTitle>
-        <p className="text-[12.5px] font-body text-muted-foreground -mt-1">
+        <DialogTitle className="font-display font-bold text-[1rem]">Versões desta peça</DialogTitle>
+        <p className="text-[0.78125rem] font-body text-muted-foreground -mt-1">
           O que você entregou em cada rodada. A agência e o cliente veem só a versão atual.
         </p>
         {carregando ? (
           <div className="grid place-items-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : porRodada.length === 0 ? (
-          <p className="text-[13px] font-body text-muted-foreground py-6 text-center">
+          <p className="text-[0.8125rem] font-body text-muted-foreground py-6 text-center">
             Ainda só existe uma versão desta peça.
           </p>
         ) : (
@@ -580,13 +580,13 @@ function HistoricoDeVersoes({ aberto, aoFechar, versoes, carregando }: {
             {porRodada.map(([rodada, itens]) => (
               <section key={rodada}>
                 <p className="flex items-center gap-2 mb-1.5">
-                  <span className="font-display font-bold text-[13.5px] text-foreground">
+                  <span className="font-display font-bold text-[0.84375rem] text-foreground">
                     {rodada === 0 ? "Entrega original" : `Revisão ${rodada}`}
                   </span>
                   {itens[0]?.atual && (
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">é a que vale</span>
+                    <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">é a que vale</span>
                   )}
-                  <span className="text-[12px] font-body text-muted-foreground">
+                  <span className="text-[0.75rem] font-body text-muted-foreground">
                     {new Date(itens[0].em).toLocaleDateString("pt-BR")}
                   </span>
                 </p>
@@ -600,7 +600,7 @@ function HistoricoDeVersoes({ aberto, aoFechar, versoes, carregando }: {
                           v.atual ? "border-green-400" : "border-border opacity-70 hover:opacity-100")}>
                         {ehImagem
                           ? <img src={src} alt={v.nome ?? ""} loading="lazy" className="w-full h-full object-cover" />
-                          : <span className="w-full h-full grid place-items-center px-1 text-[11px] font-body font-bold text-muted-foreground text-center leading-tight">
+                          : <span className="w-full h-full grid place-items-center px-1 text-[0.6875rem] font-body font-bold text-muted-foreground text-center leading-tight">
                               {v.nome?.slice(0, 22) || "arquivo"}
                             </span>}
                       </a>
@@ -623,13 +623,13 @@ function PausadoEmTudo() {
       <span className="w-12 h-12 rounded-2xl bg-amber-100 grid place-items-center mx-auto mb-3">
         <PauseCircle className="h-5 w-5 text-amber-700" />
       </span>
-      <p className="font-display font-extrabold text-[17px] text-foreground">Suas agências pausaram o vínculo</p>
-      <p className="text-[13px] font-body text-muted-foreground mt-1.5 max-w-md mx-auto leading-relaxed">
+      <p className="font-display font-extrabold text-[1.0625rem] text-foreground">Suas agências pausaram o vínculo</p>
+      <p className="text-[0.8125rem] font-body text-muted-foreground mt-1.5 max-w-md mx-auto leading-relaxed">
         Enquanto estiver assim, nenhuma demanda nova chega aqui. Não é nada com o seu trabalho:
         pausa é o jeito da agência segurar a fila sem desfazer a parceria. Quando reativarem, seus
         cards voltam a cair nesta tela.
       </p>
-      <p className="text-[13px] font-body text-foreground mt-3 max-w-md mx-auto leading-relaxed">
+      <p className="text-[0.8125rem] font-body text-foreground mt-3 max-w-md mx-auto leading-relaxed">
         O que já é seu continua no lugar:
       </p>
       <div className="flex items-center justify-center gap-2 mt-3 flex-wrap">
@@ -675,8 +675,8 @@ function ComeceAqui() {
   return (
     <div>
       <Card className="rounded-2xl border-border p-5 mb-4 bg-gradient-to-br from-orange-50/60 to-transparent">
-        <p className="font-display font-extrabold text-[17px]">Nenhuma demanda aberta por enquanto</p>
-        <p className="text-[13px] font-body text-muted-foreground mt-1 max-w-xl leading-relaxed">
+        <p className="font-display font-extrabold text-[1.0625rem]">Nenhuma demanda aberta por enquanto</p>
+        <p className="text-[0.8125rem] font-body text-muted-foreground mt-1 max-w-xl leading-relaxed">
           Quando uma social mídia delegar um post pra você, ele aparece aqui e o aviso chega no seu
           celular na hora. Enquanto isso, é assim que o trabalho flui:
         </p>
@@ -685,8 +685,8 @@ function ComeceAqui() {
           se cadastrava sozinho via quatro cartões e nenhum botão. O código
           vai no WhatsApp; a social mídia cola em Equipe e o vínculo nasce. */}
       <Card className="rounded-2xl border-primary/40 bg-primary/5 p-5 mb-4">
-        <p className="font-display font-extrabold text-[15px]">Chame a sua agência</p>
-        <p className="text-[13px] font-body text-muted-foreground mt-1 leading-relaxed">
+        <p className="font-display font-extrabold text-[0.9375rem]">Chame a sua agência</p>
+        <p className="text-[0.8125rem] font-body text-muted-foreground mt-1 leading-relaxed">
           Manda o seu código pra social mídia que você atende. Ela cola em <strong className="text-foreground">Equipe</strong> e você entra na equipe de produção dela na hora.
         </p>
         <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-2">
@@ -704,8 +704,8 @@ function ComeceAqui() {
             <span className={cn("w-9 h-9 rounded-xl grid place-items-center mb-2.5", p.cor)}>
               <p.Icone className="h-[18px] w-[18px]" strokeWidth={1.75} />
             </span>
-            <p className="font-display font-bold text-[14px]">{p.titulo}</p>
-            <p className="text-[12.5px] font-body text-muted-foreground mt-1 leading-relaxed">{p.texto}</p>
+            <p className="font-display font-bold text-[0.875rem]">{p.titulo}</p>
+            <p className="text-[0.78125rem] font-body text-muted-foreground mt-1 leading-relaxed">{p.texto}</p>
           </Card>
         ))}
       </div>
@@ -753,11 +753,11 @@ function QuadroDoParceiro({ fila, hoje, aoAbrir, papel }: {
       <div className="rounded-2xl border border-border p-2.5 bg-orange-50/70">
         <p className="flex items-center gap-2 px-1 pb-2">
           <span className="w-2 h-2 rounded-full bg-orange-500" />
-          <span className="font-display font-bold text-[13px]">Novo</span>
-          <span className="ml-auto text-[11px] font-bold text-muted-foreground bg-card rounded-full px-2 py-0.5 border border-border">{novos.length}</span>
+          <span className="font-display font-bold text-[0.8125rem]">Novo</span>
+          <span className="ml-auto text-[0.6875rem] font-bold text-muted-foreground bg-card rounded-full px-2 py-0.5 border border-border">{novos.length}</span>
         </p>
         {novos.length === 0
-          ? <p className="text-[12px] font-body text-muted-foreground/60 text-center py-6">vazio</p>
+          ? <p className="text-[0.75rem] font-body text-muted-foreground/60 text-center py-6">vazio</p>
           : novos.map((c) => <CartaoQuadro key={c.post_id} c={c} hoje={hoje} meta={metas[c.post_id]} onOpen={() => aoAbrir(c.post_id)} />)}
       </div>
 
@@ -765,10 +765,10 @@ function QuadroDoParceiro({ fila, hoje, aoAbrir, papel }: {
       <div className="rounded-2xl border border-border p-2.5 bg-blue-50/70">
         <p className="flex items-center gap-2 px-1 pb-2">
           <span className="w-2 h-2 rounded-full bg-blue-500" />
-          <span className="font-display font-bold text-[13px]">Fazendo</span>
-          <span className="text-[8.5px] font-bold uppercase tracking-wide bg-blue-600 text-white rounded-full px-2 py-0.5">suas etapas</span>
+          <span className="font-display font-bold text-[0.8125rem]">Fazendo</span>
+          <span className="text-[0.53125rem] font-bold uppercase tracking-wide bg-blue-600 text-white rounded-full px-2 py-0.5">suas etapas</span>
           <button type="button" onClick={() => setEditandoEtapas(true)}
-            className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-blue-800 hover:text-blue-900">
+            className="ml-auto inline-flex items-center gap-1 text-[0.6875rem] font-bold text-blue-800 hover:text-blue-900">
             <Pencil className="h-3 w-3" /> Editar etapas
           </button>
         </p>
@@ -789,12 +789,12 @@ function QuadroDoParceiro({ fila, hoje, aoAbrir, papel }: {
                 <Droppable key={et.id} droppableId={et.id}>
                   {(prov, snap) => (
                     <div ref={prov.innerRef} {...prov.droppableProps}
-                      className={cn("rounded-xl border border-dashed border-blue-200 bg-white/60 p-1.5 min-h-[120px] transition-colors",
+                      className={cn("rounded-xl border border-dashed border-blue-200 dark:border-blue-900 bg-white/60 dark:bg-white/5 p-1.5 min-h-[120px] transition-colors",
                         // w-[78vw] no celular: a coluna seguinte fica espiando na
                         // borda, que é o que ensina que dá pra arrastar pro lado.
                         "w-[78vw] max-w-[260px] shrink-0 snap-start sm:w-auto sm:max-w-none sm:shrink",
                         snap.isDraggingOver && "border-blue-500 bg-blue-100/50")}>
-                      <p className="text-[11px] font-bold text-blue-900/80 px-1 pb-1.5 truncate">{et.nome} <span className="opacity-60">({doLane.length})</span></p>
+                      <p className="text-[0.6875rem] font-bold text-blue-900/80 px-1 pb-1.5 truncate">{et.nome} <span className="opacity-60">({doLane.length})</span></p>
                       {doLane.map((c, i) => (
                         <Draggable key={c.post_id} draggableId={c.post_id} index={i} disableInteractiveElementBlocking>
                           {(dp, ds) => (
@@ -814,7 +814,7 @@ function QuadroDoParceiro({ fila, hoje, aoAbrir, papel }: {
             })}
           </div>
         </DragDropContext>
-        <p className="text-[11px] font-body text-blue-900/60 px-1 pt-1.5">
+        <p className="text-[0.6875rem] font-body text-blue-900/60 px-1 pt-1.5">
           Arraste entre as SUAS etapas. A agência vê só "Fazendo": o processo é seu.
         </p>
       </div>
@@ -823,11 +823,11 @@ function QuadroDoParceiro({ fila, hoje, aoAbrir, papel }: {
       <div className="rounded-2xl border border-border p-2.5 bg-violet-50/70">
         <p className="flex items-center gap-2 px-1 pb-2">
           <span className="w-2 h-2 rounded-full bg-violet-500" />
-          <span className="font-display font-bold text-[13px]">Ajuste</span>
-          <span className="ml-auto text-[11px] font-bold text-muted-foreground bg-card rounded-full px-2 py-0.5 border border-border">{ajustes.length}</span>
+          <span className="font-display font-bold text-[0.8125rem]">Ajuste</span>
+          <span className="ml-auto text-[0.6875rem] font-bold text-muted-foreground bg-card rounded-full px-2 py-0.5 border border-border">{ajustes.length}</span>
         </p>
         {ajustes.length === 0
-          ? <p className="text-[12px] font-body text-muted-foreground/60 text-center py-6">vazio</p>
+          ? <p className="text-[0.75rem] font-body text-muted-foreground/60 text-center py-6">vazio</p>
           : ajustes.map((c) => <CartaoQuadro key={c.post_id} c={c} hoje={hoje} meta={metas[c.post_id]} onOpen={() => aoAbrir(c.post_id)} />)}
       </div>
 
@@ -835,25 +835,25 @@ function QuadroDoParceiro({ fila, hoje, aoAbrir, papel }: {
       <div className="rounded-2xl border border-border bg-green-50/70 p-2.5">
         <p className="flex items-center gap-2 px-1 pb-2">
           <span className="w-2 h-2 rounded-full bg-green-600" />
-          <span className="font-display font-bold text-[13px]">Entregue</span>
-          <span className="ml-auto text-[11px] font-bold text-muted-foreground bg-card rounded-full px-2 py-0.5 border border-border">{entregues.length}</span>
+          <span className="font-display font-bold text-[0.8125rem]">Entregue</span>
+          <span className="ml-auto text-[0.6875rem] font-bold text-muted-foreground bg-card rounded-full px-2 py-0.5 border border-border">{entregues.length}</span>
         </p>
         {entregues.length === 0
-          ? <p className="text-[12px] font-body text-muted-foreground/60 text-center py-6">vazio</p>
+          ? <p className="text-[0.75rem] font-body text-muted-foreground/60 text-center py-6">vazio</p>
           : entregues.slice(0, 6).map((e) => (
             <button key={e.post_id} onClick={() => aoAbrir(e.post_id)}
               className="w-full text-left rounded-xl border border-border bg-card px-3 py-2.5 mb-2 shadow-sm hover:shadow transition-shadow">
-              <span className="block font-display font-bold text-[13px] leading-tight">{e.titulo || "Sem título"}</span>
-              <span className="block text-[11px] font-body text-muted-foreground mt-1">
+              <span className="block font-display font-bold text-[0.8125rem] leading-tight">{e.titulo || "Sem título"}</span>
+              <span className="block text-[0.6875rem] font-body text-muted-foreground mt-1">
                 {e.cliente_nome} · ✓ {new Date(e.entregue_em).toLocaleDateString("pt-BR")}
               </span>
               {acompEntregues?.get(e.post_id)?.cliente_decisao === "aprovado" && (
-                <span className="inline-block mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">Cliente aprovou</span>
+                <span className="inline-block mt-1.5 text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">Cliente aprovou</span>
               )}
             </button>
           ))}
         {entregues.length > 6 && (
-          <p className="text-[11px] font-body text-muted-foreground text-center pt-1">o resto está em Entregues</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground text-center pt-1">o resto está em Entregues</p>
         )}
       </div>
 
@@ -894,38 +894,38 @@ function CartaoQuadro({ c, hoje, meta, onOpen }: {
       )}
       <span className="block px-3 py-2.5">
       <span className="flex items-center gap-2 mb-1.5">
-        <span className="w-5 h-5 rounded-md grid place-items-center text-white text-[11px] font-bold shrink-0 overflow-hidden"
+        <span className="w-5 h-5 rounded-md grid place-items-center text-white text-[0.6875rem] font-bold shrink-0 overflow-hidden"
           style={{ background: c.cliente_cor || "#EA4918" }}>
           {c.cliente_logo
             ? <img src={c.cliente_logo} alt="" className="w-full h-full object-cover" />
             : (c.cliente_nome || "C").charAt(0).toUpperCase()}
         </span>
-        <span className="text-[11px] font-body font-semibold text-muted-foreground truncate">{c.cliente_nome}</span>
+        <span className="text-[0.6875rem] font-body font-semibold text-muted-foreground truncate">{c.cliente_nome}</span>
       </span>
       {c.urgente && <span className="block mb-1.5"><SeloUrgente /></span>}
-      <span className="block font-display font-bold text-[13px] leading-tight">{c.titulo || "Sem título"}</span>
+      <span className="block font-display font-bold text-[0.8125rem] leading-tight">{c.titulo || "Sem título"}</span>
       {c.impedimento && (
-        <span className="mt-1.5 p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11.5px] font-body flex items-center justify-between gap-2">
+        <span className="mt-1.5 p-2 rounded-lg bg-amber-50 border border-amber-200 text-[0.71875rem] font-body flex items-center justify-between gap-2">
           <span className="text-amber-800 font-bold flex items-center gap-1 min-w-0">
             <span className="shrink-0">⏸</span>
             <span className="truncate">{c.impedimento}</span>
           </span>
-          <span className="text-[10px] text-amber-600 font-semibold shrink-0">Agência avisada</span>
+          <span className="text-[0.625rem] text-amber-600 font-semibold shrink-0">Agência avisada</span>
         </span>
       )}
       <span className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-        {c.formato && <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{FORMATO[c.formato] ?? c.formato}</span>}
+        {c.formato && <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{FORMATO[c.formato] ?? c.formato}</span>}
         {c.prazo_producao && (
-          <span className={cn("text-[11px] font-bold px-1.5 py-0.5 rounded-full",
+          <span className={cn("text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full",
             atrasado ? "bg-red-600 text-white" : c.prazo_producao === hoje ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700")}>
             {atrasado ? "atrasado" : c.prazo_producao === hoje ? "hoje" : dataBR(c.prazo_producao)}
           </span>
         )}
-        {c.prazo_status === "proposto" && <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">prazo pra confirmar</span>}
+        {c.prazo_status === "proposto" && <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">prazo pra confirmar</span>}
       </span>
       {total > 0 && (
         <>
-          <span className="block text-[11px] font-body text-muted-foreground mt-1.5">☑ {feitos}/{total} do seu checklist</span>
+          <span className="block text-[0.6875rem] font-body text-muted-foreground mt-1.5">☑ {feitos}/{total} do seu checklist</span>
           <span className="block h-1 rounded-full bg-muted overflow-hidden mt-1">
             <span className="block h-full bg-green-500" style={{ width: `${Math.round((feitos / total) * 100)}%` }} />
           </span>
@@ -942,30 +942,30 @@ function CartaoQuadro({ c, hoje, meta, onOpen }: {
               <div className="flex flex-wrap gap-1">
                 {["Aguardando fotos da cliente", "Aguardando briefing", "Aguardando aprovação de copy"].map((sug) => (
                   <button key={sug} type="button" onClick={() => setMotivoPausa(sug)}
-                    className={cn("text-[10.5px] font-body font-bold px-2 py-0.5 rounded-full border transition-colors",
-                      motivoPausa === sug ? "bg-amber-700 text-white border-amber-700" : "bg-white text-amber-900 border-amber-200")}>
+                    className={cn("text-[0.65625rem] font-body font-bold px-2 py-0.5 rounded-full border transition-colors",
+                      motivoPausa === sug ? "bg-amber-700 text-white border-amber-700" : "bg-card text-amber-900 border-amber-200")}>
                     {sug}
                   </button>
                 ))}
               </div>
               <input type="text" value={motivoPausa} onChange={(e) => setMotivoPausa(e.target.value)}
                 placeholder="Ex.: Aguardando fotos da cliente"
-                className="w-full rounded-md border border-amber-200 bg-white px-2 py-1 text-[11.5px] font-body" />
+                className="w-full rounded-md border border-amber-200 bg-card px-2 py-1 text-[0.71875rem] font-body" />
               <div className="flex items-center gap-1.5">
                 <button type="button" disabled={ocupado || !motivoPausa.trim()}
                   onClick={() => { impedimento.mutate(motivoPausa.trim()); setAbrindoPausa(false); }}
-                  className="flex-1 py-1 px-2 rounded-md bg-amber-700 text-white text-[11px] font-bold disabled:opacity-50">
+                  className="flex-1 py-1 px-2 rounded-md bg-amber-700 text-white text-[0.6875rem] font-bold disabled:opacity-50">
                   Avisar agência
                 </button>
                 {c.impedimento && (
                   <button type="button" disabled={ocupado}
                     onClick={() => { impedimento.mutate(null); setAbrindoPausa(false); }}
-                    className="py-1 px-2 rounded-md border border-amber-300 bg-white text-amber-900 text-[11px] font-bold">
+                    className="py-1 px-2 rounded-md border border-amber-300 bg-card text-amber-900 text-[0.6875rem] font-bold">
                     Destravar
                   </button>
                 )}
                 <button type="button" onClick={() => setAbrindoPausa(false)}
-                  className="py-1 px-2 text-[11px] font-body text-muted-foreground">
+                  className="py-1 px-2 text-[0.6875rem] font-body text-muted-foreground">
                   Fechar
                 </button>
               </div>
@@ -977,16 +977,16 @@ function CartaoQuadro({ c, hoje, meta, onOpen }: {
                 if (c.impedimento && !abrindoPausa) impedimento.mutate(null);
                 else setAbrindoPausa((v) => !v);
               }}
-              className="flex-1 py-1.5 px-2 rounded-lg border border-border bg-background text-[11px] font-bold text-foreground/85 hover:bg-muted/60 transition-colors text-center">
+              className="flex-1 py-1.5 px-2 rounded-lg border border-border bg-background text-[0.6875rem] font-bold text-foreground/85 hover:bg-muted/60 transition-colors text-center">
               {c.impedimento ? "▶ Destravar" : "⏸ Pausar / Esperando"}
             </button>
             <button type="button" disabled={ocupado}
               onClick={() => marcar.mutate({ status: "aguardando" })}
-              className="py-1.5 px-2 rounded-lg border border-border bg-background text-[11px] font-bold text-muted-foreground hover:text-foreground transition-colors text-center">
+              className="py-1.5 px-2 rounded-lg border border-border bg-background text-[0.6875rem] font-bold text-muted-foreground hover:text-foreground transition-colors text-center">
               ↩ Voltar p/ Novo
             </button>
             <button type="button" onClick={onOpen}
-              className="py-1.5 px-2.5 rounded-lg bg-[#EA4918] text-white text-[11px] font-bold hover:bg-[#d83f10] transition-colors text-center">
+              className="py-1.5 px-2.5 rounded-lg bg-[#EA4918] text-white text-[0.6875rem] font-bold hover:bg-[#d83f10] transition-colors text-center">
               Entregar
             </button>
           </div>
@@ -1010,7 +1010,7 @@ function EditorEtapasDialog({ aberto, aoFechar, etapas, criar, renomear, excluir
     <Dialog open={aberto} onOpenChange={(v) => !v && aoFechar()}>
       <DialogContent className="max-w-sm rounded-2xl">
         <DialogTitle className="font-display font-extrabold">Minhas etapas do Fazendo</DialogTitle>
-        <p className="text-[12px] font-body text-muted-foreground -mt-1">
+        <p className="text-[0.75rem] font-body text-muted-foreground -mt-1">
           O seu jeito de trabalhar, do seu jeito. As agências continuam vendo só "Fazendo".
         </p>
         <div className="space-y-2 mt-1">
@@ -1018,7 +1018,7 @@ function EditorEtapasDialog({ aberto, aoFechar, etapas, criar, renomear, excluir
             <div key={et.id} className="flex items-center gap-2">
               <input defaultValue={et.nome}
                 onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== et.nome) renomear.mutate({ id: et.id, nome: v }); }}
-                className="flex-1 rounded-xl border border-border bg-muted/30 px-3 py-2 text-[13px] font-body font-semibold" />
+                className="flex-1 rounded-xl border border-border bg-muted/30 px-3 py-2 text-[0.8125rem] font-body font-semibold" />
               <button type="button" aria-label={`Excluir ${et.nome}`} onClick={() => excluir.mutate(et.id)}
                 className="text-muted-foreground hover:text-destructive p-1.5"><X className="h-4 w-4" /></button>
             </div>
@@ -1027,7 +1027,7 @@ function EditorEtapasDialog({ aberto, aoFechar, etapas, criar, renomear, excluir
         <div className="flex items-center gap-2 mt-1">
           <input value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Nova etapa"
             onKeyDown={(e) => { if (e.key === "Enter" && nova.trim()) { criar.mutate(nova); setNova(""); } }}
-            className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-[13px] font-body" />
+            className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-[0.8125rem] font-body" />
           <Button size="sm" className="rounded-xl" disabled={!nova.trim() || criar.isPending}
             onClick={() => { criar.mutate(nova); setNova(""); }}>
             <Plus className="h-4 w-4" />
@@ -1098,20 +1098,20 @@ function PorClienteDoParceiro({ fila, hoje, aoAbrir }: {
                   mata o bege chapado que o Walter reclamou. */}
               <header className="px-3 py-2.5 flex items-center gap-2.5"
                 style={{ background: `linear-gradient(135deg, ${cor}22, ${cor}0d)`, borderBottom: `2px solid ${cor}` }}>
-                <span className="w-8 h-8 rounded-lg grid place-items-center text-white text-[12px] font-bold overflow-hidden shrink-0 border border-white/60"
+                <span className="w-8 h-8 rounded-lg grid place-items-center text-white text-[0.75rem] font-bold overflow-hidden shrink-0 border border-white/60"
                   style={{ background: cor }}>
                   {primeiro?.cliente_logo
                     ? <img src={primeiro.cliente_logo} alt="" className="w-full h-full object-cover" />
                     : g.nome.charAt(0).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-display font-bold text-[13.5px] leading-tight truncate">{g.nome}</span>
-                  <span className="block text-[11px] font-body text-muted-foreground truncate">
+                  <span className="block font-display font-bold text-[0.84375rem] leading-tight truncate">{g.nome}</span>
+                  <span className="block text-[0.6875rem] font-body text-muted-foreground truncate">
                     via {primeiro?.agencia_nome} · {g.cards.length} na mão
                   </span>
                 </span>
                 {atrasados > 0 && (
-                  <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-red-600 text-white shrink-0">
+                  <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full bg-red-600 text-white shrink-0">
                     {atrasados} atrasado{atrasados === 1 ? "" : "s"}
                   </span>
                 )}
@@ -1125,10 +1125,10 @@ function PorClienteDoParceiro({ fila, hoje, aoAbrir }: {
                   <button type="button" onClick={() => setFicha(marca)}
                     className="w-full text-left rounded-xl border-2 border-dashed px-3 py-2.5 transition-colors hover:bg-card"
                     style={{ borderColor: `${cor}66`, background: `${cor}0a` }}>
-                    <span className="flex items-center gap-1.5 font-display font-bold text-[12.5px]" style={{ color: cor }}>
+                    <span className="flex items-center gap-1.5 font-display font-bold text-[0.78125rem]" style={{ color: cor }}>
                       <Sparkles className="h-3.5 w-3.5" /> Infos do cliente
                     </span>
-                    <span className="block text-[11px] font-body text-muted-foreground mt-0.5 leading-snug">
+                    <span className="block text-[0.6875rem] font-body text-muted-foreground mt-0.5 leading-snug">
                       {[marca.links?.length ? `${marca.links.length} link${marca.links.length === 1 ? "" : "s"} de material` : null,
                         marca.referencias?.length ? `${marca.referencias.length} refs` : null,
                         marca.evitar?.trim() ? "regras do que evitar" : null,
@@ -1137,7 +1137,7 @@ function PorClienteDoParceiro({ fila, hoje, aoAbrir }: {
                     </span>
                   </button>
                 ) : (
-                  <p className="rounded-xl border border-dashed border-border px-3 py-2.5 text-[11px] font-body text-muted-foreground leading-snug">
+                  <p className="rounded-xl border border-dashed border-border px-3 py-2.5 text-[0.6875rem] font-body text-muted-foreground leading-snug">
                     A ficha desta marca aparece aqui assim que a agência preencher o brandbook dela.
                   </p>
                 )}
@@ -1152,7 +1152,7 @@ function PorClienteDoParceiro({ fila, hoje, aoAbrir }: {
                 {/* O QUE JÁ FICOU PRONTO: é aqui que a capa da arte brilha. */}
                 {g.prontas.length > 0 && (
                   <div className="pt-1">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-green-700 px-1 pb-1.5">
+                    <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-green-700 px-1 pb-1.5">
                       Prontas ({g.prontas.length})
                     </p>
                     {g.prontas.slice(0, 4).map((e) => (
@@ -1163,15 +1163,15 @@ function PorClienteDoParceiro({ fila, hoje, aoAbrir }: {
                             className="w-full aspect-[4/5] object-cover border-b border-green-200" />
                         )}
                         <span className="block px-3 py-2">
-                          <span className="block font-display font-bold text-[12.5px] leading-tight line-clamp-2">{e.titulo || "Sem título"}</span>
-                          <span className="block text-[11px] font-body text-green-800/80 mt-0.5">
+                          <span className="block font-display font-bold text-[0.78125rem] leading-tight line-clamp-2">{e.titulo || "Sem título"}</span>
+                          <span className="block text-[0.6875rem] font-body text-green-800/80 mt-0.5">
                             entregue em {new Date(e.entregue_em).toLocaleDateString("pt-BR")}
                           </span>
                         </span>
                       </button>
                     ))}
                     {g.prontas.length > 4 && (
-                      <p className="text-[11px] font-body text-muted-foreground text-center pb-1">o resto está em Entregues</p>
+                      <p className="text-[0.6875rem] font-body text-muted-foreground text-center pb-1">o resto está em Entregues</p>
                     )}
                   </div>
                 )}
@@ -1180,7 +1180,7 @@ function PorClienteDoParceiro({ fila, hoje, aoAbrir }: {
           );
         })}
       </div>
-      <p className="text-[12px] font-body text-muted-foreground px-0.5">
+      <p className="text-[0.75rem] font-body text-muted-foreground px-0.5">
         Uma coluna por cliente, como no seu quadro. O cartão pontilhado do topo guarda o material
         e as regras da marca: abre uma vez e serve pra todas as peças dela.
       </p>
@@ -1214,7 +1214,7 @@ function MesDoParceiro({ fila, hoje, aoAbrir }: {
 
   /* O MÊS NO CELULAR É LISTA, NÃO GRADE (circuito 10, 15/09/2026).
      Sete colunas num aparelho de 390px dão célula de ~50px, e o título do
-     card em text-[11px] virava "Reel..." truncado. Ninguém decide nada assim.
+     card em text-[0.6875rem] virava "Reel..." truncado. Ninguém decide nada assim.
      No celular mostramos só os dias que TÊM entrega, um embaixo do outro,
      com o card inteiro legível. Dia vazio não ocupa linha: o que importa é
      "o que eu entrego neste mês", não desenhar o calendário.
@@ -1234,27 +1234,27 @@ function MesDoParceiro({ fila, hoje, aoAbrir }: {
         <button type="button" onClick={() => mudar(-1)} className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted transition-colors">
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <p className="font-display font-extrabold text-[15px] capitalize min-w-[160px] text-center">{rotuloMes}</p>
+        <p className="font-display font-extrabold text-[0.9375rem] capitalize min-w-[160px] text-center">{rotuloMes}</p>
         <button type="button" onClick={() => mudar(1)} className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted transition-colors">
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
       <div className="hidden sm:grid grid-cols-7 gap-1 mb-1">
         {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((d) => (
-          <p key={d} className="text-[11px] font-bold uppercase text-muted-foreground text-center">{d}</p>
+          <p key={d} className="text-[0.6875rem] font-bold uppercase text-muted-foreground text-center">{d}</p>
         ))}
       </div>
       {/* A LISTA DO CELULAR */}
       <div className="sm:hidden space-y-2">
         {diasComEntrega.length === 0 && (
-          <p className="text-[13px] font-body text-muted-foreground py-6 text-center">
+          <p className="text-[0.8125rem] font-body text-muted-foreground py-6 text-center">
             Nada com prazo neste mês.
           </p>
         )}
         {diasComEntrega.map(({ iso, cards }) => (
           <div key={iso} className={cn("rounded-xl border bg-card p-2.5",
             iso === hoje ? "border-primary ring-1 ring-primary/40" : "border-border")}>
-            <p className={cn("font-display font-bold text-[12.5px] capitalize mb-1.5",
+            <p className={cn("font-display font-bold text-[0.78125rem] capitalize mb-1.5",
               iso === hoje ? "text-primary" : "text-muted-foreground")}>
               {iso === hoje ? "Hoje · " : ""}{nomeDoDia(iso)}
             </p>
@@ -1266,10 +1266,10 @@ function MesDoParceiro({ fila, hoje, aoAbrir }: {
                     c.producao_status === "ajuste" ? "bg-violet-50 border-violet-500"
                     : c.producao_status === "em_producao" ? "bg-blue-50 border-blue-500"
                     : "bg-orange-50 border-orange-500")}>
-                  <p className="font-display font-bold text-[13.5px] text-foreground leading-tight">
+                  <p className="font-display font-bold text-[0.84375rem] text-foreground leading-tight">
                     {c.titulo || "Card"}
                   </p>
-                  <p className="text-[12px] font-body text-muted-foreground leading-tight mt-0.5 truncate">
+                  <p className="text-[0.75rem] font-body text-muted-foreground leading-tight mt-0.5 truncate">
                     {c.cliente_nome}
                   </p>
                 </button>
@@ -1286,25 +1286,25 @@ function MesDoParceiro({ fila, hoje, aoAbrir }: {
           return (
             <div key={iso} className={cn("rounded-xl border bg-card p-1 min-h-[74px] md:min-h-[92px]",
               iso === hoje ? "border-primary ring-1 ring-primary/40" : "border-border")}>
-              <p className={cn("text-[11px] font-display font-bold px-0.5", iso === hoje ? "text-primary" : "text-muted-foreground")}>
+              <p className={cn("text-[0.6875rem] font-display font-bold px-0.5", iso === hoje ? "text-primary" : "text-muted-foreground")}>
                 {Number(iso.slice(8))}
               </p>
               {doDia.slice(0, 3).map((c) => (
                 <button key={c.post_id} onClick={() => aoAbrir(c.post_id)} title={`${c.titulo} · ${c.cliente_nome}`}
-                  className={cn("w-full text-left rounded-md px-1 py-0.5 mb-0.5 border-l-2 text-[11px] leading-tight truncate block",
+                  className={cn("w-full text-left rounded-md px-1 py-0.5 mb-0.5 border-l-2 text-[0.6875rem] leading-tight truncate block",
                     c.producao_status === "ajuste" ? "bg-violet-50 border-violet-500"
                     : c.producao_status === "em_producao" ? "bg-blue-50 border-blue-500"
                     : "bg-orange-50 border-orange-500")}>
                   {c.titulo || c.cliente_nome || "Card"}
                 </button>
               ))}
-              {doDia.length > 3 && <p className="text-[8.5px] font-bold text-muted-foreground px-1">+{doDia.length - 3}</p>}
+              {doDia.length > 3 && <p className="text-[0.53125rem] font-bold text-muted-foreground px-1">+{doDia.length - 3}</p>}
             </div>
           );
         })}
       </div>
       {semPrazo.length > 0 && (
-        <p className="text-[12px] font-body text-muted-foreground mt-3 px-0.5">
+        <p className="text-[0.75rem] font-body text-muted-foreground mt-3 px-0.5">
           {semPrazo.length} card{semPrazo.length === 1 ? "" : "s"} sem prazo combinado (aparecem na visão Por prazo).
         </p>
       )}
@@ -1444,7 +1444,7 @@ export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, 
   return (
     <div className={className ?? cn("bg-card border-t lg:border-t-0 lg:border-l border-border flex flex-col min-h-0 lg:col-span-1 lg:order-3 lg:h-full", !colunaUnica && "md:col-span-2")}>
       {titulo ?? (
-        <p className="shrink-0 px-4 py-3 border-b border-border text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+        <p className="shrink-0 px-4 py-3 border-b border-border text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
           <MessageCircle className="h-3.5 w-3.5" style={{ color: cor }} /> Conversa deste card
         </p>
       )}
@@ -1476,7 +1476,7 @@ export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, 
           const corDoOutro = !meu && daAgencia ? quem?.corAgencia : null;
           return (
             <div key={cm.id} className={cn("flex flex-col", meu ? "items-end" : "items-start")}>
-              <span className={cn("text-[11px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full mb-1",
+              <span className={cn("text-[0.6875rem] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full mb-1",
                 meu ? "bg-muted text-muted-foreground"
                 : doCliente ? "bg-green-100 text-green-700"
                 : corDoOutro ? "text-white" : "bg-pink-100 text-pink-700")}
@@ -1486,12 +1486,12 @@ export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, 
               {/* O BALÃO USA A COR DA MARCA (Walter, 09/09/2026): era roxo
                   fixo e não acompanhava a cor escolhida no sistema, então o
                   card do cliente azul tinha capa azul e conversa roxa. */}
-              <div className={cn("max-w-[88%] rounded-2xl px-3 py-2 text-[13px] font-body leading-relaxed break-words",
+              <div className={cn("max-w-[88%] rounded-2xl px-3 py-2 text-[0.8125rem] font-body leading-relaxed break-words",
                 meu ? "text-white rounded-br-sm" : "bg-muted/70 border border-border rounded-bl-sm")}
                 style={meu ? { backgroundColor: cor } : corDoOutro ? { borderLeft: `3px solid ${corDoOutro}` } : undefined}>
                 <FalaFormatada texto={cm.texto} meu={meu} />
               </div>
-              <span className="text-[11px] font-body text-muted-foreground mt-0.5 px-1">
+              <span className="text-[0.6875rem] font-body text-muted-foreground mt-0.5 px-1">
                 {new Date(cm.em).toLocaleDateString("pt-BR")} às {new Date(cm.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
               </span>
             </div>
@@ -1524,14 +1524,14 @@ export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, 
               if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void enviar(); }
             }}
             placeholder="Escreva uma mensagem"
-            className="flex-1 min-w-0 resize-none bg-transparent border-0 outline-none text-[13.5px] font-body leading-relaxed py-1.5 max-h-[92px] placeholder:text-muted-foreground/70" />
+            className="flex-1 min-w-0 resize-none bg-transparent border-0 outline-none text-[0.84375rem] font-body leading-relaxed py-1.5 max-h-[92px] placeholder:text-muted-foreground/70" />
           <button type="button" onClick={() => void enviar()} disabled={!texto.trim() || enviando}
             aria-label="Enviar" style={{ backgroundColor: cor }}
             className="shrink-0 grid h-8 w-8 place-items-center rounded-full text-white transition-opacity disabled:opacity-30">
             {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-[15px] w-[15px]" />}
           </button>
         </div>
-        <p className="text-[11px] font-body text-muted-foreground/80 px-2 pt-1.5">
+        <p className="text-[0.6875rem] font-body text-muted-foreground/80 px-2 pt-1.5">
           {rodape ?? "Enter manda. A social mídia recebe na hora."}
         </p>
       </div>
@@ -1552,12 +1552,12 @@ function AjusteDaRodada({ postId, texto, em, podeEditar }: { postId: string; tex
   return (
     <div className="mt-4 rounded-xl border-2 border-violet-300 bg-violet-50 px-3.5 py-3">
       <div className="flex items-center gap-2 mb-1">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-violet-900 flex items-center gap-1.5 flex-1">
+        <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-violet-900 flex items-center gap-1.5 flex-1">
           <RotateCcw className="h-3.5 w-3.5" /> O que ajustar nesta rodada
         </p>
         {podeEditar && !editando && (
           <button type="button" onClick={() => setEditando(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-violet-300 bg-white/80 px-2.5 py-0.5 text-[12px] font-body font-bold text-violet-800 hover:bg-white">
+            className="inline-flex items-center gap-1 rounded-full border border-violet-300 bg-white/80 dark:bg-violet-950/40 dark:text-violet-200 px-2.5 py-0.5 text-[0.75rem] font-body font-bold text-violet-800 hover:bg-white">
             <Pencil className="h-3 w-3" /> Editar
           </button>
         )}
@@ -1565,7 +1565,7 @@ function AjusteDaRodada({ postId, texto, em, podeEditar }: { postId: string; tex
       {editando ? (
         <div className="space-y-2">
           <Textarea value={rascunho} onChange={(e) => setRascunho(e.target.value)} rows={4} autoFocus
-            className="resize-none text-[13.5px] bg-white" />
+            className="resize-none text-[0.84375rem] bg-card" />
           <div className="flex items-center gap-2 justify-end">
             <Button size="sm" variant="ghost" className="rounded-xl h-8" disabled={editar.isPending}
               onClick={() => { setEditando(false); setRascunho(texto); }}>Cancelar</Button>
@@ -1578,8 +1578,8 @@ function AjusteDaRodada({ postId, texto, em, podeEditar }: { postId: string; tex
         </div>
       ) : (
         <>
-          <p className="text-[13.5px] font-body text-violet-950 whitespace-pre-line leading-relaxed"><TextoComLinks texto={texto} /></p>
-          <p className="text-[11px] font-body text-violet-900/70 mt-1.5">
+          <p className="text-[0.84375rem] font-body text-violet-950 whitespace-pre-line leading-relaxed"><TextoComLinks texto={texto} /></p>
+          <p className="text-[0.6875rem] font-body text-violet-900/70 mt-1.5">
             pedido em {new Date(em).toLocaleDateString("pt-BR")}
           </p>
         </>
@@ -1612,9 +1612,9 @@ function PainelTexto({ titulo, texto, aoCopiar, cor }: {
       <div className={cn("flex items-center gap-2 px-3 py-2 border-b", !c && "bg-muted/50 border-border")}
         style={c ? { backgroundColor: `${c}14`, borderColor: `${c}33` } : undefined}>
         <span className="w-1.5 h-4 rounded-full shrink-0" style={{ backgroundColor: c ?? "#9ca3af" }} />
-        <p className="text-[12px] font-display font-bold text-foreground flex-1">{titulo}</p>
+        <p className="text-[0.75rem] font-display font-bold text-foreground flex-1">{titulo}</p>
         <button type="button" onClick={() => aoCopiar(texto, `${titulo} copiado.`)}
-          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-body font-bold transition-colors border"
+          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.75rem] font-body font-bold transition-colors border"
           style={c ? { color: c, borderColor: `${c}66`, backgroundColor: "#ffffffb3" } : undefined}>
           <CopyIcon className="h-3 w-3" /> copiar
         </button>
@@ -1624,12 +1624,12 @@ function PainelTexto({ titulo, texto, aoCopiar, cor }: {
           if (!linha.trim() || EH_SEPARADOR.test(linha)) return <div key={i} className="h-2" />;
           if (EH_MARCADOR.test(linha)) {
             return (
-              <p key={i} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mt-3 first:mt-0 pb-1 border-b border-border/70">
+              <p key={i} className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mt-3 first:mt-0 pb-1 border-b border-border/70">
                 {linha.trim()}
               </p>
             );
           }
-          return <p key={i} className="text-[14px] font-body leading-relaxed text-foreground/90 mt-1.5 first:mt-0"><TextoComLinks texto={linha} /></p>;
+          return <p key={i} className="text-[0.875rem] font-body leading-relaxed text-foreground/90 mt-1.5 first:mt-0"><TextoComLinks texto={linha} /></p>;
         })}
       </div>
     </div>
@@ -1702,51 +1702,51 @@ function MarcaNoCard({ m, cor, agencia, aoEditar, aoCopiar }: {
       <button type="button" onClick={alternar} aria-expanded={aberta}
         className="w-full flex items-center gap-2 px-3 py-2 text-left" style={{ backgroundColor: `${c}10` }}>
         <Palette className="h-3.5 w-3.5 shrink-0" style={{ color: c }} />
-        <span className="text-[12px] font-display font-bold text-foreground flex-1">Marca deste cliente</span>
+        <span className="text-[0.75rem] font-display font-bold text-foreground flex-1">Marca deste cliente</span>
         {agencia && aoEditar && (
           <span role="link" tabIndex={0} onClick={(e) => { e.stopPropagation(); aoEditar(); }}
             onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); aoEditar(); } }}
-            className="text-[11.5px] font-body font-bold text-primary hover:underline">escolher o que vai</span>
+            className="text-[0.71875rem] font-body font-bold text-primary hover:underline">escolher o que vai</span>
         )}
         <ChevronRight className={cn("h-4 w-4 text-muted-foreground transition-transform", aberta && "rotate-90")} />
       </button>
       {aberta && (
         <div className="px-3.5 py-3 bg-card space-y-3">
           {vazio ? (
-            <p className="text-[12px] font-body text-muted-foreground leading-snug">
+            <p className="text-[0.75rem] font-body text-muted-foreground leading-snug">
               Nada da marca liberado pra este cliente ainda. Escolha o que o parceiro vê em Equipe &gt; Canal da marca.
             </p>
           ) : (
             <>
               {d.evitar && (
                 <div className="rounded-lg border border-red-200 bg-red-50/70 px-3 py-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-red-800 mb-0.5">Evite</p>
-                  <p className="text-[13px] font-body text-foreground whitespace-pre-line leading-relaxed"><TextoComLinks texto={d.evitar} /></p>
+                  <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-red-800 mb-0.5">Evite</p>
+                  <p className="text-[0.8125rem] font-body text-foreground whitespace-pre-line leading-relaxed"><TextoComLinks texto={d.evitar} /></p>
                 </div>
               )}
               {d.paleta && (
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Cores</p>
+                  <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-1">Cores</p>
                   {hex.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mb-1.5">
                       {hex.map((h) => (
                         <button key={h} type="button" onClick={() => aoCopiar(h, `${h} copiado.`)} title="Copiar o código"
                           className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background pl-1 pr-2.5 py-1 hover:border-primary/40 transition-colors">
                           <span className="w-5 h-5 rounded-full border border-border" style={{ background: h }} />
-                          <span className="text-[11.5px] font-mono text-muted-foreground">{h}</span>
+                          <span className="text-[0.71875rem] font-mono text-muted-foreground">{h}</span>
                         </button>
                       ))}
                     </div>
                   )}
-                  <p className="text-[12.5px] font-body text-foreground/85 whitespace-pre-line leading-relaxed line-clamp-4"><TextoComLinks texto={d.paleta} /></p>
+                  <p className="text-[0.78125rem] font-body text-foreground/85 whitespace-pre-line leading-relaxed line-clamp-4"><TextoComLinks texto={d.paleta} /></p>
                 </div>
               )}
               {cheias.length > 0 && (
                 <dl className="grid sm:grid-cols-2 gap-x-4 gap-y-2">
                   {cheias.map(([r, v]) => (
                     <div key={r} className="min-w-0">
-                      <dt className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{r}</dt>
-                      <dd className="text-[12.5px] font-body text-foreground/90 whitespace-pre-line leading-relaxed line-clamp-4"><TextoComLinks texto={v ?? ""} /></dd>
+                      <dt className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">{r}</dt>
+                      <dd className="text-[0.78125rem] font-body text-foreground/90 whitespace-pre-line leading-relaxed line-clamp-4"><TextoComLinks texto={v ?? ""} /></dd>
                     </div>
                   ))}
                 </dl>
@@ -1754,16 +1754,16 @@ function MarcaNoCard({ m, cor, agencia, aoEditar, aoCopiar }: {
               {tags.length > 0 && (
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex-1">Hashtags</p>
+                    <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground flex-1">Hashtags</p>
                     <button type="button" onClick={() => aoCopiar(tags.map((t) => (t.startsWith("#") ? t : `#${t}`)).join(" "), "Hashtags copiadas.")}
-                      className="text-[11.5px] font-body font-bold text-primary hover:underline">copiar todas</button>
+                      className="text-[0.71875rem] font-body font-bold text-primary hover:underline">copiar todas</button>
                   </div>
-                  <p className="text-[12.5px] font-body text-foreground/85">{tags.map((t) => (t.startsWith("#") ? t : `#${t}`)).join(" ")}</p>
+                  <p className="text-[0.78125rem] font-body text-foreground/85">{tags.map((t) => (t.startsWith("#") ? t : `#${t}`)).join(" ")}</p>
                 </div>
               )}
               {refs.length > 0 && (
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Referências visuais</p>
+                  <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-1">Referências visuais</p>
                   <div className="flex gap-1.5 overflow-x-auto pb-1">
                     {refs.map((r, i) => (
                       <a key={`${r.url}-${i}`} href={hrefSeguro(r.url)} target="_blank" rel="noopener noreferrer" title={r.nota ?? undefined}
@@ -1883,20 +1883,20 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
 
                   return (
                     <div className={cn("rounded-xl border px-3.5 py-3 space-y-2", tom)}>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                      <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                         <Clock className="h-3 w-3" /> {titulo}
                       </p>
                       <p className={cn("font-display font-extrabold text-lg", atrasado ? "text-red-600" : "text-foreground")}>
                         {dataEmJogo ? dataBR(dataEmJogo) : "A combinar"}
                       </p>
                       {st === "negociando" && !euSouAgencia && (
-                        <p className="text-[12px] font-body text-blue-800/80">Você sugeriu. Aguardando {outro}.</p>
+                        <p className="text-[0.75rem] font-body text-blue-800/80">Você sugeriu. Aguardando {outro}.</p>
                       )}
                       {st === "negociando" && euSouAgencia && (
-                        <p className="text-[12px] font-body text-amber-900/80">{outro} sugeriu essa data (o combinado era {dataBR(card.prazo_producao)}).</p>
+                        <p className="text-[0.75rem] font-body text-amber-900/80">{outro} sugeriu essa data (o combinado era {dataBR(card.prazo_producao)}).</p>
                       )}
                       {st === "proposto" && euSouAgencia && (
-                        <p className="text-[12px] font-body text-blue-800/80">Aguardando {outro} topar.</p>
+                        <p className="text-[0.75rem] font-body text-blue-800/80">Aguardando {outro} topar.</p>
                       )}
 
                       {!propondo ? (
@@ -1907,17 +1907,17 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                             </Button>
                           )}
                           <button type="button" onClick={() => { setPropondo(true); setDataProposta(card.prazo_producao ?? ""); }}
-                            className={cn("w-full text-[12px] font-body font-bold", bolaComigo ? "text-amber-800" : "text-primary")}>
+                            className={cn("w-full text-[0.75rem] font-body font-bold", bolaComigo ? "text-amber-800" : "text-primary")}>
                             {bolaComigo ? "Sugerir outra data" : card.prazo_producao ? "Propor outra data" : "Propor uma data"}
                           </button>
                         </div>
                       ) : (
                         <div className="space-y-1.5">
                           <input type="date" value={dataProposta} min={hojeBR()} onChange={(e) => setDataProposta(e.target.value)}
-                            className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-[12.5px] font-body" />
+                            className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-[0.78125rem] font-body" />
                           <input type="text" value={motivoProposta} onChange={(e) => setMotivoProposta(e.target.value)}
                             placeholder="Motivo (opcional, ex.: semana cheia)"
-                            className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-[12.5px] font-body" />
+                            className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-[0.78125rem] font-body" />
                           <div className="flex gap-1.5">
                             <Button size="sm" className="flex-1 rounded-xl" disabled={!dataProposta || ocupado} onClick={propor}>
                               {ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar"}
@@ -2001,7 +2001,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
             {/* URGENTE (15/10/2026, mockup aprovado): faixa vermelha acima da
                 capa, nos dois lados. A social mídia tira daqui mesmo. */}
             {card.urgente && (
-              <div className="shrink-0 bg-red-600 text-white px-5 py-2 flex items-center gap-2 text-[13px] font-body font-bold">
+              <div className="shrink-0 bg-red-600 text-white px-5 py-2 flex items-center gap-2 text-[0.8125rem] font-body font-bold">
                 <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2.6} />
                 <span className="flex-1 min-w-0">
                   {agencia ? "Urgente: você marcou como prioridade" : "Urgente: a social mídia marcou como prioridade"}
@@ -2009,7 +2009,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                 {agencia && (
                   <button type="button" disabled={marcarUrgente.isPending}
                     onClick={() => marcarUrgente.mutate({ postId: card.id, urgente: false })}
-                    className="shrink-0 rounded-full bg-white/20 hover:bg-white/30 px-3 py-1 text-[12px] font-bold transition-colors disabled:opacity-60">
+                    className="shrink-0 rounded-full bg-white/20 hover:bg-white/30 px-3 py-1 text-[0.75rem] font-bold transition-colors disabled:opacity-60">
                     Tirar urgência
                   </button>
                 )}
@@ -2019,14 +2019,14 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                 visível para o parceiro e para a social mídia quando a produção
                 está aguardando fotos, briefing ou insumo. */}
             {card.impedimento && (
-              <div className="shrink-0 bg-amber-500 text-amber-950 px-5 py-2 flex items-center gap-2 text-[13px] font-body font-bold">
+              <div className="shrink-0 bg-amber-500 text-amber-950 px-5 py-2 flex items-center gap-2 text-[0.8125rem] font-body font-bold">
                 <PauseCircle className="h-4 w-4 shrink-0" strokeWidth={2.6} />
                 <span className="flex-1 min-w-0 truncate">
                   Pausado / Impedimento: {card.impedimento}
                 </span>
                 <button type="button" disabled={impedimento.isPending}
                   onClick={() => impedimento.mutate(null)}
-                  className="shrink-0 rounded-full bg-black/15 hover:bg-black/25 text-amber-950 px-3 py-1 text-[12px] font-bold transition-colors disabled:opacity-60">
+                  className="shrink-0 rounded-full bg-black/15 hover:bg-black/25 text-amber-950 px-3 py-1 text-[0.75rem] font-bold transition-colors disabled:opacity-60">
                   {agencia ? "Resolver impedimento" : "Retomar produção"}
                 </button>
               </div>
@@ -2087,7 +2087,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                 )}
                 <span className="min-w-0 flex-1 pr-10 md:pr-0 basis-[60%]">
                   <span className="flex items-center gap-2 min-w-0">
-                    <span className="text-[12px] font-body font-bold text-white/85 truncate">
+                    <span className="text-[0.75rem] font-body font-bold text-white/85 truncate">
                       {card.marca.nome || "Cliente"}
                       {card.marca.handle && <span className="font-normal text-white/65"> @{card.marca.handle.replace(/^@/, "")}</span>}
                     </span>
@@ -2096,10 +2096,10 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                       superior podia cobrir todo o topo do pop-up, ficar
                       integrada". Com o nome da peça aqui, a faixa deixa de ser
                       enfeite e vira o cabeçalho do card, como no Trello. */}
-                  <DialogTitle className="block font-display font-extrabold text-white text-[19px] leading-tight mt-0.5 drop-shadow">
+                  <DialogTitle className="block font-display font-extrabold text-white text-[1.1875rem] leading-tight mt-0.5 drop-shadow">
                     {card.titulo || "Sem título"}
                   </DialogTitle>
-                  <span className="block text-[12px] font-body text-white/75 mt-1 truncate">
+                  <span className="block text-[0.75rem] font-body text-white/75 mt-1 truncate">
                     {agencia ? <>com {agencia.nomeDoParceiro ?? "o parceiro"}</> : (
                       <>delegado por{" "}
                         <span className="inline-flex items-center gap-1 font-semibold">
@@ -2131,7 +2131,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                       <Popover open={prazoAberto} onOpenChange={setPrazoAberto}>
                         <PopoverTrigger asChild>
                           <button type="button"
-                            className={cn("inline-flex items-center gap-1.5 rounded-full px-3 h-9 text-[12.5px] font-body font-bold shadow-sm transition-colors",
+                            className={cn("inline-flex items-center gap-1.5 rounded-full px-3 h-9 text-[0.78125rem] font-body font-bold shadow-sm transition-colors",
                               bolaComigo ? "bg-amber-300 text-amber-950 hover:bg-amber-200"
                                 : atrasado ? "bg-red-600 text-white hover:bg-red-500"
                                 : "bg-white/95 text-foreground hover:bg-white")}>
@@ -2147,7 +2147,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                         </PopoverContent>
                       </Popover>
                       {bolaComigo && dataEmJogo && (
-                        <Button size="sm" className="rounded-full h-9 bg-white text-foreground hover:bg-white/90 shadow-sm" disabled={ocupado}
+                        <Button size="sm" className="rounded-full h-9 bg-card text-foreground hover:bg-white/90 shadow-sm" disabled={ocupado}
                           onClick={() => {
                             if (agencia && card.prazo_sugerido) resolverPrazo.mutate({ postId: card.id, dataAceita: card.prazo_sugerido });
                             else responderPrazo.mutate({ aceita: true });
@@ -2156,13 +2156,13 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                         </Button>
                       )}
                       {agencia && (
-                        <Button size="sm" className="rounded-full h-9 bg-white text-foreground hover:bg-white/90 shadow-sm" onClick={agencia.irAoPost}
+                        <Button size="sm" className="rounded-full h-9 bg-card text-foreground hover:bg-white/90 shadow-sm" onClick={agencia.irAoPost}
                           title="Pra editar a peça, trocar o prazo ou o cachê">
                           <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Ir até o post
                         </Button>
                       )}
                       {!agencia && card.producao_status === "entregue" && (
-                        <Button size="sm" className="rounded-full h-9 bg-white text-foreground hover:bg-white/90 shadow-sm" disabled={marcar.isPending}
+                        <Button size="sm" className="rounded-full h-9 bg-card text-foreground hover:bg-white/90 shadow-sm" disabled={marcar.isPending}
                           onClick={() => marcar.mutate({ status: "em_producao" })}>
                           <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Reabrir
                         </Button>
@@ -2199,22 +2199,22 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                     FORMATO, e duas cores concorrendo não significam nada. */}
                 <div className="flex items-center gap-1.5 flex-wrap" style={formatColorVars(card.formato)}>
                   {card.formato && (
-                    <span className={cn("text-[11px] font-bold px-2 py-1 rounded-full", FORMAT_CHIP_SOLID_CLASS)}>
+                    <span className={cn("text-[0.6875rem] font-bold px-2 py-1 rounded-full", FORMAT_CHIP_SOLID_CLASS)}>
                       {FORMATO[card.formato] ?? card.formato}
                     </span>
                   )}
                   {card.formato && SPEC_FORMATO[card.formato] && (
-                    <span className={cn("text-[11px] font-bold px-2 py-1 rounded-full", FORMAT_CHIP_SOFT_CLASS)}>
+                    <span className={cn("text-[0.6875rem] font-bold px-2 py-1 rounded-full", FORMAT_CHIP_SOFT_CLASS)}>
                       {SPEC_FORMATO[card.formato]}
                     </span>
                   )}
                   {card.formato === "carrossel" && Array.isArray(card.blocos) && (card.blocos as unknown[]).length > 0 && (
-                    <span className={cn("text-[11px] font-bold px-2 py-1 rounded-full", FORMAT_CHIP_SOFT_CLASS)}>
+                    <span className={cn("text-[0.6875rem] font-bold px-2 py-1 rounded-full", FORMAT_CHIP_SOFT_CLASS)}>
                       {(card.blocos as unknown[]).length} arte{(card.blocos as unknown[]).length === 1 ? "" : "s"}
                     </span>
                   )}
                   {card.plataforma && (
-                    <span className="text-[11px] font-bold px-2 py-1 rounded-full border border-border text-muted-foreground capitalize">
+                    <span className="text-[0.6875rem] font-bold px-2 py-1 rounded-full border border-border text-muted-foreground capitalize">
                       {card.plataforma}
                     </span>
                   )}
@@ -2222,7 +2222,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                       jogava fora. É o que diz ao designer em que gaveta da
                       estratégia a peça entra (Walter, 09/09/2026). */}
                   {(card.etiquetas ?? []).map((et) => (
-                    <span key={et} className="text-[11px] font-bold px-2 py-1 rounded-full border border-border text-muted-foreground">
+                    <span key={et} className="text-[0.6875rem] font-bold px-2 py-1 rounded-full border border-border text-muted-foreground">
                       {et}
                     </span>
                   ))}
@@ -2231,13 +2231,13 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                   {(() => {
                     const mapa = agencia ? ROTULO_APROVACAO : ROTULO_APROVACAO_PARCEIRO;
                     const r = card.producao_status === "entregue" && card.aprovacao ? mapa[card.aprovacao] : null;
-                    return r ? <span className={cn("text-[11px] font-bold px-2 py-1 rounded-full", r.cls)}>{r.txt}</span> : null;
+                    return r ? <span className={cn("text-[0.6875rem] font-bold px-2 py-1 rounded-full", r.cls)}>{r.txt}</span> : null;
                   })()}
                   {!agencia && acomp?.cliente_decisao === "aprovado" && (
-                    <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-green-100 text-green-700">Cliente aprovou</span>
+                    <span className="text-[0.6875rem] font-bold px-2 py-1 rounded-full bg-green-100 text-green-700">Cliente aprovou</span>
                   )}
                   {agencia && rotuloVisto(acomp?.visto_em) && (
-                    <span className="text-[11px] font-bold px-2 py-1 rounded-full border border-border text-muted-foreground">
+                    <span className="text-[0.6875rem] font-bold px-2 py-1 rounded-full border border-border text-muted-foreground">
                       {rotuloVisto(acomp?.visto_em)} pelo prestador
                     </span>
                   )}
@@ -2250,10 +2250,10 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                     formato, com caixa forte, ícone e texto maior. */}
                 {card.notas?.trim() && (
                   <div className="mt-3.5 rounded-xl border-2 border-amber-300 bg-amber-50 px-3.5 py-3 shadow-[0_1px_0_rgba(180,83,9,0.08)]">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900 mb-1 flex items-center gap-1.5">
+                    <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-amber-900 mb-1 flex items-center gap-1.5">
                       <StickyNote className="h-3.5 w-3.5" /> Observações da social mídia
                     </p>
-                    <p className="text-[15px] font-body font-medium text-foreground whitespace-pre-line leading-relaxed"><TextoComLinks texto={card.notas} /></p>
+                    <p className="text-[0.9375rem] font-body font-medium text-foreground whitespace-pre-line leading-relaxed"><TextoComLinks texto={card.notas} /></p>
                   </div>
                 )}
 
@@ -2280,10 +2280,10 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
 
                 {card.canal_recado && (
                   <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900 mb-1">
+                    <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-amber-900 mb-1">
                       Recado fixo {agencia ? "(o parceiro vê isto em todo card)" : "da social mídia pra este cliente"}
                     </p>
-                    <p className="text-[13.5px] font-body text-foreground whitespace-pre-line leading-relaxed"><TextoComLinks texto={card.canal_recado} /></p>
+                    <p className="text-[0.84375rem] font-body text-foreground whitespace-pre-line leading-relaxed"><TextoComLinks texto={card.canal_recado} /></p>
                   </div>
                 )}
 
@@ -2318,13 +2318,13 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                     : <Link2 className="h-3.5 w-3.5 shrink-0" style={{ color: card.marca.cor || undefined }} />;
                   return (
                     <div className="mt-4">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                      <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
                         <Folder className="h-3 w-3" /> Material e referências
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {itens.map((it) => (
                           <a key={it.chave} href={it.url} target="_blank" rel="noopener noreferrer" title={it.url}
-                            className="inline-flex items-center gap-1.5 max-w-full rounded-full border border-border bg-background px-3 py-1.5 text-[12.5px] font-body font-bold text-foreground hover:border-primary/40 transition-colors">
+                            className="inline-flex items-center gap-1.5 max-w-full rounded-full border border-border bg-background px-3 py-1.5 text-[0.78125rem] font-body font-bold text-foreground hover:border-primary/40 transition-colors">
                             <Icone t={it.icone} />
                             <span className="truncate max-w-[220px]">{it.rotulo}</span>
                             <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
@@ -2337,19 +2337,19 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                             onClick={() => (agencia.crmClientId ?? card.crm_client_id)
                               ? navigate(`/socialmidia/equipe/canal?cliente=${agencia.crmClientId ?? card.crm_client_id}`)
                               : agencia.irAoPost()}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-primary/40 bg-card px-3 py-1.5 text-[12.5px] font-body font-bold text-primary hover:border-primary transition-colors">
+                            className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-primary/40 bg-card px-3 py-1.5 text-[0.78125rem] font-body font-bold text-primary hover:border-primary transition-colors">
                             <Sparkles className="h-3.5 w-3.5" /> Editar canal da marca
                           </button>
                         ) : (
                           <button type="button"
                             onClick={() => marcaDoCard ? setFichaAberta(marcaDoCard) : navigate("/socialmidia/marcas")}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-primary/40 bg-card px-3 py-1.5 text-[12.5px] font-body font-bold text-primary hover:border-primary transition-colors">
+                            className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-primary/40 bg-card px-3 py-1.5 text-[0.78125rem] font-body font-bold text-primary hover:border-primary transition-colors">
                             <Sparkles className="h-3.5 w-3.5" /> Ficha da marca
                           </button>
                         )}
                       </div>
                       {itens.length === 0 && (
-                        <p className="text-[11.5px] font-body text-muted-foreground mt-1.5 leading-snug">
+                        <p className="text-[0.71875rem] font-body text-muted-foreground mt-1.5 leading-snug">
                           {agencia
                             ? "Nenhum material ainda. Deixe a pasta geral e os links do cliente no Canal da marca (vale pra toda peça) e, no post, a pasta e a referência desta peça."
                             : "Nenhum link ainda, nem nesta peça nem no cliente. Peça na conversa: a social mídia cadastra uma vez e aparece aqui em todas as peças do cliente."}
@@ -2375,13 +2375,13 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                   if (refs.length === 0) return null;
                   return (
                     <div className="mt-4">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                      <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
                         <Play className="h-3 w-3" /> {refs.length > 1 ? "Referências desta peça" : "Referência desta peça"}
                       </p>
                       <div className="flex flex-col gap-1.5">
                         {refs.map((r, i) => (
                           <a key={`${r.href}-${i}`} href={r.href} target="_blank" rel="noopener noreferrer" title={r.href}
-                            className="flex items-center gap-2 min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-[13px] font-body font-semibold text-primary hover:border-primary/40 hover:underline transition-colors">
+                            className="flex items-center gap-2 min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-[0.8125rem] font-body font-semibold text-primary hover:border-primary/40 hover:underline transition-colors">
                             <Link2 className="h-3.5 w-3.5 shrink-0" style={{ color: card.marca.cor || undefined }} />
                             <span className="truncate">{refs.length > 1 ? `${i + 1}. ` : ""}{refLinkLabel(r.bruto, 80)}</span>
                             <ExternalLink className="h-3 w-3 shrink-0 ml-auto text-muted-foreground" />
@@ -2417,7 +2417,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                   let n = 0;
                   return (
                     <div className="mt-4 rounded-2xl border border-[#EA4918]/30 bg-[#EA4918]/[0.04] p-3.5">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#EA4918] mb-2 inline-flex items-center gap-1.5">
+                      <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-[#EA4918] mb-2 inline-flex items-center gap-1.5">
                         <MapPin className="h-3.5 w-3.5" /> Apontaram na arte ({apontados.length})
                       </p>
                       <div className="space-y-4">
@@ -2430,7 +2430,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                           return (
                             <div key={slide}>
                               {midias.length > 1 && (
-                                <p className="text-[12px] font-body font-bold text-muted-foreground mb-1.5">
+                                <p className="text-[0.75rem] font-body font-bold text-muted-foreground mb-1.5">
                                   Peça {slide + 1} de {midias.length}
                                 </p>
                               )}
@@ -2447,21 +2447,21 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                                   <img src={src} alt="" className="w-full h-auto block" loading="lazy" />
                                 </CamadaDeAlfinetes>
                               ) : (
-                                <p className="text-[12px] font-body text-muted-foreground">
+                                <p className="text-[0.75rem] font-body text-muted-foreground">
                                   O ponto foi marcado num arquivo que não é imagem. O texto está abaixo.
                                 </p>
                               )}
                               <ol className="mt-2 space-y-1.5">
                                 {itens.map((c, i) => (
                                   <li key={c.id} className="flex items-start gap-2">
-                                    <span className={cn("mt-0.5 h-5 w-5 shrink-0 rounded-full grid place-items-center text-[11px] font-display font-extrabold text-white",
+                                    <span className={cn("mt-0.5 h-5 w-5 shrink-0 rounded-full grid place-items-center text-[0.6875rem] font-display font-extrabold text-white",
                                       /cliente/.test(c.papel) ? "bg-[#EA4918]" : "bg-[#7C90F0]")}>
                                       {base + i + 1}
                                     </span>
-                                    <span className="min-w-0 flex-1 text-[13px] font-body text-foreground leading-snug">
+                                    <span className="min-w-0 flex-1 text-[0.8125rem] font-body text-foreground leading-snug">
                                       {c.texto}
                                       {c.ancora_seg != null && (
-                                        <span className="ml-1.5 text-[12px] font-body font-bold text-muted-foreground">
+                                        <span className="ml-1.5 text-[0.75rem] font-body font-bold text-muted-foreground">
                                           no {segundoBonito(c.ancora_seg)}
                                         </span>
                                       )}
@@ -2487,10 +2487,10 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                   return (
                     <div className="mt-4">
                       <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                        <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">
                           Arquivos desta peça ({midias.length})
                           {(card.revisoes ?? 0) > 0 && (
-                            <span className="ml-1.5 normal-case tracking-normal text-[11px] font-body text-violet-700">
+                            <span className="ml-1.5 normal-case tracking-normal text-[0.6875rem] font-body text-violet-700">
                               versão {(card.revisoes ?? 0) + 1}
                             </span>
                           )}
@@ -2514,7 +2514,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                         )}
                         {(card.versoes_antigas ?? 0) > 0 && (
                           <button type="button" onClick={() => setVendoHistorico(true)}
-                            className="inline-flex items-center gap-1 text-[12px] font-body font-bold text-violet-700 hover:underline">
+                            className="inline-flex items-center gap-1 text-[0.75rem] font-body font-bold text-violet-700 hover:underline">
                             <History className="h-3.5 w-3.5" /> Ver versões anteriores ({card.versoes_antigas})
                           </button>
                         )}
@@ -2542,7 +2542,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                                 className="block aspect-square rounded-lg overflow-hidden border border-border bg-muted hover:border-primary/50 transition-colors">
                                 {ehImagem
                                   ? <img src={src} alt={m.nome ?? ""} loading="lazy" className="w-full h-full object-cover" />
-                                  : <span className="w-full h-full grid place-items-center px-1 text-[11px] font-body font-bold text-muted-foreground text-center leading-tight">
+                                  : <span className="w-full h-full grid place-items-center px-1 text-[0.6875rem] font-body font-bold text-muted-foreground text-center leading-tight">
                                       {m.nome?.slice(0, 22) || "arquivo"}
                                     </span>}
                               </a>
@@ -2596,7 +2596,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                   if (blocos.length === 0) return null;
                   return (
                     <div className="mt-4">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+                      <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
                         As artes, na ordem ({blocos.length})
                       </p>
                       <ol className="space-y-1.5">
@@ -2624,10 +2624,10 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                     mandar link, com o botão verde fechando embaixo. */}
                 {!agencia && card.producao_status !== "entregue" && (
                   <div id="bloco-sua-entrega" className="mt-5 rounded-2xl border-2 border-green-200 bg-green-50/40 p-4">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-green-800 flex items-center gap-1.5 mb-0.5">
+                    <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-green-800 flex items-center gap-1.5 mb-0.5">
                       <Check className="h-3.5 w-3.5" /> Sua entrega
                     </p>
-                    <p className="text-[12px] font-body text-green-900/70 mb-3 leading-snug">
+                    <p className="text-[0.75rem] font-body text-green-900/70 mb-3 leading-snug">
                       {(card.revisoes ?? 0) > 0
                         ? "Na revisão, suba só o que mudou: arquivo com o mesmo nome substitui o anterior e o resto continua na peça."
                         : "Suba a arte a qualquer momento pra social mídia ver. Marcar como entregue é o passo final."}
@@ -2647,7 +2647,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                         <ol className="flex flex-wrap items-center gap-1.5 mb-3" aria-label="Passos da entrega">
                           {passos.map((p, i) => (
                             <li key={p.n} className="flex items-center gap-1.5 min-w-0">
-                              <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-body font-bold",
+                              <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[0.6875rem] font-body font-bold",
                                 p.ok ? "bg-green-600 border-green-600 text-white" : "bg-card border-border text-muted-foreground")}>
                                 {p.ok ? <Check className="h-3 w-3" /> : <span className="w-3 text-center">{p.n}</span>}
                                 <span className="truncate">{p.t}</span>
@@ -2669,14 +2669,14 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                           opinião no meio do caminho, que é como o trabalho
                           acontece de verdade. */}
                       <div className="rounded-xl border border-border bg-card p-3">
-                        <p className="text-[12px] font-body font-bold text-foreground mb-2">Arquivo até 80 MB</p>
+                        <p className="text-[0.75rem] font-body font-bold text-foreground mb-2">Arquivo até 80 MB</p>
                         <Button variant="outline" className="w-full rounded-xl" disabled={anexar.isPending}
                           onClick={() => { setEntregando(false); inputArquivo.current?.click(); }}>
                           {anexar.isPending
                             ? <><Loader2 className="h-4 w-4 animate-spin mr-1.5" /> Subindo...</>
                             : <><ImagePlus className="h-4 w-4 mr-1.5" /> Subir arte ou vídeo</>}
                         </Button>
-                        <p className="text-[11px] font-body text-muted-foreground mt-2 leading-snug">
+                        <p className="text-[0.6875rem] font-body text-muted-foreground mt-2 leading-snug">
                           Imagem, vídeo ou PDF. Fica no card e a social mídia vê na hora.
                           Carrossel: uma arte de cada vez.
                         </p>
@@ -2687,11 +2687,11 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                           só existia DENTRO do fluxo de entregar: quem só queria
                           mandar o vídeo pra revisão não tinha caminho. */}
                       <div className="rounded-xl border border-border bg-card p-3">
-                        <p className="text-[12px] font-body font-bold text-foreground mb-2">Passou de 80 MB? Mande o link</p>
+                        <p className="text-[0.75rem] font-body font-bold text-foreground mb-2">Passou de 80 MB? Mande o link</p>
                         <div className="flex gap-1.5">
                           <input type="url" value={linkPrevia} onChange={(e) => setLinkPrevia(e.target.value)}
                             placeholder="https://drive.google.com/..." inputMode="url"
-                            className="flex-1 min-w-0 rounded-xl border border-border bg-background px-2.5 py-2 text-[12.5px] font-body" />
+                            className="flex-1 min-w-0 rounded-xl border border-border bg-background px-2.5 py-2 text-[0.78125rem] font-body" />
                           <Button variant="outline" className="rounded-xl shrink-0"
                             disabled={!linkPrevia.trim() || comentar.isPending}
                             onClick={async () => {
@@ -2701,7 +2701,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                             {comentar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                           </Button>
                         </div>
-                        <p className="text-[11px] font-body text-muted-foreground mt-2 leading-snug">
+                        <p className="text-[0.6875rem] font-body text-muted-foreground mt-2 leading-snug">
                           Drive, Dropbox, WeTransfer. O link entra na conversa. Confira se está liberado pra quem recebe.
                         </p>
                       </div>
@@ -2750,14 +2750,14 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                         )}
                         {pausandoCard && !card.impedimento && (
                           <div className="w-full rounded-xl border border-amber-300 bg-amber-50/90 p-3 space-y-2 mt-1">
-                            <p className="text-[11px] font-body font-extrabold uppercase tracking-wider text-amber-900">
+                            <p className="text-[0.6875rem] font-body font-extrabold uppercase tracking-wider text-amber-900">
                               O que está faltando? (avisa a social mídia na hora)
                             </p>
                             <div className="flex flex-wrap gap-1.5">
                               {["Aguardando fotos da cliente", "Aguardando briefing", "Aguardando aprovação de copy"].map((sug) => (
                                 <button key={sug} type="button" disabled={impedimento.isPending}
                                   onClick={() => { impedimento.mutate(sug); setPausandoCard(false); setMotivoPausaCard(""); }}
-                                  className="rounded-full border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-body font-bold text-amber-950 hover:bg-amber-100 transition-colors">
+                                  className="rounded-full border border-amber-300 bg-card px-2.5 py-1 text-[0.6875rem] font-body font-bold text-amber-950 hover:bg-amber-100 transition-colors">
                                   {sug}
                                 </button>
                               ))}
@@ -2766,7 +2766,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                               <input type="text" value={motivoPausaCard}
                                 onChange={(e) => setMotivoPausaCard(e.target.value)}
                                 placeholder="Ou digite o motivo..."
-                                className="flex-1 min-w-0 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-[12px] font-body" />
+                                className="flex-1 min-w-0 rounded-lg border border-amber-300 bg-card px-2.5 py-1.5 text-[0.75rem] font-body" />
                               <Button size="sm" className="rounded-lg bg-amber-600 hover:bg-amber-700 text-white shrink-0"
                                 disabled={!motivoPausaCard.trim() || impedimento.isPending}
                                 onClick={() => { impedimento.mutate(motivoPausaCard.trim()); setPausandoCard(false); setMotivoPausaCard(""); }}>
@@ -2781,7 +2781,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                          final?". O link da versão final entra carimbado na
                          conversa do card. */
                       <div className="mt-3 rounded-xl border border-green-300 bg-card p-3 space-y-2">
-                        <p className="text-[12px] font-body font-bold text-green-900">Qual é a versão final?</p>
+                        <p className="text-[0.75rem] font-body font-bold text-green-900">Qual é a versão final?</p>
                         <div className="grid sm:grid-cols-2 gap-2">
                           <Button className="rounded-xl bg-green-600 hover:bg-green-700" disabled={anexar.isPending}
                             onClick={() => inputArquivo.current?.click()}>
@@ -2790,7 +2790,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                           <div className="flex gap-1.5">
                             <input type="url" value={linkEntrega} onChange={(e) => setLinkEntrega(e.target.value)}
                               placeholder="ou cole o link final" inputMode="url"
-                              className="flex-1 min-w-0 rounded-xl border border-border bg-background px-2.5 py-2 text-[12.5px] font-body" />
+                              className="flex-1 min-w-0 rounded-xl border border-border bg-background px-2.5 py-2 text-[0.78125rem] font-body" />
                             <Button variant="outline" className="rounded-xl border-green-400 text-green-800 hover:bg-green-100 shrink-0"
                               disabled={marcar.isPending || !linkEntrega.trim()}
                               onClick={() => { marcar.mutate({ status: "entregue", link: linkEntrega }); setEntregando(false); setLinkEntrega(""); }}>
@@ -2799,18 +2799,18 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                           </div>
                         </div>
                         <div className="flex flex-wrap gap-4 pt-0.5">
-                          <button type="button" className="text-[12px] font-body font-bold text-green-800 hover:underline"
+                          <button type="button" className="text-[0.75rem] font-body font-bold text-green-800 hover:underline"
                             onClick={() => { marcar.mutate({ status: "entregue" }); setEntregando(false); }}>
                             Já subi o arquivo, pode entregar
                           </button>
-                          <button type="button" className="text-[12px] font-body font-semibold text-muted-foreground hover:underline"
+                          <button type="button" className="text-[0.75rem] font-body font-semibold text-muted-foreground hover:underline"
                             onClick={() => setEntregando(false)}>
                             cancelar
                           </button>
                         </div>
                       </div>
                     )}
-                    <p className="text-[11px] font-body text-green-900/70 leading-relaxed mt-2.5">
+                    <p className="text-[0.6875rem] font-body text-green-900/70 leading-relaxed mt-2.5">
                       Ao marcar entregue, a social mídia revisa e manda pro cliente aprovar. Se voltar,
                       volta com o motivo escrito no card, nunca por áudio perdido.
                     </p>
@@ -2824,7 +2824,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                         if (f) anexar.mutate({ arquivo: f });
                         e.target.value = "";
                       }} />
-                    <p className="text-[12px] font-body text-muted-foreground flex-1 min-w-[200px] leading-snug">
+                    <p className="text-[0.75rem] font-body text-muted-foreground flex-1 min-w-[200px] leading-snug">
                       Peça entregue. Precisando mexer de novo, suba a nova versão ou reabra o card.
                     </p>
                     <Button variant="outline" size="sm" className="rounded-xl" disabled={anexar.isPending}
@@ -2844,17 +2844,17 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                   if (!estilo && paginas.length === 0) return null;
                   return (
                     <div className="mt-4">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">Direção de arte</p>
+                      <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">Direção de arte</p>
                       <div className="text-sm font-body bg-muted/50 border border-border rounded-xl px-3 py-2.5 leading-relaxed space-y-2">
                         {estilo && <p>{estilo}</p>}
                         {paginas.length > 0 && (
                           <details>
-                            <summary className="text-[12px] font-bold text-primary cursor-pointer">
+                            <summary className="text-[0.75rem] font-bold text-primary cursor-pointer">
                               {paginas.length} {paginas.length === 1 ? "cena descrita" : "cenas descritas"}
                             </summary>
                             <ol className="mt-1.5 space-y-1.5">
                               {paginas.map((pg) => (
-                                <li key={pg.n} className="text-[12.5px]">
+                                <li key={pg.n} className="text-[0.78125rem]">
                                   <b>{pg.n}. {pg.titulo}</b>{pg.pt ? <> · {pg.pt}</> : null}
                                 </li>
                               ))}
@@ -2870,11 +2870,11 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                     Trello, que é o recurso que eles mais usam. Só o parceiro
                     vê; o progresso aparece no cartão do quadro. */}
                 {!agencia && <div className="mt-4 rounded-xl border border-dashed border-violet-200 bg-violet-50/40 px-3.5 py-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-violet-700 flex items-center gap-1.5 mb-2">
+                  <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-violet-700 flex items-center gap-1.5 mb-2">
                     Meu checklist <span className="ml-auto normal-case tracking-normal font-semibold text-violet-500/80">só você vê isto</span>
                   </p>
                   {(minhaMeta?.checklist ?? []).map((item, i) => (
-                    <label key={i} className="flex items-center gap-2 py-1 text-[13px] font-body cursor-pointer group">
+                    <label key={i} className="flex items-center gap-2 py-1 text-[0.8125rem] font-body cursor-pointer group">
                       <input type="checkbox" checked={item.done} className="accent-violet-600 w-4 h-4"
                         onChange={() => {
                           const lista = [...(minhaMeta?.checklist ?? [])];
@@ -2901,7 +2901,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                           setNovoItem("");
                         }
                       }}
-                      className="flex-1 rounded-lg border border-violet-200 bg-white px-2.5 py-1.5 text-[12.5px] font-body" />
+                      className="flex-1 rounded-lg border border-violet-200 bg-card px-2.5 py-1.5 text-[0.78125rem] font-body" />
                   </div>
                 </div>}
               </div>

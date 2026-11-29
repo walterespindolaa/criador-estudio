@@ -57,7 +57,7 @@ function Thumb({ m, privado }: { m: CriaMedia; privado?: boolean }) {
           deixou ninguém de fora ver o arquivo. Some sozinho quando ele vira
           público. Só aparece pra quem edita: o link do cliente não usa isto. */}
       {privado && (
-        <span title="Restrito no Drive: o cliente não consegue ver" className="absolute bottom-5 inset-x-0.5 z-10 flex items-center justify-center gap-1 rounded-full bg-white/95 px-1 py-px text-[9px] font-bold text-red-700 shadow">
+        <span title="Restrito no Drive: o cliente não consegue ver" className="absolute bottom-5 inset-x-0.5 z-10 flex items-center justify-center gap-1 rounded-full bg-white/95 px-1 py-px text-[0.5625rem] font-bold text-red-700 shadow">
           <span className="h-1.5 w-1.5 rounded-full bg-red-600" />Privado
         </span>
       )}
@@ -443,7 +443,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
             <Input ref={driveLinkRef} value={driveUrl} onChange={(e) => setDriveUrl(e.target.value)} placeholder="Cole o link do Google Drive" className="h-9 rounded-xl" />
             <Button type="button" size="sm" onClick={onDrive} disabled={addDriveLink.isPending}>Adicionar</Button>
           </div>
-          <p className="text-[11px] font-body text-muted-foreground mt-1.5">
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5">
             Cole o link do <strong>arquivo</strong>, não o da pasta. E deixe o arquivo como <strong>"Qualquer pessoa com o link"</strong> no Drive, senão a prévia não aparece.
           </p>
         </div>
@@ -455,12 +455,12 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
       {ordered.length > 1 && (
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <p className="text-[11px] text-muted-foreground font-body">
+            <p className="text-[0.6875rem] text-muted-foreground font-body">
               Arraste pela barrinha <GripVertical className="inline-block h-3 w-3 rotate-90 align-text-bottom" /> pra reordenar
             </p>
             {/* Total à direita: junto com a sombra da borda, é o que avisa que
                 existem mais mídias fora da área visível. */}
-            <span className="ml-auto shrink-0 text-[11px] font-body text-muted-foreground/80 tabular-nums">{ordered.length} mídias</span>
+            <span className="ml-auto shrink-0 text-[0.6875rem] font-body text-muted-foreground/80 tabular-nums">{ordered.length} mídias</span>
           </div>
           <div className="relative">
             <DragDropContext onDragStart={(st) => setArraste({ de: st.source.index, para: st.source.index })}
@@ -486,9 +486,9 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
                                 style={{ ...dragP.draggableProps.style, ...dragThumbStyle }}
                                 className={`relative shrink-0 w-16 h-16 mr-2 rounded-xl overflow-hidden border bg-muted select-none ${sai.has(m.id) ? "border-2 border-dashed border-destructive opacity-40" : "border-border"} ${dragS.isDragging ? "ring-2 ring-primary/50 shadow-lg" : ""}`}>
                                 <Thumb m={m} privado={privados.has(m.id)} />
-                                <span className={`absolute top-0.5 left-0.5 z-10 text-white text-[10px] font-bold min-w-4 h-4 px-1 rounded-full flex items-center justify-center tabular-nums transition-colors ${arraste && numeroNaTira(i) !== i + 1 ? "bg-primary" : "bg-black/65"}`}>{numeroNaTira(i)}</span>
+                                <span className={`absolute top-0.5 left-0.5 z-10 text-white text-[0.625rem] font-bold min-w-4 h-4 px-1 rounded-full flex items-center justify-center tabular-nums transition-colors ${arraste && numeroNaTira(i) !== i + 1 ? "bg-primary" : "bg-black/65"}`}>{numeroNaTira(i)}</span>
                                 {sai.has(m.id)
-                                  ? <button type="button" onClick={() => onParaSairChange!([...sai].filter((x) => x !== m.id))} aria-label="Desfazer" title="Desfazer" className="absolute top-0.5 right-0.5 z-20 bg-white text-destructive border border-destructive/40 rounded-full p-0.5"><Undo2 className="h-3 w-3" /></button>
+                                  ? <button type="button" onClick={() => onParaSairChange!([...sai].filter((x) => x !== m.id))} aria-label="Desfazer" title="Desfazer" className="absolute top-0.5 right-0.5 z-20 bg-card text-destructive border border-destructive/40 rounded-full p-0.5"><Undo2 className="h-3 w-3" /></button>
                                   : <button type="button" onClick={() => onRemoveMedia(m.id)} aria-label="Remover mídia" className="absolute top-0.5 right-0.5 z-20 bg-black/65 text-white rounded-full p-0.5"><X className="h-3 w-3" /></button>}
                                 <MediaGrip handleProps={dragP.dragHandleProps ?? undefined} />
                               </div>
@@ -514,7 +514,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
       )}
 
       {sai.size > 0 && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12.5px] font-body text-red-800">
+        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[0.78125rem] font-body text-red-800">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{sai.size === 1 ? "1 mídia vai sair" : `${sai.size} mídias vão sair`} quando você clicar em <strong>Salvar</strong>.</span>
           <button type="button" onClick={() => onParaSairChange!([])} className="ml-auto font-bold underline">Desfazer</button>
@@ -530,7 +530,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
           <button type="button" onClick={toggleAtt} aria-expanded={attOpen}
             className="w-full flex items-center gap-1.5 px-3 py-2 text-left hover:bg-muted/50 transition-colors">
             <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-            <span className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground whitespace-nowrap">Anexos e links ({attCount})</span>
+            <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground whitespace-nowrap">Anexos e links ({attCount})</span>
             <ChevronDown className={`h-4 w-4 text-muted-foreground ml-auto transition-transform ${attOpen ? "rotate-180" : ""}`} />
           </button>
 
@@ -570,7 +570,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
                       <span className="relative shrink-0 w-10 h-10 rounded-lg overflow-hidden border border-border bg-muted"><Thumb m={m} /></span>
                       <span className="min-w-0 flex-1">
                         <span className={`block text-xs font-body truncate ${marcada ? "line-through text-red-800" : "text-foreground group-hover:text-primary group-hover:underline"}`}>{m.file_name || `Mídia ${i + 1}`}</span>
-                        <span className={`block text-[10px] font-body ${marcada ? "text-red-700" : "text-muted-foreground"}`}>{marcada ? "sai quando você salvar" : tipo}</span>
+                        <span className={`block text-[0.625rem] font-body ${marcada ? "text-red-700" : "text-muted-foreground"}`}>{marcada ? "sai quando você salvar" : tipo}</span>
                       </span>
                     </button>
                     {drive && (
@@ -586,7 +586,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
                     </button>
                     {marcada ? (
                       <button type="button" onClick={() => onParaSairChange!([...sai].filter((x) => x !== m.id))} title="Desfazer"
-                        className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-red-200 bg-white text-red-700 hover:border-red-400 transition-colors">
+                        className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-red-200 bg-card text-red-700 hover:border-red-400 transition-colors">
                         <Undo2 className="h-4 w-4" />
                       </button>
                     ) : (
@@ -606,7 +606,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
                     <span className="block text-xs font-body text-primary group-hover:underline truncate">
                       {refLinks.length > 1 ? `Referência / ideia ${i + 1}` : "Referência / ideia"}
                     </span>
-                    <span className="block text-[10px] font-body text-muted-foreground truncate">{url}</span>
+                    <span className="block text-[0.625rem] font-body text-muted-foreground truncate">{url}</span>
                   </span>
                   <span className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border text-muted-foreground group-hover:text-primary transition-colors"><ExternalLink className="h-4 w-4" /></span>
                 </a>
@@ -623,12 +623,12 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
           <button type="button" onClick={() => setVelhasOpen((o) => !o)} aria-expanded={velhasOpen}
             className="w-full flex items-center gap-1.5 px-3 py-2 text-left hover:bg-muted/50 transition-colors">
             <History className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-            <span className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground whitespace-nowrap">Versões anteriores ({antigas.data!.length})</span>
+            <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground whitespace-nowrap">Versões anteriores ({antigas.data!.length})</span>
             <ChevronDown className={`h-4 w-4 text-muted-foreground ml-auto transition-transform ${velhasOpen ? "rotate-180" : ""}`} />
           </button>
           {velhasOpen && (
             <div className="px-3 pb-3 pt-2 space-y-2 border-t border-border">
-              <p className="text-[11px] font-body text-muted-foreground">Só consulta: não entra na prévia, no link do cliente nem no zip.</p>
+              <p className="text-[0.6875rem] font-body text-muted-foreground">Só consulta: não entra na prévia, no link do cliente nem no zip.</p>
               {antigas.data!.map((m, i) => (
                 <div key={m.id} className="flex items-center gap-2.5">
                   <button type="button" onClick={() => openMedia(m)} title="Abrir / visualizar" className="flex items-center gap-2.5 min-w-0 flex-1 text-left group">
@@ -636,9 +636,9 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
                     <span className="min-w-0 flex-1">
                       <span className="block text-xs font-body text-foreground truncate group-hover:text-primary group-hover:underline">
                         {m.file_name || `Mídia ${i + 1}`}
-                        <span className="ml-1.5 rounded px-1 py-px text-[10px] font-bold text-violet-700 bg-violet-100">v{(m.rodada ?? 0) + 1}</span>
+                        <span className="ml-1.5 rounded px-1 py-px text-[0.625rem] font-bold text-violet-700 bg-violet-100">v{(m.rodada ?? 0) + 1}</span>
                       </span>
-                      <span className="block text-[10px] font-body text-muted-foreground">
+                      <span className="block text-[0.625rem] font-body text-muted-foreground">
                         trocada numa revisão{m.created_at ? ` · enviada em ${new Date(m.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}` : ""}
                       </span>
                     </span>
@@ -658,10 +658,10 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
         <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3">
           <AlertCircle className="h-5 w-5 shrink-0 text-red-600 mt-0.5" />
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-body font-bold text-red-900">
+            <p className="text-[0.8125rem] font-body font-bold text-red-900">
               {nPrivados === 1 ? "1 arquivo está Restrito no Drive" : `${nPrivados} arquivos estão Restritos no Drive`}
             </p>
-            <p className="text-[12px] font-body text-red-900/80 mt-0.5">O cliente não vai conseguir ver nem dar play. No Drive: Compartilhar → Acesso geral → "Qualquer pessoa com o link".</p>
+            <p className="text-[0.75rem] font-body text-red-900/80 mt-0.5">O cliente não vai conseguir ver nem dar play. No Drive: Compartilhar → Acesso geral → "Qualquer pessoa com o link".</p>
           </div>
           <Button type="button" size="sm" className="shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/90"
             onClick={() => { const u = getDriveViewPageUrl(primeiroPrivado); if (u) window.open(u, "_blank", "noopener,noreferrer"); }}>
@@ -686,7 +686,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
           <StoryPreview media={visiveis} handle={handle} onRemove={onRemoveMedia} />
         </div>
       ) : (
-      <div className={`bg-white border border-border rounded-2xl overflow-hidden mx-auto ${vertical ? "max-w-[360px]" : "max-w-[440px]"}`}>
+      <div className={`bg-card border border-border rounded-2xl overflow-hidden mx-auto ${vertical ? "max-w-[360px]" : "max-w-[440px]"}`}>
         {vertical ? (
           <div className="relative">
             {/* Com capa, a prévia abre NA CAPA, como o Reels aparece no feed;
@@ -699,7 +699,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
               <Heart className="h-6 w-6" /><MessageCircle className="h-6 w-6" /><Send className="h-6 w-6" /><Bookmark className="h-6 w-6" />
             </div>
             {cap && (
-              <div className="absolute left-3 right-14 bottom-3 z-10 text-white text-[12px] leading-snug pointer-events-none line-clamp-2 [text-shadow:0_1px_3px_rgba(0,0,0,.6)]">
+              <div className="absolute left-3 right-14 bottom-3 z-10 text-white text-[0.75rem] leading-snug pointer-events-none line-clamp-2 [text-shadow:0_1px_3px_rgba(0,0,0,.6)]">
                 <span className="font-bold mr-1">{h}</span>{cap}
               </div>
             )}
@@ -713,7 +713,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
               <Heart className="h-5 w-5" /><MessageCircle className="h-5 w-5" /><Send className="h-5 w-5" /><Bookmark className="h-5 w-5 ml-auto" />
             </div>
             {cap
-              ? <p className="px-3.5 pb-3.5 text-[13px] leading-snug text-foreground whitespace-pre-wrap"><span className="font-bold mr-1.5">{h}</span>{cap}</p>
+              ? <p className="px-3.5 pb-3.5 text-[0.8125rem] leading-snug text-foreground whitespace-pre-wrap"><span className="font-bold mr-1.5">{h}</span>{cap}</p>
               : <p className="px-3.5 pb-3.5 text-xs text-muted-foreground">A legenda aparece aqui.</p>}
           </>
         )}

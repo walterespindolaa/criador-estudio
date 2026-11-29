@@ -463,7 +463,7 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
             )}
             <ChipCache valor={p.cache_parceiro} />
             {!entregue && rotuloVisto(acomp?.get(p.id)?.visto_em) && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-border text-muted-foreground"
+              <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full border border-border text-muted-foreground"
                 title={`O prestador abriu a peça (${rotuloVisto(acomp?.get(p.id)?.visto_em)})`}>
                 {rotuloVisto(acomp?.get(p.id)?.visto_em)}
               </span>

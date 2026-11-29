@@ -84,7 +84,7 @@ function Capa({ format, url, className }: { format: string | null; url: string |
   if (url) return <img src={url} alt="" loading="lazy" className={cn("object-cover bg-muted", className)} />;
   return (
     <span style={formatColorVars(format)}
-      className={cn("grid place-items-center text-[10px] font-body font-bold uppercase tracking-wide", FORMAT_CHIP_SOFT_CLASS, className)}>
+      className={cn("grid place-items-center text-[0.625rem] font-body font-bold uppercase tracking-wide", FORMAT_CHIP_SOFT_CLASS, className)}>
       {rotuloFormato(format)}
     </span>
   );
@@ -211,7 +211,7 @@ export default function Aprovacoes() {
   );
 
   const tag = (it: PendItem) => it.dias !== undefined ? (
-    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums",
+    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums",
       it.dias >= 5 ? "bg-destructive/12 text-destructive" : "bg-muted text-foreground")}>
       {it.dias === 0 ? "hoje" : it.dias === 1 ? "1 dia" : `${it.dias} dias`}
     </span>
@@ -226,11 +226,11 @@ export default function Aprovacoes() {
         ? <Capa format={it.peca.format} url={capaDe(it.peca.id)} className="h-12 w-10 shrink-0 rounded-lg" />
         : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-sm font-display font-bold text-primary">{initial(it.clientName)}</span>}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-body font-bold text-foreground">{it.title}</span>
-        <span className="block truncate text-[12px] font-body text-muted-foreground">
+        <span className="block truncate text-[0.875rem] font-body font-bold text-foreground">{it.title}</span>
+        <span className="block truncate text-[0.75rem] font-body text-muted-foreground">
           <b className="font-bold text-foreground">{it.clientName}</b>{it.sub ? ` · ${it.sub}` : ""}
         </span>
-        {it.quote && <span className="mt-0.5 block truncate text-[12px] font-body italic text-muted-foreground">"{it.quote}"</span>}
+        {it.quote && <span className="mt-0.5 block truncate text-[0.75rem] font-body italic text-muted-foreground">"{it.quote}"</span>}
       </span>
       {tag(it)}
       {!it.peca && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
@@ -249,7 +249,7 @@ export default function Aprovacoes() {
       <div data-tour="aprov-cards" className="flex gap-1 rounded-2xl bg-muted p-1 md:inline-flex">
         {([["voce", "Com você", totalVoce], ["cliente", "Com o cliente", totalCliente]] as const).map(([id, label, n]) => (
           <button key={id} type="button" onClick={() => { setAba(id); setFilter(null); }} aria-pressed={aba === id}
-            className={cn("h-11 flex-1 rounded-xl px-4 text-[14px] font-body font-bold transition-colors md:h-10 md:flex-none",
+            className={cn("h-11 flex-1 rounded-xl px-4 text-[0.875rem] font-body font-bold transition-colors md:h-10 md:flex-none",
               aba === id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
             {label} · {n}
           </button>
@@ -263,7 +263,7 @@ export default function Aprovacoes() {
           const on = filtroValido === t;
           return (
             <button key={t ?? "todos"} type="button" onClick={() => setFilter(t)} aria-pressed={on}
-              className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-body font-bold transition-colors",
+              className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[0.8125rem] font-body font-bold transition-colors",
                 on ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
               {t ? TYPE_META[t].label : "Tudo"} <span className={on ? "text-background" : "text-foreground"}>{n}</span>
             </button>
@@ -290,8 +290,8 @@ export default function Aprovacoes() {
           <div className="md:hidden">
             {grupos.map((g) => (
               <section key={g.t}>
-                <p className="mb-2 mt-5 px-0.5 text-[13px] font-display font-extrabold uppercase tracking-wider text-muted-foreground">
-                  {TYPE_META[g.t].label} <span className="font-body text-[11px] normal-case tracking-normal">{g.itens.length}</span>
+                <p className="mb-2 mt-5 px-0.5 text-[0.8125rem] font-display font-extrabold uppercase tracking-wider text-muted-foreground">
+                  {TYPE_META[g.t].label} <span className="font-body text-[0.6875rem] normal-case tracking-normal">{g.itens.length}</span>
                 </p>
                 {g.itens[0].peca ? (
                   <div className="space-y-2.5">
@@ -300,8 +300,8 @@ export default function Aprovacoes() {
                         <button type="button" onClick={() => abrir(it)} className="flex w-full gap-3 text-left">
                           <Capa format={it.peca!.format} url={capaDe(it.peca!.id)} className="h-20 w-16 shrink-0 rounded-xl" />
                           <span className="min-w-0 flex-1">
-                            <span className="block text-[15px] font-body font-bold leading-tight text-foreground">{it.title}</span>
-                            <span className="mt-1 block text-[12.5px] font-body text-muted-foreground">
+                            <span className="block text-[0.9375rem] font-body font-bold leading-tight text-foreground">{it.title}</span>
+                            <span className="mt-1 block text-[0.78125rem] font-body text-muted-foreground">
                               <b className="font-bold text-foreground">{it.clientName}</b> · {it.sub}
                             </span>
                           </span>
@@ -322,8 +322,8 @@ export default function Aprovacoes() {
             <div>
               {grupos.map((g) => (
                 <section key={g.t}>
-                  <p className="mb-2 mt-1 px-0.5 text-[12.5px] font-display font-extrabold uppercase tracking-wider text-muted-foreground first:mt-0">
-                    {TYPE_META[g.t].label} <span className="font-body text-[11px] normal-case tracking-normal">{g.itens.length}</span>
+                  <p className="mb-2 mt-1 px-0.5 text-[0.78125rem] font-display font-extrabold uppercase tracking-wider text-muted-foreground first:mt-0">
+                    {TYPE_META[g.t].label} <span className="font-body text-[0.6875rem] normal-case tracking-normal">{g.itens.length}</span>
                   </p>
                   <div className="mb-4 overflow-hidden rounded-[18px] border border-border bg-card">
                     {g.itens.map((it) => linha(it, it.key === selecionada?.key))}
@@ -336,12 +336,12 @@ export default function Aprovacoes() {
                 <Capa format={selecionada.peca.format} url={capaDe(selecionada.peca.id)} className="aspect-[4/5] max-h-[420px] w-full rounded-2xl" />
                 <div className="flex min-w-0 flex-col gap-3">
                   <div>
-                    <p className="text-[12.5px] font-body text-muted-foreground">
+                    <p className="text-[0.78125rem] font-body text-muted-foreground">
                       <b className="text-foreground">{selecionada.clientName}</b> · {rotuloFormato(selecionada.peca.format)}
                       {selecionada.peca.scheduled_date ? ` · sai ${selecionada.peca.scheduled_date.slice(8, 10)}/${selecionada.peca.scheduled_date.slice(5, 7)}` : ""}
                     </p>
-                    <h2 className="mt-1 text-[22px] font-display font-extrabold leading-tight text-foreground">{selecionada.title}</h2>
-                    <p className="mt-1 text-[13px] font-body text-muted-foreground">
+                    <h2 className="mt-1 text-[1.375rem] font-display font-extrabold leading-tight text-foreground">{selecionada.title}</h2>
+                    <p className="mt-1 text-[0.8125rem] font-body text-muted-foreground">
                       {selecionada.sub}
                       {selecionada.peca.revisoes ? ` · ${selecionada.peca.revisoes + 1}ª versão` : ""}
                       {selecionada.peca.cache_parceiro ? ` · cachê ${brlReais(Number(selecionada.peca.cache_parceiro))}` : ""}
@@ -349,7 +349,7 @@ export default function Aprovacoes() {
                   </div>
                   {acoes(selecionada.peca, false)}
                   <button type="button" onClick={() => navigate(selecionada.peca!.to)}
-                    className="inline-flex items-center gap-1.5 self-start text-[13px] font-body font-bold text-primary hover:underline">
+                    className="inline-flex items-center gap-1.5 self-start text-[0.8125rem] font-body font-bold text-primary hover:underline">
                     <ExternalLink className="h-3.5 w-3.5" /> Abrir o post completo
                   </button>
                 </div>

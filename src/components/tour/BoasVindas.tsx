@@ -180,8 +180,8 @@ export function BoasVindas({ variante, onFechar }: {
               style={{ top: -10, left: Math.min(Math.max(cx - esquerda - 8, 22), lado - 38) }}
             />
           )}
-          <h2 className="relative font-display text-[26px] font-extrabold leading-[1.1]">Todos os tutoriais ficam aqui</h2>
-          <p className="mt-2 font-body text-[16px] leading-[1.42] text-muted-foreground">
+          <h2 className="relative font-display text-[1.625rem] font-extrabold leading-[1.1]">Todos os tutoriais ficam aqui</h2>
+          <p className="mt-2 font-body text-[1rem] leading-[1.42] text-muted-foreground">
             Quer ver o passo a passo de alguma tela? Toca no (?) e escolhe. Ele não abre mais sozinho.
           </p>
         </div>
@@ -191,13 +191,13 @@ export function BoasVindas({ variante, onFechar }: {
         >
           <button
             type="button" onClick={avancar} autoFocus
-            className="flex h-[54px] w-full items-center justify-center rounded-full bg-primary px-4 font-display text-[19px] font-bold text-primary-foreground shadow-[4px_4px_0_#0A0A0A] transition-transform duration-150 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#0A0A0A]"
+            className="flex h-[54px] w-full items-center justify-center rounded-full bg-primary px-4 font-display text-[1.1875rem] font-bold text-primary-foreground shadow-[4px_4px_0_hsl(var(--foreground))] transition-transform duration-150 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_hsl(var(--foreground))]"
           >
             {roteiro.botaoFinal}
           </button>
           <button
             type="button" onClick={() => fechar(true)}
-            className="mt-2 w-full rounded-full py-2 font-body text-[15px] font-bold text-white/85 hover:text-white"
+            className="mt-2 w-full rounded-full py-2 font-body text-[0.9375rem] font-bold text-white/85 hover:text-white"
           >
             Ficar nesta tela
           </button>
@@ -238,7 +238,7 @@ export function BoasVindas({ variante, onFechar }: {
               />
             ))}
           </div>
-          <button type="button" onClick={pular} className="-mr-2 rounded-full bg-background/80 px-3 py-1 font-body text-[15px] font-bold text-foreground/70 backdrop-blur-sm hover:text-foreground">
+          <button type="button" onClick={pular} className="-mr-2 rounded-full bg-background/80 px-3 py-1 font-body text-[0.9375rem] font-bold text-foreground/70 backdrop-blur-sm hover:text-foreground">
             Pular
           </button>
         </div>
@@ -246,7 +246,7 @@ export function BoasVindas({ variante, onFechar }: {
         {/* A chave troca a cada tela e refaz a animação de entrada. */}
         <div key={passo} className={cn("relative flex min-h-0 flex-1 flex-col animate-in fade-in-0 duration-300 ease-out motion-reduce:animate-none", entra)}>
           <div
-            className="mt-4 min-h-0 w-full shrink overflow-hidden rounded-[26px] border-2 border-foreground bg-card shadow-[6px_6px_0_#0A0A0A]"
+            className="mt-4 min-h-0 w-full shrink overflow-hidden rounded-[26px] border-2 border-foreground bg-card shadow-[6px_6px_0_hsl(var(--foreground))]"
             // Moldura na proporção do desenho aprovado. Em tela baixa ela encolhe
             // e corta o print embaixo; em tela alta o que sobra vai pra cima do botão.
             style={{ aspectRatio: "318 / 400" }}
@@ -255,20 +255,20 @@ export function BoasVindas({ variante, onFechar }: {
           </div>
           <div className="mt-6 shrink-0">
             <span
-              className="inline-block -rotate-2 rounded-full border-2 border-foreground px-3 py-[3px] font-body text-[12.5px] font-extrabold uppercase tracking-[.06em]"
+              className="inline-block -rotate-2 rounded-full border-2 border-foreground px-3 py-[3px] font-body text-[0.78125rem] font-extrabold uppercase tracking-[.06em]"
               style={{ background: cor.fundo, color: cor.tinta }}
             >
               {tela.etiqueta}
             </span>
-            <h2 className="mt-2.5 font-display text-[30px] font-extrabold leading-[1.08] text-foreground">{tela.titulo}</h2>
-            <p className="mt-2 min-h-[72px] font-body text-[16.5px] leading-[1.42] text-foreground/75">{tela.texto}</p>
+            <h2 className="mt-2.5 font-display text-[1.875rem] font-extrabold leading-[1.08] text-foreground">{tela.titulo}</h2>
+            <p className="mt-2 min-h-[72px] font-body text-[1.03125rem] leading-[1.42] text-foreground/75">{tela.texto}</p>
           </div>
           <div className="min-h-0 flex-1" />
         </div>
 
         <button
           type="button" onClick={avancar}
-          className="relative mt-5 flex h-[54px] w-full shrink-0 items-center justify-center rounded-full border-2 border-foreground bg-primary font-display text-[20px] font-bold text-primary-foreground shadow-[4px_4px_0_#0A0A0A] transition-transform duration-150 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#0A0A0A]"
+          className="relative mt-5 flex h-[54px] w-full shrink-0 items-center justify-center rounded-full border-2 border-foreground bg-primary font-display text-[1.25rem] font-bold text-primary-foreground shadow-[4px_4px_0_hsl(var(--foreground))] transition-transform duration-150 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_hsl(var(--foreground))]"
         >
           Próximo
         </button>
