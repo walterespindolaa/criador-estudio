@@ -36,9 +36,9 @@ export default function CriaPost() {
   }, [tab, navigate, search]);
 
   // Aba = rota. Dá pra favoritar o calendário geral e o "voltar" funciona.
+  // Aba = rota. Dá pra favoritar o calendário geral e o "voltar" funciona.
+  // Aprovações vai por último (29/11/2026): é a única que sai do módulo, pra central.
   const tabs: SubTab[] = [
-    // Leva pra central de Aprovações (29/11/2026), que agora junta tudo.
-    { to: "/socialmidia/aprovacoes", label: "Aprovações" },
     { to: "/socialmidia/criapost/calendario", label: "Calendário geral" },
     // Publicações (Walter, 28/10/2026): o que sai hoje, o que sai sozinho, o
     // que precisa de conferência e o que já saiu, de todos os clientes.
@@ -46,7 +46,9 @@ export default function CriaPost() {
     // Links enviados (Walter, 12/11/2026): todos os links mandados pros
     // clientes num lugar só, com copiar e desligar.
     { to: "/socialmidia/criapost/links", label: "Links enviados" },
+    { to: "/socialmidia/aprovacoes", label: "Aprovações" },
   ];
+
 
   return (
     <ModuleGate code="aprovapost_externo" nivelCode="cria_post">
@@ -75,11 +77,12 @@ export default function CriaPost() {
       ) : ativa === "links" ? (
         <LinksEnviados />
       ) : (
-        <>
+        // No celular o calendário vem primeiro e o relatório rápido desce (29/11/2026).
+        <div className="flex flex-col">
           {/* Relatório rápido (cliente + período + 1 clique): veio da antiga aba Aprovações. */}
-          <QuickReportCard />
-          <ManagerCalendar />
-        </>
+          <div className="order-2 mt-5 md:order-1 md:mt-0"><QuickReportCard /></div>
+          <div className="order-1 md:order-2"><ManagerCalendar /></div>
+        </div>
       )}
     </ModuleGate>
   );

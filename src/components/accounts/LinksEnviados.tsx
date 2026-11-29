@@ -121,10 +121,11 @@ export function LinksEnviados() {
       <p className="mb-3 px-1 text-sm font-body text-muted-foreground">
         Todos os links que você mandou pros clientes. Desligar um link de aprovação corta o acesso na hora, sem mexer no cliente.
       </p>
-      <div className="mb-3 flex flex-wrap gap-1.5">
+      {/* Filtros: no celular rolam de lado numa linha só (29/11/2026). */}
+      <div className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:px-0">
         {(["todos", "aprovacao", "cronograma", "roteiros", "captacao"] as const).map((t) => (
           <button key={t} type="button" onClick={() => setFiltro(t)} aria-pressed={filtro === t}
-            className={cn("rounded-full border px-3 py-1.5 text-xs font-body font-semibold transition-colors",
+            className={cn("h-9 shrink-0 rounded-full border px-3 text-xs font-body font-semibold transition-colors sm:h-8",
               filtro === t ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
             {t === "todos" ? `Todos (${linhas.length})` : `${NOME_TIPO[t]} (${contagem(t)})`}
           </button>

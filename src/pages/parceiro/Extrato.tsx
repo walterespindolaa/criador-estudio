@@ -151,9 +151,12 @@ export default function Extrato() {
   return (
     <div>
       {/* ── CONTROLES (não entram no PDF) ─────────────────────────────── */}
+      {/* Celular primeiro (Walter, 29/11/2026; fase 3 do plano): no celular o mês
+          ocupa a linha toda e os botões ganham 44px de altura; do sm pra cima
+          volta a ser uma linha só. */}
       <div data-tour="pe-periodo" className="flex flex-wrap items-center gap-2 mb-4">
-        <div className="flex items-center rounded-xl border border-input bg-background h-9">
-          <button type="button" onClick={() => irMes(-1)} className="h-full px-2 text-muted-foreground hover:text-foreground" aria-label="Mês anterior">
+        <div className="flex w-full items-center justify-between rounded-xl border border-input bg-background h-11 sm:h-9 sm:w-auto">
+          <button type="button" onClick={() => irMes(-1)} className="h-full px-3 sm:px-2 text-muted-foreground hover:text-foreground" aria-label="Mês anterior">
             <ChevronLeft className="h-4 w-4" />
           </button>
           <Popover open={abertoMes} onOpenChange={(o) => { setAbertoMes(o); if (o) setAnoGrade(ano); }}>
@@ -186,7 +189,7 @@ export default function Extrato() {
               </div>
             </PopoverContent>
           </Popover>
-          <button type="button" onClick={() => irMes(1)} className="h-full px-2 text-muted-foreground hover:text-foreground" aria-label="Próximo mês">
+          <button type="button" onClick={() => irMes(1)} className="h-full px-3 sm:px-2 text-muted-foreground hover:text-foreground" aria-label="Próximo mês">
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
@@ -195,7 +198,7 @@ export default function Extrato() {
           if (o) setRascunho(faixa ? { from: new Date(faixa.de + "T12:00:00"), to: new Date(faixa.ate + "T12:00:00") } : undefined);
         }}>
           <PopoverTrigger asChild>
-            <Button variant={faixa ? "default" : "outline"} className="h-9 rounded-xl text-[12.5px]">
+            <Button variant={faixa ? "default" : "outline"} className="h-11 flex-1 rounded-xl text-[12.5px] sm:h-9 sm:flex-none">
               <CalendarDays className="h-4 w-4 mr-1.5" />
               {faixa ? `${dmy(faixa.de).slice(0, 5)} a ${dmy(faixa.ate).slice(0, 5)}` : "Escolher datas"}
             </Button>
@@ -221,12 +224,12 @@ export default function Extrato() {
             </div>
           </PopoverContent>
         </Popover>
-        <Button data-tour="pe-valores" variant="outline" className="h-9 rounded-xl text-[12.5px]"
+        <Button data-tour="pe-valores" variant="outline" className="h-11 flex-1 rounded-xl text-[12.5px] sm:h-9 sm:flex-none"
           onClick={() => setMostrarValores((v) => !v)}>
           {mostrarValores ? <EyeOff className="h-4 w-4 mr-1.5" /> : <Eye className="h-4 w-4 mr-1.5" />}
           {mostrarValores ? "Esconder valores" : "Mostrar valores"}
         </Button>
-        <Button data-tour="pe-pdf" className="h-9 rounded-xl ml-auto" onClick={() => void baixar()}
+        <Button data-tour="pe-pdf" className="h-11 w-full rounded-xl sm:ml-auto sm:h-9 sm:w-auto" onClick={() => void baixar()}
           disabled={baixando || linhas.length === 0}>
           {baixando ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Download className="h-4 w-4 mr-1.5" />}
           Baixar PDF
@@ -278,7 +281,7 @@ export default function Extrato() {
                 {/* ── POR CONTRATANTE ──────────────────────────────────── */}
                 {grupos.map((g) => (
                   <div key={g.agencia} data-pdf-block style={{ marginBottom: 16 }}>
-                    <div style={{ display: "flex", alignItems: "baseline", gap: 8, background: C.soft, padding: "7px 10px", borderRadius: 8 }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 2, background: C.soft, padding: "7px 10px", borderRadius: 8 }}>
                       <p style={{ fontSize: 13.5, fontWeight: 800, flex: 1 }}>{g.agencia}</p>
                       <p style={{ fontSize: 11, color: C.sub }}>
                         {g.pecas} peça{g.pecas === 1 ? "" : "s"}
@@ -298,9 +301,11 @@ export default function Extrato() {
                         </p>
                         {c.linhas.map((l) => (
                           <div key={l.tipo + l.referencia_id}
-                            style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "5px 0", borderBottom: `1px solid ${C.line}` }}>
+                            /* flexWrap: em 390px o título desce o resto pra linha de baixo
+                               em vez de espremer (29/11/2026). No PDF largo continua numa linha. */
+                            style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 2, padding: "6px 0", borderBottom: `1px solid ${C.line}` }}>
                             <span style={{ fontSize: 10.5, color: C.sub, width: 36, flexShrink: 0 }}>{ddmm(l.quando)}</span>
-                            <span style={{ fontSize: 12, fontWeight: 600, flex: 1, minWidth: 0 }}>
+                            <span style={{ fontSize: 12, fontWeight: 600, flex: "1 1 150px", minWidth: 0 }}>
                               {l.titulo}
                               {l.tipo !== "peca" && (
                                 <span style={{ fontSize: 10, color: C.blue, fontWeight: 700 }}>
