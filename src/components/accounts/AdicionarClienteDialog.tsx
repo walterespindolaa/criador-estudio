@@ -210,7 +210,7 @@ export function AdicionarClienteDialog({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-body font-medium text-foreground truncate">{nomeDe(c)}</p>
-                    <p className="text-[11px] font-body text-muted-foreground truncate">
+                    <p className="text-[0.6875rem] font-body text-muted-foreground truncate">
                       {c.email?.trim() || "sem e-mail na ficha, você informa no próximo passo"}
                     </p>
                   </div>
@@ -264,17 +264,17 @@ export function AdicionarClienteDialog({
             <div className="space-y-1.5">
               <Label className="font-body text-xs">E-mail de acesso</Label>
               <Input type="email" inputMode="email" value={email} onChange={(ev) => setEmail(ev.target.value)} disabled={enviando} className="rounded-xl" />
-              <p className="text-[11px] font-body text-muted-foreground">
+              <p className="text-[0.6875rem] font-body text-muted-foreground">
                 É pra esse endereço que o convite vai, e é com ele que o cliente faz login. Confira antes de enviar.
               </p>
               {!!email.trim() && !isValidEmail(email.trim()) && (
-                <p className="text-[11px] font-body text-destructive">Esse e-mail parece incompleto.</p>
+                <p className="text-[0.6875rem] font-body text-destructive">Esse e-mail parece incompleto.</p>
               )}
             </div>
 
             <div className="rounded-xl bg-muted/50 border border-border p-3">
-              <p className="text-[11px] font-body font-semibold text-foreground/70 uppercase tracking-wider mb-1.5">Depois de adicionar</p>
-              <ol className="space-y-1 text-[12px] font-body text-foreground/80 list-decimal list-inside">
+              <p className="text-[0.6875rem] font-body font-semibold text-foreground/70 uppercase tracking-wider mb-1.5">Depois de adicionar</p>
+              <ol className="space-y-1 text-[0.75rem] font-body text-foreground/80 list-decimal list-inside">
                 <li>O cliente recebe um e-mail pra criar a senha (conta Studio completa, grátis pra ele).</li>
                 <li>A ficha dele em <strong>Clientes</strong> passa a mostrar o brandbook e as métricas do Cria.</li>
                 <li>Ele aprova o conteúdo por link ou dentro do Cria.</li>

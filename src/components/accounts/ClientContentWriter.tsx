@@ -98,7 +98,7 @@ export function ClientContentWriter({ crmClientId, clienteNome, titulo, formato,
         <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
           <Wand2 className="h-3 w-3" />
         </span>
-        <p className="text-[12.5px] font-body text-foreground leading-snug">
+        <p className="text-[0.78125rem] font-body text-foreground leading-snug">
           {temMarca ? (
             <>A Cria IA escreve as {palavra} <b className="font-display">no tom de {clienteNome}</b>, a partir do título.</>
           ) : (
@@ -117,7 +117,7 @@ export function ClientContentWriter({ crmClientId, clienteNome, titulo, formato,
               value={angulo}
               onChange={(e) => setAngulo(e.target.value)}
               placeholder="Algum ângulo? (opcional)"
-              className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-[12.5px] font-body outline-none focus:border-primary"
+              className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-[0.78125rem] font-body outline-none focus:border-primary"
             />
           </div>
           <input
@@ -126,7 +126,7 @@ export function ClientContentWriter({ crmClientId, clienteNome, titulo, formato,
             max={12}
             value={qtd}
             onChange={(e) => setQtd(Math.max(2, Math.min(12, Number(e.target.value) || 5)))}
-            className="w-[64px] rounded-lg border border-border bg-card px-2.5 py-1.5 text-[12.5px] font-body outline-none focus:border-primary"
+            className="w-[64px] rounded-lg border border-border bg-card px-2.5 py-1.5 text-[0.78125rem] font-body outline-none focus:border-primary"
             title={ehReels ? "Cenas" : "Páginas"}
           />
           <Button size="sm" onClick={() => void gerar()} disabled={gerando}>

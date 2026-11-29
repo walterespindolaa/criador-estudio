@@ -191,12 +191,12 @@ export default function Clientes() {
                 </span>
                 <p className="font-display font-bold text-foreground truncate w-full">{nameOf(c) || "Sem nome"}</p>
                 {c.instagram && <p className="text-xs text-muted-foreground font-body truncate w-full">@{c.instagram.replace(/^@/, "")}</p>}
-                <p className={`text-[11px] font-body mt-1 truncate w-full ${aguardando > 0 ? "text-amber-600 font-semibold" : "text-muted-foreground/80"}`}>
+                <p className={`text-[0.6875rem] font-body mt-1 truncate w-full ${aguardando > 0 ? "text-amber-600 font-semibold" : "text-muted-foreground/80"}`}>
                   {aguardando > 0 ? `${aguardando} ${aguardando > 1 ? "posts aguardando" : "post aguardando"}` : extc ? "Aprovações em dia" : c.segment || "Sem posts na fila"}
                 </p>
                 <div className="flex gap-1.5 mt-2 flex-wrap justify-center">
-                  <span className={`text-[11px] px-2 py-0.5 rounded-full ${c.cria_owner_id ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{c.cria_owner_id ? "Usa o Cria" : "Aprova por link"}</span>
-                  {inactive && <span className="text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Inativo</span>}
+                  <span className={`text-[0.6875rem] px-2 py-0.5 rounded-full ${c.cria_owner_id ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{c.cria_owner_id ? "Usa o Cria" : "Aprova por link"}</span>
+                  {inactive && <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Inativo</span>}
                 </div>
                 <div className="flex items-center justify-center flex-wrap gap-1.5 mt-3">
                   <Button size="sm" className="h-8 rounded-xl px-3 text-xs" onClick={(e) => { e.stopPropagation(); open(c.id); }}>Abrir ficha</Button>
@@ -237,7 +237,7 @@ export default function Clientes() {
             </div>
             <Button variant="outline" size="icon" onClick={() => setPacks((v) => Math.min(10, v + 1))}>+</Button>
           </div>
-          <p className="text-[11px] text-muted-foreground font-body text-center -mt-1">
+          <p className="text-[0.6875rem] text-muted-foreground font-body text-center -mt-1">
             O valor é somado à sua assinatura de pacotes (pró-rata). Cancela quando quiser, dentro do app.
           </p>
           <Button onClick={() => buyPacks.mutate(packs)} disabled={buyPacks.isPending} className="w-full">

@@ -205,12 +205,12 @@ export function FolhaDaIdeia({
     onFechar();
   };
 
-  const btn = "h-8 min-w-8 px-2 grid place-items-center rounded-full border border-black/10 bg-white text-foreground/80 hover:border-primary/40 text-xs font-body font-bold dark:bg-background dark:border-border";
+  const btn = "h-8 min-w-8 px-2 grid place-items-center rounded-full border border-black/10 bg-card text-foreground/80 hover:border-primary/40 text-xs font-body font-bold dark:bg-background dark:border-border";
   const pilar = pilares.find((p) => p.id === pilarId) ?? null;
   const pasta = pastas.find((p) => p.id === pastaId) ?? null;
   const pill = (on: boolean) => cn("rounded-full border px-2.5 py-1 text-xs font-body font-semibold transition-colors",
     on ? "bg-foreground text-background border-foreground" : "border-border bg-background text-foreground/80 hover:border-foreground/40");
-  const etiqueta = (on: boolean) => cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-body font-bold bg-white/80 dark:bg-background",
+  const etiqueta = (on: boolean) => cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.71875rem] font-body font-bold bg-white/80 dark:bg-background",
     on ? "border-[1.5px] border-solid" : "border-[1.5px] border-dashed border-black/25 text-muted-foreground");
 
   /* O PAINEL DA CRIA IA. No computador é a página da direita do caderno; no
@@ -225,7 +225,7 @@ export function FolhaDaIdeia({
         ))}
       </div>
       {mudou && (
-        <p className="mt-3 rounded-xl bg-amber-50 text-amber-900 text-[12px] font-body font-semibold px-3 py-2">
+        <p className="mt-3 rounded-xl bg-amber-50 text-amber-900 text-[0.75rem] font-body font-semibold px-3 py-2">
           A folha mudou desde a última vez ({linhasNovas} {linhasNovas === 1 ? "linha nova" : "linhas novas"}). Gere de novo pra aproveitar.
         </p>
       )}
@@ -235,7 +235,7 @@ export function FolhaDaIdeia({
         {gerando ? "Lendo a folha…" : "Gerar 3 ideias desta folha"}
       </button>
       {restantes !== null && (
-        <p className="text-[11px] font-body text-muted-foreground text-center mt-2">
+        <p className="text-[0.6875rem] font-body text-muted-foreground text-center mt-2">
           {restantes === 0 ? "As gerações da Cria IA deste mês acabaram." : `${restantes} ${restantes === 1 ? "geração restante" : "gerações restantes"} este mês`}
         </p>
       )}
@@ -243,7 +243,7 @@ export function FolhaDaIdeia({
   );
 
   const listaSaiu = visiveis.length === 0 ? (
-    <div className="mt-3 rounded-[4px] bg-[#FFF3A8] text-[#3b3520] px-3.5 py-3 text-[13px] font-body -rotate-1 shadow-[2px_3px_0_rgba(0,0,0,.12)]">
+    <div className="mt-3 rounded-[4px] bg-[#FFF3A8] text-[#3b3520] px-3.5 py-3 text-[0.8125rem] font-body -rotate-1 shadow-[2px_3px_0_rgba(0,0,0,.12)]">
       Nada ainda. Escreva na folha e toque em gerar.
     </div>
   ) : (
@@ -254,21 +254,21 @@ export function FolhaDaIdeia({
         const rotulo = formatos.find((f) => f.value === g.formato)?.label ?? g.formato;
         return (
           <div key={g.id} className={cn("rounded-2xl border border-border bg-background p-3", g.status === "descartada" && "opacity-50")}>
-            <div className="flex items-center gap-1.5 text-[10.5px] font-body font-extrabold uppercase tracking-wide text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-[0.65625rem] font-body font-extrabold uppercase tracking-wide text-muted-foreground">
               <span className="rounded-full px-2 py-0.5 text-white" style={{ background: COR_FORMATO[g.formato] ?? "#555" }}>{rotulo}</span>
               {quando(g.created_at)}
               {g.status === "virou_post" && <span className="ml-auto inline-flex items-center gap-1 text-green-700 normal-case tracking-normal"><Check className="h-3 w-3" /> virou post</span>}
               {g.status === "guardada" && <span className="ml-auto text-blue-700 normal-case tracking-normal">no banco de ideias</span>}
             </div>
             <button type="button" onClick={() => setAberto(ab ? null : g.id)} className="w-full text-left mt-1.5">
-              <p className="font-body font-bold text-[14.5px] leading-snug flex items-start gap-1">
+              <p className="font-body font-bold text-[0.90625rem] leading-snug flex items-start gap-1">
                 <span className="flex-1">{s.titulo}</span>
                 <ChevronDown className={cn("h-4 w-4 shrink-0 mt-0.5 text-muted-foreground transition-transform", ab && "rotate-180")} />
               </p>
-              <p className="text-[12.5px] font-body text-muted-foreground mt-1 leading-snug">{s.gancho || s.angulo}</p>
+              <p className="text-[0.78125rem] font-body text-muted-foreground mt-1 leading-snug">{s.gancho || s.angulo}</p>
             </button>
             {ab && (
-              <div className="mt-2 space-y-1.5 text-[12.5px] font-body text-foreground/85">
+              <div className="mt-2 space-y-1.5 text-[0.78125rem] font-body text-foreground/85">
                 {s.estrutura?.length ? <ul className="list-disc pl-4 space-y-0.5">{s.estrutura.map((e, i) => <li key={i}>{e}</li>)}</ul> : null}
                 {s.cta && <p><b>CTA:</b> {s.cta}</p>}
                 {s.porque && <p className="text-muted-foreground"><b>Por que funciona:</b> {s.porque}</p>}
@@ -305,7 +305,7 @@ export function FolhaDaIdeia({
       {/* O CADERNO É A JANELA (Walter, 06/11/2026, mockup aprovado: "por que
           ficou tão grande essa borda branca?"). Sem moldura branca: espiral,
           folha pautada com margem vermelha e páginas empilhadas embaixo. */}
-      <DialogContent className="max-w-6xl w-[100vw] sm:w-[94vw] h-[calc(100dvh-var(--topo-app)-0.5rem)] max-h-none sm:h-[90vh] sm:max-h-[90vh] p-0 sm:p-0 gap-0 border-0 outline-none focus:outline-none rounded-t-[22px] rounded-b-none sm:rounded-[10px_26px_26px_10px] overflow-hidden overflow-y-hidden flex flex-col sm:flex-row bg-[#FFFCF3] dark:bg-card sm:shadow-[0_2px_0_#d8cfb6,0_4px_0_#efe7d2,0_6px_0_#d8cfb6,0_8px_0_#efe7d2,0_30px_60px_rgba(0,0,0,.28)] [&>button]:z-30 [&>button]:rounded-full [&>button]:bg-white/90 [&>button]:p-1.5">
+      <DialogContent className="max-w-6xl w-[100vw] sm:w-[94vw] h-[calc(100dvh-var(--topo-app)-0.5rem)] max-h-none sm:h-[90vh] sm:max-h-[90vh] p-0 sm:p-0 gap-0 border-0 outline-none focus:outline-none rounded-t-[22px] rounded-b-none sm:rounded-[10px_26px_26px_10px] overflow-hidden overflow-y-hidden flex flex-col sm:flex-row bg-card dark:bg-card sm:shadow-[0_2px_0_#d8cfb6,0_4px_0_#efe7d2,0_6px_0_#d8cfb6,0_8px_0_#efe7d2,0_30px_60px_rgba(0,0,0,.28)] [&>button]:z-30 [&>button]:rounded-full [&>button]:bg-white/90 [&>button]:p-1.5">
         <DialogTitle className="sr-only">{titulo || "Folha"}</DialogTitle>
 
         {/* ESPIRAL: à esquerda no computador, em cima no celular. */}
@@ -328,7 +328,7 @@ export function FolhaDaIdeia({
               <button type="button" onClick={fechar} className="inline-flex items-center gap-1 text-sm font-body font-semibold text-muted-foreground hover:text-foreground">
                 <ArrowLeft className="h-4 w-4" /> <span className="sm:hidden">Folhas</span><span className="hidden sm:inline">Todas as folhas</span>
               </button>
-              <span className="text-[11.5px] font-body text-muted-foreground">
+              <span className="text-[0.71875rem] font-body text-muted-foreground">
                 {salvando === "salvando" ? "salvando…" : salvando === "salvo" ? "salvo" : ""}
               </span>
             </div>
@@ -351,7 +351,7 @@ export function FolhaDaIdeia({
             <textarea ref={tituloRef} rows={1} value={titulo}
               onChange={(e) => { setTitulo(e.target.value.replace(/\n/g, " ")); agendarSalvar({ title: e.target.value.replace(/\n/g, " "), notes: html }); ajustarTitulo(); }}
               placeholder="Título da ideia"
-              className="w-full resize-none overflow-hidden bg-transparent outline-none font-display font-extrabold !text-[24px] sm:!text-[30px] !leading-[32px] text-foreground mt-2" />
+              className="w-full resize-none overflow-hidden bg-transparent outline-none font-display font-extrabold !text-[1.5rem] sm:!text-[1.875rem] !leading-[2rem] text-foreground mt-2" />
 
             {/* Etiquetas de pilar e pasta: abrem as opções aqui mesmo. */}
             <div className="flex flex-wrap items-center gap-1.5 mt-1 mb-2">
@@ -362,9 +362,9 @@ export function FolhaDaIdeia({
                   </button>
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-72 p-3 rounded-2xl">
-                  <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground mb-2">Pilar de conteúdo</p>
+                  <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground mb-2">Pilar de conteúdo</p>
                   {pilares.length === 0 ? (
-                    <p className="text-[12.5px] font-body text-muted-foreground">Você ainda não tem pilares. Crie no seu Brandbook.</p>
+                    <p className="text-[0.78125rem] font-body text-muted-foreground">Você ainda não tem pilares. Crie no seu Brandbook.</p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       <button type="button" className={pill(!pilarId)} onClick={() => { setPopPilar(false); void onPilar(null); }}>Sem pilar</button>
@@ -382,7 +382,7 @@ export function FolhaDaIdeia({
                   </button>
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-72 p-3 rounded-2xl">
-                  <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground mb-2">Pasta</p>
+                  <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground mb-2">Pasta</p>
                   <div className="flex flex-wrap gap-1.5">
                     <button type="button" className={pill(!pastaId)} onClick={() => { setPopPasta(false); void onPasta(null); }}>Sem pasta</button>
                     {pastas.map((p) => (
@@ -402,14 +402,14 @@ export function FolhaDaIdeia({
 
             <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={aoDigitar}
               data-placeholder="Escreva por tópicos. Grife o que mais importa."
-              className="folha-editor min-h-[50vh] outline-none text-[16px] leading-8 font-body text-foreground [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h4]:font-display [&_h4]:font-bold [&_h4]:text-[17px] [&_span[style]]:rounded-[3px] [&_span[style]]:px-0.5" />
+              className="folha-editor min-h-[50vh] outline-none text-[1rem] leading-8 font-body text-foreground [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h4]:font-display [&_h4]:font-bold [&_h4]:text-[1.0625rem] [&_span[style]]:rounded-[3px] [&_span[style]]:px-0.5" />
           </div>
         </div>
 
         {/* PÁGINA DA DIREITA (computador) */}
-        <aside className="hidden sm:flex sm:flex-col w-[340px] lg:w-[360px] shrink-0 border-l-2 border-dashed border-[#E8E1CC] dark:border-border bg-white dark:bg-background overflow-y-auto p-5 pt-12">
+        <aside className="hidden sm:flex sm:flex-col w-[340px] lg:w-[360px] shrink-0 border-l-2 border-dashed border-[#E8E1CC] dark:border-border bg-card dark:bg-background overflow-y-auto p-5 pt-12">
           <p className="font-display font-extrabold text-lg leading-tight">Tirar ideias desta folha</p>
-          <p className="text-[12.5px] font-body text-muted-foreground mt-1 mb-3 leading-snug">
+          <p className="text-[0.78125rem] font-body text-muted-foreground mt-1 mb-3 leading-snug">
             A Cria IA lê a folha inteira e o seu brandbook. O que você grifou pesa mais.
           </p>
           {painelGerar}
@@ -426,10 +426,10 @@ export function FolhaDaIdeia({
         {gaveta && <div className="sm:hidden absolute inset-0 z-10" onClick={() => setGaveta(false)} aria-hidden />}
 
         {/* GAVETA (celular) */}
-        <div className="sm:hidden absolute inset-x-0 bottom-0 z-20 rounded-t-[22px] bg-white dark:bg-background shadow-[0_-8px_24px_rgba(0,0,0,.12)] px-4 pt-2 pb-[max(14px,env(safe-area-inset-bottom))]">
+        <div className="sm:hidden absolute inset-x-0 bottom-0 z-20 rounded-t-[22px] bg-card dark:bg-background shadow-[0_-8px_24px_rgba(0,0,0,.12)] px-4 pt-2 pb-[max(14px,env(safe-area-inset-bottom))]">
           <button type="button" onClick={() => setGaveta((v) => !v)} className="block w-10 h-1 rounded-full bg-black/15 mx-auto mb-3" aria-label={gaveta ? "Fechar a gaveta" : "Abrir a gaveta"} />
           {painelGerar}
-          <button type="button" onClick={() => setGaveta((v) => !v)} className="mt-1 w-full inline-flex items-center justify-center gap-1 text-[12px] font-body font-semibold text-muted-foreground">
+          <button type="button" onClick={() => setGaveta((v) => !v)} className="mt-1 w-full inline-flex items-center justify-center gap-1 text-[0.75rem] font-body font-semibold text-muted-foreground">
             Já saiu desta folha{visiveis.length > 0 ? ` · ${visiveis.length}` : ": nada ainda"}
             {gaveta ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
           </button>
@@ -457,7 +457,7 @@ export function FolhaCard({ titulo, notes, pilar, pasta, geradas, selecionada, s
   return (
     <div role="button" tabIndex={0} onClick={onAbrir} onKeyDown={(e) => { if (e.key === "Enter") onAbrir(); }}
       style={{ transform: `rotate(${inclinacao}deg)`, backgroundImage: "repeating-linear-gradient(transparent 0 25px, rgba(201,182,150,.35) 25px 26px)", backgroundPosition: "0 52px" }}
-      className={cn("group relative cursor-pointer rounded-[18px] border-2 border-foreground bg-[#FFFCF3] dark:bg-card shadow-[0_4px_0_hsl(var(--foreground))] px-4 pt-7 pb-10 min-h-[200px] transition-transform hover:!rotate-0 hover:-translate-y-0.5",
+      className={cn("group relative cursor-pointer rounded-[18px] border-2 border-foreground bg-card dark:bg-card shadow-[0_4px_0_hsl(var(--foreground))] px-4 pt-7 pb-10 min-h-[200px] transition-transform hover:!rotate-0 hover:-translate-y-0.5",
         selecionada && "ring-4 ring-primary/40")}>
       <span aria-hidden className="absolute left-3 right-3 top-2.5 h-0 border-t-2 border-dashed border-foreground/15" />
       <button type="button" aria-label="Selecionar ideia" onClick={(e) => { e.stopPropagation(); onSelecionar(); }}
@@ -467,20 +467,20 @@ export function FolhaCard({ titulo, notes, pilar, pasta, geradas, selecionada, s
         {selecionada && <Check className="h-3.5 w-3.5" />}
       </button>
       {pilar && (
-        <span className="absolute -top-2.5 right-4 rounded-lg border-2 border-foreground px-2 py-0.5 text-[10px] font-body font-extrabold uppercase tracking-wide text-foreground"
+        <span className="absolute -top-2.5 right-4 rounded-lg border-2 border-foreground px-2 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wide text-foreground"
           style={{ background: pilar.cor ?? "#eee" }}>{pilar.nome}</span>
       )}
-      <p className="font-display font-extrabold text-[17px] leading-tight">{titulo}</p>
+      <p className="font-display font-extrabold text-[1.0625rem] leading-tight">{titulo}</p>
       {grifo ? (
-        <p className="mt-2 text-[13px] font-body leading-[26px] line-clamp-3">
+        <p className="mt-2 text-[0.8125rem] font-body leading-[1.625rem] line-clamp-3">
           <span className="rounded-[3px] px-0.5 bg-[#FFE36B]">{grifo}</span>
         </p>
       ) : resumo ? (
-        <p className="mt-2 text-[13px] font-body leading-[26px] text-foreground/75 line-clamp-3">{resumo}</p>
+        <p className="mt-2 text-[0.8125rem] font-body leading-[1.625rem] text-foreground/75 line-clamp-3">{resumo}</p>
       ) : (
-        <p className="mt-2 text-[13px] font-body leading-[26px] text-muted-foreground/70">Folha em branco</p>
+        <p className="mt-2 text-[0.8125rem] font-body leading-[1.625rem] text-muted-foreground/70">Folha em branco</p>
       )}
-      <div className="absolute left-4 right-4 bottom-3 flex items-center gap-2 text-[11px] font-body font-bold text-muted-foreground">
+      <div className="absolute left-4 right-4 bottom-3 flex items-center gap-2 text-[0.6875rem] font-body font-bold text-muted-foreground">
         <span className="truncate">{pasta ?? ""}</span>
         {geradas > 0 && <span className="ml-auto shrink-0 rounded-full bg-primary/10 text-primary px-2 py-0.5">{geradas} {geradas === 1 ? "ideia gerada" : "ideias geradas"}</span>}
       </div>

@@ -45,7 +45,7 @@ export function PortalCalendario({ posts, brand }: Props) {
               style={{ background: `${accent}14`, color: accent }}
             >
               <span className="text-lg font-display font-extrabold leading-none">{day}</span>
-              <span className="text-[10px] font-body uppercase mt-1">{month}</span>
+              <span className="text-[0.625rem] font-body uppercase mt-1">{month}</span>
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-body font-semibold text-foreground truncate">{p.title}</p>

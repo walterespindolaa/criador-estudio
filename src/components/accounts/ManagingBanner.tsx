@@ -12,7 +12,7 @@ export function ManagingBanner() {
   if (ehMeuPerfil) {
     return (
       <div
-        className="w-full md:-ml-[104px] md:w-[calc(100%+104px)] bg-primary text-primary-foreground px-4 pb-2.5 flex items-center justify-between gap-3 shadow-sm"
+        className="w-full md:-ml-[88px] md:w-[calc(100%+88px)] xl:-ml-[104px] xl:w-[calc(100%+104px)] bg-primary text-primary-foreground px-4 pb-2.5 flex items-center justify-between gap-3 shadow-sm"
         style={{ paddingTop: "0.625rem" }}
       >
         <div className="flex items-center gap-2 min-w-0">
@@ -37,7 +37,7 @@ export function ManagingBanner() {
 
   return (
     <div
-      className="w-full md:-ml-[104px] md:w-[calc(100%+104px)] bg-primary text-primary-foreground px-4 pb-2.5 flex items-center justify-between gap-3 shadow-sm"
+      className="w-full md:-ml-[88px] md:w-[calc(100%+88px)] xl:-ml-[104px] xl:w-[calc(100%+104px)] bg-primary text-primary-foreground px-4 pb-2.5 flex items-center justify-between gap-3 shadow-sm"
       style={{ paddingTop: "0.625rem" }}
     >
       <div className="flex items-center gap-2 min-w-0">

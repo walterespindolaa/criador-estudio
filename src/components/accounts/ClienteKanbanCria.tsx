@@ -20,7 +20,7 @@ export function ClienteKanbanCria({ criaOwnerId, clientName }: { criaOwnerId: st
     <div className="space-y-3">
       <div className="flex items-start gap-2.5 rounded-2xl border border-orange-500/30 bg-orange-500/[0.05] px-4 py-3">
         <Kanban className="h-4 w-4 text-orange-600 shrink-0 mt-0.5" />
-        <p className="text-[12.5px] font-body text-muted-foreground leading-relaxed">
+        <p className="text-[0.78125rem] font-body text-muted-foreground leading-relaxed">
           Este é o quadro real {clientName ? <strong className="text-foreground">de {clientName}</strong> : "do cliente"}, o mesmo Cria dele.
           Criar, editar ou arrastar um card aqui muda direto os posts dele, ao vivo.
         </p>

@@ -167,7 +167,7 @@ export function ClienteAcessosTab({ crmClientId, clientName }: { crmClientId: st
         <div className="max-w-xl space-y-1.5">
           <div className="flex items-center gap-2">
             <h2 className="font-display font-extrabold text-2xl text-foreground">Acessos</h2>
-            <span className="text-[11px] font-body font-bold px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-800">Cria Gestão</span>
+            <span className="text-[0.6875rem] font-body font-bold px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-800">Cria Gestão</span>
           </div>
           <p className="text-sm font-body text-muted-foreground leading-relaxed">
             Os logins de {clientName || "este cliente"} num lugar só. As senhas ficam criptografadas e só aparecem quando alguém com permissão pede pra ver. Cada vez fica registrada.
@@ -188,9 +188,9 @@ export function ClienteAcessosTab({ crmClientId, clientName }: { crmClientId: st
         <div className="rounded-2xl border border-dashed border-primary/50 bg-card p-4 flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[240px]">
             <p className="text-sm font-body font-bold text-foreground">Link pro cliente mandar os acessos</p>
-            <p className="text-[12.5px] font-body text-muted-foreground">Ele abre no celular, preenche e as senhas chegam criptografadas aqui. Vale por 7 dias.</p>
+            <p className="text-[0.78125rem] font-body text-muted-foreground">Ele abre no celular, preenche e as senhas chegam criptografadas aqui. Vale por 7 dias.</p>
           </div>
-          <code className="text-[12.5px] bg-muted rounded-lg px-3 py-2 max-w-full overflow-x-auto select-all">{link}</code>
+          <code className="text-[0.78125rem] bg-muted rounded-lg px-3 py-2 max-w-full overflow-x-auto select-all">{link}</code>
           <Button size="sm" className="min-h-[40px] rounded-xl" onClick={async () => { if (await copiarTexto(link)) { marcarCopiado("link"); toast.success("Link copiado."); } }}>
             {copiado === "link" ? <Check className="h-4 w-4 mr-1.5" /> : <Copy className="h-4 w-4 mr-1.5" />} Copiar link
           </Button>
@@ -222,53 +222,53 @@ export function ClienteAcessosTab({ crmClientId, clientName }: { crmClientId: st
                   </div>
                   <div className="flex-[1_1_170px] min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-body font-bold text-[15px] text-foreground">{a.plataforma}</span>
-                      {velha && <span className="text-[11px] font-body font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Trocar senha ({dias} dias)</span>}
-                      {a.enviado_pelo_cliente && <span className="text-[11px] font-body font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Enviado pelo cliente</span>}
+                      <span className="font-body font-bold text-[0.9375rem] text-foreground">{a.plataforma}</span>
+                      {velha && <span className="text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Trocar senha ({dias} dias)</span>}
+                      {a.enviado_pelo_cliente && <span className="text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Enviado pelo cliente</span>}
                     </div>
-                    <p className="text-[12.5px] font-body text-muted-foreground">
+                    <p className="text-[0.78125rem] font-body text-muted-foreground">
                       {a.codigo_via ? `Código de verificação: ${a.codigo_via}` : "Sem código de verificação informado"}
                     </p>
                     {a.url && (
                       <a href={/^https?:\/\//i.test(a.url) ? a.url : `https://${a.url}`} target="_blank" rel="noreferrer noopener"
-                        className="inline-flex items-center gap-1 text-[12.5px] font-body text-primary hover:underline max-w-full truncate">
+                        className="inline-flex items-center gap-1 text-[0.78125rem] font-body text-primary hover:underline max-w-full truncate">
                         <ExternalLink className="h-3 w-3 shrink-0" /> {a.url}
                       </a>
                     )}
                   </div>
                   <div className="flex-[1_1_220px] min-w-0 space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10.5px] font-body font-bold text-muted-foreground w-11">LOGIN</span>
-                      <span className="text-[13.5px] font-body truncate min-w-0">{a.login || "sem login"}</span>
+                      <span className="text-[0.65625rem] font-body font-bold text-muted-foreground w-11">LOGIN</span>
+                      <span className="text-[0.84375rem] font-body truncate min-w-0">{a.login || "sem login"}</span>
                       {a.login && (
                         <button type="button" aria-label={`Copiar login do ${a.plataforma}`}
                           onClick={async () => { if (await copiarTexto(a.login!)) marcarCopiado(`${a.id}:l`); }}
-                          className="ml-auto h-8 min-w-[44px] px-2 rounded-lg border border-border bg-background text-[11.5px] font-body font-bold hover:bg-muted">
+                          className="ml-auto h-8 min-w-[44px] px-2 rounded-lg border border-border bg-background text-[0.71875rem] font-body font-bold hover:bg-muted">
                           {copiado === `${a.id}:l` ? "Copiado" : "Copiar"}
                         </button>
                       )}
                     </div>
                     {a.tem_senha ? (
                       <div className="flex items-center gap-2">
-                        <span className="text-[10.5px] font-body font-bold text-muted-foreground w-11">SENHA</span>
-                        <span className="text-[13.5px] font-mono tracking-wide truncate min-w-0 select-all">{abertaAqui ? aberta?.senha ?? "" : "••••••••••"}</span>
-                        {abertaAqui && <span className="text-[11px] font-body text-amber-700 whitespace-nowrap">some em {segundos}s</span>}
+                        <span className="text-[0.65625rem] font-body font-bold text-muted-foreground w-11">SENHA</span>
+                        <span className="text-[0.84375rem] font-mono tracking-wide truncate min-w-0 select-all">{abertaAqui ? aberta?.senha ?? "" : "••••••••••"}</span>
+                        {abertaAqui && <span className="text-[0.6875rem] font-body text-amber-700 whitespace-nowrap">some em {segundos}s</span>}
                         <div className="ml-auto flex gap-1.5">
                           <button type="button" aria-label={abertaAqui ? "Esconder senha" : "Ver senha"} onClick={() => alternar(a)} disabled={carregandoId === a.id}
                             className="h-8 w-11 grid place-items-center rounded-lg border border-border bg-background hover:bg-muted disabled:opacity-60">
                             {carregandoId === a.id ? <Loader2 className="h-4 w-4 animate-spin" /> : abertaAqui ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
                           <button type="button" aria-label={`Copiar senha do ${a.plataforma}`} onClick={() => copiarSenha(a)} disabled={carregandoId === a.id}
-                            className="h-8 min-w-[44px] px-2 rounded-lg border border-border bg-background text-[11.5px] font-body font-bold hover:bg-muted disabled:opacity-60">
+                            className="h-8 min-w-[44px] px-2 rounded-lg border border-border bg-background text-[0.71875rem] font-body font-bold hover:bg-muted disabled:opacity-60">
                             {copiado === `${a.id}:s` ? "Copiado" : "Copiar"}
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <p className="text-[12.5px] font-body text-muted-foreground">Sem senha guardada (acesso por convite ou login social).</p>
+                      <p className="text-[0.78125rem] font-body text-muted-foreground">Sem senha guardada (acesso por convite ou login social).</p>
                     )}
                     {abertaAqui && aberta?.observacao && (
-                      <p className="text-[12.5px] font-body text-foreground bg-muted/60 rounded-lg px-2.5 py-1.5">{aberta.observacao}</p>
+                      <p className="text-[0.78125rem] font-body text-foreground bg-muted/60 rounded-lg px-2.5 py-1.5">{aberta.observacao}</p>
                     )}
                   </div>
                   <div className="flex gap-1 basis-full sm:basis-auto justify-end">
@@ -285,30 +285,30 @@ export function ClienteAcessosTab({ crmClientId, clientName }: { crmClientId: st
 
         <aside aria-label="Permissões e histórico" className="flex-[1_1_280px] min-w-0 space-y-4">
           <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
-            <p className="font-display font-extrabold text-[17px] text-foreground">Quem vê as senhas</p>
+            <p className="font-display font-extrabold text-[1.0625rem] text-foreground">Quem vê as senhas</p>
             {(quemVe.data ?? []).map((q, i) => (
-              <div key={i} className="flex items-center gap-2.5 text-[13.5px] font-body">
+              <div key={i} className="flex items-center gap-2.5 text-[0.84375rem] font-body">
                 <span className="w-8 h-8 rounded-full bg-primary/10 text-primary grid place-items-center font-bold text-xs shrink-0">{q.nome.charAt(0).toUpperCase()}</span>
                 <span className="flex-1 min-w-0 truncate">{q.nome}{q.papel === "parceiro" ? " · parceiro" : q.papel === "colaboradora" ? " · colaboradora" : ""}</span>
-                <span className={`text-[12px] font-bold ${q.pode ? "text-emerald-700" : "text-red-700"}`}>
+                <span className={`text-[0.75rem] font-bold ${q.pode ? "text-emerald-700" : "text-red-700"}`}>
                   {q.papel === "dona" ? "Sempre" : q.papel === "parceiro" ? "Nunca" : q.pode ? "Pode ver" : "Não vê"}
                 </span>
               </div>
             ))}
-            <p className="text-[12px] font-body text-muted-foreground leading-relaxed">
+            <p className="text-[0.75rem] font-body text-muted-foreground leading-relaxed">
               Parceiros nunca veem. O cliente também não vê esta aba no portal de aprovação.
               {status.data?.sou_dono ? " Pra liberar uma colaboradora, ligue a chave dela em Equipe." : ""}
             </p>
           </div>
           <div className="bg-card border border-border rounded-2xl p-4 space-y-2.5">
-            <p className="font-display font-extrabold text-[17px] text-foreground">Histórico</p>
+            <p className="font-display font-extrabold text-[1.0625rem] text-foreground">Histórico</p>
             {(historico.data ?? []).length === 0 ? (
-              <p className="text-[12.5px] font-body text-muted-foreground">Nada por aqui ainda.</p>
+              <p className="text-[0.78125rem] font-body text-muted-foreground">Nada por aqui ainda.</p>
             ) : (
               (historico.data ?? []).slice(0, 12).map((l, i) => (
-                <div key={i} className="flex gap-2.5 text-[13px] font-body leading-snug">
+                <div key={i} className="flex gap-2.5 text-[0.8125rem] font-body leading-snug">
                   <span className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" aria-hidden="true" />
-                  <div className="min-w-0"><p>{frase(l)}</p><p className="text-[11.5px] text-muted-foreground">{quando(l.created_at)}</p></div>
+                  <div className="min-w-0"><p>{frase(l)}</p><p className="text-[0.71875rem] text-muted-foreground">{quando(l.created_at)}</p></div>
                 </div>
               ))
             )}
@@ -354,16 +354,16 @@ function AcessoDialog({ crmClientId, acesso, onClose }: { crmClientId: string; a
         <DialogHeader><DialogTitle>{editando ? `Editar ${acesso?.plataforma}` : "Novo acesso"}</DialogTitle></DialogHeader>
         <form onSubmit={enviar} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="cofre-plataforma" className="text-[13px] font-body font-bold">Conta</label>
+            <label htmlFor="cofre-plataforma" className="text-[0.8125rem] font-body font-bold">Conta</label>
             <Input id="cofre-plataforma" list="cofre-plataformas" value={plataforma} onChange={(e) => setPlataforma(e.target.value)} maxLength={60} required className="rounded-xl h-11" />
             <datalist id="cofre-plataformas">{COFRE_PLATAFORMAS.map((p) => <option key={p} value={p} />)}</datalist>
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="cofre-login" className="text-[13px] font-body font-bold">Login (e-mail, usuário ou @)</label>
+            <label htmlFor="cofre-login" className="text-[0.8125rem] font-body font-bold">Login (e-mail, usuário ou @)</label>
             <Input id="cofre-login" value={login} onChange={(e) => setLogin(e.target.value)} maxLength={200} autoComplete="off" className="rounded-xl h-11" />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="cofre-senha" className="text-[13px] font-body font-bold">Senha</label>
+            <label htmlFor="cofre-senha" className="text-[0.8125rem] font-body font-bold">Senha</label>
             <div className="flex gap-2">
               <Input id="cofre-senha" type={verSenha ? "text" : "password"} value={senha} onChange={(e) => setSenha(e.target.value)} maxLength={500}
                 autoComplete="new-password" placeholder={editando ? (acesso?.tem_senha ? "Deixe em branco pra manter a atual" : "Sem senha guardada") : ""} className="rounded-xl h-11" />
@@ -374,22 +374,22 @@ function AcessoDialog({ crmClientId, acesso, onClose }: { crmClientId: string; a
             </div>
           </div>
           <fieldset className="space-y-1.5">
-            <legend className="text-[13px] font-body font-bold mb-1.5">Quando pede código de verificação, chega por onde?</legend>
+            <legend className="text-[0.8125rem] font-body font-bold mb-1.5">Quando pede código de verificação, chega por onde?</legend>
             <div className="flex flex-wrap gap-1.5">
               {COFRE_CODIGO_VIA.map((c) => (
                 <button key={c} type="button" aria-pressed={codigoVia === c} onClick={() => setCodigoVia(codigoVia === c ? "" : c)}
-                  className={`min-h-[36px] px-3 rounded-full border text-[12.5px] font-body font-bold transition-colors ${codigoVia === c ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-foreground hover:bg-muted"}`}>
+                  className={`min-h-[36px] px-3 rounded-full border text-[0.78125rem] font-body font-bold transition-colors ${codigoVia === c ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-foreground hover:bg-muted"}`}>
                   {c}
                 </button>
               ))}
             </div>
           </fieldset>
           <div className="space-y-1.5">
-            <label htmlFor="cofre-url" className="text-[13px] font-body font-bold">Endereço de login (opcional)</label>
+            <label htmlFor="cofre-url" className="text-[0.8125rem] font-body font-bold">Endereço de login (opcional)</label>
             <Input id="cofre-url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} placeholder="ex.: site.com.br/painel" className="rounded-xl h-11" />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="cofre-obs" className="text-[13px] font-body font-bold">Recado (opcional, também fica criptografado)</label>
+            <label htmlFor="cofre-obs" className="text-[0.8125rem] font-body font-bold">Recado (opcional, também fica criptografado)</label>
             <textarea id="cofre-obs" value={observacao} onChange={(e) => setObservacao(e.target.value)} maxLength={1000} rows={2}
               placeholder={editando && acesso?.tem_observacao ? "Deixe em branco pra manter o recado atual" : "ex.: o código chega no celular da dona"}
               className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm font-body" />

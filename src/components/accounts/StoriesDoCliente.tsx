@@ -133,12 +133,12 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onEnviarS
         <div className="relative aspect-[9/16] rounded-lg overflow-hidden bg-muted grid place-items-center">
           {capa?.url ? <img src={capa.url} alt="" loading="lazy" className="w-full h-full object-cover" />
             : <ImageIcon className="h-5 w-5 text-muted-foreground/60" />}
-          {p.scheduled_time && <span className="absolute left-1 top-1 rounded bg-black/65 px-1 text-[10px] font-bold text-white">{p.scheduled_time.slice(0, 5)}</span>}
-          {capa && <span className="absolute right-1 top-1 rounded bg-white/90 px-1 text-[10px] font-bold text-foreground flex items-center gap-0.5">{capa.video ? <><Film className="h-2.5 w-2.5" />Vídeo</> : "Foto"}</span>}
-          {fig && <span className="absolute inset-x-1 bottom-1 rounded bg-white/90 px-1 py-0.5 text-[9.5px] font-bold text-violet-800 truncate flex items-center gap-1"><Smartphone className="h-2.5 w-2.5 shrink-0" />{fig}</span>}
+          {p.scheduled_time && <span className="absolute left-1 top-1 rounded bg-black/65 px-1 text-[0.625rem] font-bold text-white">{p.scheduled_time.slice(0, 5)}</span>}
+          {capa && <span className="absolute right-1 top-1 rounded bg-white/90 px-1 text-[0.625rem] font-bold text-foreground flex items-center gap-0.5">{capa.video ? <><Film className="h-2.5 w-2.5" />Vídeo</> : "Foto"}</span>}
+          {fig && <span className="absolute inset-x-1 bottom-1 rounded bg-white/90 px-1 py-0.5 text-[0.59375rem] font-bold text-violet-800 truncate flex items-center gap-1"><Smartphone className="h-2.5 w-2.5 shrink-0" />{fig}</span>}
         </div>
-        <p className="mt-1 px-0.5 text-[11.5px] font-body font-semibold leading-tight line-clamp-2 text-foreground">{p.title || "Story"}</p>
-        <span className={cn("mt-1 inline-block rounded-full px-1.5 py-0.5 text-[10px] font-body font-bold", st.cls)}>{st.txt}</span>
+        <p className="mt-1 px-0.5 text-[0.71875rem] font-body font-semibold leading-tight line-clamp-2 text-foreground">{p.title || "Story"}</p>
+        <span className={cn("mt-1 inline-block rounded-full px-1.5 py-0.5 text-[0.625rem] font-body font-bold", st.cls)}>{st.txt}</span>
       </button>
     );
   };
@@ -149,7 +149,7 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onEnviarS
     return (
       <div className={cn("rounded-2xl bg-muted/40 p-2 min-h-[260px] flex flex-col gap-2", dia === hoje && "ring-2 ring-primary/40")}>
         <div className="flex items-center justify-between px-0.5">
-          <span className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">{DIAS[i]} {d.getDate()}</span>
+          <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">{DIAS[i]} {d.getDate()}</span>
           {podeEditar && (
             <button type="button" onClick={() => onNovo(dia)} aria-label={`Novo story em ${fmtDia(dia)}`}
               className="h-7 w-7 grid place-items-center rounded-lg text-primary hover:bg-primary/10"><Plus className="h-4 w-4" /></button>
@@ -158,7 +158,7 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onEnviarS
         {doDia.map((p) => <Card key={p.id} p={p} />)}
         {doDia.length === 0 && (
           <button type="button" disabled={!podeEditar} onClick={() => onNovo(dia)}
-            className="rounded-xl border-2 border-dashed border-border px-2 py-5 text-center text-[11px] font-body text-muted-foreground hover:border-primary/40 disabled:hover:border-border">
+            className="rounded-xl border-2 border-dashed border-border px-2 py-5 text-center text-[0.6875rem] font-body text-muted-foreground hover:border-primary/40 disabled:hover:border-border">
             Nada ainda.{podeEditar && <><br />Toque pra criar.</>}
           </button>
         )}
@@ -187,7 +187,7 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onEnviarS
           </Button>
         )}
       </div>
-      <p className="text-[13px] font-body text-muted-foreground">{resumo}</p>
+      <p className="text-[0.8125rem] font-body text-muted-foreground">{resumo}</p>
 
       {/* Computador: as 7 colunas. Celular: escolhe o dia e vê a lista. */}
       <div className="hidden md:grid grid-cols-7 gap-2">
@@ -200,9 +200,9 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onEnviarS
             return (
               <button key={dia} type="button" onClick={() => setDiaCel(dia)}
                 className={cn("shrink-0 rounded-xl px-3 py-2 text-center min-w-[52px]", diaCel === dia ? "bg-foreground text-background" : "bg-muted text-foreground")}>
-                <span className="block text-[10px] font-bold uppercase">{DIAS[i]}</span>
-                <span className="block text-[15px] font-display font-bold leading-tight">{parseDateOnly(dia).getDate()}</span>
-                <span className={cn("block text-[10px]", diaCel === dia ? "opacity-80" : "text-muted-foreground")}>{qtd || "·"}</span>
+                <span className="block text-[0.625rem] font-bold uppercase">{DIAS[i]}</span>
+                <span className="block text-[0.9375rem] font-display font-bold leading-tight">{parseDateOnly(dia).getDate()}</span>
+                <span className={cn("block text-[0.625rem]", diaCel === dia ? "opacity-80" : "text-muted-foreground")}>{qtd || "·"}</span>
               </button>
             );
           })}
@@ -211,7 +211,7 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onEnviarS
           {stories.filter((p) => p.scheduled_date === diaCel).map((p) => <Card key={p.id} p={p} />)}
           {podeEditar && (
             <button type="button" onClick={() => onNovo(diaCel)}
-              className="aspect-[9/16] rounded-xl border-2 border-dashed border-border grid place-items-center text-[12px] font-body text-muted-foreground">
+              className="aspect-[9/16] rounded-xl border-2 border-dashed border-border grid place-items-center text-[0.75rem] font-body text-muted-foreground">
               <span><Plus className="h-5 w-5 mx-auto mb-1" />Novo story</span>
             </button>
           )}
@@ -220,10 +220,10 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onEnviarS
 
       {semData.length > 0 && (
         <div className="rounded-2xl border border-dashed border-border p-3">
-          <p className="text-[12px] font-body font-bold text-muted-foreground mb-2">Stories sem data ({semData.length}): abra e escolha o dia pra entrarem na semana.</p>
+          <p className="text-[0.75rem] font-body font-bold text-muted-foreground mb-2">Stories sem data ({semData.length}): abra e escolha o dia pra entrarem na semana.</p>
           <div className="flex gap-2 overflow-x-auto">
             {semData.map((p) => (
-              <button key={p.id} type="button" onClick={() => onAbrir(p)} className="shrink-0 rounded-xl bg-card border border-border px-3 py-2 text-[12px] font-body font-semibold max-w-[200px] truncate">{p.title || "Story"}</button>
+              <button key={p.id} type="button" onClick={() => onAbrir(p)} className="shrink-0 rounded-xl bg-card border border-border px-3 py-2 text-[0.75rem] font-body font-semibold max-w-[200px] truncate">{p.title || "Story"}</button>
             ))}
           </div>
         </div>

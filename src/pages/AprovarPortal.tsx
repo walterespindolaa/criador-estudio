@@ -141,7 +141,7 @@ function CardIG({ client, post, alfinetes, modoApontar, aoFixar, aoAbrirAlfinete
             {client.client_logo?.trim() && <img src={client.client_logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 w-full h-full object-cover" />}
           </div>
         </div>
-        <div className="min-w-0"><p className="text-[13px] font-bold text-foreground truncate leading-tight">{handle}</p><p className="text-[11px] text-muted-foreground leading-tight">Original audio</p></div>
+        <div className="min-w-0"><p className="text-[0.8125rem] font-bold text-foreground truncate leading-tight">{handle}</p><p className="text-[0.6875rem] text-muted-foreground leading-tight">Original audio</p></div>
         <span className="ml-auto text-foreground font-bold tracking-widest">···</span>
       </div>
 
@@ -152,7 +152,7 @@ function CardIG({ client, post, alfinetes, modoApontar, aoFixar, aoAbrirAlfinete
           <div className="w-14 h-14 rounded-2xl bg-white/80 shadow-sm flex items-center justify-center">
             <Clapperboard className="h-6 w-6" style={{ color: brand ?? "hsl(var(--primary))" }} />
           </div>
-          <p className="text-[13px] font-body font-semibold" style={{ color: brand ?? "hsl(var(--primary))" }}>Mídia em produção</p>
+          <p className="text-[0.8125rem] font-body font-semibold" style={{ color: brand ?? "hsl(var(--primary))" }}>Mídia em produção</p>
         </div>
       ) : vertical ? (
         <div className="relative">
@@ -185,7 +185,7 @@ function CardIG({ client, post, alfinetes, modoApontar, aoFixar, aoAbrirAlfinete
           {/* No mock o caption é só um preview de 2 linhas (feito estilo feed). A legenda
               COMPLETA vive na coluna lateral (desktop) ou no bloco "Legenda" abaixo do
               card (mobile), pra todos os formatos, evitando duplicar o texto. */}
-          {legenda && <p className="px-3.5 pb-4 text-[13.5px] leading-snug text-foreground line-clamp-2"><span className="font-bold mr-1.5">{handle}</span>{legenda}</p>}
+          {legenda && <p className="px-3.5 pb-4 text-[0.84375rem] leading-snug text-foreground line-clamp-2"><span className="font-bold mr-1.5">{handle}</span>{legenda}</p>}
         </>
       )}
     </article>
@@ -210,7 +210,7 @@ function HistoricoAjustes({ history, managerName }: { history: PortalComment[]; 
     <div className="mb-4 rounded-2xl border border-border bg-muted/30 overflow-hidden">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
         className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-muted/50 transition-colors">
-        <span className="flex items-center gap-1.5 text-[13px] font-body font-bold text-foreground">
+        <span className="flex items-center gap-1.5 text-[0.8125rem] font-body font-bold text-foreground">
           <History className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> Ver o que você pediu ({history.length})
         </span>
         <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
@@ -224,12 +224,12 @@ function HistoricoAjustes({ history, managerName }: { history: PortalComment[]; 
                 <div className="flex items-center justify-between gap-2 mb-0.5">
                   {/* "Você" = o pedido do próprio cliente; a resposta leva o nome
                       de quem cuida do conteúdo (já público no header) ou "Equipe". */}
-                  <span className={`text-[11px] font-body font-bold ${doCliente ? "text-orange-700" : "text-primary"}`}>
+                  <span className={`text-[0.6875rem] font-body font-bold ${doCliente ? "text-orange-700" : "text-primary"}`}>
                     {doCliente ? "Você" : (managerName?.trim() || "Equipe")}
                   </span>
-                  <span className="text-[10px] font-body text-muted-foreground shrink-0">{fmtData(h.created_at)}</span>
+                  <span className="text-[0.625rem] font-body text-muted-foreground shrink-0">{fmtData(h.created_at)}</span>
                 </div>
-                <p className="text-[12.5px] font-body text-foreground whitespace-pre-wrap leading-relaxed">{h.content}</p>
+                <p className="text-[0.78125rem] font-body text-foreground whitespace-pre-wrap leading-relaxed">{h.content}</p>
               </div>
             );
           })}
@@ -351,7 +351,7 @@ function PostApproval({ client, post, index, busy, history, onApproveFast, onAdj
       )}
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <h3 className="text-lg font-display font-extrabold text-foreground min-w-0 truncate">Esta publicação</h3>
-        <span className={`shrink-0 whitespace-nowrap text-[11px] font-bold px-3 py-1 rounded-full ${STATUS[post.approval_status].cls}`}>{STATUS[post.approval_status].label}</span>
+        <span className={`shrink-0 whitespace-nowrap text-[0.6875rem] font-bold px-3 py-1 rounded-full ${STATUS[post.approval_status].cls}`}>{STATUS[post.approval_status].label}</span>
       </div>
       <p className="text-xs text-muted-foreground font-body capitalize">{post.format} · {post.platform}</p>
     </div>
@@ -381,10 +381,10 @@ function PostApproval({ client, post, index, busy, history, onApproveFast, onAdj
           className="w-full flex items-center gap-2 mb-3 rounded-2xl border border-primary/30 bg-primary/[0.05] px-3.5 py-2.5 text-left hover:bg-primary/10 transition-colors">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><FolderOpen className="h-4 w-4" /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-body font-bold text-foreground leading-tight">
+            <span className="block text-[0.8125rem] font-body font-bold text-foreground leading-tight">
               {driveLinks.length > 1 ? `Abrir material ${i + 1}` : "Abrir material no Drive"}
             </span>
-            <span className="block text-[11px] font-body text-muted-foreground">Materiais deste post</span>
+            <span className="block text-[0.6875rem] font-body text-muted-foreground">Materiais deste post</span>
           </span>
         </button>
       ))}
@@ -393,7 +393,7 @@ function PostApproval({ client, post, index, busy, history, onApproveFast, onAdj
       {isVideoPost && (
         <div className="flex items-start gap-2 mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5">
           <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-          <p className="text-[12px] font-body text-amber-900 leading-snug">
+          <p className="text-[0.75rem] font-body text-amber-900 leading-snug">
             Se o vídeo aparecer em baixa qualidade aqui, é normal (o preview é comprimido). Abra no Drive e baixe no seu computador ou celular pra ver na qualidade original.
           </p>
         </div>
@@ -418,10 +418,10 @@ function PostApproval({ client, post, index, busy, history, onApproveFast, onAdj
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 text-sm font-body font-bold text-green-700 bg-green-50 rounded-2xl px-4 py-3.5"><Check className="h-5 w-5" /> Aprovado, obrigada!</div>
               {recadoEnviado ? (
-                <p className="text-[12.5px] font-body text-muted-foreground px-1">Recado enviado, valeu!</p>
+                <p className="text-[0.78125rem] font-body text-muted-foreground px-1">Recado enviado, valeu!</p>
               ) : (
                 <>
-                  <p className="text-[13px] font-body text-foreground font-semibold px-1">Quer deixar um recado? <span className="font-normal text-muted-foreground">(opcional)</span></p>
+                  <p className="text-[0.8125rem] font-body text-foreground font-semibold px-1">Quer deixar um recado? <span className="font-normal text-muted-foreground">(opcional)</span></p>
                   <Textarea
                     value={nota}
                     onChange={(e) => setNota(e.target.value.slice(0, LIMITE_NOTA))}
@@ -431,7 +431,7 @@ function PostApproval({ client, post, index, busy, history, onApproveFast, onAdj
                     rows={2}
                   />
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-body text-muted-foreground">{nota.length}/{LIMITE_NOTA}</p>
+                    <p className="text-[0.6875rem] font-body text-muted-foreground">{nota.length}/{LIMITE_NOTA}</p>
                     <Button variant="secondary" className="h-10 rounded-2xl" disabled={busy || !nota.trim()} onClick={enviarRecado}>
                       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar recado"}
                     </Button>
@@ -454,8 +454,8 @@ function PostApproval({ client, post, index, busy, history, onApproveFast, onAdj
               <div className="rounded-2xl border border-border p-3">
                 <div className="flex items-start justify-between gap-2 flex-wrap">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-body font-bold text-foreground">Prefere apontar?</p>
-                    <p className="text-[12px] font-body text-muted-foreground leading-snug max-w-xs">
+                    <p className="text-[0.8125rem] font-body font-bold text-foreground">Prefere apontar?</p>
+                    <p className="text-[0.75rem] font-body text-muted-foreground leading-snug max-w-xs">
                       Marque na arte exatamente o que mudar. É mais rápido que descrever, e evita ida e volta.
                     </p>
                   </div>
@@ -467,7 +467,7 @@ function PostApproval({ client, post, index, busy, history, onApproveFast, onAdj
                 </div>
 
                 {apontando && !rascunhoAlfinete && (
-                  <p className="text-[12px] font-body text-primary font-semibold mt-2">
+                  <p className="text-[0.75rem] font-body text-primary font-semibold mt-2">
                     Toque no ponto da arte que você quer mudar.
                   </p>
                 )}
@@ -499,19 +499,19 @@ function PostApproval({ client, post, index, busy, history, onApproveFast, onAdj
                       travar), mas a RODADA só fecha no botão de enviar. Sem
                       esta linha ela marca três pontos, fecha a caixa achando
                       que mandou, e fica esperando uma resposta que não vem. */}
-                  <p className="text-[11.5px] font-body text-muted-foreground mt-2.5">
+                  <p className="text-[0.71875rem] font-body text-muted-foreground mt-2.5">
                     Os pontos ficam salvos aqui. A equipe só é avisada quando você tocar em <b>Enviar ajuste</b>.
                   </p>
                   <ol className="mt-2 space-y-1.5">
                     {meusAlfinetes.map((c, i) => (
                       <li key={c.comment_id} className="flex items-start gap-2">
-                        <span className={`mt-0.5 h-5 w-5 shrink-0 rounded-full grid place-items-center text-[10px] font-display font-extrabold text-white ${c.author_kind === "cliente" ? "bg-[#EA4918]" : "bg-[#7C90F0]"}`}>
+                        <span className={`mt-0.5 h-5 w-5 shrink-0 rounded-full grid place-items-center text-[0.625rem] font-display font-extrabold text-white ${c.author_kind === "cliente" ? "bg-[#EA4918]" : "bg-[#7C90F0]"}`}>
                           {i + 1}
                         </span>
-                        <span className="min-w-0 flex-1 text-[12.5px] font-body text-foreground leading-snug">{c.content}</span>
+                        <span className="min-w-0 flex-1 text-[0.78125rem] font-body text-foreground leading-snug">{c.content}</span>
                         {c.author_kind === "cliente" && (
                           <button type="button" onClick={() => onRemovePin(c.comment_id!)}
-                            className="text-[11px] font-body text-muted-foreground hover:text-destructive shrink-0">
+                            className="text-[0.6875rem] font-body text-muted-foreground hover:text-destructive shrink-0">
                             tirar
                           </button>
                         )}
@@ -583,15 +583,15 @@ function PostApproval({ client, post, index, busy, history, onApproveFast, onAdj
                 fica cortado no overlay ou nem aparece. No desktop some (lg:hidden). */}
             {legenda && (
               <div className="lg:hidden mb-5">
-                <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground mb-1.5">Legenda</p>
-                <p className="text-[13.5px] leading-snug text-foreground whitespace-pre-wrap">{legenda}</p>
+                <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground mb-1.5">Legenda</p>
+                <p className="text-[0.84375rem] leading-snug text-foreground whitespace-pre-wrap">{legenda}</p>
               </div>
             )}
             {/* DESKTOP: legenda completa na coluna lateral (mantido como estava). */}
             {legenda && !isStory && (
               <div className="hidden lg:block mb-5">
-                <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground mb-1.5">Legenda</p>
-                <p className="text-[13.5px] leading-snug text-foreground whitespace-pre-wrap">{legenda}</p>
+                <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground mb-1.5">Legenda</p>
+                <p className="text-[0.84375rem] leading-snug text-foreground whitespace-pre-wrap">{legenda}</p>
               </div>
             )}
             {panel}
@@ -860,7 +860,7 @@ export default function AprovarPortal() {
           const Icon = t.icon;
           return (
             <button key={t.key} onClick={() => setTab(t.key)}
-              className={`flex-1 lg:flex-none flex items-center justify-center gap-1.5 text-[13px] font-body font-extrabold rounded-xl transition-colors ${variant === "mobile" ? "py-2.5 min-h-[44px]" : "px-5 py-2.5"} ${on ? "bg-white text-primary shadow-sm lg:bg-primary/10" : "text-muted-foreground hover:text-foreground"}`}>
+              className={`flex-1 lg:flex-none flex items-center justify-center gap-1.5 text-[0.8125rem] font-body font-extrabold rounded-xl transition-colors ${variant === "mobile" ? "py-2.5 min-h-[44px]" : "px-5 py-2.5"} ${on ? "bg-white text-primary shadow-sm lg:bg-primary/10" : "text-muted-foreground hover:text-foreground"}`}>
               <Icon className="h-4 w-4" /> {t.label}
             </button>
           );
@@ -880,12 +880,12 @@ export default function AprovarPortal() {
             formato="avatar" cor={brand ?? "#CE4A1D"} fundo="#ffffff" />
           <div className="min-w-0 flex-1">
             <p className="font-display font-bold text-foreground truncate leading-tight">{c.client_name}</p>
-            {c.manager_name && <p className="text-[11px] text-muted-foreground font-body truncate">conteúdo por {c.manager_name}</p>}
+            {c.manager_name && <p className="text-[0.6875rem] text-muted-foreground font-body truncate">conteúdo por {c.manager_name}</p>}
           </div>
           {total > 0 && (
             <div className="text-right shrink-0">
               <p className="text-sm font-display font-extrabold text-primary leading-tight">{aprovados.length} de {total}</p>
-              <p className="text-[10px] text-muted-foreground font-body">aprovados</p>
+              <p className="text-[0.625rem] text-muted-foreground font-body">aprovados</p>
             </div>
           )}
         </div>
@@ -908,7 +908,7 @@ export default function AprovarPortal() {
             {total > 0 && (
               <div className="text-right shrink-0">
                 <p className="text-3xl font-display font-extrabold leading-tight" style={{ color: heroFg }}>{aprovados.length}<span className="text-xl" style={{ opacity: 0.6 }}> de {total}</span></p>
-                <p className="text-[11px] font-body uppercase tracking-wider" style={{ color: heroFg, opacity: 0.8 }}>posts aprovados</p>
+                <p className="text-[0.6875rem] font-body uppercase tracking-wider" style={{ color: heroFg, opacity: 0.8 }}>posts aprovados</p>
               </div>
             )}
           </motion.div>
@@ -948,7 +948,7 @@ export default function AprovarPortal() {
                         ...(temData ? [["calendario", CalendarDays, "Calendário"]] : []),
                       ] as [typeof visao, typeof List, string][]).map(([v, Icone, rotulo]) => (
                         <button key={v} type="button" role="tab" aria-selected={visao === v} onClick={() => setVisao(v)}
-                          className={`flex items-center gap-1.5 px-4 min-h-[40px] rounded-xl text-[13px] font-body font-extrabold transition-colors ${visao === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                          className={`flex items-center gap-1.5 px-4 min-h-[40px] rounded-xl text-[0.8125rem] font-body font-extrabold transition-colors ${visao === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                           <Icone className="h-4 w-4" /> {rotulo}
                         </button>
                       ))}
@@ -979,7 +979,7 @@ export default function AprovarPortal() {
                       <div className="text-center bg-green-50 border border-green-100 rounded-3xl px-4 py-8 mb-6">
                         <div className="w-12 h-12 rounded-full bg-green-500 text-white flex items-center justify-center mx-auto mb-3"><Check className="h-6 w-6" strokeWidth={3} /></div>
                         <p className="font-display font-extrabold text-green-800">Tudo aprovado, obrigado!</p>
-                        <p className="text-[13px] font-body text-green-700 mt-1">Nenhum post esperando sua revisão agora.</p>
+                        <p className="text-[0.8125rem] font-body text-green-700 mt-1">Nenhum post esperando sua revisão agora.</p>
                       </div>
                     ) : (
                       <FigurinhasCtx.Provider value={figurinhasQ.data ?? {}}>
@@ -989,8 +989,8 @@ export default function AprovarPortal() {
                         {storiesPendentes.length >= 2 && (
                           <div className="mb-6 rounded-3xl border border-border bg-card px-4 py-3.5 flex items-center gap-3 flex-wrap shadow-[0_8px_30px_rgba(27,26,24,0.05)]">
                             <div className="min-w-0 flex-1">
-                              <p className="font-display font-extrabold text-[15px] text-foreground">{storiesPendentes.length} stories pra aprovar</p>
-                              <p className="text-[12px] font-body text-muted-foreground">Viu todos e está tudo certo? Aprove de uma vez. Pra pedir ajuste num deles, use o botão do próprio story.</p>
+                              <p className="font-display font-extrabold text-[0.9375rem] text-foreground">{storiesPendentes.length} stories pra aprovar</p>
+                              <p className="text-[0.75rem] font-body text-muted-foreground">Viu todos e está tudo certo? Aprove de uma vez. Pra pedir ajuste num deles, use o botão do próprio story.</p>
                             </div>
                             <button type="button" disabled={aprovandoTodos}
                               onClick={async () => {
@@ -998,7 +998,7 @@ export default function AprovarPortal() {
                                 try { for (const st of storiesPendentes) await approveFast.mutateAsync({ id: st.post_id }); }
                                 finally { setAprovandoTodos(false); }
                               }}
-                              className="h-11 px-5 rounded-full bg-green-600 text-white font-body font-bold text-[14px] disabled:opacity-60">
+                              className="h-11 px-5 rounded-full bg-green-600 text-white font-body font-bold text-[0.875rem] disabled:opacity-60">
                               {aprovandoTodos ? "Aprovando…" : "Aprovar todos"}
                             </button>
                           </div>

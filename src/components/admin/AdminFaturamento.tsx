@@ -21,7 +21,7 @@ function Card({ icon: Icon, label, value, sub }: { icon: typeof Users; label: st
         <span className="text-xs font-body">{label}</span>
       </div>
       <p className="text-2xl font-display font-extrabold text-foreground">{value}</p>
-      {sub && <p className="text-[11px] text-muted-foreground font-body mt-0.5">{sub}</p>}
+      {sub && <p className="text-[0.6875rem] text-muted-foreground font-body mt-0.5">{sub}</p>}
     </div>
   );
 }
@@ -65,24 +65,24 @@ export function AdminFaturamento() {
             const m = String((error as Error)?.message ?? "");
             if (/stripe_not_configured/i.test(m)) {
               return (
-                <p className="text-[13px] text-destructive/90 mt-1.5 leading-relaxed">
+                <p className="text-[0.8125rem] text-destructive/90 mt-1.5 leading-relaxed">
                   A function está no ar, mas sem a chave: cadastre <code className="font-mono">STRIPE_SECRET_KEY</code> nos
                   segredos do Supabase e clique em Atualizar. (Não precisa me mandar a chave, cola direto lá.)
                 </p>
               );
             }
             if (/forbidden|unauthorized/i.test(m)) {
-              return <p className="text-[13px] text-destructive/90 mt-1.5">A function respondeu que esta conta não é admin.</p>;
+              return <p className="text-[0.8125rem] text-destructive/90 mt-1.5">A function respondeu que esta conta não é admin.</p>;
             }
             if (/failed to send|fetch|not found|404/i.test(m)) {
               return (
-                <p className="text-[13px] text-destructive/90 mt-1.5 leading-relaxed">
+                <p className="text-[0.8125rem] text-destructive/90 mt-1.5 leading-relaxed">
                   A function <code className="font-mono">admin-billing</code> não respondeu. Provavelmente ainda não foi
                   deployada neste projeto.
                 </p>
               );
             }
-            return <p className="text-[13px] text-destructive/90 mt-1.5">Resposta: <code className="font-mono">{m || "erro sem mensagem"}</code></p>;
+            return <p className="text-[0.8125rem] text-destructive/90 mt-1.5">Resposta: <code className="font-mono">{m || "erro sem mensagem"}</code></p>;
           })()}
         </div>
       ) : (

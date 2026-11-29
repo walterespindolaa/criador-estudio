@@ -79,7 +79,7 @@ export function AIAssistantSection({
 
       <div className="grid grid-cols-2 gap-2 mb-3">
         <div>
-          <Label className="text-[11px] text-muted-foreground mb-1 block">Tom</Label>
+          <Label className="text-[0.6875rem] text-muted-foreground mb-1 block">Tom</Label>
           <select
             value={aiTone}
             onChange={(e) => setAiTone(e.target.value)}
@@ -93,7 +93,7 @@ export function AIAssistantSection({
           </select>
         </div>
         <div>
-          <Label className="text-[11px] text-muted-foreground mb-1 block">Tamanho</Label>
+          <Label className="text-[0.6875rem] text-muted-foreground mb-1 block">Tamanho</Label>
           <select
             value={aiLength}
             onChange={(e) => setAiLength(e.target.value)}

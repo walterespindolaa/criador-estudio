@@ -103,7 +103,7 @@ const Aprender = () => {
                 <p className="text-sm text-muted-foreground mb-5">{course.subtitle}</p>
 
                 <div className="bg-muted/40 rounded-xl p-4 mb-6 text-left">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70 mb-3">
+                  <p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground/70 mb-3">
                     O que você vai aprender
                   </p>
                   <ul className="space-y-2">

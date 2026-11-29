@@ -124,7 +124,7 @@ function EditorDoCanal({ clienteId, pecasAbertas }: { clienteId: string; pecasAb
   const nome = nomeExibidoCliente(c as never);
 
   const Salvo = ({ campo }: { campo: string }) => salvo === campo
-    ? <span className="inline-flex items-center gap-1 text-[11px] font-body font-bold text-green-700"><Check className="h-3 w-3" /> salvo</span>
+    ? <span className="inline-flex items-center gap-1 text-[0.6875rem] font-body font-bold text-green-700"><Check className="h-3 w-3" /> salvo</span>
     : null;
 
   return (
@@ -139,7 +139,7 @@ function EditorDoCanal({ clienteId, pecasAbertas }: { clienteId: string; pecasAb
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-display font-extrabold text-lg leading-tight truncate">{nome}</p>
-          <p className="text-[12px] font-body text-muted-foreground">
+          <p className="text-[0.75rem] font-body text-muted-foreground">
             {pecasAbertas > 0 ? `${pecasAbertas} peça${pecasAbertas === 1 ? "" : "s"} com parceiros agora` : "Nenhuma peça com parceiros agora"}
             {" · "}tudo aqui aparece no topo de todo card deste cliente
           </p>
@@ -150,26 +150,26 @@ function EditorDoCanal({ clienteId, pecasAbertas }: { clienteId: string; pecasAb
       <Card className="rounded-2xl p-4 border-amber-200 bg-amber-50/40">
         <div className="flex items-center gap-2 mb-1">
           <Megaphone className="h-4 w-4 text-amber-700" />
-          <p className="text-[13px] font-display font-bold flex-1">Recado fixo pro parceiro</p>
+          <p className="text-[0.8125rem] font-display font-bold flex-1">Recado fixo pro parceiro</p>
           <Salvo campo="recado_parceiros" />
         </div>
-        <p className="text-[12px] font-body text-muted-foreground mb-2 leading-snug">
+        <p className="text-[0.75rem] font-body text-muted-foreground mb-2 leading-snug">
           A regra que vale pra toda peça deste cliente. O parceiro lê isso antes de começar, em todo card.
         </p>
         <Textarea value={recado} onChange={(e) => setRecado(e.target.value)} onBlur={() => gravar("recado_parceiros", recado)}
           rows={4} maxLength={1500}
           placeholder={"Ex.: Logo sempre branca em fundo escuro.\nNunca usar vermelho (é da concorrente).\nFotos novas de produto na pasta Junho."}
-          className="rounded-xl bg-card text-[13.5px]" />
+          className="rounded-xl bg-card text-[0.84375rem]" />
       </Card>
 
       {/* 2. PASTA GERAL */}
       <Card className="rounded-2xl p-4">
         <div className="flex items-center gap-2 mb-1">
           <Folder className="h-4 w-4 text-primary" />
-          <p className="text-[13px] font-display font-bold flex-1">Pasta geral do cliente</p>
+          <p className="text-[0.8125rem] font-display font-bold flex-1">Pasta geral do cliente</p>
           <Salvo campo="pasta_parceiros" />
         </div>
-        <p className="text-[12px] font-body text-muted-foreground mb-2 leading-snug">
+        <p className="text-[0.75rem] font-body text-muted-foreground mb-2 leading-snug">
           Onde ficam logos, fotos e vídeos brutos. Diferente da "pasta desta peça", que você coloca no post.
           Confira se o link está liberado pra quem tem o link.
         </p>
@@ -185,7 +185,7 @@ function EditorDoCanal({ clienteId, pecasAbertas }: { clienteId: string; pecasAb
           )}
         </div>
         {!c.pasta_parceiros?.trim() && pastaDoCadastro && (
-          <p className="text-[11.5px] font-body text-green-800 mt-2 leading-snug">
+          <p className="text-[0.71875rem] font-body text-green-800 mt-2 leading-snug">
             Já vai sozinha: o parceiro recebe a pasta do Drive que está nos Links úteis. Só preencha aqui se quiser outra.
           </p>
         )}
@@ -194,7 +194,7 @@ function EditorDoCanal({ clienteId, pecasAbertas }: { clienteId: string; pecasAb
       {/* 3. LINKS ÚTEIS: o MESMO editor da ficha do cliente. */}
       <div>
         <LinksUteis clientId={c.id} links={c.useful_links ?? null} />
-        <p className="text-[11.5px] font-body text-muted-foreground mt-1.5 px-1">
+        <p className="text-[0.71875rem] font-body text-muted-foreground mt-1.5 px-1">
           São os mesmos Links úteis da ficha do cliente: mudar aqui muda lá.
         </p>
       </div>
@@ -203,10 +203,10 @@ function EditorDoCanal({ clienteId, pecasAbertas }: { clienteId: string; pecasAb
       <Card className="rounded-2xl p-4">
         <div className="flex items-center gap-2 mb-1">
           <Eye className="h-4 w-4 text-muted-foreground" />
-          <p className="text-[13px] font-display font-bold flex-1">O que o parceiro vê deste cliente</p>
+          <p className="text-[0.8125rem] font-display font-bold flex-1">O que o parceiro vê deste cliente</p>
           <Salvo campo="conf" />
         </div>
-        <p className="text-[12px] font-body text-muted-foreground mb-3 leading-snug">
+        <p className="text-[0.75rem] font-body text-muted-foreground mb-3 leading-snug">
           Vale pra toda peça deste cliente, sem precisar fazer nada no post. Aparece dentro do card, no bloco
           "Marca deste cliente", e na ficha da marca do parceiro.{" "}
           <Link to={`/socialmidia/clientes/${c.id}/brandbook`} className="font-bold text-primary hover:underline">Editar brandbook</Link>
@@ -221,8 +221,8 @@ function EditorDoCanal({ clienteId, pecasAbertas }: { clienteId: string; pecasAb
                   on ? "border-primary/40 bg-primary/[0.04]" : "border-border bg-card")}>
                 <Switch checked={on} onCheckedChange={() => alternar(g.chave)} disabled={update.isPending} className="mt-0.5" />
                 <span className="min-w-0">
-                  <span className="block text-[13px] font-body font-bold text-foreground">{g.rotulo}</span>
-                  <span className="block text-[11.5px] font-body text-muted-foreground leading-snug">
+                  <span className="block text-[0.8125rem] font-body font-bold text-foreground">{g.rotulo}</span>
+                  <span className="block text-[0.71875rem] font-body text-muted-foreground leading-snug">
                     {vazio ? "vazio no cadastro" : g.ajuda}
                   </span>
                 </span>
@@ -230,7 +230,7 @@ function EditorDoCanal({ clienteId, pecasAbertas }: { clienteId: string; pecasAb
             );
           })}
         </div>
-        <p className="text-[11px] font-body text-muted-foreground mt-3 flex items-center gap-1">
+        <p className="text-[0.6875rem] font-body text-muted-foreground mt-3 flex items-center gap-1">
           <Sparkles className="h-3 w-3" /> Nome, logo, cor e o recado fixo sempre vão. As anotações internas do cliente nunca vão.
         </p>
       </Card>
@@ -241,10 +241,10 @@ function EditorDoCanal({ clienteId, pecasAbertas }: { clienteId: string; pecasAb
       <Card className="rounded-2xl p-4">
         <div className="flex items-center gap-2 mb-1">
           <ImageIcon className="h-4 w-4 text-muted-foreground" />
-          <p className="text-[13px] font-display font-bold flex-1">Portfólio dos parceiros</p>
+          <p className="text-[0.8125rem] font-display font-bold flex-1">Portfólio dos parceiros</p>
           <Salvo campo="portfolio_regra" />
         </div>
-        <p className="text-[12px] font-body text-muted-foreground mb-3 leading-snug">
+        <p className="text-[0.75rem] font-body text-muted-foreground mb-3 leading-snug">
           Quando um parceiro pedir pra mostrar no portfólio dele uma peça deste cliente, o que acontece?
         </p>
         <div className="grid sm:grid-cols-2 gap-2">
@@ -262,13 +262,13 @@ function EditorDoCanal({ clienteId, pecasAbertas }: { clienteId: string; pecasAb
                 })}
                 className={cn("text-left rounded-xl border px-3 py-2.5 transition-colors",
                   on ? "border-primary/40 bg-primary/[0.04]" : "border-border bg-card hover:bg-muted/40")}>
-                <span className="block text-[13px] font-body font-bold text-foreground">{rot}</span>
-                <span className="block text-[11.5px] font-body text-muted-foreground leading-snug">{ajuda}</span>
+                <span className="block text-[0.8125rem] font-body font-bold text-foreground">{rot}</span>
+                <span className="block text-[0.71875rem] font-body text-muted-foreground leading-snug">{ajuda}</span>
               </button>
             );
           })}
         </div>
-        <p className="text-[11px] font-body text-muted-foreground mt-3">
+        <p className="text-[0.6875rem] font-body text-muted-foreground mt-3">
           "Sem a marca" mostra a peça como ela é. Se o logo está dentro da arte, prefira "nunca mostrar".
         </p>
       </Card>
@@ -330,7 +330,7 @@ export function CanalDaMarca() {
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cliente"
-            className="w-full h-9 rounded-xl border border-border bg-card pl-8 pr-3 text-[13px] font-body" />
+            className="w-full h-9 rounded-xl border border-border bg-card pl-8 pr-3 text-[0.8125rem] font-body" />
         </div>
         <div className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible lg:max-h-[calc(100dvh-300px)] lg:overflow-y-auto -mx-1 px-1 pb-1 scrollbar-none">
           {lista.map((c) => {
@@ -341,11 +341,11 @@ export function CanalDaMarca() {
                 className={cn("shrink-0 lg:w-full flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors",
                   ativo ? "border-primary bg-primary/[0.06]" : "border-border bg-card hover:border-primary/40")}>
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color || "#9ca3af" }} />
-                <span className="min-w-0 flex-1 text-[13px] font-body font-semibold truncate max-w-[160px] lg:max-w-none">{nomeExibidoCliente(c as never)}</span>
-                {abertas > 0 && <span className="text-[10.5px] font-bold tabular-nums rounded-full px-1.5 py-0.5 bg-violet-100 text-violet-700">{abertas}</span>}
+                <span className="min-w-0 flex-1 text-[0.8125rem] font-body font-semibold truncate max-w-[160px] lg:max-w-none">{nomeExibidoCliente(c as never)}</span>
+                {abertas > 0 && <span className="text-[0.65625rem] font-bold tabular-nums rounded-full px-1.5 py-0.5 bg-violet-100 text-violet-700">{abertas}</span>}
                 {preenchido(c)
                   ? <Check className="h-3.5 w-3.5 text-green-600 shrink-0" aria-label="Canal preenchido" />
-                  : <span className="text-[10px] font-body text-muted-foreground shrink-0 hidden lg:inline">vazio</span>}
+                  : <span className="text-[0.625rem] font-body text-muted-foreground shrink-0 hidden lg:inline">vazio</span>}
               </button>
             );
           })}

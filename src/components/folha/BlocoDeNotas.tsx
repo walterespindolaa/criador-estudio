@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
    Borda de 2px e sombra de 2px (sombra mais fina, pedido de 07/11).
    ═══════════════════════════════════════════════════════════════════════════ */
 
-export const TINTA = "#1D1B18";
+export const TINTA = "hsl(var(--foreground))"; // tinta acompanha o modo escuro (29/11/2026)
 export const PAPEL = "#FFFCF3";
 const PAUTA = "rgba(201,182,150,.4)";
 const MARGEM = "#F3B7B0";
@@ -77,7 +77,7 @@ export function BlocoDeNotas({
 
             <div
               className={cn(
-                "relative overflow-y-auto overscroll-contain border-2 text-[#1D1B18]",
+                "relative overflow-y-auto overscroll-contain border-2 text-foreground",
                 "[--mg:32px] sm:[--mg:40px]",
                 "max-h-[88dvh] rounded-t-[22px] border-b-0 pl-[46px] pr-4 pt-9 pb-[max(1.25rem,env(safe-area-inset-bottom))]",
                 "sm:max-h-[86vh] sm:rounded-[6px_20px_20px_20px] sm:border-b-2 sm:pl-[56px] sm:pr-6 sm:pt-10 sm:pb-5",
@@ -94,11 +94,11 @@ export function BlocoDeNotas({
               <div aria-hidden className="sm:hidden absolute left-1/2 top-2.5 h-[5px] w-11 -translate-x-1/2 rounded-full bg-[#d9cfbb]" />
               <div aria-hidden className="absolute left-6 right-6 top-5 flex justify-between sm:left-9 sm:right-9 sm:top-3">
                 {Array.from({ length: 8 }).map((_, i) => (
-                  <i key={i} className="block h-2.5 w-2.5 rounded-full border border-[#1D1B18]/35 bg-[#E9E1D0] sm:hidden" />
+                  <i key={i} className="block h-2.5 w-2.5 rounded-full border border-foreground/35 bg-[#E9E1D0] sm:hidden" />
                 ))}
               </div>
               <DialogPrimitive.Close
-                className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full border-2 bg-white text-[#1D1B18] hover:bg-[#F4EDDF] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full border-2 bg-card text-[#1D1B18] hover:bg-[#F4EDDF] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 style={{ borderColor: TINTA }}
               >
                 <X className="h-3.5 w-3.5" strokeWidth={3} />
@@ -107,10 +107,10 @@ export function BlocoDeNotas({
 
               {/* cabeçalho: ícone, rótulo e a data escrita à mão */}
               <div className="flex h-8 items-center gap-2 pr-10">
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-[12px]" style={{ background: corIcone, borderColor: TINTA }}>{icone}</span>
-                <span className="font-body text-[11.5px] font-bold uppercase tracking-[0.07em] text-[#7A7268]">{rotulo}</span>
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-[0.75rem]" style={{ background: corIcone, borderColor: TINTA }}>{icone}</span>
+                <span className="font-body text-[0.71875rem] font-bold uppercase tracking-[0.07em] text-muted-foreground">{rotulo}</span>
                 {acao}
-                <span className="ml-auto text-[20px] leading-none text-[#0061EE]" style={MAO}>{hoje}</span>
+                <span className="ml-auto text-[1.25rem] leading-none text-[#0061EE]" style={MAO}>{hoje}</span>
               </div>
 
               {children}
@@ -131,7 +131,7 @@ export function CampoDaFolha({ rotulo, children, className }: { rotulo: string; 
        folha escorregava 2px por campo. Etiquetas que quebram de linha usam
        gap-y de 8px: 24 + 8 = 32, a segunda fileira cai na linha de baixo. */
     <div className={cn("flex items-start gap-2", className)} style={{ minHeight: LINHA }}>
-      <span className="w-[62px] shrink-0 text-right text-[17px] leading-[32px] text-[#7A7268] sm:w-[78px] sm:text-[19px]" style={{ ...MAO, height: LINHA }}>{rotulo}</span>
+      <span className="w-[62px] shrink-0 text-right text-[1.0625rem] leading-[2rem] text-muted-foreground sm:w-[78px] sm:text-[1.1875rem]" style={{ ...MAO, height: LINHA }}>{rotulo}</span>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-2 py-1">{children}</div>
     </div>
   );
@@ -147,8 +147,8 @@ export function Etiqueta({ ativa, cor, onClick, children, className }: {
       onClick={onClick}
       aria-pressed={ativa}
       className={cn(
-        "inline-flex h-[24px] items-center gap-1 whitespace-nowrap rounded-[9px] px-2.5 font-body text-[12px] font-bold transition-colors",
-        ativa ? "border-2 text-[#1D1B18] shadow-[0_2px_0_#1D1B18]" : "border-[1.5px] border-dashed border-[#b9b09a] bg-transparent text-[#7A7268] hover:text-[#1D1B18] hover:border-[#1D1B18]",
+        "inline-flex h-[24px] items-center gap-1 whitespace-nowrap rounded-[9px] px-2.5 font-body text-[0.75rem] font-bold transition-colors",
+        ativa ? "border-2 text-foreground shadow-[0_2px_0_hsl(var(--foreground))]" : "border-[1.5px] border-dashed border-[#b9b09a] bg-transparent text-muted-foreground hover:text-foreground hover:border-foreground",
         className,
       )}
       style={ativa ? { background: cor ?? "#fff", borderColor: TINTA } : undefined}
@@ -164,8 +164,8 @@ export function BotaoFolha({ tipo = "principal", className, ...props }: React.Bu
     <button
       {...props}
       className={cn(
-        "inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 px-5 font-body text-[14px] font-extrabold shadow-[0_2px_0_#1D1B18] transition-transform active:translate-y-[1px] active:shadow-none disabled:opacity-50 disabled:pointer-events-none",
-        tipo === "principal" ? "bg-primary text-primary-foreground" : "bg-white text-[#1D1B18]",
+        "inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 px-5 font-body text-[0.875rem] font-extrabold shadow-[0_2px_0_hsl(var(--foreground))] transition-transform active:translate-y-[1px] active:shadow-none disabled:opacity-50 disabled:pointer-events-none",
+        tipo === "principal" ? "bg-primary text-primary-foreground" : "bg-card text-foreground",
         className,
       )}
       style={{ borderColor: TINTA, ...(props.style ?? {}) }}

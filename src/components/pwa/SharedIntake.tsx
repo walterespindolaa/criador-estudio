@@ -118,7 +118,7 @@ export function SharedIntake() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-display font-bold text-foreground">Você compartilhou isto com o CRIA</p>
-          <p className="text-[12px] font-body text-muted-foreground mt-0.5">
+          <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">
             Dê um nome e salve. A ideia entra no banco e a mídia vai pros seus Arquivos.
           </p>
         </div>

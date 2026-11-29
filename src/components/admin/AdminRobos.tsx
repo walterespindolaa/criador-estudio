@@ -126,20 +126,20 @@ export function AdminRobos() {
                 {st === "ok" ? "✓" : "!"}
               </span>
               <div className="min-w-0">
-                <b className="block font-display text-[17px] leading-tight">{r.nome}</b>
-                <span className="block text-[13px] text-muted-foreground font-body">{r.frequencia}{r.ativo === false ? " · agendamento DESLIGADO" : ""}</span>
+                <b className="block font-display text-[1.0625rem] leading-tight">{r.nome}</b>
+                <span className="block text-[0.8125rem] text-muted-foreground font-body">{r.frequencia}{r.ativo === false ? " · agendamento DESLIGADO" : ""}</span>
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
-                  <span className={cn("text-[11px] font-bold rounded-full px-2 py-0.5",
+                  <span className={cn("text-[0.6875rem] font-bold rounded-full px-2 py-0.5",
                     r.ultimo_status === "succeeded" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800")}>
                     Disparou {hora(r.ultima_execucao)}{r.ultimo_status && r.ultimo_status !== "succeeded" ? ` · ${r.ultimo_status}` : ""}
                   </span>
-                  <span className={cn("text-[11px] font-bold rounded-full px-2 py-0.5",
+                  <span className={cn("text-[0.6875rem] font-bold rounded-full px-2 py-0.5",
                     r.resultado_ok == null ? "bg-amber-100 text-amber-800" : r.resultado_ok ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800")}
                     title={r.resultado_detalhe ?? undefined}>
                     {r.resultado_ok == null ? "Função ainda não registrou resultado" : r.resultado_ok ? `Função respondeu ok ${hora(r.resultado_em)}` : `Função falhou ${hora(r.resultado_em)}`}
                   </span>
-                  <span className="text-[11px] font-bold rounded-full px-2 py-0.5 bg-muted">{r.execs_recentes} execuções, {r.falhas_recentes} falhas (3 dias)</span>
-                  {prox && <span className="text-[11px] font-bold rounded-full px-2 py-0.5 bg-muted">próxima: {hora(prox.toISOString())}</span>}
+                  <span className="text-[0.6875rem] font-bold rounded-full px-2 py-0.5 bg-muted">{r.execs_recentes} execuções, {r.falhas_recentes} falhas (3 dias)</span>
+                  {prox && <span className="text-[0.6875rem] font-bold rounded-full px-2 py-0.5 bg-muted">próxima: {hora(prox.toISOString())}</span>}
                 </div>
                 {hist.length > 0 && (
                   <div className="flex gap-[3px] mt-2" aria-label="Últimas execuções">
@@ -147,7 +147,7 @@ export function AdminRobos() {
                   </div>
                 )}
                 {r.resultado_ok === false && r.resultado_detalhe && (
-                  <p className="mt-1.5 text-[12px] font-body text-red-800 break-words">{r.resultado_detalhe}</p>
+                  <p className="mt-1.5 text-[0.75rem] font-body text-red-800 break-words">{r.resultado_detalhe}</p>
                 )}
               </div>
               <div className="col-span-2 sm:col-span-1 flex gap-1.5">

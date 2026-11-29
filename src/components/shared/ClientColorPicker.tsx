@@ -30,7 +30,7 @@ export function ClientColorPicker({ value, onChange, onClear, rotulo = "cor do c
       <div className="max-h-[44vh] space-y-1.5 overflow-y-auto pr-1">
         {BRAND_COLOR_FAMILIES.map((fam) => (
           <div key={fam.nome} className="flex items-center gap-2">
-            <span className="w-[64px] shrink-0 text-[9.5px] font-body uppercase tracking-wide text-muted-foreground">{fam.nome}</span>
+            <span className="w-[64px] shrink-0 text-[0.59375rem] font-body uppercase tracking-wide text-muted-foreground">{fam.nome}</span>
             <div className="flex flex-wrap items-center gap-1.5">
               {fam.tons.map((c) => (
                 <button
@@ -50,7 +50,7 @@ export function ClientColorPicker({ value, onChange, onClear, rotulo = "cor do c
       </div>
       {onClear && !!value && (
         <button type="button" onClick={onClear}
-          className="text-[11px] font-body text-muted-foreground hover:text-foreground">
+          className="text-[0.6875rem] font-body text-muted-foreground hover:text-foreground">
           Remover cor
         </button>
       )}

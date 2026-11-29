@@ -66,7 +66,7 @@ export function MonthTab({
 
       <Card className="border-border">
         <CardHeader className="pb-2">
-          <CardTitle className="text-[15px] font-body font-semibold text-foreground flex items-center gap-2">
+          <CardTitle className="text-[0.9375rem] font-body font-semibold text-foreground flex items-center gap-2">
             <ListChecks className="h-4 w-4 text-primary" /> Reflexão mensal
           </CardTitle>
         </CardHeader>

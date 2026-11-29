@@ -295,7 +295,7 @@ export function TourOverlay({
         <div className="absolute inset-0 bg-[#0A0A0A]/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-4 pointer-events-auto">
           <div
             onPointerDown={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md rounded-3xl border-2 border-[#0A0A0A] bg-card p-6 sm:p-8 shadow-[0_10px_0_rgba(21,20,18,0.9)] overflow-hidden">
+            className="relative w-full max-w-md rounded-3xl border-2 border-foreground bg-card p-6 sm:p-8 shadow-[0_10px_0_rgba(21,20,18,0.9)] overflow-hidden">
             <div aria-hidden className="cria-blob pointer-events-none absolute -top-14 -right-12 h-32 w-32 rounded-[38%_62%_55%_45%/48%_42%_58%_52%] bg-[#FFCF03] opacity-70" />
             <button onClick={onSkip} aria-label="Fechar" className="absolute right-4 top-4 z-10 rounded-full p-1.5 text-muted-foreground hover:bg-muted">
               <X className="h-4 w-4" />
@@ -305,7 +305,7 @@ export function TourOverlay({
             <ul className="relative mt-4 space-y-2">
               {tour.benefits.map((b, i) => (
                 <li key={i} className="flex items-start gap-2.5 text-sm font-body text-foreground">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-black text-secondary-foreground">✓</span>
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-[0.625rem] font-black text-secondary-foreground">✓</span>
                   {b}
                 </li>
               ))}
@@ -348,12 +348,12 @@ export function TourOverlay({
             onPointerDown={(e) => e.stopPropagation()}
             className={
               missing
-                ? "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] max-w-[92vw] rounded-2xl border-2 border-[#0A0A0A] bg-card p-5 shadow-[0_8px_0_rgba(21,20,18,0.9)] pointer-events-auto"
+                ? "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] max-w-[92vw] rounded-2xl border-2 border-foreground bg-card p-5 shadow-[0_8px_0_rgba(21,20,18,0.9)] pointer-events-auto"
                 : isMobile
                 // max-h + scroll: rede de segurança pra passo de texto longo no
                 // celular, que antes crescia até engolir a tela e tapar o spotlight.
-                ? "fixed inset-x-0 bottom-0 max-h-[55vh] overflow-y-auto overscroll-contain rounded-t-3xl border-t-2 border-x-2 border-[#0A0A0A] bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pointer-events-auto"
-                : "fixed w-[380px] overflow-y-auto overscroll-contain rounded-2xl border-2 border-[#0A0A0A] bg-card p-5 shadow-[0_8px_0_rgba(21,20,18,0.9)] transition-[top,left,bottom] duration-200 ease-out pointer-events-auto"
+                ? "fixed inset-x-0 bottom-0 max-h-[55vh] overflow-y-auto overscroll-contain rounded-t-3xl border-t-2 border-x-2 border-foreground bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pointer-events-auto"
+                : "fixed w-[380px] max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border-2 border-foreground bg-card p-5 shadow-[0_8px_0_rgba(21,20,18,0.9)] transition-[top,left,bottom] duration-200 ease-out pointer-events-auto"
             }
             style={missing || isMobile ? undefined : cardStyle}
           >

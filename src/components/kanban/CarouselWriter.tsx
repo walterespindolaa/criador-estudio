@@ -185,11 +185,11 @@ export function CarouselWriter({
           <Wand2 className="h-3.5 w-3.5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[13.5px] font-bold text-foreground leading-tight">
+          <p className="font-display text-[0.84375rem] font-bold text-foreground leading-tight">
             Não sabe o que escrever? A Cria IA escreve as {palavra} pra você
           </p>
           {aberto && (
-            <p className="text-[12px] font-body text-muted-foreground leading-snug">
+            <p className="text-[0.75rem] font-body text-muted-foreground leading-snug">
               A Cria IA escreve as {palavra}, o gancho e o CTA, no tom da sua marca. Você edita depois.
             </p>
           )}
@@ -201,18 +201,18 @@ export function CarouselWriter({
       <>
       <div className="mt-2.5 flex flex-wrap items-end gap-2">
         <div className="flex-1 min-w-[180px]">
-          <label className="block text-[11px] font-body font-semibold text-muted-foreground mb-1">
+          <label className="block text-[0.6875rem] font-body font-semibold text-muted-foreground mb-1">
             Algum ângulo? (opcional)
           </label>
           <input
             value={angulo}
             onChange={(e) => setAngulo(e.target.value)}
             placeholder="Ex: focar em quem está começando"
-            className="w-full rounded-xl border-[1.5px] border-border bg-card px-3 py-2 text-[13px] font-body outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+            className="w-full rounded-xl border-[1.5px] border-border bg-card px-3 py-2 text-[0.8125rem] font-body outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
           />
         </div>
         <div className="w-[86px]">
-          <label className="block text-[11px] font-body font-semibold text-muted-foreground mb-1">
+          <label className="block text-[0.6875rem] font-body font-semibold text-muted-foreground mb-1">
             {ehReels ? "Cenas" : "Páginas"}
           </label>
           <input
@@ -221,7 +221,7 @@ export function CarouselWriter({
             max={12}
             value={qtd}
             onChange={(e) => setQtd(Math.max(2, Math.min(12, Number(e.target.value) || 5)))}
-            className="w-full rounded-xl border-[1.5px] border-border bg-card px-3 py-2 text-[13px] font-body outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+            className="w-full rounded-xl border-[1.5px] border-border bg-card px-3 py-2 text-[0.8125rem] font-body outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
           />
         </div>
       </div>
@@ -240,10 +240,10 @@ export function CarouselWriter({
       >
         <Flame className={cn("h-4 w-4 shrink-0", quente ? "text-primary" : "text-muted-foreground")} />
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-display font-bold text-foreground">
+          <span className="block text-[0.8125rem] font-display font-bold text-foreground">
             Amarrar com o que está quente sobre isso
           </span>
-          <span className="block text-[11.5px] font-body text-muted-foreground leading-snug">
+          <span className="block text-[0.71875rem] font-body text-muted-foreground leading-snug">
             O post cita o que está sendo falado agora. Fica atual, mas envelhece em algumas semanas.
           </span>
         </span>
@@ -253,20 +253,20 @@ export function CarouselWriter({
       {quente && !buscando && (
         <div className="mt-2 rounded-xl border border-border bg-card px-3 py-2.5">
           {(noticias ?? []).length === 0 ? (
-            <p className="text-[12.5px] font-body text-muted-foreground leading-snug">
+            <p className="text-[0.78125rem] font-body text-muted-foreground leading-snug">
               Não achei nada em alta sobre este tema nos últimos 30 dias. O post sai atemporal,
               o que não é problema nenhum.
             </p>
           ) : (
             <>
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <p className="text-[10.5px] font-display font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="text-[0.65625rem] font-display font-bold uppercase tracking-wider text-muted-foreground">
                   O que vai entrar no texto
                 </p>
                 <button
                   type="button"
                   onClick={() => void buscar()}
-                  className="inline-flex items-center gap-1 text-[11px] font-body font-bold text-primary hover:underline"
+                  className="inline-flex items-center gap-1 text-[0.6875rem] font-body font-bold text-primary hover:underline"
                 >
                   <RefreshCw className="h-3 w-3" /> buscar outras
                 </button>
@@ -293,8 +293,8 @@ export function CarouselWriter({
                         className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--primary))]"
                       />
                       <span className="min-w-0">
-                        <span className="block text-[12.5px] font-body font-semibold text-foreground leading-snug">{n.titulo}</span>
-                        <span className="block text-[11px] font-body text-muted-foreground">{n.fonte} · {n.quando}</span>
+                        <span className="block text-[0.78125rem] font-body font-semibold text-foreground leading-snug">{n.titulo}</span>
+                        <span className="block text-[0.6875rem] font-body text-muted-foreground">{n.fonte} · {n.quando}</span>
                       </span>
                     </label>
                   );
@@ -310,7 +310,7 @@ export function CarouselWriter({
           ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Escrevendo…</>
           : <><Sparkles className="h-4 w-4 mr-2" /> Escrever as {palavra}</>}
       </Button>
-      <p className="mt-1.5 text-center text-[11px] font-body text-muted-foreground">
+      <p className="mt-1.5 text-center text-[0.6875rem] font-body text-muted-foreground">
         Consome 1 geração da sua cota. Buscar notícia é de graça.
       </p>
       </>

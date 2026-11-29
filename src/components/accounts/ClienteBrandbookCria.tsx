@@ -76,7 +76,7 @@ export function ClienteBrandbookCria({ criaOwnerId, crmClientId, clienteNome }: 
         <BookMarked className="h-4 w-4 text-primary mt-0.5 shrink-0" />
         <div className="min-w-0">
           <p className="text-sm font-display font-bold text-foreground">Brandbook do cliente</p>
-          <p className="text-[12px] font-body text-muted-foreground flex items-center gap-1 flex-wrap">
+          <p className="text-[0.75rem] font-body text-muted-foreground flex items-center gap-1 flex-wrap">
             <RefreshCw className="h-3 w-3 shrink-0" /> Sincronizado do CRIA do cliente, edite lá pra atualizar aqui.
           </p>
         </div>
@@ -106,13 +106,13 @@ export function ClienteBrandbookCria({ criaOwnerId, crmClientId, clienteNome }: 
                 <div className="space-y-1.5">
                   {data.pillars.map(normalizarPilar).map((p, idx) => (
                     <div key={`${p.name}-${idx}`} className="rounded-xl border border-border/60 p-2.5">
-                      <p className="text-[12.5px] font-body font-semibold text-foreground flex items-center gap-1.5">
+                      <p className="text-[0.78125rem] font-body font-semibold text-foreground flex items-center gap-1.5">
                         <span className="h-2.5 w-2.5 rounded-full shrink-0"
                           style={{ background: isHex(p.color ?? null) ? p.color! : "hsl(var(--primary))" }} />
                         {p.name}
                       </p>
                       {p.descricao?.trim() && (
-                        <p className="text-[11.5px] font-body text-muted-foreground mt-1 leading-relaxed whitespace-pre-line">
+                        <p className="text-[0.71875rem] font-body text-muted-foreground mt-1 leading-relaxed whitespace-pre-line">
                           {p.descricao}
                         </p>
                       )}
@@ -129,10 +129,10 @@ export function ClienteBrandbookCria({ criaOwnerId, crmClientId, clienteNome }: 
               <div className="space-y-2.5">
                 {Object.entries(itemsByType).map(([type, items]) => (
                   <div key={type}>
-                    <p className="text-[10px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">{ITEM_TYPE_LABELS[type] ?? type}</p>
+                    <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">{ITEM_TYPE_LABELS[type] ?? type}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {items.map((i, idx) => (
-                        <span key={idx} className="inline-flex items-center gap-1.5 text-[11px] font-body px-2 py-0.5 rounded-full bg-muted text-foreground">
+                        <span key={idx} className="inline-flex items-center gap-1.5 text-[0.6875rem] font-body px-2 py-0.5 rounded-full bg-muted text-foreground">
                           {isHex(i.value) && <span className="h-2.5 w-2.5 rounded-full border border-border/60" style={{ background: i.value! }} />}
                           {i.name}{i.value && !isHex(i.value) ? ` (${i.value})` : ""}
                         </span>
@@ -183,7 +183,7 @@ export function ClienteBrandbookCria({ criaOwnerId, crmClientId, clienteNome }: 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {MOODBOARD_SECTIONS.filter((s) => moodboardBySection[s]?.length).map((s) => (
                   <div key={s} className="rounded-xl border border-border/60 p-3">
-                    <p className="text-[10px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">{SECTION_LABELS[s] ?? s}</p>
+                    <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">{SECTION_LABELS[s] ?? s}</p>
                     <AnswerList entries={moodboardBySection[s]} />
                   </div>
                 ))}
@@ -231,7 +231,7 @@ function AnswerList({ entries }: { entries: CriaClientMoodboardEntry[] }) {
         return (
           <div key={`${e.section}-${e.question_key}`}>
             {pergunta && (
-              <p className="text-[10.5px] font-body font-semibold text-muted-foreground/80 leading-snug">{pergunta}</p>
+              <p className="text-[0.65625rem] font-body font-semibold text-muted-foreground/80 leading-snug">{pergunta}</p>
             )}
             <p className="text-xs font-body text-foreground/85 leading-relaxed whitespace-pre-line">
               {!pergunta && <span className="text-muted-foreground/70">• </span>}{e.answer}

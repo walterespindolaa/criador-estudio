@@ -220,8 +220,8 @@ const Dashboard = () => {
         <section className={cn(CARTAO_INICIO, "p-5 gap-4")} data-tour="dash-acao">
           <div className="flex flex-col lg:flex-row lg:items-center gap-4">
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-body italic text-muted-foreground first-letter:uppercase">{dataExtenso}</p>
-              <h2 className="font-display font-extrabold text-[24px] sm:text-[28px] leading-tight text-foreground [text-wrap:balance]">
+              <p className="text-[0.8125rem] font-body italic text-muted-foreground first-letter:uppercase">{dataExtenso}</p>
+              <h2 className="font-display font-extrabold text-[1.5rem] sm:text-[1.75rem] leading-tight text-foreground [text-wrap:balance]">
                 {saiHoje === 0 ? "Nada marcado pra sair hoje." : saiHoje === 1 ? "Hoje sai 1 post." : `Hoje saem ${saiHoje} posts.`}
               </h2>
             </div>
@@ -247,7 +247,7 @@ const Dashboard = () => {
           <CardInicio className="lg:col-span-4 order-1 lg:order-2" data-tour="dash-hoje" faixa="#EB4918"
             titulo={`Hoje · ${feitas} de ${tarefasHoje.length} ${tarefasHoje.length === 1 ? "feita" : "feitas"}`}
             direita={<button type="button" onClick={() => navigate("/app/tarefas")} className="font-semibold underline">Tarefas</button>}
-            corpo="bg-[#FFFCF3] dark:bg-card">
+            corpo="bg-card dark:bg-card">
             <HojeDoCriador tarefas={tarefasHoje} hoje={hoje}
               onAlternar={(id) => { const t = tarefasHoje.find((x) => x.id === id); if (t) alternar.mutate(t, { onError: () => toast.error("Não consegui marcar a tarefa.") }); }}
               onCriar={async (titulo) => { await createTask.mutateAsync({ title: titulo, due_date: hoje, priority: "media", status: "pendente" }); }}
@@ -262,18 +262,18 @@ const Dashboard = () => {
           <CardInicio className="lg:col-span-8" data-tour="dash-instagram" titulo="Seu Instagram"
             direita={<button type="button" onClick={() => navigate("/app/insights")}
               /* Atalho pros Insights (Walter, 06/11/2026: acesso rápido direto do Início). */
-              className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-[#F6D9E8] dark:bg-pink-500/20 px-3 h-8 font-body font-bold text-[12px] text-foreground shadow-[0_2px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform">
+              className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-[#F6D9E8] dark:bg-pink-500/20 px-3 h-8 font-body font-bold text-[0.75rem] text-foreground shadow-[0_2px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform">
               <BarChart3 className="h-3.5 w-3.5" /> Abrir Insights <ArrowRight className="h-3.5 w-3.5" /></button>}>
             {insta.isLoading ? null : !insta.conn ? (
               <div className="flex h-full flex-col sm:flex-row sm:items-center gap-4">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#515BD4]"><Instagram className="h-6 w-6 text-white" /></span>
-                <p className="flex-1 text-[13.5px] font-body text-muted-foreground">
+                <p className="flex-1 text-[0.84375rem] font-body text-muted-foreground">
                   {insta.isOwnAccount ? "Conecte seu Instagram pra ver aqui seus números comparados com os 30 dias anteriores e o post que mais funcionou."
                     : "Instagram ainda não conectado. Peça pro dono da conta conectar em Insights."}
                 </p>
                 {insta.isOwnAccount && (
                   <button type="button" onClick={() => connectInstagram(null, null, insta.contaParaConectar)}
-                    className="shrink-0 rounded-full border-2 border-foreground bg-foreground text-background px-4 h-10 text-[13px] font-body font-bold">Conectar Instagram</button>
+                    className="shrink-0 rounded-full border-2 border-foreground bg-foreground text-background px-4 h-10 text-[0.8125rem] font-body font-bold">Conectar Instagram</button>
                 )}
               </div>
             ) : (
@@ -284,12 +284,12 @@ const Dashboard = () => {
                     <span className="grid h-full w-full place-items-center overflow-hidden rounded-full border-[2.5px] border-white bg-[#E7D9C4]">
                       {insta.conn.profile_picture_url
                         ? <img src={insta.conn.profile_picture_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
-                        : <Instagram className="h-5 w-5 text-[#1D1B18]" />}
+                        : <Instagram className="h-5 w-5 text-foreground" />}
                     </span>
                   </span>
                   <div className="min-w-0">
-                    <p className="font-display font-extrabold text-[17px] leading-tight truncate">{insta.conn.username ? `@${insta.conn.username}` : "Sua conta"}</p>
-                    <p className="text-[12px] font-body text-muted-foreground truncate">
+                    <p className="font-display font-extrabold text-[1.0625rem] leading-tight truncate">{insta.conn.username ? `@${insta.conn.username}` : "Sua conta"}</p>
+                    <p className="text-[0.75rem] font-body text-muted-foreground truncate">
                       Últimos 30 dias, comparados com os 30 anteriores
                       {insta.conn.updated_at && ` · atualizado ${new Date(insta.conn.updated_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}`}
                     </p>
@@ -305,10 +305,10 @@ const Dashboard = () => {
                       <PolaroidMaisFuncionou mais={insta.mais} acao={
                         insta.mais.postId && posts.some((x) => x.id === insta.mais!.postId) ? (
                           <button type="button" onClick={reaproveitarPost}
-                            className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-3 h-9 text-[12px] font-body font-bold shadow-[0_2px_0_hsl(var(--foreground))]"><Repeat2 className="h-3.5 w-3.5" /> Reaproveitar</button>
+                            className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-3 h-9 text-[0.75rem] font-body font-bold shadow-[0_2px_0_hsl(var(--foreground))]"><Repeat2 className="h-3.5 w-3.5" /> Reaproveitar</button>
                         ) : insta.mais.permalink ? (
                           <a href={insta.mais.permalink} target="_blank" rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-3 h-9 text-[12px] font-body font-bold shadow-[0_2px_0_hsl(var(--foreground))]"><ExternalLink className="h-3.5 w-3.5" /> Ver no Instagram</a>
+                            className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-3 h-9 text-[0.75rem] font-body font-bold shadow-[0_2px_0_hsl(var(--foreground))]"><ExternalLink className="h-3.5 w-3.5" /> Ver no Instagram</a>
                         ) : null
                       } />
                     </div>
@@ -321,13 +321,13 @@ const Dashboard = () => {
           <div className={cn("lg:col-span-4 flex flex-col", GAP)}>
             <CardInicio className="flex-1" titulo="Gancho do dia" corpo="bg-[#FFF6BF] dark:bg-amber-500/10" data-tour="dash-gancho">
               <div className="flex h-full flex-col gap-3">
-                <p className="text-[14px] font-body italic leading-relaxed text-foreground">"{gancho}"</p>
+                <p className="text-[0.875rem] font-body italic leading-relaxed text-foreground">"{gancho}"</p>
                 <div className="mt-auto flex gap-2">
-                  <button type="button" onClick={() => void copiarGancho()} className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-3 h-8 text-[12px] font-body font-bold">
+                  <button type="button" onClick={() => void copiarGancho()} className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-3 h-8 text-[0.75rem] font-body font-bold">
                     {copiado ? <><Check className="h-3.5 w-3.5" /> Copiado</> : <><Copy className="h-3.5 w-3.5" /> Copiar</>}
                   </button>
                   <button type="button" onClick={() => void usarGancho()} disabled={createPost.isPending}
-                    className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-3 h-8 text-[12px] font-body font-bold disabled:opacity-60">Usar no post</button>
+                    className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-3 h-8 text-[0.75rem] font-body font-bold disabled:opacity-60">Usar no post</button>
                 </div>
               </div>
             </CardInicio>
@@ -336,7 +336,7 @@ const Dashboard = () => {
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
                   <div className={cn("h-full rounded-full", ia.pct >= 90 ? "bg-red-500" : ia.pct >= 80 ? "bg-amber-500" : "bg-[#00A652]")} style={{ width: `${Math.min(100, ia.pct)}%` }} />
                 </div>
-                <p className="mt-2 text-[11.5px] font-body text-muted-foreground">
+                <p className="mt-2 text-[0.71875rem] font-body text-muted-foreground">
                   {ia.remaining === 0 ? "As gerações deste mês acabaram." : `${ia.remaining} ${ia.remaining === 1 ? "geração sobrando" : "gerações sobrando"}.`}
                 </p>
               </CardInicio>

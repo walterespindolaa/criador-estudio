@@ -75,7 +75,7 @@ export function FeedSidebar({ posts, thumbnails, filtro, onFiltro, searchFilter,
               aria-pressed={filtro === f.key}
               onClick={() => onFiltro(f.key)}
               className={cn(
-                "px-3 py-1 rounded-full text-[12px] font-body font-bold border-2 transition-colors",
+                "px-3 py-1 rounded-full text-[0.75rem] font-body font-bold border-2 transition-colors",
                 filtro === f.key ? "bg-foreground text-background border-foreground" : "bg-card border-foreground text-foreground",
               )}
             >
@@ -121,8 +121,8 @@ export function FeedSidebar({ posts, thumbnails, filtro, onFiltro, searchFilter,
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-[13px] font-body font-bold text-foreground truncate leading-snug">{post.title}</p>
-                        <p className="text-[11px] font-body text-muted-foreground truncate">
+                        <p className="text-[0.8125rem] font-body font-bold text-foreground truncate leading-snug">{post.title}</p>
+                        <p className="text-[0.6875rem] font-body text-muted-foreground truncate">
                           {(FORMAT_LABELS[post.format] || post.format || "").toLowerCase()} · {thumb ? situacaoDoPost(post) : "sem mídia"}
                         </p>
                       </div>

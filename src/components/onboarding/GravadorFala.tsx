@@ -163,16 +163,16 @@ export function GravadorFala({ valor, onChange, cor }: { valor: string; onChange
           </p>
         </>
       )}
-      {erro && <p className="m-0 mt-2 text-center text-[13px]" style={{ color: COR.laranja }}>{erro}</p>}
+      {erro && <p className="m-0 mt-2 text-center text-[0.8125rem]" style={{ color: COR.laranja }}>{erro}</p>}
 
       <div className="mt-4 w-full rounded-[20px] border-2 px-3.5 py-3" style={{ background: COR.papel, borderColor: ativo ? cor : COR.borda }}>
-        <label htmlFor="onb-fala" className="mb-1 block text-[11px] font-bold tracking-[1.4px]" style={{ color: "#4A463D" }}>
+        <label htmlFor="onb-fala" className="mb-1 block text-[0.6875rem] font-bold tracking-[1.4px]" style={{ color: "#4A463D" }}>
           {suportado ? "O QUE VOCÊ FALOU (DÁ PRA EDITAR)" : "ESCREVE AQUI"}
         </label>
         <textarea id="onb-fala" rows={6} maxLength={MAX_FALA} value={mostrado} readOnly={gravando || nuvem.transcrevendo}
           onChange={(e) => onChange(e.target.value.slice(0, MAX_FALA))}
           placeholder="Ex.: Sou a Ju, tenho uma confeitaria em Itajaí faz 4 anos. Falo com mulheres que querem empreender na cozinha de casa..."
-          className="w-full resize-none border-0 bg-transparent text-[15px] font-medium leading-snug outline-none placeholder:text-[#8A8577]" />
+          className="w-full resize-none border-0 bg-transparent text-[0.9375rem] font-medium leading-snug outline-none placeholder:text-[#8A8577]" />
         <p className="m-0 text-right text-xs" style={{ color: COR.apagado }}>{valor.length} / {MAX_FALA}</p>
       </div>
     </div>

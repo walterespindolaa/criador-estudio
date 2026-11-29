@@ -200,6 +200,63 @@ button, a, [role="button"] {
     --font-body: 'Roboto', 'Nunito Sans', sans-serif;
   }
 
+  /* Ilha clara dentro do modo escuro: prévia do PDF, arte que vira imagem. */
+  [data-sempre-claro], [data-pdf-page] {
+    /* Controles nativos (rolagem, data, select) no tom do modo. */
+    color-scheme: light;
+    /* ===== BASE: branco =====
+       O creme (#F6F2E8) virou o tema "CRIA", opcional em Ajustes → Visual.
+       Aqui a base é branca: card branco sobre fundo quase-branco cria hierarquia
+       de verdade. Creme sobre creme não separava nada era a origem do "morto". */
+    --background: 40 33% 98%;          /* #FDFBF5 branco quente */
+    --foreground: 0 0% 4%;           /* ink */
+
+    --card: 0 0% 100%;                 /* branco puro o card SALTA do fundo */
+    --card-foreground: 0 0% 4%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 4%;
+
+    --primary: 14 83% 51%;             /* laranja CRIA */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 149 99% 33%;          /* verde */
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 42 30% 95%;               /* areia clara */
+    --muted-foreground: 45 6% 40%;
+
+    --accent: 16 82% 94%;              /* laranja bem suave (fundo do ativo) */
+    --accent-foreground: 14 83% 42%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 40 22% 89%;
+    --input: 40 22% 89%;
+    --ring: 14 83% 51%;
+
+    --radius: 1rem;
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 0 0% 4%;
+    --sidebar-primary: 14 83% 51%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 16 82% 94%;
+    --sidebar-accent-foreground: 14 83% 42%;
+    --sidebar-border: 40 22% 89%;
+    --sidebar-ring: 14 83% 51%;
+
+    --shadow-warm: 0 2px 12px rgba(28, 28, 26, 0.06);
+    --shadow-warm-lg: 0 8px 30px rgba(28, 28, 26, 0.08);
+
+    /* ===== AS 6 CORES DA LP =====
+       O sistema só usava laranja e verde. As outras quatro nunca apareciam -
+       por isso a plataforma parecia morta perto da landing page.
+       Agora são tokens de primeira classe: uma cor por módulo + as formas orgânicas. */
+    color: hsl(var(--foreground));
+  }
+
   .dark {
     color-scheme: dark;
     /* dark = ink quente com o mesmo laranja de ação */
@@ -519,3 +576,95 @@ html[data-hero-claro] .cria-hero [class*="text-white"] {
 html[data-hero-claro] .cria-hero [class*="border-white"] {
   border-color: rgba(43, 36, 32, .25) !important;
 }
+
+/* REDE DE SEGURANÇA DO MODO ESCURO (Walter, 29/11/2026, plano do app, fase 4).
+   Gerado a partir das cores fixas do código. No escuro, os fundos pastel fixos
+   (amarelo de nota, azul claro, creme...) viram o mesmo tom escuro, e a tinta e
+   o cinza fixos viram a cor do texto do modo. Sobre fundo vivo (amarelo, rosa,
+   branco) a tinta continua escura. Ilha clara: [data-sempre-claro] e as folhas
+   de PDF ([data-pdf-page]), que saem sempre claras. O bg-white puro vira o
+   cartão do modo (na tela clara os dois são brancos). */
+.dark .bg-white:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(var(--card))}
+.dark .bg-\[\#FFE46B\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(49 45% 17%)}
+.dark .bg-\[\#FDFBF5\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(45 30% 17%)}
+.dark .bg-\[\#FFE0D6\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(15 45% 17%)}
+.dark .bg-\[\#FBF6EE\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(37 28% 17%)}
+.dark .bg-\[\#F4EFE3\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(42 20% 17%)}
+.dark .bg-\[\#FFD3C2\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(17 45% 17%)}
+.dark .bg-\[\#EFEFEF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(0 0% 17%)}
+.dark .bg-\[\#D9F2E2\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(142 22% 17%)}
+.dark .bg-\[\#C9DAFF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(221 45% 17%)}
+.dark .bg-\[\#FFF3A8\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(52 45% 17%)}
+.dark .bg-\[\#FFF1EA\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(20 45% 17%)}
+.dark .bg-\[\#FFF1A8\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(50 45% 17%)}
+.dark .bg-\[\#FFD3E8\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(331 45% 17%)}
+.dark .bg-\[\#FBF7EF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(40 27% 17%)}
+.dark .bg-\[\#F4EDDF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(40 22% 17%)}
+.dark .bg-\[\#EFEBDD\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(47 16% 17%)}
+.dark .bg-\[\#E6F0E8\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(132 11% 17%)}
+.dark .bg-\[\#D9F2E0\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(137 22% 17%)}
+.dark .bg-\[\#D8F2E0\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(138 22% 17%)}
+.dark .bg-\[\#FFF8DC\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(48 45% 17%)}
+.dark .bg-\[\#FFE3D6\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(19 45% 17%)}
+.dark .bg-\[\#FFE27A\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(47 45% 17%)}
+.dark .bg-\[\#FFE0D4\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(17 45% 17%)}
+.dark .bg-\[\#FDE7DF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(16 40% 17%)}
+.dark .bg-\[\#F6C9B8\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(16 35% 17%)}
+.dark .bg-\[\#F5F3E7\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(51 19% 17%)}
+.dark .bg-\[\#EFE7DE\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(32 16% 17%)}
+.dark .bg-\[\#EEF4FF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(219 45% 17%)}
+.dark .bg-\[\#EDEAE6\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(34 7% 17%)}
+.dark .bg-\[\#E7D9C4\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(36 19% 17%)}
+.dark .bg-\[\#D9FDD3\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(111 41% 17%)}
+.dark .bg-\[\#D9D3C4\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(43 10% 17%)}
+.dark .bg-\[\#D9CCFF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(255 45% 17%)}
+.dark .bg-\[\#fff6cc\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(49 45% 17%)}
+.dark .bg-\[\#ffe4f1\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(331 45% 17%)}
+.dark .bg-\[\#e3edff\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(219 45% 17%)}
+.dark .bg-\[\#d9cfbb\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(40 13% 17%)}
+.dark .bg-\[\#cfcac0\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(40 6% 17%)}
+.dark .bg-\[\#FFFCF5\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(42 45% 17%)}
+.dark .bg-\[\#FFFCF3\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(45 45% 17%)}
+.dark .bg-\[\#FFF8EF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(34 45% 17%)}
+.dark .bg-\[\#FFF8D6\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(50 45% 17%)}
+.dark .bg-\[\#FFF6CC\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(49 45% 17%)}
+.dark .bg-\[\#FFF6C9\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(50 45% 17%)}
+.dark .bg-\[\#FFF6BF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(52 45% 17%)}
+.dark .bg-\[\#FFF3B0\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(51 45% 17%)}
+.dark .bg-\[\#FFF1CC\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(44 45% 17%)}
+.dark .bg-\[\#FFDCE9\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(338 45% 17%)}
+.dark .bg-\[\#FFC6E1\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(332 45% 17%)}
+.dark .bg-\[\#FDE7DC\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(20 40% 17%)}
+.dark .bg-\[\#FCF0DC\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(37 38% 17%)}
+.dark .bg-\[\#FCE3EE\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(334 36% 17%)}
+.dark .bg-\[\#FBF8F1\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(42 25% 17%)}
+.dark .bg-\[\#FBF8F0\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(44 26% 17%)}
+.dark .bg-\[\#FAFAFA\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(0 0% 17%)}
+.dark .bg-\[\#FAF8FF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(257 45% 17%)}
+.dark .bg-\[\#F7F5EF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(45 15% 17%)}
+.dark .bg-\[\#F6FBF7\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(132 17% 17%)}
+.dark .bg-\[\#F6D9E8\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(329 28% 17%)}
+.dark .bg-\[\#F4F2EE\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(40 10% 17%)}
+.dark .bg-\[\#F4EFE6\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(39 18% 17%)}
+.dark .bg-\[\#F3ECDC\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(42 22% 17%)}
+.dark .bg-\[\#F1EEE4\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(46 14% 17%)}
+.dark .bg-\[\#EFE8DA\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(40 18% 17%)}
+.dark .bg-\[\#EFE7D2\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(43 21% 17%)}
+.dark .bg-\[\#EEE8FB\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(259 32% 17%)}
+.dark .bg-\[\#EAF5EC\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(131 16% 17%)}
+.dark .bg-\[\#E9E2FF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(254 45% 17%)}
+.dark .bg-\[\#E9E1D0\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(41 16% 17%)}
+.dark .bg-\[\#E9E1CF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(42 17% 17%)}
+.dark .bg-\[\#E8F1FB\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(212 32% 17%)}
+.dark .bg-\[\#E7F5EC\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(141 19% 17%)}
+.dark .bg-\[\#E6EEFA\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(216 30% 17%)}
+.dark .bg-\[\#E5F2E9\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(138 15% 17%)}
+.dark .bg-\[\#E5E7EB\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(220 6% 17%)}
+.dark .bg-\[\#E3F4EA\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(145 20% 17%)}
+.dark .bg-\[\#E3ECFF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(221 45% 17%)}
+.dark .bg-\[\#DCE8FF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(219 45% 17%)}
+.dark .bg-\[\#C9EFC1\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(110 27% 17%)}
+.dark .bg-\[\#BFD8FF\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){background-color:hsl(217 45% 17%)}
+.dark .text-\[\#0A0A0A\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-\[\#0a0a0a\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-\[\#1D1B18\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-\[\#1d1b18\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-\[\#141210\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-\[\#1B1A17\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-black:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){color:hsl(var(--foreground))}
+.dark .text-\[\#5B574E\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-\[\#5b574e\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-\[\#3D3A33\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-\[\#7A7268\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-\[\#7a7268\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-\[\#737373\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-\[\#77736A\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .text-\[\#77736a\]:not(:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]), :is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#25D366\], .bg-\[\#FFE36B\], .bg-\[\#FFE08A\], .bg-\[\#F2B886\], .bg-\[\#2BC46F\], .bg-\[\#FFFFFF\], [class*="bg-white/"]) *):not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){color:hsl(var(--muted-foreground))}
+.dark .border-\[\#0A0A0A\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .border-\[\#0a0a0a\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .border-\[\#1D1B18\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .border-\[\#1d1b18\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .border-\[\#141210\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)),.dark .border-\[\#1B1A17\]:not(:where([data-sempre-claro], [data-sempre-claro] *, [data-pdf-page], [data-pdf-page] *)){border-color:hsl(var(--foreground))}

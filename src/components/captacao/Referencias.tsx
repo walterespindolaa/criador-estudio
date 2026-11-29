@@ -51,7 +51,7 @@ export function ListaReferencias({
           return (
             <a key={i} href={p.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
               title={p.url}
-              className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-body font-semibold text-primary hover:underline">
+              className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-body font-semibold text-primary hover:underline">
               <Link2 className="h-2.5 w-2.5" /> {p.nome.toLowerCase()}
             </a>
           );
@@ -69,8 +69,8 @@ export function ListaReferencias({
             className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-2 hover:border-primary/50 transition-colors">
             <CapaReferencia p={p} />
             <span className="min-w-0 flex-1">
-              <span className="block text-[12px] font-body font-semibold text-foreground">{p.nome}</span>
-              <span className="block truncate text-[11px] font-body text-muted-foreground">{p.label}</span>
+              <span className="block text-[0.75rem] font-body font-semibold text-foreground">{p.nome}</span>
+              <span className="block truncate text-[0.6875rem] font-body text-muted-foreground">{p.label}</span>
             </span>
             <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           </a>
@@ -141,8 +141,8 @@ export function CampoReferencias({
                 className="flex items-center gap-2.5 rounded-xl border border-border bg-muted/30 p-2 hover:border-primary/50 transition-colors">
                 <CapaReferencia p={p} tamanho={52} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[12px] font-body font-semibold text-foreground">{p.nome}</span>
-                  <span className="block truncate text-[11px] font-body text-muted-foreground">{p.label}</span>
+                  <span className="block text-[0.75rem] font-body font-semibold text-foreground">{p.nome}</span>
+                  <span className="block truncate text-[0.6875rem] font-body text-muted-foreground">{p.label}</span>
                 </span>
                 <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               </a>
@@ -151,7 +151,7 @@ export function CampoReferencias({
         );
       })}
       <button type="button" onClick={somar}
-        className="inline-flex items-center gap-1 text-[11.5px] font-body font-semibold text-primary hover:underline">
+        className="inline-flex items-center gap-1 text-[0.71875rem] font-body font-semibold text-primary hover:underline">
         <Plus className="h-3 w-3" /> outra referência
       </button>
     </div>

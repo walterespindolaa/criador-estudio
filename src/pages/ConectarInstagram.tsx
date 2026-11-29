@@ -103,7 +103,7 @@ export default function ConectarInstagram() {
           <span className="w-16 h-16 rounded-full bg-green-100 grid place-items-center mx-auto"><CheckCircle2 className="h-9 w-9 text-green-600" /></span>
           <h1 className="mt-5 text-2xl font-display font-extrabold text-foreground">Pronto, está conectado!</h1>
           {conta && <p className="mt-2 text-base font-body text-foreground">Conta liberada: <b>@{conta}</b></p>}
-          <p className="mt-3 text-[15px] font-body text-muted-foreground leading-relaxed">
+          <p className="mt-3 text-[0.9375rem] font-body text-muted-foreground leading-relaxed">
             {convite?.quem_convidou ?? "Sua social mídia"} já recebeu o aviso e passa a acompanhar os resultados do seu Instagram pelo Cria.
             Você pode fechar esta página.
           </p>
@@ -122,7 +122,7 @@ export default function ConectarInstagram() {
         <div className="pt-16 text-center">
           <IconeIg grande />
           <h1 className="mt-5 text-xl font-display font-extrabold text-foreground">{texto}</h1>
-          <p className="mt-2 text-[15px] font-body text-muted-foreground">Peça um link novo pra sua social mídia. É rapidinho.</p>
+          <p className="mt-2 text-[0.9375rem] font-body text-muted-foreground">Peça um link novo pra sua social mídia. É rapidinho.</p>
         </div>
       </Casca>
     );
@@ -134,10 +134,10 @@ export default function ConectarInstagram() {
     <Casca>
       <div className="pt-6 text-center">
         <IconeIg grande />
-        <h1 className="mt-5 text-[26px] leading-tight font-display font-extrabold text-foreground">
+        <h1 className="mt-5 text-[1.625rem] leading-tight font-display font-extrabold text-foreground">
           Libere o seu Instagram pra {quem.split(" ")[0]}
         </h1>
-        <p className="mt-3 text-[15px] font-body text-muted-foreground leading-relaxed">
+        <p className="mt-3 text-[0.9375rem] font-body text-muted-foreground leading-relaxed">
           {quem} quer acompanhar os resultados {convite.cliente ? <>de <b className="text-foreground">{convite.cliente}</b> </> : ""}pelo Cria, pra planejar
           e mostrar nos relatórios o que está funcionando.
         </p>
@@ -146,46 +146,46 @@ export default function ConectarInstagram() {
       <ul className="mt-6 space-y-2.5">
         <li className="flex items-start gap-3 rounded-2xl bg-white border border-border p-3.5">
           <BarChart3 className="h-5 w-5 text-[#DD2A7B] shrink-0 mt-0.5" />
-          <span className="text-[14px] font-body text-foreground"><b>O que é acessado:</b> números dos posts e da conta (alcance, curtidas, salvamentos, seguidores, público).</span>
+          <span className="text-[0.875rem] font-body text-foreground"><b>O que é acessado:</b> números dos posts e da conta (alcance, curtidas, salvamentos, seguidores, público).</span>
         </li>
         <li className="flex items-start gap-3 rounded-2xl bg-white border border-border p-3.5">
           <Lock className="h-5 w-5 text-[#DD2A7B] shrink-0 mt-0.5" />
-          <span className="text-[14px] font-body text-foreground"><b>Sua senha fica com você.</b> O login é feito direto no Instagram.</span>
+          <span className="text-[0.875rem] font-body text-foreground"><b>Sua senha fica com você.</b> O login é feito direto no Instagram.</span>
         </li>
         <li className="flex items-start gap-3 rounded-2xl bg-white border border-border p-3.5">
           <Eye className="h-5 w-5 text-[#DD2A7B] shrink-0 mt-0.5" />
-          <span className="text-[14px] font-body text-foreground"><b>Nada é publicado</b> sem você e ninguém lê suas mensagens. Dá pra tirar o acesso quando quiser, no próprio Instagram.</span>
+          <span className="text-[0.875rem] font-body text-foreground"><b>Nada é publicado</b> sem você e ninguém lê suas mensagens. Dá pra tirar o acesso quando quiser, no próprio Instagram.</span>
         </li>
       </ul>
 
       <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 flex items-start gap-2.5">
         <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-        <p className="text-[13px] font-body text-amber-900 leading-relaxed">
+        <p className="text-[0.8125rem] font-body text-amber-900 leading-relaxed">
           Funciona com conta <b>profissional</b> (Comercial ou Criador de conteúdo). Se a sua for pessoal, mude antes no app do Instagram:
           Configurações, Tipo de conta e ferramentas, Mudar para conta profissional. É grátis e leva 1 minuto.
         </p>
       </div>
 
       {resultado === "erro" && (
-        <p className="mt-4 rounded-2xl bg-red-50 border border-red-200 p-3.5 text-[14px] font-body text-red-800" role="alert">
+        <p className="mt-4 rounded-2xl bg-red-50 border border-red-200 p-3.5 text-[0.875rem] font-body text-red-800" role="alert">
           {motivo === "conta_de_outro_cliente"
             ? `O Instagram ${usuario ? `@${usuario}` : "que entrou"} não é a conta deste link: ele já está conectado a outro perfil no Cria. Saia dele no Instagram (ou troque de conta), entre com a conta certa e toque no botão de novo.`
             : MOTIVO[motivo.split(":")[0]] ?? "Não deu certo desta vez. Tente de novo."}
         </p>
       )}
       {erroInicio && (
-        <p className="mt-4 rounded-2xl bg-red-50 border border-red-200 p-3.5 text-[14px] font-body text-red-800" role="alert">{erroInicio}</p>
+        <p className="mt-4 rounded-2xl bg-red-50 border border-red-200 p-3.5 text-[0.875rem] font-body text-red-800" role="alert">{erroInicio}</p>
       )}
 
       <button
         type="button"
         onClick={() => void conectar()}
         disabled={indo}
-        className="mt-6 w-full h-14 rounded-2xl bg-gradient-to-r from-[#DD2A7B] to-[#8134AF] text-white text-[17px] font-display font-bold inline-flex items-center justify-center gap-2 shadow-md disabled:opacity-70"
+        className="mt-6 w-full h-14 rounded-2xl bg-gradient-to-r from-[#DD2A7B] to-[#8134AF] text-white text-[1.0625rem] font-display font-bold inline-flex items-center justify-center gap-2 shadow-md disabled:opacity-70"
       >
         {indo ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Instagram className="h-5 w-5" /> Conectar meu Instagram</>}
       </button>
-      <p className="mt-3 text-center text-[12px] font-body text-muted-foreground inline-flex w-full items-center justify-center gap-1.5">
+      <p className="mt-3 text-center text-[0.75rem] font-body text-muted-foreground inline-flex w-full items-center justify-center gap-1.5">
         <ShieldCheck className="h-3.5 w-3.5" /> Conexão oficial pela Meta (Instagram)
       </p>
     </Casca>

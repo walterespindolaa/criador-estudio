@@ -34,9 +34,9 @@ export function UpcomingTasks({ embutido = false }: { embutido?: boolean } = {})
   return (
     <div className={embutido ? "" : "rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-warm)]"}>
       {embutido
-        ? <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Próximas tarefas</p>
+        ? <p className="mb-1 text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">Próximas tarefas</p>
         : <>
-            <h3 className="mb-1 flex items-center gap-2 font-display text-[15px] font-bold">
+            <h3 className="mb-1 flex items-center gap-2 font-display text-[0.9375rem] font-bold">
               <CheckSquare className="h-4 w-4 text-primary" /> Próximas tarefas
             </h3>
             <p className="mb-3 text-xs text-muted-foreground">Por vencimento</p>

@@ -34,7 +34,8 @@ export function HeroBand({
     <header
       className={cn(
         "cria-hero relative overflow-hidden rounded-b-[26px] px-5 pt-3 pb-4 text-white shadow-[0_18px_50px_-24px_rgba(35,25,70,0.5)] md:px-8 md:transition-[padding-left] md:duration-200",
-        wideInset ? "md:pl-[288px]" : "md:pl-[104px]",
+        // Tablet: rail fino (88px); computador: 104px ou 288px fixado (29/11/2026).
+        wideInset ? "md:pl-[88px] xl:pl-[288px]" : "md:pl-[88px] xl:pl-[104px]",
       )}
       // --hero-bg: cor própria da faixa (Configurações > Marca e visual). Sem ela, o de sempre.
       style={{ background: `var(--hero-bg, ${grad})` }}
@@ -46,7 +47,7 @@ export function HeroBand({
       {/* Formas orgânicas da identidade CRIA, flutuam suave dentro da faixa */}
       <div aria-hidden className="cria-blob pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-[38%_62%_55%_45%/48%_42%_58%_52%] bg-[#FFCF03] opacity-70" />
       <div aria-hidden className="cria-blob cria-blob-slow pointer-events-none absolute -bottom-20 right-[18%] h-40 w-40 rounded-[55%_45%_40%_60%/50%_60%_40%_50%] bg-[#FF77B9] opacity-60" />
-      <div aria-hidden className="cria-blob cria-blob-fast pointer-events-none absolute top-[26%] right-[40%] hidden h-10 w-10 rounded-full bg-[#FDFBF5] opacity-70 md:block" />
+      <div aria-hidden className="cria-blob cria-blob-fast pointer-events-none absolute top-[26%] right-[40%] hidden h-10 w-10 rounded-full bg-background opacity-70 md:block" />
       <div aria-hidden className="cria-blob cria-blob-slow pointer-events-none absolute -bottom-14 left-[6%] hidden h-24 w-24 rounded-[45%_55%_60%_40%/55%_45%_55%_45%] bg-[#0061EE] opacity-40 md:block" />
       <div className="relative flex items-center justify-end gap-2">{children}</div>
       <div className={cn("relative mt-2 flex items-center gap-3", destaque && "flex-wrap items-end gap-x-5 gap-y-3")}>
@@ -103,9 +104,9 @@ export function HeroCardMobile({
       <div className="relative flex items-center gap-3">
         {avatar}
         <div className="min-w-0">
-          {eyebrow && <p className="text-[12.5px] font-body text-white/80">{eyebrow}</p>}
-          <h1 className="truncate font-display text-[26px] font-extrabold leading-none tracking-tight">{title}</h1>
-          {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] font-body text-white/90">{meta}</div>}
+          {eyebrow && <p className="text-[0.78125rem] font-body text-white/80">{eyebrow}</p>}
+          <h1 className="truncate font-display text-[1.625rem] font-extrabold leading-none tracking-tight">{title}</h1>
+          {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.75rem] font-body text-white/90">{meta}</div>}
         </div>
       </div>
       {actions && <div className="relative mt-3.5 grid grid-cols-2 gap-2">{actions}</div>}

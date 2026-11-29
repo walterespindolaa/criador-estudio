@@ -16,7 +16,7 @@ const TOM_CLASS: Record<Prontidao["tom"], string> = {
 
 export function SeloProntidao({ p, comDetalhe = false, className }: { p: Prontidao; comDetalhe?: boolean; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-body font-bold whitespace-nowrap", TOM_CLASS[p.tom], className)}
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.65625rem] font-body font-bold whitespace-nowrap", TOM_CLASS[p.tom], className)}
       title={p.detalhe ?? undefined}>
       {p.rotulo}
       {comDetalhe && p.detalhe && <span className="font-medium opacity-80">· {p.detalhe}</span>}
@@ -29,7 +29,7 @@ export function SeloProntidao({ p, comDetalhe = false, className }: { p: Prontid
 export function LinhaProntidao({ p, className }: { p: Prontidao; className?: string }) {
   if (!p.detalhe && !p.proximoPasso) return null;
   return (
-    <span className={cn("min-w-0 truncate text-[11px] font-body", p.tom === "atencao" ? "text-amber-700 dark:text-amber-400 font-semibold" : "text-muted-foreground", className)}>
+    <span className={cn("min-w-0 truncate text-[0.6875rem] font-body", p.tom === "atencao" ? "text-amber-700 dark:text-amber-400 font-semibold" : "text-muted-foreground", className)}>
       {p.detalhe ?? p.proximoPasso}
     </span>
   );

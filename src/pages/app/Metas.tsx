@@ -136,10 +136,10 @@ const Metas = () => {
     <div className="pb-20 md:pb-0">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
         <div className="flex items-center gap-3 mb-5">
-          <h1 className="md:hidden text-[26px] font-display font-extrabold tracking-tight">Metas</h1>
-          <p className="hidden md:block text-[14px] font-body text-muted-foreground">Onde você está, quanto falta e quando chega.</p>
+          <h1 className="md:hidden text-[1.625rem] font-display font-extrabold tracking-tight">Metas</h1>
+          <p className="hidden md:block text-[0.875rem] font-body text-muted-foreground">Onde você está, quanto falta e quando chega.</p>
           <button type="button" data-tour="metas-nova" onClick={() => setNovaAberta(true)}
-            className={cn("ml-auto inline-flex items-center gap-1.5 h-10 rounded-full border-2 border-foreground bg-[#EB4918] px-4 text-[13px] font-body font-extrabold text-white", "shadow-[3px_3px_0_hsl(var(--foreground))]")}>
+            className={cn("ml-auto inline-flex items-center gap-1.5 h-10 rounded-full border-2 border-foreground bg-[#EB4918] px-4 text-[0.8125rem] font-body font-extrabold text-white", "shadow-[3px_3px_0_hsl(var(--foreground))]")}>
             <Plus className="h-4 w-4" /> <span className="sm:hidden">Nova</span><span className="hidden sm:inline">Nova meta</span>
           </button>
         </div>
@@ -152,36 +152,36 @@ const Metas = () => {
             ))}
 
             {novaAberta && (
-              <div className={cn("rounded-2xl border-2 border-foreground bg-[#FFFCF3] dark:bg-card p-4 sm:p-5 space-y-3", sombra)}>
+              <div className={cn("rounded-2xl border-2 border-foreground bg-card dark:bg-card p-4 sm:p-5 space-y-3", sombra)}>
                 <div className="flex items-center">
-                  <p className="font-display font-extrabold text-[17px]">Nova meta</p>
+                  <p className="font-display font-extrabold text-[1.0625rem]">Nova meta</p>
                   <button type="button" onClick={() => setNovaAberta(false)} aria-label="Fechar" className="ml-auto p-1 text-muted-foreground"><X className="h-4 w-4" /></button>
                 </div>
                 <input autoFocus value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Ex.: Alcançar 10 mil seguidores"
-                  className="w-full h-11 rounded-lg border-2 border-foreground bg-card px-3 text-[15px] font-body font-semibold outline-none" />
+                  className="w-full h-11 rounded-lg border-2 border-foreground bg-card px-3 text-[0.9375rem] font-body font-semibold outline-none" />
                 <div className="flex flex-wrap gap-1.5">
                   {CATEGORIAS.map((c) => (
                     <button key={c.value} type="button" onClick={() => setForm({ ...form, category: c.value })} aria-pressed={form.category === c.value}
-                      className={cn("h-8 rounded-full border-2 px-3 text-[12px] font-body font-bold text-[#1d1b18]", form.category === c.value ? "border-foreground" : "border-transparent opacity-70")}
+                      className={cn("h-8 rounded-full border-2 px-3 text-[0.75rem] font-body font-bold text-foreground", form.category === c.value ? "border-foreground" : "border-transparent opacity-70")}
                       style={{ background: c.cor }}>{c.label}</button>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="text-[12px] font-body font-semibold">Alvo
+                  <label className="text-[0.75rem] font-body font-semibold">Alvo
                     <input type="number" value={form.target_value} onChange={(e) => setForm({ ...form, target_value: e.target.value })} placeholder="10000"
-                      className="mt-1 w-full h-10 rounded-lg border-2 border-foreground bg-card px-3 text-[14px] tabular-nums" />
+                      className="mt-1 w-full h-10 rounded-lg border-2 border-foreground bg-card px-3 text-[0.875rem] tabular-nums" />
                   </label>
-                  <label className="text-[12px] font-body font-semibold">Prazo (opcional)
+                  <label className="text-[0.75rem] font-body font-semibold">Prazo (opcional)
                     <input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })}
-                      className="mt-1 w-full h-10 rounded-lg border-2 border-foreground bg-card px-3 text-[14px]" />
+                      className="mt-1 w-full h-10 rounded-lg border-2 border-foreground bg-card px-3 text-[0.875rem]" />
                   </label>
                 </div>
                 <input value={form.observation} onChange={(e) => setForm({ ...form, observation: e.target.value })} placeholder="Observação (opcional)"
-                  className="w-full h-10 rounded-lg border-2 border-foreground/30 focus:border-foreground bg-card px-3 text-[13px] font-body outline-none" />
+                  className="w-full h-10 rounded-lg border-2 border-foreground/30 focus:border-foreground bg-card px-3 text-[0.8125rem] font-body outline-none" />
                 <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => setNovaAberta(false)} className="h-9 px-4 text-[13px] font-body font-bold text-muted-foreground">Cancelar</button>
+                  <button type="button" onClick={() => setNovaAberta(false)} className="h-9 px-4 text-[0.8125rem] font-body font-bold text-muted-foreground">Cancelar</button>
                   <button type="button" onClick={() => void criar()} disabled={!form.title.trim() || createGoal.isPending}
-                    className="h-9 rounded-full border-2 border-foreground bg-foreground px-4 text-[13px] font-body font-extrabold text-background disabled:opacity-50">
+                    className="h-9 rounded-full border-2 border-foreground bg-foreground px-4 text-[0.8125rem] font-body font-extrabold text-background disabled:opacity-50">
                     {createGoal.isPending ? "Criando..." : "Criar meta"}
                   </button>
                 </div>
@@ -190,8 +190,8 @@ const Metas = () => {
 
             {ordenadas.length === 0 && !novaAberta ? (
               <div className={cn("rounded-2xl border-2 border-foreground bg-card p-8 text-center", sombra)}>
-                <p className="font-display font-extrabold text-[18px]">Nenhuma meta ainda</p>
-                <p className="text-[13px] font-body text-muted-foreground mt-1">Toque em Nova meta. A de seguidores se atualiza sozinha com o Instagram conectado.</p>
+                <p className="font-display font-extrabold text-[1.125rem]">Nenhuma meta ainda</p>
+                <p className="text-[0.8125rem] font-body text-muted-foreground mt-1">Toque em Nova meta. A de seguidores se atualiza sozinha com o Instagram conectado.</p>
               </div>
             ) : (
               ordenadas.map((g) => (
@@ -215,21 +215,21 @@ const Metas = () => {
           <div className="space-y-6 min-w-0">
             <PostsPorMes posts={posts} />
 
-            <div data-tour="metas-reflexao" className={cn("relative rounded-2xl border-2 border-foreground bg-[#FFFCF3] dark:bg-card overflow-hidden", sombra)}
+            <div data-tour="metas-reflexao" className={cn("relative rounded-2xl border-2 border-foreground bg-card dark:bg-card overflow-hidden", sombra)}
               style={{ backgroundImage: "linear-gradient(90deg, transparent 30px, #F3B7B0 30px 32px, transparent 32px), repeating-linear-gradient(transparent 0 31px, rgba(201,182,150,.35) 31px 32px)" }}>
               <div className="pl-11 pr-4 sm:pr-5 py-4">
-                <p className="font-display font-extrabold text-[17px]">
-                  Reflexão de {nomeDoMes(mesAtual)} <span className="text-[12px] font-body font-semibold text-muted-foreground">{PERGUNTAS.filter((p) => valores[p.key]?.trim()).length} de 6</span>
+                <p className="font-display font-extrabold text-[1.0625rem]">
+                  Reflexão de {nomeDoMes(mesAtual)} <span className="text-[0.75rem] font-body font-semibold text-muted-foreground">{PERGUNTAS.filter((p) => valores[p.key]?.trim()).length} de 6</span>
                 </p>
                 <div className="mt-2">
                   <DiarioDoMes mesNome={nomeDoMes(mesAtual)} valores={valores} onSalvarCampo={(k, v) => void salvarCampo(k, v)} salvando={saveReflection.isPending} />
                 </div>
                 {anteriores.length > 0 && (
                   <div className="mt-3 flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[12.5px] font-body font-extrabold mr-1">Páginas anteriores</span>
+                    <span className="text-[0.78125rem] font-body font-extrabold mr-1">Páginas anteriores</span>
                     {anteriores.map((r) => (
                       <button key={r.id} type="button" onClick={() => setPaginaAntiga(paginaAntiga === r.month ? null : r.month)} aria-pressed={paginaAntiga === r.month}
-                        className={cn("h-7 rounded-full border-2 border-foreground px-3 text-[11.5px] font-body font-bold", paginaAntiga === r.month ? "bg-foreground text-background" : "bg-card")}>
+                        className={cn("h-7 rounded-full border-2 border-foreground px-3 text-[0.71875rem] font-body font-bold", paginaAntiga === r.month ? "bg-foreground text-background" : "bg-card")}>
                         {nomeDoMes(r.month)}
                       </button>
                     ))}
@@ -237,15 +237,15 @@ const Metas = () => {
                 )}
                 {pagina && (
                   <div className="mt-3 rounded-xl border-2 border-foreground bg-card p-3 space-y-2">
-                    <p className="font-display font-extrabold text-[14px] capitalize">{nomeDoMes(pagina.month)}</p>
+                    <p className="font-display font-extrabold text-[0.875rem] capitalize">{nomeDoMes(pagina.month)}</p>
                     {PERGUNTAS.filter((p) => (pagina[p.key] as string | null)?.trim()).map((p) => (
                       <div key={p.key}>
-                        <p className="text-[11.5px] font-body font-bold text-muted-foreground">{p.rotulo}</p>
-                        <p className="text-[13.5px] font-body whitespace-pre-wrap">{pagina[p.key] as string}</p>
+                        <p className="text-[0.71875rem] font-body font-bold text-muted-foreground">{p.rotulo}</p>
+                        <p className="text-[0.84375rem] font-body whitespace-pre-wrap">{pagina[p.key] as string}</p>
                       </div>
                     ))}
                     {!PERGUNTAS.some((p) => (pagina[p.key] as string | null)?.trim()) && (
-                      <p className="text-[13px] font-body italic text-muted-foreground">Esta página ficou em branco.</p>
+                      <p className="text-[0.8125rem] font-body italic text-muted-foreground">Esta página ficou em branco.</p>
                     )}
                   </div>
                 )}

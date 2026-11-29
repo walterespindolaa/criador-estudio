@@ -60,15 +60,15 @@ export function ResultadoLinkedIn({ postId }: { postId: string }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-3.5 space-y-3">
       <div>
-        <p className="text-[13px] font-body font-bold text-foreground">Resultado no LinkedIn</p>
-        <p className="text-[12px] font-body text-muted-foreground leading-snug">Copie os números do post no LinkedIn (Estatísticas do post). A API do perfil pessoal não manda esses números sozinha.</p>
+        <p className="text-[0.8125rem] font-body font-bold text-foreground">Resultado no LinkedIn</p>
+        <p className="text-[0.75rem] font-body text-muted-foreground leading-snug">Copie os números do post no LinkedIn (Estatísticas do post). A API do perfil pessoal não manda esses números sozinha.</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {CAMPOS.map(({ k, rotulo }) => (
           <label key={k} className="rounded-xl border border-border px-3 py-2">
-            <span className="block text-[10.5px] font-body font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</span>
+            <span className="block text-[0.65625rem] font-body font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</span>
             <input inputMode="numeric" value={valores[k] ?? ""} onChange={(e) => setValores((v) => ({ ...v, [k]: e.target.value.replace(/\D/g, "") }))}
-              placeholder="0" className="w-full bg-transparent text-[18px] font-body font-bold text-foreground outline-none" />
+              placeholder="0" className="w-full bg-transparent text-[1.125rem] font-body font-bold text-foreground outline-none" />
           </label>
         ))}
       </div>

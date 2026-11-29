@@ -75,17 +75,17 @@ export function EmptyState({
         )}
 
         <h3 className="font-display text-xl font-extrabold tracking-tight text-foreground">{title}</h3>
-        <p className="mt-1.5 text-[13.5px] font-body leading-relaxed text-muted-foreground">{description}</p>
+        <p className="mt-1.5 text-[0.84375rem] font-body leading-relaxed text-muted-foreground">{description}</p>
 
         {examples && examples.length > 0 && (
           <div className="mt-5 space-y-1.5 text-left">
-            <p className="mb-2 text-center text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="mb-2 text-center text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
               Por exemplo
             </p>
             {examples.map((e) => (
               <p
                 key={e}
-                className="rounded-xl border border-border bg-background/70 px-3.5 py-2 text-[12.5px] font-body text-muted-foreground"
+                className="rounded-xl border border-border bg-background/70 px-3.5 py-2 text-[0.78125rem] font-body text-muted-foreground"
               >
                 “{e}”
               </p>

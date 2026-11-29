@@ -164,10 +164,10 @@ export default function Aprovacao() {
                   "min-w-0 rounded-xl border-2 border-foreground px-1 py-1.5 text-center font-body transition-colors md:rounded-full md:border-0 md:px-3.5 md:py-1.5 md:inline-flex md:items-center md:gap-1.5",
                   on ? "bg-[#FFCF03] text-foreground shadow-[2px_2px_0_hsl(var(--foreground))] md:bg-foreground md:text-background md:shadow-none" : "bg-card text-foreground md:bg-transparent md:text-muted-foreground md:hover:text-foreground",
                 )}>
-                <b className="block font-display text-[17px] leading-none md:hidden">{n}</b>
-                <span className="block text-[10.5px] font-semibold leading-tight mt-0.5 md:hidden">{f.curto}</span>
-                <span className="hidden md:inline text-[12.5px] font-bold">{f.label}</span>
-                <span className="hidden md:inline text-[11px] font-bold opacity-70">{n}</span>
+                <b className="block font-display text-[1.0625rem] leading-none md:hidden">{n}</b>
+                <span className="block text-[0.65625rem] font-semibold leading-tight mt-0.5 md:hidden">{f.curto}</span>
+                <span className="hidden md:inline text-[0.78125rem] font-bold">{f.label}</span>
+                <span className="hidden md:inline text-[0.6875rem] font-bold opacity-70">{n}</span>
               </button>
             );
           })}
@@ -183,7 +183,7 @@ export default function Aprovacao() {
       </div>
 
       {aviso.parados > 0 && (
-        <div className="mb-5 rounded-2xl border-2 border-foreground bg-[#FFCF03] px-4 py-3 shadow-[3px_3px_0_hsl(var(--foreground))] text-[13px] font-body text-[#1D1B18]">
+        <div className="mb-5 rounded-2xl border-2 border-foreground bg-[#FFCF03] px-4 py-3 shadow-[3px_3px_0_hsl(var(--foreground))] text-[0.8125rem] font-body text-[#1D1B18]">
           <b>{aviso.parados} {aviso.parados === 1 ? "post está parado" : "posts estão parados"}</b>: a data já passou ou espera há mais de {DIAS_PARADO} dias.
           {aviso.semMidia > 0 && <> {aviso.semMidia} {aviso.semMidia === 1 ? "ainda está sem mídia" : "ainda estão sem mídia"}.</>}
         </div>
@@ -204,7 +204,7 @@ export default function Aprovacao() {
           {grupos.map((g) => (
             <section key={g.titulo}>
               <div className="flex items-center gap-3 mb-2.5">
-                <h2 className="font-display font-extrabold text-[15px] text-foreground whitespace-nowrap">{g.titulo} <span className="text-muted-foreground font-body font-semibold text-[12px]">· {g.itens.length}</span></h2>
+                <h2 className="font-display font-extrabold text-[0.9375rem] text-foreground whitespace-nowrap">{g.titulo} <span className="text-muted-foreground font-body font-semibold text-[0.75rem]">· {g.itens.length}</span></h2>
                 <span className="h-px flex-1 bg-border" />
               </div>
               <div className="grid md:grid-cols-2 gap-3">
@@ -242,7 +242,7 @@ function LinhaAprovacao({ p, thumb, parado, dias, hojeIso, onAbrir }: {
     <button type="button" onClick={onAbrir}
       className="relative w-full text-left flex items-start gap-3 rounded-2xl border-2 border-foreground bg-card p-3 shadow-[3px_3px_0_hsl(var(--foreground))] transition-transform hover:-translate-y-0.5">
       {(parado || s === "ajuste_solicitado") && (
-        <span className={cn("absolute -top-2.5 left-3 rotate-[-6deg] rounded-md border-2 px-1.5 text-[9.5px] font-body font-black uppercase tracking-wider bg-card",
+        <span className={cn("absolute -top-2.5 left-3 rotate-[-6deg] rounded-md border-2 px-1.5 text-[0.59375rem] font-body font-black uppercase tracking-wider bg-card",
           s === "ajuste_solicitado" ? "border-[#E0458F] text-[#E0458F]" : "border-[#0061EE] text-[#0061EE]")}>
           {s === "ajuste_solicitado" ? "ajuste" : "parado"}
         </span>
@@ -255,16 +255,16 @@ function LinhaAprovacao({ p, thumb, parado, dias, hojeIso, onAbrir }: {
             {video && <span className="absolute inset-0 grid place-items-center"><span className="grid h-6 w-6 place-items-center rounded-full bg-black/45 text-white"><Play className="h-3 w-3" fill="currentColor" /></span></span>}
           </>
         ) : (
-          <span className="text-[9.5px] font-body font-bold text-muted-foreground text-center leading-tight">sem<br />mídia</span>
+          <span className="text-[0.59375rem] font-body font-bold text-muted-foreground text-center leading-tight">sem<br />mídia</span>
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground">
+        <span className="block text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
           <span className={COR_FORMATO[p.format] ?? "text-foreground"}>{formato}</span> · {p.platform ?? "instagram"}
         </span>
-        <span className="block mt-0.5 text-[14px] font-body font-extrabold leading-snug text-foreground line-clamp-2">{p.title}</span>
-        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] font-body text-muted-foreground">
-          <span className={cn("rounded-full border px-2 py-[1px] text-[10.5px] font-bold",
+        <span className="block mt-0.5 text-[0.875rem] font-body font-extrabold leading-snug text-foreground line-clamp-2">{p.title}</span>
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.71875rem] font-body text-muted-foreground">
+          <span className={cn("rounded-full border px-2 py-[1px] text-[0.65625rem] font-bold",
             s === "aprovado" ? "border-green-700/40 bg-green-100 text-green-800" : s === "ajuste_solicitado" ? "border-[#E0458F]/40 bg-[#FFD3E8] text-[#8a1f52]" : "border-foreground/30 bg-[#FFF1A8] text-[#4a3a00]")}>
             {s === "aprovado" ? "aprovado" : s === "ajuste_solicitado" ? "ajuste pedido" : "esperando"}
           </span>
@@ -276,7 +276,7 @@ function LinhaAprovacao({ p, thumb, parado, dias, hojeIso, onAbrir }: {
           )}
         </span>
       </span>
-      <span className="hidden sm:inline-block self-center shrink-0 rounded-full border-2 border-foreground bg-card px-3 py-1 text-[12px] font-body font-bold">
+      <span className="hidden sm:inline-block self-center shrink-0 rounded-full border-2 border-foreground bg-card px-3 py-1 text-[0.75rem] font-body font-bold">
         {s === "ajuste_solicitado" ? "Ver ajuste" : "Abrir"}
       </span>
     </button>
@@ -329,8 +329,8 @@ function DetailDialog({ post, thumb, isOwner, onClose, onApprove, onRequestAdjus
                 {post.scheduled_date && (
                   <p className="text-xs text-muted-foreground font-body inline-flex items-center gap-1"><Calendar className="h-3 w-3" /> {dataHoraCurta(post.scheduled_date, post.scheduled_time)}</p>
                 )}
-                {post.hook && <div><p className="text-[11px] uppercase tracking-wide text-muted-foreground font-body mb-0.5">Hook</p><p className="text-sm font-body">{post.hook}</p></div>}
-                {post.caption && <div><p className="text-[11px] uppercase tracking-wide text-muted-foreground font-body mb-0.5">Legenda</p><p className="text-sm font-body whitespace-pre-wrap">{post.caption}</p></div>}
+                {post.hook && <div><p className="text-[0.6875rem] uppercase tracking-wide text-muted-foreground font-body mb-0.5">Hook</p><p className="text-sm font-body">{post.hook}</p></div>}
+                {post.caption && <div><p className="text-[0.6875rem] uppercase tracking-wide text-muted-foreground font-body mb-0.5">Legenda</p><p className="text-sm font-body whitespace-pre-wrap">{post.caption}</p></div>}
               </div>
             </div>
 
@@ -341,7 +341,7 @@ function DetailDialog({ post, thumb, isOwner, onClose, onApprove, onRequestAdjus
                   <p className="text-xs text-muted-foreground font-body">Nenhum comentário ainda.</p>
                 ) : comments.map((c) => (
                   <div key={c.id} className="bg-muted/50 rounded-lg p-2.5">
-                    <p className="text-[11px] font-body font-semibold text-foreground mb-0.5">{c.author_role === "cliente" ? "Cliente" : c.author_role === "social_media" ? "Social media" : "Sistema"}</p>
+                    <p className="text-[0.6875rem] font-body font-semibold text-foreground mb-0.5">{c.author_role === "cliente" ? "Cliente" : c.author_role === "social_media" ? "Social media" : "Sistema"}</p>
                     <p className="text-sm font-body text-foreground/90 whitespace-pre-wrap">{c.content}</p>
                   </div>
                 ))}
@@ -359,7 +359,7 @@ function DetailDialog({ post, thumb, isOwner, onClose, onApprove, onRequestAdjus
                     <Button onClick={() => onApprove(post.id)} disabled={approving} className="flex-1 bg-green-600 hover:bg-green-700 text-white"><CheckCircle2 className="h-4 w-4 mr-1.5" /> Aprovar</Button>
                     <Button variant="outline" onClick={() => onRequestAdjustment(post.id, text.trim())} disabled={requesting} className="flex-1 border-orange-300 text-orange-700 hover:bg-orange-50"><RotateCcw className="h-4 w-4 mr-1.5" /> Pedir ajuste</Button>
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-body mt-2">Para pedir ajuste, escreva o motivo no comentário acima antes de clicar.</p>
+                  <p className="text-[0.6875rem] text-muted-foreground font-body mt-2">Para pedir ajuste, escreva o motivo no comentário acima antes de clicar.</p>
                 </>
               ) : isOwner && status === "aprovado" ? (
                 <p className="text-sm text-green-700 font-body inline-flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" /> Você já aprovou este post.</p>

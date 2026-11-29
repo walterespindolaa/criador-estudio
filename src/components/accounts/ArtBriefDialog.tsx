@@ -122,7 +122,7 @@ export function ArtBriefDialog({
           </span>
           <div className="min-w-0">
             <h3 className="font-display text-base font-extrabold text-foreground">Briefing de arte</h3>
-            <p className="text-[12.5px] font-body text-muted-foreground mt-0.5 truncate">
+            <p className="text-[0.78125rem] font-body text-muted-foreground mt-0.5 truncate">
               {clienteNome} · {titulo || "sem título"}
             </p>
           </div>
@@ -134,10 +134,10 @@ export function ArtBriefDialog({
               em vez de gerar um briefing genérico que faria o designer errar. */}
           {!temMarca ? (
             <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] px-4 py-4 text-center">
-              <p className="font-display text-[14px] font-bold text-foreground">
+              <p className="font-display text-[0.875rem] font-bold text-foreground">
                 Este cliente ainda não tem brandbook
               </p>
-              <p className="text-[13px] font-body text-muted-foreground mt-1 leading-relaxed max-w-sm mx-auto">
+              <p className="text-[0.8125rem] font-body text-muted-foreground mt-1 leading-relaxed max-w-sm mx-auto">
                 Sem paleta e sem fonte, o briefing sairia genérico, e o designer entregaria
                 a peça errada. Preencha a marca do cliente (ou suba o PDF do moodboard) e volte aqui.
               </p>
@@ -148,7 +148,7 @@ export function ArtBriefDialog({
               <div className="grid gap-3 sm:grid-cols-2">
                 {cores.length > 0 && (
                   <div className="rounded-2xl border border-border bg-card p-3.5">
-                    <p className="font-display text-[12px] font-bold text-foreground mb-2">Paleta</p>
+                    <p className="font-display text-[0.75rem] font-bold text-foreground mb-2">Paleta</p>
                     <div className="flex flex-wrap gap-2">
                       {cores.map((h) => (
                         <button
@@ -159,7 +159,7 @@ export function ArtBriefDialog({
                           title="Copiar o hex"
                         >
                           <i className="block h-11 w-11 rounded-xl border border-black/5" style={{ background: h }} />
-                          <span className="mt-1 block font-display text-[10px] font-bold uppercase text-muted-foreground">
+                          <span className="mt-1 block font-display text-[0.625rem] font-bold uppercase text-muted-foreground">
                             {copiado === h ? "copiado" : h}
                           </span>
                         </button>
@@ -169,8 +169,8 @@ export function ArtBriefDialog({
                 )}
                 {bc.typography && (
                   <div className="rounded-2xl border border-border bg-card p-3.5">
-                    <p className="font-display text-[12px] font-bold text-foreground mb-2">Tipografia</p>
-                    <p className="text-[13px] font-body text-foreground leading-relaxed">{bc.typography}</p>
+                    <p className="font-display text-[0.75rem] font-bold text-foreground mb-2">Tipografia</p>
+                    <p className="text-[0.8125rem] font-body text-foreground leading-relaxed">{bc.typography}</p>
                   </div>
                 )}
               </div>
@@ -188,10 +188,10 @@ export function ArtBriefDialog({
 
                   {brief.textoPeca.length > 0 && (
                     <div className="rounded-2xl border border-border bg-card p-3.5">
-                      <p className="font-display text-[12px] font-bold text-foreground mb-2">Texto que vai na peça</p>
+                      <p className="font-display text-[0.75rem] font-bold text-foreground mb-2">Texto que vai na peça</p>
                       <div className="space-y-1.5">
                         {brief.textoPeca.map((t) => (
-                          <div key={t.n} className="flex gap-2 text-[13px] font-body">
+                          <div key={t.n} className="flex gap-2 text-[0.8125rem] font-body">
                             <span className="font-display font-bold text-muted-foreground shrink-0">{t.n}</span>
                             <span className="text-foreground">{t.texto}</span>
                           </div>
@@ -202,7 +202,7 @@ export function ArtBriefDialog({
 
                   <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-600/20 bg-emerald-600/[0.06] px-3.5 py-3">
                     <Info className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
-                    <p className="text-[12.5px] font-body leading-relaxed">
+                    <p className="text-[0.78125rem] font-body leading-relaxed">
                       <b className="font-display">Saiu do brandbook deste cliente</b>, as cores, a fonte, o tom e o
                       que ele não faz. Se estiver errado, o conserto é na ficha do cliente, não aqui.
                     </p>
@@ -239,10 +239,10 @@ function Bloco({ titulo, itens, tom }: { titulo: string; itens: string[]; tom: "
   if (itens.length === 0) return null;
   return (
     <div className="rounded-2xl border border-border bg-card p-3.5">
-      <p className="font-display text-[12px] font-bold text-foreground mb-2">{titulo}</p>
+      <p className="font-display text-[0.75rem] font-bold text-foreground mb-2">{titulo}</p>
       <div className="space-y-1">
         {itens.map((i) => (
-          <div key={i} className="flex gap-2 text-[13px] font-body">
+          <div key={i} className="flex gap-2 text-[0.8125rem] font-body">
             <span className={cn("font-bold shrink-0", tom === "ok" ? "text-emerald-600" : "text-red-600")}>
               {tom === "ok" ? "✓" : "✗"}
             </span>

@@ -530,8 +530,8 @@ const Configuracoes = () => {
         {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center font-display font-extrabold">{(profile?.name || "?").charAt(0).toUpperCase()}</span>}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-display text-[16px] font-extrabold text-foreground">{isManaging && !ehMeuPerfil ? managedName : profile?.name || "Seu perfil"}</span>
-        <span className="block truncate text-[12px] font-body text-muted-foreground">
+        <span className="block truncate font-display text-[1rem] font-extrabold text-foreground">{isManaging && !ehMeuPerfil ? managedName : profile?.name || "Seu perfil"}</span>
+        <span className="block truncate text-[0.75rem] font-body text-muted-foreground">
           {[!isManaging ? nomePlano : null, igConnection?.username ? `@${igConnection.username}` : null].filter(Boolean).join(" · ") || "Perfil"}
         </span>
       </span>
@@ -541,7 +541,7 @@ const Configuracoes = () => {
 
   const resumo = (
     <div>
-      <h1 className="font-display text-[26px] font-extrabold leading-tight text-foreground">Resumo da sua conta</h1>
+      <h1 className="font-display text-[1.625rem] font-extrabold leading-tight text-foreground">Resumo da sua conta</h1>
       <p className="mt-0.5 mb-5 text-sm font-body text-muted-foreground">O estado de cada configuração num olhar. Toque num cartão pra mudar.</p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {verPerfil && (
@@ -551,8 +551,8 @@ const Configuracoes = () => {
                 {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : null}
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-[14px] font-bold text-foreground">{profile?.name || "Sem nome"}</span>
-                <span className="block text-[12px]">
+                <span className="block truncate text-[0.875rem] font-bold text-foreground">{profile?.name || "Sem nome"}</span>
+                <span className="block text-[0.75rem]">
                   {[profile?.niche?.split(",").slice(0, 2).map((x) => x.trim()).join(", "), profile?.weekly_goal ? `${profile.weekly_goal} posts por semana` : null].filter(Boolean).join(" · ") || "Nicho e meta ainda vazios"}
                 </span>
               </span>
@@ -679,7 +679,7 @@ const Configuracoes = () => {
                       {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
                       {fotoIg && (
                         <button type="button" onClick={() => void usarFotoDoInstagram()} disabled={uploadingAvatar}
-                          className="inline-flex items-center gap-1.5 text-[12px] font-body font-bold text-primary hover:underline disabled:opacity-50">
+                          className="inline-flex items-center gap-1.5 text-[0.75rem] font-body font-bold text-primary hover:underline disabled:opacity-50">
                           <Instagram className="h-3.5 w-3.5" /> Usar a foto do Instagram
                         </button>
                       )}
@@ -692,7 +692,7 @@ const Configuracoes = () => {
                     <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
                       {([["instagram", "Usar a do Instagram"], ["manual", "Escrever outra"]] as const).map(([v, l]) => (
                         <button key={v} type="button" onClick={() => setValue("bio_origem", v, { shouldDirty: true })}
-                          className={cn("rounded-lg px-2 py-2 text-[12.5px] font-body font-bold transition-colors",
+                          className={cn("rounded-lg px-2 py-2 text-[0.78125rem] font-body font-bold transition-colors",
                             bioOrigem === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
                           {v === "instagram" ? <><span className="sm:hidden">Do Instagram</span><span className="hidden sm:inline">{l}</span></> : l}
                         </button>
@@ -706,7 +706,7 @@ const Configuracoes = () => {
                               ? igConnection.biography
                               : <span className="text-muted-foreground">{igConnection.biography_em ? "Sua bio do Instagram está vazia." : "Ainda não puxamos a bio. Toque em Atualizar agora."}</span>}
                           </div>
-                          <div className="mt-1.5 flex items-center justify-between gap-3 text-[11.5px] font-body text-muted-foreground">
+                          <div className="mt-1.5 flex items-center justify-between gap-3 text-[0.71875rem] font-body text-muted-foreground">
                             <span className="truncate">
                               {igConnection.biography_em ? `Puxada do @${igConnection.username ?? "instagram"} ${haQuanto(igConnection.biography_em)}` : `Conta @${igConnection.username ?? "instagram"}`}
                             </span>
@@ -718,7 +718,7 @@ const Configuracoes = () => {
                         </div>
                       ) : (
                         <div className="rounded-xl border border-dashed border-border px-3 py-3 text-center">
-                          <p className="text-[12.5px] font-body text-muted-foreground mb-2">Conecte o Instagram pra usar a bio de lá.</p>
+                          <p className="text-[0.78125rem] font-body text-muted-foreground mb-2">Conecte o Instagram pra usar a bio de lá.</p>
                           <Button type="button" variant="hero" size="sm" onClick={() => connectInstagram()}><Instagram className="h-4 w-4 mr-1.5" /> Conectar Instagram</Button>
                         </div>
                       )
@@ -726,7 +726,7 @@ const Configuracoes = () => {
                       <div>
                         <Textarea {...register("bio")} rows={4} maxLength={160} placeholder="Conte em poucas linhas quem você é e o que posta."
                           className="rounded-xl min-h-[104px] leading-relaxed resize-y" />
-                        <p className="mt-1 text-right text-[11.5px] font-body text-muted-foreground">{bio.length}/160</p>
+                        <p className="mt-1 text-right text-[0.71875rem] font-body text-muted-foreground">{bio.length}/160</p>
                         {errors.bio && <p className="text-xs text-destructive">{errors.bio.message}</p>}
                       </div>
                     )}
@@ -737,7 +737,7 @@ const Configuracoes = () => {
                 <div className="bg-card rounded-2xl p-5 border border-border space-y-2.5">
                   <div>
                     <p className="font-body text-sm font-bold text-foreground">Chave Pix <span className="font-normal text-muted-foreground">(opcional)</span></p>
-                    <p className="text-[12px] font-body text-muted-foreground leading-relaxed">Pra você <strong className="text-foreground">receber</strong>: entra nas propostas de collab e publi, pra marca te pagar direto. O CRIA nunca cobra nada por Pix.</p>
+                    <p className="text-[0.75rem] font-body text-muted-foreground leading-relaxed">Pra você <strong className="text-foreground">receber</strong>: entra nas propostas de collab e publi, pra marca te pagar direto. O CRIA nunca cobra nada por Pix.</p>
                   </div>
                   {pixAberto || !pixSalvo ? (
                     <Input placeholder="CPF, e-mail, telefone ou chave aleatória" {...register("pix_key")} className="rounded-xl" autoComplete="off" />
@@ -761,14 +761,14 @@ const Configuracoes = () => {
                 <div className="bg-card rounded-2xl p-5 border border-border space-y-3">
                   <div>
                     <p className="font-body text-sm font-bold text-foreground">Nicho</p>
-                    <p className="text-[12px] font-body text-muted-foreground">A Cria IA usa isso pra sugerir pauta e horário.</p>
+                    <p className="text-[0.75rem] font-body text-muted-foreground">A Cria IA usa isso pra sugerir pauta e horário.</p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedNiches.map((n) => (
-                      <span key={n} className="rounded-full bg-primary/10 px-3 py-1 text-[12.5px] font-body font-bold text-primary">{n}</span>
+                      <span key={n} className="rounded-full bg-primary/10 px-3 py-1 text-[0.78125rem] font-body font-bold text-primary">{n}</span>
                     ))}
                     <button type="button" onClick={() => setNichoOpen(true)}
-                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-3 py-1 text-[12.5px] font-body font-bold text-muted-foreground hover:text-foreground">
+                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-3 py-1 text-[0.78125rem] font-body font-bold text-muted-foreground hover:text-foreground">
                       <Plus className="h-3.5 w-3.5" /> {selectedNiches.length > 0 ? "Editar" : "Escolher nicho"}
                     </button>
                   </div>
@@ -817,7 +817,7 @@ const Configuracoes = () => {
                           maxLength={40}
                           className="rounded-xl text-sm"
                         />
-                        <Button
+                        <Button aria-label="Adicionar"
                           type="button"
                           variant="outline"
                           size="icon"
@@ -837,7 +837,7 @@ const Configuracoes = () => {
                 <div className="bg-card rounded-2xl p-5 border border-border space-y-3">
                   <div>
                     <p className="font-body text-sm font-bold text-foreground">Onde você publica</p>
-                    <p className="text-[12px] font-body text-muted-foreground">Marque a rede e coloque o @ dela.</p>
+                    <p className="text-[0.75rem] font-body text-muted-foreground">Marque a rede e coloque o @ dela.</p>
                   </div>
                   <div className="space-y-2">
                     {(["instagram", "tiktok", "youtube"] as const).map((p) => {
@@ -848,19 +848,19 @@ const Configuracoes = () => {
                       return (
                         <div key={p} className="grid grid-cols-1 gap-2 sm:grid-cols-[132px_minmax(0,1fr)] sm:items-center">
                           <button type="button" aria-pressed={on} onClick={() => togglePlatform(p)}
-                            className={cn("flex min-h-[42px] items-center gap-2 rounded-xl border px-3 text-[13px] font-body font-bold transition-colors",
+                            className={cn("flex min-h-[42px] items-center gap-2 rounded-xl border px-3 text-[0.8125rem] font-body font-bold transition-colors",
                               on ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-foreground")}>
                             <span className={cn("grid h-4 w-4 shrink-0 place-items-center rounded border", on ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40")}>
                               {on && <Check className="h-3 w-3" />}
                             </span>
                             <PlatformIcon platform={p} size="sm" />
                             {nomeRede}
-                            {conectado && <span className="ml-auto rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-700 sm:hidden">conectado</span>}
+                            {conectado && <span className="ml-auto rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[0.625rem] text-emerald-700 sm:hidden">conectado</span>}
                           </button>
                           {on ? (
                             <div className="relative">
                               <Input {...register(campo)} placeholder="@" className="rounded-xl pr-24" />
-                              {conectado && <span className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-body font-bold text-emerald-700 sm:inline">conectado</span>}
+                              {conectado && <span className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[0.65625rem] font-body font-bold text-emerald-700 sm:inline">conectado</span>}
                             </div>
                           ) : (
                             <div className="hidden min-h-[40px] items-center rounded-xl bg-muted/60 px-3 text-sm font-body text-muted-foreground sm:flex">não uso</div>
@@ -873,7 +873,7 @@ const Configuracoes = () => {
 
                 <div className="bg-card rounded-2xl p-5 border border-border space-y-2">
                   <p className="font-body text-sm font-bold text-foreground flex items-center gap-1.5">Meta semanal: {weeklyGoal} posts <InfoTooltip text="Quantos posts você quer publicar por semana." /></p>
-                  <p className="text-[12px] font-body text-muted-foreground">Quanto você quer postar por semana.</p>
+                  <p className="text-[0.75rem] font-body text-muted-foreground">Quanto você quer postar por semana.</p>
                   <input type="range" min={1} max={7} value={weeklyGoal} onChange={(e) => setValue("weekly_goal", parseInt(e.target.value), { shouldDirty: true })} className="w-full accent-[hsl(var(--primary))]" />
                 </div>
                 </div>
@@ -882,7 +882,7 @@ const Configuracoes = () => {
                 {/* Salvar fixo embaixo (no celular, acima do dock). */}
                 <div className="fixed inset-x-0 bottom-[calc(88px+env(safe-area-inset-bottom,0px))] z-30 border-y border-border bg-card/95 backdrop-blur md:sticky md:inset-x-auto md:bottom-4 md:mt-4 md:rounded-2xl md:border">
                   <div className="flex items-center gap-3 px-4 py-3">
-                    <span className="flex-1 text-[12px] font-body text-muted-foreground">{isDirty ? "Mudanças não salvas" : "Tudo salvo"}</span>
+                    <span className="flex-1 text-[0.75rem] font-body text-muted-foreground">{isDirty ? "Mudanças não salvas" : "Tudo salvo"}</span>
                     <Button type="submit" variant="hero" disabled={updateProfile.isPending}>Salvar perfil</Button>
                   </div>
                 </div>
@@ -903,7 +903,7 @@ const Configuracoes = () => {
                     achar que o recurso acabou. */}
                 <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-4">
                   <p className="text-sm font-body text-foreground font-semibold">Os pilares saíram daqui</p>
-                  <p className="text-[12.5px] font-body text-muted-foreground mt-1">
+                  <p className="text-[0.78125rem] font-body text-muted-foreground mt-1">
                     Agora eles moram no Brandbook, na aba Linha Editorial, junto da semana. É lá
                     também que você escreve o que entra em cada pilar.
                   </p>
@@ -918,12 +918,12 @@ const Configuracoes = () => {
                   {habits.map(h => (
                     <div key={h.id} className="flex items-center justify-between px-3 py-2 bg-muted/30 rounded-xl border border-border/30">
                       <span className="font-body text-sm text-foreground flex-1">{h.name}</span>
-                      <button type="button" onClick={() => handleDeleteHabit(h.id)} className="p-1 hover:bg-destructive/10 rounded"><Trash2 className="h-3.5 w-3.5 text-destructive" /></button>
+                      <button aria-label="Excluir" type="button" onClick={() => handleDeleteHabit(h.id)} className="p-1 hover:bg-destructive/10 rounded"><Trash2 className="h-3.5 w-3.5 text-destructive" /></button>
                     </div>
                   ))}
                   <div className="flex gap-2">
                     <Input placeholder="Novo hábito..." value={newHabitName} onChange={(e) => setNewHabitName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addHabit()} className="rounded-xl text-sm" />
-                    <Button variant="outline" size="sm" type="button" onClick={() => addHabit()}><Plus className="h-4 w-4" /></Button>
+                    <Button aria-label="Adicionar" variant="outline" size="sm" type="button" onClick={() => addHabit()}><Plus className="h-4 w-4" /></Button>
                   </div>
                 </div>
               </div>

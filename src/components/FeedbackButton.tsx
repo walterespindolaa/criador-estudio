@@ -172,7 +172,7 @@ export function FeedbackDialog({
                 </button>
               </div>
             )}
-            <p className="text-[10px] text-muted-foreground/70">Imagem ou vídeo, até 25 MB.</p>
+            <p className="text-[0.625rem] text-muted-foreground/70">Imagem ou vídeo, até 25 MB.</p>
           </div>
         </div>
         <div className="flex justify-end gap-2">

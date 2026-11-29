@@ -38,7 +38,7 @@ export function UpcomingPosts() {
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-warm)]">
-      <h3 className="mb-1 flex items-center gap-2 font-display text-[15px] font-bold">
+      <h3 className="mb-1 flex items-center gap-2 font-display text-[0.9375rem] font-bold">
         <CalendarClock className="h-4 w-4 text-primary" /> Próximos posts
       </h3>
       <p className="mb-3 text-xs text-muted-foreground">Agendados pela frente</p>
@@ -57,7 +57,7 @@ export function UpcomingPosts() {
                   <p className="truncate text-sm font-semibold">{p.title || "Sem título"}</p>
                   <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span className="h-1.5 w-1.5 rounded-full" style={{ background: pillarColor(p.pillar_id) }} />
-                    <span className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold" style={{ background: step.from, color: step.ink }}>{STATUS_LABEL[p.status ?? ""] ?? p.status}</span>
+                    <span className="rounded-full px-1.5 py-0.5 text-[0.625rem] font-semibold" style={{ background: step.from, color: step.ink }}>{STATUS_LABEL[p.status ?? ""] ?? p.status}</span>
                   </span>
                 </div>
                 <span className="shrink-0 text-xs text-muted-foreground">{dateLabel(p.scheduled_date!)}</span>

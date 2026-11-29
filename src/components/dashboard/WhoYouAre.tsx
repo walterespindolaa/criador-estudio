@@ -44,7 +44,7 @@ export function WhoYouAre({ largo = false }: { largo?: boolean } = {}) {
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-warm)]">
       <div className="mb-3 flex items-center gap-2">
-        <h3 className="flex items-center gap-2 font-display text-[15px] font-bold">
+        <h3 className="flex items-center gap-2 font-display text-[0.9375rem] font-bold">
           <UserCircle className="h-4 w-4 text-primary" /> Quem é você
         </h3>
         <span className="text-xs text-muted-foreground">resumo do Brandbook</span>
@@ -71,7 +71,7 @@ export function WhoYouAre({ largo = false }: { largo?: boolean } = {}) {
               <div className="flex flex-wrap gap-1.5">{tom.map((t) => (
                 t.length <= 40
                   ? <span key={t} className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">{t}</span>
-                  : <span key={t} className="text-[13px] leading-relaxed text-foreground/90">{t}</span>
+                  : <span key={t} className="text-[0.8125rem] leading-relaxed text-foreground/90">{t}</span>
               ))}</div>
             </Linha>
           )}
@@ -98,7 +98,7 @@ export function WhoYouAre({ largo = false }: { largo?: boolean } = {}) {
                 </button>
               )}
               {verPersonas && (
-                <div className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-foreground/90">
+                <div className="mt-2 space-y-1.5 text-[0.8125rem] leading-relaxed text-foreground/90">
                   {personas.filter((p) => p.how_you_help).map((p) => (
                     <p key={p.id ?? p.name}><b className="font-semibold">{p.name}:</b> {p.how_you_help}</p>
                   ))}

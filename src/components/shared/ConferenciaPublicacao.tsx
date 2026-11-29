@@ -167,7 +167,7 @@ export function ConferenciaPublicacao({
                 saiu no dia 29 porque "Publicar" era publicar na hora. Aqui fica
                 impossível não ver. */}
             {agora && d.scheduled_date && (
-              <p className="text-[13px] rounded-xl bg-red-50 border border-red-200 text-red-900 px-3 py-2 flex gap-2" role="alert">
+              <p className="text-[0.8125rem] rounded-xl bg-red-50 border border-red-200 text-red-900 px-3 py-2 flex gap-2" role="alert">
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-red-600" />
                 <span>Vai sair <b>AGORA</b>, não na data do post ({quandoTxt(d.scheduled_date, d.scheduled_time).replace(" (Brasília)", "")}). Pra sair na data, feche e use <b>Agendar</b>.</span>
               </p>
@@ -177,7 +177,7 @@ export function ConferenciaPublicacao({
             )}
 
             {semAprovacao && (
-              <p className="text-[13px] rounded-xl bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2">
+              <p className="text-[0.8125rem] rounded-xl bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2">
                 <b>O cliente ainda não aprovou este post.</b> Pode sair mesmo assim, mas fica registrado no post quem liberou, quando e por quê.
               </p>
             )}
@@ -186,15 +186,15 @@ export function ConferenciaPublicacao({
               <div className="w-24 h-32 rounded-xl overflow-hidden shrink-0 bg-muted grid place-items-center relative">
                 {d.capa ? <img src={d.capa} alt="" className="w-full h-full object-cover" />
                   : d.ehVideo ? <Film className="h-6 w-6 text-muted-foreground" /> : <Images className="h-6 w-6 text-muted-foreground" />}
-                <span className="absolute top-1 left-1 text-[10px] font-bold text-white bg-black/50 rounded px-1.5 py-0.5">{nomeFormato(d.format)}</span>
+                <span className="absolute top-1 left-1 text-[0.625rem] font-bold text-white bg-black/50 rounded px-1.5 py-0.5">{nomeFormato(d.format)}</span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="font-display font-bold text-[15px] leading-snug">{d.title || "Post sem título"}</p>
-                <p className="mt-1 text-[13px] text-foreground/80 whitespace-pre-line line-clamp-6">{d.caption?.trim() || (ehStory(d.format) ? "Story não leva legenda." : "Sem legenda.")}</p>
+                <p className="font-display font-bold text-[0.9375rem] leading-snug">{d.title || "Post sem título"}</p>
+                <p className="mt-1 text-[0.8125rem] text-foreground/80 whitespace-pre-line line-clamp-6">{d.caption?.trim() || (ehStory(d.format) ? "Story não leva legenda." : "Sem legenda.")}</p>
               </div>
             </div>
 
-            <dl className="grid grid-cols-[100px_1fr] gap-x-3 gap-y-1.5 text-[13px] border-t pt-3">
+            <dl className="grid grid-cols-[100px_1fr] gap-x-3 gap-y-1.5 text-[0.8125rem] border-t pt-3">
               <dt className="text-muted-foreground">Quando</dt>
               <dd className={cn("font-semibold", agora && "text-red-700")}>{agora ? "Agora, na hora" : quandoTxt(d.scheduled_date, d.scheduled_time)}</dd>
               <dt className="text-muted-foreground">Formato</dt>
@@ -218,7 +218,7 @@ export function ConferenciaPublicacao({
 
             {semAprovacao && (
               <div>
-                <p className="text-[13px] font-bold mb-1.5">Por que vai sair sem aprovação?</p>
+                <p className="text-[0.8125rem] font-bold mb-1.5">Por que vai sair sem aprovação?</p>
                 <div role="radiogroup" aria-label="Motivo" className="flex flex-wrap gap-1.5">
                   {[...MOTIVOS, "outro"].map((m) => (
                     <button key={m} type="button" role="radio" aria-checked={motivo === m} onClick={() => setMotivo(m)}
@@ -239,7 +239,7 @@ export function ConferenciaPublicacao({
               <span className={cn("mt-0.5 w-5 h-5 rounded-md grid place-items-center shrink-0 border-2", conferi ? "bg-foreground border-foreground" : "border-muted-foreground/50")}>
                 {conferi && <Check className="h-3.5 w-3.5 text-background" strokeWidth={3} />}
               </span>
-              <span className="text-[13px] leading-snug">
+              <span className="text-[0.8125rem] leading-snug">
                 {/* Walter (04/11/2026): no perfil do próprio criador não existe "cliente" nem aprovação. */}
                 {d?.cliente
                   ? <>Conferi: o perfil é o do cliente certo, a mídia e a legenda são as {semAprovacao ? "certas" : "aprovadas"} e a data está certa.</>

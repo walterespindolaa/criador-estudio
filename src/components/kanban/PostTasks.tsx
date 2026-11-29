@@ -68,7 +68,7 @@ export function PostTasks({ postId }: PostTasksProps) {
       p === "alta" ? "bg-primary/10 text-primary" :
       p === "media" ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300" :
       "bg-muted text-muted-foreground";
-    return <span className={`text-[10px] font-body font-semibold px-1.5 py-0.5 rounded ${cls}`}>{p}</span>;
+    return <span className={`text-[0.625rem] font-body font-semibold px-1.5 py-0.5 rounded ${cls}`}>{p}</span>;
   };
 
   return (
@@ -94,11 +94,11 @@ export function PostTasks({ postId }: PostTasksProps) {
           </span>
           {priorityBadge(task.priority)}
           {task.due_date && (
-            <span className="text-[10px] text-muted-foreground font-body flex items-center gap-0.5">
+            <span className="text-[0.625rem] text-muted-foreground font-body flex items-center gap-0.5">
               <Calendar className="h-2.5 w-2.5" /> {task.due_date}
             </span>
           )}
-          <button onClick={() => handleDelete(task.id)} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-0.5 hover:bg-destructive/10 rounded transition-all">
+          <button aria-label="Excluir" onClick={() => handleDelete(task.id)} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-0.5 hover:bg-destructive/10 rounded transition-all">
             <Trash2 className="h-3 w-3 text-destructive" />
           </button>
         </div>

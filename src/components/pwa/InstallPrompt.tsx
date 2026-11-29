@@ -183,7 +183,7 @@ export function InstallPrompt() {
         <div className="relative">
           <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1 mb-3">
             {modo === "push" ? <Bell className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
-            <span className="text-[11px] font-body font-bold uppercase tracking-wider">
+            <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wider">
               {modo === "push" ? "Falta um passo" : "Leva 5 segundos"}
             </span>
           </span>
@@ -209,8 +209,8 @@ export function InstallPrompt() {
                       <G className="h-3.5 w-3.5" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[13px] font-display font-bold text-foreground">{g.t}</span>
-                      <span className="block text-[12px] font-body text-muted-foreground leading-relaxed">{g.d}</span>
+                      <span className="block text-[0.8125rem] font-display font-bold text-foreground">{g.t}</span>
+                      <span className="block text-[0.75rem] font-body text-muted-foreground leading-relaxed">{g.d}</span>
                     </span>
                   </li>
                 );
@@ -225,43 +225,43 @@ export function InstallPrompt() {
             <div className="mt-4 rounded-2xl border border-border bg-background/70 p-3.5">
               {ios ? (
                 <>
-                  <p className="text-[12px] font-display font-bold text-foreground mb-2">No iPhone, é assim:</p>
+                  <p className="text-[0.75rem] font-display font-bold text-foreground mb-2">No iPhone, é assim:</p>
                   <ol className="space-y-1.5">
-                    <li className="flex items-center gap-2 text-[12px] font-body text-muted-foreground">
+                    <li className="flex items-center gap-2 text-[0.75rem] font-body text-muted-foreground">
                       <Share className="h-4 w-4 text-primary shrink-0" />
                       1. Toque em <strong className="text-foreground">Compartilhar</strong> na barra do Safari
                     </li>
-                    <li className="flex items-center gap-2 text-[12px] font-body text-muted-foreground">
+                    <li className="flex items-center gap-2 text-[0.75rem] font-body text-muted-foreground">
                       <PlusSquare className="h-4 w-4 text-primary shrink-0" />
                       2. Escolha <strong className="text-foreground">Adicionar à Tela de Início</strong>
                     </li>
-                    <li className="flex items-center gap-2 text-[12px] font-body text-muted-foreground">
+                    <li className="flex items-center gap-2 text-[0.75rem] font-body text-muted-foreground">
                       <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
                       3. Abra o CRIA pelo ícone e ligue os avisos
                     </li>
                   </ol>
-                  <p className="mt-2.5 text-[11px] font-body text-muted-foreground leading-relaxed">
+                  <p className="mt-2.5 text-[0.6875rem] font-body text-muted-foreground leading-relaxed">
                     No iPhone os avisos <strong>só funcionam</strong> com o app na tela de início. É uma regra da Apple, não nossa.
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-[12px] font-display font-bold text-foreground mb-2">No Android, é assim:</p>
+                  <p className="text-[0.75rem] font-display font-bold text-foreground mb-2">No Android, é assim:</p>
                   <ol className="space-y-1.5">
-                    <li className="flex items-center gap-2 text-[12px] font-body text-muted-foreground">
+                    <li className="flex items-center gap-2 text-[0.75rem] font-body text-muted-foreground">
                       <MoreVertical className="h-4 w-4 text-primary shrink-0" />
                       1. Toque no menu <strong className="text-foreground">⋮</strong> do navegador (canto superior)
                     </li>
-                    <li className="flex items-center gap-2 text-[12px] font-body text-muted-foreground">
+                    <li className="flex items-center gap-2 text-[0.75rem] font-body text-muted-foreground">
                       <Download className="h-4 w-4 text-primary shrink-0" />
                       2. Escolha <strong className="text-foreground">Instalar app</strong> (ou "Adicionar à tela inicial")
                     </li>
-                    <li className="flex items-center gap-2 text-[12px] font-body text-muted-foreground">
+                    <li className="flex items-center gap-2 text-[0.75rem] font-body text-muted-foreground">
                       <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
                       3. Abra o CRIA pelo ícone e ligue os avisos
                     </li>
                   </ol>
-                  <p className="mt-2.5 text-[11px] font-body text-muted-foreground leading-relaxed">
+                  <p className="mt-2.5 text-[0.6875rem] font-body text-muted-foreground leading-relaxed">
                     Os avisos chegam mesmo com o app fechado, depois que ele está na tela inicial.
                   </p>
                 </>

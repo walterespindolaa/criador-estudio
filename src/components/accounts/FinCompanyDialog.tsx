@@ -64,11 +64,11 @@ export function FinCompanyDialog({ open, onOpenChange }: Props) {
                 <button key={r.v} type="button" onClick={() => set({ regime: r.v })}
                   className={cn("rounded-2xl border-2 px-3 py-3 text-center transition-all", s.regime === r.v ? "border-primary bg-primary/5" : "border-border bg-card hover:border-primary/30")}>
                   <span className={cn("block text-sm font-body", s.regime === r.v ? "text-foreground font-semibold" : "text-muted-foreground")}>{r.label}</span>
-                  <span className="block text-[11px] font-body text-muted-foreground leading-tight mt-0.5">{r.hint}</span>
+                  <span className="block text-[0.6875rem] font-body text-muted-foreground leading-tight mt-0.5">{r.hint}</span>
                 </button>
               ))}
             </div>
-            <p className="text-[11px] font-body text-muted-foreground">
+            <p className="text-[0.6875rem] font-body text-muted-foreground">
               É isso que permite o Caixa calcular o imposto do mês <strong>e por cliente</strong>.
             </p>
           </div>
@@ -77,10 +77,10 @@ export function FinCompanyDialog({ open, onOpenChange }: Props) {
               numa coluna estreita e a pessoa precisava rolar pra ver o resto. */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="rounded-2xl border border-border bg-muted/30 p-4 space-y-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Régua de alocação</p>
+            <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">Régua de alocação</p>
             <div className="grid grid-cols-2 gap-3">
               {!s.regime ? (
-                <p className="col-span-2 text-[12px] font-body text-muted-foreground">Escolha o regime acima pra liberar o campo de imposto.</p>
+                <p className="col-span-2 text-[0.75rem] font-body text-muted-foreground">Escolha o regime acima pra liberar o campo de imposto.</p>
               ) : isMei ? (
                 <div className="space-y-1.5">
                   <Label className="text-xs">DAS mensal</Label>
@@ -92,7 +92,7 @@ export function FinCompanyDialog({ open, onOpenChange }: Props) {
               <Num label="Reinvestimento (%)" value={s.reinvestPct} onChange={(n) => set({ reinvestPct: n })} />
               <Num label="Pró-labore (%)" value={s.proLaborePct} onChange={(n) => set({ proLaborePct: n })} />
             </div>
-            <p className="text-[11px] text-muted-foreground font-body">
+            <p className="text-[0.6875rem] text-muted-foreground font-body">
               No lado PJ, a cada receita o Caixa sugere quanto reservar pra imposto, reinvestir e tirar de pró-labore.
               É <strong>organização</strong>, não apuração fiscal, confirme os números com sua contabilidade.
             </p>
@@ -100,9 +100,9 @@ export function FinCompanyDialog({ open, onOpenChange }: Props) {
 
           {/* Meta de reserva, é o que faz a barra da Pessoa Física te cobrar. */}
           <div className="rounded-2xl border border-border bg-muted/30 p-4 space-y-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Pessoa física</p>
+            <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">Pessoa física</p>
             <Num label="Quero guardar por mês (%)" value={s.reservePct} onChange={(n) => set({ reservePct: n })} />
-            <p className="text-[11px] text-muted-foreground font-body">
+            <p className="text-[0.6875rem] text-muted-foreground font-body">
               Quanto da sua renda pessoal você quer guardar. A tela Pessoal mostra a barra da meta e o quanto sobrou de verdade,
               já descontando as contas fixas que ainda vão cair.
             </p>

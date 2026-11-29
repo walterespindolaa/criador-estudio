@@ -57,7 +57,7 @@ export function PWAInstallBanner() {
         >
           Instalar
         </Button>
-        <button
+        <button aria-label="Fechar"
           onClick={handleDismiss}
           className="shrink-0 rounded-md p-1 text-muted-foreground transition-opacity hover:opacity-70"
         >

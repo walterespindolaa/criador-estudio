@@ -147,7 +147,7 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
               <div className="mt-1.5 space-y-1.5">
                 {editing.deliverables.map((d) => (
                   <div key={d.id} className="flex items-center gap-2 bg-muted/40 rounded-xl px-2.5 py-2">
-                    <button
+                    <button aria-label="Confirmar"
                       type="button"
                       onClick={() => togglePublished.mutate({ id: d.id, published: !d.published })}
                       className={cn("h-5 w-5 rounded-full grid place-items-center flex-shrink-0 border transition-colors",
@@ -155,13 +155,13 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
                       title={d.published ? "Publicado" : "Marcar como publicado"}
                     ><Check className="h-3 w-3" /></button>
                     <span className={cn("text-sm flex-1 truncate", d.published && "line-through text-muted-foreground")}>{d.label}</span>
-                    <button type="button" onClick={() => deleteDeliverable.mutate(d.id)} className="text-muted-foreground hover:text-red-600 flex-shrink-0"><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button aria-label="Excluir" type="button" onClick={() => deleteDeliverable.mutate(d.id)} className="text-muted-foreground hover:text-red-600 flex-shrink-0"><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                 ))}
                 <div className="flex gap-2">
                   <Input value={newDeliv} onChange={(e) => setNewDeliv(e.target.value)} placeholder="Ex.: Reel 1"
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addDeliverable(); } }} className="h-9" />
-                  <Button type="button" variant="outline" onClick={addDeliverable} className="rounded-xl h-9 px-3"><Plus className="h-4 w-4" /></Button>
+                  <Button aria-label="Adicionar" type="button" variant="outline" onClick={addDeliverable} className="rounded-xl h-9 px-3"><Plus className="h-4 w-4" /></Button>
                 </div>
               </div>
             </div>
@@ -176,7 +176,7 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
                 <Field label="Válido até"><Input type="date" value={pValid} onChange={(e) => setPValid(e.target.value)} /></Field>
                 <div className="flex items-end">
                   {editing.proposal_status !== "none" && (
-                    <span className="text-[11px] font-semibold rounded-lg px-2 py-1 bg-primary/10 text-primary">{PROPOSAL_LABEL[editing.proposal_status]}</span>
+                    <span className="text-[0.6875rem] font-semibold rounded-lg px-2 py-1 bg-primary/10 text-primary">{PROPOSAL_LABEL[editing.proposal_status]}</span>
                   )}
                 </div>
               </div>
@@ -188,7 +188,7 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
                   <div className="flex items-center gap-2 bg-muted/40 rounded-xl px-3 py-2">
                     <Link2 className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                     <span className="text-xs text-muted-foreground truncate flex-1">{proposalUrl}</span>
-                    <button type="button" onClick={copyLink} className="text-muted-foreground hover:text-primary flex-shrink-0"><Copy className="h-3.5 w-3.5" /></button>
+                    <button aria-label="Copiar" type="button" onClick={copyLink} className="text-muted-foreground hover:text-primary flex-shrink-0"><Copy className="h-3.5 w-3.5" /></button>
                   </div>
                   <PreviaWhatsApp url={proposalUrl} />
                   {editing.proposal_status === "ajuste" && editing.proposal_client_comment && (
@@ -228,7 +228,7 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
                       <Wallet className="h-4 w-4" /> Marcar como recebido
                     </Button>
                   )}
-                  {hasCaixa && editing.status !== "pago" && <p className="text-[11px] text-muted-foreground text-center">Vai lançar uma entrada no Cria Caixa.</p>}
+                  {hasCaixa && editing.status !== "pago" && <p className="text-[0.6875rem] text-muted-foreground text-center">Vai lançar uma entrada no Cria Caixa.</p>}
                 </div>
               )}
             </div>

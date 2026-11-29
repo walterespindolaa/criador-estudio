@@ -704,14 +704,14 @@ const ConteudoDaBio = () => {
     return (
       <div className="min-h-[100dvh] grid place-items-center bg-white px-6 text-center">
         <div className="max-w-xs">
-          <p className="text-[15px] font-display font-bold text-gray-900">Não conseguimos carregar a página</p>
-          <p className="mt-1.5 text-[13px] font-body text-gray-500 leading-relaxed">
+          <p className="text-[0.9375rem] font-display font-bold text-gray-900">Não conseguimos carregar a página</p>
+          <p className="mt-1.5 text-[0.8125rem] font-body text-gray-500 leading-relaxed">
             Pode ser a sua conexão. A página continua no ar.
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-5 h-11 px-5 rounded-full bg-gray-900 text-white text-[14px] font-display font-bold"
+            className="mt-5 h-11 px-5 rounded-full bg-gray-900 text-white text-[0.875rem] font-display font-bold"
           >
             Tentar de novo
           </button>
@@ -1489,7 +1489,7 @@ function LeadForm({
         {/* py-1.5 e o quadrado em 16px: o alvo de toque do consentimento era
             do tamanho da letra, e no celular quem errava o dedo achava que o
             formulário não respondia. */}
-        <label className={`flex items-start gap-2.5 py-1.5 cursor-pointer text-[11.5px] leading-snug ${cardColor ? "opacity-85" : "text-gray-600"}`}>
+        <label className={`flex items-start gap-2.5 py-1.5 cursor-pointer text-[0.71875rem] leading-snug ${cardColor ? "opacity-85" : "text-gray-600"}`}>
           <input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); if (e.target.checked) setErr(null); }}
             className="mt-[1px] h-4 w-4 shrink-0 accent-current" />
           <span>{config.consentText}</span>

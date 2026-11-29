@@ -257,16 +257,16 @@ const RootRedirect = () => {
    recarregar resolve. */
 function BioQuebrou() {
   return (
-    <div className="min-h-[100dvh] grid place-items-center bg-white px-6 text-center">
+    <div className="min-h-[100dvh] grid place-items-center bg-card px-6 text-center">
       <div className="max-w-xs">
-        <p className="text-[15px] font-semibold text-gray-900">Não conseguimos abrir esta página</p>
-        <p className="mt-1.5 text-[13px] text-gray-500 leading-relaxed">
+        <p className="text-[0.9375rem] font-semibold text-gray-900">Não conseguimos abrir esta página</p>
+        <p className="mt-1.5 text-[0.8125rem] text-gray-500 leading-relaxed">
           Pode ser a conexão. Tente de novo em alguns segundos.
         </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="mt-5 h-11 px-5 rounded-full bg-gray-900 text-white text-[14px] font-semibold"
+          className="mt-5 h-11 px-5 rounded-full bg-gray-900 text-white text-[0.875rem] font-semibold"
         >
           Tentar de novo
         </button>

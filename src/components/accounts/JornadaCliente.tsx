@@ -157,11 +157,11 @@ export function JornadaCliente({ client, extClientId, displayName, hasGestao, ha
           <span className="absolute inset-0 grid place-items-center font-display text-base font-extrabold">{feitos}/{total}</span>
         </div>
         <div className="min-w-0">
-          <p className="text-[11px] font-body font-extrabold uppercase tracking-[0.09em] text-emerald-800 dark:text-emerald-300">Onboarding</p>
-          <h3 className="mt-0.5 font-display text-lg sm:text-[22px] font-extrabold leading-tight">
+          <p className="text-[0.6875rem] font-body font-extrabold uppercase tracking-[0.09em] text-emerald-800 dark:text-emerald-300">Onboarding</p>
+          <h3 className="mt-0.5 font-display text-lg sm:text-[1.375rem] font-extrabold leading-tight">
             Primeiros passos{primeiro ? ` com ${primeiro}` : ""}
           </h3>
-          <p className="mt-0.5 text-[13px] font-body text-muted-foreground">
+          <p className="mt-0.5 text-[0.8125rem] font-body text-muted-foreground">
             {proximo ? `Próximo: ${proximo.titulo.toLowerCase()}.` : ""}
             {` Some sozinho ${diasRestantes <= 1 ? "amanhã" : `em ${diasRestantes} dias`}.`}
             {nomesTravados.length > 0 && ` ${travados.length} ${travados.length === 1 ? "passo depende" : "passos dependem"} do ${nomesTravados.join(" e do ")} e ${travados.length === 1 ? "fica" : "ficam"} fora da conta.`}
@@ -187,29 +187,29 @@ export function JornadaCliente({ client, extClientId, displayName, hasGestao, ha
                     ? <Check className="h-4 w-4 text-emerald-700" strokeWidth={2.5} />
                     : <p.Icon className={cn("h-4 w-4", travado ? "text-muted-foreground" : p.cor)} />}
                 </span>
-                <b className={cn("min-w-0 flex-1 text-[13.5px] font-body font-bold leading-tight",
+                <b className={cn("min-w-0 flex-1 text-[0.84375rem] font-body font-bold leading-tight",
                   p.feito && !travado && "line-through decoration-emerald-300", travado && "opacity-70")}>{p.titulo}</b>
                 {travado ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-pink-100 px-2 py-0.5 text-[10px] font-body font-extrabold text-pink-700 dark:bg-pink-500/15 dark:text-pink-300">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-pink-100 px-2 py-0.5 text-[0.625rem] font-body font-extrabold text-pink-700 dark:bg-pink-500/15 dark:text-pink-300">
                     <Lock className="h-2.5 w-2.5" strokeWidth={3} />{p.modulo!.nome}
                   </span>
                 ) : eProximo ? (
-                  <span className="shrink-0 rounded-full bg-primary/12 px-2 py-0.5 text-[10px] font-body font-extrabold text-primary">próximo</span>
+                  <span className="shrink-0 rounded-full bg-primary/12 px-2 py-0.5 text-[0.625rem] font-body font-extrabold text-primary">próximo</span>
                 ) : p.modulo ? (
-                  <span className="shrink-0 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-body font-extrabold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">{p.modulo.nome}</span>
+                  <span className="shrink-0 rounded-full bg-orange-100 px-2 py-0.5 text-[0.625rem] font-body font-extrabold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">{p.modulo.nome}</span>
                 ) : null}
               </div>
-              <span className={cn("text-[11.5px] font-body leading-snug text-muted-foreground", travado && "opacity-70")}>{p.texto}</span>
+              <span className={cn("text-[0.71875rem] font-body leading-snug text-muted-foreground", travado && "opacity-70")}>{p.texto}</span>
               {p.feito && !travado ? (
-                <span className="mt-auto text-[12px] font-body font-extrabold text-emerald-700">Feito</span>
+                <span className="mt-auto text-[0.75rem] font-body font-extrabold text-emerald-700">Feito</span>
               ) : travado ? (
                 <button type="button" onClick={() => abrirModulo(p.modulo!.codigo)}
-                  className="mt-auto self-start text-[12px] font-body font-extrabold text-violet-600 hover:underline">
+                  className="mt-auto self-start text-[0.75rem] font-body font-extrabold text-violet-600 hover:underline">
                   Conhecer o {p.modulo!.nome}
                 </button>
               ) : (
                 <button type="button" onClick={p.onAcao}
-                  className="mt-auto self-start text-[12px] font-body font-extrabold text-primary hover:underline">
+                  className="mt-auto self-start text-[0.75rem] font-body font-extrabold text-primary hover:underline">
                   {p.acao}
                 </button>
               )}

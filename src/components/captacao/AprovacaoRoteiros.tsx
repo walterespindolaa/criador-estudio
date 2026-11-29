@@ -251,10 +251,10 @@ export function PainelAprovacoes({
                   {voltou ? <MessageSquare className="h-4 w-4" /> : feito ? <Check className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13.5px] font-display font-bold text-foreground">
+                  <p className="text-[0.84375rem] font-display font-bold text-foreground">
                     {voltou ? "O cliente revisou os roteiros" : feito ? "Revisão aplicada" : "Aguardando o cliente"}
                   </p>
-                  <p className="text-[11.5px] font-body text-muted-foreground mt-0.5">
+                  <p className="text-[0.71875rem] font-body text-muted-foreground mt-0.5">
                     {(a.itens ?? []).length} roteiro(s) enviados
                     {aprovados > 0 && ` · ${aprovados} aprovado(s) pelo cliente`}
                     {voltou && (mudou > 0 ? ` · ${mudou} com ajuste` : " · nada foi alterado")}
@@ -262,7 +262,7 @@ export function PainelAprovacoes({
                     {a.submitted_at && ` · devolvido em ${new Date(a.submitted_at).toLocaleDateString("pt-BR")}`}
                   </p>
                   {a.client_note && (
-                    <p className="mt-1.5 text-[12px] font-body text-foreground bg-muted/50 rounded-lg px-2.5 py-1.5 leading-relaxed">
+                    <p className="mt-1.5 text-[0.75rem] font-body text-foreground bg-muted/50 rounded-lg px-2.5 py-1.5 leading-relaxed">
                       Recado do cliente: {a.client_note}
                     </p>
                   )}
@@ -279,7 +279,7 @@ export function PainelAprovacoes({
                     </Button>
                   )}
                   {!feito && <PreviaWhatsApp url={`${window.location.origin}/roteiros/${a.token}`} />}
-                  <button type="button" aria-label="Excluir este envio" title="Excluir este envio"
+                  <button type="button" title="Excluir este envio"
                     onClick={async () => {
                       const ok = await confirmar({
                         titulo: "Excluir este envio?",
@@ -343,8 +343,8 @@ function LinhaDiff({ item, numero }: { item: ScriptApprovalItem; numero: number 
   return (
     <div className={cn("rounded-xl border p-3", itemFoiTocado(item) ? "border-primary/40 bg-primary/5" : "border-border bg-muted/20")}>
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[10px] font-display font-extrabold text-primary">{numero}</span>
-        <span className="text-[13px] font-display font-bold text-foreground truncate">
+        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[0.625rem] font-display font-extrabold text-primary">{numero}</span>
+        <span className="text-[0.8125rem] font-display font-bold text-foreground truncate">
           {item.client_title?.trim() || item.orig_title?.trim() || `Vídeo ${numero}`}
         </span>
         {item.approved_at && !m.removido && <Etiqueta tom="ok">aprovado pelo cliente</Etiqueta>}
@@ -356,7 +356,7 @@ function LinhaDiff({ item, numero }: { item: ScriptApprovalItem; numero: number 
       </div>
 
       {item.client_comment && (
-        <p className="mt-2 text-[12px] font-body text-foreground bg-card border border-border rounded-lg px-2.5 py-1.5 leading-relaxed">
+        <p className="mt-2 text-[0.75rem] font-body text-foreground bg-card border border-border rounded-lg px-2.5 py-1.5 leading-relaxed">
           Comentário: {item.client_comment}
         </p>
       )}
@@ -364,16 +364,16 @@ function LinhaDiff({ item, numero }: { item: ScriptApprovalItem; numero: number 
       {mudouTexto && (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           <div>
-            <p className="text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1">Seu texto</p>
-            <p className="text-[11.5px] font-body text-muted-foreground whitespace-pre-wrap leading-relaxed line-clamp-[12] bg-card border border-border rounded-lg p-2">
+            <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1">Seu texto</p>
+            <p className="text-[0.71875rem] font-body text-muted-foreground whitespace-pre-wrap leading-relaxed line-clamp-[12] bg-card border border-border rounded-lg p-2">
               {antes || "(vazio)"}
             </p>
           </div>
           <div>
-            <p className="flex items-center gap-1 text-[10px] font-body font-bold uppercase tracking-wider text-primary mb-1">
+            <p className="flex items-center gap-1 text-[0.625rem] font-body font-bold uppercase tracking-wider text-primary mb-1">
               <ArrowRight className="h-3 w-3" /> Como o cliente quer
             </p>
-            <p className="text-[11.5px] font-body text-foreground whitespace-pre-wrap leading-relaxed line-clamp-[12] bg-card border border-primary/30 rounded-lg p-2">
+            <p className="text-[0.71875rem] font-body text-foreground whitespace-pre-wrap leading-relaxed line-clamp-[12] bg-card border border-primary/30 rounded-lg p-2">
               {depois || "(vazio)"}
             </p>
           </div>
@@ -385,7 +385,7 @@ function LinhaDiff({ item, numero }: { item: ScriptApprovalItem; numero: number 
 
 function Etiqueta({ children, tom = "bom" }: { children: React.ReactNode; tom?: "bom" | "ruim" | "neutro" | "ok" }) {
   return (
-    <span className={cn("shrink-0 text-[10px] font-body font-semibold px-1.5 py-0.5 rounded-md",
+    <span className={cn("shrink-0 text-[0.625rem] font-body font-semibold px-1.5 py-0.5 rounded-md",
       tom === "ruim" ? "bg-destructive/10 text-destructive"
         : tom === "ok" ? "bg-emerald-500/10 text-emerald-700"
         : tom === "neutro" ? "bg-muted text-muted-foreground"

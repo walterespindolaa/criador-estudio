@@ -81,7 +81,7 @@ export function SettingsEquipe() {
         <div className="absolute -top-8 -right-8 w-40 h-40 rounded-full" style={{ background: "rgba(255,119,185,.12)" }} />
         <div className="absolute -bottom-10 -left-10 w-44 h-44 rounded-full" style={{ background: "rgba(0,97,238,.08)" }} />
         <div className="relative p-5 sm:p-6">
-          <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-body font-bold mb-3" style={{ background: "rgba(234,73,24,.12)", color: "#EA4918" }}>
+          <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.6875rem] font-body font-bold mb-3" style={{ background: "rgba(234,73,24,.12)", color: "#EA4918" }}>
             <Sparkles className="h-3.5 w-3.5" /> POR QUE TER UMA SOCIAL MEDIA
           </div>
           <h2 className="font-display font-extrabold text-foreground text-xl sm:text-2xl leading-tight mb-1">Ela cuida do seu conteúdo. Você cuida do seu negócio.</h2>
@@ -91,8 +91,8 @@ export function SettingsEquipe() {
               <div key={it.title} className="flex items-start gap-3 rounded-xl border border-border/70 bg-background/60 p-3">
                 <span className="grid h-9 w-9 place-items-center rounded-lg shrink-0" style={{ background: it.bg, color: it.color }}><it.icon className="h-4 w-4" /></span>
                 <div className="min-w-0">
-                  <p className="font-display font-bold text-[13.5px] text-foreground leading-snug">{it.title}</p>
-                  <p className="text-[12px] text-muted-foreground font-body leading-snug mt-0.5">{it.desc}</p>
+                  <p className="font-display font-bold text-[0.84375rem] text-foreground leading-snug">{it.title}</p>
+                  <p className="text-[0.75rem] text-muted-foreground font-body leading-snug mt-0.5">{it.desc}</p>
                 </div>
               </div>
             ))}

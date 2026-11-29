@@ -58,12 +58,12 @@ export function PecasDoCriaDialog({ aberto, onClose }: { aberto: boolean; onClos
                       </span>
                     )}
                     {p.status && (
-                      <span className={cn("absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold", SELO[p.status].cls)}>{SELO[p.status].txt}</span>
+                      <span className={cn("absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-[0.625rem] font-bold", SELO[p.status].cls)}>{SELO[p.status].txt}</span>
                     )}
                   </button>
-                  <p className="mt-1 truncate text-[11px] text-muted-foreground">{p.status === "liberada" ? p.rotulo : (p.segmento ?? p.titulo ?? "")}</p>
+                  <p className="mt-1 truncate text-[0.6875rem] text-muted-foreground">{p.status === "liberada" ? p.rotulo : (p.segmento ?? p.titulo ?? "")}</p>
                   {p.status && p.status !== "recusada" && (
-                    <button type="button" onClick={() => tirar.mutate(p.post_id)} className="text-[11px] font-semibold text-muted-foreground hover:text-foreground">
+                    <button type="button" onClick={() => tirar.mutate(p.post_id)} className="text-[0.6875rem] font-semibold text-muted-foreground hover:text-foreground">
                       {p.status === "liberada" ? "Tirar da página" : "Cancelar pedido"}
                     </button>
                   )}

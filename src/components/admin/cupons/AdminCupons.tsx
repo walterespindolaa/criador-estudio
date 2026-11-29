@@ -36,15 +36,15 @@ const chaveGrupo = (g: APagar) => `${g.partner_id}|${g.competencia}`;
 function Kpi({ rotulo, valor, sub }: { rotulo: string; valor: string; sub: string }) {
   return (
     <Cartao className="p-3.5">
-      <p className="text-[11px] font-extrabold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
-      <p className="font-display font-extrabold text-[24px] leading-tight mt-0.5">{valor}</p>
-      <p className="text-[12px] text-muted-foreground">{sub}</p>
+      <p className="text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+      <p className="font-display font-extrabold text-[1.5rem] leading-tight mt-0.5">{valor}</p>
+      <p className="text-[0.75rem] text-muted-foreground">{sub}</p>
     </Cartao>
   );
 }
 function Avatar({ nome }: { nome: string | null }) {
   return (
-    <span className="h-7 w-7 shrink-0 rounded-full border-2 grid place-items-center text-[12px] font-extrabold bg-[#FFE46B]" style={{ borderColor: TINTA }}>
+    <span className="h-7 w-7 shrink-0 rounded-full border-2 grid place-items-center text-[0.75rem] font-extrabold bg-[#FFE46B]" style={{ borderColor: TINTA }}>
       {(nome ?? "C").trim()[0]?.toUpperCase()}
     </span>
   );
@@ -87,7 +87,7 @@ export function AdminCupons() {
     return (
       <Cartao className="text-center">
         <p className="font-display font-extrabold">{error ? "Não consegui ler os cupons" : "O painel ainda não está no banco"}</p>
-        <p className="text-[12.5px] text-muted-foreground mt-1">
+        <p className="text-[0.78125rem] text-muted-foreground mt-1">
           Rode a migration <code className="font-mono">20261109120000_cupons_painel.sql</code> no SQL Editor e recarregue.
         </p>
       </Cartao>
@@ -146,8 +146,8 @@ export function AdminCupons() {
     <div className="pb-16">
       <div className="flex flex-wrap items-end gap-3 mb-4">
         <div>
-          <h2 className="font-display font-extrabold text-[26px] leading-none">Cupons e parceiros</h2>
-          <p className="text-[20px] leading-tight text-[#EA4918] mt-1" style={MAO}>quem trouxe quem, e quanto cada um tem pra receber</p>
+          <h2 className="font-display font-extrabold text-[1.625rem] leading-none">Cupons e parceiros</h2>
+          <p className="text-[1.25rem] leading-tight text-[#EA4918] mt-1" style={MAO}>quem trouxe quem, e quanto cada um tem pra receber</p>
         </div>
         <div className="ml-auto flex gap-2">
           <BotaoAcao onClick={csvCupons}><Download className="h-3.5 w-3.5" />Exportar CSV</BotaoAcao>
@@ -166,18 +166,18 @@ export function AdminCupons() {
 
       <div className="flex flex-wrap items-center gap-2 mt-6 mb-3">
         {FILTROS.map((f) => <Pilula key={f.v} ativo={filtro === f.v} onClick={() => setFiltro(f.v)}>{f.t}</Pilula>)}
-        <label className="ml-auto flex items-center gap-1.5 rounded-full border-2 bg-white px-3 py-1 w-full sm:w-64" style={{ borderColor: TINTA }}>
+        <label className="ml-auto flex items-center gap-1.5 rounded-full border-2 bg-card px-3 py-1 w-full sm:w-64" style={{ borderColor: TINTA }}>
           <Search className="h-3.5 w-3.5 text-muted-foreground" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar código ou pessoa"
-            className="bg-transparent outline-none text-[13px] w-full" />
+            className="bg-transparent outline-none text-[0.8125rem] w-full" />
         </label>
       </div>
 
       {/* Tabela no computador */}
       <Cartao className="p-0 overflow-hidden hidden md:block">
         <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
-            <thead className="bg-[#F4EDDF] text-[11px] uppercase tracking-wide">
+          <table className="w-full text-[0.8125rem]">
+            <thead className="bg-[#F4EDDF] text-[0.6875rem] uppercase tracking-wide">
               <tr className="text-left">
                 {["Código", "Dono", "Desconto pro cliente", "Comissão do dono", "Usos", "Pagantes", "Receita", "A pagar", "Pago", "Status", ""].map((h) => (
                   <th key={h} className="px-3 py-2 font-extrabold whitespace-nowrap">{h}</th>
@@ -193,7 +193,7 @@ export function AdminCupons() {
                       <button type="button" onClick={() => setFicha(c.partner_id)} className="flex items-center gap-2 text-left hover:underline">
                         <Avatar nome={c.dono_nome} />
                         <span><span className="font-bold block leading-tight">{c.dono_nome ?? "Sem nome"}</span>
-                          <span className="text-[11px] text-muted-foreground">{c.tipo_dono ? ROTULO_DONO[c.tipo_dono] : ""}</span></span>
+                          <span className="text-[0.6875rem] text-muted-foreground">{c.tipo_dono ? ROTULO_DONO[c.tipo_dono] : ""}</span></span>
                       </button>
                     ) : (
                       <span className="flex items-center gap-2"><Avatar nome="C" /><span className="text-muted-foreground">Campanha</span></span>
@@ -229,13 +229,13 @@ export function AdminCupons() {
           <Cartao key={c.codigo}>
             <div className="flex items-center gap-2">
               <span className="font-mono font-extrabold">{c.codigo}</span>
-              <span className="text-[12px] text-muted-foreground truncate">
+              <span className="text-[0.75rem] text-muted-foreground truncate">
                 {c.partner_id ? `${c.dono_nome ?? ""} · ${c.tipo_dono ? ROTULO_DONO[c.tipo_dono].toLowerCase() : ""}` : "campanha"}
               </span>
               <span className="ml-auto"><Etiqueta cor={COR_STATUS[c.status]}>{c.status}</Etiqueta></span>
             </div>
-            <p className="text-[12px] mt-1.5">Cliente: {textoDesconto(c)} · {c.partner_id ? `Dono: ${textoRegra(regraDoCupom(c), true)}` : "sem dono"}</p>
-            <div className="grid grid-cols-3 gap-2 mt-2 text-[12px]">
+            <p className="text-[0.75rem] mt-1.5">Cliente: {textoDesconto(c)} · {c.partner_id ? `Dono: ${textoRegra(regraDoCupom(c), true)}` : "sem dono"}</p>
+            <div className="grid grid-cols-3 gap-2 mt-2 text-[0.75rem]">
               {c.partner_id ? (
                 <>
                   <div><p className="text-muted-foreground">Pagantes</p><p className="font-extrabold">{c.pagantes}</p></div>
@@ -262,11 +262,11 @@ export function AdminCupons() {
 
       {soltos.length > 0 && (
         <Cartao className="mt-3">
-          <p className="font-display font-extrabold text-[14px]">Só na Stripe</p>
-          <p className="text-[12px] text-muted-foreground mb-2">Criados direto na Stripe. Funcionam na página de pagamento, mas não têm dono nem comissão no Cria.</p>
+          <p className="font-display font-extrabold text-[0.875rem]">Só na Stripe</p>
+          <p className="text-[0.75rem] text-muted-foreground mb-2">Criados direto na Stripe. Funcionam na página de pagamento, mas não têm dono nem comissão no Cria.</p>
           <div className="flex flex-wrap gap-2">
             {soltos.map((s) => (
-              <span key={s.codigo} className="rounded-xl border-2 bg-white px-2.5 py-1.5 text-[12px]" style={{ borderColor: TINTA }}>
+              <span key={s.codigo} className="rounded-xl border-2 bg-card px-2.5 py-1.5 text-[0.75rem]" style={{ borderColor: TINTA }}>
                 <span className="font-mono font-extrabold">{s.codigo}</span>
                 <span className="text-muted-foreground"> · {s.pct ? `${s.pct}%` : brl(s.valor_cents)}{s.duracao === "repeating" ? ` por ${s.meses} meses` : s.duracao === "once" ? " na 1ª" : " sempre"} · {s.usos} {s.usos === 1 ? "uso" : "usos"}</span>
               </span>
@@ -280,7 +280,7 @@ export function AdminCupons() {
           <Secao titulo={`A pagar em ${mesAtual}`} mao={mesAnterior ? `competência de ${mesAnterior} · até dia 10` : undefined} />
           <Cartao className="p-0 overflow-hidden">
             {!fechados.length ? (
-              <p className="p-4 text-[13px] text-muted-foreground">Nada de mês fechado pra pagar.</p>
+              <p className="p-4 text-[0.8125rem] text-muted-foreground">Nada de mês fechado pra pagar.</p>
             ) : (
               <ul>
                 {fechados.map((g) => {
@@ -292,12 +292,12 @@ export function AdminCupons() {
                         className="h-4 w-4 accent-[#EA4918]" />
                       <Avatar nome={g.nome} />
                       <div className="flex-1 min-w-0">
-                        <p className="font-bold text-[13px] truncate">{g.nome ?? "Sem nome"} <span className="font-normal text-muted-foreground">· {ROTULO_DONO[g.tipo] ?? g.tipo}</span></p>
-                        <p className="text-[11.5px] text-muted-foreground">
+                        <p className="font-bold text-[0.8125rem] truncate">{g.nome ?? "Sem nome"} <span className="font-normal text-muted-foreground">· {ROTULO_DONO[g.tipo] ?? g.tipo}</span></p>
+                        <p className="text-[0.71875rem] text-muted-foreground">
                           {g.pix ? mascararPix(g.pix) : <span className="text-[#EA4918] font-bold">sem chave Pix</span>} · {g.mensalidades} {g.mensalidades === 1 ? "mensalidade" : "mensalidades"} · {mesNome(g.competencia, true)}
                         </p>
                       </div>
-                      <span className="font-extrabold text-[14px] whitespace-nowrap">{brl(g.total)}</span>
+                      <span className="font-extrabold text-[0.875rem] whitespace-nowrap">{brl(g.total)}</span>
                       {g.pix
                         ? <BotaoAcao onClick={() => setFicha(g.partner_id)}>ver</BotaoAcao>
                         : <BotaoAcao onClick={() => pedirPix(g)}>pedir Pix</BotaoAcao>}
@@ -315,7 +315,7 @@ export function AdminCupons() {
             </div>
           </Cartao>
           {acumulando.length > 0 && (
-            <p className="text-[12px] text-muted-foreground mt-2">
+            <p className="text-[0.75rem] text-muted-foreground mt-2">
               {mesAtual} ainda acumulando: {brl(acumulando.reduce((s, g) => s + g.total, 0))} entre {acumulando.length} {acumulando.length === 1 ? "pessoa" : "pessoas"}. Fecha no dia 1º.
             </p>
           )}
@@ -327,17 +327,17 @@ export function AdminCupons() {
             <div className="flex items-end gap-3 h-40">
               {data.previsao.map((p) => (
                 <div key={p.competencia} className="flex-1 flex flex-col items-center justify-end h-full">
-                  <span className="text-[11.5px] font-extrabold mb-1">{brlCurto(p.total)}</span>
+                  <span className="text-[0.71875rem] font-extrabold mb-1">{brlCurto(p.total)}</span>
                   <div className="w-full rounded-t-lg border-2" style={{ borderColor: TINTA, height: `${Math.max(4, (p.total / maxPrev) * 100)}%`, background: "#EA4918" }} />
-                  <span className="text-[11.5px] text-muted-foreground mt-1">{mesNome(p.competencia, true)}</span>
+                  <span className="text-[0.71875rem] text-muted-foreground mt-1">{mesNome(p.competencia, true)}</span>
                 </div>
               ))}
             </div>
-            <p className="text-[11.5px] text-muted-foreground mt-2">Comissão por mês de competência, pela última mensalidade de cada cliente e a regra do cupom dele.</p>
+            <p className="text-[0.71875rem] text-muted-foreground mt-2">Comissão por mês de competência, pela última mensalidade de cada cliente e a regra do cupom dele.</p>
           </Cartao>
 
           <Secao titulo="Regras que valem pra qualquer cupom" />
-          <Cartao className={cn("text-[12.5px] space-y-1.5")}>
+          <Cartao className={cn("text-[0.78125rem] space-y-1.5")}>
             <p>Comissão só conta <b>mensalidade paga</b>. A fatura de R$ 0 do teste não entra na conta.</p>
             <p>Reembolso ou estorno cancela o lançamento daquele mês.</p>
             <p>Cliente que cancela para de gerar comissão.</p>

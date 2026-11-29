@@ -55,7 +55,7 @@ const SELO: Record<string, { txt: string; cls: string }> = {
 function Opcao({ ativo, desligado, onClick, children }: { ativo: boolean; desligado?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" disabled={desligado} onClick={onClick}
-      className={cn("flex-1 min-h-[40px] rounded-xl border px-3 text-[13px] font-body font-bold transition-colors",
+      className={cn("flex-1 min-h-[40px] rounded-xl border px-3 text-[0.8125rem] font-body font-bold transition-colors",
         ativo ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:bg-muted/40",
         desligado && "opacity-50 cursor-not-allowed")}>
       {children}
@@ -66,10 +66,10 @@ function Opcao({ ativo, desligado, onClick, children }: { ativo: boolean; deslig
 function Marca({ marcado, desligado, onClick, children, nota }: { marcado: boolean; desligado?: boolean; onClick: () => void; children: React.ReactNode; nota?: string }) {
   return (
     <button type="button" disabled={desligado} onClick={onClick}
-      className={cn("w-full flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left text-[13px] font-body", desligado && "opacity-50 cursor-not-allowed")}>
+      className={cn("w-full flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left text-[0.8125rem] font-body", desligado && "opacity-50 cursor-not-allowed")}>
       <span className={cn("h-4 w-4 shrink-0 rounded-[5px] border-[1.5px]", marcado ? "bg-primary border-primary" : "border-muted-foreground/50")} />
       <span className="flex-1">{children}</span>
-      {nota && <span className="text-[11px] text-muted-foreground">{nota}</span>}
+      {nota && <span className="text-[0.6875rem] text-muted-foreground">{nota}</span>}
     </button>
   );
 }
@@ -88,7 +88,7 @@ export function PublicarNasRedes({ postId, legenda, titulo, plataforma, aoVivo, 
 }) {
   const { profile } = useProfile();
   const master = profile?.role === "admin";
-  // LinkedIn pra todos desde 25/11/2026; YouTube e TikTok só o master vê.
+  // LinkedIn pra todos desde 25/11/2026, YouTube desde 29/11/2026; TikTok só o master vê.
   const redesDaPessoa = REDES_NA_TELA.filter((r) => redeLiberada(r, master));
   /* Post de TikTok ou YouTube: a caixa já abre na rede dele. Post de Instagram:
      fica fechada numa linha (é opcional, não pode pesar no editor). */
@@ -105,8 +105,8 @@ export function PublicarNasRedes({ postId, legenda, titulo, plataforma, aoVivo, 
     return (
       <button type="button" onClick={() => setAberto(true)}
         className="w-full flex items-center gap-2 rounded-2xl border border-dashed border-border bg-card px-3.5 py-2.5 text-left hover:bg-muted/40">
-        <span className="text-[12.5px] font-body font-semibold text-muted-foreground">{master ? "Publicar também no LinkedIn, YouTube ou TikTok" : "Publicar também no LinkedIn"}</span>
-        {master && <span className="ml-auto text-[10.5px] font-body font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-900">YouTube e TikTok: só master</span>}
+        <span className="text-[0.78125rem] font-body font-semibold text-muted-foreground">{master ? "Publicar também no LinkedIn, YouTube ou TikTok" : "Publicar também no LinkedIn ou YouTube"}</span>
+        {master && <span className="ml-auto text-[0.65625rem] font-body font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-900">TikTok: só master</span>}
       </button>
     );
   }
@@ -114,14 +114,14 @@ export function PublicarNasRedes({ postId, legenda, titulo, plataforma, aoVivo, 
     <CardDoPostCtx.Provider value={{ plataforma, onAgendou, onPublicou }}>
     <div className="rounded-2xl border border-border bg-card p-3.5 space-y-3">
       <div className="flex items-center gap-2">
-        <p className="text-[13px] font-body font-bold text-foreground">Publicar também em</p>
-        {master && <span className="text-[10.5px] font-body font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-900">YouTube e TikTok: só master</span>}
-        {!daRede && <button type="button" onClick={() => setAberto(false)} className="ml-auto text-[12px] font-body text-muted-foreground hover:text-foreground">fechar</button>}
+        <p className="text-[0.8125rem] font-body font-bold text-foreground">Publicar também em</p>
+        {master && <span className="text-[0.65625rem] font-body font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-900">TikTok: só master</span>}
+        {!daRede && <button type="button" onClick={() => setAberto(false)} className="ml-auto text-[0.75rem] font-body text-muted-foreground hover:text-foreground">fechar</button>}
       </div>
       {redesDaPessoa.length > 1 && <div className="flex gap-1.5">
         {redesDaPessoa.map((r) => (
           <button key={r} type="button" onClick={() => setRede(r)}
-            className={cn("rounded-full px-3 py-1.5 text-[12px] font-body font-bold", rede === r ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>
+            className={cn("rounded-full px-3 py-1.5 text-[0.75rem] font-body font-bold", rede === r ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>
             {NOME_REDE[r]}
           </button>
         ))}
@@ -144,24 +144,24 @@ function Cabecalho({ postId, rede }: { postId: string; rede: RedeNova }) {
   return (
     <div className="rounded-xl bg-muted/40 px-3 py-2 space-y-1">
       <div className="flex items-center gap-2">
-        <span className={cn("text-[11px] font-body font-bold rounded-full px-2 py-0.5", s.cls)}>{s.txt}</span>
+        <span className={cn("text-[0.6875rem] font-body font-bold rounded-full px-2 py-0.5", s.cls)}>{s.txt}</span>
         {pub.status === "na_fila" && (
-          <button type="button" className="ml-auto text-[12px] font-body text-muted-foreground hover:text-foreground"
+          <button type="button" className="ml-auto text-[0.75rem] font-body text-muted-foreground hover:text-foreground"
             onClick={() => agendar.mutate({ ligar: false, opcoes: {} })}>cancelar</button>
         )}
         {pub.permalink && (
-          <a href={pub.permalink} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-[12px] font-body font-bold text-primary">
+          <a href={pub.permalink} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-[0.75rem] font-body font-bold text-primary">
             Ver no {NOME_REDE[rede]} <ExternalLink className="h-3.5 w-3.5" />
           </a>
         )}
       </div>
-      {pub.erro && pub.status !== "publicado" && <p className="text-[12px] font-body text-amber-900 flex gap-1.5"><AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />{pub.erro}</p>}
+      {pub.erro && pub.status !== "publicado" && <p className="text-[0.75rem] font-body text-amber-900 flex gap-1.5"><AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />{pub.erro}</p>}
       {/* Saiu com um porém (ex.: o YouTube recusou a miniatura). */}
-      {pub.erro && pub.status === "publicado" && <p className="text-[12px] font-body text-muted-foreground flex gap-1.5"><AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />{pub.erro}</p>}
+      {pub.erro && pub.status === "publicado" && <p className="text-[0.75rem] font-body text-muted-foreground flex gap-1.5"><AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />{pub.erro}</p>}
       {pub.status === "publicado" && programadoPara(pub.opcoes) && (
-        <p className="text-[12px] font-body text-foreground">Programado no YouTube: sai sozinho em <b>{programadoPara(pub.opcoes)}</b>.</p>
+        <p className="text-[0.75rem] font-body text-foreground">Programado no YouTube: sai sozinho em <b>{programadoPara(pub.opcoes)}</b>.</p>
       )}
-      {pub.status === "processando" && <p className="text-[12px] font-body text-muted-foreground">{rede === "youtube"
+      {pub.status === "processando" && <p className="text-[0.75rem] font-body text-muted-foreground">{rede === "youtube"
         ? "O vídeo já subiu. Falta a miniatura, que entra quando o YouTube terminar de processar. Esta caixa atualiza sozinha."
         : `O ${NOME_REDE[rede]} leva alguns minutos pra processar o vídeo. Esta caixa atualiza sozinha.`}</p>}
     </div>
@@ -173,7 +173,7 @@ function Conectar({ postId, rede, motivo }: { postId: string; rede: RedeNova; mo
   const [indo, setIndo] = useState(false);
   return (
     <div className="rounded-xl border border-dashed border-border p-3 space-y-2">
-      <p className="text-[12.5px] font-body text-muted-foreground">{motivo ?? `O ${NOME_REDE[rede]} deste perfil ainda não está conectado ao Cria.`}</p>
+      <p className="text-[0.78125rem] font-body text-muted-foreground">{motivo ?? `O ${NOME_REDE[rede]} deste perfil ainda não está conectado ao Cria.`}</p>
       <Button size="sm" className="rounded-xl" disabled={indo} onClick={async () => { setIndo(true); await conectarRede(rede, crm); setIndo(false); }}>
         {indo ? <Loader2 className="h-4 w-4 animate-spin" /> : `Conectar ${NOME_REDE[rede]}`}
       </Button>
@@ -217,8 +217,8 @@ function PainelTikTok({ postId, legenda }: { postId: string; legenda?: string | 
 
   if (cx.isLoading) return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
   if (!conectado) return <><Cabecalho postId={postId} rede="tiktok" /><Conectar postId={postId} rede="tiktok" motivo={cx.data?.motivo ?? null} /></>;
-  if (criador.isLoading) return <p className="text-[12.5px] font-body text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Consultando a conta do TikTok…</p>;
-  if (criador.error) return <p className="text-[12.5px] font-body text-amber-900">{(criador.error as Error).message}</p>;
+  if (criador.isLoading) return <p className="text-[0.78125rem] font-body text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Consultando a conta do TikTok…</p>;
+  if (criador.error) return <p className="text-[0.78125rem] font-body text-amber-900">{(criador.error as Error).message}</p>;
   const c = criador.data;
   const opcoesPriv = c?.privacidades ?? [];
   const comercialIncompleto = comercial && !suaMarca && !deMarca;
@@ -235,40 +235,40 @@ function PainelTikTok({ postId, legenda }: { postId: string; legenda?: string | 
       <Cabecalho postId={postId} rede="tiktok" />
       <div className="flex items-center gap-2.5">
         {c?.foto ? <img src={c.foto} alt="" className="h-8 w-8 rounded-full object-cover" /> : <div className="h-8 w-8 rounded-full bg-muted" />}
-        <div className="min-w-0"><p className="text-[13px] font-body font-bold truncate">{c?.nome ?? "Conta do TikTok"}{c?.usuario ? ` · @${c.usuario}` : ""}</p><p className="text-[11.5px] font-body text-muted-foreground">Vai sair nesta conta do TikTok{c?.duracaoMaxSeg ? ` · vídeo de até ${Math.floor(c.duracaoMaxSeg / 60)} min` : ""}</p></div>
+        <div className="min-w-0"><p className="text-[0.8125rem] font-body font-bold truncate">{c?.nome ?? "Conta do TikTok"}{c?.usuario ? ` · @${c.usuario}` : ""}</p><p className="text-[0.71875rem] font-body text-muted-foreground">Vai sair nesta conta do TikTok{c?.duracaoMaxSeg ? ` · vídeo de até ${Math.floor(c.duracaoMaxSeg / 60)} min` : ""}</p></div>
       </div>
       <div className="space-y-1">
-        <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">Texto do post</p>
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Texto do post</p>
         <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} maxLength={2200}
-          className="w-full rounded-xl border border-border bg-card px-3 py-2 text-[13.5px] font-body" />
+          className="w-full rounded-xl border border-border bg-card px-3 py-2 text-[0.84375rem] font-body" />
       </div>
       <div className="space-y-1">
-        <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">Quem pode ver</p>
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Quem pode ver</p>
         <select value={privacidade} onChange={(e) => setPrivacidade(e.target.value)}
-          className="w-full h-10 rounded-xl border border-border bg-card px-3 text-[13.5px] font-body">
+          className="w-full h-10 rounded-xl border border-border bg-card px-3 text-[0.84375rem] font-body">
           <option value="" disabled>Escolha…</option>
           {opcoesPriv.map((p) => <option key={p} value={p} disabled={deMarca && p === "SELF_ONLY"}>{PRIVACIDADE[p] ?? p}</option>)}
         </select>
       </div>
       <div className="space-y-1.5">
-        <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">Permitir</p>
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Permitir</p>
         <Marca marcado={comentario} desligado={c?.comentarioDesligado} nota={c?.comentarioDesligado ? "desligado no app" : undefined} onClick={() => setComentario((v) => !v)}>Comentários</Marca>
         <Marca marcado={dueto} desligado={c?.duetoDesligado} nota={c?.duetoDesligado ? "desligado no app" : undefined} onClick={() => setDueto((v) => !v)}>Dueto</Marca>
         <Marca marcado={costura} desligado={c?.costuraDesligada} nota={c?.costuraDesligada ? "desligado no app" : undefined} onClick={() => setCostura((v) => !v)}>Costura</Marca>
       </div>
       <div className="rounded-xl border border-border p-3 space-y-2">
-        <label className="flex items-center gap-2.5 text-[13px] font-body font-bold"><Switch checked={comercial} onCheckedChange={(v) => { setComercial(v); if (!v) { setSuaMarca(false); setDeMarca(false); } }} />Divulgar conteúdo comercial</label>
+        <label className="flex items-center gap-2.5 text-[0.8125rem] font-body font-bold"><Switch checked={comercial} onCheckedChange={(v) => { setComercial(v); if (!v) { setSuaMarca(false); setDeMarca(false); } }} />Divulgar conteúdo comercial</label>
         {comercial && (
           <div className="space-y-1.5">
             <Marca marcado={suaMarca} onClick={() => setSuaMarca((v) => !v)}>Sua marca <span className="text-muted-foreground font-normal">(aparece "Conteúdo promocional")</span></Marca>
             <Marca marcado={deMarca} onClick={() => setDeMarca((v) => !v)}>Conteúdo de marca <span className="text-muted-foreground font-normal">(aparece "Parceria paga")</span></Marca>
-            {comercialIncompleto && <p className="text-[12px] font-body text-amber-900">Marque se é a sua marca, conteúdo de marca, ou os dois.</p>}
-            {somenteEuProibido && <p className="text-[12px] font-body text-amber-900">Conteúdo de marca não pode sair como "Só eu". Escolha outra privacidade.</p>}
+            {comercialIncompleto && <p className="text-[0.75rem] font-body text-amber-900">Marque se é a sua marca, conteúdo de marca, ou os dois.</p>}
+            {somenteEuProibido && <p className="text-[0.75rem] font-body text-amber-900">Conteúdo de marca não pode sair como "Só eu". Escolha outra privacidade.</p>}
           </div>
         )}
       </div>
       <Marca marcado={ia} onClick={() => setIa((v) => !v)}>Tem conteúdo feito com IA</Marca>
-      <p className="text-[11.5px] font-body text-muted-foreground leading-snug">
+      <p className="text-[0.71875rem] font-body text-muted-foreground leading-snug">
         Ao publicar, você concorda com a <a className="underline" href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noreferrer">Confirmação de Uso de Música</a> do TikTok
         {comercial && deMarca && <> e com a <a className="underline" href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noreferrer">Política de Conteúdo de Marca</a></>}.
         O TikTok leva alguns minutos pra processar o vídeo.
@@ -349,10 +349,10 @@ function PainelYouTube({ postId, titulo: tituloTela, aoVivo, antesDeAgir }: { po
     : "Agendar na data do post";
 
   const Item = ({ cor, children, extra }: { cor: string; children: React.ReactNode; extra?: string }) => (
-    <div className="flex items-center gap-2.5 rounded-2xl bg-muted/40 px-3 py-2 text-[13px] font-body font-bold">
+    <div className="flex items-center gap-2.5 rounded-2xl bg-muted/40 px-3 py-2 text-[0.8125rem] font-body font-bold">
       <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", cor)} />
       <span className="min-w-0 flex-1 truncate">{children}</span>
-      {extra && <span className="text-[11.5px] font-semibold text-muted-foreground tabular-nums">{extra}</span>}
+      {extra && <span className="text-[0.71875rem] font-semibold text-muted-foreground tabular-nums">{extra}</span>}
     </div>
   );
 
@@ -360,75 +360,75 @@ function PainelYouTube({ postId, titulo: tituloTela, aoVivo, antesDeAgir }: { po
     <div className="space-y-3">
       <Cabecalho postId={postId} rede="youtube" />
       <div className="flex items-center gap-2.5 rounded-2xl bg-muted/40 p-2.5">
-        <div className="relative h-9 w-9 shrink-0 rounded-full bg-foreground text-background grid place-items-center font-display text-[15px] font-extrabold">
+        <div className="relative h-9 w-9 shrink-0 rounded-full bg-foreground text-background grid place-items-center font-display text-[0.9375rem] font-extrabold">
           {(cx.data?.username ?? "Y").replace(/^@/, "").slice(0, 1).toUpperCase()}
           <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card bg-[#E62117]" />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-[13.5px] font-body font-extrabold">{cx.data?.username ?? "Canal conectado"}</p>
-          <p className="text-[11.5px] font-body text-muted-foreground">canal conectado</p>
+          <p className="truncate text-[0.84375rem] font-body font-extrabold">{cx.data?.username ?? "Canal conectado"}</p>
+          <p className="text-[0.71875rem] font-body text-muted-foreground">canal conectado</p>
         </div>
       </div>
 
       <div className="space-y-1">
-        <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">Tipo</p>
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Tipo</p>
         <div className="flex gap-2"><Opcao ativo={tipo === "short"} onClick={() => setTipo("short")}>Short</Opcao><Opcao ativo={tipo === "video"} onClick={() => setTipo("video")}>Vídeo normal</Opcao></div>
-        <p className="text-[11.5px] font-body text-muted-foreground">
+        <p className="text-[0.71875rem] font-body text-muted-foreground">
           {tipo === "short" ? "Sai como Short se o vídeo for vertical ou quadrado e tiver até 3 minutos. Senão, sai como vídeo normal." : "Vídeo vertical e curto o YouTube trata como Short mesmo assim."}
         </p>
       </div>
 
       <div className="relative space-y-1.5 rounded-2xl border border-border p-3">
-        <span className="absolute -top-2.5 right-3 rotate-3 rounded-full border-2 border-card bg-[#00A652] px-2.5 py-0.5 font-display text-[11.5px] font-extrabold text-white">tudo do post</span>
-        <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">Vai junto</p>
+        <span className="absolute -top-2.5 right-3 rotate-3 rounded-full border-2 border-card bg-[#00A652] px-2.5 py-0.5 font-display text-[0.71875rem] font-extrabold text-white">tudo do post</span>
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Vai junto</p>
         <Item cor="bg-primary" extra={`${tituloVideo.length}/${YT_TITULO_MAX}`}>{tituloVideo || "Sem título"}</Item>
         <Item cor="bg-[#0061EE]">{caps ? `${caps} capítulos` : "Sem capítulos"} · {hs.length ? `${Math.min(hs.length, 3)} hashtags em cima do título` : "sem hashtag"}</Item>
         <Item cor="bg-[#FF77B9]" extra={`${contarTags(tags)}/${YT_TAGS_MAX}`}>{tags.length ? `${tags.length} tags` : "Sem tags"}</Item>
         <Item cor="bg-[#FFCF03]">{yt.miniatura_url ? "Miniatura própria" : "Capa automática do YouTube"}</Item>
         <Item cor="bg-[#00A652]">{categoria} · {idioma}</Item>
-        <p className="text-[11.5px] font-body text-muted-foreground">Pra mudar, edite no post. A caixa não repete os campos.</p>
+        <p className="text-[0.71875rem] font-body text-muted-foreground">Pra mudar, edite no post. A caixa não repete os campos.</p>
       </div>
 
       <div className="space-y-1">
-        <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">Visibilidade</p>
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Visibilidade</p>
         <div className="flex gap-2"><Opcao ativo={visib === "public"} onClick={() => setVisib("public")}>Pública</Opcao><Opcao ativo={visib === "unlisted"} onClick={() => setVisib("unlisted")}>Não listada</Opcao><Opcao ativo={visib === "private"} onClick={() => setVisib("private")}>Privada</Opcao></div>
       </div>
       <div className="space-y-1">
-        <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">É conteúdo feito para crianças?</p>
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">É conteúdo feito para crianças?</p>
         <div className="flex gap-2"><Opcao ativo={criancas === true} onClick={() => setCriancas(true)}>Sim</Opcao><Opcao ativo={criancas === false} onClick={() => setCriancas(false)}>Não</Opcao></div>
       </div>
       <Marca marcado={ia} onClick={() => setIa((v) => !v)}>Tem cena feita com IA que parece real</Marca>
 
       <div className="space-y-1.5">
-        <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">Quando</p>
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Quando</p>
         <div className="flex gap-2"><Opcao ativo={quando === "agora"} onClick={() => setQuando("agora")}>Agora</Opcao><Opcao ativo={quando === "data"} onClick={() => setQuando("data")}>Na data do post</Opcao></div>
         {quando === "data" && (dataValida ? (
           <div className="relative flex overflow-hidden rounded-2xl bg-[#FFCF03] text-foreground">
             <div className="min-w-[84px] border-r-2 border-dashed border-black/25 px-3 py-2.5 text-center">
-              <p className="font-display text-[11px] font-extrabold uppercase tracking-[0.08em]">{diaTxt.split(",")[0]}</p>
-              <p className="font-display text-[30px] font-extrabold leading-[0.9]">{instante!.getDate()}</p>
-              <p className="font-display text-[11px] font-extrabold uppercase tracking-[0.08em]">{instante!.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</p>
+              <p className="font-display text-[0.6875rem] font-extrabold uppercase tracking-[0.08em]">{diaTxt.split(",")[0]}</p>
+              <p className="font-display text-[1.875rem] font-extrabold leading-[0.9]">{instante!.getDate()}</p>
+              <p className="font-display text-[0.6875rem] font-extrabold uppercase tracking-[0.08em]">{instante!.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</p>
             </div>
             <div className="flex flex-col justify-center px-3.5">
-              <p className="font-display text-[22px] font-extrabold leading-none">{hora}</p>
-              <p className="mt-1 text-[12px] font-body font-bold">{visib === "public" ? "o próprio YouTube publica" : "o Cria publica na hora"}</p>
+              <p className="font-display text-[1.375rem] font-extrabold leading-none">{hora}</p>
+              <p className="mt-1 text-[0.75rem] font-body font-bold">{visib === "public" ? "o próprio YouTube publica" : "o Cria publica na hora"}</p>
             </div>
             <span className="absolute -top-[7px] left-[77px] h-3.5 w-3.5 rounded-full bg-card" />
             <span className="absolute -bottom-[7px] left-[77px] h-3.5 w-3.5 rounded-full bg-card" />
           </div>
         ) : (
-          <p className="rounded-xl bg-amber-100 px-3 py-2 text-[12.5px] font-body text-amber-900">
+          <p className="rounded-xl bg-amber-100 px-3 py-2 text-[0.78125rem] font-body text-amber-900">
             {data ? "A data do post já passou ou está a menos de 15 minutos. Mude a data no post ou publique agora." : "O post ainda não tem data. Escolha a data e a hora no post ou publique agora."}
           </p>
         ))}
         {quando === "data" && dataValida && visib === "public" && (
-          <p className="text-[11.5px] font-body text-muted-foreground leading-snug">O vídeo sobe agora como privado e programado. Na hora marcada o YouTube solta sozinho, já processado. Mudou a data do post depois? Ajuste no YouTube Studio.</p>
+          <p className="text-[0.71875rem] font-body text-muted-foreground leading-snug">O vídeo sobe agora como privado e programado. Na hora marcada o YouTube solta sozinho, já processado. Mudou a data do post depois? Ajuste no YouTube Studio.</p>
         )}
       </div>
 
-      {pub?.status === "publicado" && !programadoPara(pub.opcoes) && <p className="text-[12px] font-body text-green-800 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />Já está no YouTube.</p>}
-      <p className="text-[11.5px] font-body text-muted-foreground text-center">Ao publicar, você concorda com os Termos do YouTube.</p>
-      <Button className="w-full h-12 rounded-full text-[15px] font-extrabold" disabled={!podeAgendar || travado || agendar.isPending || agora.isPending} onClick={publicar}>
+      {pub?.status === "publicado" && !programadoPara(pub.opcoes) && <p className="text-[0.75rem] font-body text-green-800 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />Já está no YouTube.</p>}
+      <p className="text-[0.71875rem] font-body text-muted-foreground text-center">Ao publicar, você concorda com os Termos do YouTube.</p>
+      <Button className="w-full h-12 rounded-full text-[0.9375rem] font-extrabold" disabled={!podeAgendar || travado || agendar.isPending || agora.isPending} onClick={publicar}>
         {agendar.isPending || agora.isPending
           ? <Loader2 className="h-4 w-4 animate-spin" />
           : <>{quando === "agora" ? <Send className="h-4 w-4 mr-2" /> : <CalendarClock className="h-4 w-4 mr-2" />}{rotuloBotao}</>}
@@ -470,32 +470,32 @@ function PainelLinkedIn({ postId, legenda }: { postId: string; legenda?: string 
     <div className="space-y-3">
       <Cabecalho postId={postId} rede="linkedin" />
       {dias !== null && dias <= 7 && (
-        <div className="rounded-xl bg-amber-100 px-3 py-2 text-[12.5px] font-body text-amber-900 flex items-start gap-2">
+        <div className="rounded-xl bg-amber-100 px-3 py-2 text-[0.78125rem] font-body text-amber-900 flex items-start gap-2">
           <span className="flex-1">A conexão com o LinkedIn vence em {Math.max(dias, 0)} dia{dias === 1 ? "" : "s"}. O LinkedIn não renova sozinho.</span>
           <button type="button" className="font-bold underline shrink-0" onClick={() => void conectarRede("linkedin", crm)}>Reconectar</button>
         </div>
       )}
       <div className="flex items-center gap-2.5">
-        <div className="h-8 w-8 rounded-full bg-[#0A66C2] text-white grid place-items-center text-[12px] font-body font-bold shrink-0">{(cx.data?.username ?? "in").slice(0, 1).toUpperCase()}</div>
+        <div className="h-8 w-8 rounded-full bg-[#0A66C2] text-white grid place-items-center text-[0.75rem] font-body font-bold shrink-0">{(cx.data?.username ?? "in").slice(0, 1).toUpperCase()}</div>
         <div className="min-w-0">
-          <p className="text-[13px] font-body font-bold truncate">{cx.data?.username ?? "Perfil do LinkedIn"}</p>
-          <p className="text-[11.5px] font-body text-muted-foreground">Vai sair no perfil pessoal{venceTxt ? ` · conexão vale até ${venceTxt}` : ""}</p>
+          <p className="text-[0.8125rem] font-body font-bold truncate">{cx.data?.username ?? "Perfil do LinkedIn"}</p>
+          <p className="text-[0.71875rem] font-body text-muted-foreground">Vai sair no perfil pessoal{venceTxt ? ` · conexão vale até ${venceTxt}` : ""}</p>
         </div>
       </div>
-      {f && !erroMidia && "rotulo" in f && <span className="inline-flex rounded-full bg-[#E8F1FB] px-2.5 py-1 text-[12px] font-body font-bold text-[#0A66C2]">{f.rotulo}</span>}
-      {erroMidia && <p className="rounded-xl bg-amber-100 px-3 py-2 text-[12.5px] font-body text-amber-900">{erroMidia}</p>}
+      {f && !erroMidia && "rotulo" in f && <span className="inline-flex rounded-full bg-[#E8F1FB] px-2.5 py-1 text-[0.75rem] font-body font-bold text-[#0A66C2]">{f.rotulo}</span>}
+      {erroMidia && <p className="rounded-xl bg-amber-100 px-3 py-2 text-[0.78125rem] font-body text-amber-900">{erroMidia}</p>}
       <div className="space-y-1">
-        <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">Texto do post <span className="normal-case font-normal">({texto.length}/3000)</span></p>
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Texto do post <span className="normal-case font-normal">({texto.length}/3000)</span></p>
         <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={4} maxLength={3000}
-          className="w-full rounded-xl border border-border bg-card px-3 py-2 text-[13.5px] font-body" />
-        {semTexto && <p className="text-[12px] font-body text-amber-900">Post sem foto nem vídeo precisa de texto.</p>}
+          className="w-full rounded-xl border border-border bg-card px-3 py-2 text-[0.84375rem] font-body" />
+        {semTexto && <p className="text-[0.75rem] font-body text-amber-900">Post sem foto nem vídeo precisa de texto.</p>}
       </div>
       <div className="space-y-1">
-        <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">Quem pode ver</p>
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Quem pode ver</p>
         <div className="flex gap-2"><Opcao ativo={visib === "PUBLIC"} onClick={() => setVisib("PUBLIC")}>Todo mundo</Opcao><Opcao ativo={visib === "CONNECTIONS"} onClick={() => setVisib("CONNECTIONS")}>Só conexões</Opcao></div>
       </div>
-      <p className="text-[11.5px] font-body text-muted-foreground leading-snug">Hashtag continua clicável. O LinkedIn não agenda: o Cria publica na data e hora do post.</p>
-      {pub?.status === "publicado" && <p className="text-[12px] font-body text-green-800 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />Já está no LinkedIn.</p>}
+      <p className="text-[0.71875rem] font-body text-muted-foreground leading-snug">Hashtag continua clicável. O LinkedIn não agenda: o Cria publica na data e hora do post.</p>
+      {pub?.status === "publicado" && <p className="text-[0.75rem] font-body text-green-800 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />Já está no LinkedIn.</p>}
       <Botoes podeAgendar={podeAgendar} travado={travado} ocupado={agendar.isPending || agora.isPending}
         onAgendar={() => agendar.mutate({ ligar: true, opcoes, texto })}
         onAgora={() => agora.mutate({ opcoes, texto })} />

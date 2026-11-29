@@ -66,7 +66,7 @@ export default function MateriaisPortal() {
           <LogoMarca src={c.client_logo} nome={c.client_name} tamanho="sm" comFallback formato="avatar" cor={brand} fundo="#ffffff" />
           <div className="min-w-0 flex-1">
             <p className="font-display font-bold text-foreground truncate leading-tight">{c.client_name}</p>
-            <p className="text-[11px] text-muted-foreground font-body truncate">
+            <p className="text-[0.6875rem] text-muted-foreground font-body truncate">
               Pedidos de material{c.manager_name ? ` · conteúdo por ${c.manager_name}` : ""}
             </p>
           </div>
@@ -80,13 +80,13 @@ export default function MateriaisPortal() {
           é a dúvida real de quem chega aqui pela primeira vez: "pedi, e agora?" */}
       <main className="max-w-2xl mx-auto px-4 pt-6 pb-12">
         <div className="text-center mb-5">
-          <p className="text-[11px] font-body font-bold uppercase tracking-[0.14em]" style={{ color: brandTexto }}>
+          <p className="text-[0.6875rem] font-body font-bold uppercase tracking-[0.14em]" style={{ color: brandTexto }}>
             Canal de pedidos
           </p>
-          <h1 className="text-[22px] sm:text-[26px] font-display font-extrabold text-foreground leading-tight mt-1">
+          <h1 className="text-[1.375rem] sm:text-[1.625rem] font-display font-extrabold text-foreground leading-tight mt-1">
             Precisou de uma arte? Peça por aqui.
           </h1>
-          <p className="text-[13.5px] font-body text-muted-foreground mt-1.5 leading-relaxed">
+          <p className="text-[0.84375rem] font-body text-muted-foreground mt-1.5 leading-relaxed">
             Sem WhatsApp perdido, sem e-mail sem resposta. Você pede, marca a data e acompanha nesta mesma página.
           </p>
         </div>
@@ -102,10 +102,10 @@ export default function MateriaisPortal() {
             { n: "3", t: "Você acompanha", d: "O selo muda conforme anda." },
           ].map((p) => (
             <div key={p.n} className="rounded-2xl border border-border bg-card/70 px-3.5 py-3">
-              <span className="inline-grid place-items-center w-6 h-6 rounded-full text-[11px] font-display font-extrabold"
+              <span className="inline-grid place-items-center w-6 h-6 rounded-full text-[0.6875rem] font-display font-extrabold"
                 style={{ backgroundColor: brand, color: brandFg }}>{p.n}</span>
-              <p className="text-[13px] font-display font-bold text-foreground mt-1.5">{p.t}</p>
-              <p className="text-[11.5px] font-body text-muted-foreground leading-snug">{p.d}</p>
+              <p className="text-[0.8125rem] font-display font-bold text-foreground mt-1.5">{p.t}</p>
+              <p className="text-[0.71875rem] font-body text-muted-foreground leading-snug">{p.d}</p>
             </div>
           ))}
         </div>

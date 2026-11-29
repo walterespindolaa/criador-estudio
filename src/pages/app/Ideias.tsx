@@ -420,14 +420,14 @@ const Ideias = () => {
         </div>
 
         <div>
-          <p className="text-[10px] font-display font-bold uppercase tracking-wider text-primary/75 mb-1.5">Formato</p>
+          <p className="text-[0.625rem] font-display font-bold uppercase tracking-wider text-primary/75 mb-1.5">Formato</p>
           <div className="flex flex-wrap gap-1.5">
             {formatosVisiveis.map((f) => (
               <button
                 key={f.value}
                 type="button"
                 onClick={() => setFormatoSugestao(f.value)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-body border transition-colors ${
+                className={`px-2.5 py-1 rounded-lg text-[0.6875rem] font-body border transition-colors ${
                   formatoSugestao === f.value
                     ? "bg-primary text-primary-foreground border-primary"
                     : "bg-card border-border text-foreground hover:border-primary/40"
@@ -454,11 +454,11 @@ const Ideias = () => {
           </span>
           <span className="min-w-0">
             <span className="block text-xs font-body font-semibold text-foreground">Tendências desse assunto</span>
-            <span className="block text-[10px] font-body text-muted-foreground leading-snug">
+            <span className="block text-[0.625rem] font-body text-muted-foreground leading-snug">
               Cruza a ideia com o que está quente no seu nicho e devolve direção visual junto.
             </span>
           </span>
-          <span className={`ml-auto text-[10px] font-body font-semibold shrink-0 ${modoSugestao === "tendencias" ? "text-primary" : "text-muted-foreground"}`}>
+          <span className={`ml-auto text-[0.625rem] font-body font-semibold shrink-0 ${modoSugestao === "tendencias" ? "text-primary" : "text-muted-foreground"}`}>
             {modoSugestao === "tendencias" ? "ligado" : "desligado"}
           </span>
         </button>
@@ -519,11 +519,11 @@ const Ideias = () => {
                     )}
                   </button>
                   <div className="flex flex-wrap gap-1.5">
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-body bg-primary/10 text-primary capitalize">{s.formato}</span>
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-body bg-secondary/10 text-secondary">{s.angulo}</span>
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-body bg-muted text-muted-foreground capitalize">{s.objetivo}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-body bg-primary/10 text-primary capitalize">{s.formato}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-body bg-secondary/10 text-secondary">{s.angulo}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-body bg-muted text-muted-foreground capitalize">{s.objetivo}</span>
                     {s.tendencia && (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-body bg-amber-100 text-amber-900 inline-flex items-center gap-1">
+                      <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-body bg-amber-100 text-amber-900 inline-flex items-center gap-1">
                         <TrendingUp className="h-2.5 w-2.5" /> {s.tendencia}
                       </span>
                     )}
@@ -533,11 +533,11 @@ const Ideias = () => {
                     <div className="space-y-2 pt-1 border-t border-border/60">
                       {s.estrutura && s.estrutura.length > 0 && (
                         <div>
-                          <p className="text-[10px] font-display font-bold uppercase tracking-wider text-primary/75 mb-1">Estrutura</p>
+                          <p className="text-[0.625rem] font-display font-bold uppercase tracking-wider text-primary/75 mb-1">Estrutura</p>
                           <ol className="space-y-1">
                             {s.estrutura.map((passo, k) => (
                               <li key={k} className="flex gap-2 text-xs font-body text-foreground leading-snug">
-                                <span className="h-4 w-4 rounded-full bg-primary/10 text-primary text-[10px] font-bold flex items-center justify-center shrink-0 mt-px">{k + 1}</span>
+                                <span className="h-4 w-4 rounded-full bg-primary/10 text-primary text-[0.625rem] font-bold flex items-center justify-center shrink-0 mt-px">{k + 1}</span>
                                 <span className="min-w-0">{passo}</span>
                               </li>
                             ))}
@@ -640,7 +640,7 @@ const Ideias = () => {
           </div>
           <div className={cn("flex flex-wrap items-center justify-end gap-2 ml-auto", mainTab !== "ideias" && "hidden")}>
             {aiUsed > 0 && (
-              <span className="hidden sm:inline text-[10px] text-muted-foreground/50 font-body">
+              <span className="hidden sm:inline text-[0.625rem] text-muted-foreground/50 font-body">
                 {AI_LIMIT - aiUsed}/{AI_LIMIT} sugestões restantes
               </span>
             )}
@@ -683,7 +683,7 @@ const Ideias = () => {
         {mainTab === "ideias" && ideas.length > 0 && (
           <div className="mb-4">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">Pastas</p>
+              <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Pastas</p>
               <button type="button"
                 onClick={() => (selecting ? sairSelecao() : setSelecting(true))}
                 className={cn("inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-body border transition-colors",
@@ -698,8 +698,8 @@ const Ideias = () => {
                 className={cn("shrink-0 w-[180px] rounded-2xl border p-3 text-left transition-all",
                   !activeFolder ? "border-primary ring-2 ring-primary/20 bg-primary/5" : "border-border bg-card hover:border-primary/40")}>
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-muted mb-2"><Lightbulb className="h-4 w-4 text-muted-foreground" /></span>
-                <span className="block text-[13px] font-body font-semibold text-foreground leading-tight">Todas</span>
-                <span className="block text-[11px] font-body text-muted-foreground mt-0.5">{ideas.length} {ideas.length === 1 ? "ideia" : "ideias"}</span>
+                <span className="block text-[0.8125rem] font-body font-semibold text-foreground leading-tight">Todas</span>
+                <span className="block text-[0.6875rem] font-body text-muted-foreground mt-0.5">{ideas.length} {ideas.length === 1 ? "ideia" : "ideias"}</span>
               </button>
               {folders.length > 0 && (() => {
                 const semPasta = ideas.filter((i) => folderIdDaIdeia(i) === null).length;
@@ -709,8 +709,8 @@ const Ideias = () => {
                     className={cn("shrink-0 w-[180px] rounded-2xl border p-3 text-left transition-all",
                       ativa ? "border-primary ring-2 ring-primary/20 bg-primary/5" : "border-dashed border-border bg-card hover:border-primary/40")}>
                     <span className="grid h-9 w-9 place-items-center rounded-xl bg-muted mb-2"><Folder className="h-4 w-4 text-muted-foreground" /></span>
-                    <span className="block text-[13px] font-body font-semibold text-foreground leading-tight">Sem pasta</span>
-                    <span className="block text-[11px] font-body text-muted-foreground mt-0.5">{semPasta} pra organizar</span>
+                    <span className="block text-[0.8125rem] font-body font-semibold text-foreground leading-tight">Sem pasta</span>
+                    <span className="block text-[0.6875rem] font-body text-muted-foreground mt-0.5">{semPasta} pra organizar</span>
                   </button>
                 );
               })()}
@@ -725,16 +725,16 @@ const Ideias = () => {
                     <span className="grid h-9 w-9 place-items-center rounded-xl mb-2" style={{ backgroundColor: `${f.color}1f` }}>
                       <Folder className="h-4 w-4" style={{ color: f.color }} />
                     </span>
-                    <span className="block text-[13px] font-body font-semibold text-foreground leading-tight line-clamp-2" title={f.name}>{f.name}</span>
-                    <span className="block text-[11px] font-body text-muted-foreground mt-0.5">{n} {n === 1 ? "ideia" : "ideias"}</span>
+                    <span className="block text-[0.8125rem] font-body font-semibold text-foreground leading-tight line-clamp-2" title={f.name}>{f.name}</span>
+                    <span className="block text-[0.6875rem] font-body text-muted-foreground mt-0.5">{n} {n === 1 ? "ideia" : "ideias"}</span>
                   </button>
                 );
               })}
               <button type="button" onClick={() => setPastasOpen(true)}
                 className="shrink-0 w-[180px] rounded-2xl border border-dashed border-border p-3 text-left text-muted-foreground hover:text-primary hover:border-primary/50 transition-colors">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-muted/60 mb-2"><FolderPlus className="h-4 w-4" /></span>
-                <span className="block text-[13px] font-body font-semibold leading-tight">{folders.length > 0 ? "Gerenciar" : "Criar pasta"}</span>
-                <span className="block text-[11px] font-body opacity-70 mt-0.5">nova, renomear...</span>
+                <span className="block text-[0.8125rem] font-body font-semibold leading-tight">{folders.length > 0 ? "Gerenciar" : "Criar pasta"}</span>
+                <span className="block text-[0.6875rem] font-body opacity-70 mt-0.5">nova, renomear...</span>
               </button>
             </div>
           </div>
@@ -864,18 +864,18 @@ const Ideias = () => {
                       {(() => {
                         const pasta = folders.find(f => f.id === folderIdDaIdeia(idea));
                         return pasta ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-body whitespace-nowrap"
+                          <span className="inline-flex items-center gap-1 text-[0.625rem] px-2 py-0.5 rounded-full font-body whitespace-nowrap"
                             style={{ backgroundColor: `${pasta.color}1c`, color: pasta.color }}>
                             <Folder className="h-2.5 w-2.5" /> {pasta.name}
                           </span>
                         ) : null;
                       })()}
                       {pillar && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full font-body whitespace-nowrap"
+                        <span className="text-[0.625rem] px-2 py-0.5 rounded-full font-body whitespace-nowrap"
                           style={{ backgroundColor: `${pillar.color}20`, color: pillar.color }}>{pillar.name}</span>
                       )}
                       {idea.promoted_to_post_id && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-secondary/15 text-secondary font-body whitespace-nowrap">✓ Post</span>
+                        <span className="text-[0.625rem] px-2 py-0.5 rounded-full bg-secondary/15 text-secondary font-body whitespace-nowrap">✓ Post</span>
                       )}
                     </div>
                   </div>
@@ -1018,7 +1018,7 @@ const Ideias = () => {
                 <Input value={novaPastaNome} onChange={(e) => setNovaPastaNome(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void handleCriarPasta(); } }}
                   placeholder="Nova pasta (ex.: Reels, Colabs...)" className="rounded-xl text-sm" />
-                <Button type="button" variant="hero" size="sm" onClick={() => void handleCriarPasta()}
+                <Button aria-label="Adicionar" type="button" variant="hero" size="sm" onClick={() => void handleCriarPasta()}
                   disabled={!novaPastaNome.trim() || criarPasta.isPending}>
                   <Plus className="h-4 w-4" />
                 </Button>
@@ -1039,7 +1039,7 @@ const Ideias = () => {
                     <Input defaultValue={f.name}
                       onBlur={(e) => { const nome = e.target.value.trim(); if (nome && nome !== f.name) renomearPasta.mutate({ id: f.id, name: nome }); }}
                       className="h-8 border-0 shadow-none px-1 text-sm font-body focus-visible:ring-1" />
-                    <span className="text-[11px] text-muted-foreground font-body shrink-0">{contagemPorPasta[f.id] ?? 0}</span>
+                    <span className="text-[0.6875rem] text-muted-foreground font-body shrink-0">{contagemPorPasta[f.id] ?? 0}</span>
                     <button type="button"
                       onClick={() => { excluirPasta.mutate(f.id); if (activeFolder === f.id) setActiveFolder(null); }}
                       className="h-7 w-7 rounded-lg flex items-center justify-center text-destructive hover:bg-destructive/10 transition-colors shrink-0"
@@ -1048,7 +1048,7 @@ const Ideias = () => {
                     </button>
                   </div>
                 ))}
-                <p className="text-[11px] text-muted-foreground font-body">Excluir uma pasta não apaga as ideias: elas voltam pra "Todas".</p>
+                <p className="text-[0.6875rem] text-muted-foreground font-body">Excluir uma pasta não apaga as ideias: elas voltam pra "Todas".</p>
               </div>
             )}
           </div>

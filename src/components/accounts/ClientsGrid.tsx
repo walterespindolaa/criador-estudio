@@ -72,7 +72,7 @@ export function ClientsGrid({ defaultLimit = 5 }: { defaultLimit?: number }) {
               <div className="flex-1 min-w-0">
                 <p className="text-base font-display font-bold text-foreground truncate">{account.name || "Sem nome"}</p>
                 {account.instagram_handle && <p className="text-xs text-muted-foreground font-body truncate">@{account.instagram_handle.replace(/^@/, "")}</p>}
-                {account.niche && <p className="text-[11px] text-muted-foreground font-body truncate mt-0.5">{account.niche}</p>}
+                {account.niche && <p className="text-[0.6875rem] text-muted-foreground font-body truncate mt-0.5">{account.niche}</p>}
               </div>
             </div>
             <div className="flex items-center gap-2">

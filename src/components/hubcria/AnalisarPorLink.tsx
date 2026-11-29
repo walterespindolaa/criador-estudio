@@ -58,9 +58,9 @@ export function AnalisarPorLink() {
           <Clapperboard className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-display font-extrabold text-foreground">Analisar um vídeo por link</p>
-          <p className="sm:hidden text-[12.5px] font-body text-muted-foreground">Viu um reel bom? Cola o link e o Cria lê o vídeo inteiro.</p>
-          <p className="hidden sm:block text-[12.5px] font-body text-muted-foreground">
+          <p className="text-[0.875rem] font-display font-extrabold text-foreground">Analisar um vídeo por link</p>
+          <p className="sm:hidden text-[0.78125rem] font-body text-muted-foreground">Viu um reel bom? Cola o link e o Cria lê o vídeo inteiro.</p>
+          <p className="hidden sm:block text-[0.78125rem] font-body text-muted-foreground">
             Viu um reel que funcionou? Cola o link e o Cria lê o vídeo inteiro: gancho, arquitetura,
             ritmo, o que copiar e o que evitar. Não precisa ser de cliente nenhum.
           </p>
@@ -78,11 +78,11 @@ export function AnalisarPorLink() {
             className="flex-1 h-11 rounded-xl border border-border bg-background px-3 text-sm font-body min-w-0"
           />
           <button type="button" onClick={analisar} disabled={!campo.trim()}
-            className="h-11 px-4 rounded-xl bg-primary text-primary-foreground text-[13px] font-body font-bold disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 shrink-0">
+            className="h-11 px-4 rounded-xl bg-primary text-primary-foreground text-[0.8125rem] font-body font-bold disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 shrink-0">
             Analisar
           </button>
         </div>
-        <p className="text-[11px] font-body text-muted-foreground">
+        <p className="text-[0.6875rem] font-body text-muted-foreground">
           A leitura do vídeo leva um ou dois minutos e tem teto diário, porque consome crédito.
           Analisar o mesmo link de novo reaproveita a análise que já existe.
         </p>
@@ -92,7 +92,7 @@ export function AnalisarPorLink() {
         <div className="border-t border-border px-5 py-4">
           <div className="flex items-center justify-between gap-2 mb-2">
             <a href={link} target="_blank" rel="noopener noreferrer"
-              className="text-[11.5px] font-body text-primary hover:underline truncate">
+              className="text-[0.71875rem] font-body text-primary hover:underline truncate">
               {link}
             </a>
             <button type="button" onClick={() => { setLink(null); setCampo(""); }}

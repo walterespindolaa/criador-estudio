@@ -132,7 +132,7 @@ export function ClientePortalTab({ client, onCopyLink, onOpenPortal, copying }: 
       <div className="rounded-2xl border border-border bg-card p-4 flex items-center gap-3 flex-wrap">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-display font-bold text-foreground">Link de aprovação</p>
-          <p className="text-[12px] font-body text-muted-foreground">É esta página que o cliente abre. Sem senha, sem cadastro.</p>
+          <p className="text-[0.75rem] font-body text-muted-foreground">É esta página que o cliente abre. Sem senha, sem cadastro.</p>
         </div>
         {/* Gerar e copiar o link é só acesso Total no Cria Post (19/10/2026). */}
         {permPost.podeTotal ? (
@@ -144,7 +144,7 @@ export function ClientePortalTab({ client, onCopyLink, onOpenPortal, copying }: 
             <Button variant="outline" size="sm" onClick={onOpenPortal}><ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Abrir</Button>
           </>
         ) : !permPost.carregando && (
-          <p className="text-[12px] font-body text-muted-foreground">O link de aprovação é com quem tem acesso Total.</p>
+          <p className="text-[0.75rem] font-body text-muted-foreground">O link de aprovação é com quem tem acesso Total.</p>
         )}
       </div>
 
@@ -156,7 +156,7 @@ export function ClientePortalTab({ client, onCopyLink, onOpenPortal, copying }: 
               <Eye className="h-4 w-4 text-primary" />
               <h3 className="text-sm font-display font-bold text-foreground">O que o cliente vê</h3>
             </div>
-            <p className="text-[12px] font-body text-muted-foreground mt-0.5">Tudo aqui aparece na página que ele abre.</p>
+            <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">Tudo aqui aparece na página que ele abre.</p>
           </header>
 
           {/* Prévia, mostra o efeito antes de salvar. */}
@@ -167,11 +167,11 @@ export function ClientePortalTab({ client, onCopyLink, onOpenPortal, copying }: 
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-display font-bold truncate" style={{ color: brand }}>{f.name || "Nome do cliente"}</p>
-                {f.instagram_handle && <p className="text-[11px] font-body text-muted-foreground truncate">@{f.instagram_handle.replace(/^@/, "")}</p>}
+                {f.instagram_handle && <p className="text-[0.6875rem] font-body text-muted-foreground truncate">@{f.instagram_handle.replace(/^@/, "")}</p>}
               </div>
-              <span className="ml-auto text-[11px] font-body font-bold px-3 py-1.5 rounded-lg text-white shrink-0" style={{ background: brand }}>Aprovar</span>
+              <span className="ml-auto text-[0.6875rem] font-body font-bold px-3 py-1.5 rounded-lg text-white shrink-0" style={{ background: brand }}>Aprovar</span>
             </div>
-            <p className="text-[10.5px] font-body text-muted-foreground text-center py-1.5 bg-muted/40">prévia</p>
+            <p className="text-[0.65625rem] font-body text-muted-foreground text-center py-1.5 bg-muted/40">prévia</p>
           </div>
 
           <div className="space-y-1.5">
@@ -197,13 +197,13 @@ export function ClientePortalTab({ client, onCopyLink, onOpenPortal, copying }: 
 
           <div className="space-y-1.5">
             <Label className="text-xs">Cor da marca</Label>
-            <p className="text-[11px] font-body text-muted-foreground -mt-1">Pinta os botões e destaques da página dele.</p>
+            <p className="text-[0.6875rem] font-body text-muted-foreground -mt-1">Pinta os botões e destaques da página dele.</p>
             <BrandColorPicker value={f.brand_color ?? null} onChange={(c) => set({ brand_color: c })} />
             <div className="flex items-center flex-wrap gap-2 pt-1">
-              <span className="text-[10px] font-body uppercase tracking-wide text-muted-foreground">Outra</span>
+              <span className="text-[0.625rem] font-body uppercase tracking-wide text-muted-foreground">Outra</span>
               <input type="color" value={f.brand_color ?? "#EA4918"} onChange={(e) => set({ brand_color: e.target.value })}
                 className="h-7 w-9 rounded-lg border border-border bg-transparent p-0.5 cursor-pointer" aria-label="Cor personalizada" />
-              {f.brand_color && <button type="button" onClick={() => set({ brand_color: null })} className="text-[11px] font-body text-muted-foreground hover:text-foreground">Limpar</button>}
+              {f.brand_color && <button type="button" onClick={() => set({ brand_color: null })} className="text-[0.6875rem] font-body text-muted-foreground hover:text-foreground">Limpar</button>}
             </div>
           </div>
 
@@ -216,7 +216,7 @@ export function ClientePortalTab({ client, onCopyLink, onOpenPortal, copying }: 
               icon={BarChart3} title="Relatório"
               desc="Resumo do que foi entregue no período, com a marca dele. Vira prova de trabalho." />
             {(ps.show_calendar || ps.show_report) && (
-              <p className="text-[11.5px] font-body text-muted-foreground">
+              <p className="text-[0.71875rem] font-body text-muted-foreground">
                 Com isso o link deixa de ser “aprove os posts” e vira a <strong>área do cliente</strong>.
               </p>
             )}
@@ -230,7 +230,7 @@ export function ClientePortalTab({ client, onCopyLink, onOpenPortal, copying }: 
               <EyeOff className="h-4 w-4 text-muted-foreground" />
               <h3 className="text-sm font-display font-bold text-foreground">Só você vê</h3>
             </div>
-            <p className="text-[12px] font-body text-muted-foreground mt-0.5">Organização interna. O cliente nunca enxerga nada disto.</p>
+            <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">Organização interna. O cliente nunca enxerga nada disto.</p>
           </header>
 
           {/* COR DO CLIENTE: é a MESMA cor da ficha, não uma segunda cor "só do
@@ -239,7 +239,7 @@ export function ClientePortalTab({ client, onCopyLink, onOpenPortal, copying }: 
               a lista e o calendário mostram sempre a mesma cor. */}
           <div className="space-y-1.5">
             <Label className="text-xs">Cor do cliente</Label>
-            <p className="text-[11px] font-body text-muted-foreground -mt-1">A mesma cor da ficha. Pinta o card na agenda, no calendário e na lista.</p>
+            <p className="text-[0.6875rem] font-body text-muted-foreground -mt-1">A mesma cor da ficha. Pinta o card na agenda, no calendário e na lista.</p>
             <div className="rounded-xl border border-border p-2.5">
               <ClientColorPicker value={f.color ?? null} onChange={(c) => set({ color: c })} onClear={() => set({ color: null })} />
             </div>
@@ -252,7 +252,7 @@ export function ClientePortalTab({ client, onCopyLink, onOpenPortal, copying }: 
               <option value="">Sem vínculo</option>
               {crmClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <p className="text-[11px] font-body text-muted-foreground">
+            <p className="text-[0.6875rem] font-body text-muted-foreground">
               Liga esta página à ficha no Cria Gestão. Sem o vínculo, posts, relatório e financeiro ficam soltos.
             </p>
           </div>
@@ -274,7 +274,7 @@ export function ClientePortalTab({ client, onCopyLink, onOpenPortal, copying }: 
                 {(excluindo || removeFromPost.isPending) && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
                 Excluir do Cria Post (mantém o CRM)
               </Button>
-              <p className="text-[11px] font-body text-muted-foreground leading-snug">
+              <p className="text-[0.6875rem] font-body text-muted-foreground leading-snug">
                 Apaga os posts do portal, o link de aprovação e os cronogramas. A ficha
                 no Cria Gestão (financeiro, tarefas, notas) e os materiais ficam.
               </p>
@@ -286,7 +286,7 @@ export function ClientePortalTab({ client, onCopyLink, onOpenPortal, copying }: 
       {/* Barra de salvar, só aparece quando há mudança. */}
       {dirty && (
         <div className="sticky bottom-4 z-10 rounded-2xl border border-primary/30 bg-card shadow-lg px-4 py-3 flex items-center gap-3">
-          <p className="text-[13px] font-body text-foreground flex-1">Você tem alterações não salvas.</p>
+          <p className="text-[0.8125rem] font-body text-foreground flex-1">Você tem alterações não salvas.</p>
           <Button variant="outline" size="sm" onClick={() => { setF(formDoCliente(client)); setDirty(false); }}>Descartar</Button>
           <Button size="sm" onClick={salvar} disabled={update.isPending}>
             {update.isPending && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />} Salvar
@@ -309,10 +309,10 @@ function Toggle({ on, onClick, icon: Icon, title, desc }: {
         {on && <Check className="h-3 w-3" strokeWidth={3} />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-[13px] font-body font-semibold text-foreground">
+        <span className="flex items-center gap-1.5 text-[0.8125rem] font-body font-semibold text-foreground">
           <Icon className="h-3.5 w-3.5" /> {title}
         </span>
-        <span className="block text-[11.5px] font-body text-muted-foreground leading-tight mt-0.5">{desc}</span>
+        <span className="block text-[0.71875rem] font-body text-muted-foreground leading-tight mt-0.5">{desc}</span>
       </span>
     </button>
   );

@@ -208,18 +208,18 @@ export function CronogramaBoard({ fixedClientId }: { fixedClientId?: string }) {
                   {/* A data de criação distingue dois cronogramas de mesmo nome:
                       sem ela, dois "Setembro" na tela são indistinguíveis e não
                       dá pra saber qual apagar. */}
-                  <span className="block text-[11px] font-body text-muted-foreground">
+                  <span className="block text-[0.6875rem] font-body text-muted-foreground">
                     {c.mes_ref ? mesPorExtenso(c.mes_ref) : "sem mês definido"}
                     {c.created_at && ` · criado em ${new Date(c.created_at).toLocaleDateString("pt-BR")}`}
                   </span>
                   {/* O recado aparece no card, senão ele vira campo que ninguém
                       lembra que existe. Duas linhas: é resumo, não leitura. */}
                   {c.descricao && (
-                    <span className="block mt-2 text-[12px] font-body text-muted-foreground/90 leading-snug line-clamp-2">
+                    <span className="block mt-2 text-[0.75rem] font-body text-muted-foreground/90 leading-snug line-clamp-2">
                       {c.descricao}
                     </span>
                   )}
-                  <span className={cn("inline-block mt-3 text-[10px] font-bold px-2 py-0.5 rounded-full",
+                  <span className={cn("inline-block mt-3 text-[0.625rem] font-bold px-2 py-0.5 rounded-full",
                     c.status === "aprovado" ? "bg-green-100 text-green-700" : c.status === "enviado" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground")}>
                     {c.status === "aprovado" ? "Aprovado" : c.status === "enviado" ? "Enviado" : "Rascunho"}
                   </span>
@@ -242,7 +242,7 @@ export function CronogramaBoard({ fixedClientId }: { fixedClientId?: string }) {
               <div>
                 <Label className="text-xs">Mês do cronograma</Label>
                 <Input type="month" value={newMes} onChange={(e) => setNewMes(e.target.value)} className="rounded-xl h-11" />
-                <p className="text-[11px] font-body text-muted-foreground mt-1 leading-relaxed">
+                <p className="text-[0.6875rem] font-body text-muted-foreground mt-1 leading-relaxed">
                   É o que aparece pro cliente no link e o que faz a data comemorativa que você manda da agenda cair
                   no cronograma certo.
                 </p>
@@ -268,7 +268,7 @@ export function CronogramaBoard({ fixedClientId }: { fixedClientId?: string }) {
               <div>
                 <Label className="text-xs">Mês do cronograma</Label>
                 <Input type="month" value={cfgMes} onChange={(e) => setCfgMes(e.target.value)} className="rounded-xl h-11" />
-                <p className="text-[11px] font-body text-muted-foreground mt-1 leading-relaxed">
+                <p className="text-[0.6875rem] font-body text-muted-foreground mt-1 leading-relaxed">
                   É o que o cliente lê no cabeçalho do link e o que faz a data comemorativa mandada da agenda cair
                   neste cronograma, e não no mais recente.
                 </p>
@@ -285,7 +285,7 @@ export function CronogramaBoard({ fixedClientId }: { fixedClientId?: string }) {
                   placeholder="Ex.: mês de autoridade. Menos venda direta porque o cliente reclamou do último. Dois reels de bastidor pra aquecer o lançamento de outubro."
                   className="rounded-xl min-h-[110px] resize-y"
                   maxLength={2000} />
-                <p className="text-[11px] font-body text-muted-foreground mt-1 leading-relaxed">
+                <p className="text-[0.6875rem] font-body text-muted-foreground mt-1 leading-relaxed">
                   Anotação sua e do time. O cliente não vê isto em lugar nenhum, então pode ser franco.
                 </p>
               </div>
@@ -522,7 +522,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
           {/* Botão único: "Enviar pra aprovação" já marca como enviado E copia o link. */}
           <Button size="sm" onClick={sendForApproval} className="gap-1.5"><Send className="h-3.5 w-3.5" /> Enviar pra aprovação</Button>
           <PreviaWhatsApp url={link} />
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={async () => { if (await confirmar({ titulo: "Excluir este cronograma?", descricao: "O link público dele para de funcionar na hora." })) onDelete(c.id); }}><Trash2 className="h-4 w-4" /></Button>
+          <Button aria-label="Excluir" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={async () => { if (await confirmar({ titulo: "Excluir este cronograma?", descricao: "O link público dele para de funcionar na hora." })) onDelete(c.id); }}><Trash2 className="h-4 w-4" /></Button>
         </div>
       </div>
 
@@ -541,7 +541,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
           </div>
         )}
         {items.length > 0 && (
-          <p className="text-[11px] font-body text-muted-foreground">{mes === "all" ? <>Arraste pelo <GripVertical className="inline h-3 w-3 -mt-0.5" /> pra reordenar. O número acompanha a ordem.</> : "Filtrando por mês. Volte pra “Tudo” pra reordenar."}</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground">{mes === "all" ? <>Arraste pelo <GripVertical className="inline h-3 w-3 -mt-0.5" /> pra reordenar. O número acompanha a ordem.</> : "Filtrando por mês. Volte pra “Tudo” pra reordenar."}</p>
         )}
         <DragDropContext onDragEnd={onReorder}>
           <Droppable droppableId="cronograma-itens">
@@ -563,7 +563,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
                           <div className="min-w-0 flex-1">
                             {/* Cabeçalho: tipo · data · status */}
                             <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                              {it.type && <span className={cn("text-[10px] font-bold text-white px-2 py-0.5 rounded-full", TYPE_COLOR[it.type] ?? "bg-gray-500")}>{it.type}</span>}
+                              {it.type && <span className={cn("text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full", TYPE_COLOR[it.type] ?? "bg-gray-500")}>{it.type}</span>}
                               {/* Data editável no próprio card: antes só dava pra
                                   mudar abrindo o editor do item, o que é lento quando
                                   você está distribuindo o mês inteiro. */}
@@ -574,13 +574,13 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
                                 onClick={(e) => e.stopPropagation()}
                                 aria-label="Data do post"
                                 className={cn(
-                                  "h-6 rounded-md border border-transparent bg-transparent px-1 text-[11px] font-body",
+                                  "h-6 rounded-md border border-transparent bg-transparent px-1 text-[0.6875rem] font-body",
                                   "hover:border-border hover:bg-muted/50 focus:border-primary/50 focus:bg-card focus:outline-none transition-colors",
                                   it.date ? "text-foreground" : "text-muted-foreground",
                                 )}
                               />
-                              <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full ml-auto", ST_CLASS[it.approval_status])}>{ST_LABEL[it.approval_status]}</span>
-                              {it.converted_post_id && <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-full"><Check className="h-2.5 w-2.5" /> no Cria Post</span>}
+                              <span className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full ml-auto", ST_CLASS[it.approval_status])}>{ST_LABEL[it.approval_status]}</span>
+                              {it.converted_post_id && <span className="inline-flex items-center gap-0.5 text-[0.625rem] font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-full"><Check className="h-2.5 w-2.5" /> no Cria Post</span>}
                             </div>
 
                             {/* Nome (título) do post.
@@ -593,7 +593,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
                               ? <p className="text-sm font-display font-bold text-foreground leading-snug">{it.title}</p>
                               : <p className="text-sm font-display font-semibold text-muted-foreground/60 italic leading-snug">Sem nome</p>}
                             {(() => { const el = linhaDe(it.editorial_line_id); return el ? (
-                              <span className="inline-flex items-center gap-1 text-[9.5px] font-bold px-1.5 py-0.5 rounded-full mt-0.5"
+                              <span className="inline-flex items-center gap-1 text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full mt-0.5"
                                 style={{ background: `${el.color}1f`, color: el.color }}>
                                 <span className="w-1.5 h-1.5 rounded-full" style={{ background: el.color }} />{el.name}
                               </span>
@@ -602,16 +602,16 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
                             {/* Copy em caixinha própria (separada do nome) */}
                             {it.copy && (
                               <div className="mt-1.5 rounded-xl bg-primary/[0.04] border border-primary/15 px-3 py-2">
-                                <p className="text-[10px] font-body font-bold uppercase tracking-wide text-primary/70 mb-0.5">Copy</p>
-                                <p className="text-[12.5px] font-body text-foreground leading-relaxed whitespace-pre-wrap line-clamp-6">{it.copy}</p>
+                                <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-primary/70 mb-0.5">Copy</p>
+                                <p className="text-[0.78125rem] font-body text-foreground leading-relaxed whitespace-pre-wrap line-clamp-6">{it.copy}</p>
                               </div>
                             )}
 
                             {/* Descrição em caixinha própria, preservando os parágrafos */}
                             {it.description && (
                               <div className="mt-1.5 rounded-xl bg-muted/40 border border-border/60 px-3 py-2">
-                                <p className="text-[10px] font-body font-bold uppercase tracking-wide text-muted-foreground/70 mb-0.5">Descrição</p>
-                                <p className="text-[12px] font-body text-muted-foreground leading-relaxed whitespace-pre-wrap line-clamp-6">{it.description}</p>
+                                <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground/70 mb-0.5">Descrição</p>
+                                <p className="text-[0.75rem] font-body text-muted-foreground leading-relaxed whitespace-pre-wrap line-clamp-6">{it.description}</p>
                               </div>
                             )}
 
@@ -621,27 +621,27 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
                                 {parseRefLinks(it.ref_url).map((url, n) => (
                                   isRefLink(url) ? (
                                     <a key={n} href={refLinkHref(url)} target="_blank" rel="noopener noreferrer" title={url}
-                                      className="inline-flex max-w-full items-center gap-1.5 text-[12px] font-body font-semibold text-primary hover:underline">
+                                      className="inline-flex max-w-full items-center gap-1.5 text-[0.75rem] font-body font-semibold text-primary hover:underline">
                                       <Link2 className="h-3.5 w-3.5 shrink-0" />
                                       <span className="truncate">{n === 0 ? "Ver referência" : refLinkLabel(url)}</span>
                                     </a>
                                   ) : (
                                     // Não parece link: mostra como texto pra não virar um <a> quebrado.
-                                    <span key={n} className="text-[12px] font-body text-muted-foreground break-all">{url}</span>
+                                    <span key={n} className="text-[0.75rem] font-body text-muted-foreground break-all">{url}</span>
                                   )
                                 ))}
                               </div>
                             )}
 
                             {it.client_comment && (
-                              <div className="mt-2 text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5">"{it.client_comment}"</div>
+                              <div className="mt-2 text-[0.6875rem] text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5">"{it.client_comment}"</div>
                             )}
                           </div>
 
                           {/* Ações */}
                           <div className="flex gap-1 shrink-0 opacity-40 group-hover:opacity-100 transition-opacity">
-                            <button onClick={() => openEdit(it)} className="w-7 h-7 rounded-lg border border-border grid place-items-center hover:text-primary"><Pencil className="h-3.5 w-3.5" /></button>
-                            <button onClick={async () => { if (await confirmar({ titulo: "Excluir este item do cronograma?" })) deleteItem.mutate(it.id); }} className="w-7 h-7 rounded-lg border border-border grid place-items-center hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+                            <button aria-label="Editar" onClick={() => openEdit(it)} className="w-7 h-7 rounded-lg border border-border grid place-items-center hover:text-primary"><Pencil className="h-3.5 w-3.5" /></button>
+                            <button aria-label="Excluir" onClick={async () => { if (await confirmar({ titulo: "Excluir este item do cronograma?" })) deleteItem.mutate(it.id); }} className="w-7 h-7 rounded-lg border border-border grid place-items-center hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
                           </div>
                         </div>
                       </div>
@@ -691,7 +691,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
             <div className="py-2 flex flex-col min-h-[60vh]">
               <ContadorCopy texto={f.copy ?? ""} />
               <Textarea autoFocus value={f.copy ?? ""} onChange={(e) => setF((p) => ({ ...p, copy: e.target.value }))}
-                placeholder="A legenda/copy do post" className="rounded-xl resize-none flex-1 mt-1 text-[15px] leading-relaxed" />
+                placeholder="A legenda/copy do post" className="rounded-xl resize-none flex-1 mt-1 text-[0.9375rem] leading-relaxed" />
             </div>
           ) : (
           <div className="grid gap-x-6 gap-y-3 py-2 md:grid-cols-[1.35fr_1fr]">
@@ -704,7 +704,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
                 <div className="flex items-center justify-between gap-2">
                   <Label className="text-xs">Copy</Label>
                   <button type="button" onClick={() => setCopyFull(true)}
-                    className="inline-flex items-center gap-1 text-[11px] font-body text-muted-foreground hover:text-foreground transition-colors">
+                    className="inline-flex items-center gap-1 text-[0.6875rem] font-body text-muted-foreground hover:text-foreground transition-colors">
                     <Maximize2 className="h-3 w-3" /> Tela cheia
                   </button>
                 </div>
@@ -755,7 +755,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
                 <Label className="text-xs">Referência (link de inspiração)</Label>
                 <MultiLinkInput value={refLinks} onChange={setRefLinks} className="mt-1"
                   placeholder="Cole um link de referência (Drive, post, Pinterest...)" />
-                <p className="text-[11px] font-body text-muted-foreground mt-1">Toque no + pra adicionar mais de uma referência.</p>
+                <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">Toque no + pra adicionar mais de uma referência.</p>
               </div>
             </div>
           </div>
@@ -797,7 +797,7 @@ function ContadorCopy({ texto }: { texto: string }) {
   if (n === 0) return null;
   const estourou = n > LIMITE_IG;
   return (
-    <p className={`text-[11px] font-body mt-1 ${estourou ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
+    <p className={`text-[0.6875rem] font-body mt-1 ${estourou ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
       {n.toLocaleString("pt-BR")} caracteres
       {estourou
         ? ` · passou do limite do Instagram (${LIMITE_IG.toLocaleString("pt-BR")})`
@@ -886,7 +886,7 @@ function DatasComemorativasSection({ cronogramaId, clientSegment }: { cronograma
                           : <span className="w-4 h-4 rounded border border-border shrink-0" />}
                         <span className="text-sm text-foreground">{d.label}</span>
                         {d.day_label && <span className="text-xs text-muted-foreground">{d.day_label}</span>}
-                        <button onClick={() => deleteData.mutate(d.id)} className="ml-auto opacity-100 md:opacity-0 md:group-hover:opacity-100 text-destructive transition-opacity"><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button aria-label="Excluir" onClick={() => deleteData.mutate(d.id)} className="ml-auto opacity-100 md:opacity-0 md:group-hover:opacity-100 text-destructive transition-opacity"><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     )}
                   </Draggable>
@@ -965,7 +965,7 @@ function AnnualDatesDialog({ open, onOpenChange, existingLabels, clientSegment, 
             const on = segs.has(s.key);
             return (
               <button key={s.key} type="button" onClick={() => toggleSeg(s.key)}
-                className={cn("text-[12px] font-body px-2.5 py-1 rounded-full border transition-colors",
+                className={cn("text-[0.75rem] font-body px-2.5 py-1 rounded-full border transition-colors",
                   on ? "border-primary bg-primary/[0.06] text-primary font-semibold" : "border-border text-muted-foreground hover:border-primary/40")}>
                 {s.emoji} {s.label}
               </button>
@@ -976,7 +976,7 @@ function AnnualDatesDialog({ open, onOpenChange, existingLabels, clientSegment, 
         <div className="space-y-4 py-2">
           {lista.map((g) => (
             <div key={g.month}>
-              <p className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-1.5">{g.month}</p>
+              <p className="text-[0.6875rem] uppercase tracking-wider font-bold text-muted-foreground mb-1.5">{g.month}</p>
               <div className="grid gap-1">
                 {g.items.map((it) => {
                   const key = `${g.month}-${it.label}`;

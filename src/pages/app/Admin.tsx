@@ -179,7 +179,7 @@ function SubAbas({ atual, aoTrocar, itens }: {
           key={i.valor}
           type="button"
           onClick={() => aoTrocar(i.valor)}
-          className={`rounded-xl px-3 py-1.5 text-[12.5px] font-body font-semibold transition-colors ${
+          className={`rounded-xl px-3 py-1.5 text-[0.78125rem] font-body font-semibold transition-colors ${
             atual === i.valor
               ? "bg-primary text-primary-foreground"
               : "bg-muted text-muted-foreground hover:text-foreground"
@@ -441,8 +441,8 @@ const AdminInner = () => {
                 className="inline-flex items-center gap-1.5 rounded-2xl border border-border bg-card px-3.5 py-2 data-[state=active]:border-primary/50 data-[state=active]:bg-primary/[0.06] data-[state=active]:text-primary transition-colors"
               >
                 <c.icon className="h-3.5 w-3.5" />
-                <span className="font-display font-bold text-[13px]">{c.title}</span>
-                {c.hint && <span className="text-[11px] font-body text-muted-foreground">{c.hint}</span>}
+                <span className="font-display font-bold text-[0.8125rem]">{c.title}</span>
+                {c.hint && <span className="text-[0.6875rem] font-body text-muted-foreground">{c.hint}</span>}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -765,7 +765,7 @@ const AdminInner = () => {
                       <SelectItem value="lifetime">Vitalício</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-[11px] text-muted-foreground font-body">
+                  <p className="text-[0.6875rem] text-muted-foreground font-body">
                     Vitalício não expira. Ao vencer, o usuário vai pro paywall.
                   </p>
                 </div>
@@ -795,8 +795,8 @@ const AdminInner = () => {
                     <button key={k} type="button" onClick={() => setMgrTipo(k)} disabled={creatingMgr}
                       className={cn("rounded-xl border-2 p-2.5 text-left transition-colors",
                         mgrTipo === k ? "border-primary bg-primary/5" : "border-border hover:border-primary/40")}>
-                      <span className="block text-[13px] font-display font-bold text-foreground">{t}</span>
-                      <span className="block text-[11px] font-body text-muted-foreground leading-snug">{d}</span>
+                      <span className="block text-[0.8125rem] font-display font-bold text-foreground">{t}</span>
+                      <span className="block text-[0.6875rem] font-body text-muted-foreground leading-snug">{d}</span>
                     </button>
                   ))}
                 </div>
@@ -807,13 +807,13 @@ const AdminInner = () => {
                   <div className="grid grid-cols-2 gap-2">
                     {([["designer", "Design"], ["editor_video", "Edição de vídeo"], ["filmmaker", "Captação / filmmaker"], ["copy", "Copy"], ["trafego", "Tráfego"]] as const).map(([k, l]) => (
                       <button key={k} type="button" onClick={() => setMgrPapel(k)} disabled={creatingMgr}
-                        className={cn("rounded-xl border px-2.5 py-2 text-[12.5px] font-body font-semibold transition-colors",
+                        className={cn("rounded-xl border px-2.5 py-2 text-[0.78125rem] font-body font-semibold transition-colors",
                           mgrPapel === k ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
                         {l}
                       </button>
                     ))}
                   </div>
-                  <p className="text-[11px] font-body text-muted-foreground">
+                  <p className="text-[0.6875rem] font-body text-muted-foreground">
                     Define as etapas padrão do quadro dele. Ele cai direto em Minhas demandas e não vê a casca de agência.
                   </p>
                 </div>
@@ -834,7 +834,7 @@ const AdminInner = () => {
               <div className="space-y-2">
                 <Label className="font-body text-xs">Pacotes liberados</Label>
                 <div className="space-y-1.5">
-                  {moduleCatalog.length === 0 && <p className="text-[11px] text-muted-foreground font-body">Nenhum módulo no catálogo.</p>}
+                  {moduleCatalog.length === 0 && <p className="text-[0.6875rem] text-muted-foreground font-body">Nenhum módulo no catálogo.</p>}
                   {moduleCatalog.map((m) => (
                     <label key={m.code} className="flex items-center gap-2.5 rounded-xl border border-border px-3 py-2 cursor-pointer hover:border-primary/40">
                       <Checkbox checked={mgrModules.includes(m.code)} onCheckedChange={() => toggleMgrModule(m.code)} disabled={creatingMgr} />
@@ -848,7 +848,7 @@ const AdminInner = () => {
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-body font-medium text-foreground">Também dar acesso ao Cria (criadora)</p>
-                    <p className="text-[11px] text-muted-foreground font-body">Cria uma conta de criadora pra ela com outro e-mail.</p>
+                    <p className="text-[0.6875rem] text-muted-foreground font-body">Cria uma conta de criadora pra ela com outro e-mail.</p>
                   </div>
                   <Switch checked={giveCreator} onCheckedChange={setGiveCreator} disabled={creatingMgr} />
                 </div>
@@ -893,13 +893,13 @@ const AdminInner = () => {
               <div className="space-y-2 mt-2">
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2 min-w-0">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">E-mail</p>
+                    <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">E-mail</p>
                     <p className="text-sm font-body text-foreground truncate">{result.email}</p>
                   </div>
                   <CopyButton text={result.email} />
                 </div>
                 <div className="rounded-xl border border-border bg-muted/30 px-3 py-2 min-w-0">
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">Link de acesso</p>
+                  <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold mb-1">Link de acesso</p>
                   <div className="flex items-center gap-2 min-w-0">
                     <code className="flex-1 min-w-0 truncate text-xs font-mono bg-muted rounded-lg px-2 py-1.5">{result.inviteLink}</code>
                     <CopyButton text={result.inviteLink} />
@@ -907,7 +907,7 @@ const AdminInner = () => {
                 </div>
                 {result.creator && (
                   <div className="rounded-xl border border-primary/30 bg-primary/[0.04] px-3 py-2 min-w-0">
-                    <p className="text-[10px] uppercase tracking-wider text-primary font-semibold mb-1">Conta de criadora · {result.creator.email}</p>
+                    <p className="text-[0.625rem] uppercase tracking-wider text-primary font-semibold mb-1">Conta de criadora · {result.creator.email}</p>
                     <div className="flex items-center gap-2 min-w-0">
                       <code className="flex-1 min-w-0 truncate text-xs font-mono bg-muted rounded-lg px-2 py-1.5">{result.creator.inviteLink}</code>
                       <CopyButton text={result.creator.inviteLink} />
@@ -924,7 +924,7 @@ const AdminInner = () => {
                   return (
                     <div className="rounded-xl border border-border bg-card px-3 py-2.5 min-w-0 mt-1">
                       <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Mensagem pronta pra enviar</p>
+                        <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Mensagem pronta pra enviar</p>
                         <CopyButton text={msg} />
                       </div>
                       <pre className="text-xs font-body text-foreground whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere] max-w-full max-h-60 overflow-y-auto">{msg}</pre>
@@ -1008,7 +1008,7 @@ function StatCard({ icon: Icon, label, value, gradient, iconBg }: StatCardProps)
         <Icon className="h-4 w-4 text-white" strokeWidth={1.75} />
       </div>
       <p className="text-2xl font-display font-extrabold text-foreground tracking-tight">{value}</p>
-      <p className="text-[10px] uppercase tracking-wider font-body font-semibold text-muted-foreground mt-0.5">
+      <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground mt-0.5">
         {label}
       </p>
     </div>
@@ -1048,14 +1048,14 @@ function AdminUserRow({ user, email, onde, onRoleChange, onPlanChange, onAction,
             <p className="font-body font-semibold text-foreground text-sm truncate flex items-center gap-1.5">
               <span className="truncate">{user.name || "-"}</span>
               {(user as { account_type?: string }).account_type === "manager"
-                ? <span className="shrink-0 text-[9px] font-body px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">Gestor</span>
-                : <span className="shrink-0 text-[9px] font-body px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">PF</span>}
+                ? <span className="shrink-0 text-[0.5625rem] font-body px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">Gestor</span>
+                : <span className="shrink-0 text-[0.5625rem] font-body px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">PF</span>}
             </p>
             <p className="text-xs text-muted-foreground font-body truncate">
               {email ?? (user.instagram_handle ? `@${user.instagram_handle.replace(/^@/, "")}` : user.id.slice(0, 8))}
             </p>
             {email && user.instagram_handle && (
-              <p className="text-[11px] text-muted-foreground/70 font-body truncate">@{user.instagram_handle.replace(/^@/, "")}</p>
+              <p className="text-[0.6875rem] text-muted-foreground/70 font-body truncate">@{user.instagram_handle.replace(/^@/, "")}</p>
             )}
           </div>
         </div>
@@ -1069,7 +1069,7 @@ function AdminUserRow({ user, email, onde, onRoleChange, onPlanChange, onAction,
       <td className="px-4 py-3">
         <span
           className={cn(
-            "inline-flex items-center text-[10px] font-body font-semibold px-2 py-0.5 rounded-full border capitalize",
+            "inline-flex items-center text-[0.625rem] font-body font-semibold px-2 py-0.5 rounded-full border capitalize",
             PLAN_BADGE[planKey] ?? PLAN_BADGE.free
           )}
         >
@@ -1079,7 +1079,7 @@ function AdminUserRow({ user, email, onde, onRoleChange, onPlanChange, onAction,
       <td className="px-4 py-3">
         <span
           className={cn(
-            "inline-flex items-center text-[10px] font-body font-semibold px-2 py-0.5 rounded-full border capitalize",
+            "inline-flex items-center text-[0.625rem] font-body font-semibold px-2 py-0.5 rounded-full border capitalize",
             ROLE_BADGE[roleKey] ?? ROLE_BADGE.user
           )}
         >
@@ -1119,7 +1119,7 @@ function AdminUserRow({ user, email, onde, onRoleChange, onPlanChange, onAction,
           </Select>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0"><MoreVertical className="h-4 w-4" /></Button>
+              <Button aria-label="Mais opções" variant="ghost" size="icon" className="h-8 w-8 shrink-0"><MoreVertical className="h-4 w-4" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => onAction(user.id, "resend_access")}><Send className="h-3.5 w-3.5 mr-2" /> Reenviar acesso</DropdownMenuItem>

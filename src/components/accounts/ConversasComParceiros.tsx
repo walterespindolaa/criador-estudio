@@ -123,19 +123,19 @@ function ConversaAberta({ fio, cliente, parceiro, aoVoltar, aoAbrirCard }: {
             className="lg:hidden grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-muted text-muted-foreground">
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <span className="w-9 h-9 rounded-full shrink-0 grid place-items-center text-white text-[12px] font-bold"
+          <span className="w-9 h-9 rounded-full shrink-0 grid place-items-center text-white text-[0.75rem] font-bold"
             style={{ backgroundColor: cor }}>
             {(parceiro?.nome ?? "P").charAt(0).toUpperCase()}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-display font-bold text-[14px] leading-tight truncate">{fio.titulo || "Sem título"}</span>
-            <span className="flex items-center gap-1.5 mt-0.5 text-[11.5px] font-body text-muted-foreground min-w-0">
+            <span className="block font-display font-bold text-[0.875rem] leading-tight truncate">{fio.titulo || "Sem título"}</span>
+            <span className="flex items-center gap-1.5 mt-0.5 text-[0.71875rem] font-body text-muted-foreground min-w-0">
               <span className="truncate">
                 {parceiro?.nome.split(" ")[0] ?? "Parceiro"}
                 {parceiro ? ` · ${ROTULO_PAPEL[parceiro.role] ?? parceiro.role}` : ""}
                 {cliente?.name ? ` · ${cliente.name}` : ""}
               </span>
-              {etapa && <span className={cn("shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full", etapa.cls)}>{etapa.txt}</span>}
+              {etapa && <span className={cn("shrink-0 text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full", etapa.cls)}>{etapa.txt}</span>}
             </span>
           </span>
           <Button size="sm" variant="outline" className="rounded-xl shrink-0 h-9" onClick={aoAbrirCard}>
@@ -255,28 +255,28 @@ export function ConversasComParceiros() {
       <button key={c.post_id} type="button" onClick={() => abrir(c.post_id)}
         className={cn("w-full flex items-start gap-2.5 px-3 py-3 text-left transition-colors border-l-[3px]",
           ativa ? "bg-primary/[0.06] border-l-primary" : "border-l-transparent hover:bg-muted/50")}>
-        <span className="relative w-9 h-9 rounded-full shrink-0 grid place-items-center text-white text-[12px] font-bold"
+        <span className="relative w-9 h-9 rounded-full shrink-0 grid place-items-center text-white text-[0.75rem] font-bold"
           style={{ backgroundColor: cli?.color || cli?.brand_color || "#7C90F0" }}>
           {(quem?.nome ?? "P").charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
-            <span className={cn("flex-1 min-w-0 truncate font-display text-[13.5px] leading-tight", novas > 0 ? "font-extrabold" : "font-bold")}>
+            <span className={cn("flex-1 min-w-0 truncate font-display text-[0.84375rem] leading-tight", novas > 0 ? "font-extrabold" : "font-bold")}>
               {c.titulo || "Sem título"}
             </span>
-            <span className={cn("shrink-0 text-[11px] font-body", novas > 0 ? "text-primary font-bold" : "text-muted-foreground")}>
+            <span className={cn("shrink-0 text-[0.6875rem] font-body", novas > 0 ? "text-primary font-bold" : "text-muted-foreground")}>
               {quando(c.ultima_em)}
             </span>
           </span>
-          <span className="block text-[11.5px] font-body text-muted-foreground truncate mt-0.5">
+          <span className="block text-[0.71875rem] font-body text-muted-foreground truncate mt-0.5">
             {quem?.nome.split(" ")[0] ?? "Parceiro"}{cli?.name ? ` · ${cli.name}` : ""}{c.formato ? ` · ${FORMATO[c.formato] ?? c.formato}` : ""}
           </span>
           <span className="flex items-center gap-2 mt-1">
-            <span className={cn("flex-1 min-w-0 truncate text-[12.5px] font-body", novas > 0 ? "text-foreground font-semibold" : "text-muted-foreground")}>
+            <span className={cn("flex-1 min-w-0 truncate text-[0.78125rem] font-body", novas > 0 ? "text-foreground font-semibold" : "text-muted-foreground")}>
               {minha ? "Você: " : ""}{previa(c.ultima_texto)}
             </span>
             {novas > 0 && (
-              <span className="shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold grid place-items-center tabular-nums">
+              <span className="shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[0.6875rem] font-bold grid place-items-center tabular-nums">
                 {novas}
               </span>
             )}
@@ -293,7 +293,7 @@ export function ConversasComParceiros() {
         <div className={cn("flex flex-col min-h-0 lg:border-r border-border", fioAberto && "max-lg:hidden")}>
           <div className="shrink-0 p-3 space-y-2 border-b border-border">
             <div className="flex items-center gap-2">
-              <p className="flex-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <p className="flex-1 text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">
                 Conversas{totalNaoLidas > 0 && <span className="ml-1.5 normal-case tracking-normal text-primary">{totalNaoLidas} nova{totalNaoLidas === 1 ? "" : "s"}</span>}
               </p>
               {semConversa.length > 0 && (
@@ -305,13 +305,13 @@ export function ConversasComParceiros() {
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar peça, cliente ou parceiro"
-                className="w-full h-9 rounded-xl border border-border bg-background pl-8 pr-3 text-[13px] font-body" />
+                className="w-full h-9 rounded-xl border border-border bg-background pl-8 pr-3 text-[0.8125rem] font-body" />
             </div>
             {parceiros.length > 1 && (
               <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-0.5 scrollbar-none">
                 {[{ member_id: "todos", nome: "Todos" }, ...parceiros].map((p) => (
                   <button key={p.member_id} type="button" onClick={() => setSoDe(p.member_id)}
-                    className={cn("shrink-0 rounded-full border px-2.5 py-1 text-[12px] font-body font-semibold transition-colors",
+                    className={cn("shrink-0 rounded-full border px-2.5 py-1 text-[0.75rem] font-body font-semibold transition-colors",
                       soDe === p.member_id ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
                     {p.member_id === "todos" ? "Todos" : p.nome.split(" ")[0]}
                   </button>
@@ -323,12 +323,12 @@ export function ConversasComParceiros() {
           {/* Começar conversa sobre uma peça que ainda não tem fala. */}
           {comecando && (
             <div className="shrink-0 border-b border-border bg-muted/30 max-h-56 overflow-y-auto">
-              <p className="px-3 pt-2.5 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Começar sobre qual peça?</p>
+              <p className="px-3 pt-2.5 pb-1 text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">Começar sobre qual peça?</p>
               {semConversa.map((p) => (
                 <button key={p.id} type="button" onClick={() => { setComecando(false); abrir(p.id); }}
                   className="w-full text-left px-3 py-2 hover:bg-muted/60 transition-colors">
-                  <span className="block text-[13px] font-body font-semibold truncate">{p.title || "Sem título"}</span>
-                  <span className="block text-[11.5px] font-body text-muted-foreground truncate">
+                  <span className="block text-[0.8125rem] font-body font-semibold truncate">{p.title || "Sem título"}</span>
+                  <span className="block text-[0.71875rem] font-body text-muted-foreground truncate">
                     {parceiroDe.get(p.assignee_id)?.nome.split(" ")[0] ?? "Parceiro"}{clienteDe(p.external_client_id)?.name ? ` · ${clienteDe(p.external_client_id)?.name}` : ""}
                   </span>
                 </button>
@@ -340,7 +340,7 @@ export function ConversasComParceiros() {
             {isLoading ? (
               <div className="grid place-items-center py-14"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
             ) : filtradas.length === 0 ? (
-              <p className="text-[12.5px] font-body text-muted-foreground text-center px-6 py-12 leading-relaxed">
+              <p className="text-[0.78125rem] font-body text-muted-foreground text-center px-6 py-12 leading-relaxed">
                 {conversas.length === 0
                   ? "Nenhuma conversa ainda. Quando você ou um parceiro escrever no card de uma peça, a conversa aparece aqui."
                   : "Nada com esse filtro."}

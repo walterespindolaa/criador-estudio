@@ -74,15 +74,15 @@ export function InternalTagPicker({ selected, onChange }: {
           </button>
         </PopoverTrigger>
         <PopoverContent className="w-72 p-3" align="start">
-          <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Etiquetas internas de post</p>
+          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Etiquetas internas de post</p>
           {/* A explicação de privacidade vive aqui, no momento de usar, e não
               como bloco de texto fixo dentro do formulário. */}
-          <p className="text-[10.5px] font-body text-muted-foreground mb-2 leading-tight">
+          <p className="text-[0.65625rem] font-body text-muted-foreground mb-2 leading-tight">
             Valem pra todos os clientes e só a sua equipe vê. Não aparecem no link de aprovação, no cronograma público nem no relatório do cliente. Renomeie, troque a cor ou exclua à vontade.
           </p>
 
           <div className="max-h-52 overflow-y-auto space-y-1 mb-2">
-            {tags.length === 0 && <p className="text-[11px] text-muted-foreground py-1">Nenhuma ainda.</p>}
+            {tags.length === 0 && <p className="text-[0.6875rem] text-muted-foreground py-1">Nenhuma ainda.</p>}
             {tags.map((t) => {
               const on = selected.includes(t.id);
               if (editId === t.id) {
@@ -109,7 +109,7 @@ export function InternalTagPicker({ selected, onChange }: {
                     <span className={cn("h-4 w-4 rounded border flex items-center justify-center shrink-0", on ? "bg-primary border-primary" : "border-muted-foreground/40")}>
                       {on && <Check className="h-3 w-3 text-primary-foreground" />}
                     </span>
-                    <span className={cn("text-[12px] font-body px-2 py-0.5 rounded-full border truncate", TAG_COLOR_CLS[t.color] ?? TAG_COLOR_CLS.slate)}>{t.name}</span>
+                    <span className={cn("text-[0.75rem] font-body px-2 py-0.5 rounded-full border truncate", TAG_COLOR_CLS[t.color] ?? TAG_COLOR_CLS.slate)}>{t.name}</span>
                   </button>
                   <button type="button" onClick={() => { setEditId(t.id); setEditName(t.name); }}
                     className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-primary shrink-0 p-1.5" aria-label="Editar etiqueta">
@@ -128,8 +128,8 @@ export function InternalTagPicker({ selected, onChange }: {
           {faltamPadrao && (
             <button type="button" onClick={() => seed.mutate(tags)} disabled={seed.isPending}
               className="w-full rounded-lg border border-dashed border-primary/40 bg-primary/[0.03] px-2 py-2 mb-2 text-left hover:bg-primary/[0.07] transition-colors">
-              <p className="text-[12px] font-body font-semibold text-foreground">Usar as etiquetas padrão</p>
-              <p className="text-[10.5px] font-body text-muted-foreground leading-tight">
+              <p className="text-[0.75rem] font-body font-semibold text-foreground">Usar as etiquetas padrão</p>
+              <p className="text-[0.65625rem] font-body text-muted-foreground leading-tight">
                 {DEFAULT_POST_TAGS.map((t) => t.name).join(", ")}, depois é só editar ou excluir.
               </p>
             </button>

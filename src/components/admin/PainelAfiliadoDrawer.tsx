@@ -236,14 +236,14 @@ export function PainelAfiliadoDrawer({ open, onOpenChange, partner }: Props) {
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2">
                   <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Nome</p>
+                    <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Nome</p>
                     <p className="text-sm font-body text-foreground truncate">{partner.full_name}</p>
                   </div>
                 </div>
                 {partner.instagram_handle && (
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2">
                     <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Instagram</p>
+                      <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Instagram</p>
                       <a
                         href={`https://instagram.com/${partner.instagram_handle.replace(/^@/, "")}`}
                         target="_blank"
@@ -258,7 +258,7 @@ export function PainelAfiliadoDrawer({ open, onOpenChange, partner }: Props) {
                 {partner.current_clients && (
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2">
                     <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Clientes atendidos hoje</p>
+                      <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Clientes atendidos hoje</p>
                       <p className="text-sm font-body text-foreground truncate">{partner.current_clients}</p>
                     </div>
                   </div>
@@ -266,26 +266,26 @@ export function PainelAfiliadoDrawer({ open, onOpenChange, partner }: Props) {
                 {partner.time_active && (
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2">
                     <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Tempo de atuação</p>
+                      <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Tempo de atuação</p>
                       <p className="text-sm font-body text-foreground truncate">{partner.time_active}</p>
                     </div>
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2">
                   <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">CPF</p>
+                    <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">CPF</p>
                     <p className="text-sm font-body text-foreground truncate">{formatCpf(partner.cpf)}</p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2">
                   <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Telefone</p>
+                    <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Telefone</p>
                     <p className="text-sm font-body text-foreground truncate">{formatPhone(partner.phone)}</p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2">
                   <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Chave Pix</p>
+                    <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Chave Pix</p>
                     <p className="text-sm font-body text-foreground break-all">{partner.pix_key}</p>
                   </div>
                   <CopyButton text={partner.pix_key} />
@@ -321,7 +321,7 @@ export function PainelAfiliadoDrawer({ open, onOpenChange, partner }: Props) {
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground font-body">Comissões</p>
-                    <p className="text-[11px] text-muted-foreground font-body">em breve (Fase B)</p>
+                    <p className="text-[0.6875rem] text-muted-foreground font-body">em breve (Fase B)</p>
                   </div>
                 </div>
                 <div className="rounded-xl border border-dashed border-border bg-card/50 p-3 flex items-center gap-3 opacity-70">
@@ -330,7 +330,7 @@ export function PainelAfiliadoDrawer({ open, onOpenChange, partner }: Props) {
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground font-body">Clientes</p>
-                    <p className="text-[11px] text-muted-foreground font-body">em breve (Fase B)</p>
+                    <p className="text-[0.6875rem] text-muted-foreground font-body">em breve (Fase B)</p>
                   </div>
                 </div>
               </div>
@@ -358,7 +358,7 @@ export function PainelAfiliadoDrawer({ open, onOpenChange, partner }: Props) {
                     <Ticket className="h-4 w-4 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                    <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">
                       {partner.coupon_type === "client_discount"
                         ? `Desconto ${partner.coupon_discount_pct ?? 0}%${
                             partner.coupon_duration_months && partner.coupon_duration_months > 1
@@ -408,7 +408,7 @@ export function PainelAfiliadoDrawer({ open, onOpenChange, partner }: Props) {
                         className="rounded-xl"
                         placeholder="20"
                       />
-                      <p className="text-[11px] text-muted-foreground font-body">Valor entre 1 e 100.</p>
+                      <p className="text-[0.6875rem] text-muted-foreground font-body">Valor entre 1 e 100.</p>
                     </div>
                     <div className="space-y-1.5">
                       <Label className="font-body text-xs">Duração do desconto</Label>
@@ -421,7 +421,7 @@ export function PainelAfiliadoDrawer({ open, onOpenChange, partner }: Props) {
                           <SelectItem value="12">12 meses</SelectItem>
                         </SelectContent>
                       </Select>
-                      <p className="text-[11px] text-muted-foreground font-body">A comissão é sempre calculada sobre o valor recebido na 1ª fatura.</p>
+                      <p className="text-[0.6875rem] text-muted-foreground font-body">A comissão é sempre calculada sobre o valor recebido na 1ª fatura.</p>
                     </div>
                   </>
                 )}
@@ -434,7 +434,7 @@ export function PainelAfiliadoDrawer({ open, onOpenChange, partner }: Props) {
                     className="rounded-xl tracking-wider font-mono uppercase"
                     placeholder="EX: GABRIELA"
                   />
-                  <p className="text-[11px] text-muted-foreground font-body">Mude a palavra ou mantenha. Quem já assinou não é afetado.</p>
+                  <p className="text-[0.6875rem] text-muted-foreground font-body">Mude a palavra ou mantenha. Quem já assinou não é afetado.</p>
                 </div>
 
                 <div className="flex gap-2 pt-1">
@@ -490,7 +490,7 @@ export function PainelAfiliadoDrawer({ open, onOpenChange, partner }: Props) {
                       className="rounded-xl"
                       placeholder="20"
                     />
-                    <p className="text-[11px] text-muted-foreground font-body">
+                    <p className="text-[0.6875rem] text-muted-foreground font-body">
                       Valor entre 1 e 100.
                     </p>
                   </div>
@@ -508,7 +508,7 @@ export function PainelAfiliadoDrawer({ open, onOpenChange, partner }: Props) {
                         <SelectItem value="12">12 meses</SelectItem>
                       </SelectContent>
                     </Select>
-                    <p className="text-[11px] text-muted-foreground font-body">
+                    <p className="text-[0.6875rem] text-muted-foreground font-body">
                       A comissão é sempre calculada sobre o valor recebido na 1ª fatura.
                     </p>
                   </div>

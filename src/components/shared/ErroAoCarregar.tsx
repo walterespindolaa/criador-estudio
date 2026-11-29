@@ -33,7 +33,7 @@ export function ErroAoCarregar({ oQue, aoTentarDeNovo, tentando, compacto }: {
     return (
       <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-3.5 py-2.5">
         <WifiOff className="h-4 w-4 text-amber-700 shrink-0" />
-        <p className="text-[12.5px] font-body text-amber-900 min-w-0 flex-1">
+        <p className="text-[0.78125rem] font-body text-amber-900 min-w-0 flex-1">
           Não consegui carregar {oQue} agora. Nada foi perdido.
         </p>
         {aoTentarDeNovo && (
@@ -51,8 +51,8 @@ export function ErroAoCarregar({ oQue, aoTentarDeNovo, tentando, compacto }: {
       <span className="w-12 h-12 rounded-2xl bg-amber-100 grid place-items-center mx-auto mb-3">
         <WifiOff className="h-5 w-5 text-amber-700" />
       </span>
-      <p className="font-display font-bold text-[16px] text-foreground">Não consegui carregar {oQue}</p>
-      <p className="text-[13px] font-body text-muted-foreground mt-1.5 max-w-sm mx-auto leading-relaxed">
+      <p className="font-display font-bold text-[1rem] text-foreground">Não consegui carregar {oQue}</p>
+      <p className="text-[0.8125rem] font-body text-muted-foreground mt-1.5 max-w-sm mx-auto leading-relaxed">
         Pode ter sido a internet oscilando. Seu trabalho está guardado: é só esta tela que não conseguiu buscar.
       </p>
       {aoTentarDeNovo && (

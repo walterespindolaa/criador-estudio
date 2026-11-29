@@ -3,7 +3,7 @@ import { nomeExibidoCliente } from "@/lib/cliente-nome";
 import { useCriaClientProfiles } from "@/hooks/useManagerClientCria";
 import { useNavigate, Link } from "react-router-dom";
 import { Camera, ArrowRight, Ticket, Settings, Users, Sparkles, Check, Gift, Wallet, Send, CalendarDays, Eye, EyeOff, Heart, Clock, RotateCcw, ChevronRight, ChevronDown } from "lucide-react";
-import { useOperationSignals, DOMAIN_HEX, type OpDomain, type OpUrgency, type HealthLevel } from "@/hooks/useOperationSignals";
+import { useOperationSignals, type HealthLevel } from "@/hooks/useOperationSignals";
 import { OrganicBlobs } from "@/components/brand/OrganicBlobs";
 import { CRIA_HEX, MODULE_COLOR, type CriaColor } from "@/lib/moduleTheme";
 import { formatBRL } from "@/lib/money";
@@ -26,7 +26,7 @@ import { useMonthMoneyPJ } from "@/hooks/useFinance";
 import { useAllExternalPosts, useExternalClients } from "@/hooks/useCriaPost";
 import { MonthOverviewPanel } from "@/components/accounts/MonthOverviewPanel";
 import ParceiroHome from "@/pages/socialmidia/ParceiroHome";
-import { BlocoMinhasDemandas } from "@/components/accounts/BlocoMinhasDemandas";
+import { HojeOperacao } from "@/components/accounts/HojeOperacao";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useMyTeamPermissions } from "@/hooks/useTeam";
 import { CompartilharSemana } from "@/components/accounts/CompartilharSemana";
@@ -58,15 +58,9 @@ function Painel({ color, icon: Icon, valor, label, to, destaque, masked }: {
 }
 
 function initial(name?: string | null) { return name ? name.trim().charAt(0).toUpperCase() : "?"; }
-const DOMAIN_ICON: Record<OpDomain, typeof Users> = { conteudo: Send, financeiro: Wallet, relacionamento: Heart, prazo: Clock };
 // O ícone de cada módulo vem de MODULE_ICON (fonte única, no ManagerLayout),
 // casado pelo CÓDIGO DO CATÁLOGO (m.code). Assim o card da home usa o MESMO
 // ícone do menu lateral. Fallback: Sparkles pra qualquer código novo/desconhecido.
-const URG: Record<OpUrgency, { label: string; cls: string }> = {
-  hi: { label: "Urgente", cls: "bg-red-100 text-red-700" },
-  mid: { label: "Atenção", cls: "bg-amber-100 text-amber-700" },
-  ok: { label: "No radar", cls: "bg-emerald-100 text-emerald-700" },
-};
 const HEALTH_HEX: Record<HealthLevel, string> = { g: "#01A652", y: "#e0a500", r: "#d64545" };
 function greeting(name?: string | null) {
   const first = (name ?? "").trim().split(/\s+/)[0] || "social media";
@@ -369,26 +363,30 @@ function ManagerHomeSocialMidia() {
               header mobile, que é onde a pessoa espera encontrar. */}
         </div>
 
-        {/* Os números que importam. Antes o dashboard não mostrava NENHUM. */}
-        <div data-tour="gh-numeros" className="relative mt-6">
-          {/* Olho único: oculta TODOS os números dos cards de uma vez. */}
-          <button type="button" onClick={toggleMasked}
-            className="absolute -top-6 right-0 flex items-center gap-1.5 text-[11px] font-body font-semibold text-muted-foreground hover:text-foreground transition-colors"
-            aria-label={masked ? "Mostrar números" : "Ocultar números"}>
-            {masked ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            {masked ? "Mostrar" : "Ocultar"}
-          </button>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-            <Painel color="rosa" icon={Users} valor={String(ativos)} label={ativos === 1 ? "cliente ativo" : "clientes ativos"} to="/socialmidia/clientes" masked={masked} />
-            <Painel color="azul" icon={Wallet} valor={formatBRL(money.previstoBruto)} label="previsto neste mês" to="/socialmidia/criacaixa/empresa/visao" masked={masked} />
-            <Painel color="laranja" icon={Send} valor={String(pendentes)} label={pendentes === 1 ? "post esperando o cliente" : "posts esperando o cliente"} to="/socialmidia/criapost/aprovacoes" destaque={pendentes > 0} masked={masked} />
-            <Painel color="amarelo" icon={CalendarDays} valor="Agenda" label="a sua semana" to="/socialmidia/agenda" />
-          </div>
-        </div>
       </section>
 
-      {/* Demandas de quem também é parceira (19/10/2026): logo abaixo da saudação. */}
-      <BlocoMinhasDemandas />
+      {/* HOJE (Walter, 29/11/2026; mockup aprovado): a lista do dia sobe pro topo,
+          logo abaixo da saudação, e é a primeira coisa no celular. Engloba o
+          antigo "Sua operação hoje" (que ficava no fim) e as demandas de quem
+          também é parceira (antes um bloco à parte, o BlocoMinhasDemandas). */}
+      <HojeOperacao signals={signals} />
+
+      {/* Os números que importam. Antes o dashboard não mostrava NENHUM. */}
+      <div data-tour="gh-numeros" className="relative mt-6 mb-7">
+        {/* Olho único: oculta TODOS os números dos cards de uma vez. */}
+        <button type="button" onClick={toggleMasked}
+          className="absolute -top-6 right-0 flex items-center gap-1.5 text-[11px] font-body font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          aria-label={masked ? "Mostrar números" : "Ocultar números"}>
+          {masked ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          {masked ? "Mostrar" : "Ocultar"}
+        </button>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <Painel color="rosa" icon={Users} valor={String(ativos)} label={ativos === 1 ? "cliente ativo" : "clientes ativos"} to="/socialmidia/clientes" masked={masked} />
+          <Painel color="azul" icon={Wallet} valor={formatBRL(money.previstoBruto)} label="previsto neste mês" to="/socialmidia/criacaixa/empresa/visao" masked={masked} />
+          <Painel color="laranja" icon={Send} valor={String(pendentes)} label={pendentes === 1 ? "post esperando o cliente" : "posts esperando o cliente"} to="/socialmidia/aprovacoes" destaque={pendentes > 0} masked={masked} />
+          <Painel color="amarelo" icon={CalendarDays} valor="Agenda" label="a sua semana" to="/socialmidia/agenda" />
+        </div>
+      </div>
 
       {/* ═══ SUA SEMANA ═══ faixa de segunda a sexta, acima dos módulos. */}
       <h2 className="text-sm font-display font-semibold text-muted-foreground uppercase tracking-wider mb-3">Sua semana</h2>
@@ -681,43 +679,6 @@ function ManagerHomeSocialMidia() {
             </button>
           </div>
         </div>
-      )}
-
-      {/* ═══ SUA OPERAÇÃO HOJE ═══ (última seção)
-          Feed de alertas priorizado (conteúdo, financeiro, relacionamento, prazo).
-          Vai pro fim: quem só quer postar não abre o dia com uma lista de atenções.
-          A cor fica só no ícone da categoria. */}
-      {signals.length > 0 && (
-        <section className="mt-8">
-          <div className="flex items-center gap-2 mb-3">
-            <h2 className="text-sm font-display font-semibold text-muted-foreground uppercase tracking-wider">Sua operação hoje</h2>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-foreground text-background">{signals.length}</span>
-          </div>
-          <div className="rounded-2xl border border-border bg-card overflow-hidden">
-            {signals.slice(0, 8).map((s) => {
-              const Icon = DOMAIN_ICON[s.domain];
-              const urg = URG[s.urgency];
-              return (
-                <button key={s.id} type="button" onClick={() => navigate(s.to)}
-                  className="w-full flex items-center gap-3 px-4 py-3 border-b border-border last:border-b-0 text-left transition-colors hover:bg-muted/40">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl text-white shrink-0" style={{ background: DOMAIN_HEX[s.domain] }}><Icon className="h-4 w-4" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14.5px] font-body font-bold text-foreground leading-tight">{s.title}</span>
-                    <span className="block text-[12.5px] font-body text-muted-foreground truncate mt-0.5">
-                      <span className="font-bold text-foreground">{s.clientName}</span> · {s.sub}
-                    </span>
-                  </span>
-                  <span className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full shrink-0 ${urg.cls}`}>{urg.label}</span>
-                  {/* No mobile some o rótulo, mas a seta fica como pista de que o item é clicável. */}
-                  <span className="inline-flex items-center gap-1 text-[12px] font-bold text-foreground shrink-0">
-                    <span className="hidden sm:inline">{s.actionLabel}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
       )}
 
       {rawImageSrc && (

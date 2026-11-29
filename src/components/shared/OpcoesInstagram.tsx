@@ -192,13 +192,13 @@ export function OpcoesInstagram({
                     <button key={k} type="button" role="radio" aria-checked={trial === k} onClick={() => setTrial(k)}
                       className={cn("w-full text-left flex gap-2.5 rounded-xl border px-3 py-2.5", trial === k ? "border-foreground bg-muted/50" : "border-border")}>
                       <span className={cn("mt-0.5 w-4 h-4 rounded-full shrink-0 border-2", trial === k ? "border-[5px] border-foreground" : "border-muted-foreground/50")} />
-                      <span><span className="block text-[13px] font-semibold">{nome}</span><span className="block text-xs text-muted-foreground">{desc}</span></span>
+                      <span><span className="block text-[0.8125rem] font-semibold">{nome}</span><span className="block text-xs text-muted-foreground">{desc}</span></span>
                     </button>
                   ))}
                 </div>
               )}
               <label className="flex items-center justify-between gap-3 cursor-pointer">
-                <span className="text-[13px]">Também mostrar na grade do perfil</span>
+                <span className="text-[0.8125rem]">Também mostrar na grade do perfil</span>
                 <Switch checked={feed} onCheckedChange={setFeed} aria-label="Mostrar na grade do perfil" />
               </label>
             </section>
@@ -211,7 +211,7 @@ export function OpcoesInstagram({
               {([["link", "🔗 Link"], ["enquete", "📊 Enquete"], ["caixinha", "❓ Caixinha de pergunta"], ["local", "📍 Local"]] as const).map(([k, nome]) => (
                 <div key={k} className={cn("rounded-xl border px-3 py-2", fig[k] ? "border-foreground/40 bg-muted/30" : "border-border")}>
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
-                    <span className="text-[13px] font-semibold">{nome}</span>
+                    <span className="text-[0.8125rem] font-semibold">{nome}</span>
                     <Switch checked={fig[k]} onCheckedChange={(v) => setFig((x) => ({ ...x, [k]: v }))} aria-label={nome} />
                   </label>
                   {k === "link" && fig.link && (
@@ -238,7 +238,7 @@ export function OpcoesInstagram({
                 </div>
               ))}
               <label className="flex items-center justify-between gap-3 cursor-pointer rounded-xl border border-border px-3 py-2">
-                <span className="text-[13px]">Outra figurinha (quiz, contagem, GIF...)</span>
+                <span className="text-[0.8125rem]">Outra figurinha (quiz, contagem, GIF...)</span>
                 <Switch checked={figurinha} onCheckedChange={setFigurinha} aria-label="Outra figurinha" />
               </label>
             </section>

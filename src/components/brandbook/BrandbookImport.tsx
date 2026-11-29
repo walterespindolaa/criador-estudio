@@ -153,7 +153,7 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
             <p className="font-display font-semibold text-sm text-foreground">
               {titulo ?? "Tem o brandbook em PDF? A gente lê."}
             </p>
-            <p className="text-[11.5px] font-body text-muted-foreground">
+            <p className="text-[0.71875rem] font-body text-muted-foreground">
               {descricao ?? "PDF ou imagem, até 2 arquivos. Consome 1 geração da cota da Cria IA."}
             </p>
           </div>
@@ -179,7 +179,7 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
         <h3 className="font-display text-base font-extrabold text-foreground">
           {titulo ?? "Sobe o moodboard. O Cria preenche."}
         </h3>
-        <p className="text-[13px] font-body text-muted-foreground mt-1 max-w-md mx-auto leading-relaxed">
+        <p className="text-[0.8125rem] font-body text-muted-foreground mt-1 max-w-md mx-auto leading-relaxed">
           {descricao ??
             "Você já tem o brandbook em PDF. Não faz sentido digitar tudo de novo num formulário de vinte campos, a gente lê as cores, as fontes, o tom de voz e o que pode e o que não pode."}
         </p>
@@ -190,7 +190,7 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
           {lendo ? "Lendo…" : "Escolher os arquivos"}
         </Button>
 
-        <p className="text-[11.5px] font-body text-muted-foreground mt-3">
+        <p className="text-[0.71875rem] font-body text-muted-foreground mt-3">
           PDF ou imagem · até 2 arquivos · até 10 MB cada · consome 1 geração da cota da Cria IA
         </p>
       </div>
@@ -199,7 +199,7 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
       {/* ── LENDO (o progresso é honesto: mostra o que está acontecendo) ── */}
       {lendo && (
         <div className="mt-3 rounded-2xl border border-border bg-card px-4 py-3.5">
-          <p className="font-display text-[13.5px] font-bold text-foreground truncate">
+          <p className="font-display text-[0.84375rem] font-bold text-foreground truncate">
             {arquivos.length > 1
               ? `Lendo ${arquivos.length} arquivos`
               : `Lendo “${arquivos[0]?.name ?? ""}”`}
@@ -220,7 +220,7 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
               texto="Lendo a paleta, as fontes e a direção de arte"
             />
           </div>
-          <p className="text-[11.5px] font-body text-muted-foreground mt-2.5">
+          <p className="text-[0.71875rem] font-body text-muted-foreground mt-2.5">
             O arquivo é lido aqui no seu navegador, ele não sobe inteiro pro servidor.
           </p>
         </div>
@@ -235,7 +235,7 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
             </span>
             <div className="min-w-0">
               <h3 className="font-display text-base font-extrabold text-foreground">Confere o que eu entendi</h3>
-              <p className="text-[12.5px] font-body text-muted-foreground mt-0.5 leading-snug">
+              <p className="text-[0.78125rem] font-body text-muted-foreground mt-0.5 leading-snug">
                 Nada é salvo antes de você olhar. Onde já havia informação, eu mostro o que vai mudar,
                 pra você não apagar sem querer algo que ajustou na mão.
               </p>
@@ -256,7 +256,7 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/30 px-5 py-3.5">
-            <p className="flex-1 min-w-[200px] text-[11.5px] font-body text-muted-foreground leading-snug">
+            <p className="flex-1 min-w-[200px] text-[0.71875rem] font-body text-muted-foreground leading-snug">
               O arquivo fica guardado nos Arquivos, você consulta quando quiser, e eu posso reler
               se a leitura tiver saído torta.
             </p>
@@ -276,7 +276,7 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
 
 function Passo({ feito, indo, texto }: { feito: boolean; indo: boolean; texto: string }) {
   return (
-    <div className="flex items-center gap-2 text-[13px] font-body">
+    <div className="flex items-center gap-2 text-[0.8125rem] font-body">
       <span className={cn(
         "grid h-5 w-5 shrink-0 place-items-center rounded-full",
         feito ? "bg-emerald-600/15 text-emerald-700" : indo ? "bg-primary/12 text-primary" : "bg-muted text-muted-foreground",
@@ -312,9 +312,9 @@ function CampoRevisao({
   return (
     <div className="border-b border-border/60 py-3.5 last:border-0">
       <div className="flex items-center gap-2 mb-1.5">
-        <span className="font-display text-[13.5px] font-bold text-foreground">{def.rotulo}</span>
+        <span className="font-display text-[0.84375rem] font-bold text-foreground">{def.rotulo}</span>
         <span className={cn(
-          "rounded-full px-2 py-0.5 text-[9.5px] font-display font-bold uppercase tracking-wide",
+          "rounded-full px-2 py-0.5 text-[0.59375rem] font-display font-bold uppercase tracking-wide",
           estado === "novo" && "bg-emerald-600/12 text-emerald-700",
           estado === "muda" && "bg-amber-500/18 text-amber-700",
           estado === "igual" && "bg-muted text-muted-foreground",
@@ -327,7 +327,7 @@ function CampoRevisao({
       {/* ANTES → DEPOIS. Sem isto, a pessoa salva feliz e apaga o que ela mesma
           tinha escrito. É o item que impede o arrependimento. */}
       {muda && (
-        <p className="mb-1.5 rounded-xl border border-border bg-muted/40 px-2.5 py-1.5 text-[11.5px] font-body text-muted-foreground">
+        <p className="mb-1.5 rounded-xl border border-border bg-muted/40 px-2.5 py-1.5 text-[0.71875rem] font-body text-muted-foreground">
           Antes: <s className="opacity-75">{atual}</s>
         </p>
       )}
@@ -338,21 +338,21 @@ function CampoRevisao({
           onChange={(e) => onChange(e.target.value)}
           rows={2}
           placeholder={achou ? "" : "O PDF não trazia isso. Escreva agora ou deixe pra depois."}
-          className="w-full rounded-xl border-[1.5px] border-border bg-card px-3 py-2 text-[13.5px] font-body text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 resize-y"
+          className="w-full rounded-xl border-[1.5px] border-border bg-card px-3 py-2 text-[0.84375rem] font-body text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 resize-y"
         />
       ) : (
         <input
           value={valor}
           onChange={(e) => onChange(e.target.value)}
           placeholder={achou ? "" : "O PDF não trazia isso. Escreva agora ou deixe pra depois."}
-          className="w-full rounded-xl border-[1.5px] border-border bg-card px-3 py-2 text-[13.5px] font-body text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+          className="w-full rounded-xl border-[1.5px] border-border bg-card px-3 py-2 text-[0.84375rem] font-body text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
         />
       )}
 
       {hexes.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {hexes.map((h) => (
-            <span key={h} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-body font-semibold">
+            <span key={h} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2 py-0.5 text-[0.6875rem] font-body font-semibold">
               <i className="h-3 w-3 rounded-sm border border-black/10" style={{ background: h }} />
               {h}
             </span>
@@ -362,7 +362,7 @@ function CampoRevisao({
 
       {/* A origem é o que permite conferir de verdade. Sem ela, "confia em mim". */}
       {lido?.origem && (
-        <p className="mt-1.5 text-[11px] font-body text-muted-foreground">encontrado na {lido.origem}</p>
+        <p className="mt-1.5 text-[0.6875rem] font-body text-muted-foreground">encontrado na {lido.origem}</p>
       )}
     </div>
   );

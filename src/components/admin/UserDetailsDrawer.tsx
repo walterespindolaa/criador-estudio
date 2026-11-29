@@ -125,8 +125,8 @@ function soDigitos(t: string | null | undefined) { return (t ?? "").replace(/\D/
 function Linha({ k, children, acao }: { k: string; children: React.ReactNode; acao?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3 py-2 border-b border-dashed border-border/70 last:border-b-0 min-w-0">
-      <span className="w-24 shrink-0 text-[12px] font-body text-muted-foreground">{k}</span>
-      <span className="flex-1 min-w-0 truncate text-[13.5px] font-body text-foreground">{children}</span>
+      <span className="w-24 shrink-0 text-[0.75rem] font-body text-muted-foreground">{k}</span>
+      <span className="flex-1 min-w-0 truncate text-[0.84375rem] font-body text-foreground">{children}</span>
       {acao}
     </div>
   );
@@ -141,11 +141,11 @@ function Chip({ children, tom = "neutro" }: { children: React.ReactNode; tom?: "
     vermelho: "bg-red-100 text-red-700",
     roxo: "bg-violet-100 text-violet-800",
   }[tom];
-  return <span className={cn("rounded-full px-2.5 py-0.5 text-[11.5px] font-body font-semibold whitespace-nowrap", cls)}>{children}</span>;
+  return <span className={cn("rounded-full px-2.5 py-0.5 text-[0.71875rem] font-body font-semibold whitespace-nowrap", cls)}>{children}</span>;
 }
 
 const Titulo = ({ children }: { children: React.ReactNode }) => (
-  <h3 className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-2">{children}</h3>
+  <h3 className="text-[0.6875rem] uppercase tracking-wider font-bold text-muted-foreground mb-2">{children}</h3>
 );
 const Cartao = ({ children, className }: { children: React.ReactNode; className?: string }) => (
   <div className={cn("rounded-2xl border border-border bg-card px-4 py-3.5", className)}>{children}</div>
@@ -385,14 +385,14 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                     <Linha k="E-mail" acao={data.email ? <CopyButton text={data.email} /> : undefined}>{data.email || <Vazio />}</Linha>
                     <Linha k="WhatsApp" acao={zapLink ? (
                       <a href={zapLink} target="_blank" rel="noopener noreferrer"
-                        className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#25D366] text-white px-2.5 py-1 text-[11px] font-body font-bold">
+                        className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#25D366] text-white px-2.5 py-1 text-[0.6875rem] font-body font-bold">
                         <MessageCircle className="h-3 w-3" /> Chamar
                       </a>) : undefined}>
                       {data.phone || <Vazio />}
                     </Linha>
                     <Linha k="Instagram" acao={data.instagram_handle ? (
                       <a href={`https://instagram.com/${data.instagram_handle.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer"
-                        className="shrink-0 inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] font-body font-semibold">
+                        className="shrink-0 inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[0.6875rem] font-body font-semibold">
                         <Instagram className="h-3 w-3" /> Abrir
                       </a>) : undefined}>
                       {data.instagram_handle ? `@${data.instagram_handle.replace(/^@/, "")}` : <Vazio />}
@@ -414,7 +414,7 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                   {resent && (
                     <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 min-w-0 space-y-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <p className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold flex-1">Link novo (vale 1 hora, uso único)</p>
+                        <p className="text-[0.625rem] uppercase tracking-wider text-emerald-700 font-semibold flex-1">Link novo (vale 1 hora, uso único)</p>
                         <CopyButton text={resent.link} />
                       </div>
                       <code className="block truncate text-xs font-mono bg-white/70 rounded-lg px-2 py-1.5">{resent.link}</code>
@@ -423,7 +423,7 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                         return (
                           <div className="min-w-0">
                             <div className="flex items-center justify-between gap-2 mb-1">
-                              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Mensagem pronta pro WhatsApp</p>
+                              <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Mensagem pronta pro WhatsApp</p>
                               <CopyButton text={msg} />
                             </div>
                             <pre className="text-xs font-body text-foreground whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere] max-h-40 overflow-y-auto">{msg}</pre>
@@ -498,7 +498,7 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                                   começou {dataCurta(data.trial_started_at)} · termina <b className="text-foreground">{dataCurta(data.trial_ends_at)}</b>
                                 </p>
                                 <div className="h-2 rounded-full bg-muted overflow-hidden mt-2"><div className="h-full bg-amber-500 rounded-full" style={{ width: `${pctTeste}%` }} /></div>
-                                <p className="text-[11px] font-body text-muted-foreground mt-1">
+                                <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">
                                   {Math.max(0, diasTotais - diasRestantes)} de {diasTotais} dias usados
                                 </p>
                               </>
@@ -513,8 +513,8 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                           </div>
                           <div className="min-w-0">
                             <p className="text-xs font-body text-muted-foreground">Pagamento</p>
-                            <p className="text-[13.5px] font-body mt-0.5">{temStripe ? "Assinatura ativa no Stripe" : "Sem cartão"}</p>
-                            <p className="text-[11px] font-body text-muted-foreground">Status: {data.subscription_status ?? "-"}</p>
+                            <p className="text-[0.84375rem] font-body mt-0.5">{temStripe ? "Assinatura ativa no Stripe" : "Sem cartão"}</p>
+                            <p className="text-[0.6875rem] font-body text-muted-foreground">Status: {data.subscription_status ?? "-"}</p>
                           </div>
                         </div>
 
@@ -535,7 +535,7 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                         )}
 
                         <div className="mt-3 pt-3 border-t border-border">
-                          <p className="text-[11px] font-body font-semibold text-muted-foreground mb-1.5">Mudar plano ou dar cortesia</p>
+                          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground mb-1.5">Mudar plano ou dar cortesia</p>
                           <div className="flex flex-wrap items-center gap-2">
                             <Select value={plan || data.plan || "free"} onValueChange={setPlan}>
                               <SelectTrigger className="rounded-xl h-9 flex-1 min-w-[140px] text-sm"><SelectValue /></SelectTrigger>
@@ -570,7 +570,7 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                               Salvar
                             </Button>
                           </div>
-                          {temStripe && <p className="text-[11px] font-body text-amber-700 mt-1.5">Ela paga pelo Stripe: mudar aqui não muda a cobrança.</p>}
+                          {temStripe && <p className="text-[0.6875rem] font-body text-amber-700 mt-1.5">Ela paga pelo Stripe: mudar aqui não muda a cobrança.</p>}
                         </div>
                       </Cartao>
 
@@ -586,21 +586,21 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                             ].map((x) => (
                               <div key={x.t} className="rounded-xl border border-border bg-background px-3 py-2.5">
                                 <p className="font-display font-extrabold text-xl leading-none">{x.n}</p>
-                                <p className="text-[11px] font-body text-muted-foreground mt-1">{x.t}</p>
+                                <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">{x.t}</p>
                               </div>
                             ))}
                           </div>
                           <p className="text-xs font-body text-muted-foreground mt-3 mb-1.5">Telas mais abertas (últimos 30 dias)</p>
                           {telas.length === 0 ? (
-                            <p className="text-[12px] font-body italic text-muted-foreground/80">Nada ainda: começou a contar em 20/10/2026.</p>
+                            <p className="text-[0.75rem] font-body italic text-muted-foreground/80">Nada ainda: começou a contar em 20/10/2026.</p>
                           ) : telas.map((t) => (
                             <div key={t.modulo} className="grid grid-cols-[110px_1fr_40px] gap-2 items-center py-1">
-                              <span className="text-[12.5px] font-body truncate">{nomeTela(t.modulo)}</span>
+                              <span className="text-[0.78125rem] font-body truncate">{nomeTela(t.modulo)}</span>
                               <span className="h-2.5 rounded-full bg-muted overflow-hidden"><span className="block h-full rounded-full bg-primary" style={{ width: `${(t.n / maxTela) * 100}%` }} /></span>
-                              <span className="text-[11.5px] font-body text-muted-foreground text-right">{t.n}x</span>
+                              <span className="text-[0.71875rem] font-body text-muted-foreground text-right">{t.n}x</span>
                             </div>
                           ))}
-                          <p className="text-[11px] font-body text-muted-foreground mt-3">
+                          <p className="text-[0.6875rem] font-body text-muted-foreground mt-3">
                             Armazenamento: {mb(data.storage_used_bytes)} de {mb(data.storage_quota_bytes)}
                           </p>
                         </Cartao>
@@ -617,7 +617,7 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-body font-bold">{modulesData ? (isManager ? "Conta de social mídia (gestora)" : "Conta de criador (pessoa física)") : "…"}</p>
-                            <p className="text-[11.5px] font-body text-muted-foreground">
+                            <p className="text-[0.71875rem] font-body text-muted-foreground">
                               {isManager ? "Abre no painel de social mídia, com clientes, captação e equipe." : "Abre no painel de criador, com o próprio conteúdo."}
                             </p>
                           </div>
@@ -640,7 +640,7 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                           )}
                         </div>
                         {modulesData?.agency_owner_name && (
-                          <p className="text-[11.5px] font-body text-muted-foreground mt-2">Coberta pela agência <b className="text-foreground">{modulesData.agency_owner_name}</b>.</p>
+                          <p className="text-[0.71875rem] font-body text-muted-foreground mt-2">Coberta pela agência <b className="text-foreground">{modulesData.agency_owner_name}</b>.</p>
                         )}
                       </Cartao>
 
@@ -660,15 +660,15 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                                         className={cn("inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-body font-semibold border transition-colors",
                                           on ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
                                         {on ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}{m.name}
-                                        {m.coming_soon && <span className="text-[9px] font-normal opacity-70">(em breve)</span>}
+                                        {m.coming_soon && <span className="text-[0.5625rem] font-normal opacity-70">(em breve)</span>}
                                       </button>
                                     );
                                   })}
                                 </div>
-                                <p className="text-[11px] font-body text-muted-foreground mt-2">Toque pra ligar ou desligar cada módulo nesta conta. Vale na hora.</p>
+                                <p className="text-[0.6875rem] font-body text-muted-foreground mt-2">Toque pra ligar ou desligar cada módulo nesta conta. Vale na hora.</p>
                               </>
                             ) : (
-                              <p className="text-[12.5px] font-body text-muted-foreground">
+                              <p className="text-[0.78125rem] font-body text-muted-foreground">
                                 Módulos são da conta de social mídia. Pra criador, o que libera recurso é o <b className="text-foreground">plano</b> (aba Plano e uso).
                                 Se ela é social mídia, use "Transformar em social mídia" acima.
                               </p>
@@ -681,38 +681,38 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                           <Titulo>Limites</Titulo>
                           <div className="grid sm:grid-cols-2 gap-3">
                             <Cartao className="min-w-0">
-                              <p className="text-[13px] font-body font-bold">Carteira do CRM</p>
-                              <p className="text-[11.5px] font-body text-muted-foreground">
+                              <p className="text-[0.8125rem] font-body font-bold">Carteira do CRM</p>
+                              <p className="text-[0.71875rem] font-body text-muted-foreground">
                                 {modulesData ? `${modulesData.crm_used ?? 0} de ${modulesData.crm_limit ?? 3} clientes em uso` : "…"}
                               </p>
                               <div className="flex items-center gap-2 mt-2">
                                 <Input type="number" inputMode="numeric" min={0} max={100} value={packsValue}
                                   onChange={(e) => setPacks(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
                                   className="h-9 w-20" />
-                                <span className="text-[11px] font-body text-muted-foreground flex-1 min-w-0">pacotes de cortesia (10 cada)</span>
+                                <span className="text-[0.6875rem] font-body text-muted-foreground flex-1 min-w-0">pacotes de cortesia (10 cada)</span>
                                 <Button size="sm" onClick={() => setPacksMutation.mutate()} disabled={setPacksMutation.isPending}>
                                   {setPacksMutation.isPending && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}Salvar
                                 </Button>
                               </div>
                               {(modulesData?.paid_client_packs ?? 0) > 0 && (
-                                <p className="text-[10.5px] font-body text-muted-foreground mt-1.5">+ {modulesData?.paid_client_packs} pacote(s) pago(s) no Stripe, que entram sozinhos.</p>
+                                <p className="text-[0.65625rem] font-body text-muted-foreground mt-1.5">+ {modulesData?.paid_client_packs} pacote(s) pago(s) no Stripe, que entram sozinhos.</p>
                               )}
                             </Cartao>
                             <Cartao className="min-w-0">
-                              <p className="text-[13px] font-body font-bold">Contas Cria pra clientes</p>
-                              <p className="text-[11.5px] font-body text-muted-foreground">
+                              <p className="text-[0.8125rem] font-body font-bold">Contas Cria pra clientes</p>
+                              <p className="text-[0.71875rem] font-body text-muted-foreground">
                                 {modulesData ? `${modulesData.seats_used ?? 0} de ${modulesData.seat_limit ?? 0} em uso` : "…"}
                               </p>
                               <div className="flex items-center gap-2 mt-2">
                                 <Input type="number" inputMode="numeric" min={0} max={200} value={seatsValue}
                                   onChange={(e) => setSeats(Math.max(0, Math.min(200, Number(e.target.value) || 0)))}
                                   className="h-9 w-20" />
-                                <span className="text-[11px] font-body text-muted-foreground flex-1 min-w-0">assentos</span>
+                                <span className="text-[0.6875rem] font-body text-muted-foreground flex-1 min-w-0">assentos</span>
                                 <Button size="sm" onClick={() => setSeatsMutation.mutate()} disabled={setSeatsMutation.isPending}>
                                   {setSeatsMutation.isPending && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}Salvar
                                 </Button>
                               </div>
-                              <p className="text-[10.5px] font-body text-muted-foreground mt-1.5">Login próprio pro cliente dela, em "Suas contas". Não é a carteira do CRM.</p>
+                              <p className="text-[0.65625rem] font-body text-muted-foreground mt-1.5">Login próprio pro cliente dela, em "Suas contas". Não é a carteira do CRM.</p>
                             </Cartao>
                           </div>
                         </section>
@@ -722,7 +722,7 @@ export function UserDetailsDrawer({ open, onOpenChange, userId }: UserDetailsDra
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 sm:px-6 py-3 border-t border-border bg-muted/30 text-[11px] font-body text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 sm:px-6 py-3 border-t border-border bg-muted/30 text-[0.6875rem] font-body text-muted-foreground">
                 <span>Técnico: role <b className="text-foreground">{data.role ?? "-"}</b></span>
                 <span>status <b className="text-foreground">{data.subscription_status ?? "-"}</b></span>
                 <span>id {data.id.slice(0, 8)}…</span>

@@ -128,7 +128,7 @@ export function PublicarDialog({ open, onOpenChange, caption, midia, onBaixar }:
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md sm:max-h-[88vh] overflow-y-auto">
         <DialogHeader><DialogTitle className="font-display">Publicar no Instagram</DialogTitle></DialogHeader>
-        <p className="text-[12px] font-body text-muted-foreground -mt-1">
+        <p className="text-[0.75rem] font-body text-muted-foreground -mt-1">
           O Instagram não deixa nenhum app postar a legenda por você. O caminho é: copiar a legenda aqui, abrir o app e colar.
         </p>
 
@@ -147,10 +147,10 @@ export function PublicarDialog({ open, onOpenChange, caption, midia, onBaixar }:
             readOnly
             value={legenda || "(sem legenda)"}
             onFocus={(e) => e.currentTarget.select()}
-            className="w-full min-h-[110px] max-h-52 rounded-xl border border-border bg-muted/20 p-2.5 text-[13px] font-body text-foreground outline-none resize-y"
+            className="w-full min-h-[110px] max-h-52 rounded-xl border border-border bg-muted/20 p-2.5 text-[0.8125rem] font-body text-foreground outline-none resize-y"
           />
           {falhouCopia && (
-            <p className="text-[11px] font-body text-destructive mt-1.5">
+            <p className="text-[0.6875rem] font-body text-destructive mt-1.5">
               O navegador bloqueou a cópia automática. Toque no texto acima e use copiar (Cmd/Ctrl+C ou o menu do celular).
             </p>
           )}
@@ -160,7 +160,7 @@ export function PublicarDialog({ open, onOpenChange, caption, midia, onBaixar }:
         <div className="rounded-2xl border border-border bg-card p-3">
           <span className="text-xs font-display font-bold text-foreground">2. A mídia</span>
           {midia?.aviso && (
-            <p className="text-[11.5px] font-body text-muted-foreground mt-1">{midia.aviso}</p>
+            <p className="text-[0.71875rem] font-body text-muted-foreground mt-1">{midia.aviso}</p>
           )}
           <div className="flex items-center gap-2 mt-2 flex-wrap">
             {midia && podeCompartilhar && (
@@ -175,13 +175,13 @@ export function PublicarDialog({ open, onOpenChange, caption, midia, onBaixar }:
               </Button>
             )}
             {!midia && (
-              <p className="text-[11.5px] font-body text-muted-foreground">
+              <p className="text-[0.71875rem] font-body text-muted-foreground">
                 Sem arquivo pra compartilhar aqui: pegue a mídia no post e anexe no app.
               </p>
             )}
           </div>
           {midia && podeCompartilhar && (
-            <p className="text-[10.5px] font-body text-muted-foreground mt-1.5">
+            <p className="text-[0.65625rem] font-body text-muted-foreground mt-1.5">
               O Instagram só aparece na lista de apps quando você compartilha o arquivo (ele não aceita texto solto).
             </p>
           )}

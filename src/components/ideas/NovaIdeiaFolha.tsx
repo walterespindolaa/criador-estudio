@@ -157,11 +157,11 @@ function Conteudo({ editando, inicial, pilares, pastas, totalIdeias, onVerTodas,
             focar(0);
           }
         }}
-        className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-display text-[22px] font-extrabold leading-[32px] text-[#1D1B18] outline-none placeholder:text-[#bcb19c] sm:text-[25px]"
+        className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-display text-[1.375rem] font-extrabold leading-[2rem] text-foreground outline-none placeholder:text-[#bcb19c] sm:text-[1.5625rem]"
       />
 
       {editando ? (
-        <p className="font-body text-[14px] leading-[32px] text-[#7A7268]">As anotações ficam na folha. Use "Abrir a folha completa" pra escrever.</p>
+        <p className="font-body text-[0.875rem] leading-[2rem] text-muted-foreground">As anotações ficam na folha. Use "Abrir a folha completa" pra escrever.</p>
       ) : (
         topicos.map((t, i) => (
           <div key={i} className="flex items-center" style={{ height: LINHA }}>
@@ -186,7 +186,7 @@ function Conteudo({ editando, inicial, pilares, pastas, totalIdeias, onVerTodas,
                   tituloRef.current?.focus();
                 }
               }}
-              className="h-full w-full min-w-0 border-0 bg-transparent p-0 font-body text-[15px] text-[#1D1B18] outline-none placeholder:text-[#bcb19c]"
+              className="h-full w-full min-w-0 border-0 bg-transparent p-0 font-body text-[0.9375rem] text-foreground outline-none placeholder:text-[#bcb19c]"
             />
           </div>
         ))
@@ -195,20 +195,20 @@ function Conteudo({ editando, inicial, pilares, pastas, totalIdeias, onVerTodas,
       {!editando && !!fala && !sugestao && !!titulo.trim() && (
         <div className="flex items-center" style={{ minHeight: LINHA }}>
           <button type="button" onClick={pedirSugestao} disabled={pedindo}
-            className="inline-flex h-[26px] items-center rounded-full border-2 border-dashed border-[#0061EE] bg-[#EEF4FF] px-3 font-body text-[12.5px] font-bold text-[#0061EE] disabled:opacity-60">
+            className="inline-flex h-[26px] items-center rounded-full border-2 border-dashed border-[#0061EE] bg-[#EEF4FF] px-3 font-body text-[0.78125rem] font-bold text-[#0061EE] disabled:opacity-60">
             {pedindo ? "A Cria IA está pensando..." : "Pedir sugestão da Cria IA"}
           </button>
         </div>
       )}
       {!editando && sugestao && (
         <div className="my-1.5 rounded-[14px] border-2 border-dashed border-[#0061EE] bg-[#EEF4FF] px-3 py-2">
-          <p className="text-[21px] leading-none text-[#0061EE]" style={MAO}>Cria IA sugere</p>
-          <p className="mt-1.5 font-body text-[13.5px] font-medium leading-snug text-[#1D1B18]">
+          <p className="text-[1.3125rem] leading-none text-[#0061EE]" style={MAO}>Cria IA sugere</p>
+          <p className="mt-1.5 font-body text-[0.84375rem] font-medium leading-snug text-foreground">
             {[sugestao.formato, sugestao.pilar ? `pilar ${sugestao.pilar}` : "", sugestao.pergunta].filter(Boolean).join(" · ")}
           </p>
           <div className="mt-1.5 flex justify-end gap-2">
-            <button type="button" onClick={() => setSugestao(null)} className="h-[26px] rounded-full px-3 font-body text-[12px] font-bold text-[#7A7268]">Dispensar</button>
-            <button type="button" onClick={usarSugestao} className="h-[26px] rounded-full border-2 border-[#1D1B18] bg-white px-3 font-body text-[12px] font-bold text-[#1D1B18]">Usar</button>
+            <button type="button" onClick={() => setSugestao(null)} className="h-[26px] rounded-full px-3 font-body text-[0.75rem] font-bold text-muted-foreground">Dispensar</button>
+            <button type="button" onClick={usarSugestao} className="h-[26px] rounded-full border-2 border-foreground bg-card px-3 font-body text-[0.75rem] font-bold text-foreground">Usar</button>
           </div>
         </div>
       )}
@@ -234,7 +234,7 @@ function Conteudo({ editando, inicial, pilares, pastas, totalIdeias, onVerTodas,
 
       <div className="mt-3 flex flex-wrap items-center gap-2.5">
         {onVerTodas && (
-          <button type="button" onClick={onVerTodas} className="font-body text-[13px] font-bold text-primary underline underline-offset-2">
+          <button type="button" onClick={onVerTodas} className="font-body text-[0.8125rem] font-bold text-primary underline underline-offset-2">
             {totalIdeias != null ? `Ver minhas ${totalIdeias} ideias` : "Ver minhas ideias"}
           </button>
         )}
@@ -247,7 +247,7 @@ function Conteudo({ editando, inicial, pilares, pastas, totalIdeias, onVerTodas,
           </BotaoFolha>
         </div>
       </div>
-      <p className="mt-1.5 hidden text-[22px] leading-none text-[#7A7268] sm:block" style={MAO}>anota agora, organiza depois ✎</p>
+      <p className="mt-1.5 hidden text-[1.375rem] leading-none text-muted-foreground sm:block" style={MAO}>anota agora, organiza depois ✎</p>
     </>
   );
 }

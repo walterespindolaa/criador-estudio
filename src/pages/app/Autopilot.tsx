@@ -357,8 +357,8 @@ export default function Autopilot() {
       <section data-tour="plano-config" className="rounded-[22px] bg-card border border-border p-5 flex flex-col gap-3.5">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <p className="text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">1. Conceito do plano</p>
-            <p className="text-[13px] font-body text-muted-foreground">A Cria IA leu as tendências e a sua marca. Escolha um ou misture dois.</p>
+            <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">1. Conceito do plano</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground">A Cria IA leu as tendências e a sua marca. Escolha um ou misture dois.</p>
           </div>
           <Button variant="outline" size="sm" className="rounded-full" disabled={gerandoConceitos}
             onClick={() => pedirConceitos((conceitos ?? []).map((c) => c.nome).join("; "))}>
@@ -390,23 +390,23 @@ export default function Autopilot() {
                   <span className="absolute top-3.5 right-3.5 h-6 w-6 rounded-full border-2 grid place-items-center text-white"
                     style={on ? { background: cor, borderColor: cor } : undefined}>{on && <Check className="h-3.5 w-3.5" />}</span>
                   <h3 className="font-display font-extrabold text-lg leading-tight pr-8">{c.nome}</h3>
-                  <p className="text-[13px] font-body text-muted-foreground">{c.lead}</p>
+                  <p className="text-[0.8125rem] font-body text-muted-foreground">{c.lead}</p>
                   {c.agora && <p className="text-xs font-body font-bold rounded-[10px] bg-muted px-2.5 py-2" style={{ color: cor }}>✦ {c.agora}</p>}
                   {c.usa?.length > 0 && (
-                    <div className="flex flex-wrap gap-1">{c.usa.map((u) => <span key={u} className="text-[11px] font-body font-bold rounded-full px-2 py-0.5 bg-muted text-muted-foreground">{u}</span>)}</div>
+                    <div className="flex flex-wrap gap-1">{c.usa.map((u) => <span key={u} className="text-[0.6875rem] font-body font-bold rounded-full px-2 py-0.5 bg-muted text-muted-foreground">{u}</span>)}</div>
                   )}
                   {c.exemplos?.length > 0 && (
                     <div className="flex flex-col gap-1 border-t border-dashed border-border pt-2.5">
-                      {c.exemplos.map((e) => <span key={e} className="text-[12.5px] font-body text-foreground"><span className="text-muted-foreground">→ </span>{e}</span>)}
+                      {c.exemplos.map((e) => <span key={e} className="text-[0.78125rem] font-body text-foreground"><span className="text-muted-foreground">→ </span>{e}</span>)}
                     </div>
                   )}
-                  {c.mix && <span className="text-[11.5px] font-body font-bold text-muted-foreground">{c.mix}</span>}
+                  {c.mix && <span className="text-[0.71875rem] font-body font-bold text-muted-foreground">{c.mix}</span>}
                 </button>
               );
             })}
             <div className="rounded-[22px] border-2 border-dashed border-border px-4 py-4 flex flex-col gap-2">
               <h3 className="font-display font-extrabold text-lg">Do meu jeito</h3>
-              <p className="text-[13px] font-body text-muted-foreground">Escreva o conceito e a Cria IA monta em cima, usando as tendências marcadas.</p>
+              <p className="text-[0.8125rem] font-body text-muted-foreground">Escreva o conceito e a Cria IA monta em cima, usando as tendências marcadas.</p>
               <Input value={livre} onChange={(e) => setLivre(e.target.value)} placeholder="Ex.: mês das perguntas dos seguidores" className="rounded-2xl h-11" />
             </div>
           </div>
@@ -415,13 +415,13 @@ export default function Autopilot() {
 
       {/* 2. Ritmo */}
       <section className="rounded-[22px] bg-card border border-border p-5 flex flex-col gap-3">
-        <p className="text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">2. Ritmo</p>
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">2. Ritmo</p>
         <div className="flex flex-wrap items-end gap-3.5">
           <Grupo rotulo="Período">
             <div className="flex rounded-xl border-[1.5px] border-border overflow-hidden min-w-[250px]">
               {PERIODOS.map(([n, r]) => (
                 <button key={n} type="button" aria-pressed={semanas === n} onClick={() => setSemanas(n)}
-                  className={cn("flex-1 px-2 py-2 text-[12.5px] font-body font-bold", semanas === n ? "bg-foreground text-background" : "bg-card")}>{r}</button>
+                  className={cn("flex-1 px-2 py-2 text-[0.78125rem] font-body font-bold", semanas === n ? "bg-foreground text-background" : "bg-card")}>{r}</button>
               ))}
             </div>
           </Grupo>
@@ -443,7 +443,7 @@ export default function Autopilot() {
             <Chip on={usarPico && !!userSlots} onClick={() => setUsarPico((v) => !v)}>{userSlots ? "Meus horários de pico" : "Recomendado do nicho"}</Chip>
           </Grupo>
         </div>
-        <p className="text-[12.5px] font-body text-muted-foreground">
+        <p className="text-[0.78125rem] font-body text-muted-foreground">
           A Cria IA também usa: <b className="text-emerald-700 dark:text-emerald-400">{hasBrandContext ? "✓" : "○"}</b> brandbook · <b className="text-emerald-700 dark:text-emerald-400">{pillars.length ? "✓" : "○"}</b> pilares · <b className="text-emerald-700 dark:text-emerald-400">{desempenho.texto ? "✓" : "○"}</b> o que já performou · <b className="text-emerald-700 dark:text-emerald-400">✓</b> o que já está no Criando (pra não repetir)
           {!hasBrandContext && <> · <a href="/app/brandbook" className="text-primary font-semibold">preencher brandbook</a></>}
         </p>
@@ -466,12 +466,12 @@ export default function Autopilot() {
           <>
             <div className="rounded-[22px] bg-card border border-border p-5 grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
               <div>
-                <p className="text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">3. Seu plano · {dataCurta(items[0].date)} a {dataCurta(items[items.length - 1].date)}</p>
+                <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">3. Seu plano · {dataCurta(items[0].date)} a {dataCurta(items[items.length - 1].date)}</p>
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
-                  {escolhidos.map((c) => <span key={c.nome} className="text-[11px] font-body font-bold rounded-full px-2.5 py-0.5 text-white" style={{ background: corDo(c.nome) }}>{c.nome}</span>)}
+                  {escolhidos.map((c) => <span key={c.nome} className="text-[0.6875rem] font-body font-bold rounded-full px-2.5 py-0.5 text-white" style={{ background: corDo(c.nome) }}>{c.nome}</span>)}
                 </div>
-                <h2 className="font-display font-extrabold text-[22px] leading-tight mt-1.5">{resumo.titulo || `${items.length} posts em ${nSemanas} semana${nSemanas > 1 ? "s" : ""}`}</h2>
-                {resumo.fio && <p className="text-[13px] font-body text-muted-foreground">{resumo.fio}</p>}
+                <h2 className="font-display font-extrabold text-[1.375rem] leading-tight mt-1.5">{resumo.titulo || `${items.length} posts em ${nSemanas} semana${nSemanas > 1 ? "s" : ""}`}</h2>
+                {resumo.fio && <p className="text-[0.8125rem] font-body text-muted-foreground">{resumo.fio}</p>}
                 <div className="flex h-3.5 rounded-full overflow-hidden my-2">
                   {mix.map(([f, n]) => <i key={f} style={{ flex: n, background: COR_FORMATO[f] ?? "#B0246A" }} />)}
                 </div>
@@ -503,20 +503,20 @@ export default function Autopilot() {
                 return (
                   <div key={it.id} className={cn("grid grid-cols-[52px_minmax(0,1fr)] sm:grid-cols-[64px_minmax(0,1fr)_auto] gap-3.5 items-center rounded-[18px] bg-card border border-border px-3.5 py-3 transition-opacity", !it.selected && "opacity-45")}>
                     <div className="rounded-[14px] bg-muted text-center py-2 leading-tight">
-                      <small className="block text-[11px] font-body font-bold text-muted-foreground">{DIA_CURTO[d.getDay()]}</small>
+                      <small className="block text-[0.6875rem] font-body font-bold text-muted-foreground">{DIA_CURTO[d.getDay()]}</small>
                       <b className="block font-display font-extrabold text-lg">{d.getDate()}</b>
-                      <small className="block text-[11px] font-body font-bold text-muted-foreground">{it.time}</small>
+                      <small className="block text-[0.6875rem] font-body font-bold text-muted-foreground">{it.time}</small>
                     </div>
                     <div className="min-w-0 flex flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-body font-bold rounded-full px-2 py-0.5 bg-muted text-muted-foreground">{FORMAT_LABELS[(it.formato || "").toLowerCase()] ?? it.formato}</span>
-                        {it.conceito && <span className="text-[11px] font-body font-bold rounded-full px-2 py-0.5 text-white" style={{ background: cor }}>{it.conceito}</span>}
+                        <span className="text-[0.6875rem] font-body font-bold rounded-full px-2 py-0.5 bg-muted text-muted-foreground">{FORMAT_LABELS[(it.formato || "").toLowerCase()] ?? it.formato}</span>
+                        {it.conceito && <span className="text-[0.6875rem] font-body font-bold rounded-full px-2 py-0.5 text-white" style={{ background: cor }}>{it.conceito}</span>}
                       </div>
                       {editando === it.id ? (
                         <div className="flex flex-col gap-1.5">
                           <Input value={it.titulo} onChange={(e) => patch(it.id, { titulo: e.target.value })} className="h-9 rounded-xl" aria-label="Título" />
                           <Input value={it.gancho ?? ""} onChange={(e) => patch(it.id, { gancho: e.target.value })} className="h-9 rounded-xl" aria-label="Gancho" placeholder="Gancho" />
-                          <Textarea value={it.legenda} onChange={(e) => patch(it.id, { legenda: e.target.value })} rows={3} className="rounded-xl text-[13px]" aria-label="Legenda" />
+                          <Textarea value={it.legenda} onChange={(e) => patch(it.id, { legenda: e.target.value })} rows={3} className="rounded-xl text-[0.8125rem]" aria-label="Legenda" />
                           <div className="flex gap-1.5">
                             <Input type="date" value={it.date} onChange={(e) => e.target.value && patch(it.id, { date: e.target.value })} className="h-9 rounded-xl w-[150px]" />
                             <Input type="time" value={it.time} onChange={(e) => patch(it.id, { time: e.target.value })} className="h-9 rounded-xl w-[110px]" />
@@ -524,9 +524,9 @@ export default function Autopilot() {
                         </div>
                       ) : (
                         <>
-                          <h4 className="font-display font-bold text-[15px] leading-snug">{trocando === it.id ? "Trocando…" : it.titulo}</h4>
-                          {it.gancho && <span className="text-[12.5px] font-body text-muted-foreground">Gancho: <q className="text-foreground">{it.gancho}</q></span>}
-                          {it.porque && <span className="text-[11.5px] font-body font-bold text-violet-700 dark:text-violet-300">✦ {it.porque}</span>}
+                          <h4 className="font-display font-bold text-[0.9375rem] leading-snug">{trocando === it.id ? "Trocando…" : it.titulo}</h4>
+                          {it.gancho && <span className="text-[0.78125rem] font-body text-muted-foreground">Gancho: <q className="text-foreground">{it.gancho}</q></span>}
+                          {it.porque && <span className="text-[0.71875rem] font-body font-bold text-violet-700 dark:text-violet-300">✦ {it.porque}</span>}
                         </>
                       )}
                     </div>
@@ -570,14 +570,14 @@ export default function Autopilot() {
 function Grupo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">{rotulo}</span>
+      <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">{rotulo}</span>
       {children}
     </div>
   );
 }
 function Kv({ k, v }: { k: string; v: string }) {
   return (
-    <div className="rounded-xl bg-muted px-3 py-2.5 text-[12.5px] font-body flex justify-between gap-2.5">
+    <div className="rounded-xl bg-muted px-3 py-2.5 text-[0.78125rem] font-body flex justify-between gap-2.5">
       <span className="text-muted-foreground">{k}</span><b className="font-display text-right">{v}</b>
     </div>
   );

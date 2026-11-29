@@ -161,11 +161,11 @@ export function PersonaStructuredForm({
           }}
           className="rounded-xl text-sm"
         />
-        <Button variant="outline" size="sm" onClick={() => handleAddTag(section.field)}>
+        <Button aria-label="Adicionar" variant="outline" size="sm" onClick={() => handleAddTag(section.field)}>
           <Plus className="h-4 w-4" />
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground/70 font-body">
+      <p className="text-[0.6875rem] text-muted-foreground/70 font-body">
         Dica: cole uma lista inteira (uma frase por linha) que eu separo pra você.
       </p>
     </div>

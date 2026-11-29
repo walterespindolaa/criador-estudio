@@ -11,7 +11,7 @@
 // LinkedIn também fica "processando" e o post nasce quando ele fica pronto.
 
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import { ErroRede, REDES, type ResultadoPublicacao } from './redes.ts';
+import { ErroRede, REDES, type EnvioEmAndamento, type ResultadoPublicacao } from './redes.ts';
 import { tiktok } from './rede-tiktok.ts';
 import { youtube } from './rede-youtube.ts';
 import { linkedin } from './rede-linkedin.ts';
@@ -43,7 +43,9 @@ export async function ehMaster(admin: SupabaseClient, userId: string): Promise<b
     da pra liberar pra todos". YouTube e TikTok seguem só pro master até o
     Google e o TikTok aprovarem os apps. Mesma regra do app (redeLiberada) e do
     banco (validar_publicacao_rede, migration 20261125000005). */
-export const REDES_PRA_TODOS: RedeNova[] = ['linkedin'];
+// YouTube pra todos desde 29/11/2026 (Walter: "ajuste todo fluxo pra liberar para alem do master";
+// app verificado pelo Google). TikTok segue só master até o TikTok aprovar.
+export const REDES_PRA_TODOS: RedeNova[] = ['linkedin', 'youtube'];
 export async function podeUsarRede(admin: SupabaseClient, userId: string, rede: RedeNova): Promise<boolean> {
   return REDES_PRA_TODOS.includes(rede) || await ehMaster(admin, userId);
 }
@@ -167,8 +169,11 @@ export async function publicarLinha(admin: SupabaseClient, pubId: string, actor:
       const yt = (p.youtube ?? {}) as { titulo?: string | null; tags?: unknown; categoria?: string | null; idioma?: string | null; miniatura_url?: string | null };
       const titulo = String(pub.titulo || yt.titulo || p.title || '').trim();
       const ehShort = !!(v.largura && v.altura && v.altura >= v.largura && (v.duracao ?? 0) <= 180);
+      // Original da câmera em vez do MP4 preparado pro Instagram (29/11/2026).
+      const midiaUrl = await arquivoParaYouTube(v.url!);
+      const retomar = (opcoes._envio ?? null) as EnvioEmAndamento | null;
       r = await youtube.publicar({
-        accessToken: cx.token, midiaUrl: v.url!, titulo, texto, opcoes, ehShort, limiteMs,
+        accessToken: cx.token, midiaUrl, titulo, texto, opcoes, ehShort, limiteMs, retomar,
         tags: Array.isArray(yt.tags) ? yt.tags.map(String) : [], categoria: yt.categoria, idioma: yt.idioma, miniaturaUrl: yt.miniatura_url,
       });
     }
@@ -197,11 +202,49 @@ async function moverCard(admin: SupabaseClient, pub: Pub, p: Record<string, unkn
   } as never).eq('id', pub.post_id);
 }
 
+/* ARQUIVO PRO YOUTUBE (Walter, 29/11/2026). O preparo do Instagram devolve o
+   original só se couber na regra do Reels (H.264, até 300 MB, 25 Mbps, 1920 px);
+   o resto vira o play_XXXp.mp4 recomprimido do Bunny. O YouTube aceita
+   qualquer original, então aqui volta pro arquivo da câmera. Sem original
+   guardado (biblioteca sem "Keep original files"), tenta o maior MP4 do Bunny. */
+async function arquivoParaYouTube(url: string): Promise<string> {
+  const m = url.match(/^https:\/\/([^/]+)\/([0-9a-f-]{36})\/(?:original|play_\d+p\.mp4)$/i);
+  if (!m) return url;
+  const base = `https://${m[1]}/${m[2]}`;
+  for (const nome of ['original', 'play_2160p.mp4', 'play_1440p.mp4']) {
+    const h = await fetch(`${base}/${nome}`, { method: 'HEAD' }).catch(() => null);
+    const tipo = (h?.headers.get('content-type') ?? '').toLowerCase();
+    if (h?.ok && Number(h.headers.get('content-length') ?? 0) > 0 && (tipo.startsWith('video/') || tipo === 'application/octet-stream')) {
+      return `${base}/${nome}`;
+    }
+  }
+  return url;
+}
+
+/** opcoes sem o _envio (envio retomável terminado ou abandonado). */
+function semEnvio(opcoes: unknown): Record<string, unknown> {
+  const o = { ...((opcoes ?? {}) as Record<string, unknown>) };
+  delete o._envio;
+  return o;
+}
+
 async function aplicar(admin: SupabaseClient, pub: Pub, r: ResultadoPublicacao, p: Record<string, unknown>, quem: string, link: string) {
   const agora = new Date().toISOString();
   const nome = REDES[pub.rede].nome;
+  if (r.estado === 'continuar') {
+    // Vídeo grande: volta pra fila já, sem gastar tentativa, e o robô continua
+    // do byte onde parou (sessão retomável do YouTube, vale por dias).
+    const pct = Math.floor((r.envio.enviado / r.envio.total) * 100);
+    await admin.from('post_publicacoes').update({
+      status: 'na_fila', publicar_em: agora, erro: null,
+      tentativas: Math.max(0, (pub.tentativas ?? 1) - 1),
+      opcoes: { ...((pub.opcoes ?? {}) as Record<string, unknown>), _envio: r.envio },
+      updated_at: agora,
+    } as never).eq('id', pub.id);
+    return { estado: 'enviando', mensagem: `Vídeo grande: ${pct}% enviado. O Cria continua sozinho e avisa quando sair no ${nome}.` };
+  }
   if (r.estado === 'publicado') {
-    await admin.from('post_publicacoes').update({ status: 'publicado', external_id: r.externalId, permalink: r.permalink ?? null, erro: r.aviso ?? null, publicado_em: agora, updated_at: agora } as never).eq('id', pub.id);
+    await admin.from('post_publicacoes').update({ status: 'publicado', external_id: r.externalId, permalink: r.permalink ?? null, erro: r.aviso ?? null, publicado_em: agora, opcoes: semEnvio(pub.opcoes), updated_at: agora } as never).eq('id', pub.id);
     // YouTube programado (publishAt): já subiu, mas só aparece na hora marcada.
     const quando = pub.rede === 'youtube' ? String((pub.opcoes ?? {}).publishAt ?? '') : '';
     const programado = quando && Date.parse(quando) > Date.now()
@@ -215,7 +258,7 @@ async function aplicar(admin: SupabaseClient, pub: Pub, r: ResultadoPublicacao, 
     return { estado: 'publicado', programado: !!programado, ...(programado ? { mensagem: `Enviado. O YouTube publica sozinho em ${programado}.` } : {}) };
   }
   if (r.estado === 'processando') {
-    await admin.from('post_publicacoes').update({ status: 'processando', external_id: r.externalId, ...(r.permalink ? { permalink: r.permalink } : {}), erro: null, updated_at: agora } as never).eq('id', pub.id);
+    await admin.from('post_publicacoes').update({ status: 'processando', external_id: r.externalId, ...(r.permalink ? { permalink: r.permalink } : {}), erro: null, opcoes: semEnvio(pub.opcoes), updated_at: agora } as never).eq('id', pub.id);
     return { estado: 'processando', mensagem: pub.rede === 'youtube'
       ? 'O vídeo já está no YouTube. Falta só a miniatura, que entra quando o YouTube terminar de processar.'
       : `O ${nome} está processando o vídeo. Leva alguns minutos.` };

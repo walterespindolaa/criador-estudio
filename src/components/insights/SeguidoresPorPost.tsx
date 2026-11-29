@@ -49,19 +49,19 @@ export function SeguidoresPorPost({ media, diario, limite = 6 }: {
                     {l.m.thumbnail_url && <img src={l.m.thumbnail_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-bold truncate">{ganchoDaLegenda(l.m.caption) || "(sem legenda)"}</span>
-                    <span className="block text-[11.5px] text-muted-foreground">{tipo}{l.m.posted_at ? ` · ${new Date(l.m.posted_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}` : ""}</span>
+                    <span className="block text-[0.8125rem] font-bold truncate">{ganchoDaLegenda(l.m.caption) || "(sem legenda)"}</span>
+                    <span className="block text-[0.71875rem] text-muted-foreground">{tipo}{l.m.posted_at ? ` · ${new Date(l.m.posted_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}` : ""}</span>
                   </span>
                   {l.seg != null && (
                     <span className="text-right shrink-0">
-                      <span className="block font-display font-extrabold text-[20px] leading-none text-[#00A652]">+{l.seg}{l.estimado ? "*" : ""}</span>
-                      <span className="block text-[10.5px] text-muted-foreground">seguidores</span>
+                      <span className="block font-display font-extrabold text-[1.25rem] leading-none text-[#00A652]">+{l.seg}{l.estimado ? "*" : ""}</span>
+                      <span className="block text-[0.65625rem] text-muted-foreground">seguidores</span>
                     </span>
                   )}
                   {l.visitas != null && (
                     <span className="text-right shrink-0 w-14">
-                      <span className="block font-display font-extrabold text-[18px] leading-none">{l.visitas}</span>
-                      <span className="block text-[10.5px] text-muted-foreground">visitas</span>
+                      <span className="block font-display font-extrabold text-[1.125rem] leading-none">{l.visitas}</span>
+                      <span className="block text-[0.65625rem] text-muted-foreground">visitas</span>
                     </span>
                   )}
                 </div>
@@ -77,12 +77,12 @@ export function SeguidoresPorPost({ media, diario, limite = 6 }: {
           })}
         </div>
       )}
-      <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
+      <div className="mt-3 flex flex-wrap gap-3 text-[0.6875rem] text-muted-foreground">
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#EA4918]" /> seguidores</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#F6C9B8]" /> visitas ao perfil</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "repeating-linear-gradient(45deg,#EA4918 0 3px,#F6C9B8 3px 6px)" }} /> estimativa (Reels)</span>
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">* A Meta não informa quantos seguidores cada Reels trouxe. O Cria estima pelo ganho de seguidores acima do ritmo normal do perfil nos dois dias depois do Reels, dividido entre os Reels daqueles dias.</p>
+      <p className="mt-2 text-[0.6875rem] text-muted-foreground">* A Meta não informa quantos seguidores cada Reels trouxe. O Cria estima pelo ganho de seguidores acima do ritmo normal do perfil nos dois dias depois do Reels, dividido entre os Reels daqueles dias.</p>
     </div>
   );
 }

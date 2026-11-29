@@ -32,8 +32,8 @@ function PortalToggle({ on, onClick, title, desc }: { on: boolean; onClick: () =
         {on && <Check className="h-3 w-3" strokeWidth={3} />}
       </span>
       <span className="min-w-0">
-        <span className="block text-[13px] font-body font-semibold text-foreground">{title}</span>
-        <span className="block text-[11.5px] font-body text-muted-foreground leading-tight">{desc}</span>
+        <span className="block text-[0.8125rem] font-body font-semibold text-foreground">{title}</span>
+        <span className="block text-[0.71875rem] font-body text-muted-foreground leading-tight">{desc}</span>
       </span>
     </button>
   );
@@ -99,7 +99,7 @@ export function ExternalClientDialog({ open, onOpenChange, client }: {
       <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="max-w-md rounded-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display">Personalizar cliente</DialogTitle>
-          <p className="text-[12.5px] font-body text-muted-foreground">
+          <p className="text-[0.78125rem] font-body text-muted-foreground">
             Duas coisas diferentes moram aqui: o que <strong>o cliente vê</strong> na página de aprovação, e o que <strong>só você vê</strong> no seu painel.
           </p>
         </DialogHeader>
@@ -109,9 +109,9 @@ export function ExternalClientDialog({ open, onOpenChange, client }: {
           <section className="rounded-2xl border border-border p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Eye className="h-4 w-4 text-primary shrink-0" />
-              <p className="text-[12px] font-body font-bold uppercase tracking-wider text-primary">O que o cliente vê</p>
+              <p className="text-[0.75rem] font-body font-bold uppercase tracking-wider text-primary">O que o cliente vê</p>
             </div>
-            <p className="text-[11.5px] font-body text-muted-foreground -mt-1">
+            <p className="text-[0.71875rem] font-body text-muted-foreground -mt-1">
               Isso aparece na página que você manda pra ele aprovar os posts.
             </p>
 
@@ -142,13 +142,13 @@ export function ExternalClientDialog({ open, onOpenChange, client }: {
 
             <div className="space-y-1.5">
               <Label className="text-xs font-body">Cor da marca</Label>
-              <p className="text-[11px] font-body text-muted-foreground -mt-1">Pinta os botões e destaques da página de aprovação com a cara do cliente.</p>
+              <p className="text-[0.6875rem] font-body text-muted-foreground -mt-1">Pinta os botões e destaques da página de aprovação com a cara do cliente.</p>
               <BrandColorPicker value={f.brand_color ?? null} onChange={(c) => setF((p) => ({ ...p, brand_color: c }))} />
               <div className="flex items-center flex-wrap gap-2 pt-1">
-                <span className="text-[10px] font-body uppercase tracking-wide text-muted-foreground">Outra</span>
+                <span className="text-[0.625rem] font-body uppercase tracking-wide text-muted-foreground">Outra</span>
                 <input type="color" value={f.brand_color ?? "#EA4918"} onChange={(e) => setF((p) => ({ ...p, brand_color: e.target.value }))}
                   className="h-7 w-9 rounded-lg border border-border bg-transparent p-0.5 cursor-pointer" aria-label="Cor personalizada" />
-                {f.brand_color && <button type="button" onClick={() => setF((p) => ({ ...p, brand_color: null }))} className="text-[11px] font-body text-muted-foreground hover:text-foreground">Limpar</button>}
+                {f.brand_color && <button type="button" onClick={() => setF((p) => ({ ...p, brand_color: null }))} className="text-[0.6875rem] font-body text-muted-foreground hover:text-foreground">Limpar</button>}
               </div>
             </div>
 
@@ -171,7 +171,7 @@ export function ExternalClientDialog({ open, onOpenChange, client }: {
                 desc="Resumo do que foi entregue no período, com a marca dele. Vira prova de trabalho."
               />
               {(ps.show_calendar || ps.show_report) && (
-                <p className="text-[11px] font-body text-muted-foreground">
+                <p className="text-[0.6875rem] font-body text-muted-foreground">
                   O link vira a <strong>área do cliente</strong>: aprovações{ps.show_calendar ? " + calendário" : ""}{ps.show_report ? " + relatório" : ""}, tudo com a marca dele.
                 </p>
               )}
@@ -182,7 +182,7 @@ export function ExternalClientDialog({ open, onOpenChange, client }: {
           <section className="rounded-2xl border border-border p-4 space-y-3">
             <div className="flex items-center gap-2">
               <EyeOff className="h-4 w-4 text-muted-foreground shrink-0" />
-              <p className="text-[12px] font-body font-bold uppercase tracking-wider text-muted-foreground">Só você vê</p>
+              <p className="text-[0.75rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Só você vê</p>
             </div>
 
             {/* COR DO CLIENTE: é a MESMA cor da ficha. Era uma segunda paleta (16 cores)
@@ -190,7 +190,7 @@ export function ExternalClientDialog({ open, onOpenChange, client }: {
                 resto do app com outra. Salvar aqui grava também no cadastro central. */}
             <div className="space-y-1.5">
               <Label className="text-xs font-body">Cor do cliente</Label>
-              <p className="text-[11px] font-body text-muted-foreground -mt-1">A mesma cor da ficha. Pinta o card na agenda, no calendário e na lista. O cliente nunca vê esta cor.</p>
+              <p className="text-[0.6875rem] font-body text-muted-foreground -mt-1">A mesma cor da ficha. Pinta o card na agenda, no calendário e na lista. O cliente nunca vê esta cor.</p>
               <div className="rounded-xl border border-border p-2.5">
                 <ClientColorPicker value={f.color ?? null}
                   onChange={(c) => setF((p) => ({ ...p, color: c }))}
@@ -216,14 +216,14 @@ export function ExternalClientDialog({ open, onOpenChange, client }: {
                 <option value="">Sem vínculo</option>
                 {crmClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
-              <p className="text-[11px] text-muted-foreground font-body">
+              <p className="text-[0.6875rem] text-muted-foreground font-body">
                 Liga esta página de aprovação à ficha do cliente no Cria Gestão. Sem o vínculo, posts, relatório e financeiro ficam soltos.
               </p>
             </div>
 
             {/* As anotações saíram daqui: agora moram na Visão geral do cliente,
                 que é onde a pessoa procura por elas. */}
-            <p className="text-[11px] font-body text-muted-foreground rounded-xl bg-muted/40 px-3 py-2">
+            <p className="text-[0.6875rem] font-body text-muted-foreground rounded-xl bg-muted/40 px-3 py-2">
               Procurando as <strong>anotações</strong>? Elas passaram pra aba <strong>Visão geral</strong> do cliente.
             </p>
           </section>

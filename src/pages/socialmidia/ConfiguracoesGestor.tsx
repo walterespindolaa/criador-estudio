@@ -217,15 +217,15 @@ export default function ConfiguracoesGestor() {
         {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center font-display font-extrabold">{(profile?.name || "?").charAt(0).toUpperCase()}</span>}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-display text-[16px] font-extrabold text-foreground">{profile?.name || "Seu perfil"}</span>
-        <span className="block truncate text-[12px] font-body text-muted-foreground">{user?.email}</span>
+        <span className="block truncate font-display text-[1rem] font-extrabold text-foreground">{profile?.name || "Seu perfil"}</span>
+        <span className="block truncate text-[0.75rem] font-body text-muted-foreground">{user?.email}</span>
       </span>
     </button>
   );
 
   const resumo = (
     <div>
-      <h1 className="font-display text-[26px] font-extrabold leading-tight text-foreground">Resumo da sua conta</h1>
+      <h1 className="font-display text-[1.625rem] font-extrabold leading-tight text-foreground">Resumo da sua conta</h1>
       <p className="mt-0.5 mb-5 text-sm font-body text-muted-foreground">O estado de cada configuração num olhar. Toque num cartão pra mudar.</p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <CartaoResumo titulo="Perfil" acao="Editar perfil" onAcao={() => setAba("perfil")}>
@@ -234,8 +234,8 @@ export default function ConfiguracoesGestor() {
               {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : null}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[14px] font-bold text-foreground">{profile?.name || "Sem nome"}</span>
-              <span className="block truncate text-[12px]">{user?.email}</span>
+              <span className="block truncate text-[0.875rem] font-bold text-foreground">{profile?.name || "Sem nome"}</span>
+              <span className="block truncate text-[0.75rem]">{user?.email}</span>
             </span>
           </div>
         </CartaoResumo>

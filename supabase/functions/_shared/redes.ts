@@ -82,7 +82,13 @@ export type ResultadoPublicacao =
   /** aviso: saiu, mas com um porém (ex.: miniatura recusada). Fica no campo erro da publicação. */
   | { estado: 'publicado'; externalId: string; permalink?: string | null; aviso?: string }
   | { estado: 'processando'; externalId: string; permalink?: string | null }
-  | { estado: 'erro'; erro: string; tentarDeNovo: boolean };
+  | { estado: 'erro'; erro: string; tentarDeNovo: boolean }
+  /** Envio grande que passou do tempo desta rodada: o robô continua de onde
+   *  parou (sessão retomável do YouTube, 29/11/2026). */
+  | { estado: 'continuar'; envio: EnvioEmAndamento };
+
+/** Onde o envio retomável parou. Fica em post_publicacoes.opcoes._envio. */
+export type EnvioEmAndamento = { sessao: string; total: number; enviado: number; midiaUrl: string };
 
 export type TokensDaConexao = {
   accessToken: string;

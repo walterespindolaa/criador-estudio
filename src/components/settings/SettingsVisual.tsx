@@ -260,7 +260,7 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
   const chipsPrevia = (
     <div className="flex flex-wrap gap-1.5">
       {[previewTheme?.name, previewBgLabel, previewFont?.label].filter(Boolean).map((t) => (
-        <span key={t} className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-body font-bold text-foreground">{t}</span>
+        <span key={t} className="rounded-full bg-muted px-2.5 py-1 text-[0.6875rem] font-body font-bold text-foreground">{t}</span>
       ))}
     </div>
   );
@@ -290,13 +290,13 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
           )}
 
           <Cartao titulo="Tema" desc="A paleta de cores. No modo escuro, os temas claros usam o fundo escuro do Cria e mantêm a cor de destaque.">
-            <p className="mb-2 text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground">Claros</p>
+            <p className="mb-2 text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Claros</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {claros.map((p, i) => cartaoTema(p, i))}
             </div>
             {escuros.length > 0 && (
               <div className={cn(!todosTemas && "hidden sm:block")}>
-                <p className="mb-2 mt-3 text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground">Escuros</p>
+                <p className="mb-2 mt-3 text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Escuros</p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {escuros.map((p) => cartaoTema(p, 0))}
                 </div>
@@ -341,7 +341,7 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
                 className={cn("grid gap-1.5 rounded-xl border bg-background p-1.5 text-left",
                   !hero ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/30")}>
                 <span className="block h-7 rounded-lg" style={{ background: `linear-gradient(115deg, ${selectedAccent}, ${selectedAccent}cc)` }} />
-                <span className="px-0.5 text-[11.5px] font-body font-bold text-foreground">Igual ao destaque</span>
+                <span className="px-0.5 text-[0.71875rem] font-body font-bold text-foreground">Igual ao destaque</span>
               </button>
               {HERO_OPCOES.map((o) => {
                 const on = (hero ?? "").toLowerCase() === o.value.toLowerCase();
@@ -350,7 +350,7 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
                     className={cn("grid gap-1.5 rounded-xl border bg-background p-1.5 text-left",
                       on ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/30")}>
                     <span className="block h-7 rounded-lg border border-black/5" style={{ background: gradienteDaFaixa(o.value) }} />
-                    <span className="px-0.5 text-[11.5px] font-body font-bold text-foreground">{o.label}</span>
+                    <span className="px-0.5 text-[0.71875rem] font-body font-bold text-foreground">{o.label}</span>
                   </button>
                 );
               })}
@@ -361,7 +361,7 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
                     propria ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/30")}>
                     <span className="block h-7 rounded-lg"
                       style={{ background: propria && hero ? gradienteDaFaixa(hero) : "conic-gradient(#E0622E,#D9468A,#4D6BEA,#3FAE5A,#E39A1F,#E0622E)" }} />
-                    <span className="px-0.5 text-[11.5px] font-body font-bold text-foreground">Escolher cor</span>
+                    <span className="px-0.5 text-[0.71875rem] font-body font-bold text-foreground">Escolher cor</span>
                     <input type="color" value={hero ?? "#1F2A44"} onChange={(e) => handleHero(e.target.value)}
                       className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Escolher cor da faixa" />
                   </label>
@@ -391,7 +391,7 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
                     className={cn("rounded-xl border bg-background p-2.5 text-left transition-all",
                       on ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/30")}>
                     <span className="block text-base font-bold leading-tight text-foreground" style={{ fontFamily: font.displayFont }}>{font.label}</span>
-                    <span className="block text-[11px] text-muted-foreground" style={{ fontFamily: font.bodyFont }}>{font.desc}</span>
+                    <span className="block text-[0.6875rem] text-muted-foreground" style={{ fontFamily: font.bodyFont }}>{font.desc}</span>
                   </button>
                 );
               })}
@@ -431,7 +431,7 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
             className="mt-3 h-11 w-full rounded-xl bg-foreground font-semibold text-background hover:bg-foreground/90">
             {saving ? "Salvando..." : "Salvar visual"}
           </Button>
-          {mudou && <p className="mt-2 text-center text-[11.5px] font-body text-muted-foreground">Você tem mudanças não salvas</p>}
+          {mudou && <p className="mt-2 text-center text-[0.71875rem] font-body text-muted-foreground">Você tem mudanças não salvas</p>}
         </aside>
       </div>
 

@@ -254,7 +254,7 @@ export function CampoTextoRico({
       </div>
       <Textarea ref={ref} rows={rows} value={valor} placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)} className={cn("rounded-xl", className)} />
-      <p className="text-[11px] font-body text-muted-foreground">
+      <p className="text-[0.6875rem] font-body text-muted-foreground">
         Selecione o texto e clique no botão. Linha em branco separa parágrafo.
       </p>
     </div>

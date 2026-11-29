@@ -204,7 +204,7 @@ export function PainelDeVoo({
                 logo={pastas.find((pa) => pa.key === chaveDaCaptura(proxima))?.logo ?? null}
                 className="h-12 w-12 rounded-2xl text-base" />
               <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-body font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="text-[0.75rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
                   Próxima gravação · {quando(proxima.capture_date, hoje)}
                 </p>
                 <p className="text-lg sm:text-xl font-display font-extrabold text-foreground leading-tight truncate">
@@ -250,13 +250,13 @@ export function PainelDeVoo({
           <p className="text-sm font-display font-bold text-foreground flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" /> Clientes do mês
           </p>
-          <span className={cn("text-[12px] font-body font-bold px-2 py-0.5 rounded-full",
+          <span className={cn("text-[0.75rem] font-body font-bold px-2 py-0.5 rounded-full",
             pendentes === 0 ? "bg-[hsl(var(--cria-verde)/0.12)] text-[hsl(var(--cria-verde))]" : "bg-[hsl(var(--cria-amarelo)/0.15)] text-amber-700 dark:text-amber-400")}>
             {pendentes === 0 ? "tudo em dia" : `${pendentes} ${pendentes === 1 ? "pendência" : "pendências"}`}
           </span>
         </div>
         {pastas.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-border px-4 py-6 mb-3 text-center text-[13px] font-body text-muted-foreground">
+          <p className="rounded-2xl border border-dashed border-border px-4 py-6 mb-3 text-center text-[0.8125rem] font-body text-muted-foreground">
             Nenhum cliente na carteira ainda. Cadastre em Clientes ou crie um cliente avulso aqui embaixo.
           </p>
         )}
@@ -279,8 +279,8 @@ export function PainelDeVoo({
                 <div className="flex items-center gap-2.5">
                   <AvatarCliente nome={pa.nome} cor={pa.cor} logo={pa.logo ?? null} className="h-9 w-9 rounded-xl text-xs" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13.5px] font-display font-bold text-foreground truncate">{pa.nome}</p>
-                    <p className="text-[12px] font-body text-muted-foreground truncate">
+                    <p className="text-[0.84375rem] font-display font-bold text-foreground truncate">{pa.nome}</p>
+                    <p className="text-[0.75rem] font-body text-muted-foreground truncate">
                       {f?.quando
                         ? `${ddmm(f.quando)} · ${quando(f.quando, hoje)}`
                         : estado ? estado.texto : (pa.cidade || (pa.extraId ? "avulso" : "sem gravação no mês"))}
@@ -290,26 +290,26 @@ export function PainelDeVoo({
 
                 {f ? (
                   <>
-                    <p className={cn("mt-2.5 text-[12.5px] font-body leading-snug",
+                    <p className={cn("mt-2.5 text-[0.78125rem] font-body leading-snug",
                       f.tom === "atencao" ? "text-amber-700 dark:text-amber-400 font-semibold" : "text-muted-foreground")}>
                       {f.texto}{f.detalhe ? ` · ${f.detalhe}` : ""}
                     </p>
                     {outras > 0 && (
-                      <p className="text-[12px] font-body text-muted-foreground mt-0.5">
+                      <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">
                         + {outras} {outras === 1 ? "outra gravação pendente" : "outras gravações pendentes"}
                       </p>
                     )}
                     <div className="mt-auto pt-3">
                       <Button size="sm" variant={f.tom === "atencao" ? "default" : "outline"}
                         onClick={(e) => { e.stopPropagation(); f.acao(); }}
-                        className="w-full h-9 rounded-xl text-[12.5px]">
+                        className="w-full h-9 rounded-xl text-[0.78125rem]">
                         {f.quando === null ? <CalendarPlus className="h-3.5 w-3.5 mr-1.5" /> : <Camera className="h-3.5 w-3.5 mr-1.5" />}
                         {f.rotuloAcao}
                       </Button>
                     </div>
                   </>
                 ) : (
-                  <p className={cn("mt-2.5 text-[12.5px] font-body font-semibold",
+                  <p className={cn("mt-2.5 text-[0.78125rem] font-body font-semibold",
                     estado?.p?.tom === "ok" ? "text-[hsl(var(--cria-verde))]" : "text-muted-foreground")}>
                     {estado?.p ? "Nada pendente" : "Sem gravação neste mês"}
                     <ChevronRight className="inline h-3.5 w-3.5 ml-0.5 -mt-0.5" />
@@ -327,7 +327,7 @@ export function PainelDeVoo({
             </button>
           )}
         </div>
-        <p className="text-[12px] font-body text-muted-foreground mt-2 px-1">
+        <p className="text-[0.75rem] font-body text-muted-foreground mt-2 px-1">
           Toque no card pra abrir a pasta do cliente (roteiros, captações e tomadas). O botão faz a próxima ação.
         </p>
       </div>
@@ -343,7 +343,7 @@ function AvatarCliente({ nome, cor, logo, className }: { nome: string; cor: stri
   const [falhou, setFalhou] = useState(false);
   if (logo && !falhou) {
     return (
-      <span className={cn("shrink-0 overflow-hidden border border-border bg-white", className)}>
+      <span className={cn("shrink-0 overflow-hidden border border-border bg-card", className)}>
         <img src={logo} alt="" loading="lazy" onError={() => setFalhou(true)} className="h-full w-full object-cover" />
       </span>
     );
@@ -369,7 +369,7 @@ export function Escada({ p }: { p: Prontidao }) {
         return (
           <span key={d.degrau} className="inline-flex items-center gap-1.5">
             <span className={cn(
-              "text-[11px] font-body font-semibold px-2 py-0.5 rounded-full border",
+              "text-[0.6875rem] font-body font-semibold px-2 py-0.5 rounded-full border",
               atual
                 ? (p.tom === "atencao"
                   ? "border-[hsl(var(--cria-amarelo))] bg-[hsl(var(--cria-amarelo))] text-amber-950"
@@ -387,7 +387,7 @@ export function Escada({ p }: { p: Prontidao }) {
         );
       })}
       {p.proximoPasso && p.tom === "atencao" && (
-        <span className="text-[12px] font-body font-semibold text-amber-700 dark:text-amber-400 ml-1">
+        <span className="text-[0.75rem] font-body font-semibold text-amber-700 dark:text-amber-400 ml-1">
           agora: {p.proximoPasso.toLowerCase()}
         </span>
       )}

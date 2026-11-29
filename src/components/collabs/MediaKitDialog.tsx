@@ -82,7 +82,7 @@ export function MediaKitDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                   <FileText className="h-4 w-4 text-green-700 flex-shrink-0" />
                   <a href={currentUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-green-700 truncate flex-1">Mídia kit atual (ver)</a>
                   <button type="button" onClick={() => fileRef.current?.click()} className="text-xs font-semibold text-muted-foreground hover:text-primary">Trocar</button>
-                  <button type="button" onClick={remove} className="text-muted-foreground hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button aria-label="Excluir" type="button" onClick={remove} className="text-muted-foreground hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               ) : (
                 <Button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="rounded-xl h-9 gap-2 text-xs">

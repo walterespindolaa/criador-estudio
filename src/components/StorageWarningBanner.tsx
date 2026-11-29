@@ -53,7 +53,7 @@ export function StorageWarningBanner() {
           Gerenciar
         </Button>
       </div>
-      <button onClick={handleDismiss} className="shrink-0 p-1 rounded hover:bg-white/20">
+      <button aria-label="Fechar" onClick={handleDismiss} className="shrink-0 p-1 rounded hover:bg-white/20">
         <X className="h-3.5 w-3.5" />
       </button>
     </div>

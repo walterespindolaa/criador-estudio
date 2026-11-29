@@ -118,7 +118,7 @@ export function HistoricoRadar() {
         <History className="h-4 w-4 text-muted-foreground" />
         <h2 className="text-sm font-display font-extrabold text-foreground">Histórico de pesquisas</h2>
         {prontas.length > 0 && (
-          <span className="text-[12px] font-body text-muted-foreground">
+          <span className="text-[0.75rem] font-body text-muted-foreground">
             {prontas.length} {prontas.length === 1 ? "leitura guardada" : "leituras guardadas"}
           </span>
         )}
@@ -130,7 +130,7 @@ export function HistoricoRadar() {
         <div className="rounded-3xl border border-dashed border-border px-6 py-12 text-center">
           <Search className="h-6 w-6 text-muted-foreground/40 mx-auto mb-2" strokeWidth={1.5} />
           <p className="text-sm font-display font-bold text-foreground">Nenhuma pesquisa ainda</p>
-          <p className="text-[13px] font-body text-muted-foreground mt-1 max-w-sm mx-auto">
+          <p className="text-[0.8125rem] font-body text-muted-foreground mt-1 max-w-sm mx-auto">
             Abra um cliente e rode a primeira leitura. Tudo que você pesquisar fica guardado aqui.
           </p>
         </div>
@@ -157,7 +157,7 @@ export function HistoricoRadar() {
             <select
               value={cliente}
               onChange={(e) => { setCliente(e.target.value); setQuantos(PAGINA); }}
-              className="h-10 min-w-0 w-full sm:w-auto rounded-xl border border-border bg-card px-3 text-[13px] font-body text-foreground"
+              className="h-10 min-w-0 w-full sm:w-auto rounded-xl border border-border bg-card px-3 text-[0.8125rem] font-body text-foreground"
               aria-label="Filtrar por cliente"
             >
               <option value="todos">Todos os clientes</option>
@@ -168,7 +168,7 @@ export function HistoricoRadar() {
             <select
               value={tipo}
               onChange={(e) => { setTipo(e.target.value); setQuantos(PAGINA); }}
-              className="h-10 min-w-0 w-full sm:w-auto rounded-xl border border-border bg-card px-3 text-[13px] font-body text-foreground"
+              className="h-10 min-w-0 w-full sm:w-auto rounded-xl border border-border bg-card px-3 text-[0.8125rem] font-body text-foreground"
               aria-label="Filtrar por tipo de pesquisa"
             >
               <option value="todos">Todos os tipos</option>
@@ -185,7 +185,7 @@ export function HistoricoRadar() {
               <button type="button" onClick={() => setVerFalhas((v) => !v)}
                 className="w-full flex items-center gap-2 rounded-2xl border border-border bg-card px-3.5 py-2.5 text-left">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
-                <span className="flex-1 text-[13px] font-body font-semibold text-foreground">
+                <span className="flex-1 text-[0.8125rem] font-body font-semibold text-foreground">
                   {falhas.length} {falhas.length === 1 ? "leitura não completou" : "leituras não completaram"}
                 </span>
                 <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", verFalhas && "rotate-180")} />
@@ -194,11 +194,11 @@ export function HistoricoRadar() {
                 <div key={s.id} className="flex items-center gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-3">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-display font-bold text-foreground truncate">
+                    <p className="text-[0.8125rem] font-display font-bold text-foreground truncate">
                       {PESQUISA_POR_TIPO[s.scrape_type]?.nome ?? "Pesquisa"} · {handleCurto(s.input_handle)}
                       {s.crm_client_id && nomeCliente[s.crm_client_id] ? ` · ${nomeCliente[s.crm_client_id]}` : ""}
                     </p>
-                    <p className="text-[11.5px] font-body text-muted-foreground leading-snug">{s.error || "Não completou."}</p>
+                    <p className="text-[0.71875rem] font-body text-muted-foreground leading-snug">{s.error || "Não completou."}</p>
                   </div>
                   <button
                     onClick={async () => { if (await confirmar({ titulo: "Apagar esta pesquisa?", acao: "Apagar" })) delScrape.mutate(s.id); }}
@@ -215,7 +215,7 @@ export function HistoricoRadar() {
           {filtradas.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-border px-6 py-10 text-center">
               <p className="text-sm font-display font-bold text-foreground">Nada com esse filtro</p>
-              <p className="text-[13px] font-body text-muted-foreground mt-1">Limpe a busca ou troque o cliente.</p>
+              <p className="text-[0.8125rem] font-body text-muted-foreground mt-1">Limpe a busca ou troque o cliente.</p>
             </div>
           ) : (
             cliente === "todos" && !busca ? (
@@ -230,8 +230,8 @@ export function HistoricoRadar() {
                           {g.nome.trim().charAt(0).toUpperCase() || "?"}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[14px] font-display font-bold text-foreground truncate">{g.nome}</span>
-                          <span className="block text-[11.5px] font-body text-muted-foreground">
+                          <span className="block text-[0.875rem] font-display font-bold text-foreground truncate">{g.nome}</span>
+                          <span className="block text-[0.71875rem] font-body text-muted-foreground">
                             {g.itens.length} {g.itens.length === 1 ? "leitura" : "leituras"} · última {new Date(g.itens[0].created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
                           </span>
                         </span>

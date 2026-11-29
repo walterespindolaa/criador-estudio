@@ -194,11 +194,11 @@ export function AdminTrafegoHorarios() {
                 <div className="grid gap-[3px]" style={{ gridTemplateColumns: "2.5rem repeat(24, minmax(0, 1fr))" }}>
                   <span />
                   {Array.from({ length: 24 }, (_, h) => (
-                    <span key={h} className="text-[10px] font-body text-muted-foreground text-center">{h % 3 === 0 ? `${h}h` : ""}</span>
+                    <span key={h} className="text-[0.625rem] font-body text-muted-foreground text-center">{h % 3 === 0 ? `${h}h` : ""}</span>
                   ))}
                   {DIAS.map((d) => (
                     <div key={d.dow} className="contents">
-                      <span className="text-[11px] font-body text-muted-foreground self-center">{d.curto}</span>
+                      <span className="text-[0.6875rem] font-body text-muted-foreground self-center">{d.curto}</span>
                       {Array.from({ length: 24 }, (_, h) => {
                         const c = calc.cel(d.dow, h);
                         const v = valorCelula(c, metrica);
@@ -220,7 +220,7 @@ export function AdminTrafegoHorarios() {
           {leituras.length > 0 && (
             <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
               <h3 className="flex items-center gap-2 text-sm font-display font-bold text-foreground"><Lightbulb className="h-4 w-4 text-primary" />O que a grade diz</h3>
-              <ul className="mt-2 space-y-1.5 text-[13px] font-body text-foreground list-disc pl-5">
+              <ul className="mt-2 space-y-1.5 text-[0.8125rem] font-body text-foreground list-disc pl-5">
                 {leituras.map((l, i) => <li key={i}>{l}</li>)}
               </ul>
             </section>
@@ -263,7 +263,7 @@ export function AdminTrafegoHorarios() {
             </section>
           </div>
 
-          <section className="rounded-2xl border border-border bg-muted/40 p-4 text-[12.5px] font-body text-muted-foreground flex gap-2">
+          <section className="rounded-2xl border border-border bg-muted/40 p-4 text-[0.78125rem] font-body text-muted-foreground flex gap-2">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
             <span>
               Antes de cortar horário na Meta: a programação por horário só existe em conjunto com <b>orçamento total</b> (não diário), e cortar

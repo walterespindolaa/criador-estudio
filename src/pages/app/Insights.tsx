@@ -257,7 +257,7 @@ export default function Insights() {
         </div>
         <div>
           <h1 className="text-3xl font-display font-extrabold text-foreground tracking-tight">Insights</h1>
-          <p className="mt-0.5 text-[19px] leading-none text-[#0061EE]" style={MAO}>{t("insights.subtitle")}</p>
+          <p className="mt-0.5 text-[1.1875rem] leading-none text-[#0061EE]" style={MAO}>{t("insights.subtitle")}</p>
         </div>
       </div>
 
@@ -272,7 +272,7 @@ export default function Insights() {
           </div>
         </div>
         <div className="min-w-0">
-          <p className="font-display font-extrabold text-[17px] leading-tight">{conn.username ? `@${conn.username}` : t("insights.connectedAccount")}</p>
+          <p className="font-display font-extrabold text-[1.0625rem] leading-tight">{conn.username ? `@${conn.username}` : t("insights.connectedAccount")}</p>
           <p className="text-xs text-muted-foreground flex items-center gap-1.5">
             <span className={`w-2 h-2 rounded-full border border-foreground ${estadoConexaoIg(conn).reconectar ? "bg-amber-500" : "bg-[#00A652]"}`} />
             {estadoConexaoIg(conn).reconectar ? "Conexão vencida" : t("insights.connected")}
@@ -304,7 +304,7 @@ export default function Insights() {
       {estadoConexaoIg(conn).reconectar && (
         <div className="mt-4 rounded-2xl border-2 border-dashed border-amber-500 bg-amber-50 px-4 py-3 flex items-start gap-2.5 flex-wrap">
           <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-          <div className="text-[13px] font-body text-amber-900 leading-snug flex-1 min-w-[200px]">
+          <div className="text-[0.8125rem] font-body text-amber-900 leading-snug flex-1 min-w-[200px]">
             <p className="font-bold">A conexão com o Instagram venceu.</p>
             <p className="mt-0.5">
               {isOwnAccount
@@ -327,7 +327,7 @@ export default function Insights() {
       {conn.account_type && !["BUSINESS", "CREATOR", "MEDIA_CREATOR"].includes((conn.account_type || "").toUpperCase()) && (
         <div className="mt-4 rounded-2xl border-2 border-dashed border-amber-500 bg-amber-50 px-4 py-3 flex items-start gap-2.5">
           <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-          <div className="text-[13px] font-body text-amber-900 leading-snug">
+          <div className="text-[0.8125rem] font-body text-amber-900 leading-snug">
             <p className="font-bold">Sua conta do Instagram é pessoal.</p>
             <p className="mt-0.5">O Instagram só libera seguidores, alcance e insights pra contas Profissionais (Comercial ou Criador de conteúdo). No app do Instagram: Configurações, Tipo de conta e ferramentas, Mudar para conta profissional. Depois volte aqui e toque em Atualizar.</p>
           </div>
@@ -338,8 +338,8 @@ export default function Insights() {
           da página). Sem leitura, o post-it não aparece (não inventa frase). */}
       {aiRead?.leituras?.[0] && (
         <div className="mt-4 rounded-[20px] border-2 border-foreground bg-[#FFE46B] px-5 py-3.5 shadow-[2px_2px_0_hsl(var(--foreground))]">
-          <div className="flex items-center gap-2"><SeloIA /><span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1D1B18]/70">a leitura do seu mês</span></div>
-          <p className="mt-1.5 text-[22px] sm:text-[25px] leading-[1.1] text-[#1D1B18]" style={MAO}>{aiRead.leituras[0]}</p>
+          <div className="flex items-center gap-2"><SeloIA /><span className="text-[0.6875rem] font-extrabold uppercase tracking-wider text-foreground/70">a leitura do seu mês</span></div>
+          <p className="mt-1.5 text-[1.375rem] sm:text-[1.5625rem] leading-[1.1] text-foreground" style={MAO}>{aiRead.leituras[0]}</p>
         </div>
       )}
 
@@ -359,7 +359,7 @@ export default function Insights() {
       {(reachSeries.length > 1 || followerSeries.length > 1) ? (
         <div className="grid lg:grid-cols-[1.5fr_1fr] gap-3 sm:gap-4 mt-4">
           <div className={`${CARD} p-4`}>
-            <h4 className="text-[16px] font-display font-extrabold">{t("insights.chartReach")}</h4>
+            <h4 className="text-[1rem] font-display font-extrabold">{t("insights.chartReach")}</h4>
             {reachSeries.length > 1 ? (
               <>
                 <div className="h-[160px] mt-3">
@@ -374,7 +374,7 @@ export default function Insights() {
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-muted-foreground">
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.71875rem] text-muted-foreground">
                   <Legenda cor="#C9DAFF" nome="dia de semana" />
                   <Legenda cor="#0061EE" nome="sexta e sábado" />
                   <Legenda cor="#EA4918" nome="dia que estourou" />
@@ -384,7 +384,7 @@ export default function Insights() {
             ) : <p className="text-xs text-muted-foreground mt-3">{t("insights.noReachSeries")}</p>}
           </div>
           <div className={`${CARD} p-4`}>
-            <h4 className="text-[16px] font-display font-extrabold">{t("insights.chartFollowers")}</h4>
+            <h4 className="text-[1rem] font-display font-extrabold">{t("insights.chartFollowers")}</h4>
             {followerSeries.length > 1 ? (
               <div className="h-[160px] mt-3">
                 <ResponsiveContainer width="100%" height="100%">
@@ -446,11 +446,11 @@ export default function Insights() {
       {/* posts + vínculo manual */}
       <div className="flex items-center justify-between gap-3 flex-wrap mt-9 mb-3.5">
         <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
-          <h2 data-tour="insights-posts" className="font-display font-extrabold text-[21px] sm:text-2xl leading-none">{t("insights.postsTitle")}</h2>
-          <span className="text-[19px] sm:text-[21px] leading-none text-[#EA4918]" style={MAO}>ligue cada um ao post do Cria</span>
+          <h2 data-tour="insights-posts" className="font-display font-extrabold text-[1.3125rem] sm:text-2xl leading-none">{t("insights.postsTitle")}</h2>
+          <span className="text-[1.1875rem] sm:text-[1.3125rem] leading-none text-[#EA4918]" style={MAO}>ligue cada um ao post do Cria</span>
         </div>
         {media.length > 10 && (
-          <div className="flex items-center gap-1.5 text-[11px]">
+          <div className="flex items-center gap-1.5 text-[0.6875rem]">
             <span className="text-muted-foreground mr-1">Mostrar</span>
             {[10, 20, 30, media.length].map((n, i) => {
               const isAll = i === 3;
@@ -478,8 +478,8 @@ export default function Insights() {
                   {mi.thumbnail_url ? <img src={mi.thumbnail_url} referrerPolicy="no-referrer" alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" /> : <MI className="h-6 w-6 text-muted-foreground" />}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] leading-snug line-clamp-2">{mi.caption || "(sem legenda)"}</p>
-                  <div className="flex flex-wrap gap-3 mt-1.5 text-[11px] text-muted-foreground">
+                  <p className="text-[0.78125rem] leading-snug line-clamp-2">{mi.caption || "(sem legenda)"}</p>
+                  <div className="flex flex-wrap gap-3 mt-1.5 text-[0.6875rem] text-muted-foreground">
                     <span className="flex items-center gap-1"><Eye className="h-3 w-3" /> {fmt(m(mi, "reach"))}</span>
                     <span className="flex items-center gap-1"><Heart className="h-3 w-3" /> {fmt(m(mi, "likes"))}</span>
                     <span className="flex items-center gap-1"><Bookmark className="h-3 w-3" /> {fmt(m(mi, "saved") + m(mi, "saves"))}</span>
@@ -491,18 +491,18 @@ export default function Insights() {
                     {mi.post_id && mi.posts ? (
                       // Já vinculado: mostra o post ligado + trocar (reabre seletor) e desvincular (postId null).
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1D1B18] bg-[#FFD3C2] border-[1.5px] border-foreground px-2.5 py-1 rounded-full">
+                        <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-bold text-[#1D1B18] bg-[#FFD3C2] border-[1.5px] border-foreground px-2.5 py-1 rounded-full">
                           <Link2 className="h-3 w-3" /> {[mi.posts.format, mi.posts.hook].filter(Boolean).join(" · ") || mi.posts.title || t("insights.linked")}
                         </span>
-                        <button onClick={() => setLinkFor(mi)} className="text-[11px] font-semibold text-muted-foreground hover:text-primary px-1.5 py-1 transition-colors">
+                        <button onClick={() => setLinkFor(mi)} className="text-[0.6875rem] font-semibold text-muted-foreground hover:text-primary px-1.5 py-1 transition-colors">
                           Trocar
                         </button>
-                        <button onClick={() => link.mutate({ insightId: mi.id, postId: null })} disabled={link.isPending} className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground hover:text-red-600 px-1.5 py-1 transition-colors disabled:opacity-50">
+                        <button onClick={() => link.mutate({ insightId: mi.id, postId: null })} disabled={link.isPending} className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-muted-foreground hover:text-red-600 px-1.5 py-1 transition-colors disabled:opacity-50">
                           <Unlink className="h-3 w-3" /> Desvincular
                         </button>
                       </div>
                     ) : (
-                      <button onClick={() => setLinkFor(mi)} className="inline-flex items-center gap-1.5 text-[11px] font-bold text-foreground bg-background border-[1.5px] border-dashed border-foreground px-2.5 py-1 rounded-full hover:border-primary/40 hover:text-primary">
+                      <button onClick={() => setLinkFor(mi)} className="inline-flex items-center gap-1.5 text-[0.6875rem] font-bold text-foreground bg-background border-[1.5px] border-dashed border-foreground px-2.5 py-1 rounded-full hover:border-primary/40 hover:text-primary">
                         <Link2 className="h-3 w-3" /> Vincular ao conteúdo do CRIA
                       </button>
                     )}
@@ -527,7 +527,7 @@ export default function Insights() {
           {/* Celular: o título e o selo numa linha, o botão embaixo (13/11/2026:
               espremidos lado a lado, "Cria IA" quebrava em duas linhas). */}
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2.5">
-            <h4 className="text-[18px] font-display font-extrabold flex items-center gap-2 whitespace-nowrap [&>*]:shrink-0">{t("insights.aiTitle")} <SeloIA /></h4>
+            <h4 className="text-[1.125rem] font-display font-extrabold flex items-center gap-2 whitespace-nowrap [&>*]:shrink-0">{t("insights.aiTitle")} <SeloIA /></h4>
             <Button variant="outline" size="sm" className="shrink-0 gap-1.5 rounded-full border-2 border-foreground font-bold shadow-[0_2px_0_hsl(var(--foreground))]" onClick={genReading} disabled={aiLoading}>
               {aiLoading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
               {aiRead ? t("insights.aiRedo") : t("insights.aiAnalyze")}
@@ -536,15 +536,15 @@ export default function Insights() {
 
           {aiRead ? (
             <div className="mt-3 grid md:grid-cols-[1.3fr_1fr] gap-5">
-              <ul className="space-y-2 text-[13.5px]">
+              <ul className="space-y-2 text-[0.84375rem]">
                 {aiRead.leituras.map((l, i) => (
                   <li key={i} className="flex gap-2"><TrendingUp className="h-4 w-4 text-[#00A652] shrink-0 mt-0.5" /><span>{l}</span></li>
                 ))}
               </ul>
               {aiRead.acoes.length > 0 && (
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-1.5">{t("insights.nextActions")}</p>
-                  <ul className="space-y-1.5 text-[13px]">
+                  <p className="text-[0.6875rem] uppercase tracking-wider font-bold text-muted-foreground mb-1.5">{t("insights.nextActions")}</p>
+                  <ul className="space-y-1.5 text-[0.8125rem]">
                     {aiRead.acoes.map((a, i) => (
                       <li key={i} className="flex gap-2"><Zap className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" /><span>{a}</span></li>
                     ))}
@@ -553,13 +553,13 @@ export default function Insights() {
               )}
             </div>
           ) : (
-            <ul className="mt-2.5 space-y-2 text-[13px]">
+            <ul className="mt-2.5 space-y-2 text-[0.8125rem]">
               <li className="flex gap-2"><TrendingUp className="h-4 w-4 text-green-600 shrink-0 mt-0.5" /><span>{t("insights.bestFormatTip", { format: fmtType(bestFormat.t) })}</span></li>
               <li className="flex gap-2"><TrendingUp className="h-4 w-4 text-green-600 shrink-0 mt-0.5" /><span>{t("insights.clickToAnalyze", { button: t("insights.aiAnalyze") })}</span></li>
             </ul>
           )}
 
-          <p className="text-[11.5px] text-muted-foreground mt-3 flex gap-2"><Info className="h-3.5 w-3.5 shrink-0 mt-0.5" /><span>“Seguidores por post” é estimativa (cruza a data do post com a variação diária). Alcance, salvos e interações são dados diretos da API do Instagram.</span></p>
+          <p className="text-[0.71875rem] text-muted-foreground mt-3 flex gap-2"><Info className="h-3.5 w-3.5 shrink-0 mt-0.5" /><span>“Seguidores por post” é estimativa (cruza a data do post com a variação diária). Alcance, salvos e interações são dados diretos da API do Instagram.</span></p>
         </div>
       )}
 
@@ -573,14 +573,14 @@ function Kpi({ icon: Icon, label, value, delta, up, bg, serie }: { icon: typeof 
   // o texto aqui é sempre #1D1B18, menos na ficha branca, que segue o tema.
   const claro = bg !== "bg-card";
   return (
-    <div className={`${bg} rounded-[18px] border-2 border-foreground p-3.5 sm:p-4 shadow-[2px_2px_0_hsl(var(--foreground))] min-w-0 flex flex-col gap-1.5 ${claro ? "text-[#1D1B18]" : ""}`}>
-      <div className="text-[11px] font-extrabold uppercase tracking-wider opacity-70 flex items-center gap-1.5"><Icon className="h-3.5 w-3.5" /> {label}</div>
+    <div className={`${bg} rounded-[18px] border-2 border-foreground p-3.5 sm:p-4 shadow-[2px_2px_0_hsl(var(--foreground))] min-w-0 flex flex-col gap-1.5 ${claro ? "text-foreground" : ""}`}>
+      <div className="text-[0.6875rem] font-extrabold uppercase tracking-wider opacity-70 flex items-center gap-1.5"><Icon className="h-3.5 w-3.5" /> {label}</div>
       <div className="flex items-end justify-between gap-2">
-        <div className="text-[28px] sm:text-[34px] leading-none font-display font-extrabold">{value}</div>
+        <div className="text-[1.75rem] sm:text-[2.125rem] leading-none font-display font-extrabold">{value}</div>
         {serie && serie.length > 2 && <MiniCurva serie={serie} />}
       </div>
       {delta && (
-        <span className={`self-start text-[11.5px] font-extrabold rounded-full border-2 border-[#1D1B18] px-2 py-0.5 ${up ? "bg-white text-[#1D1B18]" : "bg-[#1D1B18] text-white"}`}>{delta}</span>
+        <span className={`self-start text-[0.71875rem] font-extrabold rounded-full border-2 border-foreground px-2 py-0.5 ${up ? "bg-card text-foreground" : "bg-foreground text-background"}`}>{delta}</span>
       )}
     </div>
   );
@@ -613,7 +613,7 @@ function AbasInsights() {
     <div className="md:hidden sticky top-[calc(var(--topo-app)+56px)] z-30 -mx-4 mt-5 px-4 py-2.5 bg-background border-y-2 border-foreground flex gap-1.5 overflow-x-auto">
       {ABAS.map(([id, nome]) => (
         <button key={id} type="button" onClick={() => ir(id)}
-          className={`h-8 px-3 rounded-full text-[13px] font-display font-extrabold border-2 border-foreground whitespace-nowrap ${ativa === id ? "bg-[#EA4918] text-white" : "bg-card"}`}>
+          className={`h-8 px-3 rounded-full text-[0.8125rem] font-display font-extrabold border-2 border-foreground whitespace-nowrap ${ativa === id ? "bg-[#EA4918] text-white" : "bg-card"}`}>
           {nome}
         </button>
       ))}
@@ -634,18 +634,18 @@ function Driver({ icon: Icon, t, big, s, permalink, thumb, legenda }: { icon: ty
       className={`${CARD} p-3.5 flex items-center gap-3.5 ${clickable ? "cursor-pointer transition-transform hover:-translate-y-0.5" : ""}`}
     >
       {/* Polaroid: capa do post (ou o ícone, quando não há capa) com a legenda à mão. */}
-      <div className="shrink-0 w-[84px] bg-white border-2 border-[#1D1B18] p-1 pb-4 -rotate-2 shadow-[2px_2px_0_rgba(29,27,24,.2)] relative">
+      <div className="shrink-0 w-[84px] bg-card border-2 border-foreground p-1 pb-4 -rotate-2 shadow-[2px_2px_0_rgba(29,27,24,.2)] relative">
         <div className="aspect-[4/5] bg-muted grid place-items-center overflow-hidden">
           {thumb
             ? <img src={thumb} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
-            : <Icon className="h-6 w-6 text-[#1D1B18]/50" />}
+            : <Icon className="h-6 w-6 text-foreground/50" />}
         </div>
-        {legenda && <span className="absolute bottom-0 inset-x-0 text-center text-[13px] leading-4 text-[#1D1B18]" style={MAO}>{legenda}</span>}
+        {legenda && <span className="absolute bottom-0 inset-x-0 text-center text-[0.8125rem] leading-4 text-foreground" style={MAO}>{legenda}</span>}
       </div>
       <div className="min-w-0">
-        <div className="text-[10.5px] text-muted-foreground font-extrabold uppercase tracking-wider flex items-center gap-1.5"><Icon className="h-3.5 w-3.5" /> {t}</div>
-        <div className="font-display font-extrabold text-[15.5px] mt-1 leading-tight line-clamp-3">{big}</div>
-        <div className="text-[18px] leading-tight mt-1 text-[#1d6b3c]" style={MAO}>{s}{clickable ? " · abrir ↗" : ""}</div>
+        <div className="text-[0.65625rem] text-muted-foreground font-extrabold uppercase tracking-wider flex items-center gap-1.5"><Icon className="h-3.5 w-3.5" /> {t}</div>
+        <div className="font-display font-extrabold text-[0.96875rem] mt-1 leading-tight line-clamp-3">{big}</div>
+        <div className="text-[1.125rem] leading-tight mt-1 text-[#1d6b3c]" style={MAO}>{s}{clickable ? " · abrir ↗" : ""}</div>
       </div>
     </div>
   );
@@ -713,10 +713,10 @@ function LinkDialog({ insight, onClose, onPick }: { insight: MediaInsight | null
         {/* Já vinculado: mostra o vínculo atual e permite desvincular (postId null). */}
         {insight?.post_id && (
           <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2">
-            <span className="text-[11px] text-muted-foreground min-w-0">
+            <span className="text-[0.6875rem] text-muted-foreground min-w-0">
               Vinculado a: <span className="font-semibold text-foreground">{[insight.posts?.format, insight.posts?.hook].filter(Boolean).join(" · ") || insight.posts?.title || "post do CRIA"}</span>
             </span>
-            <button onClick={() => onPick(null)} className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:underline shrink-0">
+            <button onClick={() => onPick(null)} className="inline-flex items-center gap-1 text-[0.6875rem] font-bold text-red-600 hover:underline shrink-0">
               <Unlink className="h-3 w-3" /> Desvincular
             </button>
           </div>
@@ -742,15 +742,15 @@ function LinkDialog({ insight, onClose, onPick }: { insight: MediaInsight | null
             return (
               <div key={g.key}>
                 <div className="flex items-center gap-2 mb-2 sticky top-0 bg-background py-1 z-10">
-                  <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${getStatusClasses(g.key)}`}>{g.label}</span>
-                  <span className="text-[11px] text-muted-foreground">{g.items.length}</span>
+                  <span className={`text-[0.6875rem] font-bold px-2 py-0.5 rounded-full border ${getStatusClasses(g.key)}`}>{g.label}</span>
+                  <span className="text-[0.6875rem] text-muted-foreground">{g.items.length}</span>
                 </div>
                 <div className="space-y-1.5">
                   {shown.map((p) => (
                     <button key={p.id} onClick={() => onPick(p.id)}
                       className="w-full text-left px-3 py-2.5 rounded-xl border border-border hover:border-primary/40 hover:bg-primary/5 transition-colors">
                       <span className="text-sm font-medium block truncate">{p.title || "(sem título)"}</span>
-                      <span className="text-[11px] flex items-center gap-1.5 mt-0.5">
+                      <span className="text-[0.6875rem] flex items-center gap-1.5 mt-0.5">
                         {p.format && <span className={`font-bold uppercase tracking-wide ${FORMAT_TEXT_CLASS}`} style={formatColorVars(p.format)}>{FORMAT_LABELS[p.format] ?? p.format}</span>}
                         {p.published_at && <span className="text-muted-foreground">· {p.published_at.slice(0, 10)}</span>}
                       </span>
@@ -760,7 +760,7 @@ function LinkDialog({ insight, onClose, onPick }: { insight: MediaInsight | null
                 {g.items.length > GROUP_LIMIT && (
                   <button
                     onClick={() => setExpanded((e) => ({ ...e, [g.key]: !isOpen }))}
-                    className="mt-1.5 text-[11px] font-semibold text-primary hover:underline"
+                    className="mt-1.5 text-[0.6875rem] font-semibold text-primary hover:underline"
                   >
                     {isOpen ? "Ver menos" : `Ver mais (${g.items.length - GROUP_LIMIT})`}
                   </button>

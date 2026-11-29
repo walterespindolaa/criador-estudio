@@ -126,7 +126,7 @@ function DateField({ label, value, onChange }: { label: string; value: string; o
   const selected = value ? parseDateOnly(value) : undefined;
   return (
     <div className="flex-1 min-w-0">
-      <Label className="text-[11px] text-muted-foreground">{label}</Label>
+      <Label className="text-[0.6875rem] text-muted-foreground">{label}</Label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
@@ -331,7 +331,7 @@ export function TasksTab({ clienteFixo }: { clienteFixo?: string } = {}) {
         {/* O período continua salvo, só não vale aqui: melhor avisar do que a pessoa
             achar que o filtro sumiu (ou que o calendário está mostrando demais). */}
         {board === "calendario" && periodoAtivo && (
-          <span className="text-[11px] text-muted-foreground">O filtro de período vale no kanban; aqui o recorte é o mês.</span>
+          <span className="text-[0.6875rem] text-muted-foreground">O filtro de período vale no kanban; aqui o recorte é o mês.</span>
         )}
       </div>
 
@@ -363,7 +363,7 @@ export function TasksTab({ clienteFixo }: { clienteFixo?: string } = {}) {
               <div key={col.key} onDragOver={(e) => e.preventDefault()} onDrop={() => handleDrop(col.key)}>
                 <div className="flex items-center gap-2 px-1 mb-2">
                   <h4 className="text-sm font-medium text-foreground">{col.label}</h4>
-                  <Badge variant="secondary" className="text-[10px] h-5">{colTasks.length}</Badge>
+                  <Badge variant="secondary" className="text-[0.625rem] h-5">{colTasks.length}</Badge>
                 </div>
                 <div className="space-y-2 min-h-[120px] bg-muted/20 rounded-2xl p-2">
                   {colTasks.map((t) => {
@@ -382,17 +382,17 @@ export function TasksTab({ clienteFixo }: { clienteFixo?: string } = {}) {
                             <p className={cn("text-sm font-medium text-foreground", t.status === "concluida" && "line-through text-muted-foreground")}>{t.title}</p>
                             {t.description && <p className="text-xs text-muted-foreground truncate">{t.description}</p>}
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <Badge className={cn("text-[10px] h-5", PRIO_CLASS[t.priority])}>{CRM_TASK_PRIORITY_LABELS[t.priority]}</Badge>
+                              <Badge className={cn("text-[0.625rem] h-5", PRIO_CLASS[t.priority])}>{CRM_TASK_PRIORITY_LABELS[t.priority]}</Badge>
                               {nm && (
-                                <Badge variant="outline" className="text-[10px] h-5 gap-1"
+                                <Badge variant="outline" className="text-[0.625rem] h-5 gap-1"
                                   style={colorFor(t) ? { borderColor: `${colorFor(t)}66`, background: `${colorFor(t)}14`, color: colorFor(t)! } : undefined}>
                                   {colorFor(t) && <span className="w-1.5 h-1.5 rounded-full" style={{ background: colorFor(t)! }} />}
                                   {isLead(t) ? "Lead: " : ""}{nm}
                                 </Badge>
                               )}
-                              {overdue && <Badge className="text-[10px] h-5 bg-destructive/10 text-destructive gap-0.5"><AlertTriangle className="h-2.5 w-2.5" />Atrasada</Badge>}
+                              {overdue && <Badge className="text-[0.625rem] h-5 bg-destructive/10 text-destructive gap-0.5"><AlertTriangle className="h-2.5 w-2.5" />Atrasada</Badge>}
                             </div>
-                            {t.due_date && <div className="flex items-center gap-1 text-[11px] text-muted-foreground"><CalendarIcon className="h-3 w-3" />{shortDate(t.due_date)}</div>}
+                            {t.due_date && <div className="flex items-center gap-1 text-[0.6875rem] text-muted-foreground"><CalendarIcon className="h-3 w-3" />{shortDate(t.due_date)}</div>}
                           </div>
                         </div>
                       </div>
@@ -485,7 +485,7 @@ function TaskDialog({ task, defaultDue, defaultClient, clients, saving, onClose,
               <div className="flex items-baseline justify-between gap-2">
                 <Label className="text-xs">Horário</Label>
                 {/* O input de hora do navegador não tem como esvaziar. */}
-                {dueTime && <button type="button" onClick={() => setDueTime("")} className="text-[11px] font-body text-muted-foreground hover:text-destructive transition-colors">Limpar</button>}
+                {dueTime && <button type="button" onClick={() => setDueTime("")} className="text-[0.6875rem] font-body text-muted-foreground hover:text-destructive transition-colors">Limpar</button>}
               </div>
               <Input type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} className="rounded-xl" />
             </div>
@@ -533,10 +533,10 @@ function CalTaskChip({ t, cor, nome, today, dragging, onDragStart, onDragEnd, on
         dragging && "opacity-50 shadow-lg",
       )}
     >
-      <p className={cn("text-[11px] font-body font-semibold leading-tight truncate", done ? "line-through text-muted-foreground" : "text-foreground")}>
+      <p className={cn("text-[0.6875rem] font-body font-semibold leading-tight truncate", done ? "line-through text-muted-foreground" : "text-foreground")}>
         {t.due_time ? `${t.due_time.slice(0, 5)} · ` : ""}{t.title}
       </p>
-      <span className="mt-0.5 flex items-center gap-1 text-[9px] font-body text-muted-foreground">
+      <span className="mt-0.5 flex items-center gap-1 text-[0.5625rem] font-body text-muted-foreground">
         {done && <CheckCircle2 className="h-2.5 w-2.5 shrink-0 text-primary" />}
         {atrasada && <AlertTriangle className="h-2.5 w-2.5 shrink-0 text-destructive" />}
         {atrasada && <span className="font-bold text-destructive shrink-0">Atrasada</span>}
@@ -607,7 +607,7 @@ function TasksCalendar({ tasks, today, corDe, nomeDe, onOpen, onNewAt, onMove }:
       </div>
 
       <div className="hidden lg:grid lg:grid-cols-7 gap-2 mb-1">
-        {CAL_WD.map((w) => <p key={w} className="text-[10px] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">{w}</p>)}
+        {CAL_WD.map((w) => <p key={w} className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">{w}</p>)}
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
@@ -633,13 +633,13 @@ function TasksCalendar({ tasks, today, corDe, nomeDe, onOpen, onNewAt, onMove }:
                 <span className="flex items-baseline gap-1">
                   <span className={cn("text-sm font-display font-bold", isToday ? "text-primary" : "text-foreground")}>{d.getDate()}</span>
                   {/* No celular a grade tem 2 colunas, então o dia da semana ajuda a se localizar. */}
-                  <span className="lg:hidden text-[9px] uppercase font-body text-muted-foreground">{CAL_WD[d.getDay()]}</span>
+                  <span className="lg:hidden text-[0.5625rem] uppercase font-body text-muted-foreground">{CAL_WD[d.getDay()]}</span>
                 </span>
                 <button type="button" onClick={() => onNewAt(iso)} className="-m-1 grid h-7 w-7 place-items-center rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors" aria-label="Nova tarefa neste dia"><Plus className="h-3.5 w-3.5" /></button>
               </div>
               {visiveis.map((t) => <CalTaskChip key={t.id} {...chipProps(t)} onClick={() => onOpen(t)} />)}
               {resto > 0 && (
-                <button type="button" onClick={() => setDayModal(iso)} className="text-[10px] font-body font-semibold text-primary hover:underline text-left">
+                <button type="button" onClick={() => setDayModal(iso)} className="text-[0.625rem] font-body font-semibold text-primary hover:underline text-left">
                   +{resto} mais
                 </button>
               )}
@@ -652,7 +652,7 @@ function TasksCalendar({ tasks, today, corDe, nomeDe, onOpen, onNewAt, onMove }:
           o contador: abre a lista e dá pra arrastar pra um dia (ou clicar e editar). */}
       {semData.length > 0 && (
         <div className="mt-4 rounded-xl border border-dashed border-border p-3">
-          <button type="button" onClick={() => setSemDataOpen((o) => !o)} className="flex items-center gap-1.5 text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors">
+          <button type="button" onClick={() => setSemDataOpen((o) => !o)} className="flex items-center gap-1.5 text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors">
             <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", !semDataOpen && "-rotate-90")} />
             Sem data ({semData.length})
             <span className="normal-case tracking-normal font-normal">· arraste pra um dia</span>
@@ -673,7 +673,7 @@ function TasksCalendar({ tasks, today, corDe, nomeDe, onOpen, onNewAt, onMove }:
               {dayModal ? parseDateOnly(dayModal).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }) : ""}
             </DialogTitle>
           </DialogHeader>
-          <p className="text-[12px] font-body text-muted-foreground -mt-2">{doDia.length} tarefa(s) · clique pra editar</p>
+          <p className="text-[0.75rem] font-body text-muted-foreground -mt-2">{doDia.length} tarefa(s) · clique pra editar</p>
           <div className="space-y-1.5 mt-1 max-h-[60vh] overflow-y-auto">
             {doDia.map((t) => (
               <CalTaskChip key={t.id} {...chipProps(t)} onClick={() => { setDayModal(null); onOpen(t); }} />
@@ -714,7 +714,7 @@ function MateriaisPendentes({ clients, clientFilter, view, today, weekEnd }: {
 
   return (
     <div className="mb-4">
-      <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2 px-1">
+      <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-2 px-1">
         <Paperclip className="h-3.5 w-3.5" /> Materiais pendentes ({pendentes.length})
       </p>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -730,16 +730,16 @@ function MateriaisPendentes({ clients, clientFilter, view, today, weekEnd }: {
                 <Check className="h-3 w-3 opacity-0 hover:opacity-100" strokeWidth={3} />
               </button>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-body font-bold text-foreground truncate">{m.title}</span>
+                <span className="block text-[0.8125rem] font-body font-bold text-foreground truncate">{m.title}</span>
                 <span className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                  <Badge variant="outline" className="text-[10px] h-5 gap-1"
+                  <Badge variant="outline" className="text-[0.625rem] h-5 gap-1"
                     style={cor ? { borderColor: `${cor}66`, background: `${cor}14`, color: cor } : undefined}>
                     {cor && <span className="w-1.5 h-1.5 rounded-full" style={{ background: cor }} />}
                     {nomeDo(m)}
                   </Badge>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Material</span>
+                  <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Material</span>
                   {m.due_date && (
-                    <span className={cn("text-[11px] font-body", atrasado ? "text-red-600 font-bold" : "text-muted-foreground")}>
+                    <span className={cn("text-[0.6875rem] font-body", atrasado ? "text-red-600 font-bold" : "text-muted-foreground")}>
                       {m.due_date.split("-").reverse().slice(0, 2).join("/")}{atrasado ? " · atrasado" : ""}
                     </span>
                   )}

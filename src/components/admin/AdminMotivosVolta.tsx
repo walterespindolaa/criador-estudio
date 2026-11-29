@@ -50,21 +50,21 @@ export function AdminMotivosVolta() {
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-5 mb-5">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h3 className="font-display font-bold text-[16px] text-foreground">O que travou? · últimos 30 dias</h3>
-        <p className="text-[12px] font-body text-muted-foreground">
+        <h3 className="font-display font-bold text-[1rem] text-foreground">O que travou? · últimos 30 dias</h3>
+        <p className="text-[0.75rem] font-body text-muted-foreground">
           {isLoading ? "carregando..." : `${total} ${total === 1 ? "resposta" : "respostas"} · ${agoraNao} "agora não"${mediaDias !== null ? ` · ${mediaDias} dias fora em média` : ""}${querAviso ? ` · ${querAviso} querem aviso de função nova` : ""}`}
         </p>
       </div>
       {!isLoading && total === 0 ? (
-        <p className="mt-3 text-[13px] font-body text-muted-foreground">Ninguém respondeu ainda. A folha aparece pra criador que volta depois de 3 dias ou mais sem abrir o app.</p>
+        <p className="mt-3 text-[0.8125rem] font-body text-muted-foreground">Ninguém respondeu ainda. A folha aparece pra criador que volta depois de 3 dias ou mais sem abrir o app.</p>
       ) : (
         <ul className="mt-3 space-y-2">
           {ordem.map(({ k, n }) => {
             const pct = total ? Math.round((n / total) * 100) : 0;
             return (
               <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-                <span className="text-[13px] font-body text-foreground truncate">{ROTULOS[k].rotulo}</span>
-                <span className="text-[12px] font-body tabular-nums text-muted-foreground">{n} · {pct}%</span>
+                <span className="text-[0.8125rem] font-body text-foreground truncate">{ROTULOS[k].rotulo}</span>
+                <span className="text-[0.75rem] font-body tabular-nums text-muted-foreground">{n} · {pct}%</span>
                 <span className="col-span-2 h-2 overflow-hidden rounded-full bg-muted">
                   <i className="block h-full rounded-full" style={{ width: `${pct}%`, background: ROTULOS[k].cor }} />
                 </span>

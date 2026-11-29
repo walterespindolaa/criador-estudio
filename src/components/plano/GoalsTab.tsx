@@ -191,13 +191,13 @@ export function GoalsTab({
                         <h3 className="text-sm font-body font-semibold text-foreground truncate">{goal.title}</h3>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-body px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{categoryLabel}</span>
+                        <span className="text-[0.625rem] font-body px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{categoryLabel}</span>
                         {goal.category === "seguidores" && igConectado && (
-                          <span className="text-[10px] font-body font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 flex items-center gap-0.5">
+                          <span className="text-[0.625rem] font-body font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 flex items-center gap-0.5">
                             <TrendingUp className="h-2.5 w-2.5" /> auto do Instagram
                           </span>
                         )}
-                        <span className={`text-[10px] font-body px-1.5 py-0.5 rounded ${
+                        <span className={`text-[0.625rem] font-body px-1.5 py-0.5 rounded ${
                           goal.status === "concluida" ? "bg-secondary/20 text-secondary" :
                           goal.status === "pausada" ? "bg-muted text-muted-foreground" :
                           "bg-primary/10 text-primary"
@@ -205,12 +205,12 @@ export function GoalsTab({
                           {STATUS_GOAL.find(s => s.value === goal.status)?.label}
                         </span>
                         {goalMilestones.length > 0 && (
-                          <span className="text-[10px] font-body text-muted-foreground flex items-center gap-0.5">
+                          <span className="text-[0.625rem] font-body text-muted-foreground flex items-center gap-0.5">
                             <MilestoneIcon className="h-2.5 w-2.5" /> {completedMs}/{goalMilestones.length} marcos
                           </span>
                         )}
                         {goal.end_date && (
-                          <span className={`text-[10px] font-body flex items-center gap-0.5 ${
+                          <span className={`text-[0.625rem] font-body flex items-center gap-0.5 ${
                             goal.end_date < today && goal.status !== "concluida" ? "text-destructive" : "text-muted-foreground"
                           }`}>
                             <CalendarDays className="h-2.5 w-2.5" />
@@ -223,7 +223,7 @@ export function GoalsTab({
                     <div className="text-right flex-shrink-0 ml-3">
                       <p className="text-lg font-body font-bold text-foreground">{progress}%</p>
                       {target > 0 && (
-                        <p className="text-[10px] text-muted-foreground font-body">{current}/{target}</p>
+                        <p className="text-[0.625rem] text-muted-foreground font-body">{current}/{target}</p>
                       )}
                     </div>
                   </div>
@@ -281,7 +281,7 @@ export function GoalsTab({
                           <span className={`text-sm font-body flex-1 ${ms.completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
                             {ms.name}
                           </span>
-                          <button
+                          <button aria-label="Excluir"
                             type="button"
                             onClick={() => onDeleteMilestone(ms.id)}
                             className="p-0.5 hover:bg-destructive/10 rounded"
@@ -298,7 +298,7 @@ export function GoalsTab({
                           onKeyDown={(e) => e.key === "Enter" && onAddMilestone(goal.id)}
                           className="rounded-xl text-sm"
                         />
-                        <Button variant="outline" size="sm" onClick={() => onAddMilestone(goal.id)} disabled={!newMilestoneName.trim()}>
+                        <Button aria-label="Adicionar" variant="outline" size="sm" onClick={() => onAddMilestone(goal.id)} disabled={!newMilestoneName.trim()}>
                           <Plus className="h-4 w-4" />
                         </Button>
                       </div>
@@ -355,7 +355,7 @@ export function GoalsTab({
                     className={`w-full rounded-t-lg transition-all ${i === now.getMonth() ? "bg-primary" : "bg-muted"}`}
                     style={{ height: `${height}px` }}
                   />
-                  <span className="text-[10px] font-body text-muted-foreground mt-1">
+                  <span className="text-[0.625rem] font-body text-muted-foreground mt-1">
                     {new Date(now.getFullYear(), i, 1).toLocaleDateString("pt-BR", { month: "short" }).slice(0, 3)}
                   </span>
                 </div>

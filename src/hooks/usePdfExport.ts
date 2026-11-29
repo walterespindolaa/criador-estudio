@@ -124,6 +124,10 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   const { default: jsPDF } = await import("jspdf");
 
   await waitForImages(element);
+  // PDF sai sempre claro, mesmo com o app no modo escuro (29/11/2026): a ilha
+  // [data-sempre-claro] do index.css devolve as cores do modo claro.
+  const jaClaro = element.hasAttribute("data-sempre-claro");
+  if (!jaClaro) element.setAttribute("data-sempre-claro", "");
   // Precisa vir ANTES de qualquer medição (blocos, altura, largura).
   const restaurar = larguraFixa ? fixarLargura(element, larguraFixa) : null;
   try {
@@ -236,6 +240,7 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   return pdf;
   } finally {
     restaurar?.();
+    if (!jaClaro) element.removeAttribute("data-sempre-claro");
   }
 }
 

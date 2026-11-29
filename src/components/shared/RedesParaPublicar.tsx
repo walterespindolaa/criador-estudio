@@ -96,7 +96,7 @@ export function RedesParaPublicar({ userId, master }: { userId: string | null | 
   return (
     <div className="bg-card rounded-xl p-6 shadow-[var(--shadow-warm)] border border-border space-y-4">
       <h3 className="font-display font-semibold text-foreground flex flex-wrap items-center gap-2">
-        Redes pra publicar {master && <Selo tom="neutro">YouTube e TikTok: só master</Selo>}
+        Redes pra publicar {master && <Selo tom="neutro">TikTok: só master</Selo>}
       </h3>
       <p className="text-sm text-muted-foreground font-body leading-relaxed">Ligue as contas onde o Cria vai publicar por você. Cada rede pede o login dela uma vez.</p>
       {lista.isLoading

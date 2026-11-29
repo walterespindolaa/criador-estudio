@@ -1,10 +1,12 @@
 import { createRoot } from "react-dom/client";
+import { MotionConfig } from "framer-motion";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { I18nProvider } from "./lib/i18n";
 import App from "./App.tsx";
 import "./index.css";
 import { installGlobalErrorLogging } from "./lib/logError";
 import { iniciarTema, applyHero } from "./lib/applyTheme";
+import { ligarEscalaDoTexto } from "./lib/escalaTexto";
 import { applySidebarColor } from "./lib/sidebarTheme";
 import { estaInstalado } from "./lib/pwa";
 import { carregarFontesDoTema } from "./lib/fontesSobDemanda";
@@ -68,10 +70,17 @@ try {
   }
 } catch { /* localStorage indisponível: segue com a fonte padrão */ }
 
+// Letra base segue o texto grande do iPhone e do iPad (29/11/2026).
+ligarEscalaDoTexto();
+
 createRoot(document.getElementById("root")!).render(
   <I18nProvider>
     <ThemeProvider>
-      <App />
+      {/* Menos movimento (Ajustes do celular): as animações do framer-motion
+          viram troca simples no app todo (29/11/2026). O CSS já respeitava. */}
+      <MotionConfig reducedMotion="user">
+        <App />
+      </MotionConfig>
     </ThemeProvider>
   </I18nProvider>
 );

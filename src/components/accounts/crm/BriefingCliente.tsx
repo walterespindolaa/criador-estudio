@@ -202,8 +202,8 @@ export function BriefingCliente({
           <ClipboardList className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-display font-bold text-foreground">Briefing com o cliente</p>
-          <p className="text-[11.5px] font-body text-muted-foreground mt-0.5">
+          <p className="text-[0.875rem] font-display font-bold text-foreground">Briefing com o cliente</p>
+          <p className="text-[0.71875rem] font-body text-muted-foreground mt-0.5">
             {todas().length} perguntas pra conduzir a reunião. Você não precisa preencher tudo aqui embaixo:
             preencha o que virar decisão de conteúdo ({respondidas} de {comCampo.length} campos prontos).
           </p>
@@ -241,7 +241,7 @@ export function BriefingCliente({
         <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2">
           <FileText className="h-4 w-4 shrink-0 text-primary" />
           <a href={arquivoUrl} target="_blank" rel="noopener noreferrer"
-            className="min-w-0 flex-1 truncate text-[12.5px] font-body font-semibold text-foreground hover:text-primary hover:underline">
+            className="min-w-0 flex-1 truncate text-[0.78125rem] font-body font-semibold text-foreground hover:text-primary hover:underline">
             {arquivoNome || "briefing do cliente"}
           </a>
           {onRemoverAnexo && (
@@ -256,21 +256,21 @@ export function BriefingCliente({
       {aberto && (
         <div className="mt-3 space-y-3">
           <div className="rounded-xl border border-border bg-card p-3.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground mb-2.5">
+            <p className="flex items-center gap-1.5 text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-2.5">
               <MessageSquare className="h-3 w-3" /> Roteiro da reunião
             </p>
             <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
               {ROTEIRO_BRIEFING.map((b) => (
                 <div key={b.titulo}>
-                  <p className="text-[12px] font-display font-bold text-primary mb-1">{b.titulo}</p>
+                  <p className="text-[0.75rem] font-display font-bold text-primary mb-1">{b.titulo}</p>
                   <ul className="space-y-1">
                     {b.perguntas.map((p) => (
-                      <li key={p.label} className="text-[12.5px] font-body text-foreground leading-relaxed flex gap-1.5">
+                      <li key={p.label} className="text-[0.78125rem] font-body text-foreground leading-relaxed flex gap-1.5">
                         <span className="text-muted-foreground/50 shrink-0">·</span>
                         <span>
                           {p.label}
                           {p.ajuda && <span className="text-muted-foreground"> {p.ajuda}</span>}
-                          {p.chave && <span className="ml-1 text-[10px] font-semibold text-primary/70">(vira campo)</span>}
+                          {p.chave && <span className="ml-1 text-[0.625rem] font-semibold text-primary/70">(vira campo)</span>}
                         </span>
                       </li>
                     ))}
@@ -281,10 +281,10 @@ export function BriefingCliente({
           </div>
 
           <div className="rounded-xl border border-border bg-card p-3.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+            <p className="flex items-center gap-1.5 text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
               <Sparkles className="h-3 w-3" /> Pra CrIA organizar
             </p>
-            <p className="text-[11.5px] font-body text-muted-foreground leading-relaxed">
+            <p className="text-[0.71875rem] font-body text-muted-foreground leading-relaxed">
               Copie o texto pro ChatGPT ou pro Claude, cole junto a transcrição da reunião e traga as respostas de volta
               pros campos daqui. Ele foi instruído a escrever PRECISA CONFIRMAR em vez de inventar fato sobre a empresa.
             </p>

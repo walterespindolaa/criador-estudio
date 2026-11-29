@@ -43,7 +43,7 @@ function BarraProgresso({ atual, alvo }: { atual: number | null; alvo: number | 
       <div className="h-2 flex-1 rounded-full bg-muted overflow-hidden">
         <div className={cn("h-full rounded-full transition-all", pct >= 100 ? "bg-emerald-500" : "bg-primary")} style={{ width: `${pct}%` }} />
       </div>
-      <span className="text-[11px] font-body font-bold text-muted-foreground tabular-nums shrink-0">{pct}%</span>
+      <span className="text-[0.6875rem] font-body font-bold text-muted-foreground tabular-nums shrink-0">{pct}%</span>
     </div>
   );
 }
@@ -107,7 +107,7 @@ export function MetasPanel({ scope, externalClientId, compacto }: { scope: MetaS
         <div className="flex items-start gap-2">
           <div className="flex-1 min-w-0">
             <p className={cn("font-body font-semibold text-sm text-foreground leading-snug", feita && "line-through decoration-emerald-500/60")}>{m.title}</p>
-            <div className="flex items-center gap-2 flex-wrap mt-1 text-[11px] font-body text-muted-foreground">
+            <div className="flex items-center gap-2 flex-wrap mt-1 text-[0.6875rem] font-body text-muted-foreground">
               <span className="px-1.5 py-0.5 rounded bg-muted font-semibold">{catLabel}</span>
               {m.created_at && <span>criada em {dataBR(m.created_at)}</span>}
               {feita && m.concluida_em && <span className="text-emerald-600 font-semibold">✓ concluída em {dataBR(m.concluida_em)}</span>}
@@ -129,12 +129,12 @@ export function MetasPanel({ scope, externalClientId, compacto }: { scope: MetaS
             <BarraProgresso atual={m.current_value} alvo={m.target_value} />
             {!feita && (
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-body text-muted-foreground shrink-0">Onde estou:</span>
+                <span className="text-[0.6875rem] font-body text-muted-foreground shrink-0">Onde estou:</span>
                 {/* Atualiza no blur pra não gravar a cada tecla. A key remonta o
                    campo quando o valor muda por fora (ex.: editou no dialog). */}
                 <div className="relative">
                   {ehDinheiro(m.category) && (
-                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground">R$</span>
+                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[0.6875rem] text-muted-foreground">R$</span>
                   )}
                   <Input
                     key={`${m.id}-${m.current_value ?? 0}-${m.category}`}
@@ -147,7 +147,7 @@ export function MetasPanel({ scope, externalClientId, compacto }: { scope: MetaS
                     className={cn("h-7 rounded-lg text-xs text-right", ehDinheiro(m.category) ? "w-32 pl-7" : "w-24")}
                     inputMode={ehDinheiro(m.category) ? "decimal" : "numeric"} />
                 </div>
-                <span className="text-[11px] font-body text-muted-foreground">de {fmtValor(m.category, m.target_value)}</span>
+                <span className="text-[0.6875rem] font-body text-muted-foreground">de {fmtValor(m.category, m.target_value)}</span>
               </div>
             )}
           </>

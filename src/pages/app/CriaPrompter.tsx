@@ -211,10 +211,10 @@ export default function CriaPrompter() {
 
   const seloPrazo = (iso: string | null) => {
     const d = diasAte(iso);
-    if (d === null) return <span className="text-[11.5px] font-body font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">sem data pra postar</span>;
+    if (d === null) return <span className="text-[0.71875rem] font-body font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">sem data pra postar</span>;
     const texto = d < 0 ? `era pra ${dataCurta(iso!)}` : d === 0 ? "posta hoje" : d === 1 ? "posta amanhã" : `posta ${dataCurta(iso!)}`;
     return (
-      <span className={cn("text-[11.5px] font-body font-semibold px-2 py-0.5 rounded-full",
+      <span className={cn("text-[0.71875rem] font-body font-semibold px-2 py-0.5 rounded-full",
         d <= 2 ? "bg-[#FDE7DF] text-[#9A2E0E]" : "bg-[#E6EEFA] text-[#1F4E9A]")}>{texto}</span>
     );
   };
@@ -226,7 +226,7 @@ export default function CriaPrompter() {
       <div key={p.id} className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-2">
         <div className="flex items-center gap-1.5 flex-wrap">
           {p.format && (
-            <span className="text-[10.5px] font-body font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary">{p.format}</span>
+            <span className="text-[0.65625rem] font-body font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary">{p.format}</span>
           )}
           {seloPrazo(p.scheduled_date)}
           <DropdownMenu>
@@ -250,17 +250,17 @@ export default function CriaPrompter() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className="text-[15px] font-body font-semibold text-foreground leading-snug">{p.title}</p>
-        <p className="text-[13px] font-body text-muted-foreground leading-relaxed line-clamp-2">
+        <p className="text-[0.9375rem] font-body font-semibold text-foreground leading-snug">{p.title}</p>
+        <p className="text-[0.8125rem] font-body text-muted-foreground leading-relaxed line-clamp-2">
           {spoken ? spoken.replace(/\*\*/g, "") : "Sem roteiro ainda: preencha gancho e roteiro no post."}
         </p>
-        <p className="text-[11.5px] font-body text-muted-foreground">
+        <p className="text-[0.71875rem] font-body text-muted-foreground">
           Criado em {criadoEm(p.created_at)}{spoken ? ` · ${words} palavras · ~${minutos(words)} min` : " · roteiro vazio"}
         </p>
         <div className="mt-auto pt-2.5 border-t border-border/60 flex items-center gap-2 flex-wrap">
           {gravado ? (
             <>
-              <span className="text-[12.5px] font-body font-semibold text-primary inline-flex items-center gap-1.5">
+              <span className="text-[0.78125rem] font-body font-semibold text-primary inline-flex items-center gap-1.5">
                 <Check className="h-3.5 w-3.5" /> Gravado em {criadoEm(gravadosAqui[p.id] ?? p.updated_at)} · está em Pronto
               </span>
               <Button size="sm" variant="outline" className="ml-auto h-9" onClick={() => desfazerGravado(p)}>Desfazer</Button>
@@ -291,10 +291,10 @@ export default function CriaPrompter() {
     return (
       <div key={s.id} className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-2">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[10.5px] font-body font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary">{srcLabel ?? "Roteiro"}</span>
-          {s.folder && <span className="text-[11.5px] font-body font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground inline-flex items-center gap-1"><FolderOpen className="h-3 w-3" /> {s.folder}</span>}
-          {ctx === "biblioteca" && naFila && <span className="text-[11.5px] font-body font-semibold px-2 py-0.5 rounded-full bg-[#FDE7DF] text-[#9A2E0E]">pra gravar</span>}
-          {ctx === "biblioteca" && s.gravado_em && <span className="text-[11.5px] font-body font-semibold px-2 py-0.5 rounded-full bg-[#E3F4EA] text-[#13663A]">gravado {criadoEm(s.gravado_em)}</span>}
+          <span className="text-[0.65625rem] font-body font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary">{srcLabel ?? "Roteiro"}</span>
+          {s.folder && <span className="text-[0.71875rem] font-body font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground inline-flex items-center gap-1"><FolderOpen className="h-3 w-3" /> {s.folder}</span>}
+          {ctx === "biblioteca" && naFila && <span className="text-[0.71875rem] font-body font-semibold px-2 py-0.5 rounded-full bg-[#FDE7DF] text-[#9A2E0E]">pra gravar</span>}
+          {ctx === "biblioteca" && s.gravado_em && <span className="text-[0.71875rem] font-body font-semibold px-2 py-0.5 rounded-full bg-[#E3F4EA] text-[#13663A]">gravado {criadoEm(s.gravado_em)}</span>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Mais ações">
@@ -326,17 +326,17 @@ export default function CriaPrompter() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className="text-[15px] font-body font-semibold text-foreground leading-snug">{s.title}</p>
-        <p className="text-[13px] font-body text-muted-foreground leading-relaxed line-clamp-2">
+        <p className="text-[0.9375rem] font-body font-semibold text-foreground leading-snug">{s.title}</p>
+        <p className="text-[0.8125rem] font-body text-muted-foreground leading-relaxed line-clamp-2">
           {s.script.slice(0, 200) || "Roteiro vazio"}
         </p>
-        <p className="text-[11.5px] font-body text-muted-foreground">
+        <p className="text-[0.71875rem] font-body text-muted-foreground">
           Criado em {criadoEm(s.created_at)} · {words} palavras · ~{minutos(words)} min
         </p>
         <div className="mt-auto pt-2.5 border-t border-border/60 flex items-center gap-2 flex-wrap">
           {ctx === "gravado" ? (
             <>
-              <span className="text-[12.5px] font-body font-semibold text-primary inline-flex items-center gap-1.5">
+              <span className="text-[0.78125rem] font-body font-semibold text-primary inline-flex items-center gap-1.5">
                 <Check className="h-3.5 w-3.5" /> Gravado em {criadoEm(s.gravado_em ?? s.updated_at)}
               </span>
               <Button size="sm" variant="outline" className="ml-auto h-9" disabled={filaMut.isPending} onClick={() => roteiroPraFila(s)}>Desfazer</Button>
@@ -378,7 +378,7 @@ export default function CriaPrompter() {
           </span>
           <div>
             <h1 className="font-display text-xl md:text-2xl font-extrabold text-foreground tracking-tight">Cria Prompter</h1>
-            <p className="text-[13px] font-body text-muted-foreground">
+            <p className="text-[0.8125rem] font-body text-muted-foreground">
               Teleprompter com comando de voz: o texto segue a sua fala. Grave direto daqui.
             </p>
           </div>
@@ -392,15 +392,15 @@ export default function CriaPrompter() {
       <div data-tour="prompter-abas" role="tablist" aria-label="Seções do Prompter" className="mt-6 flex items-center gap-2 flex-wrap border-b border-border pb-3">
         {ABAS.map((a) => (
           <button key={a.k} role="tab" aria-selected={aba === a.k} onClick={() => setAba(a.k)}
-            className={cn("h-10 px-3.5 rounded-full border text-[13.5px] font-body font-semibold inline-flex items-center gap-2 transition-colors",
+            className={cn("h-10 px-3.5 rounded-full border text-[0.84375rem] font-body font-semibold inline-flex items-center gap-2 transition-colors",
               aba === a.k ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-foreground/80 hover:text-foreground")}>
             {a.k === "gravar" ? <Kanban className="h-4 w-4" /> : a.k === "roteiros" ? <FolderOpen className="h-4 w-4" /> : <Check className="h-4 w-4" />}
             {a.nome}
-            <span className={cn("min-w-[22px] h-[22px] px-1.5 rounded-full grid place-items-center text-[11.5px]",
+            <span className={cn("min-w-[22px] h-[22px] px-1.5 rounded-full grid place-items-center text-[0.71875rem]",
               aba === a.k ? "bg-white/20" : "bg-muted")}>{a.n}</span>
           </button>
         ))}
-        <span className="ml-auto text-[12.5px] font-body text-muted-foreground hidden md:inline">{ABAS.find((a) => a.k === aba)?.dica}</span>
+        <span className="ml-auto text-[0.78125rem] font-body text-muted-foreground hidden md:inline">{ABAS.find((a) => a.k === aba)?.dica}</span>
       </div>
 
       {/* Pra gravar */}
@@ -471,7 +471,7 @@ export default function CriaPrompter() {
         <button
           onClick={() => setCurFolder("all")}
           className={cn(
-            "px-3.5 h-8 rounded-full text-[13px] font-body font-medium border transition-colors",
+            "px-3.5 h-8 rounded-full text-[0.8125rem] font-body font-medium border transition-colors",
             curFolder === "all" ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground hover:text-foreground",
           )}
         >
@@ -485,7 +485,7 @@ export default function CriaPrompter() {
               curFolder === f ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground",
             )}
           >
-            <button onClick={() => setCurFolder(f)} className={cn("pl-3.5 pr-1 h-8 text-[13px] font-body font-medium", curFolder !== f && "hover:text-foreground")}>
+            <button onClick={() => setCurFolder(f)} className={cn("pl-3.5 pr-1 h-8 text-[0.8125rem] font-body font-medium", curFolder !== f && "hover:text-foreground")}>
               {f}
             </button>
             <DropdownMenu>
@@ -505,7 +505,7 @@ export default function CriaPrompter() {
             </DropdownMenu>
           </div>
         ))}
-        <span className="text-[11px] font-body text-muted-foreground inline-flex items-center gap-1">
+        <span className="text-[0.6875rem] font-body text-muted-foreground inline-flex items-center gap-1">
           <FolderOpen className="h-3.5 w-3.5" /> pasta se define ao salvar o roteiro
         </span>
       </div>
@@ -543,7 +543,7 @@ export default function CriaPrompter() {
         {/* 25/10/2026: o modo por voz voltou a seguir palavra por palavra, pela
             transcrição na nuvem (edge prompter-voz + vozNuvem.ts), que usa o
             mesmo microfone da gravação. Sem conexão, cai no modo por volume. */}
-        <ul className="text-[13px] font-body text-muted-foreground leading-relaxed space-y-1.5">
+        <ul className="text-[0.8125rem] font-body text-muted-foreground leading-relaxed space-y-1.5">
           <li><span className="font-semibold text-foreground">Por voz:</span> o texto segue as suas palavras, inclusive gravando no iPhone. Pulou um trecho ou voltou pra repetir, ele acha. Sem internet, anda enquanto você fala e para quando você para.</li>
           <li><span className="font-semibold text-foreground">Rolagem:</span> anda sozinho na velocidade que você escolhe no − / + da lateral (em palavras por minuto).</li>
           <li><span className="font-semibold text-foreground">Toque no texto</span> pra pausar e continuar. As setas ← → pulam de cena num teclado ou controle Bluetooth.</li>
@@ -584,9 +584,9 @@ export default function CriaPrompter() {
                 placeholder="Cole ou escreva seu roteiro aqui..."
                 value={editor.script}
                 onChange={(e) => setEditor({ ...editor, script: e.target.value })}
-                className="min-h-[200px] font-body text-[15px] leading-relaxed"
+                className="min-h-[200px] font-body text-[0.9375rem] leading-relaxed"
               />
-              <p className="text-[11px] font-body text-muted-foreground">
+              <p className="text-[0.6875rem] font-body text-muted-foreground">
                 {wordCount(editor.script)} palavras · ~{Math.max(1, Math.ceil(wordCount(editor.script) / 140))} min a 140 wpm ·
                 Dica: <b>**destaque**</b> e <b>[pausa]</b>
               </p>

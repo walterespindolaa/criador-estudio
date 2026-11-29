@@ -103,25 +103,25 @@ function UltimoPost({ post, base }: { post: MediaInsight; base: MediaInsight[] }
         ) : (
           <div className="grid h-full w-full place-items-center text-muted-foreground"><ImageOff className="h-5 w-5" /></div>
         )}
-        <span className="absolute left-1.5 top-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-[9.5px] font-body font-bold text-white">
+        <span className="absolute left-1.5 top-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-[0.59375rem] font-body font-bold text-white">
           {rotuloTipo(post.media_type)} · {tempoRelativo(post.posted_at)}
         </span>
       </div>
       <div className="min-w-0">
-        <p className="line-clamp-2 text-[13px] font-body font-bold leading-snug text-foreground">{tituloDoPost(post)}</p>
+        <p className="line-clamp-2 text-[0.8125rem] font-body font-bold leading-snug text-foreground">{tituloDoPost(post)}</p>
         {vazio ? (
-          <p className="mt-2 inline-block rounded-lg bg-amber-100 px-2 py-1 text-[11.5px] font-body leading-snug text-amber-900">
+          <p className="mt-2 inline-block rounded-lg bg-amber-100 px-2 py-1 text-[0.71875rem] font-body leading-snug text-amber-900">
             {recente(post)
               ? "Métricas chegando: o Instagram leva algumas horas"
               : "O Instagram ainda não devolveu números deste post"}
           </p>
         ) : (
         <>
-        <p className="mt-0.5 mb-2 text-[11.5px] font-body text-muted-foreground">
+        <p className="mt-0.5 mb-2 text-[0.71875rem] font-body text-muted-foreground">
           vs. a média dos seus últimos {Math.min(base.length, 10)} {rotuloBase(post.media_type)}
         </p>
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-body text-muted-foreground">
-          {nums.map((x) => <span key={x.l}><b className="text-[13px] text-foreground">{x.n}</b> {x.l}</span>)}
+          {nums.map((x) => <span key={x.l}><b className="text-[0.8125rem] text-foreground">{x.n}</b> {x.l}</span>)}
         </div>
         </>
         )}
@@ -173,7 +173,7 @@ function StatBox({
 }) {
   return (
     <div className="rounded-xl border border-border bg-background/40 px-3 py-2.5">
-      <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] uppercase tracking-wider font-body font-semibold text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-[0.625rem] sm:text-[0.6875rem] uppercase tracking-wider font-body font-semibold text-muted-foreground">
         <Icon className="h-3.5 w-3.5 text-primary shrink-0" strokeWidth={1.75} />
         <span className="truncate">{label}</span>
       </div>
@@ -181,7 +181,7 @@ function StatBox({
         {value}
       </div>
       {delta && (
-        <div className={cn("text-[10px] sm:text-[11px] font-body font-bold mt-1", up ? "text-emerald-600" : "text-red-500")}>
+        <div className={cn("text-[0.625rem] sm:text-[0.6875rem] font-body font-bold mt-1", up ? "text-emerald-600" : "text-red-500")}>
           {delta}
         </div>
       )}
@@ -372,7 +372,7 @@ export function InstagramPulse() {
       {direction && (
         <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-200/60 bg-emerald-50 px-3.5 py-2.5 dark:border-emerald-500/20 dark:bg-emerald-500/10">
           <TrendingUp className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5 dark:text-emerald-400" strokeWidth={2} />
-          <p className="text-[13px] font-body font-medium text-emerald-800 leading-snug dark:text-emerald-300">{direction}</p>
+          <p className="text-[0.8125rem] font-body font-medium text-emerald-800 leading-snug dark:text-emerald-300">{direction}</p>
         </div>
       )}
     </PulseCard>
@@ -505,11 +505,11 @@ export function NumerosInstagram({ r }: { r: ReturnType<typeof useResumoInstagra
   ];
   return (
     <div className="min-w-0">
-      <p className="text-[11px] font-body font-bold uppercase tracking-[0.08em] text-muted-foreground">Seguidores</p>
+      <p className="text-[0.6875rem] font-body font-bold uppercase tracking-[0.08em] text-muted-foreground">Seguidores</p>
       <div className="mt-1 flex flex-wrap items-end gap-2.5">
-        <span className="font-display font-extrabold text-[44px] sm:text-[52px] leading-[0.85] tabular-nums text-foreground">{fmtNum(r.seguidores)}</span>
+        <span className="font-display font-extrabold text-[2.75rem] sm:text-[3.25rem] leading-[0.85] tabular-nums text-foreground">{fmtNum(r.seguidores)}</span>
         {r.seguidoresDelta != null && (
-          <span className={cn("mb-1 inline-flex items-center rounded-full border-2 border-[#1D1B18] px-2.5 py-0.5 text-[12px] font-body font-extrabold text-[#1D1B18]",
+          <span className={cn("mb-1 inline-flex items-center rounded-full border-2 border-foreground px-2.5 py-0.5 text-[0.75rem] font-body font-extrabold text-foreground",
             r.seguidoresDelta >= 0 ? "bg-[#D8F2E0]" : "bg-[#FFD3C2]")}>
             {r.seguidoresDelta >= 0 ? "▲" : "▼"} {sinal(r.seguidoresDelta)} em 30 dias
           </span>
@@ -518,10 +518,10 @@ export function NumerosInstagram({ r }: { r: ReturnType<typeof useResumoInstagra
       <MiniCurva valores={r.serieSeguidores} className="mt-2.5" />
       <div className="mt-3 grid grid-cols-3 gap-2">
         {fichas.map((f) => (
-          <div key={f.rotulo} className={cn("min-w-0 rounded-2xl border-2 border-[#1D1B18] px-2.5 py-2 text-[#1D1B18] shadow-[2px_2px_0_#1D1B18]", f.cor)}>
-            <p className="text-[10px] sm:text-[11px] font-body font-bold uppercase tracking-[0.05em] truncate">{f.rotulo}</p>
-            <p className="font-display font-extrabold text-[20px] sm:text-[24px] leading-tight tabular-nums truncate">{f.valor}</p>
-            {f.delta && <p className="text-[11.5px] font-body font-bold">{f.bom ? "▲" : "▼"} {f.delta}</p>}
+          <div key={f.rotulo} className={cn("min-w-0 rounded-2xl border-2 border-foreground px-2.5 py-2 text-foreground shadow-[2px_2px_0_hsl(var(--foreground))]", f.cor)}>
+            <p className="text-[0.625rem] sm:text-[0.6875rem] font-body font-bold uppercase tracking-[0.05em] truncate">{f.rotulo}</p>
+            <p className="font-display font-extrabold text-[1.25rem] sm:text-[1.5rem] leading-tight tabular-nums truncate">{f.valor}</p>
+            {f.delta && <p className="text-[0.71875rem] font-body font-bold">{f.bom ? "▲" : "▼"} {f.delta}</p>}
           </div>
         ))}
       </div>
@@ -539,28 +539,28 @@ export function PolaroidMaisFuncionou({ mais, acao }: { mais: MaisFuncionou; aca
   ].filter(Boolean) as { t: string; forte: boolean }[];
   return (
     <div className="min-w-0">
-      <p className="text-[11px] font-body font-bold uppercase tracking-[0.08em] text-muted-foreground">O que mais funcionou</p>
+      <p className="text-[0.6875rem] font-body font-bold uppercase tracking-[0.08em] text-muted-foreground">O que mais funcionou</p>
       <div className="mt-2.5 flex items-start gap-3.5">
-        <div className="w-[96px] sm:w-[112px] shrink-0 -rotate-3 border-2 border-[#1D1B18] bg-white p-1.5 pb-6 shadow-[3px_3px_0_rgba(29,27,24,.2)] relative">
+        <div className="w-[96px] sm:w-[112px] shrink-0 -rotate-3 border-2 border-foreground bg-card p-1.5 pb-6 shadow-[3px_3px_0_rgba(29,27,24,.2)] relative">
           <div className="aspect-[4/5] overflow-hidden bg-[#E7D9C4]">
             {mais.thumb && <img src={mais.thumb} alt="" loading="lazy" className="h-full w-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />}
           </div>
-          <span className="absolute inset-x-0 bottom-0.5 text-center text-[15px] font-bold leading-tight text-[#1D1B18]" style={{ fontFamily: "Caveat, cursive" }}>
+          <span className="absolute inset-x-0 bottom-0.5 text-center text-[0.9375rem] font-bold leading-tight text-foreground" style={{ fontFamily: "Caveat, cursive" }}>
             {[mais.dia, mais.tipo.toLowerCase()].filter(Boolean).join(" · ")}
           </span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-display font-extrabold text-[16px] sm:text-[17px] leading-snug line-clamp-3 text-foreground">{mais.titulo}</p>
+          <p className="font-display font-extrabold text-[1rem] sm:text-[1.0625rem] leading-snug line-clamp-3 text-foreground">{mais.titulo}</p>
           {chips.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {chips.map((c) => (
-                <span key={c.t} className={cn("rounded-full border-[1.8px] border-[#1D1B18] px-2 py-0.5 text-[11.5px] font-body font-bold",
-                  c.forte ? "bg-[#00A652] text-white" : "bg-white text-[#1D1B18]")}>{c.t}</span>
+                <span key={c.t} className={cn("rounded-full border-[1.8px] border-foreground px-2 py-0.5 text-[0.71875rem] font-body font-bold",
+                  c.forte ? "bg-[#00A652] text-white" : "bg-card text-foreground")}>{c.t}</span>
               ))}
             </div>
           )}
           {mais.vezes != null && (
-            <p className="mt-2 text-[20px] leading-tight font-bold text-[#1d6b3c] dark:text-emerald-400" style={{ fontFamily: "Caveat, cursive" }}>
+            <p className="mt-2 text-[1.25rem] leading-tight font-bold text-[#1d6b3c] dark:text-emerald-400" style={{ fontFamily: "Caveat, cursive" }}>
               {fmtVezes(mais.vezes)} o seu alcance normal ✎
             </p>
           )}

@@ -116,7 +116,7 @@ export function PartnerApplyDrawer({ open, onOpenChange }: Props) {
         <form onSubmit={onSubmit} className="space-y-5 mt-4">
           {/* Sobre você */}
           <section className="space-y-3">
-            <h3 className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">Sobre você</h3>
+            <h3 className="text-[0.6875rem] uppercase tracking-wider font-semibold text-muted-foreground">Sobre você</h3>
 
             <div className="space-y-1.5">
               <Label className="font-body text-xs">Nome completo</Label>
@@ -175,7 +175,7 @@ export function PartnerApplyDrawer({ open, onOpenChange }: Props) {
 
           {/* Dados de pagamento */}
           <section className="space-y-3 pt-2 border-t border-border">
-            <h3 className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground pt-1">Dados de pagamento</h3>
+            <h3 className="text-[0.6875rem] uppercase tracking-wider font-semibold text-muted-foreground pt-1">Dados de pagamento</h3>
 
             <div className="space-y-1.5">
               <Label className="font-body text-xs">CPF</Label>

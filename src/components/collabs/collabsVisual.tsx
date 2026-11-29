@@ -88,7 +88,7 @@ export function Clipe({ className }: { className?: string }) {
 /** Carimbo de borracha: "a receber" / "pago dd/mm". */
 export function Carimbo({ children, cor = "#EB4918" }: { children: ReactNode; cor?: string }) {
   return (
-    <span className="inline-block -rotate-6 rounded-lg border-2 px-2.5 py-0.5 text-[19px] leading-tight" style={{ ...MAO, color: cor, borderColor: cor }}>
+    <span className="inline-block -rotate-6 rounded-lg border-2 px-2.5 py-0.5 text-[1.1875rem] leading-tight" style={{ ...MAO, color: cor, borderColor: cor }}>
       {children}
     </span>
   );
@@ -106,7 +106,7 @@ export function Quadradinhos({ c }: { c: CollabWithDeliverables }) {
           {d.published && <svg viewBox="0 0 10 10" className="h-2.5 w-2.5"><path d="M2 5.2 4.2 7.4 8 3" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" /></svg>}
         </span>
       ))}
-      {c.total > vis.length && <span className="text-[10px] font-body font-bold text-muted-foreground">+{c.total - vis.length}</span>}
+      {c.total > vis.length && <span className="text-[0.625rem] font-body font-bold text-muted-foreground">+{c.total - vis.length}</span>}
     </span>
   );
 }

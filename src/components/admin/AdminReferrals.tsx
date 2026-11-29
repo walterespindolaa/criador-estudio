@@ -130,15 +130,15 @@ export function AdminReferrals() {
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-2xl border border-emerald-200/50 bg-emerald-50/50 dark:bg-emerald-500/5 p-4 min-w-0">
-          <p className="text-[10px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-semibold">A pagar</p>
+          <p className="text-[0.625rem] uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-semibold">A pagar</p>
           <p className="text-xl font-display font-extrabold text-foreground mt-0.5 truncate">{formatBRL(totals.payable)}</p>
         </div>
         <div className="rounded-2xl border border-amber-200/50 bg-amber-50/50 dark:bg-amber-500/5 p-4 min-w-0">
-          <p className="text-[10px] uppercase tracking-wider text-amber-700 dark:text-amber-400 font-semibold">Em carência</p>
+          <p className="text-[0.625rem] uppercase tracking-wider text-amber-700 dark:text-amber-400 font-semibold">Em carência</p>
           <p className="text-xl font-display font-extrabold text-foreground mt-0.5 truncate">{formatBRL(totals.pending)}</p>
         </div>
         <div className="rounded-2xl border border-border bg-muted/30 p-4 min-w-0">
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Pago no total</p>
+          <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Pago no total</p>
           <p className="text-xl font-display font-extrabold text-foreground mt-0.5 truncate">{formatBRL(totals.paid)}</p>
         </div>
       </div>
@@ -190,7 +190,7 @@ export function AdminReferrals() {
                       <p className="font-body font-semibold text-foreground truncate max-w-[160px]">{r.partner_name || "-"}</p>
                       {r.partner_pix && (
                         <div className="flex items-center gap-1 mt-0.5 min-w-0">
-                          <span className="text-[10px] text-muted-foreground font-mono truncate max-w-[120px]">{r.partner_pix}</span>
+                          <span className="text-[0.625rem] text-muted-foreground font-mono truncate max-w-[120px]">{r.partner_pix}</span>
                           <CopyButton text={r.partner_pix} />
                         </div>
                       )}
@@ -201,7 +201,7 @@ export function AdminReferrals() {
                     <td className="px-4 py-3 text-xs text-muted-foreground font-body">{formatBRL(r.gross_amount_cents)}</td>
                     <td className="px-4 py-3 text-sm font-display font-bold text-foreground">{formatBRL(r.net_amount_cents)}</td>
                     <td className="px-4 py-3">
-                      <span className={cn("inline-flex items-center gap-1 text-[10px] font-body font-semibold px-1.5 py-0.5 rounded-full border", STATUS_BADGE[r.status])}>
+                      <span className={cn("inline-flex items-center gap-1 text-[0.625rem] font-body font-semibold px-1.5 py-0.5 rounded-full border", STATUS_BADGE[r.status])}>
                         <Icon className="h-2.5 w-2.5" />
                         {STATUS_LABEL[r.status]}
                       </span>
@@ -216,13 +216,13 @@ export function AdminReferrals() {
                           parceira duas vezes. O botão agora aponta pro
                           fechamento mensal em "Parceiras e comissão". */}
                       {r.status === "payable" ? (
-                        <span className="text-[11px] text-muted-foreground font-body">pague em Parceiras e comissão</span>
+                        <span className="text-[0.6875rem] text-muted-foreground font-body">pague em Parceiras e comissão</span>
                       ) : r.status === "paid" && r.payout_proof_url ? (
                         <a href={r.payout_proof_url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
                           Comprovante
                         </a>
                       ) : (
-                        <span className="text-[10px] text-muted-foreground font-body">-</span>
+                        <span className="text-[0.625rem] text-muted-foreground font-body">-</span>
                       )}
                     </td>
                   </tr>
@@ -247,7 +247,7 @@ export function AdminReferrals() {
           <div className="space-y-4 mt-2">
             {payoutTarget?.partner_pix && (
               <div className="rounded-xl border border-border bg-muted/30 px-3 py-2 min-w-0">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">Chave Pix</p>
+                <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">Chave Pix</p>
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="flex-1 min-w-0 truncate text-sm font-mono text-foreground">{payoutTarget.partner_pix}</span>
                   <CopyButton text={payoutTarget.partner_pix} />

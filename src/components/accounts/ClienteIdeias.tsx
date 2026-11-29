@@ -124,7 +124,7 @@ export function ClienteIdeias({ clientId, criaOwnerId, extClient = null }: {
     <div className="space-y-4">
       {/* Explicação, didática de propósito. */}
       <div className="rounded-2xl border border-primary/15 bg-primary/[0.04] px-4 py-3">
-        <p className="text-[13px] font-body text-foreground/85 leading-relaxed">
+        <p className="text-[0.8125rem] font-body text-foreground/85 leading-relaxed">
           Tudo que inspira este cliente, num lugar só. O que <strong>ele</strong> pensou, o que <strong>ele</strong> salvou,
           o que a <strong>Cria IA</strong> tirou dos concorrentes e o que <strong>você</strong> guardou.
         </p>
@@ -138,17 +138,17 @@ export function ClienteIdeias({ clientId, criaOwnerId, extClient = null }: {
           return (
             <button key={a.key} onClick={() => !off && setAba(a.key)} disabled={off}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-body font-semibold border transition-colors",
+                "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[0.8125rem] font-body font-semibold border transition-colors",
                 aba === a.key ? "bg-primary/10 border-primary/30 text-primary" : "bg-card border-border text-muted-foreground hover:text-foreground",
                 off && "opacity-40 cursor-not-allowed",
               )}>
               <Icon className="h-3.5 w-3.5" /> {a.label}
-              <span className="text-[11px] opacity-70">{contagem[a.key]}</span>
+              <span className="text-[0.6875rem] opacity-70">{contagem[a.key]}</span>
             </button>
           );
         })}
       </div>
-      <p className="text-[12px] font-body text-muted-foreground -mt-1">{abaAtual.hint}</p>
+      <p className="text-[0.75rem] font-body text-muted-foreground -mt-1">{abaAtual.hint}</p>
 
       {semCria && (aba === "cliente" || aba === "salvos-cliente") && (
         <Vazio titulo="Este cliente não usa o Cria" texto="As ideias e os salvos dele só aparecem aqui quando ele tem conta no Cria." />
@@ -174,7 +174,7 @@ export function ClienteIdeias({ clientId, criaOwnerId, extClient = null }: {
                   {i.status && <Chip tone="muted">{i.status}</Chip>}
                 </div>
                 <p className="text-sm font-display font-bold text-foreground">{i.title}</p>
-                {i.notes && <p className="text-[12.5px] font-body text-muted-foreground mt-1 whitespace-pre-wrap leading-relaxed">{i.notes}</p>}
+                {i.notes && <p className="text-[0.78125rem] font-body text-muted-foreground mt-1 whitespace-pre-wrap leading-relaxed">{i.notes}</p>}
               </div>
             ))}
           </div>
@@ -232,10 +232,10 @@ export function ClienteIdeias({ clientId, criaOwnerId, extClient = null }: {
                   </button>
                 </div>
                 <p className="text-sm font-display font-bold text-foreground mt-1.5">{i.title}</p>
-                {i.rationale && <p className="text-[12.5px] font-body text-muted-foreground mt-1 leading-relaxed">{i.rationale}</p>}
+                {i.rationale && <p className="text-[0.78125rem] font-body text-muted-foreground mt-1 leading-relaxed">{i.rationale}</p>}
                 <div className="flex gap-1.5 mt-3 pt-2.5 border-t border-border/60">
                   {(["usar", "usada", "descartada"] as const).map((s) => (
-                    <Button key={s} size="sm" variant={i.status === s ? "default" : "outline"} className="h-7 text-[11px]"
+                    <Button key={s} size="sm" variant={i.status === s ? "default" : "outline"} className="h-7 text-[0.6875rem]"
                       onClick={() => setStatus.mutate({ id: i.id, status: s })}>
                       {s === "usar" ? "Usar" : s === "usada" ? "Usada" : "Descartar"}
                     </Button>
@@ -252,7 +252,7 @@ export function ClienteIdeias({ clientId, criaOwnerId, extClient = null }: {
         <>
           <div className="rounded-2xl border border-border bg-card p-4">
             <p className="text-sm font-display font-bold text-foreground mb-1">Guardar uma referência</p>
-            <p className="text-[12px] font-body text-muted-foreground mb-3">
+            <p className="text-[0.75rem] font-body text-muted-foreground mb-3">
               Cole o link de um post do Instagram que te inspirou pra este cliente. Fica só pra você.
             </p>
             <div className="space-y-2">
@@ -424,7 +424,7 @@ function MinhasIdeias({ clientId, ideias, loading, extClient }: {
           </Button>
         </div>
         <button type="button" onClick={() => setDetalhes((v) => !v)}
-          className="mt-2 text-[12px] font-body font-semibold text-muted-foreground hover:text-foreground">
+          className="mt-2 text-[0.75rem] font-body font-semibold text-muted-foreground hover:text-foreground">
           {detalhes ? "esconder detalhes" : "+ nota ou link de referência"}
         </button>
         {detalhes && (
@@ -467,10 +467,10 @@ function MinhasIdeias({ clientId, ideias, loading, extClient }: {
                     <Input value={rasc.ref_url} onChange={(e) => setRasc((r) => ({ ...r, ref_url: e.target.value }))}
                       placeholder="https://link de referência" className="rounded-xl text-sm" inputMode="url" />
                     <div className="flex gap-1.5 flex-wrap">
-                      <Button size="sm" className="h-8 text-[11.5px]" disabled={editar.isPending || !rasc.title.trim()} onClick={salvarEdicao}>
+                      <Button size="sm" className="h-8 text-[0.71875rem]" disabled={editar.isPending || !rasc.title.trim()} onClick={salvarEdicao}>
                         Salvar
                       </Button>
-                      <Button size="sm" variant="ghost" className="h-8 text-[11.5px] text-muted-foreground" onClick={() => setEditando(null)}>
+                      <Button size="sm" variant="ghost" className="h-8 text-[0.71875rem] text-muted-foreground" onClick={() => setEditando(null)}>
                         Cancelar
                       </Button>
                     </div>
@@ -491,10 +491,10 @@ function MinhasIdeias({ clientId, ideias, loading, extClient }: {
                     </button>
                   </div>
                 </div>
-                {i.rationale && <p className="text-[12.5px] font-body text-muted-foreground mt-1 whitespace-pre-wrap leading-relaxed">{i.rationale}</p>}
+                {i.rationale && <p className="text-[0.78125rem] font-body text-muted-foreground mt-1 whitespace-pre-wrap leading-relaxed">{i.rationale}</p>}
                 {i.ref_url && sanitizeUrl(i.ref_url) && (
                   <a href={sanitizeUrl(i.ref_url)} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11.5px] font-body font-semibold text-primary mt-1.5">
+                    className="inline-flex items-center gap-1 text-[0.71875rem] font-body font-semibold text-primary mt-1.5">
                     <Link2 className="h-3 w-3" /> referência
                   </a>
                 )}
@@ -504,13 +504,13 @@ function MinhasIdeias({ clientId, ideias, loading, extClient }: {
                 {/* Ações por estado. */}
                 {baldeDe(i.status) === "novas" && (
                   <div className="flex gap-1.5 mt-3 pt-2.5 border-t border-border/60 flex-wrap">
-                    <Button size="sm" className="h-8 text-[11.5px]" disabled={converting} onClick={() => virarPost(i)}>
+                    <Button size="sm" className="h-8 text-[0.71875rem]" disabled={converting} onClick={() => virarPost(i)}>
                       <Send className="h-3.5 w-3.5 mr-1" /> Virar post
                     </Button>
-                    <Button size="sm" variant="outline" className="h-8 text-[11.5px]" disabled={converting} onClick={() => mandarCronograma(i)}>
+                    <Button size="sm" variant="outline" className="h-8 text-[0.71875rem]" disabled={converting} onClick={() => mandarCronograma(i)}>
                       <CalendarPlus className="h-3.5 w-3.5 mr-1" /> Cronograma
                     </Button>
-                    <Button size="sm" variant="ghost" className="h-8 text-[11.5px] text-muted-foreground"
+                    <Button size="sm" variant="ghost" className="h-8 text-[0.71875rem] text-muted-foreground"
                       onClick={() => setStatus.mutate({ id: i.id, status: "descartada" })}>
                       Descartar
                     </Button>
@@ -521,13 +521,13 @@ function MinhasIdeias({ clientId, ideias, loading, extClient }: {
                     <Chip tone="ok">Aproveitada</Chip>
                     {i.converted_post_id && (
                       <button onClick={() => navigate(`/socialmidia/clientes/${clientId}/posts`)}
-                        className="inline-flex items-center gap-1 text-[11.5px] font-body font-semibold text-primary">
+                        className="inline-flex items-center gap-1 text-[0.71875rem] font-body font-semibold text-primary">
                         <ExternalLink className="h-3 w-3" /> ver na Produção
                       </button>
                     )}
                     {i.converted_cronograma_id && (
                       <button onClick={() => navigate(`/socialmidia/clientes/${clientId}/cronograma`)}
-                        className="inline-flex items-center gap-1 text-[11.5px] font-body font-semibold text-primary">
+                        className="inline-flex items-center gap-1 text-[0.71875rem] font-body font-semibold text-primary">
                         <ExternalLink className="h-3 w-3" /> ver no Cronograma
                       </button>
                     )}
@@ -535,7 +535,7 @@ function MinhasIdeias({ clientId, ideias, loading, extClient }: {
                 )}
                 {baldeDe(i.status) === "descartadas" && (
                   <div className="flex gap-1.5 mt-3 pt-2.5 border-t border-border/60">
-                    <Button size="sm" variant="outline" className="h-8 text-[11.5px]"
+                    <Button size="sm" variant="outline" className="h-8 text-[0.71875rem]"
                       onClick={() => setStatus.mutate({ id: i.id, status: "novo" })}>
                       <RotateCcw className="h-3.5 w-3.5 mr-1" /> Restaurar
                     </Button>
@@ -557,15 +557,15 @@ function MinhasIdeias({ clientId, ideias, loading, extClient }: {
               {cronosAtivos.map((c) => (
                 <button key={c.id}
                   onClick={() => { if (escolhendo && !toCrono.isPending) { toCrono.mutate({ idea: escolhendo, cronogramaId: c.id }, { onSuccess: () => setEscolhendo(null) }); } }}
-                  className="w-full text-left rounded-xl border border-border px-3 py-2.5 text-[13px] font-body font-semibold text-foreground hover:border-primary/40 hover:bg-muted/40 transition-colors">
+                  className="w-full text-left rounded-xl border border-border px-3 py-2.5 text-[0.8125rem] font-body font-semibold text-foreground hover:border-primary/40 hover:bg-muted/40 transition-colors">
                   {c.title}
-                  <span className="block text-[11px] font-normal text-muted-foreground capitalize">{c.status}</span>
+                  <span className="block text-[0.6875rem] font-normal text-muted-foreground capitalize">{c.status}</span>
                 </button>
               ))}
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="text-[13px] font-body text-muted-foreground leading-relaxed">
+              <p className="text-[0.8125rem] font-body text-muted-foreground leading-relaxed">
                 Este cliente ainda não tem cronograma. Quer criar um agora, já com esta ideia dentro?
               </p>
               <Button onClick={criarEEnviar} disabled={createCrono.isPending || toCrono.isPending} className="w-full">
@@ -616,11 +616,11 @@ function RefCard({ url, thumb, title, author, note, folder, onDelete }: {
         </div>
         {/* Mobile (2 col): textos maiores pra ler; a partir de sm o grid aperta e encolhe. */}
         <div className="p-2 sm:p-1.5">
-          {author && <p className="text-xs sm:text-[10px] font-body font-semibold text-foreground truncate">@{author.replace(/^@/, "")}</p>}
-          {title && <p className="text-[11px] sm:text-[9.5px] font-body text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{title}</p>}
-          {note && <p className="text-[10px] sm:text-[9px] font-body text-muted-foreground mt-0.5 line-clamp-1 italic">{note}</p>}
-          {folder && <span className="inline-block mt-1 text-[9px] sm:text-[8px] font-body px-1.5 py-0.5 rounded-full bg-primary/10 text-primary truncate max-w-full">{folder}</span>}
-          <span className="flex items-center gap-1 text-[10px] sm:text-[9px] font-body font-semibold text-primary mt-1">
+          {author && <p className="text-xs sm:text-[0.625rem] font-body font-semibold text-foreground truncate">@{author.replace(/^@/, "")}</p>}
+          {title && <p className="text-[0.6875rem] sm:text-[0.59375rem] font-body text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{title}</p>}
+          {note && <p className="text-[0.625rem] sm:text-[0.5625rem] font-body text-muted-foreground mt-0.5 line-clamp-1 italic">{note}</p>}
+          {folder && <span className="inline-block mt-1 text-[0.5625rem] sm:text-[0.5rem] font-body px-1.5 py-0.5 rounded-full bg-primary/10 text-primary truncate max-w-full">{folder}</span>}
+          <span className="flex items-center gap-1 text-[0.625rem] sm:text-[0.5625rem] font-body font-semibold text-primary mt-1">
             <ExternalLink className="h-3 w-3 sm:h-2.5 sm:w-2.5" /> abrir no Instagram
           </span>
         </div>
@@ -665,7 +665,7 @@ function Paginacao({ page, totalPages, onChange }: { page: number; totalPages: n
 
 function Chip({ children, tone = "default" }: { children: React.ReactNode; tone?: "default" | "muted" | "ok" }) {
   return (
-    <span className={cn("text-[10px] font-body font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border",
+    <span className={cn("text-[0.625rem] font-body font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border",
       tone === "ok" ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/25"
         : tone === "muted" ? "bg-muted text-muted-foreground border-border"
         : "bg-primary/10 text-primary border-primary/20")}>
