@@ -116,11 +116,11 @@ export function ConviteInstagramCliente({ crmClientId, nomeCliente }: { crmClien
             <Button type="button" onClick={() => abrirZap(pendente.token)} className="h-11 rounded-xl bg-[#25D366] hover:bg-[#1fb857] text-white">
               <MessageCircle className="h-4 w-4 mr-1.5" /> WhatsApp
             </Button>
-            <Button type="button" variant="outline" onClick={() => void copiar(pendente.token)} className="h-11 rounded-xl bg-white">
+            <Button type="button" variant="outline" onClick={() => void copiar(pendente.token)} className="h-11 rounded-xl bg-card">
               {copiado ? <><Check className="h-4 w-4 mr-1.5" /> Copiado</> : <><Copy className="h-4 w-4 mr-1.5" /> Copiar</>}
             </Button>
           </div>
-          <PreviaWhatsApp url={linkDo(pendente.token)} rotulo="Ver como chega no WhatsApp" className="bg-white" />
+          <PreviaWhatsApp url={linkDo(pendente.token)} rotulo="Ver como chega no WhatsApp" className="bg-card" />
           <p className="text-xs font-body text-muted-foreground flex items-center gap-1.5">
             <Loader2 className="h-3 w-3 animate-spin" /> Esperando {nome || "a cliente"} aceitar. Você recebe um aviso no sino.
           </p>

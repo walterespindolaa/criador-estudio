@@ -1164,7 +1164,7 @@ function LogoDoCliente({ src, nome, cor }: { src: string | null; nome: string; c
   if (url && !falhou) {
     return (
       <img src={url} alt="" onError={() => setFalhou(true)}
-        className="w-7 h-7 rounded-full object-cover shrink-0 bg-white ring-1 ring-black/5" />
+        className="w-7 h-7 rounded-full object-cover shrink-0 bg-card ring-1 ring-black/5" />
     );
   }
   return (

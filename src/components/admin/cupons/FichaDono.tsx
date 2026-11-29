@@ -34,13 +34,13 @@ export function celulaDe(c: ClienteFicha, k: number): Celula {
 }
 
 const ESTILO: Record<Celula["tipo"], string> = {
-  paga: "bg-[#1D1B18] text-white",
+  paga: "bg-foreground text-background",
   apagar: "bg-[#EA4918] text-white",
-  prevista: "bg-white border-dashed",
+  prevista: "bg-card border-dashed",
   fora: "bg-[#EFE8DA] text-muted-foreground",
   teste: "bg-[#FFE46B]",
-  cancelou: "bg-white text-muted-foreground line-through",
-  estornada: "bg-white text-muted-foreground line-through",
+  cancelou: "bg-card text-muted-foreground line-through",
+  estornada: "bg-card text-muted-foreground line-through",
   vazia: "bg-transparent border-transparent",
 };
 const valorCurto = (c: number) => (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

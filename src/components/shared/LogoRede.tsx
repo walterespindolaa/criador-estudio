@@ -44,10 +44,10 @@ function Desenho({ marca, px }: { marca: MarcaRede; px: number }) {
 }
 
 const FUNDO: Record<MarcaRede, string> = {
-  youtube: "bg-white border border-border",
+  youtube: "bg-card border border-border",
   tiktok: "bg-black",
   linkedin: "bg-[#0A66C2]",
-  drive: "bg-white border border-border",
+  drive: "bg-card border border-border",
   instagram: "bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#515BD4]",
 };
 const MIOLO: Record<MarcaRede, number> = { youtube: 24, tiktok: 22, linkedin: 20, drive: 22, instagram: 22 };

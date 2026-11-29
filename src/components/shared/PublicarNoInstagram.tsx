@@ -231,7 +231,7 @@ export function PublicarNoInstagramView({
               </p>
             )}
             {est.ig_permalink && (
-              <Button asChild variant="outline" className={cn("w-full rounded-xl border-green-300 bg-white text-green-800 hover:bg-green-50", tocar)}>
+              <Button asChild variant="outline" className={cn("w-full rounded-xl border-green-300 bg-card text-green-800 hover:bg-green-50", tocar)}>
                 <a href={est.ig_permalink} target="_blank" rel="noreferrer">
                   Ver no Instagram <ExternalLink className="h-3.5 w-3.5 ml-1.5" />
                 </a>

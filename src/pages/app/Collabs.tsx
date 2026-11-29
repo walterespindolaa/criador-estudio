@@ -141,11 +141,11 @@ function Kpi({ rotulo, curto, valor, extra, bg, claro }: { rotulo: string; curto
   return (
     <div className={cn("min-w-0 rounded-2xl border-2 border-foreground px-3 py-2 shadow-[2px_3px_0_hsl(var(--foreground))]", !bg && "bg-card")}
       style={bg ? { background: bg } : undefined}>
-      <p className={cn("truncate text-[9.5px] font-body font-bold uppercase tracking-wider", claro ? "text-white/90" : bg ? "text-[#141210]/70" : "text-muted-foreground")}>
+      <p className={cn("truncate text-[9.5px] font-body font-bold uppercase tracking-wider", claro ? "text-white/90" : bg ? "text-foreground/70" : "text-muted-foreground")}>
         {curto ? <><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{rotulo}</span></> : rotulo}
       </p>
       <p className={cn("font-display font-extrabold text-[17px] sm:text-[21px] leading-tight tabular-nums truncate",
-        claro ? "text-white" : bg ? "text-[#141210]" : "text-foreground")}>
+        claro ? "text-white" : bg ? "text-foreground" : "text-foreground")}>
         {valor}{extra && <span className="ml-1 text-[11px] font-body font-semibold text-muted-foreground">{extra}</span>}
       </p>
     </div>
@@ -193,7 +193,7 @@ function Funil({ active, isLoading, onOpen, onNew, onMover }: {
                   className={cn("w-[82%] sm:w-[260px] md:w-auto md:min-w-[200px] md:flex-1 shrink-0 md:shrink snap-start rounded-2xl border border-dashed border-[#D8CFB6] dark:border-border bg-[#FBF8F1] dark:bg-muted/30 p-2.5 transition-colors",
                     snap.isDraggingOver && "bg-[#F3ECDC] dark:bg-muted/60")}>
                   <div className="flex items-center gap-2 px-0.5">
-                    <span className="rounded-md border-[1.5px] border-foreground px-2 py-0.5 text-[11.5px] font-body font-bold text-[#141210]" style={{ background: STATUS_PILULA[s] }}>
+                    <span className="rounded-md border-[1.5px] border-foreground px-2 py-0.5 text-[11.5px] font-body font-bold text-foreground" style={{ background: STATUS_PILULA[s] }}>
                       {COLLAB_STATUS_LABEL[s]}
                     </span>
                     <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full border-[1.5px] border-foreground bg-card px-1.5 text-[10.5px] font-body font-bold">{itens.length}</span>
@@ -284,7 +284,7 @@ function ListView({ rows, isLoading, onOpen, onEdit, onArchive, onDelete, histor
             <button type="button" onClick={() => onOpen(c)} className="min-w-0 flex-1 text-left">
               <span className="flex items-center gap-2">
                 <span className="text-[14.5px] font-display font-extrabold truncate">{c.brand}</span>
-                <span className="shrink-0 rounded-md border border-foreground px-1.5 text-[10.5px] font-body font-bold text-[#141210]" style={{ background: STATUS_PILULA[c.status] }}>{COLLAB_STATUS_LABEL[c.status]}</span>
+                <span className="shrink-0 rounded-md border border-foreground px-1.5 text-[10.5px] font-body font-bold text-foreground" style={{ background: STATUS_PILULA[c.status] }}>{COLLAB_STATUS_LABEL[c.status]}</span>
               </span>
               <span className="block text-xs text-muted-foreground mt-0.5 font-body">
                 {brl(c.value)} · {c.total > 0 ? `${c.done}/${c.total} entregas` : "sem entregáveis"}{c.deadline ? ` · prazo ${dataCurta(c.deadline)}` : ""}

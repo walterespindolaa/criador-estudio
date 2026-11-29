@@ -470,7 +470,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
               <p className="text-[11px] font-body font-semibold text-foreground mb-1.5">Tipo de acesso</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button type="button" onClick={() => setTipoAcesso("colaborador")}
-                  className={cn("rounded-xl border-2 bg-white px-3 py-2.5 text-left transition-all",
+                  className={cn("rounded-xl border-2 bg-card px-3 py-2.5 text-left transition-all",
                     tipoAcesso === "colaborador"
                       ? "border-primary shadow-[0_4px_14px_rgba(234,73,24,0.16)]"
                       : "border-border hover:border-primary/50 hover:shadow-sm")}>
@@ -480,7 +480,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                   </span>
                 </button>
                 <button type="button" onClick={() => setTipoAcesso("parceiro")}
-                  className={cn("rounded-xl border-2 bg-white px-3 py-2.5 text-left transition-all",
+                  className={cn("rounded-xl border-2 bg-card px-3 py-2.5 text-left transition-all",
                     tipoAcesso === "parceiro"
                       ? "border-violet-500 shadow-[0_4px_14px_rgba(124,58,237,0.18)]"
                       : "border-border hover:border-violet-400 hover:shadow-sm")}>

@@ -40,7 +40,7 @@ export default function ConfirmarEmail() {
     <div className="min-h-screen grid place-items-center bg-[#F4EFE3] px-4 py-10">
       <div className="w-full max-w-[420px] text-center">
         <img src="/logo-cria.png" alt="Cria" className="mx-auto mb-6 h-10 w-auto" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
-        <div className={`rounded-[24px] border px-6 py-8 ${estado === "ok" ? "bg-[#E6F0E8] border-[#CFE2D3]" : "bg-white border-[#E8E0D6]"}`}>
+        <div className={`rounded-[24px] border px-6 py-8 ${estado === "ok" ? "bg-[#E6F0E8] border-[#CFE2D3]" : "bg-card border-[#E8E0D6]"}`}>
           <h1 className={`font-display text-2xl font-extrabold ${estado === "ok" ? "text-[#2E5A3A]" : "text-[#1E1A17]"}`}>{TEXTO.titulo}</h1>
           <p className="mt-2 font-body text-sm text-[#5d554e]">{TEXTO.texto}</p>
           {estado === "pergunta" && (

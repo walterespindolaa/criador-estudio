@@ -224,7 +224,7 @@ export function HojeDoCriador({ tarefas, hoje, onAlternar, onCriar, habitos, onH
 export function AtalhoInicio({ cor, titulo, curto, sub, onClick, icone }: { cor: string; titulo: string; curto: string; sub?: string; onClick: () => void; icone?: ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-label={titulo}
-      className="min-w-0 flex flex-col items-center justify-center gap-0.5 sm:flex-row sm:justify-start sm:gap-2 rounded-xl border-2 border-foreground px-2 sm:px-3.5 h-14 sm:h-11 text-center sm:text-left shadow-[2px_3px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform text-[#141210]"
+      className="min-w-0 flex flex-col items-center justify-center gap-0.5 sm:flex-row sm:justify-start sm:gap-2 rounded-xl border-2 border-foreground px-2 sm:px-3.5 h-14 sm:h-11 text-center sm:text-left shadow-[2px_3px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform text-foreground"
       style={{ background: cor }}>
       {icone ?? <Plus className="h-4 w-4 shrink-0" />}
       <span className="min-w-0 max-w-full">

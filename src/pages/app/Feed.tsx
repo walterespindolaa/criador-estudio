@@ -372,7 +372,7 @@ const Feed = () => {
                   {podeArrastar ? "Arraste pra reordenar. O selo com data ainda vai sair." : "Com filtro ligado a ordem não muda."}
                 </span>
               </div>
-              <div className="max-w-[470px] mx-auto overflow-hidden bg-white dark:bg-black rounded-[22px] border-2 border-foreground shadow-[5px_5px_0_hsl(var(--foreground))] pb-0.5">
+              <div className="max-w-[470px] mx-auto overflow-hidden bg-card dark:bg-black rounded-[22px] border-2 border-foreground shadow-[5px_5px_0_hsl(var(--foreground))] pb-0.5">
               <FeedProfileHeader
                 profile={profile}
                 postCount={gridPosts.length + igGridPosts.length}
@@ -388,7 +388,7 @@ const Feed = () => {
                 onAba={setAba}
               />
               {aba === "marcados" ? (
-                <div className="py-14 px-6 text-center text-[#737373] dark:text-[#A8A8A8]">
+                <div className="py-14 px-6 text-center text-muted-foreground dark:text-[#A8A8A8]">
                   <p className="text-[15px] font-semibold text-[#000] dark:text-[#F5F5F5]">Fotos e vídeos com você</p>
                   <p className="text-[13px] mt-1">As marcações vêm do Instagram e não entram na montagem do feed.</p>
                 </div>

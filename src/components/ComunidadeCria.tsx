@@ -82,22 +82,22 @@ export function FaixaComunidade({ semMargem = false, lugar = "topo" }: { semMarg
      "cupons só lá". Celular empilha e o botão ocupa a largura; do iPad pra
      cima fica numa linha com o botão à direita. */
   return (
-    <div role="status" className={`relative overflow-hidden rounded-[22px] border-2 border-[#0A0A0A] bg-[#01A652] text-white shadow-[0_4px_0_#0A0A0A] ${rodape ? "mt-8" : semMargem ? "mb-5" : "mx-3 mt-3 md:mx-6"}`}>
+    <div role="status" className={`relative overflow-hidden rounded-[22px] border-2 border-foreground bg-[#01A652] text-white shadow-[0_4px_0_hsl(var(--foreground))] ${rodape ? "mt-8" : semMargem ? "mb-5" : "mx-3 mt-3 md:mx-6"}`}>
       <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[#2BC46F]" />
       <span aria-hidden="true" className="pointer-events-none absolute -bottom-12 right-28 hidden h-24 w-24 rounded-full bg-[#FF77B9] opacity-90 md:block" />
       <div className="relative flex flex-col items-stretch gap-4 px-4 py-4 md:flex-row md:items-center md:px-5 lg:px-6">
         <div className="flex min-w-0 items-center gap-3 md:flex-1 lg:gap-4">
           <img src="/comunidade-cria.webp" alt="" width={72} height={72}
-            className="h-14 w-14 shrink-0 -rotate-6 rounded-full border-2 border-[#0A0A0A] bg-[#F4EFE3] md:h-16 md:w-16 lg:h-[72px] lg:w-[72px]" />
+            className="h-14 w-14 shrink-0 -rotate-6 rounded-full border-2 border-foreground bg-[#F4EFE3] md:h-16 md:w-16 lg:h-[72px] lg:w-[72px]" />
           <div className="min-w-0">
-            <span className="inline-block -rotate-2 rounded-full border-2 border-[#0A0A0A] bg-[#FFCF03] px-2.5 py-0.5 font-display text-[12px] font-extrabold text-[#0A0A0A]">cupons só lá</span>
+            <span className="inline-block -rotate-2 rounded-full border-2 border-foreground bg-[#FFCF03] px-2.5 py-0.5 font-display text-[12px] font-extrabold text-[#0A0A0A]">cupons só lá</span>
             <p className="mt-1 font-display text-[19px] font-extrabold leading-[1.05] [text-wrap:balance] md:text-[21px] lg:text-[23px]">Entra pra comunidade do Cria no WhatsApp</p>
             <p className="mt-1 max-w-[62ch] text-[13.5px] font-body leading-snug text-white/90">Dicas de conteúdo toda semana, novidades antes de todo mundo e cupons que não saem em outro lugar.</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <button type="button" onClick={abrir}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#0A0A0A] bg-[#F4EFE3] px-5 font-display text-[15px] font-extrabold text-[#0A0A0A] shadow-[0_3px_0_#0A0A0A] transition-transform active:translate-y-[2px] active:shadow-[0_1px_0_#0A0A0A] md:flex-none">
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-foreground bg-[#F4EFE3] px-5 font-display text-[15px] font-extrabold text-[#0A0A0A] shadow-[0_3px_0_hsl(var(--foreground))] transition-transform active:translate-y-[2px] active:shadow-[0_1px_0_hsl(var(--foreground))] md:flex-none">
             <Balao className="h-5 w-5 text-[#01A652]" />Quero entrar
           </button>
           {!rodape && (

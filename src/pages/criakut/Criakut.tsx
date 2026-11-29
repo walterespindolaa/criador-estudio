@@ -55,7 +55,7 @@ function Abas({ aba, onTroca, naFaixa = false }: { aba: string; onTroca: (a: str
         {ITENS_ABAS.map(([k, n]) => (
           <button key={k} type="button" onClick={() => onTroca(k)}
             className={cn("rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors",
-              aba === k ? "bg-white text-foreground shadow-sm" : "bg-white/15 text-white backdrop-blur hover:bg-white/25")}>
+              aba === k ? "bg-card text-foreground shadow-sm" : "bg-white/15 text-white backdrop-blur hover:bg-white/25")}>
             {n}{k === "propostas" && vez > 0 && <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[10.5px] text-primary-foreground">{vez}</span>}
           </button>
         ))}

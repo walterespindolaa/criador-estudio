@@ -246,7 +246,7 @@ const Historico = () => {
                         {l.capa && <img src={l.capa} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
                         <span className={cn("absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-full border-2 border-foreground font-display font-extrabold text-sm",
                           i === 0 ? "bg-[#FFCF03]" : i === 1 ? "bg-[#E5E7EB]" : "bg-[#F2B886]")}>{i + 1}</span>
-                        <span className="absolute right-3 top-3 rounded-full bg-white px-2 py-0.5 text-[10px] font-body font-extrabold uppercase tracking-wide text-foreground">{formatoDe(l.p.format)}</span>
+                        <span className="absolute right-3 top-3 rounded-full bg-card px-2 py-0.5 text-[10px] font-body font-extrabold uppercase tracking-wide text-foreground">{formatoDe(l.p.format)}</span>
                       </div>
                       <div className="p-3.5">
                         <p className="font-display font-bold text-[15px] leading-tight line-clamp-1 text-foreground">{l.p.title || "Sem título"}</p>

@@ -429,7 +429,7 @@ const Biblioteca = () => {
               })}
             </div>
 
-            <div className="relative rounded-[18px] sm:rounded-tl-[18px] border-2 border-foreground bg-[#FFFCF3] dark:bg-card p-3 sm:p-5 min-h-[320px]"
+            <div className="relative rounded-[18px] sm:rounded-tl-[18px] border-2 border-foreground bg-card dark:bg-card p-3 sm:p-5 min-h-[320px]"
               style={{ backgroundImage: "repeating-linear-gradient(transparent 0 31px, rgba(201,182,150,.22) 31px 32px)" }}>
               {daAba.length === 0 ? (
                 <div className="py-14 text-center">
@@ -598,7 +598,7 @@ function FichaCard({ f, vezes, favorito, podeFavoritar, onCopiar, onFavoritar, o
 
   return (
     <div className="relative flex flex-col rounded-[18px] border-2 border-foreground bg-card p-4 pt-5 shadow-[4px_4px_0_hsl(var(--foreground))]">
-      <span className="absolute -top-3 left-4 rounded-full border-2 border-foreground px-2.5 py-0.5 text-[10px] font-body font-extrabold uppercase tracking-wider text-[#1D1B18]"
+      <span className="absolute -top-3 left-4 rounded-full border-2 border-foreground px-2.5 py-0.5 text-[10px] font-body font-extrabold uppercase tracking-wider text-foreground"
         style={{ background: f.meu ? "#fff" : corDoTipo(f.tag) }}>
         {f.meu ? `Meu · ${f.tag}` : f.tag}
       </span>

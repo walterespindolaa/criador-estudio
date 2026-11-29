@@ -60,7 +60,7 @@ export function AvisoDuplicadas({ grupo, onFicarComUma, ocupado }: { grupo: Stru
         <p className="text-[12.5px] font-body truncate">"{grupo[0].title}"</p>
       </div>
       <button type="button" onClick={onFicarComUma} disabled={ocupado}
-        className="shrink-0 h-8 rounded-full border-2 border-[#1d1b18] bg-white px-3.5 text-[12px] font-body font-extrabold disabled:opacity-60">
+        className="shrink-0 h-8 rounded-full border-2 border-foreground bg-card px-3.5 text-[12px] font-body font-extrabold disabled:opacity-60">
         {ocupado ? "Ajustando..." : "Ficar com uma"}
       </button>
     </div>
@@ -130,7 +130,7 @@ export function CartaoMeta({
     <div className={cn("rounded-2xl border-2 border-foreground bg-card", sombra)}>
       <button type="button" onClick={onAbrir} className="w-full text-left p-4 sm:p-5" aria-expanded={aberto}>
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="rounded-full border-[1.5px] border-foreground px-2 py-px text-[10px] font-body font-extrabold uppercase tracking-wide text-[#1d1b18]" style={{ background: cat.cor }}>{cat.label}</span>
+          <span className="rounded-full border-[1.5px] border-foreground px-2 py-px text-[10px] font-body font-extrabold uppercase tracking-wide text-foreground" style={{ background: cat.cor }}>{cat.label}</span>
           <span className="text-[12px] font-body italic text-[#00A652]">{auto ? "atualiza sozinha pelo Instagram" : "você atualiza"}</span>
           {goal.status !== "em_andamento" && (
             <span className="text-[11px] font-body font-bold text-muted-foreground">{STATUS.find((s) => s.value === goal.status)?.label}</span>
@@ -145,7 +145,7 @@ export function CartaoMeta({
         </div>
         {alvo > 0 && (
           <>
-            <div className="relative mt-3 h-6 rounded-md border-2 border-foreground bg-[#FFFCF3] dark:bg-background overflow-hidden">
+            <div className="relative mt-3 h-6 rounded-md border-2 border-foreground bg-card dark:bg-background overflow-hidden">
               <div className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: corBarra }} />
               <div className="absolute inset-0 grid grid-cols-10">
                 {Array.from({ length: 10 }).map((_, i) => <span key={i} className={cn(i > 0 && "border-l border-foreground/70")} />)}
@@ -159,7 +159,7 @@ export function CartaoMeta({
         {postits.length > 0 && (
           <div className={cn("grid gap-2 mt-3", postits.length === 3 ? "grid-cols-2 sm:grid-cols-3" : postits.length === 2 ? "grid-cols-2" : "grid-cols-1")}>
             {postits.map((p, i) => (
-              <div key={p.titulo} className={cn("rounded-[3px] px-3 py-2 text-[#1d1b18] shadow-[2px_3px_0_rgba(0,0,0,.13)]", i % 2 ? "rotate-[0.5deg]" : "-rotate-[0.5deg]", postits.length === 3 && i === 2 && "col-span-2 sm:col-span-1")} style={{ background: p.cor }}>
+              <div key={p.titulo} className={cn("rounded-[3px] px-3 py-2 text-foreground shadow-[2px_3px_0_rgba(0,0,0,.13)]", i % 2 ? "rotate-[0.5deg]" : "-rotate-[0.5deg]", postits.length === 3 && i === 2 && "col-span-2 sm:col-span-1")} style={{ background: p.cor }}>
                 <p className="text-[11px] font-body leading-tight">{p.titulo}</p>
                 <p className="font-display font-extrabold text-[17px] leading-tight tabular-nums">{p.valor}</p>
               </div>

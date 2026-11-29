@@ -64,7 +64,7 @@ export function GaleriaDePecas({ pecas, indice, aoMudar, aoFechar }: {
   const { tipo, src } = comoMostrar(m);
   const original = m.url || m.thumb || "";
 
-  const seta = "absolute top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full bg-white/90 text-black shadow-lg transition hover:bg-white disabled:opacity-0 disabled:pointer-events-none";
+  const seta = "absolute top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full bg-white/90 text-foreground shadow-lg transition hover:bg-white disabled:opacity-0 disabled:pointer-events-none";
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) aoFechar(); }}>

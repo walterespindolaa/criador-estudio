@@ -343,7 +343,7 @@ function AvatarCliente({ nome, cor, logo, className }: { nome: string; cor: stri
   const [falhou, setFalhou] = useState(false);
   if (logo && !falhou) {
     return (
-      <span className={cn("shrink-0 overflow-hidden border border-border bg-white", className)}>
+      <span className={cn("shrink-0 overflow-hidden border border-border bg-card", className)}>
         <img src={logo} alt="" loading="lazy" onError={() => setFalhou(true)} className="h-full w-full object-cover" />
       </span>
     );

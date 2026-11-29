@@ -39,7 +39,7 @@ function Item({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
     <li className="flex items-center gap-2 text-[13px]">
       {ok
-        ? <span className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-white text-primary"><Check className="h-3 w-3" strokeWidth={3} /></span>
+        ? <span className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-card text-primary"><Check className="h-3 w-3" strokeWidth={3} /></span>
         : <span className="h-[18px] w-[18px] shrink-0 rounded-full border-2 border-white/70" />}
       <span className={cn(!ok && "opacity-90")}>{children}</span>
     </li>
@@ -105,7 +105,7 @@ export function ConviteCriakut({ variante, nicho, temTom, nomeFallback, fotoFall
   return (
     <section className={cn("grid gap-5 rounded-[22px] bg-gradient-to-br from-primary to-[hsl(140,30%,38%)] p-5 text-primary-foreground md:grid-cols-[1.3fr_1fr] md:items-center", className)}>
       <div>
-        <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-bold text-primary">CRIAKUT</span>
+        <span className="inline-block rounded-full bg-card px-2.5 py-0.5 text-[10.5px] font-bold text-primary">CRIAKUT</span>
         <h3 className="mt-2 font-display text-[21px] font-extrabold leading-tight">
           {variante === "criador" ? "Social mídia, designer e editor te acham por aqui" : "Mostre seu trabalho pra quem contrata"}
         </h3>
@@ -117,12 +117,12 @@ export function ConviteCriakut({ variante, nicho, temTom, nomeFallback, fotoFall
         <ul className="mt-3 space-y-1.5">{itens.map((i) => <Item key={i.txt} ok={i.ok}>{i.txt}</Item>)}</ul>
         {variante === "prestador" && (
           <>
-            <div className="mt-3 h-1.5 rounded-full bg-white/25"><div className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} /></div>
+            <div className="mt-3 h-1.5 rounded-full bg-white/25"><div className="h-full rounded-full bg-card" style={{ width: `${pct}%` }} /></div>
             <p className="mt-1 text-[11.5px] opacity-85">{pct}% pronta</p>
           </>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={abrir} className="rounded-full bg-white px-4 py-2 text-[13px] font-bold text-primary hover:bg-white/90">
+          <button type="button" onClick={abrir} className="rounded-full bg-card px-4 py-2 text-[13px] font-bold text-primary hover:bg-white/90">
             {c.tem_pagina ? "Continuar minha página" : "Montar minha página"}
           </button>
           <button type="button" onClick={() => { esconder30(); setFechado(true); }} className="rounded-full border border-white/50 px-4 py-2 text-[13px] font-bold hover:bg-white/10">

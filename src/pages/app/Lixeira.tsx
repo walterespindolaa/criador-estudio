@@ -231,7 +231,7 @@ export default function Lixeira() {
 
       {/* BARRA DO LOTE */}
       {selecionados.length > 0 && (
-        <div className="fixed inset-x-3 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[min(760px,calc(100vw-8rem))] bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-5 z-40 rounded-2xl bg-[#0A0A0A] text-white shadow-2xl px-4 py-3 flex items-center gap-3">
+        <div className="fixed inset-x-3 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[min(760px,calc(100vw-8rem))] bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-5 z-40 rounded-2xl bg-foreground text-background shadow-2xl px-4 py-3 flex items-center gap-3">
           <button type="button" onClick={limparSel} aria-label="Limpar seleção" className="shrink-0 rounded-full p-1 text-white/70 hover:text-white"><X className="h-4 w-4" /></button>
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-body font-extrabold whitespace-nowrap">{selecionados.length} {selecionados.length === 1 ? "selecionado" : "selecionados"}</p>

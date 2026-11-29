@@ -25,7 +25,7 @@ export function MolduraLinkedIn({ nome, avatarUrl, texto, children, vazio = "O t
   const inicial = (nome || "?").trim().charAt(0).toUpperCase();
   return (
     <div className="bg-[#F4F2EE] p-2">
-      <div className="overflow-hidden rounded-lg border border-[#E0DFDC] bg-white text-[#1d1d1d]" style={{ fontFamily: "-apple-system, system-ui, 'Segoe UI', Roboto, sans-serif" }}>
+      <div className="overflow-hidden rounded-lg border border-[#E0DFDC] bg-card text-[#1d1d1d]" style={{ fontFamily: "-apple-system, system-ui, 'Segoe UI', Roboto, sans-serif" }}>
         <div className="flex gap-2 px-3 pt-3 pb-1.5">
           <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#0A66C2]/15 grid place-items-center">
             <span className="text-xs font-bold text-[#0A66C2]">{inicial}</span>

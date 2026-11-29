@@ -2689,9 +2689,9 @@ const BioPreview = memo(function BioPreview({ profile, links, blocos = [], produ
     // Mesma correção da página pública: cor clara demais não vira texto.
     const corDestaque = corDeDestaque(settings.buttonColor);
     return (
-      <div className="w-[300px] mx-auto bg-white rounded-[40px] border-[8px] border-gray-800 p-2 shadow-2xl">
+      <div className="w-[300px] mx-auto bg-card rounded-[40px] border-[8px] border-gray-800 p-2 shadow-2xl">
         <BioFontStyle stack={fontStack} titulos={fontStackFor(settings.fontTitulos)} />
-        <div ref={caixaPrevia} className="bio-font-scope relative w-full h-[560px] rounded-[32px] overflow-y-auto overflow-x-hidden bg-white">
+        <div ref={caixaPrevia} className="bio-font-scope relative w-full h-[560px] rounded-[32px] overflow-y-auto overflow-x-hidden bg-card">
           {blocos.length === 0 ? (
             <div className="h-full grid place-items-center px-6 text-center">
               <p className="text-xs font-body text-gray-500">
@@ -2727,7 +2727,7 @@ const BioPreview = memo(function BioPreview({ profile, links, blocos = [], produ
   }
 
   return (
-    <div className="w-[300px] mx-auto bg-white rounded-[40px] border-[8px] border-gray-800 p-2 shadow-2xl">
+    <div className="w-[300px] mx-auto bg-card rounded-[40px] border-[8px] border-gray-800 p-2 shadow-2xl">
       <BioFontStyle stack={fontStack} titulos={fontStackFor(settings.fontTitulos)} />
       <div
         className="bio-font-scope relative w-full h-[560px] rounded-[32px] overflow-y-auto"

@@ -181,7 +181,7 @@ export function ModulePopup({ module: m, onClose }: { module: ModuleWithStatus |
                 <span className="absolute -bottom-12 -left-10 w-28 h-28 rounded-full opacity-90" style={{ background: "#FFCF03" }} aria-hidden />
                 <span className="absolute top-8 left-8 w-4 h-4 rounded-full" style={{ background: "#0061EE" }} aria-hidden />
                 <div className="relative flex flex-col items-center">
-                  <div className="w-16 h-16 rounded-full bg-white shadow-lg shadow-black/10 flex items-center justify-center mb-3">
+                  <div className="w-16 h-16 rounded-full bg-card shadow-lg shadow-black/10 flex items-center justify-center mb-3">
                     <Icon className="h-7 w-7" style={{ color: cor }} />
                   </div>
                   <h2 className="text-2xl font-display font-extrabold text-[#1a1a2e]">{m.name}</h2>

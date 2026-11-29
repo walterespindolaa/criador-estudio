@@ -307,7 +307,7 @@ const Tarefas = () => {
         {/* HOJE: o bloco do dia e os post-its */}
         {!isLoading && visao === "hoje" && (
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-6 items-start">
-            <div className="rounded-[18px] border-2 border-foreground bg-[#FFFCF3] dark:bg-card shadow-[6px_6px_0_hsl(var(--foreground))] overflow-hidden">
+            <div className="rounded-[18px] border-2 border-foreground bg-card dark:bg-card shadow-[6px_6px_0_hsl(var(--foreground))] overflow-hidden">
               <div className="bg-[#EB4918] text-white px-5 py-2 font-body font-extrabold text-[12px] uppercase tracking-wider">{dataCola}</div>
               <div className="px-4 sm:px-5 pt-4 pb-5"
                 style={{ backgroundImage: "repeating-linear-gradient(transparent 0 51px, rgba(201,182,150,.35) 51px 52px)", backgroundPosition: "0 44px" }}>
@@ -348,7 +348,7 @@ const Tarefas = () => {
                   <div className="mt-2 space-y-1.5">
                     {atrasadas.slice(0, 6).map((t) => (
                       <div key={t.id} className="flex items-center gap-2.5">
-                        <Checkbox checked={false} onCheckedChange={() => void toggleComplete(t)} className="bg-white border-[#1d1b18]" />
+                        <Checkbox checked={false} onCheckedChange={() => void toggleComplete(t)} className="bg-card border-foreground" />
                         <button type="button" onClick={() => openEdit(t)} className="flex-1 min-w-0 text-left text-[14px] font-body truncate">{t.title}</button>
                         <span className="text-[11.5px] font-body font-bold text-[#B42318] shrink-0">{rotuloAtraso(t.due_date!, today)}</span>
                         <OutroDia onEscolher={(d) => void passarPra([t.id], d)} />
@@ -370,7 +370,7 @@ const Tarefas = () => {
                   <div className="mt-2 space-y-1.5">
                     {passosDe(comPassos).map((p, i) => (
                       <label key={i} className="flex items-center gap-2.5 text-[14px] font-body cursor-pointer">
-                        <Checkbox checked={p.feito} onCheckedChange={() => void alternarPasso(comPassos, i)} className="bg-white" />
+                        <Checkbox checked={p.feito} onCheckedChange={() => void alternarPasso(comPassos, i)} className="bg-card" />
                         <span className={cn(p.feito && "line-through text-muted-foreground")}>{p.texto}</span>
                       </label>
                     ))}
@@ -456,13 +456,13 @@ const Tarefas = () => {
           onKeyDown={(e) => { if (ehSalvar(e)) { e.preventDefault(); void handleSubmit(onSubmit)(); } }}
         >
           <div className="flex items-start gap-2.5" style={{ minHeight: LINHA }}>
-            <span aria-hidden className="mt-[5px] h-[22px] w-[22px] shrink-0 rounded-[7px] border-[2.5px] bg-white" style={{ borderColor: TINTA }} />
+            <span aria-hidden className="mt-[5px] h-[22px] w-[22px] shrink-0 rounded-[7px] border-[2.5px] bg-card" style={{ borderColor: TINTA }} />
             <input
               {...register("title")}
               maxLength={100}
               placeholder="O que precisa ser feito?"
               aria-label="O que precisa ser feito?"
-              className="h-8 w-full min-w-0 border-0 bg-transparent p-0 font-display text-[21px] font-extrabold leading-8 text-[#1D1B18] outline-none placeholder:text-[#bcb19c] sm:text-[24px]"
+              className="h-8 w-full min-w-0 border-0 bg-transparent p-0 font-display text-[21px] font-extrabold leading-8 text-foreground outline-none placeholder:text-[#bcb19c] sm:text-[24px]"
             />
           </div>
           {errors.title && <p className="font-body text-xs leading-8 text-destructive">{errors.title.message}</p>}
@@ -482,7 +482,7 @@ const Tarefas = () => {
             </Etiqueta>
             {outraData && (
               <input type="date" {...register("due_date")} aria-label="Prazo"
-                className="h-[26px] rounded-[9px] border-2 bg-white px-2 font-body text-[12px] text-[#1D1B18] outline-none" style={{ borderColor: TINTA }} />
+                className="h-[26px] rounded-[9px] border-2 bg-card px-2 font-body text-[12px] text-foreground outline-none" style={{ borderColor: TINTA }} />
             )}
           </CampoDaFolha>
 
@@ -494,7 +494,7 @@ const Tarefas = () => {
             </CampoDaFolha>
           )}
           {temExtras && repeticao && (
-            <p className="font-body text-[12px] leading-8 text-[#7A7268]">Quando você marcar como feita, a próxima já nasce com o prazo certo.</p>
+            <p className="font-body text-[12px] leading-8 text-muted-foreground">Quando você marcar como feita, a próxima já nasce com o prazo certo.</p>
           )}
 
           {temExtras && (
@@ -503,10 +503,10 @@ const Tarefas = () => {
               {passos.map((p, i) => (
                 <div key={i} className="group flex items-center gap-2.5" style={{ height: LINHA }}>
                   <Checkbox checked={p.feito} onCheckedChange={() => setPassos((l) => l.map((x, k) => (k === i ? { ...x, feito: !x.feito } : x)))}
-                    className="h-[18px] w-[18px] rounded-[5px] border-2 border-[#1D1B18] bg-white data-[state=checked]:border-[#1D1B18] data-[state=checked]:bg-[#00A652]" />
-                  <span className={cn("flex-1 truncate font-body text-[15px]", p.feito && "text-[#7A7268] line-through")}>{p.texto}</span>
+                    className="h-[18px] w-[18px] rounded-[5px] border-2 border-foreground bg-card data-[state=checked]:border-foreground data-[state=checked]:bg-[#00A652]" />
+                  <span className={cn("flex-1 truncate font-body text-[15px]", p.feito && "text-muted-foreground line-through")}>{p.texto}</span>
                   <button type="button" aria-label="Tirar passo" onClick={() => setPassos((l) => l.filter((_, k) => k !== i))}
-                    className="p-1 text-[#7A7268] opacity-60 hover:text-destructive hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
+                    className="p-1 text-muted-foreground opacity-60 hover:text-destructive hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
                 </div>
               ))}
               <div className="flex items-center gap-2.5" style={{ height: LINHA }}>
@@ -521,14 +521,14 @@ const Tarefas = () => {
                   }}
                   placeholder="novo passo (Enter)"
                   aria-label="Novo passo"
-                  className="h-full w-full min-w-0 border-0 bg-transparent p-0 font-body text-[15px] text-[#1D1B18] outline-none placeholder:text-[#bcb19c]" />
+                  className="h-full w-full min-w-0 border-0 bg-transparent p-0 font-body text-[15px] text-foreground outline-none placeholder:text-[#bcb19c]" />
               </div>
             </>
           )}
 
           <CampoDaFolha rotulo="post">
             {postVinculado && !escolhendoPost && (
-              <span className="inline-flex max-w-full items-center gap-2 rounded-[12px] border-2 bg-white py-[2px] pl-[3px] pr-2.5 font-body text-[12.5px] font-bold" style={{ borderColor: TINTA }}>
+              <span className="inline-flex max-w-full items-center gap-2 rounded-[12px] border-2 bg-card py-[2px] pl-[3px] pr-2.5 font-body text-[12.5px] font-bold" style={{ borderColor: TINTA }}>
                 {postVinculado.cover_url
                   ? <img src={postVinculado.cover_url} alt="" className="h-6 w-6 shrink-0 rounded-[7px] object-cover" />
                   : <span className="h-6 w-6 shrink-0 rounded-[7px] bg-gradient-to-br from-[#f7d9c4] to-[#c98d6e]" />}
@@ -541,7 +541,7 @@ const Tarefas = () => {
             {escolhendoPost ? (
               <select autoFocus value={watch("post_id") ?? ""} onChange={(e) => { setValue("post_id", e.target.value || null); setEscolhendoPost(false); }}
                 onBlur={() => setEscolhendoPost(false)} aria-label="Vincular a um post"
-                className="h-[28px] max-w-full rounded-[9px] border-2 bg-white px-2 font-body text-[12.5px] text-[#1D1B18] outline-none" style={{ borderColor: TINTA }}>
+                className="h-[28px] max-w-full rounded-[9px] border-2 bg-card px-2 font-body text-[12.5px] text-foreground outline-none" style={{ borderColor: TINTA }}>
                 <option value="">Nenhum</option>
                 {posts.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
               </select>
@@ -559,7 +559,7 @@ const Tarefas = () => {
             rows={2}
             placeholder="notas, se quiser"
             aria-label="Notas"
-            className="block w-full resize-none border-0 bg-transparent p-0 font-body text-[15px] leading-8 text-[#1D1B18] outline-none placeholder:text-[#bcb19c]"
+            className="block w-full resize-none border-0 bg-transparent p-0 font-body text-[15px] leading-8 text-foreground outline-none placeholder:text-[#bcb19c]"
           />
           {errors.notes && <p className="font-body text-xs text-destructive">{errors.notes.message}</p>}
 

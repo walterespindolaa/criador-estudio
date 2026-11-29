@@ -103,7 +103,7 @@ export function FeedGrid({ posts, pillars: _pillars, thumbnails, igPosts = [], o
                     ) : (
                       <div className="absolute inset-1 flex flex-col items-center justify-center gap-1 p-2 text-center border border-dashed border-[#B5B5B5] dark:border-[#555] rounded-[2px]">
                         <span className="text-[9.5px] font-body font-bold uppercase tracking-wider text-[#8E8E8E]">sem mídia</span>
-                        <p className="text-[11px] font-body leading-tight text-[#737373] dark:text-[#A8A8A8] line-clamp-3">{post.title}</p>
+                        <p className="text-[11px] font-body leading-tight text-muted-foreground dark:text-[#A8A8A8] line-clamp-3">{post.title}</p>
                       </div>
                     )}
 

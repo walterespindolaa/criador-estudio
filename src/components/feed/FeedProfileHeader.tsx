@@ -84,7 +84,7 @@ export function FeedProfileHeader({ profile, postCount, ig, onEdit, aba, onAba }
               }}
             />
           ) : (
-            <div className="w-full h-full grid place-items-center text-2xl font-semibold text-[#737373]">{initial}</div>
+            <div className="w-full h-full grid place-items-center text-2xl font-semibold text-muted-foreground">{initial}</div>
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ export function FeedProfileHeader({ profile, postCount, ig, onEdit, aba, onAba }
       </div>
 
       <div className="px-4 pt-3 text-[14px] leading-[18px]">
-        {niche && <p className="text-[#737373] dark:text-[#A8A8A8]">{niche}</p>}
+        {niche && <p className="text-muted-foreground dark:text-[#A8A8A8]">{niche}</p>}
         {bio && <p className="whitespace-pre-line">{bio}</p>}
       </div>
 
@@ -115,7 +115,7 @@ export function FeedProfileHeader({ profile, postCount, ig, onEdit, aba, onAba }
         {ABAS.map(({ key, icone: Icone, rotulo }) => (
           <button key={key} type="button" role="tab" aria-selected={aba === key} aria-label={rotulo} onClick={() => onAba(key)}
             className={cn("flex-1 h-11 grid place-items-center border-b transition-colors",
-              aba === key ? "border-[#000] dark:border-[#F5F5F5] text-[#000] dark:text-[#F5F5F5]" : "border-transparent text-[#737373] dark:text-[#A8A8A8]")}>
+              aba === key ? "border-[#000] dark:border-[#F5F5F5] text-[#000] dark:text-[#F5F5F5]" : "border-transparent text-muted-foreground dark:text-[#A8A8A8]")}>
             <Icone className="h-6 w-6" strokeWidth={aba === key ? 2 : 1.6} />
           </button>
         ))}

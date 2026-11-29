@@ -338,8 +338,8 @@ export default function Insights() {
           da página). Sem leitura, o post-it não aparece (não inventa frase). */}
       {aiRead?.leituras?.[0] && (
         <div className="mt-4 rounded-[20px] border-2 border-foreground bg-[#FFE46B] px-5 py-3.5 shadow-[2px_2px_0_hsl(var(--foreground))]">
-          <div className="flex items-center gap-2"><SeloIA /><span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1D1B18]/70">a leitura do seu mês</span></div>
-          <p className="mt-1.5 text-[22px] sm:text-[25px] leading-[1.1] text-[#1D1B18]" style={MAO}>{aiRead.leituras[0]}</p>
+          <div className="flex items-center gap-2"><SeloIA /><span className="text-[11px] font-extrabold uppercase tracking-wider text-foreground/70">a leitura do seu mês</span></div>
+          <p className="mt-1.5 text-[22px] sm:text-[25px] leading-[1.1] text-foreground" style={MAO}>{aiRead.leituras[0]}</p>
         </div>
       )}
 
@@ -573,14 +573,14 @@ function Kpi({ icon: Icon, label, value, delta, up, bg, serie }: { icon: typeof 
   // o texto aqui é sempre #1D1B18, menos na ficha branca, que segue o tema.
   const claro = bg !== "bg-card";
   return (
-    <div className={`${bg} rounded-[18px] border-2 border-foreground p-3.5 sm:p-4 shadow-[2px_2px_0_hsl(var(--foreground))] min-w-0 flex flex-col gap-1.5 ${claro ? "text-[#1D1B18]" : ""}`}>
+    <div className={`${bg} rounded-[18px] border-2 border-foreground p-3.5 sm:p-4 shadow-[2px_2px_0_hsl(var(--foreground))] min-w-0 flex flex-col gap-1.5 ${claro ? "text-foreground" : ""}`}>
       <div className="text-[11px] font-extrabold uppercase tracking-wider opacity-70 flex items-center gap-1.5"><Icon className="h-3.5 w-3.5" /> {label}</div>
       <div className="flex items-end justify-between gap-2">
         <div className="text-[28px] sm:text-[34px] leading-none font-display font-extrabold">{value}</div>
         {serie && serie.length > 2 && <MiniCurva serie={serie} />}
       </div>
       {delta && (
-        <span className={`self-start text-[11.5px] font-extrabold rounded-full border-2 border-[#1D1B18] px-2 py-0.5 ${up ? "bg-white text-[#1D1B18]" : "bg-[#1D1B18] text-white"}`}>{delta}</span>
+        <span className={`self-start text-[11.5px] font-extrabold rounded-full border-2 border-foreground px-2 py-0.5 ${up ? "bg-card text-foreground" : "bg-foreground text-background"}`}>{delta}</span>
       )}
     </div>
   );
@@ -634,13 +634,13 @@ function Driver({ icon: Icon, t, big, s, permalink, thumb, legenda }: { icon: ty
       className={`${CARD} p-3.5 flex items-center gap-3.5 ${clickable ? "cursor-pointer transition-transform hover:-translate-y-0.5" : ""}`}
     >
       {/* Polaroid: capa do post (ou o ícone, quando não há capa) com a legenda à mão. */}
-      <div className="shrink-0 w-[84px] bg-white border-2 border-[#1D1B18] p-1 pb-4 -rotate-2 shadow-[2px_2px_0_rgba(29,27,24,.2)] relative">
+      <div className="shrink-0 w-[84px] bg-card border-2 border-foreground p-1 pb-4 -rotate-2 shadow-[2px_2px_0_rgba(29,27,24,.2)] relative">
         <div className="aspect-[4/5] bg-muted grid place-items-center overflow-hidden">
           {thumb
             ? <img src={thumb} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
-            : <Icon className="h-6 w-6 text-[#1D1B18]/50" />}
+            : <Icon className="h-6 w-6 text-foreground/50" />}
         </div>
-        {legenda && <span className="absolute bottom-0 inset-x-0 text-center text-[13px] leading-4 text-[#1D1B18]" style={MAO}>{legenda}</span>}
+        {legenda && <span className="absolute bottom-0 inset-x-0 text-center text-[13px] leading-4 text-foreground" style={MAO}>{legenda}</span>}
       </div>
       <div className="min-w-0">
         <div className="text-[10.5px] text-muted-foreground font-extrabold uppercase tracking-wider flex items-center gap-1.5"><Icon className="h-3.5 w-3.5" /> {t}</div>

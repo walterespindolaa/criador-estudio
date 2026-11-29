@@ -198,7 +198,7 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
             </span>
           </span>
           <span className={cn("relative w-9 h-5 rounded-full shrink-0 transition-colors", ehUrgente ? "bg-red-600" : "bg-muted-foreground/30")}>
-            <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all", ehUrgente ? "right-0.5" : "left-0.5")} />
+            <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-card shadow transition-all", ehUrgente ? "right-0.5" : "left-0.5")} />
           </span>
         </button>
 

@@ -268,7 +268,7 @@ export default function Assinar() {
      cor própria (azul, cor do tema, preto), o verbo em letra de mão e o Pro
      sobe com selo. A lógica de destaque, plano atual e texto do botão é a
      mesma de antes, só saiu do map pra servir o computador e o celular. */
-  const TINTA = "#1D1B18";
+  const TINTA = "hsl(var(--foreground))"; // tinta acompanha o modo escuro (29/11/2026)
   const infoPlano = (plan: (typeof PLANS)[number]) => {
     const isLoading = loadingPlan === plan.id;
     // Qualquer checkout em andamento trava todos os botões (evita 2 sessões Stripe).
@@ -297,21 +297,21 @@ export default function Assinar() {
   };
   const estiloPlano = (id: PlanId) =>
     id === "essencial"
-      ? { cab: "bg-[#C9DAFF] text-[#1D1B18]", verbo: "text-[#1D1B18]", marca: "bg-[#C9DAFF]" }
+      ? { cab: "bg-[#C9DAFF] text-[#1D1B18]", verbo: "text-foreground", marca: "bg-[#C9DAFF]" }
       : id === "pro"
         ? { cab: "bg-primary text-primary-foreground", verbo: "text-primary-foreground", marca: "bg-primary/25" }
-        : { cab: "bg-[#1D1B18] text-white", verbo: "text-[#FFCF03]", marca: "bg-[#FFCF03]" };
+        : { cab: "bg-foreground text-background", verbo: "text-[#FFCF03]", marca: "bg-[#FFCF03]" };
   const classeBotao = (plan: (typeof PLANS)[number]) => {
     const i = infoPlano(plan);
     return cn(
-      "w-full rounded-full border-2 px-5 py-3 font-body text-[15px] font-extrabold transition-transform active:translate-y-[1px] disabled:opacity-60 shadow-[0_2px_0_#1D1B18]",
+      "w-full rounded-full border-2 px-5 py-3 font-body text-[15px] font-extrabold transition-transform active:translate-y-[1px] disabled:opacity-60 shadow-[0_2px_0_hsl(var(--foreground))]",
       i.atual
-        ? "bg-white text-[#1D1B18] pointer-events-none opacity-70"
+        ? "bg-card text-foreground pointer-events-none opacity-70"
         : i.destaque
           ? "bg-primary text-primary-foreground"
           : plan.id === "studio" && !i.abaixo
-            ? "bg-[#1D1B18] text-white"
-            : "bg-white text-[#1D1B18]",
+            ? "bg-foreground text-background"
+            : "bg-card text-foreground",
     );
   };
   const destacadoId = (PLANS.find((p) => infoPlano(p).destaque) ?? PLANS.find((p) => p.highlighted) ?? PLANS[0]).id;
@@ -323,7 +323,7 @@ export default function Assinar() {
       <div
         key={plan.id}
         className={cn(
-          "relative rounded-3xl border-2 bg-white flex flex-col shadow-[2px_2px_0_#1D1B18]",
+          "relative rounded-3xl border-2 bg-card flex flex-col shadow-[2px_2px_0_hsl(var(--foreground))]",
           !noCelular && i.destaque && "md:-translate-y-3",
           i.abaixo && "opacity-60",
         )}
@@ -332,7 +332,7 @@ export default function Assinar() {
         {(i.atual || i.destaque) && (
           <div
             className={cn(
-              "absolute -top-7 -right-3 z-10 grid h-[88px] w-[88px] rotate-12 place-items-center rounded-full border-2 text-center font-display text-[13px] font-extrabold leading-none shadow-[2px_2px_0_#1D1B18]",
+              "absolute -top-7 -right-3 z-10 grid h-[88px] w-[88px] rotate-12 place-items-center rounded-full border-2 text-center font-display text-[13px] font-extrabold leading-none shadow-[2px_2px_0_hsl(var(--foreground))]",
               i.atual ? "bg-emerald-500 text-white" : "bg-[#FFCF03] text-[#1D1B18]",
             )}
             style={{ borderColor: TINTA }}
@@ -348,16 +348,16 @@ export default function Assinar() {
         </div>
         <div className="px-5 pt-4">
           <div className="flex items-end gap-1 whitespace-nowrap">
-            <span className="font-display text-[38px] font-extrabold leading-none text-[#1D1B18]">{plan.price}</span>
+            <span className="font-display text-[38px] font-extrabold leading-none text-foreground">{plan.price}</span>
             <span className="mb-1 font-body text-sm text-muted-foreground">/mês</span>
           </div>
           {podeTestar && <p className="mt-1 text-xs font-body text-muted-foreground">a partir de {dataCobranca}</p>}
         </div>
         <ul className="flex-1 space-y-2.5 px-5 pb-2 pt-4">
           {plan.features.map((feat, k) => (
-            <li key={feat} className={cn("flex items-start gap-2.5 text-sm font-body text-[#1D1B18]", k === 0 && plan.id !== "essencial" && "font-bold")}>
+            <li key={feat} className={cn("flex items-start gap-2.5 text-sm font-body text-foreground", k === 0 && plan.id !== "essencial" && "font-bold")}>
               <span className={cn("mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border-2", e.marca)} style={{ borderColor: TINTA }}>
-                <Check className="h-3 w-3 text-[#1D1B18]" strokeWidth={3} />
+                <Check className="h-3 w-3 text-foreground" strokeWidth={3} />
               </span>
               {feat}
             </li>
@@ -414,7 +414,7 @@ export default function Assinar() {
         <span className="inline-block -rotate-2 rounded-full border-2 bg-[#FFCF03] px-3 py-0.5 text-[11px] font-body font-extrabold uppercase tracking-wider text-[#1D1B18]" style={{ borderColor: "#1D1B18" }}>
           Planos
         </span>
-        <h1 className="mt-3 font-display text-[28px] sm:text-[40px] font-extrabold leading-[1.02] tracking-tight text-[#1D1B18]">
+        <h1 className="mt-3 font-display text-[28px] sm:text-[40px] font-extrabold leading-[1.02] tracking-tight text-foreground">
           Todo mundo tem as ideias.
           <br />
           <span className="relative inline-block text-primary">
@@ -446,14 +446,14 @@ export default function Assinar() {
 
       {(podeTestar || guardaDias) && (
         <div
-          className="w-full max-w-3xl mb-3 flex flex-col sm:flex-row overflow-hidden rounded-2xl border-2 bg-white text-left shadow-[2px_2px_0_#1D1B18]"
+          className="w-full max-w-3xl mb-3 flex flex-col sm:flex-row overflow-hidden rounded-2xl border-2 bg-card text-left shadow-[2px_2px_0_hsl(var(--foreground))]"
           style={{ borderColor: "#1D1B18" }}
         >
           <div className="flex sm:flex-col items-center justify-center gap-2 sm:gap-0 bg-[#00A652] px-5 py-2.5 sm:py-3 text-white border-b-2 sm:border-b-0 sm:border-r-2 border-dashed" style={{ borderColor: "#1D1B18" }}>
             <span className="font-display text-2xl sm:text-[30px] font-extrabold leading-none">7 dias</span>
             <span className="text-[11px] font-body font-bold uppercase tracking-wider">grátis</span>
           </div>
-          <p className="flex-1 px-4 py-3 text-[13.5px] font-body leading-relaxed text-[#1D1B18] self-center">
+          <p className="flex-1 px-4 py-3 text-[13.5px] font-body leading-relaxed text-foreground self-center">
             {podeTestar ? (
               <>
                 <b>Hoje você não paga nada.</b> A primeira cobrança é em <b>{dataCobranca}</b>. A gente avisa por
@@ -505,7 +505,7 @@ export default function Assinar() {
       {/* CELULAR: régua com um plano aberto por vez, os outros dois em mini
           cartões e o botão de assinar preso no rodapé. */}
       <div className="md:hidden w-full">
-        <div className="mb-8 flex rounded-full border-2 bg-white p-1 shadow-[0_2px_0_#1D1B18]" style={{ borderColor: "#1D1B18" }}>
+        <div className="mb-8 flex rounded-full border-2 bg-card p-1 shadow-[0_2px_0_hsl(var(--foreground))]" style={{ borderColor: "#1D1B18" }}>
           {PLANS.map((plan) => (
             <button
               key={plan.id}
@@ -513,7 +513,7 @@ export default function Assinar() {
               onClick={() => setPlanoCel(plan.id)}
               className={cn(
                 "flex-1 rounded-full py-1.5 font-display text-sm font-extrabold transition-colors",
-                celId === plan.id ? "bg-primary text-primary-foreground" : "text-[#1D1B18]",
+                celId === plan.id ? "bg-primary text-primary-foreground" : "text-foreground",
               )}
             >
               {plan.name.replace("cria ", "")}
@@ -527,10 +527,10 @@ export default function Assinar() {
               key={plan.id}
               type="button"
               onClick={() => setPlanoCel(plan.id)}
-              className="flex-1 rounded-2xl border-2 bg-white px-3 py-2 text-left shadow-[0_2px_0_#1D1B18]"
+              className="flex-1 rounded-2xl border-2 bg-card px-3 py-2 text-left shadow-[0_2px_0_hsl(var(--foreground))]"
               style={{ borderColor: "#1D1B18" }}
             >
-              <span className="block font-display text-sm font-extrabold text-[#1D1B18]">{plan.name.replace("cria ", "")}</span>
+              <span className="block font-display text-sm font-extrabold text-foreground">{plan.name.replace("cria ", "")}</span>
               <span className="block text-xs font-body text-muted-foreground">{plan.price} · {plan.verbo.toLowerCase()}</span>
             </button>
           ))}
@@ -557,17 +557,17 @@ export default function Assinar() {
           A objeção real de quem está com o dedo no botão não é "quanto custa",
           é "e se eu não usar?". Vira post-it amarelo. */}
       <div className="mt-10 w-full max-w-md -rotate-1 bg-[#FFE46B] px-5 py-4 text-left shadow-[3px_4px_0_rgba(29,27,24,0.18)]">
-        <p className="inline-flex items-center gap-2 font-display text-lg font-extrabold text-[#1D1B18]">
+        <p className="inline-flex items-center gap-2 font-display text-lg font-extrabold text-foreground">
           <ShieldCheck className="h-5 w-5" /> Cancelar leva 2 cliques
         </p>
-        <p className="mt-1 text-[21px] leading-[1.1] text-[#1D1B18]" style={{ fontFamily: "'Caveat', cursive", fontWeight: 700 }}>
+        <p className="mt-1 text-[21px] leading-[1.1] text-foreground" style={{ fontFamily: "'Caveat', cursive", fontWeight: 700 }}>
           Sem ligação, sem formulário, sem falar com ninguém. Se em um mês o Cria não te economizar tempo, você sai e não paga o mês seguinte.
         </p>
       </div>
 
       <PlanComparison className="mt-12" />
 
-      <div className="w-full max-w-sm mt-8 rounded-2xl border-2 border-dashed bg-white px-4 py-3" style={{ borderColor: "#1D1B18" }}>
+      <div className="w-full max-w-sm mt-8 rounded-2xl border-2 border-dashed bg-card px-4 py-3" style={{ borderColor: "#1D1B18" }}>
         <label htmlFor="partner-code" className="block text-xs font-body text-muted-foreground mb-1.5">
           🎟️ Tem um cupom ou código de parceira? (opcional)
         </label>

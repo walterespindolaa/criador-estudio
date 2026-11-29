@@ -127,21 +127,21 @@ export function PainelParceira() {
         {link && (
           <div className="flex flex-wrap gap-1.5 mt-3">
             <button type="button" onClick={() => void copiar(link, "link", "Link copiado. Cola no story.")}
-              className="h-9 rounded-full bg-[#0A0A0A] text-white px-4 text-[12.5px] font-body font-bold inline-flex items-center gap-1.5">
+              className="h-9 rounded-full bg-foreground text-background px-4 text-[12.5px] font-body font-bold inline-flex items-center gap-1.5">
               {copiado === "link" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copiado === "link" ? "Copiado" : "Copiar link"}
             </button>
             <button type="button" onClick={whats}
-              className="h-9 rounded-full bg-white border-2 border-[#0A0A0A] px-4 text-[12.5px] font-body font-bold inline-flex items-center gap-1.5">
+              className="h-9 rounded-full bg-card border-2 border-foreground px-4 text-[12.5px] font-body font-bold inline-flex items-center gap-1.5">
               <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
             </button>
-            <PreviaWhatsApp url={link} className="h-9 rounded-full bg-white/70 border border-[#0A0A0A]/30 text-[#0A0A0A]" />
+            <PreviaWhatsApp url={link} className="h-9 rounded-full bg-white/70 border border-foreground/30 text-foreground" />
           </div>
         )}
       </div>
       {/* Canhoto: a regra em uma olhada. */}
-      <div className="relative shrink-0 sm:w-[170px] bg-[#FFF6CC] border-t-2 sm:border-t-0 sm:border-l-2 border-dashed border-[#0A0A0A] px-4 py-3 sm:py-5 flex sm:flex-col items-center sm:justify-center gap-3 sm:gap-1 text-left sm:text-center">
-        <span aria-hidden className="hidden sm:block absolute -top-3 -left-3 h-6 w-6 rounded-full bg-background border-2 border-[#0A0A0A]" />
-        <span aria-hidden className="hidden sm:block absolute -bottom-3 -left-3 h-6 w-6 rounded-full bg-background border-2 border-[#0A0A0A]" />
+      <div className="relative shrink-0 sm:w-[170px] bg-[#FFF6CC] border-t-2 sm:border-t-0 sm:border-l-2 border-dashed border-foreground px-4 py-3 sm:py-5 flex sm:flex-col items-center sm:justify-center gap-3 sm:gap-1 text-left sm:text-center">
+        <span aria-hidden className="hidden sm:block absolute -top-3 -left-3 h-6 w-6 rounded-full bg-background border-2 border-foreground" />
+        <span aria-hidden className="hidden sm:block absolute -bottom-3 -left-3 h-6 w-6 rounded-full bg-background border-2 border-foreground" />
         <p className="hidden sm:block text-[10px] font-body font-extrabold uppercase tracking-[.08em]">Seu acordo</p>
         <p className="font-display font-extrabold text-[30px] sm:text-[40px] leading-none">{r.pct}%</p>
         <p className="text-[11.5px] font-body leading-snug">

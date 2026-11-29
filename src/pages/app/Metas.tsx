@@ -152,7 +152,7 @@ const Metas = () => {
             ))}
 
             {novaAberta && (
-              <div className={cn("rounded-2xl border-2 border-foreground bg-[#FFFCF3] dark:bg-card p-4 sm:p-5 space-y-3", sombra)}>
+              <div className={cn("rounded-2xl border-2 border-foreground bg-card dark:bg-card p-4 sm:p-5 space-y-3", sombra)}>
                 <div className="flex items-center">
                   <p className="font-display font-extrabold text-[17px]">Nova meta</p>
                   <button type="button" onClick={() => setNovaAberta(false)} aria-label="Fechar" className="ml-auto p-1 text-muted-foreground"><X className="h-4 w-4" /></button>
@@ -162,7 +162,7 @@ const Metas = () => {
                 <div className="flex flex-wrap gap-1.5">
                   {CATEGORIAS.map((c) => (
                     <button key={c.value} type="button" onClick={() => setForm({ ...form, category: c.value })} aria-pressed={form.category === c.value}
-                      className={cn("h-8 rounded-full border-2 px-3 text-[12px] font-body font-bold text-[#1d1b18]", form.category === c.value ? "border-foreground" : "border-transparent opacity-70")}
+                      className={cn("h-8 rounded-full border-2 px-3 text-[12px] font-body font-bold text-foreground", form.category === c.value ? "border-foreground" : "border-transparent opacity-70")}
                       style={{ background: c.cor }}>{c.label}</button>
                   ))}
                 </div>
@@ -215,7 +215,7 @@ const Metas = () => {
           <div className="space-y-6 min-w-0">
             <PostsPorMes posts={posts} />
 
-            <div data-tour="metas-reflexao" className={cn("relative rounded-2xl border-2 border-foreground bg-[#FFFCF3] dark:bg-card overflow-hidden", sombra)}
+            <div data-tour="metas-reflexao" className={cn("relative rounded-2xl border-2 border-foreground bg-card dark:bg-card overflow-hidden", sombra)}
               style={{ backgroundImage: "linear-gradient(90deg, transparent 30px, #F3B7B0 30px 32px, transparent 32px), repeating-linear-gradient(transparent 0 31px, rgba(201,182,150,.35) 31px 32px)" }}>
               <div className="pl-11 pr-4 sm:pr-5 py-4">
                 <p className="font-display font-extrabold text-[17px]">

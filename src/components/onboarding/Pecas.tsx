@@ -149,5 +149,5 @@ export function SeloPicotado({ children, giro = -3, className }: { children: Rea
 }
 
 export const campoOnb =
-  "h-[52px] w-full rounded-2xl border-2 bg-[#FDFBF5] px-4 text-base font-medium text-[#0A0A0A] outline-none placeholder:text-[#8A8577] focus:border-[#0A0A0A] border-[#DCD6C3]";
+  "h-[52px] w-full rounded-2xl border-2 bg-background px-4 text-base font-medium text-foreground outline-none placeholder:text-[#8A8577] focus:border-foreground border-[#DCD6C3]";
 export const rotuloOnb = "mb-1.5 ml-1 block text-[13px] font-semibold text-[#4A463D]";

@@ -105,7 +105,7 @@ export function MaterialAbertoDialog({ materialId, aoFechar }: { materialId: str
                 </p>
                 <h2 className="font-display font-extrabold text-[18px] leading-tight">{m.titulo}</h2>
                 <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-foreground">
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-card text-foreground">
                     {TIPO_MATERIAL[m.tipo ?? ""] ?? "Material"}
                   </span>
                   {ETAPA[m.producao_status] && m.assignee_id && (

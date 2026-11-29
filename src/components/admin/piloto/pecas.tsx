@@ -48,7 +48,7 @@ export function Pilula({ ativo, onClick, children, disabled, title }: {
       title={title}
       className={cn(
         "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1 text-[12.5px] font-bold transition-colors",
-        ativo ? "bg-[#1D1B18] text-white" : "bg-white text-[#1D1B18] hover:bg-[#F4EDDF]",
+        ativo ? "bg-foreground text-background" : "bg-card text-[#1D1B18] hover:bg-[#F4EDDF]",
         disabled && "opacity-45 cursor-not-allowed hover:bg-white",
       )}
       style={{ borderColor: TINTA }}
@@ -69,7 +69,7 @@ export function BotaoAcao({ children, onClick, primario, disabled, title }: {
       title={title}
       className={cn(
         "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1.5 text-[12px] font-extrabold",
-        primario ? "bg-[#EA4918] text-white" : "bg-white text-[#1D1B18]",
+        primario ? "bg-[#EA4918] text-white" : "bg-card text-foreground",
         disabled && "opacity-45 cursor-not-allowed",
       )}
       style={{ borderColor: TINTA, boxShadow: disabled ? "none" : `0 2px 0 ${TINTA}` }}
@@ -84,7 +84,7 @@ export function ChipDelta({ d }: { d: { texto: string; sobe: boolean } | null })
   return (
     <span
       className={cn("inline-flex items-center rounded-full border-[1.5px] px-2 py-[1px] text-[11px] font-extrabold",
-        d.sobe ? "bg-white text-[#1D1B18]" : "bg-[#1D1B18] text-white")}
+        d.sobe ? "bg-card text-foreground" : "bg-foreground text-background")}
       style={{ borderColor: TINTA }}
     >
       {d.sobe ? <ArrowUp className="h-3 w-3 mr-0.5" /> : <ArrowDown className="h-3 w-3 mr-0.5" />}{d.texto}

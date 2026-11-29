@@ -205,7 +205,7 @@ export function FolhaDaIdeia({
     onFechar();
   };
 
-  const btn = "h-8 min-w-8 px-2 grid place-items-center rounded-full border border-black/10 bg-white text-foreground/80 hover:border-primary/40 text-xs font-body font-bold dark:bg-background dark:border-border";
+  const btn = "h-8 min-w-8 px-2 grid place-items-center rounded-full border border-black/10 bg-card text-foreground/80 hover:border-primary/40 text-xs font-body font-bold dark:bg-background dark:border-border";
   const pilar = pilares.find((p) => p.id === pilarId) ?? null;
   const pasta = pastas.find((p) => p.id === pastaId) ?? null;
   const pill = (on: boolean) => cn("rounded-full border px-2.5 py-1 text-xs font-body font-semibold transition-colors",
@@ -305,7 +305,7 @@ export function FolhaDaIdeia({
       {/* O CADERNO É A JANELA (Walter, 06/11/2026, mockup aprovado: "por que
           ficou tão grande essa borda branca?"). Sem moldura branca: espiral,
           folha pautada com margem vermelha e páginas empilhadas embaixo. */}
-      <DialogContent className="max-w-6xl w-[100vw] sm:w-[94vw] h-[calc(100dvh-var(--topo-app)-0.5rem)] max-h-none sm:h-[90vh] sm:max-h-[90vh] p-0 sm:p-0 gap-0 border-0 outline-none focus:outline-none rounded-t-[22px] rounded-b-none sm:rounded-[10px_26px_26px_10px] overflow-hidden overflow-y-hidden flex flex-col sm:flex-row bg-[#FFFCF3] dark:bg-card sm:shadow-[0_2px_0_#d8cfb6,0_4px_0_#efe7d2,0_6px_0_#d8cfb6,0_8px_0_#efe7d2,0_30px_60px_rgba(0,0,0,.28)] [&>button]:z-30 [&>button]:rounded-full [&>button]:bg-white/90 [&>button]:p-1.5">
+      <DialogContent className="max-w-6xl w-[100vw] sm:w-[94vw] h-[calc(100dvh-var(--topo-app)-0.5rem)] max-h-none sm:h-[90vh] sm:max-h-[90vh] p-0 sm:p-0 gap-0 border-0 outline-none focus:outline-none rounded-t-[22px] rounded-b-none sm:rounded-[10px_26px_26px_10px] overflow-hidden overflow-y-hidden flex flex-col sm:flex-row bg-card dark:bg-card sm:shadow-[0_2px_0_#d8cfb6,0_4px_0_#efe7d2,0_6px_0_#d8cfb6,0_8px_0_#efe7d2,0_30px_60px_rgba(0,0,0,.28)] [&>button]:z-30 [&>button]:rounded-full [&>button]:bg-white/90 [&>button]:p-1.5">
         <DialogTitle className="sr-only">{titulo || "Folha"}</DialogTitle>
 
         {/* ESPIRAL: à esquerda no computador, em cima no celular. */}
@@ -407,7 +407,7 @@ export function FolhaDaIdeia({
         </div>
 
         {/* PÁGINA DA DIREITA (computador) */}
-        <aside className="hidden sm:flex sm:flex-col w-[340px] lg:w-[360px] shrink-0 border-l-2 border-dashed border-[#E8E1CC] dark:border-border bg-white dark:bg-background overflow-y-auto p-5 pt-12">
+        <aside className="hidden sm:flex sm:flex-col w-[340px] lg:w-[360px] shrink-0 border-l-2 border-dashed border-[#E8E1CC] dark:border-border bg-card dark:bg-background overflow-y-auto p-5 pt-12">
           <p className="font-display font-extrabold text-lg leading-tight">Tirar ideias desta folha</p>
           <p className="text-[12.5px] font-body text-muted-foreground mt-1 mb-3 leading-snug">
             A Cria IA lê a folha inteira e o seu brandbook. O que você grifou pesa mais.
@@ -426,7 +426,7 @@ export function FolhaDaIdeia({
         {gaveta && <div className="sm:hidden absolute inset-0 z-10" onClick={() => setGaveta(false)} aria-hidden />}
 
         {/* GAVETA (celular) */}
-        <div className="sm:hidden absolute inset-x-0 bottom-0 z-20 rounded-t-[22px] bg-white dark:bg-background shadow-[0_-8px_24px_rgba(0,0,0,.12)] px-4 pt-2 pb-[max(14px,env(safe-area-inset-bottom))]">
+        <div className="sm:hidden absolute inset-x-0 bottom-0 z-20 rounded-t-[22px] bg-card dark:bg-background shadow-[0_-8px_24px_rgba(0,0,0,.12)] px-4 pt-2 pb-[max(14px,env(safe-area-inset-bottom))]">
           <button type="button" onClick={() => setGaveta((v) => !v)} className="block w-10 h-1 rounded-full bg-black/15 mx-auto mb-3" aria-label={gaveta ? "Fechar a gaveta" : "Abrir a gaveta"} />
           {painelGerar}
           <button type="button" onClick={() => setGaveta((v) => !v)} className="mt-1 w-full inline-flex items-center justify-center gap-1 text-[12px] font-body font-semibold text-muted-foreground">
@@ -457,7 +457,7 @@ export function FolhaCard({ titulo, notes, pilar, pasta, geradas, selecionada, s
   return (
     <div role="button" tabIndex={0} onClick={onAbrir} onKeyDown={(e) => { if (e.key === "Enter") onAbrir(); }}
       style={{ transform: `rotate(${inclinacao}deg)`, backgroundImage: "repeating-linear-gradient(transparent 0 25px, rgba(201,182,150,.35) 25px 26px)", backgroundPosition: "0 52px" }}
-      className={cn("group relative cursor-pointer rounded-[18px] border-2 border-foreground bg-[#FFFCF3] dark:bg-card shadow-[0_4px_0_hsl(var(--foreground))] px-4 pt-7 pb-10 min-h-[200px] transition-transform hover:!rotate-0 hover:-translate-y-0.5",
+      className={cn("group relative cursor-pointer rounded-[18px] border-2 border-foreground bg-card dark:bg-card shadow-[0_4px_0_hsl(var(--foreground))] px-4 pt-7 pb-10 min-h-[200px] transition-transform hover:!rotate-0 hover:-translate-y-0.5",
         selecionada && "ring-4 ring-primary/40")}>
       <span aria-hidden className="absolute left-3 right-3 top-2.5 h-0 border-t-2 border-dashed border-foreground/15" />
       <button type="button" aria-label="Selecionar ideia" onClick={(e) => { e.stopPropagation(); onSelecionar(); }}

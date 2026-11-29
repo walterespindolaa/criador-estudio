@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
    principal, na frase à mão e no ícone da página). A HeroBand antiga continua
    na área da social mídia (ManagerLayout), que não entrou nesta troca. */
 
-const TINTA = "#1D1B18";
+const TINTA = "hsl(var(--foreground))"; // tinta acompanha o modo escuro (29/11/2026)
 
 export function BarraSuperior({
   eyebrow,
@@ -51,7 +51,7 @@ export function BarraSuperior({
   const esq = cn("pl-[18px] md:transition-[padding-left] md:duration-200", recuo === "menu" && "md:pl-[86px]", recuo === "menu-fixado" && "md:pl-[270px]");
   return (
     <header
-      className="relative overflow-hidden rounded-[22px] border-2 bg-[#FFFCF3] text-[#1D1B18]"
+      className="relative overflow-hidden rounded-[22px] border-2 bg-card text-foreground"
       style={{ borderColor: TINTA, boxShadow: `2px 2px 0 ${TINTA}` }}
     >
       {/* A cor do tema, clarinha, entrando pela esquerda. */}
@@ -72,7 +72,7 @@ export function BarraSuperior({
       <span aria-hidden className="pointer-events-none absolute left-[37%] top-[52px] h-3.5 w-3.5 rounded-full border-2 bg-primary" style={{ borderColor: TINTA }} />
 
       <div className={cn("relative flex items-center gap-3 pt-3 pr-3.5", esq)}>
-        <div className="min-w-0 text-[12.5px] font-body text-[#7A7268]">{topoEsquerda}</div>
+        <div className="min-w-0 text-[12.5px] font-body text-muted-foreground">{topoEsquerda}</div>
         <div className="ml-auto flex items-center gap-2">{children}</div>
       </div>
 
@@ -87,7 +87,7 @@ export function BarraSuperior({
           </span>
         )}
         <div className="min-w-0">
-          {eyebrow && <p className="text-[13px] font-body text-[#7A7268]">{eyebrow}</p>}
+          {eyebrow && <p className="text-[13px] font-body text-muted-foreground">{eyebrow}</p>}
           {destaque ? (
             <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-display text-[34px] font-extrabold leading-none tracking-tight">
               {title}
@@ -99,8 +99,8 @@ export function BarraSuperior({
               {frase && <p className="mt-1 text-[20px] font-bold leading-tight text-primary" style={{ fontFamily: "Caveat, cursive" }}>{frase}</p>}
             </>
           )}
-          {subtitle && <p className="mt-1 text-sm font-body text-[#7A7268]">{subtitle}</p>}
-          {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-body text-[#7A7268]">{meta}</div>}
+          {subtitle && <p className="mt-1 text-sm font-body text-muted-foreground">{subtitle}</p>}
+          {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-body text-muted-foreground">{meta}</div>}
         </div>
         {actions && <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -131,7 +131,7 @@ export function CartaoInicioMobile({
   const grad = `linear-gradient(115deg, ${ramp["publicado"].from} 0%, ${ramp["gravando"].from} 100%)`;
   return (
     <section
-      className="relative mx-3.5 mt-3.5 overflow-hidden rounded-[20px] border-2 bg-[#FFFCF3] p-3.5 text-[#1D1B18] md:hidden"
+      className="relative mx-3.5 mt-3.5 overflow-hidden rounded-[20px] border-2 bg-card p-3.5 text-foreground md:hidden"
       style={{ borderColor: TINTA, boxShadow: `2px 2px 0 ${TINTA}` }}
     >
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.22]" style={{ background: `var(--hero-bg, ${grad})` }} />
@@ -140,9 +140,9 @@ export function CartaoInicioMobile({
       <div className="relative flex items-center gap-3">
         {avatar}
         <div className="min-w-0">
-          {eyebrow && <p className="text-[13px] font-body text-[#7A7268]">{eyebrow}</p>}
+          {eyebrow && <p className="text-[13px] font-body text-muted-foreground">{eyebrow}</p>}
           <h1 className="truncate font-display text-[28px] font-extrabold leading-none tracking-tight">{title}</h1>
-          {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-body text-[#7A7268]">{meta}</div>}
+          {meta && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-body text-muted-foreground">{meta}</div>}
         </div>
       </div>
       {actions && <div className="relative mt-3.5 grid grid-cols-2 gap-2">{actions}</div>}

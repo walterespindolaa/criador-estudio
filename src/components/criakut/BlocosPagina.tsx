@@ -166,7 +166,7 @@ export function CartaoDestaque() {
   if (!d.a_venda || d.motivo === "criadora") return null;
   return (
     <div className="rounded-[22px] bg-gradient-to-br from-primary to-[#c2390f] p-[18px] text-primary-foreground">
-      <span className="inline-flex items-center gap-0.5 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-primary"><Star className="h-2.5 w-2.5 fill-current" /> DESTAQUE</span>
+      <span className="inline-flex items-center gap-0.5 rounded-full bg-card px-2 py-0.5 text-[10px] font-bold text-primary"><Star className="h-2.5 w-2.5 fill-current" /> DESTAQUE</span>
       <h3 className="mt-2 font-display text-[19px] font-bold leading-snug">Apareça primeiro pra quem procura o que você faz</h3>
       <ul className="my-2.5 list-disc space-y-0.5 pl-4 text-[12.5px] opacity-95">
         <li>Topo da busca da sua especialidade</li>
@@ -175,7 +175,7 @@ export function CartaoDestaque() {
       </ul>
       <p className="font-display text-[26px] font-extrabold">{PRECO_DESTAQUE}<small className="text-[13px] font-medium"> /mês</small></p>
       {d.motivo === "escondida" && <p className="mt-1 text-[11.5px] opacity-90">Deixe sua página visível na busca pra poder ativar.</p>}
-      <Button size="sm" className="mt-2.5 w-full rounded-xl bg-white text-primary hover:bg-white/90" disabled={!d.pode_comprar || stripe.isPending}
+      <Button size="sm" className="mt-2.5 w-full rounded-xl bg-card text-primary hover:bg-white/90" disabled={!d.pode_comprar || stripe.isPending}
         onClick={() => stripe.mutate("comprar")}>
         {stripe.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Quero destaque no cartão
       </Button>

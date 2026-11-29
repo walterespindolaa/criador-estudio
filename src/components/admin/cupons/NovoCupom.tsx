@@ -29,7 +29,7 @@ const ATALHOS: { nome: string; texto: string; tipo: TipoRegra; pct?: number; fix
 
 function Passo({ n, titulo, children }: { n: number; titulo: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border-2 p-4 bg-white" style={{ borderColor: TINTA, boxShadow: `2px 2px 0 ${TINTA}` }}>
+    <section className="rounded-2xl border-2 p-4 bg-card" style={{ borderColor: TINTA, boxShadow: `2px 2px 0 ${TINTA}` }}>
       <div className="flex items-center gap-2 mb-3">
         <span className="h-6 w-6 rounded-full border-2 grid place-items-center text-[12px] font-extrabold bg-[#FFE46B]" style={{ borderColor: TINTA }}>{n}</span>
         <h4 className="font-display font-extrabold text-[15px]">{titulo}</h4>
@@ -167,7 +167,7 @@ export function NovoCupom({ aberto, aoFechar, donos }: { aberto: boolean; aoFech
             {modoDono === "existente" && (
               <Campo rotulo="Quem">
                 <select value={donoId} onChange={(e) => setDonoId(e.target.value)}
-                  className="w-full h-10 rounded-xl border-2 bg-white px-3 text-[14px]" style={{ borderColor: TINTA }}>
+                  className="w-full h-10 rounded-xl border-2 bg-card px-3 text-[14px]" style={{ borderColor: TINTA }}>
                   <option value="">Escolha</option>
                   {donos.map((d) => <option key={d.id} value={d.id}>{d.nome ?? "Sem nome"} · {ROTULO_DONO[d.tipo] ?? d.tipo}</option>)}
                 </select>
@@ -257,7 +257,7 @@ export function NovoCupom({ aberto, aoFechar, donos }: { aberto: boolean; aoFech
                       <div className="grid grid-cols-12 gap-1">
                         {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                           <button key={m} type="button" onClick={() => clicarRegua(m)}
-                            className={cn("h-8 rounded-md border-2 text-[11px] font-extrabold", m >= de && m <= ate ? "bg-[#EA4918] text-white" : "bg-white")}
+                            className={cn("h-8 rounded-md border-2 text-[11px] font-extrabold", m >= de && m <= ate ? "bg-[#EA4918] text-white" : "bg-card")}
                             style={{ borderColor: TINTA }}>{m}</button>
                         ))}
                       </div>
@@ -270,7 +270,7 @@ export function NovoCupom({ aberto, aoFechar, donos }: { aberto: boolean; aoFech
             <div className="flex flex-wrap gap-1.5">
               {ATALHOS.map((a) => (
                 <button key={a.nome} type="button" onClick={() => aplicarAtalho(a)}
-                  className="rounded-xl border-2 bg-white px-2.5 py-1.5 text-left hover:bg-[#F4EDDF]" style={{ borderColor: TINTA }}>
+                  className="rounded-xl border-2 bg-card px-2.5 py-1.5 text-left hover:bg-[#F4EDDF]" style={{ borderColor: TINTA }}>
                   <span className="block text-[11.5px] font-extrabold">{a.nome}</span>
                   <span className="block text-[11px] text-muted-foreground">{a.texto}</span>
                 </button>

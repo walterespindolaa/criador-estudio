@@ -263,7 +263,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
       )}
       <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1 z-20">
         {Array.from({ length: total }).map((_, i) => (
-          <button key={i} onClick={() => onChange(i)} className={`w-1.5 h-1.5 rounded-full transition-colors ${i === current ? "bg-white" : "bg-white/40"}`} />
+          <button key={i} onClick={() => onChange(i)} className={`w-1.5 h-1.5 rounded-full transition-colors ${i === current ? "bg-card" : "bg-white/40"}`} />
         ))}
       </div>
       <div className="absolute top-3 right-3 bg-black/50 text-white text-[10px] px-2 py-0.5 rounded-full font-body z-20">
@@ -501,7 +501,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
             <TabsContent value="linkedin" className="m-0">
               <MolduraLinkedIn nome={userName} avatarUrl={avatarUrl} texto={caption}>
                   {format === "carrossel" && nMidias > 1 ? (
-                    <div className="grid aspect-square grid-cols-[2fr_1fr] grid-rows-2 gap-0.5 bg-white">
+                    <div className="grid aspect-square grid-cols-[2fr_1fr] grid-rows-2 gap-0.5 bg-card">
                       {carouselMedia!.slice(0, 3).map((u, i) => (
                         <div key={i} className={`relative overflow-hidden bg-muted ${i === 0 ? "row-span-2" : ""}`}>
                           <img src={u} alt="" className="h-full w-full object-cover" onError={seImagemFalhar} />

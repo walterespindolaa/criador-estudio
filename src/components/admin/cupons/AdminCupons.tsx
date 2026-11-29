@@ -166,7 +166,7 @@ export function AdminCupons() {
 
       <div className="flex flex-wrap items-center gap-2 mt-6 mb-3">
         {FILTROS.map((f) => <Pilula key={f.v} ativo={filtro === f.v} onClick={() => setFiltro(f.v)}>{f.t}</Pilula>)}
-        <label className="ml-auto flex items-center gap-1.5 rounded-full border-2 bg-white px-3 py-1 w-full sm:w-64" style={{ borderColor: TINTA }}>
+        <label className="ml-auto flex items-center gap-1.5 rounded-full border-2 bg-card px-3 py-1 w-full sm:w-64" style={{ borderColor: TINTA }}>
           <Search className="h-3.5 w-3.5 text-muted-foreground" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar código ou pessoa"
             className="bg-transparent outline-none text-[13px] w-full" />
@@ -266,7 +266,7 @@ export function AdminCupons() {
           <p className="text-[12px] text-muted-foreground mb-2">Criados direto na Stripe. Funcionam na página de pagamento, mas não têm dono nem comissão no Cria.</p>
           <div className="flex flex-wrap gap-2">
             {soltos.map((s) => (
-              <span key={s.codigo} className="rounded-xl border-2 bg-white px-2.5 py-1.5 text-[12px]" style={{ borderColor: TINTA }}>
+              <span key={s.codigo} className="rounded-xl border-2 bg-card px-2.5 py-1.5 text-[12px]" style={{ borderColor: TINTA }}>
                 <span className="font-mono font-extrabold">{s.codigo}</span>
                 <span className="text-muted-foreground"> · {s.pct ? `${s.pct}%` : brl(s.valor_cents)}{s.duracao === "repeating" ? ` por ${s.meses} meses` : s.duracao === "once" ? " na 1ª" : " sempre"} · {s.usos} {s.usos === 1 ? "uso" : "usos"}</span>
               </span>

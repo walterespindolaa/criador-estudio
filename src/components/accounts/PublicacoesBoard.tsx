@@ -495,6 +495,6 @@ function PreviaDoCard({ src, logo }: { src: string; logo: boolean }) {
   if (falhou) return null;
   return (
     <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFalhou(true)}
-      className={cn("absolute inset-0 w-full h-full", logo ? "object-contain bg-white p-2" : "object-cover")} />
+      className={cn("absolute inset-0 w-full h-full", logo ? "object-contain bg-card p-2" : "object-cover")} />
   );
 }

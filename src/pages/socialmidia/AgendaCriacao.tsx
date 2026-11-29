@@ -1676,8 +1676,8 @@ export default function AgendaCriacao() {
                     <div key={ini} className="overflow-hidden rounded-2xl border border-border bg-card">
                       <div className={cn("flex items-center justify-between px-4 py-2.5",
                         ini === domHoje ? "bg-[#FFE27A]" : ini === domProx ? "bg-[#BFD8FF]" : "bg-muted")}>
-                        <span className="text-[15px] font-display font-extrabold text-[#1D1B18]">{titulo}</span>
-                        <span className="text-xs font-body font-semibold text-[#1D1B18]">{linhas.length} {linhas.length === 1 ? "item" : "itens"}</span>
+                        <span className="text-[15px] font-display font-extrabold text-foreground">{titulo}</span>
+                        <span className="text-xs font-body font-semibold text-foreground">{linhas.length} {linhas.length === 1 ? "item" : "itens"}</span>
                       </div>
                       {linhas.length === 0 ? (
                         <p className="px-4 py-3 text-[12.5px] font-body text-muted-foreground">Nada marcado nesta semana.</p>

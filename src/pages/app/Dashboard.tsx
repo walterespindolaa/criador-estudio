@@ -247,7 +247,7 @@ const Dashboard = () => {
           <CardInicio className="lg:col-span-4 order-1 lg:order-2" data-tour="dash-hoje" faixa="#EB4918"
             titulo={`Hoje · ${feitas} de ${tarefasHoje.length} ${tarefasHoje.length === 1 ? "feita" : "feitas"}`}
             direita={<button type="button" onClick={() => navigate("/app/tarefas")} className="font-semibold underline">Tarefas</button>}
-            corpo="bg-[#FFFCF3] dark:bg-card">
+            corpo="bg-card dark:bg-card">
             <HojeDoCriador tarefas={tarefasHoje} hoje={hoje}
               onAlternar={(id) => { const t = tarefasHoje.find((x) => x.id === id); if (t) alternar.mutate(t, { onError: () => toast.error("Não consegui marcar a tarefa.") }); }}
               onCriar={async (titulo) => { await createTask.mutateAsync({ title: titulo, due_date: hoje, priority: "media", status: "pendente" }); }}
@@ -284,7 +284,7 @@ const Dashboard = () => {
                     <span className="grid h-full w-full place-items-center overflow-hidden rounded-full border-[2.5px] border-white bg-[#E7D9C4]">
                       {insta.conn.profile_picture_url
                         ? <img src={insta.conn.profile_picture_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
-                        : <Instagram className="h-5 w-5 text-[#1D1B18]" />}
+                        : <Instagram className="h-5 w-5 text-foreground" />}
                     </span>
                   </span>
                   <div className="min-w-0">

@@ -257,7 +257,7 @@ const RootRedirect = () => {
    recarregar resolve. */
 function BioQuebrou() {
   return (
-    <div className="min-h-[100dvh] grid place-items-center bg-white px-6 text-center">
+    <div className="min-h-[100dvh] grid place-items-center bg-card px-6 text-center">
       <div className="max-w-xs">
         <p className="text-[15px] font-semibold text-gray-900">Não conseguimos abrir esta página</p>
         <p className="mt-1.5 text-[13px] text-gray-500 leading-relaxed">

@@ -324,7 +324,7 @@ export function CartaoErros({ resumo }: { resumo: Resumo }) {
               <span className="ml-auto flex gap-1">
                 {STATUS.map((s) => (
                   <button key={s.v} type="button" disabled={salvando === e.assinatura} onClick={() => void mudar(e, s.v)}
-                    className={cn("rounded-full border-[1.5px] px-2 py-[1px] text-[11px] font-extrabold", e.status === s.v ? "text-[#1D1B18]" : "bg-white text-muted-foreground")}
+                    className={cn("rounded-full border-[1.5px] px-2 py-[1px] text-[11px] font-extrabold", e.status === s.v ? "text-foreground" : "bg-card text-muted-foreground")}
                     style={{ borderColor: TINTA, background: e.status === s.v ? s.cor : undefined }}>
                     {s.r}
                   </button>

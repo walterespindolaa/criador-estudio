@@ -513,8 +513,8 @@ export function CriaAIPanel() {
                                   )}
                                   <div className="flex gap-2 flex-wrap pt-0.5">
                                     <button type="button" onClick={() => void salvarIdeia(msg.id, idx, i)} disabled={salva || createIdea.isPending}
-                                      className={cn("h-10 px-3.5 rounded-full border-2 border-foreground font-body font-bold text-[13.5px] text-white transition-colors",
-                                        salva ? "bg-[#01A652] border-[#01A652]" : "bg-[#0A0A0A] hover:bg-[#2a2722]")}>
+                                      className={cn("h-10 px-3.5 rounded-full border-2 border-foreground font-body font-bold text-[13.5px] text-background transition-colors",
+                                        salva ? "bg-[#01A652] border-[#01A652]" : "bg-foreground hover:bg-[#2a2722]")}>
                                       {salva ? "Salva no banco de ideias" : "Salvar no banco de ideias"}
                                     </button>
                                     <button type="button" disabled={loading}

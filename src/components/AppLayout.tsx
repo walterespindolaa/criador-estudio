@@ -290,7 +290,7 @@ const AppLayout = () => {
         <Home className="h-3.5 w-3.5" /> Início
       </button>
       <ChevronRight className="h-3.5 w-3.5" />
-      <b className="font-bold text-[#1D1B18]">{tituloCurto}</b>
+      <b className="font-bold text-foreground">{tituloCurto}</b>
     </nav>
   );
   const heroEyebrow = isDash ? `${greetWord},` : undefined;
@@ -300,11 +300,11 @@ const AppLayout = () => {
   const heroMeta = isDash && (displayHandle || displayNiche) ? (
     <>
       {displayHandle && <span>@{displayHandle}</span>}
-      {displayNiche && <span className="rounded-full border-[1.5px] border-[#1D1B18] bg-white px-2.5 py-0.5 text-[11.5px] font-bold text-[#1D1B18]">{displayNiche}</span>}
+      {displayNiche && <span className="rounded-full border-[1.5px] border-foreground bg-card px-2.5 py-0.5 text-[11.5px] font-bold text-foreground">{displayNiche}</span>}
     </>
   ) : undefined;
   const avatarNode = isDash ? (
-    <Avatar className="h-[62px] w-[62px] shrink-0 border-2 border-[#1D1B18] bg-primary p-[3px] [&>img]:rounded-full [&>img]:border-2 [&>img]:border-white">
+    <Avatar className="h-[62px] w-[62px] shrink-0 border-2 border-foreground bg-primary p-[3px] [&>img]:rounded-full [&>img]:border-2 [&>img]:border-white">
       <AvatarImage src={displayAvatarUrl ?? undefined} alt={firstName} />
       <AvatarFallback className="bg-primary font-display text-2xl font-bold text-primary-foreground">
         {firstName.charAt(0).toUpperCase()}
@@ -315,11 +315,11 @@ const AppLayout = () => {
   const quickActions = isDash ? (
     <>
       <button onClick={() => setCapturaAberta(true)} data-tour="dash-captura"
-        className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1D1B18] bg-white px-4 py-2 text-[13.5px] font-extrabold text-[#1D1B18] shadow-[0_2px_0_#1D1B18] transition hover:-translate-y-px">
+        className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-card px-4 py-2 text-[13.5px] font-extrabold text-foreground shadow-[0_2px_0_hsl(var(--foreground))] transition hover:-translate-y-px">
         <Lightbulb className="h-4 w-4" /> Nova ideia
       </button>
       <button onClick={() => navigate("/app/criando")}
-        className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1D1B18] bg-primary px-4 py-2 text-[13.5px] font-extrabold text-primary-foreground shadow-[0_2px_0_#1D1B18] transition hover:-translate-y-px">
+        className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-primary px-4 py-2 text-[13.5px] font-extrabold text-primary-foreground shadow-[0_2px_0_hsl(var(--foreground))] transition hover:-translate-y-px">
         <Plus className="h-4 w-4" /> Novo post
       </button>
     </>
@@ -380,7 +380,7 @@ const AppLayout = () => {
                     Configurações (no lugar da engrenagem); tour, busca e avisos
                     ficam à direita. O feedback já mora no fim do Menu. */}
                 <NavLink to="/app/configuracoes" aria-label="Meu perfil e configurações"
-                  className="justify-self-start rounded-full border-2 border-[#1D1B18] bg-primary p-[2px] active:scale-95 transition-transform">
+                  className="justify-self-start rounded-full border-2 border-foreground bg-primary p-[2px] active:scale-95 transition-transform">
                   <Avatar className="h-8 w-8">
                     <AvatarImage src={displayAvatarUrl ?? undefined} alt="" />
                     <AvatarFallback className="bg-primary font-display text-sm font-bold text-primary-foreground">
@@ -420,7 +420,7 @@ const AppLayout = () => {
         {isDash && (
           <CartaoInicioMobile
             avatar={
-              <span className="shrink-0 rounded-full border-2 border-[#1D1B18] bg-primary p-[3px]">
+              <span className="shrink-0 rounded-full border-2 border-foreground bg-primary p-[3px]">
                 <Avatar className="h-14 w-14 border-2 border-white">
                   <AvatarImage src={displayAvatarUrl ?? undefined} alt={firstName} />
                   <AvatarFallback className="bg-primary font-display text-2xl font-bold text-primary-foreground">
@@ -463,11 +463,11 @@ const AppLayout = () => {
                   meta={heroMeta}
                   destaque={isDash}
                 >
-                  <div className="w-[300px] max-w-[30vw] [&>button]:w-full [&>button]:rounded-full [&>button]:border-2 [&>button]:border-[#1D1B18] [&>button]:bg-white [&>button]:shadow-[0_2px_0_#1D1B18]">
+                  <div className="w-[300px] max-w-[30vw] [&>button]:w-full [&>button]:rounded-full [&>button]:border-2 [&>button]:border-foreground [&>button]:bg-card [&>button]:shadow-[0_2px_0_hsl(var(--foreground))]">
                     <GlobalSearch />
                   </div>
                   <UploadProgressIndicator />
-                  <div className="flex items-center rounded-full border-2 border-[#1D1B18] bg-white p-[3px] text-[#1D1B18] shadow-[0_2px_0_#1D1B18] [&_button]:rounded-full">
+                  <div className="flex items-center rounded-full border-2 border-foreground bg-card p-[3px] text-foreground shadow-[0_2px_0_hsl(var(--foreground))] [&_button]:rounded-full">
                     <HelpButton />
                     <FeedbackButton origin="usuario" />
                     <NotificationsBell />

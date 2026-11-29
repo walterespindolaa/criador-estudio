@@ -179,23 +179,23 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
       <div className="mt-5 flex overflow-hidden rounded-2xl border-2 border-foreground shadow-[3px_4px_0_hsl(var(--foreground))]">
         <div className="flex-1 min-w-0 bg-[#FFCF03] p-3.5">
           <p className="text-[10px] font-body font-bold uppercase tracking-wider text-[#3d3000]">Orçamento</p>
-          <p className="font-display font-extrabold text-[16px] leading-tight text-[#141210]">
+          <p className="font-display font-extrabold text-[16px] leading-tight text-foreground">
             {c.proposal_status === "none" ? "ainda não enviado" : linhaDaProposta(c).replace("orçamento ", "") || PROPOSAL_LABEL[c.proposal_status].toLowerCase()}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {c.proposal_token ? (
               <>
-                <button type="button" onClick={() => copiar(proposalUrl)} className="inline-flex items-center gap-1 rounded-full bg-[#141210] px-3 py-1.5 text-[11.5px] font-body font-bold text-white"><Copy className="h-3 w-3" /> Copiar link</button>
-                <button type="button" onClick={gerar} disabled={generateProposal.isPending} className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-[#141210] bg-white px-3 py-1.5 text-[11.5px] font-body font-bold text-[#141210]"><RotateCcw className="h-3 w-3" /> Gerar novo</button>
+                <button type="button" onClick={() => copiar(proposalUrl)} className="inline-flex items-center gap-1 rounded-full bg-foreground px-3 py-1.5 text-[11.5px] font-body font-bold text-background"><Copy className="h-3 w-3" /> Copiar link</button>
+                <button type="button" onClick={gerar} disabled={generateProposal.isPending} className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-foreground bg-card px-3 py-1.5 text-[11.5px] font-body font-bold text-foreground"><RotateCcw className="h-3 w-3" /> Gerar novo</button>
               </>
             ) : (
-              <button type="button" onClick={gerar} disabled={generateProposal.isPending} className="inline-flex items-center gap-1 rounded-full bg-[#141210] px-3 py-1.5 text-[11.5px] font-body font-bold text-white"><Link2 className="h-3 w-3" /> Gerar e copiar link</button>
+              <button type="button" onClick={gerar} disabled={generateProposal.isPending} className="inline-flex items-center gap-1 rounded-full bg-foreground px-3 py-1.5 text-[11.5px] font-body font-bold text-background"><Link2 className="h-3 w-3" /> Gerar e copiar link</button>
             )}
           </div>
         </div>
-        <div className="w-[104px] shrink-0 border-l-2 border-dashed border-[#141210] bg-[#FFF6C9] p-3 text-center flex flex-col items-center justify-center">
+        <div className="w-[104px] shrink-0 border-l-2 border-dashed border-foreground bg-[#FFF6C9] p-3 text-center flex flex-col items-center justify-center">
           <p className="text-[10px] font-body font-bold uppercase tracking-wider text-[#3d3000]">Valor</p>
-          <p className="font-display font-extrabold text-[15px] leading-tight text-[#141210] tabular-nums">{c.value != null ? brl(c.value).replace(",00", "") : "a definir"}</p>
+          <p className="font-display font-extrabold text-[15px] leading-tight text-foreground tabular-nums">{c.value != null ? brl(c.value).replace(",00", "") : "a definir"}</p>
         </div>
       </div>
       {c.proposal_token && <div className="mt-2"><PreviaWhatsApp url={proposalUrl} /></div>}
@@ -209,7 +209,7 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
       )}
 
       {/* Cachê como recibo */}
-      <div className="mt-4 rounded-xl border border-border bg-white dark:bg-background px-4 py-3">
+      <div className="mt-4 rounded-xl border border-border bg-card dark:bg-background px-4 py-3">
         <div className="flex items-center gap-3">
           <span className="text-[13px] font-body font-bold text-foreground">Cachê</span>
           <span className="flex-1 text-center">
@@ -267,11 +267,11 @@ function LigarPost({ atual, posts, onEscolher }: {
     <Popover open={aberto} onOpenChange={(o) => { setAberto(o); if (!o) setBusca(""); }}>
       <PopoverTrigger asChild>
         {atual ? (
-          <button type="button" className="max-w-[46%] shrink-0 truncate rounded-full px-2.5 py-0.5 text-[11px] font-body font-bold text-[#141210]" style={{ background: atual.cor }} title={atual.titulo}>
+          <button type="button" className="max-w-[46%] shrink-0 truncate rounded-full px-2.5 py-0.5 text-[11px] font-body font-bold text-foreground" style={{ background: atual.cor }} title={atual.titulo}>
             Criando: {atual.coluna}
           </button>
         ) : (
-          <button type="button" className="shrink-0 rounded-full border border-border bg-white dark:bg-background px-2.5 py-0.5 text-[11px] font-body font-semibold text-muted-foreground hover:text-foreground">
+          <button type="button" className="shrink-0 rounded-full border border-border bg-card dark:bg-background px-2.5 py-0.5 text-[11px] font-body font-semibold text-muted-foreground hover:text-foreground">
             ligar a um post
           </button>
         )}
@@ -289,7 +289,7 @@ function LigarPost({ atual, posts, onEscolher }: {
             <button key={p.id} type="button" onClick={() => { onEscolher(p.id); setAberto(false); }}
               className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted">
               <span className="min-w-0 flex-1 truncate text-[12.5px] font-body text-foreground">{p.titulo || "Sem título"}</span>
-              <span className="shrink-0 rounded px-1.5 text-[10px] font-body font-bold text-[#141210]" style={{ background: p.cor }}>{p.coluna}</span>
+              <span className="shrink-0 rounded px-1.5 text-[10px] font-body font-bold text-foreground" style={{ background: p.cor }}>{p.coluna}</span>
             </button>
           ))}
         </div>

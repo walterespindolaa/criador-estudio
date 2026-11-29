@@ -979,7 +979,7 @@ function MensagemGrupo({ pedido, slot, onFechar }: { pedido: PedidoCaptacao | nu
                   <button type="button" role="switch" aria-checked={opcoes[k]} aria-label={l}
                     onClick={() => { setOpcoes((o) => ({ ...o, [k]: !o[k] })); setMexeu(false); }}
                     className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", opcoes[k] ? "bg-emerald-600" : "bg-muted-foreground/30")}>
-                    <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all", opcoes[k] ? "left-[18px]" : "left-0.5")} />
+                    <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-card transition-all", opcoes[k] ? "left-[18px]" : "left-0.5")} />
                   </button>
                 </div>
               ))}

@@ -63,12 +63,12 @@ export function FaixaCupomCampanha() {
           </p>
         </div>
         <button type="button" onClick={() => navigate(`/app/assinar?cupom=${CODIGO}`)}
-          className="h-10 shrink-0 rounded-full bg-[#0A0A0A] px-5 font-display text-[14.5px] font-bold text-[#F5F3E7] active:scale-[0.97] transition-transform">
+          className="h-10 shrink-0 rounded-full bg-foreground px-5 font-display text-[14.5px] font-bold text-background active:scale-[0.97] transition-transform">
           Usar meu cupom
         </button>
       </div>
       <button type="button" onClick={fechar} aria-label="Fechar aviso do cupom"
-        className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full text-[#0A0A0A]/70 hover:bg-black/10">
+        className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full text-foreground/70 hover:bg-black/10">
         <X className="h-4 w-4" />
       </button>
     </div>

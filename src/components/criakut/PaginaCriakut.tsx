@@ -208,7 +208,7 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
               : <div className="grid h-full w-full place-items-center bg-gradient-to-br from-primary to-foreground font-display text-5xl font-extrabold text-white">{iniciais(dados.nome)}</div>}
             {meu && (
               <button type="button" onClick={() => fotoInput.current?.click()} disabled={subindo} aria-label="Trocar foto"
-                className="absolute bottom-1.5 right-1.5 grid h-8 w-8 place-items-center rounded-full bg-white text-foreground shadow max-md:bottom-1 max-md:right-1 max-md:h-6 max-md:w-6">
+                className="absolute bottom-1.5 right-1.5 grid h-8 w-8 place-items-center rounded-full bg-card text-foreground shadow max-md:bottom-1 max-md:right-1 max-md:h-6 max-md:w-6">
                 {subindo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
               </button>
             )}

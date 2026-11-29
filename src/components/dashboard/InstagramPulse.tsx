@@ -509,7 +509,7 @@ export function NumerosInstagram({ r }: { r: ReturnType<typeof useResumoInstagra
       <div className="mt-1 flex flex-wrap items-end gap-2.5">
         <span className="font-display font-extrabold text-[44px] sm:text-[52px] leading-[0.85] tabular-nums text-foreground">{fmtNum(r.seguidores)}</span>
         {r.seguidoresDelta != null && (
-          <span className={cn("mb-1 inline-flex items-center rounded-full border-2 border-[#1D1B18] px-2.5 py-0.5 text-[12px] font-body font-extrabold text-[#1D1B18]",
+          <span className={cn("mb-1 inline-flex items-center rounded-full border-2 border-foreground px-2.5 py-0.5 text-[12px] font-body font-extrabold text-foreground",
             r.seguidoresDelta >= 0 ? "bg-[#D8F2E0]" : "bg-[#FFD3C2]")}>
             {r.seguidoresDelta >= 0 ? "▲" : "▼"} {sinal(r.seguidoresDelta)} em 30 dias
           </span>
@@ -518,7 +518,7 @@ export function NumerosInstagram({ r }: { r: ReturnType<typeof useResumoInstagra
       <MiniCurva valores={r.serieSeguidores} className="mt-2.5" />
       <div className="mt-3 grid grid-cols-3 gap-2">
         {fichas.map((f) => (
-          <div key={f.rotulo} className={cn("min-w-0 rounded-2xl border-2 border-[#1D1B18] px-2.5 py-2 text-[#1D1B18] shadow-[2px_2px_0_#1D1B18]", f.cor)}>
+          <div key={f.rotulo} className={cn("min-w-0 rounded-2xl border-2 border-foreground px-2.5 py-2 text-foreground shadow-[2px_2px_0_hsl(var(--foreground))]", f.cor)}>
             <p className="text-[10px] sm:text-[11px] font-body font-bold uppercase tracking-[0.05em] truncate">{f.rotulo}</p>
             <p className="font-display font-extrabold text-[20px] sm:text-[24px] leading-tight tabular-nums truncate">{f.valor}</p>
             {f.delta && <p className="text-[11.5px] font-body font-bold">{f.bom ? "▲" : "▼"} {f.delta}</p>}
@@ -541,11 +541,11 @@ export function PolaroidMaisFuncionou({ mais, acao }: { mais: MaisFuncionou; aca
     <div className="min-w-0">
       <p className="text-[11px] font-body font-bold uppercase tracking-[0.08em] text-muted-foreground">O que mais funcionou</p>
       <div className="mt-2.5 flex items-start gap-3.5">
-        <div className="w-[96px] sm:w-[112px] shrink-0 -rotate-3 border-2 border-[#1D1B18] bg-white p-1.5 pb-6 shadow-[3px_3px_0_rgba(29,27,24,.2)] relative">
+        <div className="w-[96px] sm:w-[112px] shrink-0 -rotate-3 border-2 border-foreground bg-card p-1.5 pb-6 shadow-[3px_3px_0_rgba(29,27,24,.2)] relative">
           <div className="aspect-[4/5] overflow-hidden bg-[#E7D9C4]">
             {mais.thumb && <img src={mais.thumb} alt="" loading="lazy" className="h-full w-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />}
           </div>
-          <span className="absolute inset-x-0 bottom-0.5 text-center text-[15px] font-bold leading-tight text-[#1D1B18]" style={{ fontFamily: "Caveat, cursive" }}>
+          <span className="absolute inset-x-0 bottom-0.5 text-center text-[15px] font-bold leading-tight text-foreground" style={{ fontFamily: "Caveat, cursive" }}>
             {[mais.dia, mais.tipo.toLowerCase()].filter(Boolean).join(" · ")}
           </span>
         </div>
@@ -554,8 +554,8 @@ export function PolaroidMaisFuncionou({ mais, acao }: { mais: MaisFuncionou; aca
           {chips.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {chips.map((c) => (
-                <span key={c.t} className={cn("rounded-full border-[1.8px] border-[#1D1B18] px-2 py-0.5 text-[11.5px] font-body font-bold",
-                  c.forte ? "bg-[#00A652] text-white" : "bg-white text-[#1D1B18]")}>{c.t}</span>
+                <span key={c.t} className={cn("rounded-full border-[1.8px] border-foreground px-2 py-0.5 text-[11.5px] font-body font-bold",
+                  c.forte ? "bg-[#00A652] text-white" : "bg-card text-foreground")}>{c.t}</span>
               ))}
             </div>
           )}

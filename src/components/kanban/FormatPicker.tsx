@@ -85,7 +85,7 @@ function DesenhoFormato({ d, cor }: { d: Desenho; cor: string }) {
     </span>
   );
   if (d === "pdf") return (
-    <span className="grid h-[34px] w-7 place-items-center rounded-[5px] border-2 bg-white text-[8px] font-extrabold" style={{ borderColor: cor, color: cor }}>PDF</span>
+    <span className="grid h-[34px] w-7 place-items-center rounded-[5px] border-2 bg-card text-[8px] font-extrabold" style={{ borderColor: cor, color: cor }}>PDF</span>
   );
   return (
     <span className="grid h-[30px] w-[30px] place-items-center rounded-full border-[3px]" style={{ borderColor: cor }}>

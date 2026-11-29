@@ -226,7 +226,7 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
                 {OPCOES.map((o) => (
                   <button key={o.motivo} type="button" onClick={() => escolher(o.motivo)}
                     className="flex items-center gap-2.5 rounded-2xl border-2 border-border bg-card px-3 py-[11px] text-left text-[15px] font-body font-bold text-foreground active:border-foreground active:bg-[#FFF1EA]">
-                    <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[10px] text-[#0A0A0A]" style={{ background: o.cor }}>{o.icone}</span>
+                    <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[10px] text-foreground" style={{ background: o.cor }}>{o.icone}</span>
                     {o.rotulo}
                   </button>
                 ))}

@@ -44,7 +44,7 @@ export function DriveMediaPreview({ fileName, fileType, thumbnailUrl, viewUrl, s
             )}
             <div className="absolute inset-0 flex items-center justify-center bg-black/15">
               <span className="w-8 h-8 rounded-full bg-white/90 flex items-center justify-center shadow">
-                <Play className="h-4 w-4 text-black ml-0.5" fill="currentColor" />
+                <Play className="h-4 w-4 text-foreground ml-0.5" fill="currentColor" />
               </span>
             </div>
           </>

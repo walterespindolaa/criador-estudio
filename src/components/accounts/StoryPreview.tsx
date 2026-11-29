@@ -152,7 +152,7 @@ export function StoryPreview({ media: midiaCrua, handle, avatarUrl, onRemove, fi
       {/* Barrinhas de progresso (1 segmento por mídia) */}
       <div className="absolute top-2 left-2 right-2 z-20 flex gap-1 pointer-events-none">
         {Array.from({ length: Math.max(n, 1) }).map((_, i) => (
-          <span key={i} className={`h-[3px] flex-1 rounded-full ${i <= safeIdx ? "bg-white" : "bg-white/35"}`} />
+          <span key={i} className={`h-[3px] flex-1 rounded-full ${i <= safeIdx ? "bg-card" : "bg-white/35"}`} />
         ))}
       </div>
 
