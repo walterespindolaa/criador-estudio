@@ -2,6 +2,7 @@ import { useMutation, useQuery, useInfiniteQuery, useQueryClient } from "@tansta
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { toast } from "sonner";
+import { gravarOuGuardar, linhaNoCache } from "@/lib/filaDeMudancas";
 import type { Database } from "@/integrations/supabase/types";
 
 export type Post = Database["public"]["Tables"]["posts"]["Row"];
@@ -66,15 +67,26 @@ export function usePosts(options?: { limit?: number; enabled?: boolean }) {
   });
 
   const updatePost = useMutation({
+    // SEM INTERNET (29/11/2026): roda mesmo offline e guarda a mudança no
+    // aparelho (lib/filaDeMudancas), que sobe quando a rede volta.
+    networkMode: "always",
     mutationFn: async ({ id, updates }: UpdatePostInput): Promise<Post> => {
-      const { data, error } = await supabase
-        .from("posts")
-        .update(updates)
-        .eq("id", id)
-        .select()
-        .single();
-      if (error) throw error;
-      return data as Post;
+      const naTela = linhaNoCache<Post>(queryClient.getQueriesData({ queryKey: ["posts", userId] }), id);
+      let salvo: Post | null = null;
+      await gravarOuGuardar(
+        { tabela: "posts", linha: id, patch: updates as Record<string, unknown>, base: naTela?.updated_at ?? null, rotulo: `o post "${naTela?.title ?? "sem título"}"` },
+        async () => {
+          const { data, error } = await supabase
+            .from("posts")
+            .update(updates)
+            .eq("id", id)
+            .select()
+            .single();
+          if (error) throw error;
+          salvo = data as Post;
+        },
+      );
+      return salvo ?? ({ ...(naTela ?? {}), ...updates, id } as Post);
     },
     // OTIMISTA: o cache é atualizado ANTES do servidor responder. É o que tira
     // o delay do kanban em "Por data" (mover de coluna usa updatePost, e o card

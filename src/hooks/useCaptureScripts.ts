@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { toast } from "sonner";
 import { vazioOuErro } from "@/lib/erro-esquema";
+import { gravarOuGuardar, linhaNoCache } from "@/lib/filaDeMudancas";
 
 // Cast único: as tabelas novas ainda não existem nos types gerados.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -153,20 +154,30 @@ export function useUpdateCaptureScript() {
     mutationFn: async ({ id, patch }: { id: string; patch: Partial<Pick<CaptureScript,
       "title" | "content" | "done" | "month" | "source_post_id" |
       "position" | "capture_id" | "about" | "reference_url" | "record_date" | "location" | "format" | "scenes">> }) => {
-      let { error } = await sbFrom("capture_scripts")
-        .update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
-      if (error && colunaFaltando(error.message)) {
-        const { position, capture_id, about, reference_url, record_date, location, format, scenes, ...legado } = patch as Record<string, unknown>;
-        void position; void capture_id; void about; void reference_url; void record_date; void location; void format; void scenes;
-        toast.warning("Salvei o roteiro, mas sem cenas/data: rode o SQL novo da captação pra guardar tudo.", { duration: 9000 });
-        ({ error } = await sbFrom("capture_scripts")
-          .update({ ...legado, updated_at: new Date().toISOString() }).eq("id", id));
-      }
-      if (error) throw new Error(error.message);
+      // SEM INTERNET (29/11/2026): a edição do roteiro fica guardada no aparelho.
+      const naTela = linhaNoCache<CaptureScript>(qc.getQueriesData({ queryKey: ["capture-scripts"] }), id);
+      await gravarOuGuardar(
+        { tabela: "capture_scripts", linha: id, patch: patch as Record<string, unknown>, base: naTela?.updated_at ?? null, rotulo: `o roteiro "${patch.title ?? naTela?.title ?? ""}"` },
+        () => salvarRoteiro(id, patch as Record<string, unknown>),
+      );
     },
+    networkMode: "always",
     onSuccess: () => qc.invalidateQueries({ queryKey: ["capture-scripts"] }),
     onError: () => toast.error("Não consegui salvar o roteiro."),
   });
+}
+
+async function salvarRoteiro(id: string, patch: Record<string, unknown>): Promise<void> {
+  let { error } = await sbFrom("capture_scripts")
+    .update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error && colunaFaltando(error.message)) {
+    const { position, capture_id, about, reference_url, record_date, location, format, scenes, ...legado } = patch;
+    void position; void capture_id; void about; void reference_url; void record_date; void location; void format; void scenes;
+    toast.warning("Salvei o roteiro, mas sem cenas/data: rode o SQL novo da captação pra guardar tudo.", { duration: 9000 });
+    ({ error } = await sbFrom("capture_scripts")
+      .update({ ...legado, updated_at: new Date().toISOString() }).eq("id", id));
+  }
+  if (error) throw new Error(error.message);
 }
 
 // Salva a ORDEM dos roteiros (arrastar). Grava position 0..n de uma vez; se a

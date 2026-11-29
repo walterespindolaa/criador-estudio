@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { CloudOff, RefreshCw, CheckCircle2 } from "lucide-react";
 import { onlineManager, useIsMutating, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { mudancasNaFila, ouvirFila, subirFila } from "@/lib/filaDeMudancas";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    OFFLINE, SEM PERDER O TRABALHO
@@ -23,13 +26,68 @@ import { onlineManager, useIsMutating, useQueryClient } from "@tanstack/react-qu
    - voltou   → "Sincronizando 3 alterações..." e retoma a fila
    - terminou → "Tudo sincronizado" e some sozinho
    E avisa antes de fechar a aba com coisa pendente.
+
+   DESDE 29/11/2026 (plano do app, fase 4): editar post, tarefa e roteiro sem
+   internet vai pra fila do aparelho (lib/filaDeMudancas), que sobrevive a
+   fechar o app e sobe aqui quando a rede volta. Conflito: vale a mais recente,
+   com aviso. Sem rede, o aviso diz de que horas é o que está na tela.
    ═══════════════════════════════════════════════════════════════════════════ */
+
+function horaBR(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function avisarConflitos(r: { substituiuOutro: string[]; ficouOutro: string[] }) {
+  const lista = (xs: string[]) => xs.slice(0, 2).join(" e ") + (xs.length > 2 ? ` e mais ${xs.length - 2}` : "");
+  if (r.substituiuOutro.length) {
+    toast.message("Ficou a sua versão", {
+      description: `${lista(r.substituiuOutro)} também tinha mudado em outro aparelho. A sua mudança é a mais recente e foi a que valeu.`,
+      duration: 9000,
+    });
+  }
+  if (r.ficouOutro.length) {
+    toast.warning("Ficou a versão do outro aparelho", {
+      description: `${lista(r.ficouOutro)} mudou em outro aparelho depois da sua edição sem internet. Vale a mais recente, então a sua não entrou.`,
+      duration: 12000,
+    });
+  }
+}
 
 export function OfflineBanner() {
   const qc = useQueryClient();
-  const pendentes = useIsMutating();
+  const { user } = useAuth();
+  const naMemoria = useIsMutating();
+  const [naFila, setNaFila] = useState(() => mudancasNaFila(user?.id));
   const [online, setOnline] = useState(() => onlineManager.isOnline());
   const [sincronizou, setSincronizou] = useState(false);
+  const pendentes = naMemoria + naFila;
+
+  useEffect(() => {
+    setNaFila(mudancasNaFila(user?.id));
+    return ouvirFila(() => setNaFila(mudancasNaFila(user?.id)));
+  }, [user?.id]);
+
+  // Sobe a fila do aparelho: ao voltar a rede e ao abrir o app já com rede.
+  useEffect(() => {
+    if (!user?.id) return;
+    let subindo = false;
+    const subir = async () => {
+      if (subindo || !onlineManager.isOnline() || mudancasNaFila(user.id) === 0) return;
+      subindo = true;
+      try {
+        const r = await subirFila(user.id);
+        if (r.subiram || r.ficouOutro.length) {
+          avisarConflitos(r);
+          void qc.invalidateQueries();
+          setSincronizou(true);
+          setTimeout(() => setSincronizou(false), 2500);
+        }
+      } finally { subindo = false; }
+    };
+    void subir();
+    return onlineManager.subscribe((estaOnline) => { if (estaOnline) void subir(); });
+  }, [qc, user?.id]);
 
   useEffect(() => {
     return onlineManager.subscribe((estaOnline) => {
@@ -44,16 +102,22 @@ export function OfflineBanner() {
     });
   }, [qc]);
 
-  // Fechar a aba com alteração pendente = perder a alteração. Avisa.
+  // O que está na tela é de quando? (a última resposta do servidor guardada)
+  const atualizadoEm = !online
+    ? qc.getQueryCache().getAll().reduce((max, q) => Math.max(max, q.state.dataUpdatedAt || 0), 0)
+    : 0;
+
+  // Fechar a aba com alteração SÓ NA MEMÓRIA = perder a alteração. Avisa.
+  // (O que está na fila do aparelho não se perde.)
   useEffect(() => {
-    if (pendentes === 0) return;
+    if (naMemoria === 0) return;
     const aviso = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", aviso);
     return () => window.removeEventListener("beforeunload", aviso);
-  }, [pendentes]);
+  }, [naMemoria]);
 
   const mostrar = !online || (pendentes > 0 && !online) || sincronizou;
   if (!mostrar) return null;
@@ -63,9 +127,10 @@ export function OfflineBanner() {
         Icone: CloudOff,
         titulo: "Sem internet",
         linha:
-          pendentes > 0
-            ? `${pendentes} ${pendentes === 1 ? "alteração esperando" : "alterações esperando"} a rede voltar. Deixe esta aba aberta.`
-            : "Você continua vendo o que já carregou. O que mudar vai junto quando a rede voltar.",
+          (atualizadoEm ? `Atualizado às ${horaBR(atualizadoEm)}. ` : "") +
+          (pendentes > 0
+            ? `${pendentes} ${pendentes === 1 ? "alteração guardada" : "alterações guardadas"} no aparelho, sobem sozinhas quando a rede voltar.`
+            : "O que você mudar fica guardado e sobe quando a rede voltar."),
         cor: "bg-amber-500",
       }
     : {
