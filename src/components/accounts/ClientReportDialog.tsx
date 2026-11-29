@@ -16,6 +16,7 @@ import { FORMAT_LABELS, normalizarFormato } from "@/lib/constants";
 import type { ExternalClient, ExternalPost } from "@/hooks/useCriaPost";
 import { AssinaturaCria } from "@/components/publico/AssinaturaCria";
 import { MarcaRedonda, MarcaBarra } from "@/components/shared/MarcaRedonda";
+import { firstRefLink } from "@/lib/refLinks";
 import {
   computeCrossAnalysis, crossHeadlines, computeAudienceBreakdown, computeStoriesSummary, interacoesDe,
   fmtNum, type CrossItem, type AudienceLike, type StoryLike,
@@ -2043,7 +2044,8 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
           const label = k === "postado" ? "Publicado" : k === "aprovado" ? "Aprovado"
             : k === "pendente" ? "Aguardando" : k === "ajuste_solicitado" ? "Em ajuste" : "Em produção";
           const dia = publishedDayOf(p) ?? p.scheduled_date;
-          const drive = (p as { drive_folder_url?: string | null }).drive_folder_url ?? null;
+          // Primeiro link da pasta: o campo pode ter vários, um por linha (29/11/2026).
+          const drive = firstRefLink((p as { drive_folder_url?: string | null }).drive_folder_url);
           return (
             <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
               <div style={{ flex: 1, minWidth: 0 }}>

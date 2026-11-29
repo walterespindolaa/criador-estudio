@@ -26,6 +26,7 @@ import { LogoMarca } from "@/components/publico/CabecalhoPublico";
 import { AssinaturaCria } from "@/components/publico/AssinaturaCria";
 import { SolicitarMaterial } from "@/components/aprovar/SolicitarMaterial";
 import { shadeHex, readableFg, readableFgHex } from "@/lib/cor-legivel";
+import { parseRefLinks } from "@/lib/refLinks";
 
 type AnyRpc = (fn: string, args?: Record<string, unknown>) => ReturnType<typeof supabase.rpc>;
 const sbRpc = supabase.rpc.bind(supabase) as unknown as AnyRpc;
@@ -359,8 +360,9 @@ function PostApproval({ client, post, index, busy, history, onApproveFast, onAdj
   // O painel de aprovação é um só (estado único) e muda de casa via CSS:
   // no mobile fica abaixo do preview, no desktop vira a coluna da direita.
   // Atalho pra pasta do Drive com os materiais do post (só link http válido).
-  const driveFolder = (post.drive_folder_url ?? "").trim();
-  const hasDriveFolder = /^https?:\/\//i.test(driveFolder);
+  // Pode ter mais de um link, um por linha (Walter, 29/11/2026): a entrega do
+  // parceiro por link também cai aqui. Um botão por link.
+  const driveLinks = parseRefLinks(post.drive_folder_url).filter((l) => /^https?:\/\//i.test(l));
   // Disclaimer de qualidade: só faz sentido pra vídeo (Reels/Story). O preview aqui
   // pode vir comprimido/em baixa; o arquivo original mora no Drive.
   const isVideoPost = ["reels", "video", "story"].includes((post.format || "").toLowerCase());
@@ -374,16 +376,18 @@ function PostApproval({ client, post, index, busy, history, onApproveFast, onAdj
       {post.approval_status === "pendente" && (
         <HistoricoAjustes history={history} managerName={client.manager_name} />
       )}
-      {hasDriveFolder && (
-        <button type="button" onClick={() => window.open(driveFolder, "_blank", "noopener,noreferrer")}
-          className="w-full flex items-center gap-2 mb-4 rounded-2xl border border-primary/30 bg-primary/[0.05] px-3.5 py-2.5 text-left hover:bg-primary/10 transition-colors">
+      {driveLinks.map((link, i) => (
+        <button key={`${link}-${i}`} type="button" onClick={() => window.open(link, "_blank", "noopener,noreferrer")}
+          className="w-full flex items-center gap-2 mb-3 rounded-2xl border border-primary/30 bg-primary/[0.05] px-3.5 py-2.5 text-left hover:bg-primary/10 transition-colors">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><FolderOpen className="h-4 w-4" /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-body font-bold text-foreground leading-tight">Abrir pasta no Drive</span>
+            <span className="block text-[13px] font-body font-bold text-foreground leading-tight">
+              {driveLinks.length > 1 ? `Abrir material ${i + 1}` : "Abrir material no Drive"}
+            </span>
             <span className="block text-[11px] font-body text-muted-foreground">Materiais deste post</span>
           </span>
         </button>
-      )}
+      ))}
       {/* Disclaimer de qualidade do vídeo: o preview daqui pode vir comprimido. Pra ver
           na qualidade real, abrir no Drive e baixar no computador ou celular. */}
       {isVideoPost && (

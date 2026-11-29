@@ -2628,8 +2628,9 @@ export default function AgendaCriacao() {
                   // O material pode estar na pasta do Drive (campo próprio) ou
                   // nos links de referência do post. Mostra os dois caminhos.
                   const links: string[] = [];
-                  if (criaCard.drive_folder_url) links.push(criaCard.drive_folder_url);
-                  for (const l of parseRefLinks(criaCard.reference_url)) if (!links.includes(l)) links.push(l);
+                  // Pasta do Drive pode ter vários links, um por linha (29/11/2026).
+                  const pastas = parseRefLinks(criaCard.drive_folder_url);
+                  for (const l of [...pastas, ...parseRefLinks(criaCard.reference_url)]) if (!links.includes(l)) links.push(l);
                   return (
                     <div className="rounded-xl border border-border bg-muted/25 p-2.5">
                       <span className="text-[10px] font-body font-bold uppercase tracking-wide text-muted-foreground">Mídia e anexos</span>
@@ -2643,7 +2644,7 @@ export default function AgendaCriacao() {
                             <a key={`${l}-${i}`} href={l} target="_blank" rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-display font-bold text-foreground transition-colors hover:border-primary hover:text-primary">
                               {isDriveUrl(l) ? <HardDrive className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
-                              {isDriveUrl(l) ? (i === 0 && criaCard.drive_folder_url === l ? "Pasta do Drive" : "Arquivo no Drive") : "Link do material"}
+                              {isDriveUrl(l) ? (pastas.includes(l) ? "Pasta do Drive" : "Arquivo no Drive") : "Link do material"}
                             </a>
                           ))}
                         </div>
@@ -3643,7 +3644,7 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
             {/* Item 5: PASTA do Drive do post (campo drive_folder_url, distinto da referência).
                 Abre o link direto em nova aba. */}
             {post?.drive_folder_url && (
-              <button type="button" onClick={() => { const u = post?.drive_folder_url; if (u) window.open(u, "_blank", "noopener,noreferrer"); }}
+              <button type="button" onClick={() => { const u = parseRefLinks(post?.drive_folder_url)[0]; if (u) window.open(u, "_blank", "noopener,noreferrer"); }}
                 className="inline-flex items-center gap-1.5 self-start rounded-lg border border-primary/40 px-2.5 py-1.5 text-[12px] font-body font-semibold text-primary hover:bg-primary/[0.06] transition-colors">
                 <FolderOpen className="h-3.5 w-3.5" /> Abrir pasta no Drive
               </button>
