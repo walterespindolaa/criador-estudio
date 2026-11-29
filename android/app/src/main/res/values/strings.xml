@@ -20,4 +20,16 @@
     <string name="widget_nome_hoje_meta">Hoje e meta</string>
     <string name="widget_nome_meta">Meta da semana</string>
     <string name="widget_nome_semana">Sua semana</string>
+    <string name="widget_nome_hoje_papel">Hoje no Cria</string>
+    <string name="widget_desc_hoje_papel">O seu dia no papel do último login: criador, social mídia ou prestador.</string>
+    <string name="widget_nome_sequencia">Sequência de semanas</string>
+    <string name="widget_desc_sequencia">Quantas semanas seguidas você bateu a meta de posts.</string>
+    <string name="widget_nome_aprovacoes">Aprovações</string>
+    <string name="widget_desc_aprovacoes">Quantos posts esperam o cliente aprovar, de todos os clientes.</string>
+    <string name="widget_nome_captacao">Próxima captação</string>
+    <string name="widget_desc_captacao">A próxima gravação marcada, com o cliente e o lugar.</string>
+    <string name="widget_nome_proxima_entrega">Próxima entrega</string>
+    <string name="widget_desc_proxima_entrega">A próxima peça a entregar, com o prazo e o cliente.</string>
+    <string name="widget_nome_receber">A receber</string>
+    <string name="widget_desc_receber">O cachê das peças aprovadas que ainda vai cair.</string>
 </resources>

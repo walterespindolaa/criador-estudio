@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cores da marca nos widgets (26/11/2026), iguais ao iPhone. -->
+<!-- Cores da marca nos widgets (26/11/2026), iguais ao iPhone. Modo escuro em values-night (29/11/2026). -->
 <resources>
     <color name="cria_laranja">#EA4918</color>
+    <color name="cria_laranja_fixo">#EA4918</color>
     <color name="cria_creme">#F5F3E7</color>
+    <color name="cria_branco">#FFFFFF</color>
+    <color name="cria_caixa">#FFFFFF</color>
     <color name="cria_amarelo">#FFCF03</color>
     <color name="cria_verde">#01A652</color>
+    <color name="cria_azul">#0050C8</color>
+    <color name="cria_azul_claro">#E8EEFF</color>
     <color name="cria_tinta">#0A0A0A</color>
     <color name="cria_cinza">#5B574E</color>
     <color name="cria_laranja_claro">#FFE3D9</color>

@@ -19,7 +19,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <!-- Atalhos do ícone: dinâmicos por papel desde 29/11/2026 (DadosWidgetPlugin). -->
 
             <!-- Compartilhar com o Cria (26/11/2026): link, texto, foto e vídeo -->
             <intent-filter>
@@ -80,6 +80,42 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_semana" />
+        </receiver>
+        <receiver android:name=".WidgetHojePapel" android:label="@string/widget_nome_hoje_papel" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_hoje_papel" />
+        </receiver>
+        <receiver android:name=".WidgetSequencia" android:label="@string/widget_nome_sequencia" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_sequencia" />
+        </receiver>
+        <receiver android:name=".WidgetAprovacoes" android:label="@string/widget_nome_aprovacoes" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_aprovacoes" />
+        </receiver>
+        <receiver android:name=".WidgetCaptacao" android:label="@string/widget_nome_captacao" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_captacao" />
+        </receiver>
+        <receiver android:name=".WidgetProximaEntrega" android:label="@string/widget_nome_proxima_entrega" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_proxima_entrega" />
+        </receiver>
+        <receiver android:name=".WidgetReceber" android:label="@string/widget_nome_receber" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_receber" />
         </receiver>
 
         <provider

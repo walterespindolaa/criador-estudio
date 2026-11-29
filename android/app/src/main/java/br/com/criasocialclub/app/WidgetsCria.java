@@ -22,6 +22,9 @@ final class WidgetsCria {
     static final Class<?>[] TODOS = {
         WidgetVoz.class, WidgetPostHoje.class, WidgetPostLaranja.class,
         WidgetHojeEMeta.class, WidgetMeta.class, WidgetSemana.class,
+        // Por papel (29/11/2026): social mídia, prestador e sequência.
+        WidgetHojePapel.class, WidgetSequencia.class, WidgetAprovacoes.class, WidgetCaptacao.class,
+        WidgetProximaEntrega.class, WidgetReceber.class,
     };
 
     private WidgetsCria() {}

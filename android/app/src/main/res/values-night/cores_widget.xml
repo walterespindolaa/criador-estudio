@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widgets no modo escuro (29/11/2026): seguem o celular, como no iPhone. -->
+<resources>
+    <color name="cria_laranja">#FF7A4F</color>
+    <color name="cria_creme">#1F1C17</color>
+    <color name="cria_branco">#1F1C17</color>
+    <color name="cria_caixa">#2C2821</color>
+    <color name="cria_verde">#5FD08E</color>
+    <color name="cria_azul">#9DBBFF</color>
+    <color name="cria_azul_claro">#1E2A47</color>
+    <color name="cria_tinta">#F5F3E7</color>
+    <color name="cria_cinza">#B9B1A0</color>
+    <color name="cria_laranja_claro">#3A2118</color>
+    <color name="cria_amarelo_claro">#3A320F</color>
+    <color name="cria_amarelo_escuro">#F2D46B</color>
+    <color name="cria_verde_claro">#173325</color>
+    <color name="cria_apagado">#1FFFFFFF</color>
+</resources>
