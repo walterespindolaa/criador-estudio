@@ -1,7 +1,11 @@
 /* WIDGETS DO APP DO IPHONE (Walter, 26/11/2026: "Sim, faz todos"). O widget não
    roda o site: ele lê um retrato que o app grava na pasta comum (App Group) ao
    abrir e ao voltar pra ele (components/nativo/AvisosDoDia). Aqui se monta esse
-   retrato: post de hoje, meta da semana e os 7 dias. */
+   retrato: post de hoje, meta da semana e os 7 dias. Desde 29/11/2026 leva
+   também o papel aberto e os dados da social mídia e do prestador
+   (widgetPapeis.ts), lidos pelos widgets, pela Siri e pelos atalhos do ícone. */
+
+import type { DadosPrestador, DadosSocial, Papel } from "@/lib/widgetPapeis";
 
 export type PostDaSemana = {
   id: string;
@@ -25,6 +29,11 @@ export type DadosWidget = {
   qtdHoje: number;
   meta: { feitos: number; total: number };
   semana: { letra: string; estado: EstadoDia }[];
+  papel?: Papel;
+  papeis?: Papel[];
+  sequencia?: { semanas: number; recorde: number };
+  social?: DadosSocial | null;
+  prestador?: DadosPrestador | null;
 };
 
 const PUBLICADO = new Set(["publicado", "postado"]);
@@ -39,7 +48,8 @@ export function inicioDaSemana(agora = new Date()): Date {
 }
 
 const FORMATO: Record<string, string> = { reels: "Reels", reel: "Reels", carrossel: "Carrossel", carousel: "Carrossel", stories: "Stories", story: "Stories", post: "Post", foto: "Post", video: "Vídeo", short: "Shorts", shorts: "Shorts" };
-const STATUS: Record<string, string> = { ideia: "Ideia", planejamento: "Planejando", produzindo: "Produzindo", editando: "Editando", pronto: "Pronto", agendado: "Agendado" };
+// Os nomes da tela (src/lib/constants.ts STATUS_OPTIONS): roteiro é Planejamento, gravando é Produzindo, editando é Pronto.
+const STATUS: Record<string, string> = { ideia: "Ideia", roteiro: "Planejamento", gravando: "Produzindo", editando: "Pronto", agendado: "Agendado" };
 
 export function montarDadosWidget(posts: PostDaSemana[], metaSemanal: number | null, agora = new Date()): DadosWidget {
   const seg = inicioDaSemana(agora);

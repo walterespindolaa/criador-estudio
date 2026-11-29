@@ -1,18 +1,29 @@
-import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useActiveAccount } from "@/contexts/AccountContext";
 import { ehAppNativo } from "@/lib/nativo";
+import { hojeBR } from "@/lib/date-br";
+import { calcularSequencia } from "@/lib/sequencia";
 import { contarParaIcone, definirContador, marcarAvisos, type PostParaAviso } from "@/lib/avisosNativos";
 import { inicioDaSemana, montarDadosWidget, salvarDadosWidget, type PostDaSemana } from "@/lib/widgetNativo";
+import { buscarPapeis, buscarPrestador, buscarSocial, contadorDoPapel, papelDaRota, type Papel } from "@/lib/widgetPapeis";
 
 /* Marca os avisos do dia e o número do ícone (26/11/2026) ao abrir o app e ao voltar
    pra ele, e abre o post certo quando a pessoa toca no aviso ou no botão dele.
-   Lê só os posts da própria pessoa marcados nos próximos 7 dias. Fora do app
-   não faz nada. */
+   Desde 29/11/2026 grava também o papel aberto (criador, social mídia ou
+   prestador) e os dados de cada papel pros widgets, a Siri e os atalhos do
+   ícone; o número do ícone segue o papel. Fora do app não faz nada. */
 export function AvisosDoDia() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user } = useAuth();
+  const { agencyOwnerId } = useActiveAccount();
+  // Área aberta: troca de papel (ex.: do /app pro /socialmidia) regrava o retrato.
+  const area = pathname.startsWith("/socialmidia") ? (/^\/socialmidia\/(demandas|entregues|extrato|caches|minha-agenda)/.test(pathname) ? "p" : "s") : "c";
+  const caminho = useRef(pathname);
+  caminho.current = pathname;
 
   // Saiu da conta: zera o número no ícone.
   useEffect(() => {
@@ -33,6 +44,7 @@ export function AvisosDoDia() {
         .select("id, title, platform, scheduled_date, status")
         .eq("user_id", user.id)
         .is("deleted_at", null)
+        .is("external_client_id", null)
         .gte("scheduled_date", iso(hoje))
         .lte("scheduled_date", iso(fim))
         .order("scheduled_date", { ascending: true });
@@ -43,21 +55,47 @@ export function AvisosDoDia() {
       const { count } = await supabase.from("posts").select("id", { count: "exact", head: true })
         .eq("user_id", user.id).eq("status", "editando").is("deleted_at", null);
       if (!vivo) return;
-      try { await definirContador(contarParaIcone(posts, count ?? 0)); } catch { /* sem plugin */ }
 
       // Widgets (26/11/2026): retrato da semana (seg a dom) + meta do perfil.
       const seg = inicioDaSemana(hoje);
       const dom = new Date(seg.getTime() + 6 * 86_400_000);
-      const [{ data: daSemana }, { data: perfil }] = await Promise.all([
+      const umAno = new Date(hoje.getTime() - 400 * 86_400_000).toISOString();
+      const [{ data: daSemana }, { data: perfil }, { data: publicados }, quem] = await Promise.all([
         supabase.from("posts")
           .select("id, title, format, status, scheduled_date, scheduled_time, published_at")
-          .eq("user_id", user.id).is("deleted_at", null)
+          .eq("user_id", user.id).is("deleted_at", null).is("external_client_id", null)
           .or(`and(scheduled_date.gte.${iso(seg)},scheduled_date.lte.${iso(dom)}),and(published_at.gte.${seg.toISOString()},published_at.lt.${new Date(dom.getTime() + 86_400_000).toISOString()})`),
         supabase.from("profiles").select("weekly_goal").eq("id", user.id).maybeSingle(),
+        // Sequência de semanas (29/11/2026): a mesma conta do Início (lib/sequencia).
+        supabase.from("posts").select("published_at").eq("user_id", user.id).eq("status", "publicado")
+          .is("deleted_at", null).is("external_client_id", null).gte("published_at", umAno),
+        buscarPapeis(user.id).catch(() => ({ papeis: ["criador"] as Papel[], prestadorPuro: false })),
       ]);
       if (!vivo) return;
+      const metaSemanal = (perfil as { weekly_goal: number | null } | null)?.weekly_goal ?? null;
+      const seq = calcularSequencia(((publicados ?? []) as { published_at: string | null }[]).map((p) => p.published_at ?? ""), metaSemanal ?? 3, hojeBR());
+
+      // Papéis (29/11/2026): só busca o que a pessoa usa.
+      const hojeIso = hojeBR();
+      const agencia = agencyOwnerId ?? user.id;
+      const [social, prestador] = await Promise.all([
+        quem.papeis.includes("social") ? buscarSocial(agencia, hojeIso).catch(() => null) : Promise.resolve(null),
+        quem.papeis.includes("prestador") ? buscarPrestador(hojeIso).catch(() => null) : Promise.resolve(null),
+      ]);
+      if (!vivo) return;
+      const papel = papelDaRota(caminho.current, quem.papeis, quem.prestadorPuro);
+
       try {
-        await salvarDadosWidget(montarDadosWidget((daSemana ?? []) as PostDaSemana[], (perfil as { weekly_goal: number | null } | null)?.weekly_goal ?? null));
+        const doPapel = contadorDoPapel(papel, social, prestador);
+        await definirContador(doPapel ?? contarParaIcone(posts, count ?? 0));
+      } catch { /* sem plugin */ }
+      try {
+        await salvarDadosWidget({
+          ...montarDadosWidget((daSemana ?? []) as PostDaSemana[], metaSemanal),
+          papel, papeis: quem.papeis,
+          sequencia: { semanas: seq.atual, recorde: seq.maior },
+          social, prestador,
+        });
       } catch { /* sem plugin */ }
     };
     void atualizar();
@@ -75,7 +113,7 @@ export function AvisosDoDia() {
       tirar.push(() => { void h.then((x) => x.remove()); });
     }).catch(() => {});
     return () => { vivo = false; tirar.forEach((t) => t()); };
-  }, [user, navigate]);
+  }, [user, navigate, agencyOwnerId, area]);
 
   return null;
 }
