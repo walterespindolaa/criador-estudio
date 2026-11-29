@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import { blindarTextoPdf } from "@/lib/pdfTexto";
+import { salvarArquivo } from "@/lib/salvarArquivo";
 import { parseRefLinks, isRefLink } from "@/lib/refLinks";
 import { previaDeLink } from "@/lib/refPreview";
 import { cenasDe, type CaptureScene, type CaptureScript } from "@/hooks/useCaptureScripts";
@@ -491,5 +492,6 @@ export async function gerarGuiaGravacao(d: DadosGuia): Promise<jsPDF> {
 
 export async function baixarGuiaGravacao(d: DadosGuia, nomeArquivo: string): Promise<void> {
   const pdf = await gerarGuiaGravacao(d);
-  pdf.save(`${nomeArquivo}.pdf`);
+  // Download por link não faz nada no app de loja (Walter, 29/11/2026).
+  await salvarArquivo(pdf.output("blob"), `${nomeArquivo}.pdf`, nomeArquivo);
 }

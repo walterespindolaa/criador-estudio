@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { confirmar, perguntar } from "@/components/shared/Confirm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -57,10 +58,10 @@ export function AdminCriakut() {
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-border bg-card p-4 text-[13px]">
         <label className="flex items-center gap-2"><Switch checked={p.aberto} disabled={acao.isPending}
-          onCheckedChange={(v) => { if (window.confirm(v ? "Abrir o Criakut pra todo mundo?" : "Voltar a ser só pra convidados?")) acao.mutate({ tipo: "config", chave: "aberto", ligar: v }); }} />
+          onCheckedChange={async (v) => { if (await confirmar({ titulo: v ? "Abrir o Criakut pra todo mundo?" : "Voltar a ser só pra convidados?", acao: v ? "Abrir" : "Voltar", destrutivo: false })) acao.mutate({ tipo: "config", chave: "aberto", ligar: v }); }} />
           <span><b>Criakut aberto pra todos</b><span className="block text-[11.5px] text-muted-foreground">{p.aberto ? "qualquer conta entra" : `só admin e ${p.convidados} convidados`}</span></span></label>
         <label className="flex items-center gap-2"><Switch checked={p.destaque_ativo} disabled={acao.isPending}
-          onCheckedChange={(v) => { if (window.confirm(v ? "Começar a vender o Destaque (R$ 14,90/mês)?" : "Parar de vender o Destaque? Quem já pagou continua até cancelar.")) acao.mutate({ tipo: "config", chave: "destaque_ativo", ligar: v }); }} />
+          onCheckedChange={async (v) => { if (await confirmar({ titulo: v ? "Começar a vender o Destaque (R$ 14,90/mês)?" : "Parar de vender o Destaque?", descricao: v ? undefined : "Quem já pagou continua até cancelar.", acao: v ? "Começar" : "Parar", destrutivo: !v })) acao.mutate({ tipo: "config", chave: "destaque_ativo", ligar: v }); }} />
           <span><b>Vender Destaque</b><span className="block text-[11.5px] text-muted-foreground">{p.destaque_ativo ? "botão aparece pra prestador e social mídia" : "desligado"}</span></span></label>
         <div className="flex min-w-[260px] flex-1 items-center gap-2">
           <Input value={email} placeholder="e-mail pra convidar" onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") convidar(); }} />
@@ -82,8 +83,8 @@ export function AdminCriakut() {
                 </div>
                 <div className="flex gap-1.5">
                   <Button size="sm" disabled={acao.isPending} onClick={() => acao.mutate({ tipo: "decidir", id: c.id, aprovar: true, motivo: "" }, { onSuccess: () => toast.success("Aprovada e no ar.") })}>Aprovar</Button>
-                  <Button size="sm" variant="outline" disabled={acao.isPending} onClick={() => {
-                    const motivo = window.prompt("Por que não? (a pessoa recebe esse motivo)", "Já existe uma comunidade parecida.") ?? null;
+                  <Button size="sm" variant="outline" disabled={acao.isPending} onClick={async () => {
+                    const motivo = await perguntar({ titulo: "Por que não?", descricao: "A pessoa recebe esse motivo.", valor: "Já existe uma comunidade parecida.", acao: "Recusar" });
                     if (motivo !== null) acao.mutate({ tipo: "decidir", id: c.id, aprovar: false, motivo });
                   }}>Recusar</Button>
                 </div>

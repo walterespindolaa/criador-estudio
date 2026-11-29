@@ -4,6 +4,7 @@ import {
   AlertTriangle, ArrowLeft, Check, CheckCircle2, FileDown, Handshake, Loader2, Paperclip, PackageCheck, Send, Star, Wallet, X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { confirmar } from "@/components/shared/Confirm";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -190,12 +191,12 @@ function PainelConversa({ id, onVoltar }: { id: string; onVoltar: () => void }) 
       {/* Ações do momento */}
       <AcoesDoMomento c={c} pendente={acao.isPending}
         onAceitar={() => acao.mutate({ tipo: "aceitar", id }, { onSuccess: () => toast.success("Fechado!") })}
-        onRecusar={() => { if (window.confirm(c.minha_vez ? "Recusar essa proposta?" : "Retirar sua proposta?")) acao.mutate({ tipo: "recusar", id }); }}
+        onRecusar={async () => { if (await confirmar({ titulo: c.minha_vez ? "Recusar essa proposta?" : "Retirar sua proposta?", acao: c.minha_vez ? "Recusar" : "Retirar" })) acao.mutate({ tipo: "recusar", id }); }}
         onContra={() => setContra(true)}
         onEntregar={() => setEntregar(true)}
-        onMarcar={(a) => {
+        onMarcar={async (a) => {
           const pergunta = a === "concluir" ? "Concluir o trabalho? Depois disso os dois avaliam." : a === "paguei" ? "Marcar que você pagou?" : "Confirmar que o valor caiu?";
-          if (window.confirm(pergunta)) acao.mutate({ tipo: "marcar", id, acao: a });
+          if (await confirmar({ titulo: pergunta, acao: "Confirmar", destrutivo: false })) acao.mutate({ tipo: "marcar", id, acao: a });
         }}
         onAvaliar={() => setAvaliar(true)} />
 

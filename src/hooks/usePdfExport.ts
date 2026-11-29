@@ -1,4 +1,5 @@
 import React from "react";
+import { salvarArquivo } from "@/lib/salvarArquivo";
 
 // Pontos onde o corte de página é seguro (em pixels do canvas, relativos ao topo
 // do elemento). Lemos os filhos marcados com data-pdf-block: cada bloco declara
@@ -118,7 +119,7 @@ function fixarLargura(element: HTMLElement, px: number) {
   };
 }
 
-async function buildPdf(element: HTMLDivElement, larguraFixa?: number) {
+export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   const { default: html2canvas } = await import("html2canvas");
   const { default: jsPDF } = await import("jspdf");
 
@@ -252,7 +253,9 @@ export function usePdfExport() {
     const element = elementRef.current;
     if (!element) return;
     const pdf = await buildPdf(element, op?.larguraFixa);
-    pdf.save(`${filename}.pdf`);
+    // pdf.save() é download por link, que não faz nada no app de loja. Lá abre
+    // a folha de compartilhar (Walter, 29/11/2026).
+    await salvarArquivo(pdf.output("blob"), `${filename}.pdf`, filename);
   };
 
   // Mesmo PDF, mas como Blob (pra publicar no Storage e compartilhar por link).

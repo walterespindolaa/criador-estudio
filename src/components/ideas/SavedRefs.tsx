@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useSavedRefs, useSavedFolders, useAddSavedRef, useUpdateSavedRef, useDeleteSavedRef, useRefreshSavedCover, useRecoverMissingCovers, type SavedRef } from "@/hooks/useSavedRefs";
 import { usePosts } from "@/hooks/usePosts";
-import { confirmar } from "@/components/shared/Confirm";
+import { confirmar, perguntar } from "@/components/shared/Confirm";
 
 // Sentinelas do seletor de pasta (não colidem com nomes reais de pasta).
 const FOLDER_NONE = "__none__";
@@ -72,9 +72,9 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
     add.mutate({ url: url.trim(), folder: resolveFolder() || null }, { onSuccess: () => { setUrl(""); } });
   };
 
-  const move = (r: SavedRef) => {
+  const move = async (r: SavedRef) => {
     setMenuId(null);
-    const f = window.prompt("Mover para qual pasta?", r.folder ?? "");
+    const f = await perguntar({ titulo: "Mover para qual pasta?", valor: r.folder ?? "", placeholder: "Nome da pasta (vazio tira da pasta)", acao: "Mover" });
     if (f === null) return;
     upd.mutate({ id: r.id, patch: { folder: f.trim() || null } });
   };

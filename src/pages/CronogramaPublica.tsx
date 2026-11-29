@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { Check, X, Pencil, CheckCircle2, CalendarRange, PartyPopper, Link2 } from "lucide-react";
 import { useForceLightTheme } from "@/hooks/useForceLightTheme";
 import { parseRefLinks, refLinkHref, refLinkLabel, isRefLink } from "@/lib/refLinks";
@@ -148,7 +149,8 @@ export default function CronogramaPublica() {
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["cronograma-pub", token] }); setReasonFor(null); setReason(""); },
     // Sem isto o cliente clicava, nada acontecia e ele achava que não foi.
-    onError: () => { window.alert("Não consegui salvar agora. Confere a internet e tenta de novo."); },
+    // alert() nativo some no app de loja (Walter, 29/11/2026): vira aviso do Cria.
+    onError: () => { toast.error("Não consegui salvar agora. Confere a internet e tenta de novo."); },
   });
   // Trava por item: enquanto salva, os botões daquele item ficam desligados
   // (dois toques rápidos mandavam aprovado + recusado pro mesmo post).

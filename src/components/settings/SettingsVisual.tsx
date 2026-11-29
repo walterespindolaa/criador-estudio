@@ -8,6 +8,8 @@ import { BG_STYLES } from "@/components/BgShapes";
 import { applyTheme, applyAccent, applyHero, gradienteDaFaixa, faixaEhClara, luminancia } from "@/lib/applyTheme";
 import { applySidebarColor } from "@/lib/sidebarTheme";
 import { toast } from "sonner";
+import { SeletorModoTema } from "@/components/settings/SeletorModoTema";
+import { definirModo, modoAtual, modoResolvido } from "@/lib/tema";
 import { cn } from "@/lib/utils";
 import { carregarFontes, carregarFontesDoTema, TODAS_AS_FONTES_EXTRAS } from "@/lib/fontesSobDemanda";
 
@@ -142,6 +144,9 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
 
   const handleThemeSelect = (id: string) => {
     setSelectedTheme(id);
+    // Tema escuro escolhido com a tela clara: liga o modo escuro, senão o tema
+    // não aparece (29/11/2026). Só no próprio visual, nunca no de um cliente.
+    if (!gravar && THEME_PRESETS.find((t) => t.id === id)?.mode === "dark" && modoResolvido() === "light") definirModo("dark");
     applyTheme(id, selectedAccent);
     if (sidebarColor) applySidebarColor(sidebarColor);
   };
@@ -168,15 +173,14 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
 
   const handleSave = async () => {
     setSaving(true);
-    const preset = THEME_PRESETS.find(t => t.id === selectedTheme);
     const patch = {
       theme_preset: selectedTheme,
       theme_accent: selectedAccent,
-      theme_mode: preset?.mode || "light",
       theme_sidebar: sidebarColor || null,
       theme_font: selectedFont,
       theme_bg: selectedBg === "nenhum" ? null : selectedBg,
       theme_hero: hero,
+      ...(gravar ? {} : { theme_mode: modoAtual() }),
     };
     try {
       if (gravar) await gravar(patch);
@@ -278,7 +282,14 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
 
       <div className={cn("grid grid-cols-1 items-start gap-5", !embutido && "lg:grid-cols-[minmax(0,1fr)_300px]")}>
         <div className="min-w-0 space-y-3">
-          <Cartao titulo="Tema" desc="A paleta de cores do sistema.">
+          {/* Modo é da pessoa: some quando se edita o visual de um cliente. */}
+          {!gravar && (
+            <Cartao titulo="Modo" desc="Sistema segue o claro ou escuro do seu celular ou computador.">
+              <SeletorModoTema />
+            </Cartao>
+          )}
+
+          <Cartao titulo="Tema" desc="A paleta de cores. No modo escuro, os temas claros usam o fundo escuro do Cria e mantêm a cor de destaque.">
             <p className="mb-2 text-[10px] font-body font-bold uppercase tracking-wider text-muted-foreground">Claros</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {claros.map((p, i) => cartaoTema(p, i))}
