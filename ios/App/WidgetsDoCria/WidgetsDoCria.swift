@@ -11,17 +11,32 @@ import AppIntents
 
 // MARK: Marca
 
+// Modo escuro (29/11/2026): cada cor tem a versão clara e a escura; o widget
+// segue o iPhone. Os widgets de fundo laranja cheio usam o laranja fixo.
 enum Cor {
-    static let laranja = Color(red: 0.918, green: 0.286, blue: 0.094)   // #EA4918
-    static let creme = Color(red: 0.961, green: 0.953, blue: 0.906)     // #F5F3E7
-    static let amarelo = Color(red: 1.0, green: 0.812, blue: 0.012)     // #FFCF03
-    static let verde = Color(red: 0.004, green: 0.651, blue: 0.322)     // #01A652
-    static let tinta = Color(red: 0.039, green: 0.039, blue: 0.039)     // #0A0A0A
-    static let cinza = Color(red: 0.357, green: 0.341, blue: 0.306)     // #5B574E
-    static let laranjaClaro = Color(red: 1.0, green: 0.89, blue: 0.851) // #FFE3D9
-    static let amareloClaro = Color(red: 1.0, green: 0.965, blue: 0.78) // #FFF6C7
-    static let verdeClaro = Color(red: 0.882, green: 0.961, blue: 0.914) // #E1F5E9
-    static let apagado = Color.black.opacity(0.08)
+    static func hex(_ v: UInt32, _ a: CGFloat = 1) -> UIColor {
+        UIColor(red: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: a)
+    }
+    static func dupla(_ claro: UIColor, _ escuro: UIColor) -> Color {
+        Color(UIColor { $0.userInterfaceStyle == .dark ? escuro : claro })
+    }
+    static let laranja = dupla(hex(0xEA4918), hex(0xFF7A4F))
+    static let laranjaFixo = Color(hex(0xEA4918))
+    static let sobreLaranja = dupla(.white, hex(0x1F1C17))
+    static let creme = dupla(hex(0xF5F3E7), hex(0x1F1C17))
+    static let fundo = dupla(.white, hex(0x1F1C17))
+    static let caixa = dupla(.white, hex(0x2C2821))
+    static let amarelo = Color(hex(0xFFCF03))
+    static let verde = dupla(hex(0x01A652), hex(0x5FD08E))
+    static let azul = dupla(hex(0x0050C8), hex(0x9DBBFF))
+    static let tinta = dupla(hex(0x0A0A0A), hex(0xF5F3E7))
+    static let cinza = dupla(hex(0x5B574E), hex(0xB9B1A0))
+    static let laranjaClaro = dupla(hex(0xFFE3D9), hex(0x3A2118))
+    static let amareloClaro = dupla(hex(0xFFF6C7), hex(0x3A320F))
+    static let amareloTexto = dupla(hex(0x8A6D00), hex(0xF2D46B))
+    static let verdeClaro = dupla(hex(0xE1F5E9), hex(0x173325))
+    static let azulClaro = dupla(hex(0xE8EEFF), hex(0x1E2A47))
+    static let apagado = dupla(UIColor.black.withAlphaComponent(0.08), UIColor.white.withAlphaComponent(0.12))
 }
 
 enum Letra {
@@ -33,29 +48,36 @@ enum Letra {
     }
     static func titulo(_ t: CGFloat) -> Font { fonte("Baloo 2", t, 800) }
     static func texto(_ t: CGFloat, _ peso: CGFloat = 500) -> Font { fonte("Roboto", t, peso) }
+    // Texto grande do iPhone (29/11/2026): a letra acompanha o ajuste do
+    // sistema, com teto, porque o widget tem tamanho fixo.
+    static func escala(_ d: DynamicTypeSize) -> CGFloat {
+        switch d {
+        case .xSmall: return 0.88
+        case .small: return 0.92
+        case .medium: return 0.96
+        case .large: return 1
+        case .xLarge: return 1.08
+        case .xxLarge: return 1.16
+        case .xxxLarge: return 1.24
+        default: return 1.32
+        }
+    }
 }
 
-enum Endereco {
-    static let postDeHoje = URL(string: "br.com.criasocialclub.app://atalho/post-de-hoje")!
-    static let novaIdeia = URL(string: "br.com.criasocialclub.app://atalho/nova-ideia")!
-    static let ideiaPorVoz = URL(string: "br.com.criasocialclub.app://atalho/ideia-por-voz")!
-    static let inicio = URL(string: "br.com.criasocialclub.app://atalho/inicio")!
+struct LetraEscalada: ViewModifier {
+    @Environment(\.dynamicTypeSize) var tamanho
+    let nome: String; let pontos: CGFloat; let peso: CGFloat
+    func body(content: Content) -> some View {
+        content.font(Letra.fonte(nome, pontos * Letra.escala(tamanho), peso))
+    }
+}
+
+extension View {
+    func titulo(_ t: CGFloat) -> some View { modifier(LetraEscalada(nome: "Baloo 2", pontos: t, peso: 800)) }
+    func texto(_ t: CGFloat, _ peso: CGFloat = 500) -> some View { modifier(LetraEscalada(nome: "Roboto", pontos: t, peso: peso)) }
 }
 
 // MARK: Dados
-
-struct PostDoDia: Codable { let id: String; let titulo: String; let formato: String; let status: String; let hora: String? }
-struct DiaDaSemana: Codable { let letra: String; let estado: String }
-struct Meta: Codable { let feitos: Int; let total: Int }
-struct Retrato: Codable {
-    let logado: Bool
-    let dia: String?
-    let hoje: PostDoDia?
-    let porDia: [String: PostDoDia]?
-    let qtdHoje: Int?
-    let meta: Meta?
-    let semana: [DiaDaSemana]?
-}
 
 struct Entrada: TimelineEntry {
     let date: Date
@@ -64,17 +86,14 @@ struct Entrada: TimelineEntry {
     let meta: Meta
     let semana: [DiaDaSemana]
     let hojeIndice: Int
+    var retrato: Retrato? = nil
+    /// Papel que este widget mostra: "criador", "social" ou "prestador".
+    var papel: String = "criador"
 }
 
 func isoDoDia(_ d: Date) -> String {
     let c = Calendar.current.dateComponents([.year, .month, .day], from: d)
     return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
-}
-
-func lerRetrato() -> Retrato? {
-    guard let txt = UserDefaults(suiteName: "group.br.com.criasocialclub.app")?.string(forKey: "widget"),
-          let dados = txt.data(using: .utf8) else { return nil }
-    return try? JSONDecoder().decode(Retrato.self, from: dados)
 }
 
 func entrada(_ data: Date, _ r: Retrato?) -> Entrada {
@@ -92,17 +111,12 @@ func entrada(_ data: Date, _ r: Retrato?) -> Entrada {
             DiaDaSemana(letra: d.letra, estado: d.estado == "feito" ? "feito" : i == indice ? "hoje" : d.estado == "hoje" ? "vazio" : d.estado)
         }
     }
-    return Entrada(date: data, logado: true, post: post, meta: r.meta ?? Meta(feitos: 0, total: 3), semana: semana, hojeIndice: indice)
+    return Entrada(date: data, logado: true, post: post, meta: r.meta ?? Meta(feitos: 0, total: 3), semana: semana, hojeIndice: indice,
+                   retrato: r, papel: r.papel ?? "criador")
 }
 
 struct Provedor: TimelineProvider {
-    func placeholder(in context: Context) -> Entrada {
-        Entrada(date: Date(), logado: true,
-                post: PostDoDia(id: "", titulo: "3 erros que travam seu Reels", formato: "Reels", status: "Produzindo", hora: "18h"),
-                meta: Meta(feitos: 2, total: 4),
-                semana: ["feito", "vazio", "feito", "hoje", "marcado", "vazio", "vazio"].enumerated().map { DiaDaSemana(letra: ["S", "T", "Q", "Q", "S", "S", "D"][$0.offset], estado: $0.element) },
-                hojeIndice: 3)
-    }
+    func placeholder(in context: Context) -> Entrada { Provedor.exemplo() }
     func getSnapshot(in context: Context, completion: @escaping (Entrada) -> Void) {
         completion(context.isPreview ? placeholder(in: context) : entrada(Date(), lerRetrato()))
     }
@@ -134,7 +148,7 @@ struct Rotulo: View {
         HStack(spacing: 4) {
             Icone(nome: icone, tamanho: 11)
             // Só o rótulo em maiúscula; a hora ("10h16") fica como se lê.
-            Text(Self.caixaAlta(texto)).font(Letra.texto(10.5, 700)).tracking(0.6).lineLimit(1)
+            Text(Self.caixaAlta(texto)).texto(10.5, 700).tracking(0.6).lineLimit(1)
         }.foregroundStyle(cor)
     }
     static func caixaAlta(_ t: String) -> String {
@@ -148,7 +162,7 @@ struct Chip: View {
     var body: some View {
         HStack(spacing: 3) {
             if let icone { Icone(nome: icone, tamanho: 10) }
-            Text(texto).font(Letra.texto(11, 700)).lineLimit(1)
+            Text(texto).texto(11, 700).lineLimit(1)
         }
         .foregroundStyle(cor).padding(.horizontal, 8).padding(.vertical, 3)
         .background(Capsule().fill(fundo))
@@ -171,7 +185,7 @@ struct SemLogin: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Rotulo(icone: "lampada", texto: "Cria")
-            Text("Entre no Cria pra ver seu dia aqui").font(Letra.titulo(16)).foregroundStyle(Cor.tinta)
+            Text("Entre no Cria pra ver seu dia aqui").titulo(16).foregroundStyle(Cor.tinta)
             Spacer(minLength: 0)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -181,9 +195,9 @@ struct DiaLivre: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Rotulo(icone: "lampada", texto: "Hoje está livre")
-            Text("Que tal anotar uma ideia?").font(Letra.titulo(17)).foregroundStyle(Cor.tinta).lineLimit(3)
+            Text("Que tal anotar uma ideia?").titulo(17).foregroundStyle(Cor.tinta).lineLimit(3)
             Spacer(minLength: 0)
-            Chip(texto: "Nova ideia", fundo: Cor.laranja, cor: .white, icone: "mais")
+            Chip(texto: "Nova ideia", fundo: Cor.laranja, cor: Cor.sobreLaranja, icone: "mais")
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -208,11 +222,11 @@ struct PostDeHojeView: View {
     func pequeno(_ p: PostDoDia) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Rotulo(icone: "calendario", texto: p.hora.map { "Hoje · \($0)" } ?? "Hoje")
-            Text(p.titulo).font(Letra.titulo(17)).foregroundStyle(Cor.tinta).lineLimit(3).minimumScaleFactor(0.85)
+            Text(p.titulo).titulo(17).foregroundStyle(Cor.tinta).lineLimit(3).minimumScaleFactor(0.85)
             Spacer(minLength: 0)
             HStack(spacing: 4) {
                 Chip(texto: p.formato, fundo: Cor.laranjaClaro, cor: Cor.laranja)
-                Chip(texto: p.status, fundo: Cor.amareloClaro, cor: Color(red: 0.54, green: 0.43, blue: 0))
+                Chip(texto: p.status, fundo: Cor.amareloClaro, cor: Cor.amareloTexto)
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -222,25 +236,25 @@ struct PostDeHojeView: View {
             VStack(alignment: .leading, spacing: 6) {
                 if let p = e.post {
                     Rotulo(icone: "calendario", texto: p.hora.map { "Post de hoje · \($0)" } ?? "Post de hoje")
-                    Text(p.titulo).font(Letra.titulo(17)).foregroundStyle(Cor.tinta).lineLimit(3).minimumScaleFactor(0.85)
+                    Text(p.titulo).titulo(17).foregroundStyle(Cor.tinta).lineLimit(3).minimumScaleFactor(0.85)
                     Spacer(minLength: 0)
-                    Chip(texto: "Abrir roteiro", fundo: Cor.laranja, cor: .white, icone: "roteiro")
+                    Chip(texto: "Abrir roteiro", fundo: Cor.laranja, cor: Cor.sobreLaranja, icone: "roteiro")
                 } else {
                     Rotulo(icone: "lampada", texto: "Hoje está livre")
-                    Text("Que tal anotar uma ideia?").font(Letra.titulo(17)).foregroundStyle(Cor.tinta)
+                    Text("Que tal anotar uma ideia?").titulo(17).foregroundStyle(Cor.tinta)
                     Spacer(minLength: 0)
-                    Link(destination: Endereco.novaIdeia) { Chip(texto: "Nova ideia", fundo: Cor.laranja, cor: .white, icone: "mais") }
+                    Link(destination: Endereco.novaIdeia) { Chip(texto: "Nova ideia", fundo: Cor.laranja, cor: Cor.sobreLaranja, icone: "mais") }
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
             Rectangle().fill(Cor.apagado).frame(width: 1.5).padding(.vertical, 2)
             VStack(alignment: .leading, spacing: 4) {
                 Rotulo(icone: "alvo", texto: "Meta da semana", cor: Cor.cinza)
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text("\(e.meta.feitos)").font(Letra.titulo(30)).foregroundStyle(Cor.tinta)
-                    Text("de \(e.meta.total)").font(Letra.titulo(17)).foregroundStyle(Cor.cinza)
+                    Text("\(e.meta.feitos)").titulo(30).foregroundStyle(Cor.tinta)
+                    Text("de \(e.meta.total)").titulo(17).foregroundStyle(Cor.cinza)
                 }
                 Barra(feitos: e.meta.feitos, total: e.meta.total)
-                Text("posts publicados").font(Letra.texto(11)).foregroundStyle(Cor.cinza)
+                Text("posts publicados").texto(11).foregroundStyle(Cor.cinza)
             }.frame(width: 118, alignment: .leading)
         }
     }
@@ -265,21 +279,21 @@ struct PostLaranjaView: View {
             else if let p = e.post {
                 VStack(alignment: .leading, spacing: 6) {
                     Rotulo(icone: "calendario", texto: p.hora.map { "Hoje · \($0)" } ?? "Hoje", cor: Cor.amarelo)
-                    Text(p.titulo).font(Letra.titulo(17)).foregroundStyle(.white).lineLimit(3).minimumScaleFactor(0.85)
+                    Text(p.titulo).titulo(17).foregroundStyle(.white).lineLimit(3).minimumScaleFactor(0.85)
                     Spacer(minLength: 0)
-                    Text("\(p.formato) · \(p.status)").font(Letra.texto(12)).foregroundStyle(.white.opacity(0.9))
+                    Text("\(p.formato) · \(p.status)").texto(12).foregroundStyle(.white.opacity(0.9))
                 }.frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Rotulo(icone: "lampada", texto: "Hoje está livre", cor: Cor.amarelo)
-                    Text("Que tal anotar uma ideia?").font(Letra.titulo(17)).foregroundStyle(.white)
+                    Text("Que tal anotar uma ideia?").titulo(17).foregroundStyle(.white)
                     Spacer(minLength: 0)
                     Chip(texto: "Nova ideia", fundo: Cor.amarelo, cor: Cor.tinta, icone: "mais")
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .widgetURL(e.post == nil && e.logado ? Endereco.novaIdeia : Endereco.postDeHoje)
-        .containerBackground(Cor.laranja, for: .widget)
+        .containerBackground(Cor.laranjaFixo, for: .widget)
     }
 }
 
@@ -313,20 +327,20 @@ struct MetaView: View {
                 Gauge(value: Double(min(e.meta.feitos, e.meta.total)), in: 0...Double(max(1, e.meta.total))) {
                     Icone(nome: "alvo")
                 } currentValueLabel: {
-                    Text("\(e.meta.feitos)/\(e.meta.total)").font(Letra.titulo(14))
+                    Text("\(e.meta.feitos)/\(e.meta.total)").titulo(14)
                 }.gaugeStyle(.accessoryCircular)
             } else {
                 VStack(spacing: 6) {
                     ZStack {
                         AnelMeta(meta: e.meta)
-                        Text("\(e.meta.feitos)/\(e.meta.total)").font(Letra.titulo(26)).foregroundStyle(.white)
+                        Text("\(e.meta.feitos)/\(e.meta.total)").titulo(26).foregroundStyle(.white)
                     }.frame(width: 92, height: 92)
-                    Text("Meta da semana").font(Letra.texto(12, 700)).foregroundStyle(.white)
+                    Text("Meta da semana").texto(12, 700).foregroundStyle(.white)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .widgetURL(Endereco.inicio)
-        .containerBackground(familia == .accessoryCircular ? Color.clear : Cor.laranja, for: .widget)
+        .containerBackground(familia == .accessoryCircular ? Color.clear : Cor.laranjaFixo, for: .widget)
     }
 }
 
@@ -343,7 +357,14 @@ struct MetaWidget: Widget {
 
 struct SemanaView: View {
     let e: Entrada
+    @Environment(\.dynamicTypeSize) var tamanho
     var body: some View {
+        conteudo
+        .widgetURL(e.post == nil && e.logado ? Endereco.novaIdeia : Endereco.postDeHoje)
+        .containerBackground(Cor.fundo, for: .widget)
+    }
+
+    var conteudo: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Rotulo(icone: "alvo", texto: "Sua semana")
@@ -353,29 +374,27 @@ struct SemanaView: View {
             HStack(spacing: 0) {
                 ForEach(Array(e.semana.enumerated()), id: \.offset) { i, d in
                     VStack(spacing: 5) {
-                        Text(d.letra).font(Letra.texto(11, 700)).foregroundStyle(i == e.hojeIndice ? Cor.laranja : Cor.cinza)
+                        Text(d.letra).texto(11, 700).foregroundStyle(i == e.hojeIndice ? Cor.laranja : Cor.cinza)
                         bolinha(d.estado)
                     }.frame(maxWidth: .infinity)
                 }
             }
             Spacer(minLength: 0)
             if !e.logado {
-                Text("Entre no Cria pra ver sua semana").font(Letra.texto(12.5, 700)).foregroundStyle(Cor.tinta)
+                Text("Entre no Cria pra ver sua semana").texto(12.5, 700).foregroundStyle(Cor.tinta)
             } else if let p = e.post {
-                (Text("Hoje: ").foregroundColor(Cor.laranja).font(Letra.texto(13, 800)) + Text(p.titulo).foregroundColor(Cor.tinta).font(Letra.texto(13, 600))).lineLimit(1)
+                (Text("Hoje: ").foregroundColor(Cor.laranja).font(Letra.texto(13 * Letra.escala(tamanho), 800)) + Text(p.titulo).foregroundColor(Cor.tinta).font(Letra.texto(13 * Letra.escala(tamanho), 600))).lineLimit(1)
             } else {
-                (Text("Hoje: ").foregroundColor(Cor.laranja).font(Letra.texto(13, 800)) + Text("livre, que tal uma ideia?").foregroundColor(Cor.tinta).font(Letra.texto(13, 600))).lineLimit(1)
+                (Text("Hoje: ").foregroundColor(Cor.laranja).font(Letra.texto(13 * Letra.escala(tamanho), 800)) + Text("livre, que tal uma ideia?").foregroundColor(Cor.tinta).font(Letra.texto(13 * Letra.escala(tamanho), 600))).lineLimit(1)
             }
         }
-        .widgetURL(e.post == nil && e.logado ? Endereco.novaIdeia : Endereco.postDeHoje)
-        .containerBackground(.white, for: .widget)
     }
 
     @ViewBuilder func bolinha(_ estado: String) -> some View {
         switch estado {
         case "feito": Circle().fill(Cor.verde).frame(width: 22, height: 22)
         case "hoje": Circle().fill(Cor.laranja).frame(width: 22, height: 22)
-        case "marcado": Circle().strokeBorder(Color.black.opacity(0.2), style: StrokeStyle(lineWidth: 2, dash: [3, 3])).frame(width: 22, height: 22)
+        case "marcado": Circle().strokeBorder(Cor.cinza.opacity(0.5), style: StrokeStyle(lineWidth: 2, dash: [3, 3])).frame(width: 22, height: 22)
         default: Circle().fill(Cor.apagado).frame(width: 22, height: 22)
         }
     }
@@ -405,12 +424,12 @@ struct VozView: View {
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     ZStack {
-                        Circle().fill(Cor.laranja)
+                        Circle().fill(Cor.laranjaFixo)
                         Icone(nome: "mic", tamanho: 24).foregroundStyle(.white)
                     }.frame(width: 48, height: 48)
                     Spacer(minLength: 0)
-                    Text("Falar uma ideia").font(Letra.titulo(18)).foregroundStyle(Cor.tinta)
-                    Text("Toca e fala. Vai pras suas Ideias.").font(Letra.texto(11.5)).foregroundStyle(Cor.cinza).lineLimit(2)
+                    Text("Falar uma ideia").titulo(18).foregroundStyle(Cor.tinta)
+                    Text("Toca e fala. Vai pras suas Ideias.").texto(11.5).foregroundStyle(Cor.cinza).lineLimit(2)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -441,9 +460,9 @@ struct BloqueadaView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 4) {
                         Icone(nome: "calendario", tamanho: 11)
-                        Text(e.post?.hora.map { "Post de hoje · \($0)" } ?? "Post de hoje").font(Letra.texto(11, 700))
+                        Text(e.post?.hora.map { "Post de hoje · \($0)" } ?? "Post de hoje").texto(11, 700)
                     }
-                    Text(e.post?.titulo ?? (e.logado ? "Hoje está livre" : "Entre no Cria")).font(Letra.titulo(15)).lineLimit(2)
+                    Text(e.post?.titulo ?? (e.logado ? "Hoje está livre" : "Entre no Cria")).titulo(15).lineLimit(2)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -487,5 +506,7 @@ struct WidgetsDoCria: WidgetBundle {
         SemanaWidget()
         BloqueadaWidget()
         if #available(iOS 18.0, *) { IdeiaPorVozControle() }
+        // Papéis (29/11/2026): Hoje no Cria, social mídia, prestador e sequência.
+        WidgetsDosPapeis().body
     }
 }

@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C20AF988FC0CC527D4652B8E /* WidgetsPapel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A526106F0CECA6B5E644E86C /* WidgetsPapel.swift */; };
+		B79890CBE7F29943A3A3848F /* RetratoDoCria.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7825094FC9F1FAFF7994F11 /* RetratoDoCria.swift */; };
+		96ACE977D6B03EFC3945DFB7 /* RetratoDoCria.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7825094FC9F1FAFF7994F11 /* RetratoDoCria.swift */; };
 		066F28B5A2849758FF51C4C8 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 584913FC8F8C031D8E8B62E3 /* SwiftUI.framework */; };
 		0BB7808EBDCAD72DF6BF3FB3 /* Contador.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B567F20F598E1BC9DDD3C5A /* Contador.swift */; };
 		0EE7A0B4D5F9DC85B1C209A8 /* Roboto.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FE120FE7D9E64CB612D8AF46 /* Roboto.ttf */; };
@@ -73,6 +76,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A526106F0CECA6B5E644E86C /* WidgetsPapel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetsPapel.swift; sourceTree = "<group>"; };
+		D7825094FC9F1FAFF7994F11 /* RetratoDoCria.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RetratoDoCria.swift; sourceTree = "<group>"; };
 		050EF87FD634BE01825B0236 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		0B567F20F598E1BC9DDD3C5A /* Contador.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Contador.swift; sourceTree = "<group>"; };
 		0E4780D8EC979B7995581FC5 /* CompraApple.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompraApple.swift; sourceTree = "<group>"; };
@@ -157,6 +162,7 @@
 			isa = PBXGroup;
 			children = (
 				4A39BAF78DB67377662DB74A /* WidgetsDoCria.swift */,
+				A526106F0CECA6B5E644E86C /* WidgetsPapel.swift */,
 				DCB47E19E6FBA310B6E8C43D /* Info.plist */,
 				69FD7365EB9FE94A51A16B7C /* WidgetsDoCria.entitlements */,
 				6A6FE7F0599BAE2E486E39BE /* Assets.xcassets */,
@@ -230,6 +236,7 @@
 			isa = PBXGroup;
 			children = (
 				18AFEDDD68D228454CAC3FB9 /* AbrirIdeiaPorVozIntent.swift */,
+				D7825094FC9F1FAFF7994F11 /* RetratoDoCria.swift */,
 			);
 			name = Comum;
 			path = Comum;
@@ -405,6 +412,7 @@
 				1AFBD20036D220EE9ED6C5CE /* CompraApple.swift in Sources */,
 				D83355D523A5CB521C6448D0 /* DadosWidget.swift in Sources */,
 				4772EA18D4B53D42DE8AE774 /* AbrirIdeiaPorVozIntent.swift in Sources */,
+				96ACE977D6B03EFC3945DFB7 /* RetratoDoCria.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -421,7 +429,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				42D2DFCE0D1AFCB7E5858556 /* WidgetsDoCria.swift in Sources */,
+				C20AF988FC0CC527D4652B8E /* WidgetsPapel.swift in Sources */,
 				8EC1FAFCBB29D7F9AFD7ED7D /* AbrirIdeiaPorVozIntent.swift in Sources */,
+				B79890CBE7F29943A3A3848F /* RetratoDoCria.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
