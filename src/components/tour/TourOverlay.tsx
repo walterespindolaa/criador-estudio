@@ -353,7 +353,7 @@ export function TourOverlay({
                 // max-h + scroll: rede de segurança pra passo de texto longo no
                 // celular, que antes crescia até engolir a tela e tapar o spotlight.
                 ? "fixed inset-x-0 bottom-0 max-h-[55vh] overflow-y-auto overscroll-contain rounded-t-3xl border-t-2 border-x-2 border-foreground bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pointer-events-auto"
-                : "fixed w-[380px] overflow-y-auto overscroll-contain rounded-2xl border-2 border-foreground bg-card p-5 shadow-[0_8px_0_rgba(21,20,18,0.9)] transition-[top,left,bottom] duration-200 ease-out pointer-events-auto"
+                : "fixed w-[380px] max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border-2 border-foreground bg-card p-5 shadow-[0_8px_0_rgba(21,20,18,0.9)] transition-[top,left,bottom] duration-200 ease-out pointer-events-auto"
             }
             style={missing || isMobile ? undefined : cardStyle}
           >

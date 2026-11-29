@@ -442,7 +442,7 @@ export function CriaAIPanel() {
               {historicoAberto && !isMobile && (
                 <>
                   <button type="button" aria-label="Fechar histórico" className="fixed inset-0 z-10 cursor-default" onClick={() => setHistoricoAberto(false)} />
-                  <div className="absolute right-4 md:right-5 top-[calc(100%-6px)] z-20 w-[400px] rounded-[22px] border-2 border-foreground bg-background shadow-[0_8px_0_hsl(var(--foreground))] overflow-hidden">
+                  <div className="absolute right-4 md:right-5 top-[calc(100%-6px)] z-20 w-[400px] max-w-[calc(100vw-2rem)] rounded-[22px] border-2 border-foreground bg-background shadow-[0_8px_0_hsl(var(--foreground))] overflow-hidden">
                     <ListaHistorico conversas={conversas} atual={conversaId} onAbrir={abrirConversa} />
                   </div>
                 </>
