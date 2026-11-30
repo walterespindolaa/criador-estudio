@@ -1563,6 +1563,25 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
     );
 
 
+  /* PUBLICAR TAMBÉM EM, FORA DA FAIXA DA DATA (Walter, 30/11/2026:
+     "desconformidade dentro do sistema"). Na tela larga a data e este painel
+     dividiam a mesma linha; com o YouTube aberto pra todos o painel ficou alto,
+     a linha cresceu e o conteúdo do post foi lá pra baixo, deixando um vazio
+     embaixo da data. Agora, no computador, ele fecha a coluna esquerda: monta
+     o post e, no fim, publica. */
+  const blocoOutrasRedes = idDoPost ? (
+    <>
+      {/* Publicar também em outras redes: LinkedIn e YouTube pra todos,
+          TikTok só master (29/11/2026). */}
+      <RedesSoMaster postId={idDoPost} legenda={caption} titulo={title} plataforma={platform}
+        aoVivo={{ data: scheduledDate || null, hora: scheduledTime || null }} antesDeAgir={gravarPendente}
+        onAgendou={(ligado) => setStatus((s) => (ligado ? "agendado" : s === "agendado" ? "editando" : s))}
+        onPublicou={() => setStatus("publicado")} />
+      {/* Resultado do post no LinkedIn, digitado à mão (só master, 25/11/2026). */}
+      {ehLinkedIn && <ResultadoLinkedIn postId={idDoPost} />}
+    </>
+  ) : null;
+
   /* DATA + MÍDIA NA DIREITA (Walter, 27/09/2026: "queria que fosse igual de
      social media e ficasse essas infos do lado direito"). O bloco é o mesmo
      JSX nos dois lugares, mas só UM é montado por vez (telaLarga), porque ele
@@ -1631,17 +1650,12 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   antesDeAgir={gravarPendente}
                 />
               )}
-              {/* Publicar também em outras redes: LinkedIn e YouTube pra todos,
-                  TikTok só master (29/11/2026). */}
-              {idDoPost && <RedesSoMaster postId={idDoPost} legenda={caption} titulo={title} plataforma={platform}
-                aoVivo={{ data: scheduledDate || null, hora: scheduledTime || null }} antesDeAgir={gravarPendente}
-                onAgendou={(ligado) => setStatus((s) => (ligado ? "agendado" : s === "agendado" ? "editando" : s))}
-                onPublicou={() => setStatus("publicado")} />}
-              {/* Resultado do post no LinkedIn, digitado à mão (só master, 25/11/2026). */}
-              {idDoPost && ehLinkedIn && <ResultadoLinkedIn postId={idDoPost} />}
+              {/* No celular o "Publicar também em" vem logo abaixo da data. */}
+              {!telaLarga && blocoOutrasRedes}
 
     </>
   );
+
 
   /* MÍDIA (Walter, 19/10/2026). No computador fica na direita, em cima da
      prévia, compacta: faixa de miniaturas e botões pequenos no cabeçalho, pra
@@ -3284,6 +3298,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   </div>
                 </section>
               )}
+              {telaLarga && blocoOutrasRedes}
               </div>
               {/* FIM da coluna esquerda */}
 

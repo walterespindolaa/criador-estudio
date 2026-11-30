@@ -390,7 +390,8 @@ const Ideias = () => {
         platform: fmt.platform,
         status: "roteiro",
         hook: suggestion.gancho || undefined,
-        content: corpo || undefined,
+        // posts não tem coluna "content": o banco recusava (400) e aparecia "Erro ao criar post" (Walter, 30/11/2026). O corpo da sugestão é o roteiro.
+        script: corpo || undefined,
       } as never);
       await updateIdea.mutateAsync({
         id: ideaId,
