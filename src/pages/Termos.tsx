@@ -20,7 +20,7 @@ export default function Termos() {
           Termos de Uso
         </h1>
         <p className="text-muted-foreground text-sm mb-12">
-          Última atualização: 14 de outubro de 2026 · Versão 1.3
+          Última atualização: 30 de novembro de 2026 · Versão 1.4
         </p>
 
         <section className="prose prose-sm max-w-none space-y-8 text-foreground">
@@ -265,6 +265,25 @@ export default function Termos() {
               </Link>
               , que é parte integrante destes Termos. O Cria Social Club está em conformidade
               com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).
+            </p>
+            {/* Exigência dos Serviços de API do YouTube (Walter, 30/11/2026,
+                auditoria da API): os Termos citam os Termos do YouTube e a
+                Política de Privacidade do Google. */}
+            <p className="text-muted-foreground leading-relaxed mt-3">
+              <strong className="text-foreground">YouTube.</strong> A publicação no YouTube pelo Cria Social Club usa
+              os Serviços de API do YouTube. Ao conectar seu canal e usar esse recurso, você concorda com os{" "}
+              <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                Termos de Serviço do YouTube
+              </a>{" "}
+              e reconhece que os dados tratados pelo Google seguem a{" "}
+              <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                Política de Privacidade do Google
+              </a>
+              . Você pode desconectar o canal a qualquer momento nas Configurações do Cria ou revogar o acesso nas{" "}
+              <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                permissões da Conta Google
+              </a>
+              .
             </p>
           </div>
 
