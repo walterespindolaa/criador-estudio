@@ -148,6 +148,10 @@ button, a, [role="button"] {
 
     --card: 0 0% 100%;                 /* branco puro o card SALTA do fundo */
     --card-foreground: 0 0% 4%;
+    /* Fundo dos campos de texto (Walter, 30/11/2026: "o fundo da caixa de texto
+       está igual ao fundo do card, antes era branco... pesa o olhar"). A paleta
+       pode pintar o card de creme; o campo continua branco pra se destacar. */
+    --campo: 0 0% 100%;
 
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 4%;
@@ -213,6 +217,10 @@ button, a, [role="button"] {
 
     --card: 0 0% 100%;                 /* branco puro o card SALTA do fundo */
     --card-foreground: 0 0% 4%;
+    /* Fundo dos campos de texto (Walter, 30/11/2026: "o fundo da caixa de texto
+       está igual ao fundo do card, antes era branco... pesa o olhar"). A paleta
+       pode pintar o card de creme; o campo continua branco pra se destacar. */
+    --campo: 0 0% 100%;
 
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 4%;
@@ -265,6 +273,7 @@ button, a, [role="button"] {
 
     --card: 45 8% 12%;
     --card-foreground: 43 30% 90%;
+    --campo: 45 8% 8%;                 /* no escuro o campo fica um tom abaixo do card */
 
     --popover: 45 8% 10%;
     --popover-foreground: 43 30% 90%;
