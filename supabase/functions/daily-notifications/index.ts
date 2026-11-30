@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
       rows.push({
         user_id: c.manager_id,
         type: "aniversario_cliente",
-        title: quando === "hoje" ? `🎂 Hoje é aniversário de ${c.name}` : `🎂 ${c.name} faz aniversário em 3 dias`,
+        title: quando === "hoje" ? `Hoje é aniversário de ${c.name}` : `${c.name} faz aniversário em 3 dias`,
         description: quando === "hoje" ? "Mande uma mensagem ou um post de parabéns." : "Dá tempo de preparar um conteúdo especial.",
         link,
       });
@@ -140,10 +140,10 @@ Deno.serve(async (req) => {
           const partes = [nomeDe(c)];
           if (h) partes.push(`às ${h}`);
           if (c.location?.trim()) partes.push(`em ${c.location.trim()}`);
-          title = "📹 Amanhã você tem captação";
+          title = "Amanhã você tem captação";
           description = `${partes.join(" ")}. Roteiro pronto?`;
         } else {
-          title = `📹 Amanhã: ${caps.length} captações`;
+          title = `Amanhã: ${caps.length} captações`;
           description = `${caps.map((c) => {
             const h = hora(c.capture_time);
             return `${nomeDe(c)}${h ? ` (${h})` : ""}`;
@@ -253,8 +253,8 @@ Deno.serve(async (req) => {
         if (a.aprov) partes.push(`${a.aprov} post${a.aprov > 1 ? "s" : ""} esperando aprovação de cliente`);
         if (!partes.length) continue;
         const title = a.posts.length
-          ? "📌 Seu dia no CRIA: tem post pra sair hoje"
-          : a.aprov ? "📌 Seu dia no CRIA: aprovação pendente" : "📌 Seu dia no CRIA";
+          ? "Seu dia no CRIA: tem post pra sair hoje"
+          : a.aprov ? "Seu dia no CRIA: aprovação pendente" : "Seu dia no CRIA";
         const descricao = partes.join(" · ");
         rows.push({
           user_id: uid, type: "resumo_dia", title,
@@ -381,8 +381,8 @@ Deno.serve(async (req) => {
           rows.push({
             user_id: uid, type: "demanda_atrasada",
             title: itens.length === 1
-              ? `🔴 Entrega atrasada: ${p.titulo.slice(0, 40)}`
-              : `🔴 ${itens.length} entregas atrasadas com parceiros`,
+              ? `Entrega atrasada: ${p.titulo.slice(0, 40)}`
+              : `${itens.length} entregas atrasadas com parceiros`,
             description: `${p.quem} está ${p.dias} dia${p.dias === 1 ? "" : "s"} além do prazo em "${p.titulo.slice(0, 40)}"`
               + (resto > 0 ? ` e mais ${resto}.` : ".") + " Cobre ou remaneje antes do cliente perguntar.",
             link: itens.length === 1 ? `/socialmidia/equipe/producao?post=${p.id}` : "/socialmidia/equipe/producao",
@@ -436,7 +436,7 @@ Deno.serve(async (req) => {
           if (!partes.length) continue;
           rows.push({
             user_id: uid, type: "resumo_semana_ig",
-            title: "📈 Sua semana no Instagram",
+            title: "Sua semana no Instagram",
             description: partes.join(" · ") + ".",
             link: "/app/insights",
           });
@@ -496,7 +496,7 @@ Deno.serve(async (req) => {
         const nome = nomes.get(clienteId) ?? "Cliente";
         rows.push({
           user_id: a.manager_id, type: "cliente_atrasado",
-          title: `💸 ${nome} está com pagamento atrasado`,
+          title: `${nome} está com pagamento atrasado`,
           description: a.qtd === 1
             ? `${fmtBRL(a.total)} venceu em ${dataBR(a.maisAntiga)}. Vale um lembrete gentil.`
             : `${a.qtd} parcelas em aberto (${fmtBRL(a.total)}), a mais antiga de ${dataBR(a.maisAntiga)}.`,
@@ -510,7 +510,7 @@ Deno.serve(async (req) => {
         const hoje = c.renewal_date === hojeBR;
         rows.push({
           user_id: c.manager_id, type: "renovacao_cliente",
-          title: hoje ? `🔁 Hoje renova o contrato de ${nome}` : `🔁 ${nome} renova em 15 dias`,
+          title: hoje ? `Hoje renova o contrato de ${nome}` : `${nome} renova em 15 dias`,
           description: (c.monthly_value ? `Valor atual ${fmtBRL(Number(c.monthly_value))}. ` : "")
             + (hoje ? "Confirme a renovação e o reajuste combinado." : "Hora de conversar sobre reajuste antes de renovar."),
           link,
