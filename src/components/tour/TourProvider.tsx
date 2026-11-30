@@ -20,7 +20,7 @@ import { useModules } from "@/hooks/useModules";
 import { loadSeenTours, markTourSeen } from "@/lib/tours/progress";
 import { TourOverlay } from "./TourOverlay";
 import { BoasVindas } from "./BoasVindas";
-import { BOAS_VINDAS, deveMostrarBoasVindas, varianteDaRota, type VarianteBoasVindas } from "@/lib/tours/boasVindas";
+import { BOAS_VINDAS, PEDIDO_BOAS_VINDAS, deveMostrarBoasVindas, varianteDaRota, type VarianteBoasVindas } from "@/lib/tours/boasVindas";
 
 type TourContextValue = {
   active: TourConfig | null;
@@ -178,17 +178,42 @@ export function TourProvider({ children }: { children: ReactNode }) {
     setBoasVindas(variante);
   }, [location.pathname]);
 
+  /* CONSERTO (30/11/2026): a primeira versão tirava o parâmetro do endereço e
+     marcava a abertura pra 600 ms depois, no mesmo efeito. Tirar o parâmetro
+     muda o endereço, o efeito rodava de novo e cancelava a própria abertura:
+     o link não abria nada (Walter testou no Chrome do celular).
+     Agora são dois tempos. Primeiro só anota o pedido. Depois espera a rota
+     parar de mudar (o /app joga a social mídia pra /socialmidia/dashboard) e
+     aí abre, já sabendo qual roteiro vale, e limpa o endereço por último.
+     O pedido também pode vir guardado pelo main.tsx (PEDIDO_BOAS_VINDAS): quem
+     abre o link sem estar logado passa pela tela de entrada, que joga o
+     parâmetro fora antes de chegar aqui. */
+  const [pedidoBoasVindas, setPedidoBoasVindas] = useState(false);
   useEffect(() => {
-    if (!user?.id || boasVindas) return;
-    const q = new URLSearchParams(location.search);
-    if (q.get("boasvindas") !== "1") return;
-    // Tira o parâmetro do endereço pra não reabrir a cada navegação.
-    q.delete("boasvindas");
-    navigate({ pathname: location.pathname, search: q.toString() ? `?${q}` : "" }, { replace: true });
-    const id = window.setTimeout(startBoasVindas, 600); // deixa a tela montar
-    return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!user?.id) return;
+    const noEndereco = new URLSearchParams(location.search).get("boasvindas") === "1";
+    let guardado = false;
+    try { guardado = sessionStorage.getItem(PEDIDO_BOAS_VINDAS) === "1"; } catch { guardado = false; }
+    if (!noEndereco && !guardado) return;
+    try { sessionStorage.removeItem(PEDIDO_BOAS_VINDAS); } catch { /* ok */ }
+    setPedidoBoasVindas(true);
   }, [user?.id, location.search]);
+
+  useEffect(() => {
+    if (!pedidoBoasVindas || !user?.id) return;
+    // Se a rota mudar antes do tempo, este efeito recomeça a contagem. O pedido
+    // só é baixado DENTRO do timer, pra o próprio efeito não se cancelar.
+    const id = window.setTimeout(() => {
+      setPedidoBoasVindas(false);
+      startBoasVindas();
+      const q = new URLSearchParams(window.location.search);
+      if (q.has("boasvindas")) {
+        q.delete("boasvindas");
+        navigate({ pathname: window.location.pathname, search: q.toString() ? `?${q}` : "" }, { replace: true });
+      }
+    }, 700);
+    return () => window.clearTimeout(id);
+  }, [pedidoBoasVindas, user?.id, location.pathname, startBoasVindas, navigate]);
 
   const fecharBoasVindas = useCallback((concluiu: boolean, passo: number, destino?: string) => {
     if (!boasVindas) return;
