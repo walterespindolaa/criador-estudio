@@ -31,6 +31,8 @@ type TourContextValue = {
   startTourOnce: (id: string) => void;
   /** Tour completo da área atual (criador ou gestor), tela por tela. */
   startTraining: () => void;
+  /** Abre de novo o mini tutorial de boas-vindas da área atual. */
+  startBoasVindas: () => void;
   next: () => void;
   prev: () => void;
   skip: () => void;
@@ -162,6 +164,32 @@ export function TourProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(id);
   }, [location.pathname, seenLoaded, user?.id, active, pendingId, boasVindas]);
 
+  /* VER DE NOVO (Walter, 30/11/2026: "consegue colocar no meu usuario aquela
+     parte pós onboarding que criamos para eu validar"). Conta antiga nunca
+     veria o tutorial: já viu mais de três tours, e essa lista fica guardada
+     também no aparelho. Então ele pode ser reaberto pelo "?" a qualquer hora,
+     e o endereço com ?boasvindas=1 abre direto (pra mandar o link pra alguém
+     conferir). Nenhum dos dois caminhos depende do que a pessoa já viu. */
+  const startBoasVindas = useCallback(() => {
+    const variante = varianteDaRota(location.pathname)
+      ?? (location.pathname.startsWith("/socialmidia") ? "social" : "criador");
+    if (variante === "social" && document.querySelector("[data-parceiro-puro]")) return;
+    setActive(null);
+    setBoasVindas(variante);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!user?.id || boasVindas) return;
+    const q = new URLSearchParams(location.search);
+    if (q.get("boasvindas") !== "1") return;
+    // Tira o parâmetro do endereço pra não reabrir a cada navegação.
+    q.delete("boasvindas");
+    navigate({ pathname: location.pathname, search: q.toString() ? `?${q}` : "" }, { replace: true });
+    const id = window.setTimeout(startBoasVindas, 600); // deixa a tela montar
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, location.search]);
+
   const fecharBoasVindas = useCallback((concluiu: boolean, passo: number, destino?: string) => {
     if (!boasVindas) return;
     const id = BOAS_VINDAS[boasVindas].id;
@@ -246,7 +274,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const hasTourForRoute = useCallback((p: string) => Boolean(findTourByRoute(p)), []);
 
   return (
-    <TourContext.Provider value={{ active, step, hasTourForRoute, startTour, startTourOnce, startTraining, next, prev, skip }}>
+    <TourContext.Provider value={{ active, step, hasTourForRoute, startTour, startTourOnce, startTraining, startBoasVindas, next, prev, skip }}>
       {children}
       {active && <TourOverlay tour={active} step={step} onNext={next} onPrev={prev} onSkip={skip} />}
       {boasVindas && !active && <BoasVindas variante={boasVindas} onFechar={fecharBoasVindas} />}

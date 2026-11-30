@@ -3,7 +3,7 @@
  * Desde 02/10/2026 também abre o vídeo tutorial da tela (quando existe) e a
  * página com todos os tutoriais.
  */
-import { CircleHelp, Clapperboard, MonitorPlay, PlayCircle, Route } from "lucide-react";
+import { CircleHelp, Clapperboard, MonitorPlay, PlayCircle, Route, Sparkles } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   DropdownMenu,
@@ -16,7 +16,7 @@ import { useTour } from "./TourProvider";
 import { duracaoTexto, tutorialDaRota, useCatalogoTutoriais, type Trilha } from "@/hooks/useTutoriais";
 
 export function HelpButton({ light = false, trilhas }: { light?: boolean; trilhas?: Trilha[] }) {
-  const { startTour, startTraining, hasTourForRoute } = useTour();
+  const { startTour, startTraining, startBoasVindas, hasTourForRoute } = useTour();
   const location = useLocation();
   const available = hasTourForRoute(location.pathname);
   const navigate = useNavigate();
@@ -69,6 +69,15 @@ export function HelpButton({ light = false, trilhas }: { light?: boolean; trilha
           <div className="flex flex-col">
             <span>Fazer o tour completo</span>
             <span className="text-[0.6875rem] text-muted-foreground">Todas as telas, uma por uma</span>
+          </div>
+        </DropdownMenuItem>
+        {/* Rever as boas-vindas (30/11/2026): o tutorial só abre sozinho uma
+            vez, então precisa de um lugar pra chamar de novo. */}
+        <DropdownMenuItem onClick={() => startBoasVindas()} className="gap-2 font-body">
+          <Sparkles className="h-4 w-4" />
+          <div className="flex flex-col">
+            <span>Rever as boas-vindas</span>
+            <span className="text-[11px] text-muted-foreground">O que o Cria faz, em 6 telas</span>
           </div>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate(baseTutoriais)} className="gap-2 font-body">
