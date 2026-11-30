@@ -116,7 +116,12 @@ const Ideias = () => {
   const _shareRaw = (() => { const sp = new URLSearchParams(window.location.search); return sp.get("url") || sp.get("text") || ""; })();
   const sharedUrl = _shareRaw ? (_shareRaw.match(/https?:\/\/\S+/)?.[0] ?? _shareRaw) : undefined;
   // Aba "Referências" (Walter, 30/11/2026): os perfis que inspiram, entre o banco e os salvos.
-  const [mainTab, setMainTab] = useState<"ideias" | "referencias" | "salvos">(sharedUrl ? "salvos" : "ideias");
+  // ?aba=referencias abre direto nos perfis (atalho do Início, 30/11/2026).
+  const [mainTab, setMainTab] = useState<"ideias" | "referencias" | "salvos">(() => {
+    if (sharedUrl) return "salvos";
+    const aba = new URLSearchParams(window.location.search).get("aba");
+    return aba === "referencias" || aba === "salvos" ? aba : "ideias";
+  });
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
 
   /* Pastas (estilo salvos do Instagram): activeFolder filtra a listagem,

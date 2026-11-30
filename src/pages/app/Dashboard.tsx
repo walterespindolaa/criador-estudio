@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BarChart3, Copy, Check, Lightbulb, Repeat2, Sparkles, Video, Instagram, ExternalLink } from "lucide-react";
+import { ArrowRight, BarChart3, Copy, Check, Lightbulb, Repeat2, Sparkles, Video, Instagram, ExternalLink, Bookmark } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -207,6 +207,9 @@ const Dashboard = () => {
       <AtalhoInicio cor="#FFCF03" titulo="Nova ideia" curto="Ideia" onClick={() => setCaptura(true)} icone={<Lightbulb className="h-4 w-4 shrink-0" />} />
       <AtalhoInicio cor="#FF77B9" titulo="Gravar no Prompter" curto="Prompter" sub={isStudio ? (praGravar ? `${praGravar} pra gravar` : "teleprompter") : "no Studio"} onClick={gravar} icone={<Video className="h-4 w-4 shrink-0" />} />
       <AtalhoInicio cor="#DCE6FF" titulo="Pedir pra Cria IA" curto="Cria IA" onClick={() => openCria()} icone={<Sparkles className="h-4 w-4 shrink-0" />} />
+      {/* Atalho pras Referências (Walter, 30/11/2026: "tem algum botao no
+          dashboard de atalho pra referencias?"). */}
+      <AtalhoInicio cor="#E3F0E1" titulo="Minhas referências" curto="Referências" onClick={() => navigate("/app/ideias?aba=referencias")} icone={<Bookmark className="h-4 w-4 shrink-0" />} />
     </>
   );
 
@@ -225,7 +228,7 @@ const Dashboard = () => {
                 {saiHoje === 0 ? "Nada marcado pra sair hoje." : saiHoje === 1 ? "Hoje sai 1 post." : `Hoje saem ${saiHoje} posts.`}
               </h2>
             </div>
-            <div className="grid grid-cols-3 lg:flex gap-2 lg:gap-2.5" data-tour="dash-atalhos">{atalhos}</div>
+            <div className="grid grid-cols-4 lg:flex gap-1.5 sm:gap-2 lg:gap-2.5" data-tour="dash-atalhos">{atalhos}</div>
           </div>
           <FaixaTrava contagem={travas} onAbrir={abrirTrava} />
         </section>

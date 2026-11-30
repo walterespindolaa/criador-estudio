@@ -216,8 +216,8 @@ async function perfilBuscar(ctx: Ctx, body: Record<string, unknown>) {
   const rede = (["instagram", "youtube", "tiktok"].includes(String(body.rede)) ? body.rede : "instagram") as Rede;
   const p = lerPerfil(String(body.entrada ?? ""), rede);
   if (!p) return resposta(ctx.req, { error: "perfil_invalido", message: "Não entendi esse perfil. Cole o @ ou o link do perfil." }, 400);
-  // Só o YouTube é consultado aqui: é de graça. Instagram e TikTok entram só
-  // com o @, sem busca paga pra adicionar (adicionar é livre pra todos).
+  // YouTube é consultado de graça. Instagram usa a busca mais barata (abaixo).
+  // TikTok entra só com o @ por enquanto.
   if (p.network === "youtube" && chaveYT()) {
     if (!await limiteDoDia(ctx.svc, ctx.userId, "ref-perfil-buscar", 60)) return resposta(ctx.req, { ...p, achado: false });
     try {
@@ -225,6 +225,40 @@ async function perfilBuscar(ctx: Ctx, body: Record<string, unknown>) {
       if (c) return resposta(ctx.req, { ...p, achado: true, display_name: c.nome, avatar_url: c.avatar, followers: c.seguidores });
       return resposta(ctx.req, { ...p, achado: false, aviso: "Não achei esse canal no YouTube. Confira o @." });
     } catch (e) { console.error("[referencias] yt canal", (e as Error).message); }
+  }
+  /* INSTAGRAM ACHA O PERFIL TAMBÉM (Walter, 30/11/2026: "eu pesquiso o
+     instagram ali e ele nao mostra igual o seu que ele encontrou o perfil").
+     Antes o Instagram entrava só com o @ e a inicial. Agora a lupa busca nome,
+     foto e seguidores. Pra gastar pouco: (1) se o perfil já está no cache de
+     alguém, sai de graça; (2) senão usa a busca de detalhes do Apify, a mais
+     barata (uns US$ 0,0008), 1 resultado; (3) até 20 buscas por pessoa por dia.
+     A foto vai pro bucket, porque o link do Instagram expira em dias. */
+  if (p.network === "instagram" && ctx.apify) {
+    const { data: c } = await ctx.svc.from("ref_profile_cache").select("display_name, avatar_url, followers")
+      .eq("network", "instagram").eq("handle", p.handle).maybeSingle();
+    const cache = c as { display_name: string | null; avatar_url: string | null; followers: number | null } | null;
+    if (cache?.avatar_url || cache?.display_name) {
+      return resposta(ctx.req, { ...p, achado: true, display_name: cache.display_name, avatar_url: cache.avatar_url, followers: cache.followers });
+    }
+    if (!await limiteDoDia(ctx.svc, ctx.userId, "ref-perfil-buscar-ig", 20)) return resposta(ctx.req, { ...p, achado: false });
+    try {
+      const { itens, custo } = await rodarApify(ctx.apify, "apify~instagram-scraper", {
+        directUrls: [`https://www.instagram.com/${p.handle}/`], resultsType: "details", resultsLimit: 1, addParentData: false,
+      }, 1);
+      await registrarCusto(ctx, "perfil_ig", `instagram:${p.handle}`, custo);
+      const x = itens[0];
+      if (!x || x.error || !(x.username || x.fullName)) {
+        return resposta(ctx.req, { ...p, achado: false, aviso: "Não achei esse perfil no Instagram. Confira o @." });
+      }
+      const nome = txt(x.fullName, 80) || null;
+      const seguidores = Number.isFinite(Number(x.followersCount)) ? Number(x.followersCount) : null;
+      const foto = await guardarCapa(ctx.svc, x.profilePicUrlHD ?? x.profilePicUrl ?? null, `refs/instagram/${p.handle}/avatar.jpg`);
+      await ctx.svc.from("ref_profile_cache").upsert(
+        { network: "instagram", handle: p.handle, display_name: nome, avatar_url: foto, followers: seguidores },
+        { onConflict: "network,handle" },
+      );
+      return resposta(ctx.req, { ...p, achado: true, display_name: nome, avatar_url: foto, followers: seguidores });
+    } catch (e) { console.error("[referencias] ig perfil", (e as Error).message); }
   }
   return resposta(ctx.req, { ...p, achado: false });
 }

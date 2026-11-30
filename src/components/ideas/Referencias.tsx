@@ -245,7 +245,7 @@ function AdicionarPerfil({ aberto, aoFechar }: { aberto: boolean; aoFechar: () =
               <p className="truncate font-display font-extrabold text-foreground">{achado?.display_name || `@${(achado ?? lido)!.handle}`}</p>
               <p className="flex items-center gap-1 text-[0.75rem] font-body text-muted-foreground">
                 <Icone className="h-3 w-3" />
-                {achado?.achado ? `achei esse perfil${achado.followers ? ` · ${numeroCurto(achado.followers)} inscritos` : ""}` : achado?.aviso ?? `@${(achado ?? lido)!.handle}`}
+                {achado?.achado ? `achei esse perfil${achado.followers ? ` · ${numeroCurto(achado.followers)} ${achado.network === "youtube" ? "inscritos" : "seguidores"}` : ""}` : achado?.aviso ?? `@${(achado ?? lido)!.handle}`}
               </p>
             </div>
           </div>
