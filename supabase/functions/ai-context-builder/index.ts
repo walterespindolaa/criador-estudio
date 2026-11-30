@@ -1794,7 +1794,12 @@ ROTEIRO: ${String(data.roteiro || '').slice(0, 600)}`
        final lê saía do modelo mais fraco. Classificação e leitura seguem no
        -lite, que é barato e basta. */
     const OPS_MODELO_CHEIO = new Set(['volta-post-rapido', 'idea-suggestions', 'capture-scenes', 'generate-caption', 'refine-caption', 'repurpose-content',
-      'carousel-script', 'story-escrever', 'story-plan-generate', 'cria-chat', 'autopilot-cronograma', 'autopilot-conceitos', 'art-brief', 'art-prompt', 'score-caption'])
+      'carousel-script', 'story-escrever', 'story-plan-generate', 'cria-chat', 'autopilot-cronograma', 'art-brief', 'art-prompt', 'score-caption'])
+    /* CONCEITOS DO CRIA PLANO NO -LITE (Walter, 30/11/2026: "muita demora pra
+       carregar"). No log, todo pedido de conceitos levava 33 a 38 s: o modelo
+       cheio estourava os 30 s de prazo e só então o -lite respondia, em uns 3 s.
+       Os conceitos são 4 nomes curtos com uma linha cada; o -lite dá conta e a
+       tela sai na hora. O plano do mês (autopilot-cronograma) segue no cheio. */
     const modeloCheio = OPS_MODELO_CHEIO.has(operation)
     /* RÁPIDO E SEM ERRO (Walter, 09/11/2026: "demora muito e deu erro").
        Causa provada no log: o Gemini 3.5 Flash ficou 53s segurando o pedido e
