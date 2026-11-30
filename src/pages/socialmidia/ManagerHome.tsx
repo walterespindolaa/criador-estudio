@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { useCrmTasks } from "@/hooks/useCrm";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { FORMAT_LABELS } from "@/lib/constants";
+import { CartaoQuantoSobra } from "@/components/accounts/QuantoSobra";
 
 // Card do painel. A cor é a do módulo pra onde ele leva: a pessoa aprende
 // a cor uma vez e depois navega no automático, sem ler.
@@ -370,6 +371,11 @@ function ManagerHomeSocialMidia() {
           antigo "Sua operação hoje" (que ficava no fim) e as demandas de quem
           também é parceira (antes um bloco à parte, o BlocoMinhasDemandas). */}
       <HojeOperacao signals={signals} />
+
+      {/* A CONTA DE QUANTO SOBRA (Walter, 30/11/2026): convite logo abaixo do
+          "Hoje", que continua sendo a primeira coisa no celular. Some quando a
+          pessoa guarda a primeira conta ou toca em "Agora não". */}
+      <CartaoQuantoSobra userId={user?.id} />
 
       {/* Os números que importam. Antes o dashboard não mostrava NENHUM. */}
       <div data-tour="gh-numeros" className="relative mt-6 mb-7">
