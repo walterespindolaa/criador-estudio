@@ -671,7 +671,9 @@ async function linkProfunda(ctx: Ctx, body: Record<string, unknown>) {
   try {
     const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/video-analyze`, {
       method: "POST",
-      headers: { Authorization: ctx.authHeader, apikey: Deno.env.get("SUPABASE_ANON_KEY")!, "Content-Type": "application/json" },
+      // O segredo interno diz à video-analyze que o plano e o limite já foram
+      // conferidos e debitados aqui (furo fechado em 30/11/2026).
+      headers: { Authorization: ctx.authHeader, apikey: Deno.env.get("SUPABASE_ANON_KEY")!, "Content-Type": "application/json", "x-internal-secret": Deno.env.get("INTERNAL_PUSH_SECRET") ?? "" },
       body: JSON.stringify({ post_url: url.split("?")[0], thumbnail: linha.thumb ?? null, origem: "radar" }),
       signal: AbortSignal.timeout(20000),
     });

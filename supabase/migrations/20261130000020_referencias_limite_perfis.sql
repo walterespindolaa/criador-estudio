@@ -19,7 +19,7 @@ as $$
   from public.profiles p where p.id = _conta;
 $$;
 revoke all on function public.ref_limite_perfis(uuid) from public, anon;
-grant execute on function public.ref_limite_perfis(uuid) to authenticated, service_role;
+grant execute on function public.ref_limite_perfis(uuid) to service_role;
 
 create or replace function public.ref_conferir_limite_perfis()
 returns trigger
@@ -48,3 +48,6 @@ drop trigger if exists ref_limite_perfis_trg on public.creator_refs;
 create trigger ref_limite_perfis_trg
   before insert on public.creator_refs
   for each row execute function public.ref_conferir_limite_perfis();
+
+-- O limite de outra conta revelaria o plano dela: só o trigger (dono) usa.
+revoke execute on function public.ref_limite_perfis(uuid) from authenticated;
