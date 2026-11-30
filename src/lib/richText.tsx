@@ -127,7 +127,7 @@ export function RichTextInput({ value, onChange, placeholder, rows = 3 }: RichTe
      antes de procurar o botão. */
   const atalhos = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (!(e.metaKey || e.ctrlKey)) return;
-    const k = e.key.toLowerCase();
+    const k = (e.key ?? "").toLowerCase();
     if (k === "b") { e.preventDefault(); alternar("**"); }
     else if (k === "i") { e.preventDefault(); alternar("_"); }
     else if (k === "u") { e.preventDefault(); alternar("__"); }

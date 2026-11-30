@@ -8,7 +8,7 @@ import { useEffect } from "react";
 
    Agora é invisível: quando o service worker instala uma versão nova (ele já
    ativa sozinho, via skipWaiting no sw.js), a gente recarrega SÓ quando o app
-   volta pro foco e não tem nada sendo digitado. Assim a pessoa nunca vê o
+   volta do segundo plano depois de 60 s fora e não tem nada sendo digitado. Assim a pessoa nunca vê o
    processo e nunca perde o que estava escrevendo, ela só abre o app e ele já
    está atualizado.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -28,9 +28,19 @@ export function UpdatePrompt() {
       return !digitando;
     };
 
+    /* SÓ NA VOLTA, NUNCA NA CARA DA PESSOA (Walter, 30/11/2026: "o sistema
+       volta e meia da umas quebras e carrega de novo, isso é uma pessima
+       experiencia"). Antes, a versão nova recarregava a tela assim que
+       instalava, com a pessoa olhando (bastava não estar digitando). Em dia de
+       vários deploys, isso era um recarregamento atrás do outro. Agora só
+       recarrega quando o app volta do segundo plano depois de pelo menos 60 s
+       fora (ela nem vê), ou no próximo abrir do app. */
+    let escondidoDesde: number | null = null;
     const recarregarSePuder = () => {
-      if (!novaVersaoPronta) return;
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState === "hidden") { escondidoDesde = Date.now(); return; }
+      const ficouFora = escondidoDesde != null && Date.now() - escondidoDesde >= 60_000;
+      escondidoDesde = null;
+      if (!novaVersaoPronta || !ficouFora) return;
       if (!podeRecarregar()) return;
       novaVersaoPronta = false;
       window.location.reload();
@@ -47,9 +57,8 @@ export function UpdatePrompt() {
           nw.addEventListener("statechange", () => {
             // Instalou uma versão nova por cima de uma que já rodava.
             if (nw.state === "installed" && navigator.serviceWorker.controller) {
+              // Fica pronta e espera a pessoa sair e voltar (ver recarregarSePuder).
               novaVersaoPronta = true;
-              // Tenta na hora (se a pessoa não estiver digitando); senão espera o foco.
-              recarregarSePuder();
             }
           });
         });
@@ -59,7 +68,6 @@ export function UpdatePrompt() {
     // Quando o app volta pro foco, aproveita pra checar update e aplicar o que já baixou.
     const onFocus = () => {
       navigator.serviceWorker.getRegistration().then((r) => r?.update().catch(() => {}));
-      recarregarSePuder();
     };
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", recarregarSePuder);

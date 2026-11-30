@@ -45,7 +45,8 @@ export function GlobalSearch() {
       // acentos do macOS (segurar a letra) e os dead keys (´ + a = á).
       if (!ehAtalhoSeguro(e)) return;
 
-      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && !e.altKey) {
+      // e.key vem vazio no preenchimento automático do Chrome (erro nos registros, 30/11/2026).
+      if ((e.key ?? "").toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && !e.altKey) {
         e.preventDefault();
         setOpen((v) => !v);
         return;
