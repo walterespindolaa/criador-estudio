@@ -64,7 +64,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   });
 
   // Contas de gestor onde o usuário atua como COLABORADOR (acesso de equipe).
-  const { data: teamAccounts = [], isLoading: teamLoading } = useQuery<ManagedAccount[]>({
+  const { data: teamAccounts = [], isLoading: teamLoading, isSuccess: teamOk } = useQuery<ManagedAccount[]>({
     queryKey: ["team-accounts", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
@@ -116,6 +116,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     if (!user?.id) { setActive(null); return; }
     const saved = localStorage.getItem(LS_KEY);
     if (saved && teamAccounts.some((m) => m.owner_id === saved)) { setActive(saved); return; }
+    /* ESPERA AS CONTAS DE EQUIPE CHEGAREM (Gabriela, 30/11/2026: "eu to pelo
+       meu kwkgabriela, mas usando da kollab. ai eu fico uns segundos sem usar,
+       ele atualiza a pagina e diz que nao tem nada"). Ao recarregar, esta conta
+       rodava com a lista de equipe ainda vazia: a Kollab salva não batia com
+       nada, a escolha era APAGADA logo abaixo e, como ela tem conta própria, o
+       app voltava pra conta dela (onde o cliente não tem Cria Post). Agora, com
+       conta salva, só decide depois que a lista de equipe respondeu de verdade;
+       se a busca falhar, mantém a escolha em vez de apagar. */
+    if (saved && !teamOk) return;
     // O Meu perfil sobrevive ao recarregar (é da própria pessoa, como a conta de
     // equipe). Espera o RPC responder antes de decidir, senão a escolha some.
     if (saved && meuPerfilLoading) return;
@@ -127,7 +136,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     if (!saved && !temContaPropria && managedAccounts.length === 0 && teamAccounts.length > 0) {
       setActive(teamAccounts[0].owner_id); // colaborador sem plano próprio cai na conta do gestor
     }
-  }, [user?.id, selectable, managedAccounts.length, teamAccounts, meuPerfil, meuPerfilLoading, temContaPropria, propriaLoading]);
+  }, [user?.id, selectable, managedAccounts.length, teamAccounts, teamOk, meuPerfil, meuPerfilLoading, temContaPropria, propriaLoading]);
 
   const setActiveAccount = (ownerId: string | null) => {
     // O Meu perfil recém-criado ainda não está no `selectable` desta renderização:

@@ -193,7 +193,7 @@ export default function ClienteHub() {
   const { allowed: hasCrm } = useHasModule("crm");
   const [notesOpen, setNotesOpen] = useState(false);
   const { data: client, isLoading } = useCrmClient(id);
-  const { setActiveAccount } = useActiveAccount();
+  const { setActiveAccount, teamLoading } = useActiveAccount();
   // Cidades atendidas pela social mídia: viram sugestão (datalist) no card Cidade
   // da Visão geral. Leitura defensiva no hook: sem a coluna/config, vem [].
   const { cities: captureCities } = useCaptureCities();
@@ -267,7 +267,10 @@ export default function ClienteHub() {
       toast.success("Foto atualizada!");
     } catch { /* hook já avisa */ }
   };
-  const { clients: ext, create: createExt, pending, copyLink } = useExternalClients();
+  const { clients: ext, create: createExt, pending, copyLink, isLoading: extCarregando } = useExternalClients();
+  // Enquanto a conta e os clientes carregam (logo depois de recarregar), não
+  // mostra "Ative o Cria Post": parecia que tudo tinha sumido (30/11/2026).
+  const aindaCarregando = extCarregando || teamLoading;
   const extClient = useMemo(() => ext.find((e) => e.crm_client_id === id) ?? null, [ext, id]);
   const pendCount = extClient ? (pending[extClient.id] ?? 0) : 0;
 
@@ -892,6 +895,8 @@ export default function ClienteHub() {
       ) : OPERACIONAIS.has(activeTab) && (
         extClient ? (
           <ClientDetail client={extClient} embedded activeTab={activeTab} onTabChange={goTab} />
+        ) : aindaCarregando ? (
+          <div className="py-16 text-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground mx-auto" /></div>
         ) : (
           <div className="rounded-2xl border border-dashed border-border p-10 text-center">
             <div className="w-12 h-12 rounded-2xl bg-primary/10 grid place-items-center mx-auto mb-3"><Send className="h-5 w-5 text-primary" /></div>
