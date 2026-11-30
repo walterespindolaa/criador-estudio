@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { AnimatePresence, motion } from "framer-motion";
-import { Plus, Trash2, Edit2, Sparkles, Loader2, Lightbulb, List, LayoutGrid, Clapperboard, Bookmark, Folder, FolderPlus, Check, X, FolderInput, TrendingUp, ChevronDown } from "lucide-react";
+import { Plus, Trash2, Edit2, Sparkles, Loader2, Lightbulb, List, LayoutGrid, Clapperboard, Bookmark, Users, Folder, FolderPlus, Check, X, FolderInput, TrendingUp, ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import {
@@ -41,6 +41,7 @@ import { useResumoDesempenho } from "@/hooks/useResumoDesempenho";
 import { usePosts, type Post } from "@/hooks/usePosts";
 import { getIdeaSuggestions } from "@/lib/ai/claude";
 import { SavedRefs } from "@/components/ideas/SavedRefs";
+import { Referencias } from "@/components/ideas/Referencias";
 import { FolhaCard, FolhaDaIdeia, textoDaFolha } from "@/components/ideas/FolhaDaIdeia";
 import { NovaIdeiaFolha, type DadosDaFolha } from "@/components/ideas/NovaIdeiaFolha";
 import { useContagemGeracoes } from "@/hooks/useIdeaGeracoes";
@@ -114,7 +115,8 @@ const Ideias = () => {
   // Vem do "compartilhar → Cria" (Android PWA): o link pode chegar em url ou dentro de text.
   const _shareRaw = (() => { const sp = new URLSearchParams(window.location.search); return sp.get("url") || sp.get("text") || ""; })();
   const sharedUrl = _shareRaw ? (_shareRaw.match(/https?:\/\/\S+/)?.[0] ?? _shareRaw) : undefined;
-  const [mainTab, setMainTab] = useState<"ideias" | "salvos">(sharedUrl ? "salvos" : "ideias");
+  // Aba "Referências" (Walter, 30/11/2026): os perfis que inspiram, entre o banco e os salvos.
+  const [mainTab, setMainTab] = useState<"ideias" | "referencias" | "salvos">(sharedUrl ? "salvos" : "ideias");
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
 
   /* Pastas (estilo salvos do Instagram): activeFolder filtra a listagem,
@@ -634,6 +636,10 @@ const Ideias = () => {
               className={cn("px-3 py-1.5 rounded-full text-xs font-body font-semibold transition-all", mainTab === "ideias" ? "bg-card shadow-warm-sm text-foreground" : "text-muted-foreground hover:text-foreground")}>
               <Lightbulb className="h-3.5 w-3.5 mr-1 inline" /> Ideias
             </button>
+            <button type="button" onClick={() => setMainTab("referencias")}
+              className={cn("px-3 py-1.5 rounded-full text-xs font-body font-semibold transition-all", mainTab === "referencias" ? "bg-card shadow-warm-sm text-foreground" : "text-muted-foreground hover:text-foreground")}>
+              <Users className="h-3.5 w-3.5 mr-1 inline" /> Referências
+            </button>
             <button data-tour="ideias-salvos" type="button" onClick={() => setMainTab("salvos")}
               className={cn("px-3 py-1.5 rounded-full text-xs font-body font-semibold transition-all", mainTab === "salvos" ? "bg-card shadow-warm-sm text-foreground" : "text-muted-foreground hover:text-foreground")}>
               <Bookmark className="h-3.5 w-3.5 mr-1 inline" /> Salvos
@@ -680,6 +686,7 @@ const Ideias = () => {
         </div>
 
         {mainTab === "salvos" && <SavedRefs initialUrl={sharedUrl} />}
+        {mainTab === "referencias" && <Referencias />}
 
         {/* PASTAS estilo salvos do Instagram (pedido do Walter, 31/08): cards
             que você bate o olho e abre, não só um filtro em pílulas. */}

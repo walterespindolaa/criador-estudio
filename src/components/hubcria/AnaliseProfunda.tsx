@@ -104,7 +104,7 @@ function Ficha({ icone, children }: { icone?: React.ReactNode; children: React.R
  * vídeo, então dá pra ver de longe se o cara passou o reel inteiro provando ou
  * se ele vendeu no segundo cinco.
  */
-function LinhaDoTempo({ blocos, duracao }: { blocos: BlocoAnalise[]; duracao: number }) {
+export function LinhaDoTempo({ blocos, duracao }: { blocos: BlocoAnalise[]; duracao: number }) {
   if (!blocos.length || duracao <= 0) return null;
   const presentes = [...new Set(blocos.map((b) => b.funcao))];
   return (
