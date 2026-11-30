@@ -24,7 +24,7 @@ import { getCorsHeaders } from "../_shared/cors.ts";
 import { iaFetch, IA_URL, definirContextoIA } from "../_shared/ia.ts";
 import { VOZ_CRIA, humanizarDeep } from "../_shared/voz-cria.ts";
 import {
-  calcularMedia, decidirBusca, lerLink, lerPerfil, podeAtualizarNaMao, tierAlcanca, tierDaConta,
+  calcularMedia, decidirBusca, lerLink, lerPerfil, tierAlcanca, tierDaConta,
   LIMITES_MES, PLANO_MINIMO, type PostPerfil, type Rede, type Tier,
 } from "../_shared/referencias-regras.ts";
 
@@ -337,8 +337,9 @@ async function bombou(ctx: Ctx, body: Record<string, unknown>) {
   };
 
   const cache = await ler();
-  const forcar = body.forcar === true && podeAtualizarNaMao(cache?.fetched_at);
-  const decisao = decidirBusca({ fetchedAt: cache?.fetched_at, fetchingSince: cache?.fetching_since, usadosNoMes: await usadosNoMes(ctx, "bombou"), forcar });
+  // Só busca no toque ("Ler" ou "Atualizar"); abrir o perfil só lê o que já tem.
+  const decisao = decidirBusca({ fetchedAt: cache?.fetched_at, fetchingSince: cache?.fetching_since, usadosNoMes: await usadosNoMes(ctx, "bombou"), forcar: body.forcar === true });
+  if (decisao === "sem_leitura") return montar("sem_leitura", cache);
   if (decisao === "usar_cache") return montar("ok", cache);
   if (decisao === "aguardar") return montar("buscando", cache);
   if (decisao === "sem_saldo") return montar("sem_saldo", cache);

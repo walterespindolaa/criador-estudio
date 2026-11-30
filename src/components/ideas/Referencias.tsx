@@ -12,7 +12,8 @@ import {
   type CreatorRef, type Motivo,
 } from "@/hooks/useReferencias";
 import { PerfilReferencia } from "@/components/ideas/PerfilReferencia";
-import { lerPerfil, MOTIVOS, numeroCurto, type Rede } from "../../../supabase/functions/_shared/referencias-regras";
+import { LIMITE_PERFIS, lerPerfil, MOTIVOS, numeroCurto, type Rede } from "../../../supabase/functions/_shared/referencias-regras";
+import { useTier } from "@/hooks/useTier";
 
 /* ABA "REFERÊNCIAS" EM IDEIAS (Walter, 30/11/2026, mockup telas 1 e 2).
    Quem inspira o criador, num lugar só: rede, @, motivo, nota e quantos posts
@@ -57,13 +58,19 @@ export function Referencias() {
   const [aberto, setAberto] = useState<CreatorRef | null>(null);
 
   const ativos = useMemo(() => refs.filter((r) => r.status === "ativo"), [refs]);
+  // Teto por plano (Walter, 30/11/2026); o banco confere de novo no insert.
+  const { tier } = useTier();
+  const limitePerfis = LIMITE_PERFIS[(tier in LIMITE_PERFIS ? tier : "none") as keyof typeof LIMITE_PERFIS];
   const lista = useMemo(() => (filtro ? ativos.filter((r) => r.motivos.includes(filtro)) : ativos), [ativos, filtro]);
   const qtd = (r: Pick<CreatorRef, "network" | "handle">) => contagem.get(`${r.network}:${r.handle}`) ?? 0;
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-body text-muted-foreground">Quem te inspira, num lugar só.</p>
+        <p className="text-sm font-body text-muted-foreground">
+          Quem te inspira, num lugar só.{" "}
+          <span className="whitespace-nowrap">{ativos.length} de {limitePerfis} perfis.</span>
+        </p>
         <Button size="sm" onClick={() => setAdicionar(true)} className="shrink-0 hidden sm:inline-flex">
           <Plus className="h-4 w-4 mr-1" /> Adicionar perfil
         </Button>
