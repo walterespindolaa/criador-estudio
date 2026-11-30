@@ -79,6 +79,14 @@ const CSS = `
   .mk-rod{flex-direction:column;align-items:stretch !important}
   .mk-rod a, .mk-rod span.mk-btn{text-align:center}
   .mk-des{grid-template-columns:repeat(2,1fr) !important}
+  /* Capa empilhada: o bloco do nome não passa da largura (iPhone SE vazava
+     25px com @ longo, pente fino do app, 29/11/2026). */
+  .mk-capa > div{max-width:100%}
+  .mk-capa h1, .mk-capa div{overflow-wrap:break-word;word-break:break-word}
+}
+@container mk (max-width: 340px){
+  .mk-capa{padding:18px 14px 50px !important}
+  .mk-nome{font-size:24px !important}
 }
 @media print { body * { visibility: hidden; } #media-kit-print, #media-kit-print * { visibility: visible; } #media-kit-print { position: absolute; left: 0; top: 0; width: 100%; } }
 `;

@@ -222,7 +222,9 @@ export function BottomBar() {
     : isActive("/app/criando") ? 3
     : isMoreActive ? 4 : -1;
 
-  const rotulo = cn("overflow-hidden text-[0.71875rem] font-body transition-[opacity,max-height] duration-300",
+  // Texto grande (Walter, 29/11/2026): a letra do menu cresce até 13px e para,
+  // senão "Resultados" e "Configurações" vazavam da casa com o texto em 135%.
+  const rotulo = cn("overflow-hidden whitespace-nowrap text-[min(0.71875rem,13px)] font-body transition-[opacity,max-height] duration-300",
     mini ? "max-h-0 opacity-0" : "max-h-4 opacity-100");
 
   const renderNavItem = (item: { title: string; url: string; icon: typeof Home; exact?: boolean }) => {
@@ -293,7 +295,7 @@ export function BottomBar() {
                       className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] bg-card px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform"
                       style={{ borderColor: cor.borda }}>
                       <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: cor.borda }} />
-                      <span className="text-center text-[0.71875rem] font-body font-bold leading-[1.15] text-foreground">{item.title}</span>
+                      <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-bold leading-[1.15] text-foreground">{item.title}</span>
                     </NavLink>
                   ))}
                 </div>
@@ -313,7 +315,7 @@ export function BottomBar() {
                         style={{ background: cor.fundo, color: cor.texto }}>
                         <span className="absolute right-1 top-1"><PlanTag to={item.url} /></span>
                         <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
-                        <span className="text-center text-[0.71875rem] font-body font-semibold leading-[1.15]">{item.title}</span>
+                        <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-semibold leading-[1.15]">{item.title}</span>
                       </NavLink>
                     ))}
                   </div>
@@ -339,7 +341,7 @@ export function BottomBar() {
                         isActive(item.url) && "ring-[3px] ring-foreground ring-offset-2 ring-offset-card")}
                       style={{ borderColor: COR_MAIS }}>
                       <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: COR_MAIS }} />
-                      <span className="text-center text-[0.71875rem] font-body font-bold leading-[1.15] text-foreground">{item.title}</span>
+                      <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-bold leading-[1.15] text-foreground">{item.title}</span>
                     </NavLink>
                   ))}
                   {!termo && (
@@ -348,7 +350,7 @@ export function BottomBar() {
                         <button type="button" onClick={() => { setMoreOpen(false); comunidade.abrir(); }}
                           className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] border-[#01A652] bg-[#D9F2E0] px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform">
                           <IconeComunidade className="h-[22px] w-[22px] text-[#01A652]" />
-                          <span className="text-center text-[0.71875rem] font-body font-bold leading-[1.15] text-foreground">Comunidade</span>
+                          <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-bold leading-[1.15] text-foreground">Comunidade</span>
                         </button>
                       )}
                       {/* Feedback: abre o mesmo diálogo do desktop, mas acessível no celular. */}
@@ -356,12 +358,12 @@ export function BottomBar() {
                         className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] bg-card px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform"
                         style={{ borderColor: COR_MAIS }}>
                         <MessageSquarePlus className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: COR_MAIS }} />
-                        <span className="text-center text-[0.71875rem] font-body font-bold leading-[1.15] text-foreground">Feedback</span>
+                        <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-bold leading-[1.15] text-foreground">Feedback</span>
                       </button>
                       <button type="button" onClick={handleSignOut}
                         className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] border-destructive bg-card px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform">
                         <LogOut className="h-[22px] w-[22px] text-destructive" strokeWidth={1.9} />
-                        <span className="text-center text-[0.71875rem] font-body font-bold leading-[1.15] text-destructive">Sair</span>
+                        <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-bold leading-[1.15] text-destructive">Sair</span>
                       </button>
                     </>
                   )}

@@ -639,7 +639,7 @@ const Brandbook = () => {
               {saveState === "saving" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3 text-emerald-600" />}
               {saveState === "saving" ? "Salvando" : "Salvo"}
             </span>
-            <Button variant="outline" size="sm" onClick={handleExportPdf} disabled={exporting} className="gap-1.5">
+            <Button variant="outline" size="sm" onClick={handleExportPdf} disabled={exporting} className="gap-1.5" aria-label="Baixar PDF do brandbook">
               <Download className="h-4 w-4" />
               <span className="hidden sm:inline">{exporting ? "Exportando..." : "Exportar PDF"}</span>
             </Button>

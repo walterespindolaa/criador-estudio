@@ -119,6 +119,11 @@ function fixarLargura(element: HTMLElement, px: number) {
   };
 }
 
+/* PDF LEVE (pente fino do app, 29/11/2026): o PDF do Brandbook saía com 76,9 MB
+   porque cada folha ia em PNG. Em JPEG (fundo sempre branco, sem transparência)
+   fica uma fração disso e continua legível; dá pra mandar pelo WhatsApp. */
+const QUALIDADE_JPEG = 0.85;
+
 export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   const { default: html2canvas } = await import("html2canvas");
   const { default: jsPDF } = await import("jspdf");
@@ -156,7 +161,7 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
         },
       });
       if (i > 0) pdf.addPage();
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, w, h);
+      pdf.addImage(canvas.toDataURL("image/jpeg", QUALIDADE_JPEG), "JPEG", 0, 0, w, h);
       // LINKS CLICÁVEIS: a página vira imagem, mas o jsPDF aceita anotação de
       // link por cima. Todo elemento com data-pdf-link ganha a área clicável
       // na mesma posição (ex.: "arquivos no Drive" de cada peça do relatório).
@@ -187,7 +192,9 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   // deixava uma faixa branca à direita em todas as páginas (margem torta). Com
   // clientWidth o canvas tem a largura da página e as margens ficam simétricas.
   const fullWidth = element.clientWidth || element.offsetWidth;
-  const scale = 2;
+  // Documento longo (brandbook, media kit) fotografado em escala 2 passava de
+  // 70 MB. 1,6 continua nítido na tela do celular e corta o peso pela metade.
+  const scale = 1.6;
   const boundaries = blockBoundaries(element, scale);
   const forced = forcedBreaks(element, scale);
 
@@ -212,7 +219,7 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   const pagePx = Math.floor(pdfPageHeight * pxPerMm);
 
   if (canvas.height <= pagePx + 1) {
-    pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, pdfWidth, canvas.height / pxPerMm);
+    pdf.addImage(canvas.toDataURL("image/jpeg", QUALIDADE_JPEG), "JPEG", 0, 0, pdfWidth, canvas.height / pxPerMm);
     return pdf;
   }
 
@@ -230,7 +237,7 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, slice.width, slice.height);
     ctx.drawImage(canvas, 0, from, canvas.width, h, 0, 0, canvas.width, h);
-    pdf.addImage(slice.toDataURL("image/png"), "PNG", 0, 0, pdfWidth, h / pxPerMm);
+    pdf.addImage(slice.toDataURL("image/jpeg", QUALIDADE_JPEG), "JPEG", 0, 0, pdfWidth, h / pxPerMm);
     // Cobre a emenda no topo da página nova (o "risco preto" que aparecia entre
     // páginas era o antialias da fatia). O corte cai sempre em área branca, então
     // essa faixa fininha não come conteúdo.

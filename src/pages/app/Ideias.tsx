@@ -653,6 +653,7 @@ const Ideias = () => {
                   viewMode === "list" ? "bg-card shadow-warm-sm text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
                 aria-pressed={viewMode === "list"}
+                aria-label="Ver em lista"
               >
                 <List className="h-3.5 w-3.5 sm:mr-1 inline" /> <span className="hidden sm:inline">Lista</span>
               </button>
@@ -664,6 +665,7 @@ const Ideias = () => {
                   viewMode === "gallery" ? "bg-card shadow-warm-sm text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
                 aria-pressed={viewMode === "gallery"}
+                aria-label="Ver em folhas"
               >
                 <LayoutGrid className="h-3.5 w-3.5 sm:mr-1 inline" /> <span className="hidden sm:inline">Folhas</span>
               </button>
