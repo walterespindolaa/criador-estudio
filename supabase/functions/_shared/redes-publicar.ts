@@ -132,7 +132,24 @@ export async function publicarLinha(admin: SupabaseClient, pubId: string, actor:
     const prep = await prepararMidiaDoPost(admin, pub.post_id, 45_000);
     // prep.erros traz as regras do Instagram; pro LinkedIn só importa se a
     // mídia está pronta (a regra de formato dele vem de formatoLinkedIn).
-    const esperando = pub.rede === 'linkedin' ? prep.pendentes > 0 : prep.pendentes > 0 && prep.erros.length === 0;
+    /* VÍDEO AINDA PROCESSANDO (Walter, 30/11/2026: "publiquei um video no
+       youtube shorts pra mim e nao subiu"). Ele clicou em publicar 28 s depois
+       de anexar o .MOV, com o vídeo ainda processando no Bunny. Pro YouTube e o
+       TikTok, prep.erros traz as regras do INSTAGRAM (formato "shorts", foto
+       junto), que não valem aqui e impediam a espera: o vídeo pendente sumia
+       da conta e dava "0 vídeo(s)". Agora vídeo pendente sempre espera e volta
+       pra fila sozinho (também no Publicar agora), sem gastar tentativa. Foto
+       no mesmo post é ignorada: sai só o vídeo. */
+    const videoPendente = (prep.itens ?? []).some((i) => i.tipo === 'VIDEO' && i.estado === 'processando');
+    if (pub.rede !== 'linkedin' && videoPendente) {
+      await gravar({
+        status: 'na_fila', publicar_em: new Date(Date.now() + 60_000).toISOString(),
+        erro: 'Vídeo terminando de processar no Cria. Sai sozinho em alguns minutos.',
+        tentativas: Math.max(0, (pub.tentativas ?? 1) - 1),
+      });
+      return { estado: 'aguardando', mensagem: `O vídeo ainda está terminando de processar no Cria. Ele sobe sozinho pro ${nome} em alguns minutos.` };
+    }
+    const esperando = pub.rede === 'linkedin' && prep.pendentes > 0;
     if (esperando) {
       await gravar({ status: doRobo ? 'na_fila' : 'erro', erro: 'Vídeo ainda processando no Cria. Tenta de novo em alguns minutos.',
         ...(doRobo ? { publicar_em: new Date(Date.now() + 5 * 60_000).toISOString() } : {}) });
@@ -151,7 +168,8 @@ export async function publicarLinha(admin: SupabaseClient, pubId: string, actor:
     }
 
     const videos = (prep.itens ?? []).filter((i) => i.tipo === 'VIDEO' && i.url);
-    if (videos.length !== 1) throw new ErroRede(`O ${nome} pelo Cria publica um vídeo por post. Este post tem ${videos.length} vídeo(s).`, true);
+    if (videos.length === 0) throw new ErroRede(`Este post não tem vídeo pronto. Anexe o vídeo pra publicar no ${nome}.`, true);
+    if (videos.length > 1) throw new ErroRede(`O ${nome} pelo Cria publica um vídeo por post. Este post tem ${videos.length} vídeos.`, true);
     const v = videos[0];
 
     let r: ResultadoPublicacao;
