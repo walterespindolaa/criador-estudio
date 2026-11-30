@@ -175,6 +175,21 @@ export function useBombou(network: Rede | null, handle: string | null, ligado: b
   });
 }
 
+/** "Atualizar agora" do O que bombou (30/11/2026): pede a busca mesmo com o
+ *  cache valendo; o servidor só aceita com 3 dias ou mais de leitura. */
+export function useAtualizarBombou() {
+  const { activeAccountId } = useActiveAccount();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { network: Rede; handle: string }) =>
+      chamarReferencias<RespostaBombou>("bombou", activeAccountId, { ...v, forcar: true }),
+    onSuccess: (r, v) => {
+      qc.setQueryData(["ref-bombou", activeAccountId, v.network, v.handle], r);
+      if (r.status === "ok") qc.invalidateQueries({ queryKey: ["creator-refs"] });
+    },
+  });
+}
+
 export function useIdeiasDoPerfil() {
   const { activeAccountId } = useActiveAccount();
   return useMutation({

@@ -24,7 +24,7 @@ import { getCorsHeaders } from "../_shared/cors.ts";
 import { iaFetch, IA_URL, definirContextoIA } from "../_shared/ia.ts";
 import { VOZ_CRIA, humanizarDeep } from "../_shared/voz-cria.ts";
 import {
-  calcularMedia, decidirBusca, lerLink, lerPerfil, tierAlcanca, tierDaConta,
+  calcularMedia, decidirBusca, lerLink, lerPerfil, podeAtualizarNaMao, tierAlcanca, tierDaConta,
   LIMITES_MES, PLANO_MINIMO, type PostPerfil, type Rede, type Tier,
 } from "../_shared/referencias-regras.ts";
 
@@ -257,6 +257,14 @@ async function perfilBuscar(ctx: Ctx, body: Record<string, unknown>) {
         { network: "instagram", handle: p.handle, display_name: nome, avatar_url: foto, followers: seguidores },
         { onConflict: "network,handle" },
       );
+      // Se a pessoa guardou o perfil antes de a busca acabar, o cartão dela
+      // ganha a foto e o nome agora.
+      if (ctx.conta && (nome || foto)) {
+        const patch: Record<string, unknown> = {};
+        if (nome) patch.display_name = nome;
+        if (foto) patch.avatar_url = foto;
+        await ctx.svc.from("creator_refs").update(patch).eq("user_id", ctx.conta).eq("network", "instagram").eq("handle", p.handle);
+      }
       return resposta(ctx.req, { ...p, achado: true, display_name: nome, avatar_url: foto, followers: seguidores });
     } catch (e) { console.error("[referencias] ig perfil", (e as Error).message); }
   }
@@ -329,7 +337,8 @@ async function bombou(ctx: Ctx, body: Record<string, unknown>) {
   };
 
   const cache = await ler();
-  const decisao = decidirBusca({ fetchedAt: cache?.fetched_at, fetchingSince: cache?.fetching_since, usadosNoMes: await usadosNoMes(ctx, "bombou") });
+  const forcar = body.forcar === true && podeAtualizarNaMao(cache?.fetched_at);
+  const decisao = decidirBusca({ fetchedAt: cache?.fetched_at, fetchingSince: cache?.fetching_since, usadosNoMes: await usadosNoMes(ctx, "bombou"), forcar });
   if (decisao === "usar_cache") return montar("ok", cache);
   if (decisao === "aguardar") return montar("buscando", cache);
   if (decisao === "sem_saldo") return montar("sem_saldo", cache);

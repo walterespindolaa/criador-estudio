@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, ExternalLink, Trash2, Lightbulb, Play, Check } from "lucide-react";
+import { Loader2, ExternalLink, Trash2, Lightbulb, Play, Check, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -10,15 +10,15 @@ import { useTier } from "@/hooks/useTier";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useBrandContext } from "@/hooks/useBrandContext";
 import { useIdeas } from "@/hooks/useIdeas";
-import { useSavedRefs } from "@/hooks/useSavedRefs";
+import { useAddSavedRef, useSavedRefs } from "@/hooks/useSavedRefs";
 import { confirmar } from "@/components/shared/Confirm";
 import {
-  useBombou, useIdeiasDoPerfil, useAtualizaRef, useRemoveRef, autorDoSalvo,
+  useBombou, useAtualizarBombou, useIdeiasDoPerfil, useAtualizaRef, useRemoveRef, autorDoSalvo,
   type CreatorRef, type IdeiaDoPerfil, type Motivo,
 } from "@/hooks/useReferencias";
 import { Avatar, COR_MOTIVO, iconeDaRede, rotuloMotivo } from "@/components/ideas/Referencias";
 import { AnaliseLink } from "@/components/ideas/AnaliseLink";
-import { LIMITES_MES, MOTIVOS, numeroCurto, passouDaMedia, type PostComMedia } from "../../../supabase/functions/_shared/referencias-regras";
+import { DIAS_CACHE_PERFIL, DIAS_MIN_ATUALIZAR, LIMITES_MES, MOTIVOS, numeroCurto, passouDaMedia, podeAtualizarNaMao, type PostComMedia } from "../../../supabase/functions/_shared/referencias-regras";
 
 /* O PERFIL ABERTO (Walter, 30/11/2026, mockup telas 3 e 4).
    "O que bombou" é do Studio: os posts que mais passaram da média do próprio
@@ -188,6 +188,12 @@ function ListaBombou({ refPerfil, perfil, status, usados, message }: {
   const top = perfil.posts.slice(0, 3);
   const resto = perfil.posts.slice(3);
   const dias = diasDesde(perfil.fetched_at);
+  const atualizar = useAtualizarBombou();
+  const addSalvo = useAddSavedRef();
+  const { data: jaSalvos = [] } = useSavedRefs();
+  const [salvosUrls, setSalvosUrls] = useState<Set<string>>(() => new Set(jaSalvos.map((x) => x.url)));
+  const podeNaMao = podeAtualizarNaMao(perfil.fetched_at);
+  const faltam = Math.max(0, DIAS_MIN_ATUALIZAR - (dias ?? 0));
   const metrica = perfil.metrica === "views" ? "views" : "curtidas e comentários";
 
   const ideiaDo = (i: number): IdeiaDoPerfil | undefined => ideias.data?.ideias.find((x) => x.post === i + 1);
@@ -212,6 +218,22 @@ function ListaBombou({ refPerfil, perfil, status, usados, message }: {
         {dias === 0 ? "Atualizado hoje." : `Atualizado há ${dias} ${dias === 1 ? "dia" : "dias"}.`}{" "}
         <span className="whitespace-nowrap">Atualizações do mês: {usados} de {LIMITES_MES.bombou}.</span>
       </p>
+      <div className="flex items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2">
+        <p className="text-[0.75rem] font-body text-muted-foreground">
+          {podeNaMao
+            ? usados >= LIMITES_MES.bombou ? "Sem atualizações neste mês." : "Pode atualizar agora (gasta 1 do mês)."
+            : `Atualiza sozinho a cada ${DIAS_CACHE_PERFIL} dias. Na mão, a partir de ${DIAS_MIN_ATUALIZAR} dias${faltam > 0 ? ` (em ${faltam} ${faltam === 1 ? "dia" : "dias"})` : ""}.`}
+        </p>
+        <Button size="sm" variant="outline" className="h-9 shrink-0 rounded-full"
+          disabled={!podeNaMao || usados >= LIMITES_MES.bombou || atualizar.isPending}
+          onClick={() => atualizar.mutate({ network: refPerfil.network, handle: refPerfil.handle }, {
+            onSuccess: (r) => { if (r.status === "ok") toast.success("Atualizado."); else if (r.status === "sem_saldo") toast.error("Sem atualizações neste mês."); },
+            onError: () => toast.error("Não consegui atualizar agora. Não contou no seu mês."),
+          })}>
+          {atualizar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />}
+          {atualizar.isPending ? "" : "Atualizar"}
+        </Button>
+      </div>
       {status === "sem_saldo" && <p className="rounded-xl bg-primary/10 p-2 text-[0.75rem] font-body text-foreground">Sem atualizações neste mês: mostrando a última leitura.</p>}
       {status === "erro" && message && <p className="rounded-xl bg-primary/10 p-2 text-[0.75rem] font-body text-foreground">{message} Mostrando a última leitura.</p>}
 
@@ -225,9 +247,24 @@ function ListaBombou({ refPerfil, perfil, status, usados, message }: {
                 <p className="line-clamp-2 font-display text-[0.9375rem] font-extrabold leading-snug text-foreground">{p.caption.split("\n")[0] || "(sem legenda)"}</p>
                 <p className="mt-0.5 text-[0.75rem] font-body text-muted-foreground">{linhaNumeros(p, perfil.metrica)}</p>
               </div>
+              {/* Guarda este post nos salvos do perfil (30/11/2026). */}
+              <Button size="sm" variant="outline" className="h-9 shrink-0 rounded-full px-3" aria-label="Salvar este post nos seus salvos"
+                disabled={salvosUrls.has(p.url) || addSalvo.isPending}
+                onClick={() => addSalvo.mutate({ url: p.url, note: `Referência: @${refPerfil.handle}` }, {
+                  onSuccess: () => { setSalvosUrls((x) => new Set(x).add(p.url)); toast.success("Guardado nos salvos deste perfil."); },
+                })}>
+                {salvosUrls.has(p.url) ? <Check className="h-4 w-4" /> : "Salvar"}
+              </Button>
             </div>
             {idea && (
               <div className="mt-2 rounded-xl bg-primary/10 p-2.5 text-[0.8125rem] font-body text-foreground">
+                {/* ENGENHARIA REVERSA À VISTA (Walter, 30/11/2026: "ele vai fazer a
+                    engenharia reversa? ou vai criar baseado no que a ideia? falta
+                    direcionar melhor isso"). Primeiro o mecanismo que fez o post
+                    dele funcionar; depois a versão dela com o mesmo mecanismo. */}
+                <p className="text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground">Por que funcionou</p>
+                <p className="mb-2">{idea.porque}</p>
+                <p className="text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted-foreground">Sua versão, com o mesmo mecanismo</p>
                 <p className="font-extrabold">{idea.titulo}</p>
                 <p className="mt-0.5"><span className="text-muted-foreground">Gancho:</span> {idea.gancho}</p>
                 <p><span className="text-muted-foreground">Formato:</span> {idea.formato}</p>
@@ -243,10 +280,14 @@ function ListaBombou({ refPerfil, perfil, status, usados, message }: {
       {!ideias.data && top.length > 0 && (
         <Button className="w-full h-11 rounded-full" onClick={pedirIdeias} disabled={ideias.isPending}>
           {ideias.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Lightbulb className="h-4 w-4 mr-2" />}
-          Virar ideia: os 3 no seu nicho
+          {ideias.isPending ? "Desmontando os 3 posts…" : "Engenharia reversa dos 3"}
         </Button>
       )}
-      <p className="text-[0.6875rem] font-body text-muted-foreground">A ideia leva o gancho e o formato, nunca o texto dele.</p>
+      <p className="text-[0.6875rem] font-body text-muted-foreground">
+        {ideias.data
+          ? "Cada post mostra por que funcionou e a sua versão. Guarde as que fizerem sentido."
+          : "O Cria descobre por que cada post funcionou (gancho, estrutura, gatilho) e cria a sua versão com o mesmo mecanismo, no seu nicho. Leva o mecanismo, nunca o texto dele."}
+      </p>
 
       {resto.length > 0 && (
         <div>
@@ -290,14 +331,45 @@ function PostThumb({ p }: { p: PostComMedia }) {
   );
 }
 
+/* MAIS POSTS DA MESMA REFERÊNCIA, DENTRO DO PERFIL (Walter, 30/11/2026:
+   "como eu adiciono mais videos dessa referencia dentro dele mesmo?"). Cola o
+   link de um post dele aqui mesmo, sem ir pra aba Salvos. */
+function ColarPostDele({ refPerfil }: { refPerfil: CreatorRef }) {
+  const add = useAddSavedRef();
+  const [url, setUrl] = useState("");
+  const enviar = () => {
+    const u = url.trim();
+    if (!/^https?:\/\//i.test(u)) { toast.error("Cole o link do post (começa com https://)."); return; }
+    add.mutate({ url: u, note: `Referência: @${refPerfil.handle}` }, {
+      onSuccess: () => { setUrl(""); toast.success("Post guardado nos salvos deste perfil."); },
+    });
+  };
+  return (
+    <div className="mb-2 flex gap-2">
+      <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") enviar(); }}
+        placeholder="Cole o link de um post dele" aria-label="Link de um post deste perfil"
+        className="h-11 min-w-0 flex-1 rounded-full border border-border bg-card px-4 text-[0.875rem] font-body text-foreground placeholder:text-muted-foreground" />
+      <Button className="h-11 rounded-full px-4" onClick={enviar} disabled={add.isPending || !url.trim()}>
+        {add.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Guardar"}
+      </Button>
+    </div>
+  );
+}
+
 function SeusSalvos({ refPerfil }: { refPerfil: CreatorRef }) {
   const { data: salvos = [] } = useSavedRefs();
   const [analisar, setAnalisar] = useState<string | null>(null);
   const dele = useMemo(() => salvos.filter((s) => autorDoSalvo(s) === refPerfil.handle && s.platform === refPerfil.network), [salvos, refPerfil]);
-  if (!dele.length) return <p className="rounded-2xl bg-muted p-4 text-[0.875rem] font-body text-muted-foreground">Nenhum post dele nos seus Salvos ainda. Cole o link de um post na aba Salvos.</p>;
+  if (!dele.length) return (
+    <>
+      <ColarPostDele refPerfil={refPerfil} />
+      <p className="rounded-2xl bg-muted p-4 text-[0.875rem] font-body text-muted-foreground">Nenhum post dele salvo ainda. Cole o link acima, ou toque em "Salvar" num post de "O que bombou".</p>
+    </>
+  );
   const aberto = dele.find((s) => s.id === analisar) ?? null;
   return (
     <>
+      <ColarPostDele refPerfil={refPerfil} />
       <div className="grid grid-cols-3 gap-1.5">
         {dele.map((s) => (
           <button key={s.id} type="button" onClick={() => setAnalisar(s.id)} className="relative aspect-[9/14] overflow-hidden rounded-xl border border-border bg-muted text-left">

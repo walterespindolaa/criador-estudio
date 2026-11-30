@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Plus, Loader2, Instagram, Youtube, Music2, Sparkles, X, Check, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -200,6 +200,20 @@ function AdicionarPerfil({ aberto, aoFechar }: { aberto: boolean; aoFechar: () =
       setRede(r.network);
     } catch { setAchado({ ...lido }); } finally { setProcurando(false); }
   };
+
+  /* BUSCA SOZINHA ENQUANTO ESCOLHE O MOTIVO (Walter, 30/11/2026: "demorou uns
+     15/20s para achar a foto"). A busca do Instagram leva esse tempo no
+     Apify. Agora ela começa sozinha 0,8 s depois de digitar o @, e a pessoa
+     marca o motivo enquanto isso. Se guardar antes de terminar, a função grava
+     a foto e o nome no cartão quando a busca acabar. A lupa continua valendo. */
+  const chave = lido ? `${lido.network}:${lido.handle}` : "";
+  useEffect(() => {
+    if (!aberto || !lido || procurando) return;
+    if (achado && `${achado.network}:${achado.handle}` === chave) return;
+    const t = setTimeout(() => { void procurar(); }, 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave, aberto]);
 
   const guardar = () => {
     const alvo = achado ?? lido;

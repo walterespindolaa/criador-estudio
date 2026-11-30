@@ -36,6 +36,16 @@ export function tierDaConta(
 export const LIMITES_MES = { bombou: 10, profunda: 5, audio: 20 } as const;
 export const PLANO_MINIMO = { rapida: "none", audio: "pro", profunda: "studio", bombou: "studio", ideias: "studio" } as const;
 export const DIAS_CACHE_PERFIL = 7;
+/* ATUALIZAR NA MÃO (Walter, 30/11/2026: "a cada quanto tempo a pessoa pode
+   atualizar o que ta em alta... nao tem uma engrenagem"). Sozinho o Cria
+   busca de novo com 7 dias. Na mão, a pessoa pode pedir quando a leitura tem
+   3 dias ou mais: gasta 1 das atualizações do mês e vale pra todo mundo que
+   acompanha o perfil. Menos que 3 dias quase nada muda e só gastaria. */
+export const DIAS_MIN_ATUALIZAR = 3;
+export function podeAtualizarNaMao(fetchedAt: string | null | undefined, agora: Date = new Date()): boolean {
+  if (!fetchedAt) return true;
+  return agora.getTime() - new Date(fetchedAt).getTime() >= DIAS_MIN_ATUALIZAR * 86_400_000;
+}
 
 export const MOTIVOS = [
   { id: "tom", label: "Tom", dica: "o jeito de falar" },
