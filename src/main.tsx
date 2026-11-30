@@ -7,6 +7,7 @@ import "./index.css";
 import { installGlobalErrorLogging } from "./lib/logError";
 import { iniciarTema, applyHero } from "./lib/applyTheme";
 import { ligarEscalaDoTexto } from "./lib/escalaTexto";
+import { ligarCorrecaoDoTecladoIos } from "./lib/tecladoIos";
 import { applySidebarColor } from "./lib/sidebarTheme";
 import { estaInstalado } from "./lib/pwa";
 import { carregarFontesDoTema } from "./lib/fontesSobDemanda";
@@ -72,6 +73,7 @@ try {
 
 // Letra base segue o texto grande do iPhone e do iPad (29/11/2026).
 ligarEscalaDoTexto();
+ligarCorrecaoDoTecladoIos();
 
 createRoot(document.getElementById("root")!).render(
   <I18nProvider>
