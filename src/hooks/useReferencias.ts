@@ -39,7 +39,7 @@ export type PerfilBombou = {
   posts: PostComMedia[];
 };
 export type RespostaBombou = {
-  status: "ok" | "buscando" | "sem_saldo" | "erro" | "bloqueado" | "fase2";
+  status: "ok" | "buscando" | "sem_saldo" | "erro" | "bloqueado" | "fase2" | "sem_leitura";
   usados?: number;
   limite?: number;
   perfil?: PerfilBombou | null;
@@ -128,7 +128,12 @@ export function useSalvaRef() {
       qc.invalidateQueries({ queryKey: ["creator-refs"] });
       if ((v.status ?? "ativo") === "ativo") toast.success(`@${v.handle} nas suas referências.`);
     },
-    onError: () => toast.error("Não consegui guardar o perfil."),
+    onError: (e: unknown) => {
+      // Teto de perfis por plano (trigger ref_conferir_limite_perfis, 30/11/2026).
+      const m = String((e as { message?: string })?.message ?? "").match(/limite_perfis:(\d+)/);
+      if (m) toast.error(`Seu plano guarda até ${m[1]} perfis de referência. Tire um da lista pra entrar outro.`);
+      else toast.error("Não consegui guardar o perfil.");
+    },
   });
 }
 

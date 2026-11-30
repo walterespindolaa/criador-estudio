@@ -49,10 +49,15 @@ describe("cache de 7 dias e limite do mês", () => {
   it("abrir perfil em cache não gasta, mesmo sem saldo", () => {
     expect(decidirBusca({ fetchedAt: "2026-11-29T00:00:00Z", fetchingSince: null, usadosNoMes: 10, agora })).toBe("usar_cache");
   });
-  it("cache velho com saldo busca; sem saldo não", () => {
-    expect(decidirBusca({ fetchedAt: "2026-11-01T00:00:00Z", fetchingSince: null, usadosNoMes: 9, agora })).toBe("buscar");
-    expect(decidirBusca({ fetchedAt: "2026-11-01T00:00:00Z", fetchingSince: null, usadosNoMes: LIMITES_MES.bombou, agora })).toBe("sem_saldo");
-    expect(decidirBusca({ fetchedAt: null, fetchingSince: null, usadosNoMes: 0, agora })).toBe("buscar");
+  it("só busca no toque: abrir nunca gasta", () => {
+    expect(decidirBusca({ fetchedAt: "2026-11-01T00:00:00Z", fetchingSince: null, usadosNoMes: 0, agora })).toBe("usar_cache");
+    expect(decidirBusca({ fetchedAt: null, fetchingSince: null, usadosNoMes: 0, agora })).toBe("sem_leitura");
+  });
+  it("no toque: busca com saldo e leitura de 3 dias ou mais; sem saldo não", () => {
+    expect(decidirBusca({ fetchedAt: "2026-11-01T00:00:00Z", fetchingSince: null, usadosNoMes: 9, agora, forcar: true })).toBe("buscar");
+    expect(decidirBusca({ fetchedAt: "2026-11-01T00:00:00Z", fetchingSince: null, usadosNoMes: LIMITES_MES.bombou, agora, forcar: true })).toBe("sem_saldo");
+    expect(decidirBusca({ fetchedAt: null, fetchingSince: null, usadosNoMes: 0, agora, forcar: true })).toBe("buscar");
+    expect(decidirBusca({ fetchedAt: "2026-11-29T00:00:00Z", fetchingSince: null, usadosNoMes: 0, agora, forcar: true })).toBe("usar_cache");
   });
   it("outra pessoa buscando o mesmo perfil: espera, não paga de novo", () => {
     expect(decidirBusca({ fetchedAt: null, fetchingSince: "2026-11-30T11:59:00Z", usadosNoMes: 0, agora })).toBe("aguardar");

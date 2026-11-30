@@ -42,6 +42,10 @@ export const DIAS_CACHE_PERFIL = 7;
    3 dias ou mais: gasta 1 das atualizações do mês e vale pra todo mundo que
    acompanha o perfil. Menos que 3 dias quase nada muda e só gastaria. */
 export const DIAS_MIN_ATUALIZAR = 3;
+/* PERFIS POR PLANO (Walter, 30/11/2026: "limitar o uso tambem no Pro pra nao
+   colocarem 50 perfis"). Números sugeridos pelo Claude; o banco confere no
+   insert (trigger em creator_refs). */
+export const LIMITE_PERFIS = { none: 5, essencial: 5, pro: 15, studio: 40 } as const;
 export function podeAtualizarNaMao(fetchedAt: string | null | undefined, agora: Date = new Date()): boolean {
   if (!fetchedAt) return true;
   return agora.getTime() - new Date(fetchedAt).getTime() >= DIAS_MIN_ATUALIZAR * 86_400_000;
@@ -163,7 +167,12 @@ export function buscaEmAndamento(desde: string | null | undefined, agora: Date =
 
 /* O que fazer quando alguém abre o perfil. Abrir perfil em cache não conta;
    só a busca nova debita, e sem saldo mostra a última leitura (se houver). */
-export type DecisaoPerfil = "usar_cache" | "buscar" | "aguardar" | "sem_saldo";
+export type DecisaoPerfil = "usar_cache" | "buscar" | "aguardar" | "sem_saldo" | "sem_leitura";
+/* SÓ NO TOQUE (Walter, 30/11/2026: "nao é pra atualizar a cada 7 dias, é
+   para ser somente sob demanda pra nao gastarmos atoa"). Abrir o perfil nunca
+   busca: mostra a última leitura (de qualquer pessoa) ou "ainda sem leitura".
+   A busca paga só acontece quando a pessoa toca em "Ler" ou "Atualizar", e
+   mesmo assim só se a leitura tiver 3 dias ou mais. */
 export function decidirBusca(a: {
   fetchedAt: string | null | undefined;
   fetchingSince: string | null | undefined;
@@ -172,8 +181,9 @@ export function decidirBusca(a: {
   forcar?: boolean;
 }): DecisaoPerfil {
   const agora = a.agora ?? new Date();
-  if (!a.forcar && cacheFresco(a.fetchedAt, agora)) return "usar_cache";
   if (buscaEmAndamento(a.fetchingSince, agora)) return "aguardar";
+  if (!a.forcar) return a.fetchedAt ? "usar_cache" : "sem_leitura";
+  if (a.fetchedAt && !podeAtualizarNaMao(a.fetchedAt, agora)) return "usar_cache";
   if (a.usadosNoMes >= LIMITES_MES.bombou) return "sem_saldo";
   return "buscar";
 }

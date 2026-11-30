@@ -18,7 +18,7 @@ import {
 } from "@/hooks/useReferencias";
 import { Avatar, COR_MOTIVO, iconeDaRede, rotuloMotivo } from "@/components/ideas/Referencias";
 import { AnaliseLink } from "@/components/ideas/AnaliseLink";
-import { DIAS_CACHE_PERFIL, DIAS_MIN_ATUALIZAR, LIMITES_MES, MOTIVOS, numeroCurto, passouDaMedia, podeAtualizarNaMao, type PostComMedia } from "../../../supabase/functions/_shared/referencias-regras";
+import { DIAS_MIN_ATUALIZAR, LIMITES_MES, MOTIVOS, numeroCurto, passouDaMedia, podeAtualizarNaMao, type PostComMedia } from "../../../supabase/functions/_shared/referencias-regras";
 
 /* O PERFIL ABERTO (Walter, 30/11/2026, mockup telas 3 e 4).
    "O que bombou" é do Studio: os posts que mais passaram da média do próprio
@@ -165,6 +165,7 @@ function OQueBombou({ refPerfil }: { refPerfil: CreatorRef }) {
 
   const r = q.data;
   const perfil = r?.perfil;
+  if (!perfil && r?.status === "sem_leitura") return <LerPrimeiraVez refPerfil={refPerfil} usados={r?.usados ?? 0} />;
   if (!perfil) {
     return (
       <p className="rounded-2xl bg-muted p-4 text-[0.875rem] font-body text-muted-foreground">
@@ -175,6 +176,29 @@ function OQueBombou({ refPerfil }: { refPerfil: CreatorRef }) {
     );
   }
   return <ListaBombou refPerfil={refPerfil} perfil={perfil} status={r!.status} usados={r?.usados ?? 0} message={r?.message} />;
+}
+
+/* Ninguém leu esse perfil ainda: a busca só sai no toque (Walter, 30/11/2026:
+   "somente sob demanda pra nao gastarmos atoa"). */
+function LerPrimeiraVez({ refPerfil, usados }: { refPerfil: CreatorRef; usados: number }) {
+  const atualizar = useAtualizarBombou();
+  const semSaldo = usados >= LIMITES_MES.bombou;
+  return (
+    <div className="rounded-2xl bg-muted p-4 text-center">
+      <p className="font-display text-[1rem] font-extrabold text-foreground">Ainda não lemos os posts dele</p>
+      <p className="mt-1 text-[0.8125rem] font-body text-muted-foreground">
+        Lê os últimos 12 posts e mostra quais passaram da média. Usa 1 das {LIMITES_MES.bombou} leituras do mês ({usados} usadas).
+      </p>
+      <Button className="mt-3 h-11 rounded-full px-5" disabled={semSaldo || atualizar.isPending}
+        onClick={() => atualizar.mutate({ network: refPerfil.network, handle: refPerfil.handle }, {
+          onSuccess: (x) => { if (x.status === "sem_saldo") toast.error("Sem leituras neste mês."); },
+          onError: () => toast.error("Não consegui ler agora. Não contou no seu mês."),
+        })}>
+        {atualizar.isPending ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Lendo os posts, até um minuto</> : <><RefreshCw className="h-4 w-4 mr-2" /> Ler os posts dele</>}
+      </Button>
+      {semSaldo && <p className="mt-2 text-[0.75rem] font-body text-muted-foreground">Você já usou as leituras deste mês.</p>}
+    </div>
+  );
 }
 
 function ListaBombou({ refPerfil, perfil, status, usados, message }: {
@@ -222,7 +246,7 @@ function ListaBombou({ refPerfil, perfil, status, usados, message }: {
         <p className="text-[0.75rem] font-body text-muted-foreground">
           {podeNaMao
             ? usados >= LIMITES_MES.bombou ? "Sem atualizações neste mês." : "Pode atualizar agora (gasta 1 do mês)."
-            : `Atualiza sozinho a cada ${DIAS_CACHE_PERFIL} dias. Na mão, a partir de ${DIAS_MIN_ATUALIZAR} dias${faltam > 0 ? ` (em ${faltam} ${faltam === 1 ? "dia" : "dias"})` : ""}.`}
+            : `Só atualiza quando você pede. Libera de novo em ${faltam} ${faltam === 1 ? "dia" : "dias"}.`}
         </p>
         <Button size="sm" variant="outline" className="h-9 shrink-0 rounded-full"
           disabled={!podeNaMao || usados >= LIMITES_MES.bombou || atualizar.isPending}
