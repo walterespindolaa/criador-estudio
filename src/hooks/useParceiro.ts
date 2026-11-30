@@ -1167,6 +1167,11 @@ export function usePecasComParceiros(temParceiros: boolean) {
         .not("assignee_id", "is", null)
         // Post na lixeira não é produção em andamento (revisão 28/09).
         .is("deleted_at", null)
+        // Post arquivado também não (Gabriela, 30/11/2026: arquivou o
+        // "Calendário Datas Comemorativas", já entregue e pago, e ele voltou
+        // pra "Pra você revisar" como se ela não tivesse dado ok). Dois .or()
+        // viram dois filtros somados (E) no PostgREST.
+        .or("approval_status.is.null,approval_status.neq.arquivado")
         .order("prazo_producao", { ascending: true, nullsFirst: false })
         .limit(300);
       // `urgente` (15/10/2026) e `producao_impedimento` (09/11/2026): se a coluna

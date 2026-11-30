@@ -32,7 +32,8 @@ export function podeReabrirAposCliente(producaoStatus: string | null | undefined
 }
 
 export function precisaRevisar(producaoStatus: string | null | undefined, aprovacao: string | null | undefined) {
-  return producaoStatus === "entregue" && !JA_FOI_PRO_CLIENTE.includes(aprovacao ?? "");
+  // Arquivado sai da revisão: a peça não vai mais pro ar (30/11/2026).
+  return producaoStatus === "entregue" && aprovacao !== "arquivado" && !JA_FOI_PRO_CLIENTE.includes(aprovacao ?? "");
 }
 
 /** Os botões de revisão. `compacto` é a versão da linha da lista (sem textos

@@ -745,7 +745,8 @@ export function PainelComParceiros({ clientes }: {
   // Entregue e ainda não foi pro cliente. Inclui o caso "cliente pediu ajuste,
   // parceiro entregou de novo": approval_status fica ajuste_solicitado e antes
   // a peça sumia desta lista (auditoria 07/09).
-  const paraRevisarBruto = pecas.filter((p) => p.producao_status === "entregue" && !["pendente", "aprovado", "postado"].includes(p.approval_status ?? ""));
+  // Arquivado também sai (Gabriela, 30/11/2026), mesmo se a busca ainda trouxer.
+  const paraRevisarBruto = pecas.filter((p) => p.producao_status === "entregue" && !["pendente", "aprovado", "postado", "arquivado"].includes(p.approval_status ?? ""));
   // Pedido do cliente final ainda não tratado (02/10/2026): a linha mostra o
   // texto e troca os botões por "Mandar pro parceiro" / "Eu resolvo".
   const { data: pedidos = {} } = usePedidosDoCliente(
