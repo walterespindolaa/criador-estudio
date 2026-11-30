@@ -20,6 +20,7 @@ import { useModules } from "@/hooks/useModules";
 import { loadSeenTours, markTourSeen } from "@/lib/tours/progress";
 import { TourOverlay } from "./TourOverlay";
 import { BoasVindas } from "./BoasVindas";
+import { cumprirPromessa, promessaPendente, sessaoDePromessa, ROTA_DA_PROMESSA } from "@/lib/promessaAnuncio";
 import { BOAS_VINDAS, PEDIDO_BOAS_VINDAS, deveMostrarBoasVindas, varianteDaRota, type VarianteBoasVindas } from "@/lib/tours/boasVindas";
 
 type TourContextValue = {
@@ -158,11 +159,29 @@ export function TourProvider({ children }: { children: ReactNode }) {
       const pronto = variante !== "social" || !!document.querySelector("[data-papel-definido]") || tentativas >= 25;
       if (!pronto) { tentativas += 1; id = window.setTimeout(tentar, 200); return; }
       if (variante === "social" && document.querySelector("[data-parceiro-puro]")) return;
+      // Quem veio de anúncio com promessa vê primeiro o que o anúncio mostrou
+      // (ver src/lib/promessaAnuncio.ts). As boas-vindas ficam pra visita seguinte.
+      if (sessaoDePromessa()) return;
+      const promessa = promessaPendente(user);
+      if (promessa && (location.pathname === ROTA_DA_PROMESSA[promessa] || location.pathname === "/app")) return;
       setBoasVindas(variante);
     };
     id = window.setTimeout(tentar, 500); // deixa a tela montar
     return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `user` muda de referência a cada renovação de sessão; o id basta
   }, [location.pathname, seenLoaded, user?.id, active, pendingId, boasVindas]);
+
+  /* PROMESSA DO ANÚNCIO, LADO CRIADOR (Walter, 30/11/2026): quem veio do
+     anúncio das tendências cai nas Tendências, não no Início. Uma vez só.
+     O cadastro inicial já passou: este provider só existe depois dele.
+     O lado da social mídia (a conta de quanto sobra) abre no cartão do Início. */
+  useEffect(() => {
+    if (!user?.id || location.pathname !== "/app") return;
+    if (promessaPendente(user) !== "tendencias") return;
+    cumprirPromessa(user.id);
+    navigate(ROTA_DA_PROMESSA.tendencias, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- idem: o id basta
+  }, [user?.id, location.pathname, navigate]);
 
   /* VER DE NOVO (Walter, 30/11/2026: "consegue colocar no meu usuario aquela
      parte pós onboarding que criamos para eu validar"). Conta antiga nunca

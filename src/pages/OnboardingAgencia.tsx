@@ -16,6 +16,7 @@ import {
   COR, FORMAS, TelaOnb, TopoOnb, TituloOnb, BotaoOnb, MicroOnb, Bicho, SeloPicotado,
   estiloMarcado, campoOnb, rotuloOnb,
 } from "@/components/onboarding/Pecas";
+import { promessaPendente, ROTA_DA_PROMESSA } from "@/lib/promessaAnuncio";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ONBOARDING DA SOCIAL MÍDIA / AGÊNCIA v3 (24/10/2026, mockup aprovado)
@@ -153,7 +154,7 @@ export default function OnboardingAgencia() {
   };
 
   const salvarCliente = async () => {
-    if (clienteId) { irPara(4); return; }
+    if (clienteId) { marcarFeito(); irPara(4); return; }
     if (!nomeCliente.trim()) { toast.error("Só o nome do cliente já basta."); return; }
     setSalvando(true);
     try {
@@ -163,6 +164,7 @@ export default function OnboardingAgencia() {
         color: CORES_CLIENTE[corCliente].hex,
       });
       setClienteId(c.id);
+      marcarFeito();
       irPara(4);
     } catch { /* o hook já mostra o toast (inclusive o limite da carteira) */ }
     finally { setSalvando(false); }
@@ -179,10 +181,38 @@ export default function OnboardingAgencia() {
     navigate(destino, { replace: true });
   };
 
+  /* CONCLUÍDO MAIS CEDO (Walter, 30/11/2026: "3 - ok"). O cadastro só era
+     marcado como feito no último botão da tela 5. Desde 17/11, 6 pessoas
+     criaram o cliente, saíram na tela do Instagram ou na de escolha e ficaram
+     contadas como "não fez o onboarding", recebendo e-mail de quem nunca
+     começou. O que importa aqui é ter passado do primeiro cliente: dali em
+     diante o resto é opcional, então a marca entra nesse ponto. */
+  const marcarFeito = () => {
+    if (profile?.onboarding_completed) return;
+    updateProfile.mutate({ onboarding_completed: true });
+  };
+
+  /* ATALHO PRA QUEM VEIO DO ANÚNCIO "CHUTA QUANTO SOBRA" (mesma data). Ela
+     clicou pra ver um número e encontrava logo, marca e Instagram antes: 5 das
+     7 contas que largaram o cadastro em menos de 10 minutos vinham de anúncio.
+     Com o atalho ela vai direto pra conta, que já cria o cliente. Marca e
+     Instagram continuam nas Configurações e na ficha, e o caminho completo
+     segue disponível no link de baixo. */
+  const veioPelaConta = promessaPendente(user) === "conta";
+  const irDiretoPraConta = async () => {
+    setSalvando(true);
+    try {
+      if (!(await garantirConta())) return;
+      try { await updateProfile.mutateAsync({ onboarding_completed: true }); } catch { /* segue: a conta já é de agência */ }
+      navigate(ROTA_DA_PROMESSA.conta, { replace: true });
+    } finally { setSalvando(false); }
+  };
+
   // Pular a tela da marca também abre a conta de agência: sem isso a pessoa
   // criava cliente e caía no app como criadora.
   const pular = async () => {
     if (step === 2 && !(await garantirConta())) return;
+    if (step === 3) marcarFeito();
     irPara(step + 1);
   };
 
@@ -210,7 +240,18 @@ export default function OnboardingAgencia() {
     switch (step) {
       case 1: return (
         <>
-          <BotaoOnb onClick={() => irPara(2)}>Montar minha agência</BotaoOnb>
+          {veioPelaConta ? (
+            <>
+              <BotaoOnb onClick={() => void irDiretoPraConta()} disabled={salvando}>
+                {salvando ? <Loader2 className="h-5 w-5 animate-spin" /> : "Ver quanto sobra de um cliente"}
+              </BotaoOnb>
+              <button type="button" onClick={() => irPara(2)} className="mx-auto flex h-11 items-center text-[0.875rem] font-bold underline underline-offset-2" style={{ color: COR.tinta }}>
+                Montar minha agência primeiro
+              </button>
+            </>
+          ) : (
+            <BotaoOnb onClick={() => irPara(2)}>Montar minha agência</BotaoOnb>
+          )}
           {ehCriadoraVirando && (
             <p className="m-0 text-center text-[0.8125rem]" style={{ color: COR.apagado }}>
               Cria conteúdo pra você mesma? <Link to="/onboarding" className="font-bold underline underline-offset-2" style={{ color: COR.tinta }}>Sou criadora</Link>

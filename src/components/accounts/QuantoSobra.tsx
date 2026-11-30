@@ -235,8 +235,23 @@ function Linha({ nome, valor, tom, forte, ultimo }: { nome: string; valor: strin
    volta uma vez, o que é melhor do que uma coluna nova no banco só pra isso. */
 const chaveCartao = (uid: string) => `cria.quanto-sobra:${uid}`;
 
-export function CartaoQuantoSobra({ userId }: { userId: string | undefined }) {
+export function CartaoQuantoSobra({ userId, abrirSozinho, aoAbrirSozinho }: {
+  userId: string | undefined;
+  /** Quem veio do anúncio "chuta quanto sobra": a conta abre sem esperar o toque. */
+  abrirSozinho?: boolean;
+  aoAbrirSozinho?: () => void;
+}) {
   const [aberto, setAberto] = useState(false);
+  // Uma vez por montagem, com um respiro pra tela do Início aparecer antes.
+  const jaAbriu = useRef(false);
+  useEffect(() => {
+    if (!abrirSozinho || jaAbriu.current) return;
+    // A marca só entra DENTRO do timer: marcada antes, um desmonte e remonte
+    // rápido cancelava o timer e a conta nunca abria.
+    const id = window.setTimeout(() => { jaAbriu.current = true; setAberto(true); aoAbrirSozinho?.(); }, 700);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- aoAbrirSozinho é criado a cada render de quem chama
+  }, [abrirSozinho]);
   const [some, setSome] = useState(() => {
     try { return !userId || !!localStorage.getItem(chaveCartao(userId)); } catch { return false; }
   });
