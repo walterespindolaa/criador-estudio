@@ -82,6 +82,18 @@ describe("promessa do anúncio nas telas", () => {
     expect(atualizar).toHaveBeenCalledWith({ onboarding_completed: true });
   });
 
+  it("cadastro inicial: depois do cliente vem a escolha, sem tela de Instagram no meio", async () => {
+    usuario = { id: "u1", created_at: ontem(), user_metadata: {} };
+    cadastro();
+    fireEvent.click(screen.getByRole("button", { name: "Montar minha agência" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Pular" }));
+    await screen.findByLabelText("Nome do cliente");
+    fireEvent.click(screen.getByRole("button", { name: "Pular" }));
+    expect(await screen.findByText("Por onde quer começar?", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText("Eu tenho o acesso")).toBeNull();
+    expect(atualizar).toHaveBeenCalledWith({ onboarding_completed: true });
+  });
+
   it("cadastro inicial: os outros continuam com o caminho de sempre", () => {
     usuario = { id: "u1", created_at: ontem(), user_metadata: { utm_content: "gabi-collab" } };
     cadastro();
