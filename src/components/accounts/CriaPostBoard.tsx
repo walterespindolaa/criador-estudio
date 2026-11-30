@@ -24,7 +24,7 @@ import { usePermissaoModulo } from "@/hooks/usePermissaoModulo";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { useEditorialLines } from "@/hooks/useEditorialLines";
-import { Plus, Link2, Pencil, Loader2, ArrowLeft, Trash2, RotateCcw, FileText, Instagram, KanbanSquare, Eye, Clock, Settings2, Palette, Copy, CalendarDays, X, ChevronDown, History, Hash, Check, Users, Camera, Archive, ArchiveRestore } from "lucide-react";
+import { Plus, Link2, Pencil, Loader2, ArrowLeft, Trash2, RotateCcw, FileText, Instagram, KanbanSquare, Eye, Clock, Settings2, Palette, Copy, CalendarDays, X, ChevronDown, History, Hash, Check, Users, Camera, Archive, ArchiveRestore, EyeOff } from "lucide-react";
 import { usePostApprovalComments } from "@/hooks/useApprovals";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { Calendar } from "@/components/ui/calendar";
@@ -1578,6 +1578,18 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
   tagCatalog: PostTag[];
 }) {
   const [anchor, setAnchor] = useState(() => new Date());
+  /* OLHO DOS NOMES (Walter, 30/11/2026: "tem como colocar um olhinho, pra sair
+     essa parte dos editores? caso eu queria mandar pro cliente o print do
+     calendario", "pra nao aparecer o nome das pessoas"). Esconde só a pílula
+     de quem está com a peça. Fica lembrado neste aparelho. */
+  const [semNomes, setSemNomes] = useState(() => {
+    try { return localStorage.getItem("cria-cal-sem-nomes") === "1"; } catch { return false; }
+  });
+  const trocarNomes = () => setSemNomes((v) => {
+    const novo = !v;
+    try { localStorage.setItem("cria-cal-sem-nomes", novo ? "1" : "0"); } catch { /* sem armazenamento: vale só agora */ }
+    return novo;
+  });
   // Drag nativo (HTML5): o @hello-pangea/dnd não funciona em grid de calendário.
   const [dragId, setDragId] = useState<string | null>(null);
   const [overDay, setOverDay] = useState<string | null>(null);
@@ -1617,6 +1629,15 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
           <Button variant="outline" size="sm" className="h-9 w-9 p-0" aria-label="Próximo mês" onClick={() => setAnchor((a) => { const n = new Date(a); n.setMonth(n.getMonth() + 1); return n; })}>›</Button>
           <Button variant="outline" size="sm" className="h-8 px-2 text-xs ml-1" onClick={() => setAnchor(new Date())}>Hoje</Button>
         </div>
+        {parceiroDe && posts.some((p) => p.assignee_id) && (
+          <Button variant="outline" size="sm" onClick={trocarNomes} aria-pressed={semNomes}
+            title={semNomes ? "Mostrar quem está com cada peça" : "Esconder os nomes da equipe (pra mandar print pro cliente)"}
+            className={`h-8 px-2.5 text-xs gap-1.5 ${semNomes ? "border-primary text-primary" : ""}`}>
+            {semNomes ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            {/* Em 390px o nome do mês já ocupa a linha: no celular fica só o olho. */}
+            <span className="hidden sm:inline">{semNomes ? "Nomes escondidos" : "Esconder nomes"}</span>
+          </Button>
+        )}
       </div>
 
       <div className="hidden lg:grid lg:grid-cols-7 gap-2 mb-1">
@@ -1676,7 +1697,7 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
                       <span className={`shrink-0 text-[0.5625rem] font-body font-bold px-1.5 py-0.5 rounded-full ${st?.cls ?? ""}`}>{st?.label ?? "Pendente"}</span>
                       {/* Com alguém da equipe: pílula violeta com o primeiro nome
                           (a cor de "parceiro" no app todo). Entregue fica verde. */}
-                      {p.assignee_id && (() => {
+                      {p.assignee_id && !semNomes && (() => {
                         const quem = parceiroDe?.(p.assignee_id);
                         const entregue = p.producao_status === "entregue";
                         return (
