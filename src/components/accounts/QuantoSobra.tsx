@@ -32,7 +32,7 @@ type Chip = "mei" | "seis" | "outro" | "naosei";
 const botao = "relative flex h-[54px] w-full shrink-0 items-center justify-center rounded-full border-2 border-foreground bg-primary font-display text-[1.1875rem] font-bold text-primary-foreground shadow-[4px_4px_0_hsl(var(--foreground))] transition-transform duration-150 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_hsl(var(--foreground))] disabled:opacity-50 disabled:shadow-none";
 const campo = "h-[54px] rounded-2xl border-2 border-foreground bg-card font-display text-[1.375rem] font-bold";
 const rotulo = "block font-body text-[0.9375rem] font-extrabold text-foreground";
-const pilula = "inline-block rounded-full bg-foreground px-3 py-[5px] font-body text-[0.71875rem] font-extrabold uppercase tracking-[.06em] text-background";
+const pilula = "inline-block rounded-full bg-[#FFCF03] px-3 py-[5px] font-body text-[0.71875rem] font-extrabold uppercase tracking-[.06em] text-[#0A0A0A]";
 
 export function QuantoSobraDialog({ open, onOpenChange, aoGuardar }: { open: boolean; onOpenChange: (v: boolean) => void; aoGuardar?: () => void }) {
   const navigate = useNavigate();

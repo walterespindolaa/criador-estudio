@@ -364,7 +364,7 @@ function ManagerHomeSocialMidia() {
         }
       >
         {counts.red > 0 && (
-          <span className="hidden -rotate-[4deg] rounded-[14px] bg-[#0A0A0A] px-3.5 py-2 font-display text-[0.9375rem] font-extrabold text-[#FFCF03] sm:inline-block">
+          <span className="hidden -rotate-[4deg] rounded-[14px] bg-[#FFCF03] px-3.5 py-2 font-display text-[0.9375rem] font-extrabold text-[#0A0A0A] sm:inline-block">
             {counts.red} urgente{counts.red > 1 ? "s" : ""}
           </span>
         )}
@@ -442,7 +442,7 @@ function ManagerHomeSocialMidia() {
                       <span className="w-full truncate text-[0.75rem] font-body font-bold leading-tight text-foreground">{nome}</span>
                       {h && (
                         <span className={cn("max-w-full truncate rounded-full px-2 py-0.5 text-[0.65625rem] font-body leading-tight",
-                          pend ? "bg-[#0A0A0A] font-extrabold text-[#FFCF03] dark:bg-foreground dark:text-background" : "font-bold text-muted-foreground")}>{h.reason}</span>
+                          pend ? "bg-[#FFCF03] font-extrabold text-[#0A0A0A]" : "font-bold text-muted-foreground")}>{h.reason}</span>
                       )}
                       <span className={cn("text-[0.625rem] font-body font-bold", c.cria_owner_id ? "text-primary" : "text-muted-foreground")}>{c.cria_owner_id ? "Usa o Cria" : "Aprova por link"}</span>
                     </button>
@@ -684,7 +684,7 @@ function ManagerHomeSocialMidia() {
             </div>
           </div>
 
-          <button onClick={() => navigate("/socialmidia/contas")} className="mt-5 inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-extrabold text-background transition hover:opacity-90">
+          <button onClick={() => navigate("/socialmidia/contas")} className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-extrabold text-primary-foreground transition hover:opacity-90">
             <Sparkles className="h-4 w-4" /> Conhecer o Cria pro Cliente
           </button>
         </CartaoCriador>

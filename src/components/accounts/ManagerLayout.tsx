@@ -50,7 +50,7 @@ import { useAtalhoMeuCria } from "@/hooks/useMeuPerfil";
 import { useEntregasPraRevisar } from "@/hooks/useEntregasPraRevisar";
 import { brlCentavos } from "@/lib/money";
 import { IconeTom, FaixaModulo } from "@/components/visual/Criador";
-import { TOM_DO_MODULO, tomDaRota, tomVars, type Tom } from "@/lib/visualCriador";
+import { TOM, TOM_DO_MODULO, tomDaRota, tomVars, type Tom } from "@/lib/visualCriador";
 
 const brl = brlCentavos;
 const MODULE_ROUTE: Record<string, string> = {
@@ -158,6 +158,23 @@ export default function ManagerLayout() {
   const [railHovered, setRailHovered] = useState(false);
   // Tocou num item no tablet: a tela troca e o menu aberto por cima fecha.
   useEffect(() => { setRailHovered(false); }, [location.pathname]);
+  /* SEM PRETO NA SOCIAL MÍDIA (Walter, 01/12/2026: "quase todos pretos do
+     sistema para visao social media" não combinam). Marca o <html> e guarda a
+     cor da tela (--ctx-*): o index.css troca todo "selecionado" preto (aba,
+     filtro, pílula) pela cor clara do módulo, também nas janelas abertas por
+     cima, que moram fora deste layout. Sai ao deixar a social mídia. */
+  useEffect(() => {
+    const raiz = document.documentElement;
+    const t = TOM[tomDaRota(location.pathname)];
+    raiz.dataset.visualSm = "";
+    raiz.style.setProperty("--ctx-forte", t.forte);
+    raiz.style.setProperty("--ctx-claro", t.claro);
+    return () => {
+      delete raiz.dataset.visualSm;
+      raiz.style.removeProperty("--ctx-forte");
+      raiz.style.removeProperty("--ctx-claro");
+    };
+  }, [location.pathname]);
   const [selectedModule, setSelectedModule] = useState<ModuleWithStatus | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   useTravarRolagem(moreOpen);

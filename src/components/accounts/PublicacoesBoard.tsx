@@ -431,7 +431,7 @@ function CardPublicacao({ previa, p, s, cli, st, numeros, onConferir, onAbrir, o
           <>
             <p className="text-[0.71875rem] text-muted-foreground">Conferido{p.publish_conferido_em ? ` ${new Date(p.publish_conferido_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}{p.publish_sem_aprovacao_motivo ? ` · sem aprovação: ${p.publish_sem_aprovacao_motivo}` : ""}.</p>
             <div className="flex flex-wrap gap-1.5">
-              <Button type="button" size="sm" className={cn(btn, "bg-foreground text-background")} disabled={publicar.isPending} onClick={() => publicar.mutate()}>
+              <Button type="button" size="sm" className={cn(btn, "bg-primary text-primary-foreground")} disabled={publicar.isPending} onClick={() => publicar.mutate()}>
                 {publicar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Send className="h-3 w-3 mr-1" /> Publicar agora</>}
               </Button>
               <Button type="button" size="sm" variant="outline" className={btn} disabled={desfazer.isPending} onClick={() => desfazer.mutate()}>Desfazer conferência</Button>

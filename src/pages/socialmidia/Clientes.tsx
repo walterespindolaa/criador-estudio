@@ -139,7 +139,7 @@ export default function Clientes() {
           {importCria.isPending ? <Loader2 className="h-4 w-4 sm:mr-1.5 animate-spin" /> : <Download className="h-4 w-4 sm:mr-1.5" />}
           <span className="hidden sm:inline">Importar do Cria</span>
         </Button>
-        <Button data-tour="cli-novo" onClick={() => (carteiraCheia ? abrirAmpliar() : setNewOpen(true))} className="h-11 shrink-0 rounded-full bg-foreground px-5 font-extrabold text-background hover:bg-foreground/90"><Plus className="h-4 w-4 sm:mr-1.5" /> <span className="hidden sm:inline">Novo cliente</span><span className="sm:hidden">Novo</span></Button>
+        <Button data-tour="cli-novo" onClick={() => (carteiraCheia ? abrirAmpliar() : setNewOpen(true))} className="h-11 shrink-0 rounded-full bg-primary px-5 font-extrabold text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4 sm:mr-1.5" /> <span className="hidden sm:inline">Novo cliente</span><span className="sm:hidden">Novo</span></Button>
       </FaixaModulo>
 
       <div className="flex items-center gap-2 mt-5 mb-3 flex-wrap">

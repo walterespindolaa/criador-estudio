@@ -177,7 +177,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { useManagerProfile } from "@/hooks/useModules";
 import { isPctRegime } from "@/lib/finance";
-import { ARO_INSTA, tomVars } from "@/lib/visualCriador";
+import { ARO_INSTA, tomVars, type Tom } from "@/lib/visualCriador";
 // Botão branco em pílula dentro da faixa da ficha (visual criador, 01/12/2026).
 const BTN_FAIXA = "rounded-full border-[var(--borda-criador)] bg-card font-extrabold";
 import { ROTULO_APROVACAO } from "@/lib/labels";
@@ -521,7 +521,7 @@ export default function ClienteHub() {
                     onClick={() => goTab("posts")}
                     title="Ver os posts aguardando o cliente na Produção"
                     aria-label={`${pendCount} post${pendCount > 1 ? "s" : ""} aguardando o cliente. Abrir a Produção.`}
-                    className="text-[0.75rem] px-2.5 py-1 rounded-full bg-foreground text-[#FFCF03] font-body font-extrabold leading-none hover:opacity-90 transition-opacity cursor-pointer"
+                    className="text-[0.75rem] px-2.5 py-1 rounded-full bg-[#FFCF03] text-[#0A0A0A] font-body font-extrabold leading-none hover:opacity-90 transition-opacity cursor-pointer"
                   >
                     {pendCount} pendente{pendCount > 1 ? "s" : ""}
                   </button>
@@ -674,8 +674,10 @@ export default function ClienteHub() {
               title={locked ? `${g.label} · não está no seu plano` : g.label}
               // Pílula do visual criador (01/12/2026): ativa preta, as outras brancas.
               className={`group flex h-[42px] shrink-0 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-body font-extrabold whitespace-nowrap transition-colors ${
-                on ? "border-foreground bg-foreground text-background" : "border-[var(--borda-criador)] bg-card text-foreground hover:bg-muted"
+                // Sem preto (Walter, 01/12/2026): ativa na cor clara do módulo da aba.
+                on ? "item-ativo-tom border-[var(--tom-forte)]" : "border-[var(--borda-criador)] bg-card text-foreground hover:bg-muted"
               }`}
+              style={on ? tomVars(((g.modulo === "lilas" ? "lilas" : g.modulo) ?? "laranja") as Tom) : undefined}
             >
               <span className="grid h-5 w-5 place-items-center rounded-md shrink-0 transition-colors"
                 style={{ background: on ? hex : "transparent", color: on ? "#fff" : hex }}>
@@ -710,7 +712,8 @@ export default function ClienteHub() {
                   // nome existe no card da landing (nunca aparecem juntos).
                   data-tour={sub === "kanban-cliente" ? undefined : `cli-sub-${sub}`}
                   className={`rounded-full px-3.5 py-1.5 text-[0.78125rem] font-body font-semibold whitespace-nowrap transition-colors ${
-                    on ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}>
+                    on ? "item-ativo-tom" : "text-muted-foreground hover:text-foreground"}`}
+                  style={on ? tomVars(((activeGroup.modulo === "lilas" ? "lilas" : activeGroup.modulo) ?? "laranja") as Tom) : undefined}>
                   {SUB_META[sub]?.label ?? sub}
                 </button>
               );

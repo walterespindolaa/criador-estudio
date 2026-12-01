@@ -86,7 +86,7 @@ export function BlocoMinhasDemandas() {
           </p>
         </div>
         <button type="button" onClick={abrir}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2.5 font-display text-sm font-bold text-background transition-opacity hover:opacity-90 sm:w-auto">
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 font-display text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto">
           Abrir minhas demandas <ArrowRight className="h-4 w-4" />
         </button>
       </div>

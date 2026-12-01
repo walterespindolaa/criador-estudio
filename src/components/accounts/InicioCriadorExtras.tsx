@@ -60,7 +60,7 @@ export function GanchoDoDia() {
             toast.success("Gancho copiado. Abra o cliente e cole no post.");
             navigate("/socialmidia/clientes");
           }}
-          className="h-[38px] rounded-full border border-[#0A0A0A] bg-[#0A0A0A] px-3.5 text-[0.8125rem] font-body font-extrabold text-white">Usar num cliente</button>
+          className="h-[38px] rounded-full border border-[#EA4918] bg-[#EA4918] px-3.5 text-[0.8125rem] font-body font-extrabold text-white">Usar num cliente</button>
       </div>
     </PostIt>
   );

@@ -749,3 +749,17 @@ html[data-hero-claro] .cria-hero [class*="border-white"] {
    texto escuro no lugar do preto. */
 .item-ativo-tom { background: var(--tom-claro); color: #0A0A0A; }
 .dark .item-ativo-tom { background: color-mix(in srgb, var(--tom-forte) 22%, transparent); color: hsl(var(--foreground)); }
+
+/* SEM PRETO NA SOCIAL MÍDIA (Walter, 01/12/2026). O ManagerLayout marca o
+   <html> com data-visual-sm e a cor da tela (--ctx-forte/--ctx-claro). Todo
+   "selecionado" que era preto (bg-foreground: aba, filtro, pílula, chip) vira
+   a cor clara do módulo com texto escuro e borda na cor cheia. Vale também nas
+   janelas, que abrem fora do layout. Linhas finas (cursor, divisória) ficam. */
+html[data-visual-sm] .bg-foreground:not(.w-px):not(.h-px):not(.w-0\.5):not(.h-0\.5) {
+  background-color: var(--ctx-claro, #FFF1EB); color: #0A0A0A; border-color: var(--ctx-forte, #EA4918);
+}
+html[data-visual-sm] .bg-foreground .text-background { color: inherit; }
+html[data-visual-sm].dark .bg-foreground:not(.w-px):not(.h-px):not(.w-0\.5):not(.h-0\.5) {
+  background-color: color-mix(in srgb, var(--ctx-forte, #EA4918) 24%, transparent); color: hsl(var(--foreground));
+}
+html[data-visual-sm] .border-foreground.bg-foreground { border-color: var(--ctx-forte, #EA4918); }
