@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { AlertCircle, AlertTriangle, Ban, CalendarDays, Check, CheckCircle2, Clock, KanbanSquare, List, Loader2, MessageCircle, PauseCircle, Send, Users, Wallet } from "lucide-react";
+import { AlertCircle, AlertTriangle, Ban, CalendarDays, Check, CheckCircle2, ChevronDown, Clock, KanbanSquare, List, Loader2, MessageCircle, PauseCircle, Send, Users, Wallet } from "lucide-react";
 import { CardAbertoDialog } from "@/pages/app/MinhasDemandas";
 import { ManagerCalendar } from "@/components/accounts/ManagerCalendar";
 import { cn } from "@/lib/utils";
@@ -533,6 +533,20 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
   );
 }
 
+type SecaoPainel = "revisar" | "prazos" | "semCache" | "producao" | "caches";
+const CHAVE_SECOES = "equipe_producao_secoes_abertas";
+
+/** Título de seção com a setinha de recolher/abrir. */
+function BotaoSecao({ aberta, onToggle, className, children }: { aberta: boolean; onToggle: () => void; className?: string; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onToggle} aria-expanded={aberta}
+      className={cn("mb-2 flex min-h-[32px] items-center gap-1.5 rounded-lg px-0.5 text-left text-[0.6875rem] font-bold uppercase tracking-wider hover:opacity-80", className)}>
+      <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", !aberta && "-rotate-90")} />
+      {children}
+    </button>
+  );
+}
+
 export function PainelComParceiros({ clientes }: {
   /** id do external_client → nome, vindo de quem monta a tela. */
   clientes: Record<string, string>;
@@ -657,6 +671,17 @@ export function PainelComParceiros({ clientes }: {
   /* Lista ou quadro, lembrado no navegador. O quadro é o jeito que a Gabriela
      já usa no Trello, então é o padrão. */
   type Visao = "quadro" | "lista" | "calendario";
+  /* SEÇÕES QUE RECOLHEM (Walter, 01/12/2026). Todas começam abertas; a
+     escolha de cada uma fica no aparelho. */
+  const [secoesAbertas, setSecoesAbertas] = useState<Record<SecaoPainel, boolean>>(() => {
+    const base = { revisar: true, prazos: true, semCache: true, producao: true, caches: true };
+    try { return { ...base, ...JSON.parse(localStorage.getItem(CHAVE_SECOES) || "{}") }; } catch { return base; }
+  });
+  const alternar = (k: SecaoPainel) => setSecoesAbertas((p) => {
+    const n = { ...p, [k]: !p[k] };
+    try { localStorage.setItem(CHAVE_SECOES, JSON.stringify(n)); } catch { /* segue */ }
+    return n;
+  });
   const [visao, setVisao] = useState<Visao>(() => {
     try {
       const v = localStorage.getItem("cria.parceiros.visao");
@@ -889,9 +914,10 @@ export function PainelComParceiros({ clientes }: {
           {/* ── 1. PRA VOCÊ REVISAR: entregas esperando ela levar pro cliente ── */}
           {praRevisar.length > 0 && (
             <section>
-              <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-green-800 mb-2 px-0.5">
+              <BotaoSecao aberta={secoesAbertas.revisar} onToggle={() => alternar("revisar")} className="text-green-800">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Pra você revisar ({praRevisar.length})
-              </p>
+              </BotaoSecao>
+              {secoesAbertas.revisar && (<>
               <Card className="rounded-2xl border-green-200 bg-green-50/40 overflow-hidden divide-y divide-green-100">
                 {/* Linha + ações (Walter, 29/09/2026: "não tem onde eu dar
                     check que tá ok ou pedir ajuste"). As ações ficam FORA do
@@ -918,15 +944,17 @@ export function PainelComParceiros({ clientes }: {
                 Abra a peça pra ver o material. <b>Tá ok</b> manda pra "Aguardando cliente"; <b>Pedir ajuste</b> devolve pro parceiro com o motivo.
                 Quando é o cliente que pediu ajuste, o parceiro só fica sabendo se você <b>mandar pra ele</b>.
               </p>
-            </section>
+                </>)}
+          </section>
           )}
 
           {/* ── 2. PRAZOS PRA RESPONDER: contrapropostas do parceiro ── */}
           {prazosPraResponder.length > 0 && (
             <section>
-              <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-blue-800 mb-2 px-0.5">
+              <BotaoSecao aberta={secoesAbertas.prazos} onToggle={() => alternar("prazos")} className="text-blue-800">
                 <AlertTriangle className="h-3.5 w-3.5" /> Prazos pra responder ({prazosPraResponder.length})
-              </p>
+              </BotaoSecao>
+              {secoesAbertas.prazos && (<>
               <Card className="rounded-2xl border-blue-200 bg-blue-50/40 overflow-hidden divide-y divide-blue-100">
                 {prazosPraResponder.map((p) => linhaPeca(p,
                   <span className="flex items-center gap-2">
@@ -942,15 +970,20 @@ export function PainelComParceiros({ clientes }: {
               <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5 px-0.5">
                 Prefere outra data? Abra o post e reenvie pelo "Enviar para" com o novo prazo.
               </p>
-            </section>
+                </>)}
+          </section>
           )}
 
           {/* ── 2b. ENTREGUE SEM CACHÊ COMBINADO ── */}
           {semCache.length > 0 && (
             <section>
-              <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-amber-800 mb-2 px-0.5">
+              {/* Setinha de recolher (Walter, 01/12/2026: "conseguir minimizar
+                  aqui"). Recolhida, fica o título com o número, que segue
+                  atualizando; a escolha fica guardada no aparelho. */}
+              <BotaoSecao aberta={secoesAbertas.semCache} onToggle={() => alternar("semCache")} className="text-amber-800">
                 <Wallet className="h-3.5 w-3.5" /> Entregas sem cachê combinado ({semCache.length})
-              </p>
+              </BotaoSecao>
+              {secoesAbertas.semCache && (<>
               <Card className="rounded-2xl border-amber-200 bg-amber-50/50 overflow-hidden divide-y divide-amber-100">
                 {/* DOIS BOTÕES DE VERDADE (Walter, 27/11/2026: "tá zoado assim").
                     "definir valor" e "sem cachê" pareciam duas etiquetas iguais e
@@ -981,15 +1014,16 @@ export function PainelComParceiros({ clientes }: {
                 Clique na peça e preencha o "Cachê desta peça" no card: salva só o valor, sem mexer na entrega nem no prazo.
                 Combinou que não tem cobrança? Toque em "Sem cachê".
               </p>
-            </section>
+                </>)}
+          </section>
           )}
 
           {/* ── 3. NA MÃO DE CADA PARCEIRO: quadro por cliente ou lista ── */}
           <section>
             <div className="flex items-center justify-between gap-2 mb-2 px-0.5">
-              <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">
+              <BotaoSecao aberta={secoesAbertas.producao} onToggle={() => alternar("producao")} className="mb-0 text-muted-foreground">
                 <Users className="h-3.5 w-3.5" /> Produção com parceiros
-              </p>
+              </BotaoSecao>
               <div className="inline-flex rounded-full border border-border bg-card p-0.5">
                 {([["quadro", KanbanSquare, "Quadro"], ["lista", List, "Lista"], ["calendario", CalendarDays, "Calendário"]] as const).map(([v, Icone, rotulo]) => (
                   <button key={v} type="button" onClick={() => trocarVisao(v)}
@@ -1001,6 +1035,7 @@ export function PainelComParceiros({ clientes }: {
               </div>
             </div>
 
+            {secoesAbertas.producao && (<>
             {visao === "calendario" ? (
               /* O calendario geral, ja no modo Com parceiros e sem o botao de
                  sair dele: entrega e postagem de cada peca, por parceiro. */
@@ -1078,12 +1113,18 @@ export function PainelComParceiros({ clientes }: {
                 })}
               </div>
             )}
+            </>)}
           </section>
 
           {/* ── 4. CACHÊS: o que você deve aos parceiros (nasce ao entregar) ── */}
           {cachesPorParceiro.size > 0 && (
             <section>
               <p className="flex items-center gap-2 mb-2 px-0.5">
+                <button type="button" onClick={() => alternar("caches")} aria-expanded={secoesAbertas.caches}
+                  aria-label={secoesAbertas.caches ? "Recolher Cachês dos parceiros" : "Abrir Cachês dos parceiros"}
+                  className="-ml-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <ChevronDown className={cn("h-4 w-4 transition-transform", !secoesAbertas.caches && "-rotate-90")} />
+                </button>
                 <Wallet className="h-4 w-4 text-green-700" />
                 <span className="font-display font-bold text-[0.875rem]">Cachês dos parceiros</span>
                 {totalCachePendente > 0 && (
@@ -1093,6 +1134,7 @@ export function PainelComParceiros({ clientes }: {
                   <span className="text-[0.6875rem] font-body text-muted-foreground">+ {brl(totalCacheProducao)} em produção</span>
                 )}
               </p>
+              {secoesAbertas.caches && (<>
               <Card className="rounded-2xl border-border overflow-hidden divide-y divide-border">
                 {[...cachesPorParceiro.entries()].map(([id, a]) => {
                   const quem = nomeParceiro.get(id) ?? (nomePelaDescricao.has(id) ? { nome: nomePelaDescricao.get(id)!, role: "" } : undefined);
@@ -1134,7 +1176,8 @@ export function PainelComParceiros({ clientes }: {
                 nomeReserva={fechamentoDe ? (nomeParceiro.get(fechamentoDe)?.nome ?? nomePelaDescricao.get(fechamentoDe) ?? null) : null}
                 aoFechar={() => setFechamentoDe(null)}
               />
-            </section>
+                </>)}
+          </section>
           )}
 
           <p className="text-[0.6875rem] font-body text-muted-foreground px-0.5 flex items-center gap-1.5">
