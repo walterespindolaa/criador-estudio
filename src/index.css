@@ -739,3 +739,9 @@ html[data-hero-claro] .cria-hero [class*="border-white"] {
 /* Coluna de kanban no tom do status (Cria Post, visual criador 01/12/2026). */
 .coluna-tom { background: var(--tom-claro); }
 .dark .coluna-tom { background: color-mix(in srgb, var(--tom-forte) 12%, transparent); }
+/* Borda preta grossa e sombra dura (o visual antigo de alguns cartões da social
+   mídia: Quanto sobra, Configurações, Caixa trancado, painel da parceira) viram
+   a borda sutil e a sombra leve do visual criador. Só dentro do app da social
+   mídia; no criador e nas janelas fica como está. */
+[data-visual="criador"] main .border-2.border-foreground { border-width: 1px; border-color: var(--borda-criador); }
+[data-visual="criador"] main [class*="_0_hsl(var(--foreground))]"] { box-shadow: var(--sombra-criador); }
