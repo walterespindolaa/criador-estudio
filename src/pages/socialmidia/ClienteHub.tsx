@@ -177,6 +177,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { useManagerProfile } from "@/hooks/useModules";
 import { isPctRegime } from "@/lib/finance";
+import { ARO_INSTA, tomVars } from "@/lib/visualCriador";
+// Botão branco em pílula dentro da faixa da ficha (visual criador, 01/12/2026).
+const BTN_FAIXA = "rounded-full border-[var(--borda-criador)] bg-card font-extrabold";
 import { ROTULO_APROVACAO } from "@/lib/labels";
 // Dinheiro nesta tela é sempre em REAIS (fin_records.amount e crm_clients.monthly_value).
 // formatBRL cuida da formatação, nada de dividir/multiplicar por 100 aqui.
@@ -444,21 +447,26 @@ export default function ClienteHub() {
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-24 md:pb-0">
       <button onClick={() => navigate("/socialmidia/clientes")} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground font-body mb-4"><ArrowLeft className="h-4 w-4" /> Clientes</button>
 
-      {/* Cabeçalho no padrão vitrine: logo grande, badges de status e ações sempre visíveis. */}
-      <div data-tour="cli-hero" className="mb-4 rounded-3xl border border-border bg-card p-4 sm:p-5">
+      {/* Cabeçalho no padrão vitrine: logo grande, badges de status e ações sempre visíveis.
+          Visual criador (Walter, 01/12/2026, mockup aprovado): faixa laranja clara
+          com bola de cor, foto com o aro dos stories quando tem post esperando. */}
+      <div data-tour="cli-hero" className="faixa-criador is-claro mb-4" style={tomVars("laranja")}>
+        <span aria-hidden className="faixa-bola faixa-bola-1" style={{ background: "#EA4918", opacity: 0.25 }} />
         {/* Mobile-first: empilha em blocos limpos (avatar+nome, selos, ações).
             No desktop (md:) volta a ser uma linha só, como era antes. */}
-        <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-4">
+        <div className="relative flex w-full flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-4">
           {/* BLOCO 1 avatar + nome + @ + selos. No mobile ocupa a linha inteira
               e o nome ganha largura pra aparecer; no desktop vira a coluna flex-1. */}
           <div className="flex items-center gap-3 md:gap-4 min-w-0 md:flex-1">
+            <span className="shrink-0 rounded-full p-[3px]" style={{ background: pendCount > 0 ? ARO_INSTA : "var(--borda-criador)" }}>
             <button type="button" onClick={() => avatarInputRef.current?.click()} aria-label="Trocar foto do cliente"
-              className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full grid place-items-center text-white text-xl font-display font-bold shrink-0 overflow-hidden ring-2 ring-border/60 hover:ring-primary/40 transition-all group/av" style={{ background: "linear-gradient(135deg,#0F6E56,#1d9e75)" }}>
+              className="relative w-14 h-14 sm:w-[70px] sm:h-[70px] rounded-full grid place-items-center text-white text-xl font-display font-bold shrink-0 overflow-hidden border-[3px] border-card transition-all group/av" style={{ background: "linear-gradient(135deg,#0F6E56,#1d9e75)" }}>
               {initial(displayName)}
               {/* Avatar do CRIA do cliente → logo manual → inicial. */}
               {avatarUrl && <img src={avatarUrl} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 w-full h-full object-cover" />}
               <span className="absolute inset-0 bg-black/40 opacity-0 group-hover/av:opacity-100 transition-opacity grid place-items-center"><Camera className="h-4 w-4 text-white" /></span>
             </button>
+            </span>
             <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={onPickAvatar} />
             <ImageCropModal open={!!cropSrc} onOpenChange={(o) => { if (!o) setCropSrc(null); }} imageSrc={cropSrc ?? ""} onCropComplete={onCroppedAvatar} aspectRatio={1} />
             <div className="min-w-0 flex-1">
@@ -491,7 +499,7 @@ export default function ClienteHub() {
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <h1 className="text-xl sm:text-2xl font-display font-extrabold text-foreground tracking-tight truncate">{displayName}</h1>
+                  <h1 className="text-[1.625rem] sm:text-[2.125rem] leading-[1.05] font-display font-extrabold text-foreground tracking-tight truncate">{displayName}</h1>
                   <button type="button" onClick={startEditName} title="Renomear só no seu painel (não muda a conta do cliente)" aria-label="Renomear cliente no seu painel" className="shrink-0 text-muted-foreground hover:text-foreground transition-colors">
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -503,8 +511,8 @@ export default function ClienteHub() {
               {/* SELOS linha própria abaixo do nome, sem sobrepor. */}
               <div className="flex gap-1.5 mt-1.5 flex-wrap">
                 {extClient
-                  ? <span className="text-[0.75rem] px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-600 font-body font-semibold">Link de aprovação ativo</span>
-                  : <span className="text-[0.75rem] px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-body">Cria Post não ativado</span>}
+                  ? <span className="text-[0.75rem] px-2.5 py-1 rounded-full bg-[#01A652] text-white font-body font-extrabold leading-none">Link de aprovação ativo</span>
+                  : <span className="text-[0.75rem] px-2.5 py-1 rounded-full bg-card text-muted-foreground font-body font-bold leading-none">Cria Post não ativado</span>}
                 {/* Selo clicável: leva pra Produção (kanban) do Cria Post, onde ficam
                     os posts aguardando o cliente. Atalho direto do cabeçalho. */}
                 {pendCount > 0 && (
@@ -513,7 +521,7 @@ export default function ClienteHub() {
                     onClick={() => goTab("posts")}
                     title="Ver os posts aguardando o cliente na Produção"
                     aria-label={`${pendCount} post${pendCount > 1 ? "s" : ""} aguardando o cliente. Abrir a Produção.`}
-                    className="text-[0.75rem] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-body font-semibold hover:bg-amber-200 transition-colors cursor-pointer"
+                    className="text-[0.75rem] px-2.5 py-1 rounded-full bg-foreground text-[#FFCF03] font-body font-extrabold leading-none hover:opacity-90 transition-opacity cursor-pointer"
                   >
                     {pendCount} pendente{pendCount > 1 ? "s" : ""}
                   </button>
@@ -551,7 +559,7 @@ export default function ClienteHub() {
                 ao longo do tempo. Sem o Cria Gestão, abre a vitrine do módulo. */}
             <Button
               variant="outline"
-              className="px-3"
+              className={cn(BTN_FAIXA, "px-3")}
               onClick={() => { if (!hasCrm) { setUpsell("crm"); return; } setNotesOpen(true); }}
               title="Notas do cliente"
               aria-label={notesCount > 0 ? `Notas do cliente (${notesCount})` : "Notas do cliente"}
@@ -573,7 +581,7 @@ export default function ClienteHub() {
               onChange={(e) => setStatus(e.target.value as ClientStatus)}
               title="Situação do cliente"
               aria-label="Situação do cliente"
-              className={`h-10 rounded-xl border px-3 text-xs font-body font-semibold cursor-pointer outline-none ${CLIENT_STATUS_META[statusExibido].cls}`}
+              className={`h-10 rounded-full border px-3.5 text-xs font-body font-extrabold cursor-pointer outline-none ${CLIENT_STATUS_META[statusExibido].cls}`}
             >
               {CLIENT_STATUSES.map((s) => <option key={s} value={s}>{CLIENT_STATUS_META[s].label}</option>)}
             </select>
@@ -585,7 +593,7 @@ export default function ClienteHub() {
               onCancel={() => setInativarOpen(false)}
             />
             {/* COR DO CLIENTE pinta o card na lista, a logo e o link público. */}
-            <Button variant="outline" className="px-3" onClick={() => setColorOpen((v) => !v)} title="Cor do cliente" aria-label="Cor do cliente">
+            <Button variant="outline" className={cn(BTN_FAIXA, "px-3")} onClick={() => setColorOpen((v) => !v)} title="Cor do cliente" aria-label="Cor do cliente">
               <span className="h-4 w-4 rounded-md ring-1 ring-border" style={{ background: (client as { color?: string | null }).color || "#cbd5e1" }} />
               <span className="hidden sm:inline ml-1.5">Cor</span>
             </Button>
@@ -608,6 +616,7 @@ export default function ClienteHub() {
             {client?.cria_owner_id && (
               <Button
                 variant="outline"
+                className={BTN_FAIXA}
                 onClick={() => {
                   setActiveAccount(client.cria_owner_id!);
                   navigate("/app");
@@ -622,7 +631,7 @@ export default function ClienteHub() {
                 O botão "Personalizar" SAIU daqui: abria um popup com exatamente o
                 mesmo conteúdo da aba Portal. Ficou UM lugar: a aba Portal. */}
             {extClient && (
-              <Button variant="outline" className="px-3" onClick={openPortal} title="Abrir portal do cliente em nova aba" aria-label="Abrir portal do cliente em nova aba">
+              <Button variant="outline" className={cn(BTN_FAIXA, "px-3")} onClick={openPortal} title="Abrir portal do cliente em nova aba" aria-label="Abrir portal do cliente em nova aba">
                 <ExternalLink className="h-4 w-4" />
               </Button>
             )}
@@ -646,7 +655,7 @@ export default function ClienteHub() {
       <div
         ref={nivel1Ref}
         data-tour="cli-nav"
-        className="flex gap-1 mb-4 overflow-x-auto rounded-2xl border border-border bg-muted/50 p-1.5 w-fit max-w-full"
+        className="flex gap-2 mb-4 overflow-x-auto pb-1 w-fit max-w-full"
         style={nivel1MaisAbas ? { WebkitMaskImage: "linear-gradient(to right, #000 calc(100% - 28px), transparent)", maskImage: "linear-gradient(to right, #000 calc(100% - 28px), transparent)" } : undefined}
       >
         {GROUPS.map((g) => {
@@ -663,10 +672,10 @@ export default function ClienteHub() {
               // banco de ideias com a captura rápida) e o Radar (Pesquisa).
               data-tour={g.key === "visao-geral" ? "cli-nav-visao" : g.key === "cria-post" ? "cli-nav-post" : g.key === "cria-radar" ? "cli-nav-radar" : g.key === "cria-gestao" ? "cli-nav-gestao" : undefined}
               title={locked ? `${g.label} · não está no seu plano` : g.label}
-              className={`group flex items-center gap-2 rounded-xl px-3.5 py-2 text-[0.8125rem] font-body font-semibold whitespace-nowrap transition-colors ${
-                on ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"
+              // Pílula do visual criador (01/12/2026): ativa preta, as outras brancas.
+              className={`group flex h-[42px] shrink-0 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-body font-extrabold whitespace-nowrap transition-colors ${
+                on ? "border-foreground bg-foreground text-background" : "border-[var(--borda-criador)] bg-card text-foreground hover:bg-muted"
               }`}
-              style={on ? { color: hex } : undefined}
             >
               <span className="grid h-5 w-5 place-items-center rounded-md shrink-0 transition-colors"
                 style={{ background: on ? hex : "transparent", color: on ? "#fff" : hex }}>
@@ -690,7 +699,7 @@ export default function ClienteHub() {
             className="flex items-center gap-1 text-[0.75rem] font-body font-semibold text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-3.5 w-3.5" /> {activeGroup.label}
           </button>
-          <div className="flex gap-1 overflow-x-auto rounded-full border border-border bg-muted/40 p-1 w-fit max-w-full">
+          <div className="flex gap-1 overflow-x-auto rounded-full border border-[var(--borda-criador)] bg-card p-1 w-fit max-w-full">
             {subsDe(activeGroup).filter(subVisible).map((sub) => {
               const on = activeTab === sub;
               const hex = activeGroup.modulo ? CRIA_HEX[activeGroup.modulo] : "hsl(var(--primary))";
@@ -701,8 +710,7 @@ export default function ClienteHub() {
                   // nome existe no card da landing (nunca aparecem juntos).
                   data-tour={sub === "kanban-cliente" ? undefined : `cli-sub-${sub}`}
                   className={`rounded-full px-3.5 py-1.5 text-[0.78125rem] font-body font-semibold whitespace-nowrap transition-colors ${
-                    on ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-                  style={on ? { color: hex } : undefined}>
+                    on ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}>
                   {SUB_META[sub]?.label ?? sub}
                 </button>
               );
@@ -729,7 +737,7 @@ export default function ClienteHub() {
                 // demais cards ganham cli-sub-* (mesmo nome da pílula do subnav),
                 // que o tour clica pra entrar em Produção, Materiais, Relatório…
                 data-tour={sub === "kanban-cliente" ? "cli-kanban" : `cli-sub-${sub}`}
-                className="group text-left bg-card border border-border rounded-2xl p-4 transition-all hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-md">
+                className="cartao-criador group text-left p-4 transition-transform hover:-translate-y-0.5">
                 <div className="flex items-center gap-3">
                   <span className="grid h-9 w-9 place-items-center rounded-xl text-white shrink-0" style={{ background: hex }}><Icon className="h-4 w-4" /></span>
                   <span className="font-display font-bold text-foreground">{meta.label}</span>
