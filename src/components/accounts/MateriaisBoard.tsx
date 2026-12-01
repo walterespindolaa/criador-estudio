@@ -62,11 +62,11 @@ function fmtDate(d: string | null): string | null {
 }
 
 type FormState = {
-  title: string; description: string; due_date: string; attachments: MaterialAttachment[]; kind: MaterialKind;
+  title: string; description: string; copy: string; due_date: string; attachments: MaterialAttachment[]; kind: MaterialKind;
   // "Enviar para": parceiro, prazo de produção e cachê (29/09/2026).
   parceiroId: string; prazo: string; cache: number | null;
 };
-const EMPTY: FormState = { title: "", description: "", due_date: "", attachments: [], kind: "arte_avulsa", parceiroId: "", prazo: "", cache: null };
+const EMPTY: FormState = { title: "", description: "", copy: "", due_date: "", attachments: [], kind: "arte_avulsa", parceiroId: "", prazo: "", cache: null };
 
 // ARRASTE NO KANBAN DE MATERIAIS (mesmo padrão da Agenda, e pelos mesmos motivos):
 //  1) disableInteractiveElementBlocking em cada <Draggable>: sem isso o dnd cancela o
@@ -119,7 +119,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
   const openEdit = (m: ClientMaterial) => {
     setEditing(m);
     setForm({
-      title: m.title, description: m.description ?? "", due_date: m.due_date ?? "", attachments: m.attachments ?? [],
+      title: m.title, description: m.description ?? "", copy: m.copy_texto ?? "", due_date: m.due_date ?? "", attachments: m.attachments ?? [],
       kind: (m.kind ?? "arte_avulsa") as MaterialKind,
       parceiroId: m.assignee_id ?? "", prazo: m.prazo_producao ?? "", cache: m.cache_parceiro ?? null,
     });
@@ -189,6 +189,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
     const payload = {
       title,
       description: form.description.trim() || null,
+      copy_texto: form.copy.trim() || null,
       due_date: form.due_date || null,
       attachments: form.attachments,
       kind: form.kind,
@@ -350,8 +351,17 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
             </div>
             <div>
               <label className="text-xs font-body font-semibold text-muted-foreground">Briefing</label>
-              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Especificações, dimensões, instruções, referências…" rows={5} className="mt-1 resize-none" />
-              <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">Descreva tudo que a arte precisa: medidas, textos, cores, o que não pode faltar.</p>
+              {/* BRIEFING E COPY SEPARADOS E MAIORES (Walter, 01/12/2026: "aqui
+                  poderia ter um campo para: briefing, campo para copy tbm,
+                  deixar um pouco maior"). O briefing diz o que a arte precisa;
+                  a copy é o texto que vai escrito nela, pra designer copiar. */}
+              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Ideia, medidas, cores, referências, o que não pode faltar…" rows={7} className="mt-1 resize-y min-h-[150px]" />
+              <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">O que a arte precisa: ideia, medidas, cores, referências.</p>
+            </div>
+            <div>
+              <label className="text-xs font-body font-semibold text-muted-foreground">Copy</label>
+              <Textarea value={form.copy} onChange={(e) => setForm({ ...form, copy: e.target.value })} placeholder="O texto que vai escrito na arte, do jeito que deve aparecer." rows={7} className="mt-1 resize-y min-h-[150px]" />
+              <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">A designer copia daqui. Deixe em branco se a arte não tem texto.</p>
             </div>
             <div>
               <label className="text-xs font-body font-semibold text-muted-foreground">Prazo / data pra ficar pronto (opcional)</label>

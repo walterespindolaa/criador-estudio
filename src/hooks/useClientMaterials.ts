@@ -29,6 +29,8 @@ export type ClientMaterial = {
   title: string;
   // Reaproveitado como BRIEFING do material (especificações, medidas, instruções).
   description: string | null;
+  /** Texto que vai escrito na arte (Walter, 01/12/2026). Separado do briefing. */
+  copy_texto?: string | null;
   kind: MaterialKind;
   status: MaterialStatus;
   requested_by: MaterialOrigin;
@@ -55,6 +57,7 @@ export type ClientMaterial = {
 export type MaterialInput = {
   title: string;
   description?: string | null;
+  copy_texto?: string | null;
   kind?: MaterialKind;
   status?: MaterialStatus;
   due_date?: string | null;
@@ -142,6 +145,7 @@ export function useClientMaterials(crmClientId: string | undefined, externalClie
         .insert({
           title: input.title,
           description: input.description ?? null,
+          copy_texto: input.copy_texto ?? null,
           // O tipo saiu da UI do gestor; mantemos o default do banco pra não quebrar
           // o portal do cliente, que ainda usa kind.
           kind: input.kind ?? "arte_avulsa",
