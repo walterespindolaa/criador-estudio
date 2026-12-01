@@ -9,6 +9,7 @@ import { useExternalClients, type ExternalClient } from "@/hooks/useCriaPost";
 import { useCriaClientProfiles } from "@/hooks/useManagerClientCria";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { MeuPerfilCard } from "@/components/accounts/MeuPerfilCard";
+import { CartaoCliente } from "@/components/accounts/CartaoCliente";
 import { NovoClienteDialog } from "@/components/accounts/NovoClienteDialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -31,6 +32,8 @@ const clientColor = (c: CrmClient) => (c as { color?: string | null }).color || 
 
 // Pílula de filtro do visual criador (01/12/2026): ativa preta, as outras brancas.
 const PILULA = "h-10 rounded-full border px-3.5 text-[0.8125rem] font-body font-extrabold transition-colors";
+// Ativa segue preta (Gabriela, 01/12/2026): é estado selecionado, igual às
+// pílulas do Hoje e das abas; o preto saiu só do botão Abrir ficha do cartão.
 const PILULA_ON = "border-foreground bg-foreground text-background";
 const PILULA_OFF = "border-[var(--borda-criador)] bg-card text-muted-foreground hover:text-foreground";
 
@@ -160,10 +163,10 @@ export default function Clientes() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <div key={i} className="h-56 rounded-[24px] bg-muted animate-pulse" />)}</div>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3">{[0, 1, 2, 3].map((i) => <div key={i} className="h-44 rounded-[24px] bg-muted animate-pulse" />)}</div>
       ) : shown.length === 0 ? (
         <>
-        {mostraMeuPerfil && <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 mb-3"><MeuPerfilCard /></div>}
+        {mostraMeuPerfil && <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 mb-3"><MeuPerfilCard /></div>}
         <div className="rounded-[24px] border border-dashed border-border bg-card/60 p-12 text-center">
           <div className="w-16 h-16 rounded-full bg-primary/10 grid place-items-center mx-auto mb-4"><Users className="h-7 w-7 text-primary" /></div>
           <p className="text-base font-display font-bold text-foreground">Sua vitrine de clientes começa aqui</p>
@@ -172,7 +175,7 @@ export default function Clientes() {
         </div>
         </>
       ) : (
-        <div data-tour="cli-grid" className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        <div data-tour="cli-grid" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3">
           {mostraMeuPerfil && <MeuPerfilCard />}
           {shown.map((c) => {
             const aguardando = pendingByCrm[c.id] ?? 0;
@@ -185,48 +188,14 @@ export default function Clientes() {
                cinza e ponto: dá pra ver na lista quem ainda não tem cor. */
             const accent = cor ?? "#9CA3AF";
             return (
-              /* CARTÃO DO VISUAL CRIADOR (Walter, 01/12/2026, mockup aprovado): capa
-                 na cor do cliente, foto com o aro dos stories quando tem post
-                 esperando, etiquetas coloridas e os mesmos botões de antes. */
-              <div key={c.id} role="button" tabIndex={0} onClick={() => open(c.id)}
-                onKeyDown={(e) => { if (e.key === "Enter") open(c.id); }}
-                className={cn("cartao-criador group flex cursor-pointer flex-col transition-transform hover:-translate-y-0.5", inactive && "opacity-70")}>
-                <span aria-hidden className="relative block h-[62px] rounded-t-[23px] sm:h-[70px]" style={{ background: `linear-gradient(120deg, ${accent}66, ${accent})` }}>
-                  <AroInsta ativo={aguardando > 0} tamanho={58} className="absolute -bottom-7 left-3.5 sm:left-4">
-                    <span className="relative grid h-full w-full place-items-center text-lg"
-                      style={{ background: cor ? accent : "linear-gradient(135deg,#9CA3AF,#6B7280)", color: cor ? textOn(accent) : "#fff" }}>
-                      {initial(nameOf(c))}
-                      {avatarOf(c) && <img src={avatarOf(c)!} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 w-full h-full object-cover" />}
-                    </span>
-                  </AroInsta>
-                </span>
-                <div className="flex flex-1 flex-col gap-1.5 px-3.5 pb-3.5 pt-9 sm:px-4 sm:pb-4">
-                  <p className="font-display text-[1.0625rem] font-extrabold leading-tight text-foreground truncate w-full">{nameOf(c) || "Sem nome"}</p>
-                  {c.instagram && <p className="text-xs text-muted-foreground font-body truncate w-full">@{c.instagram.replace(/^@/, "")}</p>}
-                  <Etiqueta tom={aguardando > 0 ? "amarelo" : extc ? "verde" : "areia"} className="max-w-full self-start truncate">
-                    <span className="truncate">{aguardando > 0 ? `${aguardando} ${aguardando > 1 ? "posts aguardando" : "post aguardando"}` : extc ? "Aprovações em dia" : c.segment || "Sem posts na fila"}</span>
-                  </Etiqueta>
-                  <div className="flex gap-1.5 flex-wrap">
-                    <span className={cn("rounded-full px-2.5 py-1 text-[0.6875rem] font-body font-extrabold leading-none", c.cria_owner_id ? "bg-foreground text-[#FFCF03]" : "bg-muted text-muted-foreground")}>{c.cria_owner_id ? "Usa o Cria" : "Aprova por link"}</span>
-                    {inactive && <span className="rounded-full bg-muted px-2.5 py-1 text-[0.6875rem] font-body font-bold leading-none text-muted-foreground">Inativo</span>}
-                  </div>
-                  <div className="mt-auto flex items-center gap-1.5 pt-1.5">
-                    <Button size="sm" className="h-9 flex-1 rounded-full bg-foreground px-3 text-xs font-extrabold text-background hover:bg-foreground/90" onClick={(e) => { e.stopPropagation(); open(c.id); }}>Abrir ficha</Button>
-                    {extc && (
-                      <>
-                        <Button size="sm" variant="outline" className="h-9 w-9 shrink-0 rounded-full border-[var(--borda-criador)] bg-background p-0" title="Copiar link de aprovação" aria-label="Copiar link de aprovação"
-                          onClick={(e) => { e.stopPropagation(); void copyLink(extc.id); }}>
-                          <Link2 className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button size="sm" variant="outline" className="h-9 w-9 shrink-0 rounded-full border-[var(--borda-criador)] bg-background p-0" title="Ir para os posts" aria-label="Ir para os posts"
-                          onClick={(e) => { e.stopPropagation(); navigate(`/socialmidia/clientes/${c.id}/posts`); }}>
-                          <Send className="h-3.5 w-3.5" />
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <CartaoCliente key={c.id}
+                nome={nameOf(c) || ""} instagram={c.instagram ?? null} avatar={avatarOf(c) ?? null}
+                cor={cor} corTexto={textOn(accent)} aguardando={aguardando} temLink={!!extc}
+                status={aguardando > 0 ? `${aguardando} ${aguardando > 1 ? "posts aguardando" : "post aguardando"}` : extc ? "Aprovações em dia" : c.segment || "Sem posts na fila"}
+                usaCria={!!c.cria_owner_id} inativo={inactive}
+                onAbrir={() => open(c.id)}
+                onCopiarLink={extc ? () => void copyLink(extc.id) : undefined}
+                onPosts={() => navigate(`/socialmidia/clientes/${c.id}/posts`)} />
             );
           })}
         </div>

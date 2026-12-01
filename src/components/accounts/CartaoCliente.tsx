@@ -1,0 +1,79 @@
+import { Link2, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AroInsta, Etiqueta } from "@/components/visual/Criador";
+import { cn } from "@/lib/utils";
+
+/* Cartão de um cliente na tela Clientes (/socialmidia/clientes). Saiu de
+   dentro do Clientes.tsx pra dar pra ajustar e conferir sozinho; os dados e os
+   botões (Abrir ficha, copiar link, ir pros posts) vêm de lá, iguais. */
+export type CartaoClienteProps = {
+  nome: string;
+  instagram: string | null;
+  avatar: string | null;
+  /** Cor escolhida na ficha; sem cor o cartão fica cinza neutro. */
+  cor: string | null;
+  corTexto: string;
+  aguardando: number;
+  temLink: boolean;
+  status: string;
+  usaCria: boolean;
+  inativo: boolean;
+  onAbrir: () => void;
+  onCopiarLink?: () => void;
+  onPosts?: () => void;
+};
+
+export function CartaoCliente(p: CartaoClienteProps) {
+  const accent = p.cor ?? "#9CA3AF";
+  return (
+    /* CARTÃO DO VISUAL CRIADOR (Walter, 01/12/2026, mockup aprovado): capa
+       na cor do cliente, foto com o aro dos stories quando tem post
+       esperando, etiquetas coloridas e os mesmos botões de antes.
+       MENOR E MAIS LEVE (Gabriela, 01/12/2026: "diminuir um pouco o tamanho
+       do quadrado" e "esse preto podia ser outra cor"): capa e foto menores,
+       menos respiro entre as linhas, Abrir ficha na cor do cliente bem clara
+       e o selo Usa o Cria em amarelo claro. Mesmas informações e botões. */
+    <div role="button" tabIndex={0} onClick={p.onAbrir}
+      onKeyDown={(e) => { if (e.key === "Enter") p.onAbrir(); }}
+      className={cn("cartao-criador group flex cursor-pointer flex-col transition-transform hover:-translate-y-0.5", p.inativo && "opacity-70")}>
+      <span aria-hidden className="relative block h-[38px] rounded-t-[23px]" style={{ background: `linear-gradient(120deg, ${accent}66, ${accent})` }}>
+        <AroInsta ativo={p.aguardando > 0} tamanho={44} className="absolute -bottom-5 left-3">
+          <span className="relative grid h-full w-full place-items-center text-[0.9375rem]"
+            style={{ background: p.cor ? accent : "linear-gradient(135deg,#9CA3AF,#6B7280)", color: p.cor ? p.corTexto : "#fff" }}>
+            {(p.nome.trim().charAt(0) || "?").toUpperCase()}
+            {p.avatar && <img src={p.avatar} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 w-full h-full object-cover" />}
+          </span>
+        </AroInsta>
+      </span>
+      <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-7">
+        <p className="font-display text-[0.9375rem] font-extrabold leading-tight text-foreground truncate w-full">{p.nome || "Sem nome"}</p>
+        {p.instagram && <p className="-mt-0.5 text-[0.71875rem] text-muted-foreground font-body truncate w-full">@{p.instagram.replace(/^@/, "")}</p>}
+        <div className="flex flex-wrap gap-1">
+          <Etiqueta tom={p.aguardando > 0 ? "amarelo" : p.temLink ? "verde" : "areia"} className="max-w-full truncate px-2 py-0.5 text-[0.6875rem]">
+            <span className="truncate">{p.status}</span>
+          </Etiqueta>
+          <Etiqueta tom={p.usaCria ? "amarelo" : "areia"} className="px-2 py-0.5 text-[0.6875rem]">{p.usaCria ? "Usa o Cria" : "Aprova por link"}</Etiqueta>
+          {p.inativo && <Etiqueta tom="areia" className="px-2 py-0.5 text-[0.6875rem]">Inativo</Etiqueta>}
+        </div>
+        <div className="mt-auto flex items-center gap-1 pt-1.5">
+          {/* Fundo na cor do cliente a ~15% (sufixo 26 no hex), texto do modo. */}
+          <Button size="sm" variant="outline" className="h-8 min-w-0 flex-1 rounded-full px-2 text-xs font-extrabold text-foreground hover:brightness-95"
+            style={{ background: `${accent}26`, borderColor: `${accent}59` }}
+            onClick={(e) => { e.stopPropagation(); p.onAbrir(); }}>Abrir ficha</Button>
+          {p.temLink && (
+            <>
+              <Button size="sm" variant="outline" className="h-8 w-8 shrink-0 rounded-full border-[var(--borda-criador)] bg-background p-0" title="Copiar link de aprovação" aria-label="Copiar link de aprovação"
+                onClick={(e) => { e.stopPropagation(); p.onCopiarLink?.(); }}>
+                <Link2 className="h-3.5 w-3.5" />
+              </Button>
+              <Button size="sm" variant="outline" className="h-8 w-8 shrink-0 rounded-full border-[var(--borda-criador)] bg-background p-0" title="Ir para os posts" aria-label="Ir para os posts"
+                onClick={(e) => { e.stopPropagation(); p.onPosts?.(); }}>
+                <Send className="h-3.5 w-3.5" />
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
