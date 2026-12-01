@@ -430,71 +430,6 @@ function ManagerHomeSocialMidia() {
         ))}
       </div>
 
-      {/* ═══ SEUS MÓDULOS ═══ (1ª seção: quem só quer trabalhar entra direto) */}
-      <h2 className="text-sm font-display font-semibold text-muted-foreground uppercase tracking-wider mb-3">Seus módulos</h2>
-      {/* Cards compactos: 2 colunas no celular, todos na MESMA linha no desktop
-          (grid-cols-4). Cada módulo mantém a cor de MODULE_COLOR na borda + ícone. */}
-      <div data-tour="gh-modulos" className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-4">
-        {activeMods.map((m) => {
-          const cor = CRIA_HEX[MODULE_COLOR[m.code] ?? "laranja"];
-          const Icon = MODULE_ICON[m.code] ?? Sparkles;
-          return (
-            <button key={m.code} type="button" onClick={() => openModule(m)}
-              className="text-left bg-card border border-border rounded-2xl p-3 transition-all hover:-translate-y-0.5 hover:shadow-md"
-              style={{ borderLeftWidth: 3, borderLeftColor: cor }}>
-              <div className="flex items-center gap-2 mb-2 min-w-0">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl" style={{ background: `${cor}1f`, color: cor }}>
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className="font-display font-bold text-foreground text-[0.8125rem] leading-tight truncate">{m.name}</span>
-              </div>
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 shrink-0">Ativo</span>
-                <span className="text-[0.625rem] text-muted-foreground font-body truncate">Toque para abrir</span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-      {/* Upsell: quem NÃO tem módulo nenhum vê cards coloridos no estilo Cria
-          (é a vitrine); quem já tem algum vê só a linha discreta de ampliar. */}
-      {upsellMods.length > 0 && (activeMods.length === 0 ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-8">
-          {upsellMods.map((m) => {
-            const cor = CRIA_HEX[MODULE_COLOR[m.code] ?? "laranja"];
-            const Icon = MODULE_ICON[m.code] ?? Sparkles;
-            return (
-              <button key={m.code} type="button" onClick={() => openModule(m)}
-                className="relative overflow-hidden text-left rounded-2xl border border-border p-3 transition-all hover:-translate-y-0.5 hover:shadow-md bg-[#F6F2E8] dark:bg-muted">
-                <span className="absolute -top-7 -right-7 h-16 w-16 rounded-full opacity-90" style={{ background: cor }} aria-hidden />
-                <span className="relative grid h-8 w-8 place-items-center rounded-xl bg-card shadow-sm mb-2" style={{ color: cor }}>
-                  <Icon className="h-4 w-4" />
-                </span>
-                <p className="relative font-display font-bold text-[0.8125rem] leading-tight truncate text-foreground">{m.name}</p>
-                <p className="relative mt-1 text-[0.65625rem] font-body font-semibold" style={{ color: cor }}>
-                  R$ {(m.price_cents / 100).toFixed(2).replace(".", ",")}/mês · conhecer
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="flex items-center gap-2 flex-wrap rounded-2xl border border-dashed border-border bg-card/60 px-4 py-3 mb-8">
-          <span className="text-xs font-body font-bold text-foreground">Amplie seu plano:</span>
-          {upsellMods.map((m) => {
-            const cor = CRIA_HEX[MODULE_COLOR[m.code] ?? "laranja"];
-            return (
-              <button key={m.code} type="button" onClick={() => openModule(m)}
-                className="text-xs font-body font-semibold rounded-full border bg-card px-3 py-1.5 text-foreground/80 hover:text-foreground transition-colors"
-                style={{ borderColor: `${cor}66` }}>
-                <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ background: cor }} />
-                {m.name}
-              </button>
-            );
-          })}
-        </div>
-      ))}
-
       {/* ═══ VISÃO GERAL DO MÊS ═══
           Painel de produção do mês pro gestor se organizar: contagem de posts do
           Cria Post por status (todos os clientes), total, destaques e mini evolução.
@@ -627,6 +562,71 @@ function ManagerHomeSocialMidia() {
           </div>
         </>
       )}
+
+      {/* ═══ SEUS MÓDULOS ═══ no fim do Início (Gabriela, 30/11/2026: "seus modulos poderia estar mais pra baixo"). O menu lateral já leva a cada módulo; aqui é atalho. */}
+      <h2 className="text-sm font-display font-semibold text-muted-foreground uppercase tracking-wider mb-3">Seus módulos</h2>
+      {/* Cards compactos: 2 colunas no celular, todos na MESMA linha no desktop
+          (grid-cols-4). Cada módulo mantém a cor de MODULE_COLOR na borda + ícone. */}
+      <div data-tour="gh-modulos" className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-4">
+        {activeMods.map((m) => {
+          const cor = CRIA_HEX[MODULE_COLOR[m.code] ?? "laranja"];
+          const Icon = MODULE_ICON[m.code] ?? Sparkles;
+          return (
+            <button key={m.code} type="button" onClick={() => openModule(m)}
+              className="text-left bg-card border border-border rounded-2xl p-3 transition-all hover:-translate-y-0.5 hover:shadow-md"
+              style={{ borderLeftWidth: 3, borderLeftColor: cor }}>
+              <div className="flex items-center gap-2 mb-2 min-w-0">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl" style={{ background: `${cor}1f`, color: cor }}>
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="font-display font-bold text-foreground text-[0.8125rem] leading-tight truncate">{m.name}</span>
+              </div>
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 shrink-0">Ativo</span>
+                <span className="text-[0.625rem] text-muted-foreground font-body truncate">Toque para abrir</span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      {/* Upsell: quem NÃO tem módulo nenhum vê cards coloridos no estilo Cria
+          (é a vitrine); quem já tem algum vê só a linha discreta de ampliar. */}
+      {upsellMods.length > 0 && (activeMods.length === 0 ? (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-8">
+          {upsellMods.map((m) => {
+            const cor = CRIA_HEX[MODULE_COLOR[m.code] ?? "laranja"];
+            const Icon = MODULE_ICON[m.code] ?? Sparkles;
+            return (
+              <button key={m.code} type="button" onClick={() => openModule(m)}
+                className="relative overflow-hidden text-left rounded-2xl border border-border p-3 transition-all hover:-translate-y-0.5 hover:shadow-md bg-[#F6F2E8] dark:bg-muted">
+                <span className="absolute -top-7 -right-7 h-16 w-16 rounded-full opacity-90" style={{ background: cor }} aria-hidden />
+                <span className="relative grid h-8 w-8 place-items-center rounded-xl bg-card shadow-sm mb-2" style={{ color: cor }}>
+                  <Icon className="h-4 w-4" />
+                </span>
+                <p className="relative font-display font-bold text-[0.8125rem] leading-tight truncate text-foreground">{m.name}</p>
+                <p className="relative mt-1 text-[0.65625rem] font-body font-semibold" style={{ color: cor }}>
+                  R$ {(m.price_cents / 100).toFixed(2).replace(".", ",")}/mês · conhecer
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 flex-wrap rounded-2xl border border-dashed border-border bg-card/60 px-4 py-3 mb-8">
+          <span className="text-xs font-body font-bold text-foreground">Amplie seu plano:</span>
+          {upsellMods.map((m) => {
+            const cor = CRIA_HEX[MODULE_COLOR[m.code] ?? "laranja"];
+            return (
+              <button key={m.code} type="button" onClick={() => openModule(m)}
+                className="text-xs font-body font-semibold rounded-full border bg-card px-3 py-1.5 text-foreground/80 hover:text-foreground transition-colors"
+                style={{ borderColor: `${cor}66` }}>
+                <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ background: cor }} />
+                {m.name}
+              </button>
+            );
+          })}
+        </div>
+      ))}
 
       {/* Indique e ganhe: quem ainda não é parceira vê o convite direto no dashboard. */}
       {!isPartner && (

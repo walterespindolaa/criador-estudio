@@ -131,15 +131,18 @@ export function HojeOperacao({ signals }: { signals: OpSignal[] }) {
         })}
       </div>
 
-      {/* Celular e iPad: grupos um embaixo do outro. Computador (xl): três colunas. */}
-      <div className="mt-1 grid gap-x-4 xl:grid-cols-3 xl:items-start">
+      {/* UMA LISTA SÓ (Gabriela, 30/11/2026: "nao gosto muito dessa visao, fica
+          meio baguncado pra pessoa se quiser bater foto"; Walter escolheu "Uma
+          lista só"). Antes eram três colunas no computador. Agora os grupos
+          ficam um embaixo do outro em qualquer tela. */}
+      <div className="mt-1">
         {GRUPOS.map((g) => {
           const itens = visiveis.filter((s) => s.group === g.id);
           if (itens.length === 0) return null;
           const aberto = abertos.has(g.id);
           const mostra = aberto ? itens : itens.slice(0, POR_GRUPO);
           return (
-            <div key={g.id} className={cn(g.id === "parceira" && "xl:col-start-3")}>
+            <div key={g.id}>
               <p className="mb-2 mt-4 flex items-center gap-2 px-0.5 text-[0.8125rem] font-display font-extrabold uppercase tracking-wider text-muted-foreground">
                 <span className={cn("h-2 w-2 rounded-full", g.dot)} />{g.label}
                 <span className="font-body text-[0.6875rem] font-bold normal-case tracking-normal">{itens.length}</span>
