@@ -50,7 +50,7 @@ import { useAtalhoMeuCria } from "@/hooks/useMeuPerfil";
 import { useEntregasPraRevisar } from "@/hooks/useEntregasPraRevisar";
 import { brlCentavos } from "@/lib/money";
 import { IconeTom, FaixaModulo } from "@/components/visual/Criador";
-import { TOM_DO_MODULO, tomDaRota, type Tom } from "@/lib/visualCriador";
+import { TOM_DO_MODULO, tomDaRota, tomVars, type Tom } from "@/lib/visualCriador";
 
 const brl = brlCentavos;
 const MODULE_ROUTE: Record<string, string> = {
@@ -206,14 +206,16 @@ export default function ManagerLayout() {
       onClick={opts.onClick}
       aria-label={label}
       data-tour={opts.dataTour}
+      style={opts.tom && opts.active ? tomVars(opts.tom) : undefined}
       className={cn(
         "relative flex h-10 w-full items-center rounded-2xl transition-colors",
         railHovered ? "gap-3 px-2.5 justify-start" : "justify-center",
         opts.verde
           ? "bg-[#D9F2E0] text-[#0A0A0A] ring-2 ring-inset ring-[#01A652] hover:brightness-[0.98]"
           : opts.active
-          // Visual criador (01/12/2026): item ativo preto (no escuro, claro).
-          ? (opts.tom ? "bg-foreground text-background" : "bg-primary/15 text-primary")
+          // Item ativo na cor clara do próprio módulo, texto escuro e o
+          // quadradinho na cor cheia (Walter, 01/12/2026: o preto "não tá legal").
+          ? (opts.tom ? "item-ativo-tom" : "bg-primary/15 text-primary")
           : opts.tom ? "text-[hsl(var(--sidebar-foreground))] hover:bg-muted" : "text-[hsl(var(--sidebar-foreground))] hover:bg-primary/10 hover:text-primary",
         opts.tom && "h-[42px]",
       )}
@@ -715,11 +717,12 @@ export default function ManagerLayout() {
       {(() => {
         /* DOCK NO VISUAL CRIADOR (Walter, 01/12/2026, mockup aprovado): mesmo
            item e mesma ordem, ícone no quadradinho com a cor da área, item
-           ativo em preto e contador amarelo (vermelho segue pra atrasada). */
+           ativo na cor clara do módulo (o preto saiu, Walter 01/12/2026) e
+           contador amarelo (vermelho segue pra atrasada). */
         const dockItem = (active: boolean, Icon: typeof Home, label: string, onClick: () => void, badge?: { n: number; vermelho: boolean }, tom: Tom = "areia") => (
-          <button key={label} type="button" onClick={onClick}
+          <button key={label} type="button" onClick={onClick} style={active ? tomVars(tom) : undefined}
             className={cn("relative flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-1 rounded-[18px] px-2 py-1.5 transition-colors",
-              active ? "bg-foreground text-background" : "text-foreground")}>
+              active ? "item-ativo-tom" : "text-foreground")}>
             <span className="relative">
               <IconeTom tom={tom} ativo={active} tamanho={28}><Icon className="h-4 w-4" strokeWidth={2} /></IconeTom>
               {badge && badge.n > 0 && (

@@ -1,3 +1,4 @@
+import { AroInsta, Etiqueta } from "@/components/visual/Criador";
 import { ArrowRight, Loader2, Plus } from "lucide-react";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useAbrirMeuPerfil, useCriarMeuPerfil, rotuloPlanoMeuPerfil } from "@/hooks/useMeuPerfil";
@@ -69,26 +70,43 @@ export function MeuPerfilCard() {
 
   const handle = meuPerfil.instagram_handle?.replace(/^@/, "");
   const plano = rotuloPlanoMeuPerfil(meuPerfil);
-  const inicial = (meuPerfil.name ?? "?").trim().charAt(0).toUpperCase();
 
+  return <CartaoMeuPerfil nome={meuPerfil.name || "Meu perfil"} handle={handle ?? null} plano={plano} avatar={meuPerfil.avatar_url ?? null} onAbrir={abrir} />;
+}
+
+/* "MEU PERFIL" NO MESMO MOLDE DOS CLIENTES (Gabriela, 01/12/2026: "ficou
+   desconfigurado os primeiros"). Ele era centralizado e mais alto, e esticava
+   a primeira fileira inteira. Agora tem capa, foto, linhas e botão nas mesmas
+   alturas do CartaoCliente. Mesmo conteúdo de antes: nome, @, plano, o aviso
+   de que não conta nos clientes e o Abrir meu Cria. */
+export function CartaoMeuPerfil({ nome, handle, plano, avatar, onAbrir }: {
+  nome: string; handle: string | null; plano: string | null; avatar: string | null; onAbrir: () => void;
+}) {
   return (
-    <div role="button" tabIndex={0} onClick={abrir} onKeyDown={(e) => { if (e.key === "Enter") abrir(); }}
-      className="group relative flex flex-col items-center text-center bg-card border-2 border-primary rounded-3xl p-4 sm:p-5 pt-6 cursor-pointer overflow-hidden transition-all hover:shadow-lg hover:-translate-y-0.5">
-      <span className="absolute top-2 left-1/2 -translate-x-1/2 text-[0.625rem] font-body font-extrabold uppercase tracking-wider bg-primary text-primary-foreground rounded-full px-2.5 py-0.5">
-        Meu perfil
+    <div role="button" tabIndex={0} onClick={onAbrir} onKeyDown={(e) => { if (e.key === "Enter") onAbrir(); }}
+      className="cartao-criador group flex cursor-pointer flex-col !border-primary transition-transform hover:-translate-y-0.5">
+      <span aria-hidden className="relative block h-[40px] rounded-t-[23px] bg-gradient-to-r from-primary via-purple-600 to-pink-500">
+        <span className="absolute right-2.5 top-2 rounded-full bg-card px-2 py-0.5 text-[0.59375rem] font-body font-extrabold uppercase tracking-wider text-primary">Meu perfil</span>
+        <AroInsta ativo tamanho={52} className="absolute -bottom-6 left-3">
+          <span className="relative grid h-full w-full place-items-center bg-gradient-to-br from-primary via-purple-600 to-pink-500 text-[1.0625rem] text-white">
+            {(nome.trim().charAt(0) || "?").toUpperCase()}
+            {avatar && <img src={avatar} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 w-full h-full object-cover" />}
+          </span>
+        </AroInsta>
       </span>
-      <span className="relative w-16 h-16 rounded-full grid place-items-center text-xl font-display font-bold overflow-hidden mt-3 mb-3 ring-2 ring-white shadow-md bg-gradient-to-br from-primary via-purple-600 to-pink-500 text-white">
-        {inicial}
-        {meuPerfil.avatar_url && <img src={meuPerfil.avatar_url} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 w-full h-full object-cover" />}
-      </span>
-      <p className="font-display font-bold text-foreground truncate w-full">{meuPerfil.name || "Meu perfil"}</p>
-      <p className="text-xs text-muted-foreground font-body truncate w-full">
-        {[handle ? `@${handle}` : null, plano].filter(Boolean).join(" · ")}
-      </p>
-      <p className="text-[0.6875rem] text-muted-foreground/80 font-body mt-1">Não conta nos seus clientes</p>
-      <Button size="sm" className="h-8 rounded-xl px-3 text-xs mt-3" onClick={(e) => { e.stopPropagation(); abrir(); }}>
-        Abrir meu Cria <ArrowRight className="h-3.5 w-3.5 ml-1" />
-      </Button>
+      <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-8">
+        <p className="font-display text-[0.9375rem] font-extrabold leading-tight text-foreground truncate w-full">{nome}</p>
+        <p className="-mt-0.5 text-[0.71875rem] text-muted-foreground font-body truncate w-full">{[handle ? `@${handle}` : "sem @", plano].filter(Boolean).join(" · ")}</p>
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          <Etiqueta tom="laranja" className="px-2 py-0.5 text-[0.6875rem]">O seu próprio Cria</Etiqueta>
+          <Etiqueta tom="areia" className="max-w-full whitespace-nowrap px-2 py-0.5 text-[0.625rem] sm:text-[0.6875rem]">Não conta nos seus clientes</Etiqueta>
+        </div>
+        <div className="mt-auto flex items-center pt-1.5">
+          <Button size="sm" className="h-8 min-w-0 flex-1 rounded-full px-2 text-xs font-extrabold" onClick={(e) => { e.stopPropagation(); onAbrir(); }}>
+            Abrir meu Cria <ArrowRight className="h-3.5 w-3.5 ml-1" />
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

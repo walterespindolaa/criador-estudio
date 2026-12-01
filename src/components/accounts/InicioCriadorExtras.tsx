@@ -73,6 +73,7 @@ type Bombou = {
 };
 const TIPO: Record<string, string> = { IMAGE: "Imagem", VIDEO: "Reels", REELS: "Reels", CAROUSEL_ALBUM: "Carrossel" };
 const nb = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(".0", "").replace(".", ",")} mil` : n.toLocaleString("pt-BR"));
+const viewsDe = (b: Bombou) => Number(b.metrics?.views ?? b.metrics?.plays) || 0;
 const tituloDe = (b: Bombou) => b.linked_title?.trim() || (b.caption ?? "").split("\n")[0].trim().slice(0, 80) || "Post sem legenda";
 
 export function useMaisBombou() {
@@ -96,6 +97,8 @@ export function MaisBombou({ itens, className }: { itens: Bombou[]; className?: 
   const top = itens[0];
   if (!top) return null;
   const curtidas = Number(top.metrics?.likes) || 0;
+  // Visualizações na frente, alcance logo depois (Gabriela, 01/12/2026).
+  const views = viewsDe(top);
   return (
     <CartaoCriador titulo="O que mais bombou" sub="na carteira, 30 dias" className={className}
       corpoClassName="flex flex-col items-center gap-3.5 rounded-b-[23px] bg-[#F4FBF6] p-5 dark:bg-[hsl(var(--cria-verde)/0.08)]">
@@ -111,7 +114,10 @@ export function MaisBombou({ itens, className }: { itens: Bombou[]; className?: 
         <p className="mx-0.5 mt-0.5 truncate text-[0.75rem] font-body text-muted-foreground">{top.nome}</p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">
-        <span className="rounded-full bg-[#01A652] px-3 py-1 text-[0.78125rem] font-body font-extrabold text-white">{nb(Number(top.alcance) || 0)} de alcance</span>
+        {views > 0 && <span className="rounded-full bg-[#01A652] px-3 py-1 text-[0.78125rem] font-body font-extrabold text-white">{nb(views)} visualizações</span>}
+        <span className={views > 0
+          ? "rounded-full border border-[#CFE9D8] bg-card px-3 py-1 text-[0.78125rem] font-body font-extrabold text-foreground"
+          : "rounded-full bg-[#01A652] px-3 py-1 text-[0.78125rem] font-body font-extrabold text-white"}>{nb(Number(top.alcance) || 0)} de alcance</span>
         {curtidas > 0 && <span className="rounded-full border border-[#CFE9D8] bg-card px-3 py-1 text-[0.78125rem] font-body font-extrabold text-foreground">{curtidas.toLocaleString("pt-BR")} curtidas</span>}
       </div>
       <div className="flex flex-wrap justify-center gap-2">
@@ -134,7 +140,9 @@ export function MaisBombou({ itens, className }: { itens: Bombou[]; className?: 
               className="flex w-full items-center gap-2 py-1.5 text-left">
               <span className="w-4 shrink-0 text-center font-display text-sm font-extrabold text-muted-foreground">{i + 2}</span>
               <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-body font-bold text-foreground">{tituloDe(b)} <span className="font-normal text-muted-foreground">· {b.nome}</span></span>
-              <span className="shrink-0 text-[0.75rem] font-body font-extrabold text-[#017A3D] dark:text-[#4ADE80]">{nb(Number(b.alcance) || 0)}</span>
+              <span className="shrink-0 text-[0.75rem] font-body font-extrabold text-[#017A3D] dark:text-[#4ADE80]">
+                {viewsDe(b) > 0 ? `${nb(viewsDe(b))} visualiz.` : `${nb(Number(b.alcance) || 0)} alcance`}
+              </span>
             </button>
           ))}
         </div>

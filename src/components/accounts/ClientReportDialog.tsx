@@ -55,6 +55,11 @@ type IgReport = { media: IgMediaRow[]; audience: AudienceLike[]; stories: StoryL
 const MEDIA_PT: Record<string, string> = { IMAGE: "Imagem", VIDEO: "Reels", REELS: "Reels", CAROUSEL_ALBUM: "Carrossel" };
 // Mesma conta de interações de todas as telas (ciclo 3 dos dados).
 const engOf = (m: Record<string, number> | null) => interacoesDe(m);
+/* VISUALIZAÇÕES NA FRENTE (Gabriela, 01/12/2026: "tem como mudar pra aparecer as
+   visualizacoes?"). O Instagram mostra visualizações (1.549) e o relatório
+   mostrava só alcance (571, contas únicas). Agora a visualização é o número
+   principal da linha e o alcance segue logo depois. Reels antigos vêm em plays. */
+const viewsOf = (m: Record<string, number> | null) => Number(m?.views ?? m?.plays) || 0;
 
 const MONTHS = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -1131,6 +1136,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
         thumbnail_url: r.thumbnail_url,
         posted_at: r.posted_at,
         reach: Number(r.metrics?.reach) || 0,
+        views: viewsOf(r.metrics),
         saved: Number(r.metrics?.saved) || 0,
         interactions: engOf(r.metrics),
       }))
@@ -1177,7 +1183,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     const avg = Math.round(withReach.reduce((a, r) => a + (Number(r.metrics?.reach) || 0), 0) / withReach.length);
     return {
       best: {
-        title: mediaTitle(best), reach: Number(best.metrics?.reach) || 0,
+        title: mediaTitle(best), reach: Number(best.metrics?.reach) || 0, views: viewsOf(best.metrics),
         saved: Number(best.metrics?.saved) || 0, interactions: engOf(best.metrics),
         type: MEDIA_PT[best.media_type ?? ""] ?? best.media_type ?? "Publicação",
         posted_at: best.posted_at, thumbnail_url: best.thumbnail_url,
@@ -1219,6 +1225,29 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     if (spanDays < 5) return null;
     return { start: first.followers ?? 0, end: last.followers ?? 0, delta: (last.followers ?? 0) - (first.followers ?? 0), spanDays };
   }, [igReport?.daily]);
+
+  /* SEGUIDORES SEMPRE COM RESPOSTA (Gabriela, 01/12/2026: "tem como trazer
+     alguma métrica de seguidores no relatorio?"). O saldo do período precisa de
+     5+ dias de contagem diária; antes disso o card some e ninguém sabia por quê.
+     Agora: com histórico, início, fim e saldo; com pouca medição, desde quando e
+     o número de hoje; e, quando o Instagram manda, os seguidores que cada post
+     trouxe (métrica follows), somados no período. */
+  const seguidores = useMemo(() => {
+    const rows = (igReport?.daily ?? []).filter((d) => d.date && d.followers != null)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const comFollows = igMedia.filter((m) => m.metrics?.follows != null);
+    const dosPosts = comFollows.reduce((s, m) => s + (Number(m.metrics?.follows) || 0), 0);
+    const ultimo = rows.length > 0 ? rows[rows.length - 1] : null;
+    return {
+      dosPosts, postsComDado: comFollows.length,
+      desde: rows.length > 0 ? rows[0].date : null,
+      hoje: ultimo?.followers ?? null,
+      motivo: followers ? null
+        : rows.length === 0
+          ? "O Instagram ainda não mandou a contagem diária de seguidores deste perfil no período. Ela é lida todo dia; o saldo entra quando houver 5 dias de medição."
+          : `A contagem diária começou em ${parseDateOnly(rows[0].date).toLocaleDateString("pt-BR")}. O saldo do período aparece com 5 dias de medição; até lá o relatório mostra o número de seguidores de hoje.`,
+    };
+  }, [igReport?.daily, igMedia, followers]);
 
   // Comparações da produção (só existem quando havia operação antes do período).
   const prodDelta = useMemo(() => {
@@ -1957,7 +1986,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
               <div style={{ fontSize: 10, color: C.sub, textTransform: "uppercase", letterSpacing: 0.5 }}>Destaque do período</div>
               <div style={{ fontSize: 12.5, fontWeight: 700, color: C.ink, marginTop: 3 }}>{highlight.best.title}</div>
               <div style={{ fontSize: 11, color: C.sub, marginTop: 3 }}>
-                {nb(highlight.best.reach)} de alcance · {nb(highlight.best.saved)} salvamentos
+                {highlight.best.views > 0 ? `${nb(highlight.best.views)} visualizações · ` : ""}{nb(highlight.best.reach)} de alcance · {nb(highlight.best.saved)} salvamentos
                 {highlight.best.vsAvg !== null && highlight.best.vsAvg > 0
                   ? <span style={{ color: C.green, fontWeight: 600 }}> · {highlight.best.vsAvg}% acima da média</span>
                   : null}
@@ -2160,6 +2189,25 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
             </div>
             <div style={{ fontSize: 10.5, color: C.sub, marginTop: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>Seguidores no período</div>
             <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>de {nb(followers.start)} para {nb(followers.end)}</div>
+            {seguidores.dosPosts > 0 && (
+              <div style={{ fontSize: 10, color: C.sub, marginTop: 3 }}>{nb(seguidores.dosPosts)} vieram direto dos posts</div>
+            )}
+          </div>
+        )}
+        {/* Sem saldo do período ainda: o número de hoje e desde quando mede. */}
+        {!followers && seguidores.hoje != null && (
+          <div key="seguidores-hoje" style={{ flex: 1, minWidth: 118, border: `1px solid ${C.line}`, borderRadius: 18, padding: "13px 15px", background: C.cremeCard }}>
+            <div style={{ fontFamily: BALOO, fontSize: 26, fontWeight: 800, lineHeight: 1, color: C.ink }}>{nb(seguidores.hoje)}</div>
+            <div style={{ fontSize: 10.5, color: C.sub, marginTop: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>Seguidores hoje</div>
+            {seguidores.desde && <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>medindo desde {parseDateOnly(seguidores.desde).toLocaleDateString("pt-BR")}</div>}
+          </div>
+        )}
+        {/* Seguidores que os posts trouxeram, quando não há saldo pra mostrar junto. */}
+        {!followers && seguidores.dosPosts > 0 && (
+          <div key="seguidores-posts" style={{ flex: 1, minWidth: 118, border: `1px solid ${C.line}`, borderRadius: 18, padding: "13px 15px", background: C.cremeCard }}>
+            <div style={{ fontFamily: BALOO, fontSize: 26, fontWeight: 800, lineHeight: 1, color: C.green }}>+{nb(seguidores.dosPosts)}</div>
+            <div style={{ fontSize: 10.5, color: C.sub, marginTop: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>Seguidores vindos dos posts</div>
+            <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>soma de {seguidores.postsComDado} post{seguidores.postsComDado === 1 ? "" : "s"} do período</div>
           </div>
         )}
       </div>
@@ -2189,7 +2237,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
                       {MEDIA_PT[r.media_type ?? ""] ?? r.media_type ?? "Post"} · {dtFmt(r.posted_at)}
                     </div>
                     <div style={{ fontSize: 10.5, color: C.sub }}>
-                      {(Number(r.metrics?.reach) || 0).toLocaleString("pt-BR")} alcance · {(Number(r.metrics?.likes) || 0).toLocaleString("pt-BR")} curtidas · {(Number(r.metrics?.comments) || 0).toLocaleString("pt-BR")} coment.{views ? ` · ${views.toLocaleString("pt-BR")} views` : ""}
+                      {views ? <b style={{ color: C.ink }}>{views.toLocaleString("pt-BR")} visualizações · </b> : null}{(Number(r.metrics?.reach) || 0).toLocaleString("pt-BR")} alcance · {(Number(r.metrics?.likes) || 0).toLocaleString("pt-BR")} curtidas · {(Number(r.metrics?.comments) || 0).toLocaleString("pt-BR")} coment.
                     </div>
                   </div>
                   <div style={{ fontFamily: BALOO, fontSize: 15, fontWeight: 800, color: C.brand, whiteSpace: "nowrap" }}>{engOf(r.metrics)} interações</div>
@@ -2220,8 +2268,14 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
               </div>
             </div>
             <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-              <div style={{ fontSize: 11.5, fontWeight: 700, color: C.ink }}>{p.reach.toLocaleString("pt-BR")} alcance</div>
-              <div style={{ fontSize: 10.5, color: C.sub }}>{p.saved.toLocaleString("pt-BR")} salvos · {p.interactions.toLocaleString("pt-BR")} inter.</div>
+              {/* Visualizações em destaque quando o Instagram manda; sem elas
+                  (post antigo), o alcance continua sendo o número da frente. */}
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: C.ink }}>
+                {p.views > 0 ? `${p.views.toLocaleString("pt-BR")} visualizações` : `${p.reach.toLocaleString("pt-BR")} alcance`}
+              </div>
+              <div style={{ fontSize: 10.5, color: C.sub }}>
+                {p.views > 0 ? `${p.reach.toLocaleString("pt-BR")} alcance · ` : ""}{p.saved.toLocaleString("pt-BR")} salvos · {p.interactions.toLocaleString("pt-BR")} inter.
+              </div>
             </div>
           </div>
         ))}
@@ -2740,6 +2794,13 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
               </button>
             ))}
           </div>
+        )}
+
+        {/* Por que o saldo de seguidores não saiu (só na tela, não vai pro PDF). */}
+        {perf.has && seguidores.motivo && (
+          <p className="mt-3 rounded-xl border border-border bg-muted/40 px-3 py-2 text-[0.75rem] font-body leading-relaxed text-muted-foreground">
+            <b className="text-foreground">Seguidores:</b> {seguidores.motivo}
+          </p>
         )}
 
         {/* Gerar análise faz parte de MONTAR o relatório, então o botão vive aqui,

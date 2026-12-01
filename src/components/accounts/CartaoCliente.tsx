@@ -25,6 +25,9 @@ export type CartaoClienteProps = {
 
 export function CartaoCliente(p: CartaoClienteProps) {
   const accent = p.cor ?? "#9CA3AF";
+  // Sem cor escolhida, o botão Abrir ficha fica no laranja do Cria bem claro
+  // (Gabriela, 01/12/2026: o cinza parecia botão desligado).
+  const corBotao = p.cor ?? "#EA4918";
   return (
     /* CARTÃO DO VISUAL CRIADOR (Walter, 01/12/2026, mockup aprovado): capa
        na cor do cliente, foto com o aro dos stories quando tem post
@@ -36,42 +39,49 @@ export function CartaoCliente(p: CartaoClienteProps) {
     <div role="button" tabIndex={0} onClick={p.onAbrir}
       onKeyDown={(e) => { if (e.key === "Enter") p.onAbrir(); }}
       className={cn("cartao-criador group flex cursor-pointer flex-col transition-transform hover:-translate-y-0.5", p.inativo && "opacity-70")}>
-      <span aria-hidden className="relative block h-[38px] rounded-t-[23px]" style={{ background: `linear-gradient(120deg, ${accent}66, ${accent})` }}>
-        <AroInsta ativo={p.aguardando > 0} tamanho={44} className="absolute -bottom-5 left-3">
-          <span className="relative grid h-full w-full place-items-center text-[0.9375rem]"
+      {/* MESMA ALTURA EM TODOS (Gabriela, 01/12/2026: "ficou desconfigurado os
+          primeiros" e "a logo poderia ser maior"). Foto de 52px; toda linha
+          existe sempre (sem @ vira "sem @", cada selo na sua linha, os três
+          botões sempre lá), então nenhum cartão sobra com buraco no meio. */}
+      <span aria-hidden className="relative block h-[40px] rounded-t-[23px]" style={{ background: `linear-gradient(120deg, ${accent}66, ${accent})` }}>
+        <AroInsta ativo={p.aguardando > 0} tamanho={52} className="absolute -bottom-6 left-3">
+          <span className="relative grid h-full w-full place-items-center text-[1.0625rem]"
             style={{ background: p.cor ? accent : "linear-gradient(135deg,#9CA3AF,#6B7280)", color: p.cor ? p.corTexto : "#fff" }}>
             {(p.nome.trim().charAt(0) || "?").toUpperCase()}
             {p.avatar && <img src={p.avatar} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 w-full h-full object-cover" />}
           </span>
         </AroInsta>
       </span>
-      <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-7">
+      <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-8">
         <p className="font-display text-[0.9375rem] font-extrabold leading-tight text-foreground truncate w-full">{p.nome || "Sem nome"}</p>
-        {p.instagram && <p className="-mt-0.5 text-[0.71875rem] text-muted-foreground font-body truncate w-full">@{p.instagram.replace(/^@/, "")}</p>}
-        <div className="flex flex-wrap gap-1">
+        <p className="-mt-0.5 text-[0.71875rem] text-muted-foreground font-body truncate w-full">{p.instagram ? `@${p.instagram.replace(/^@/, "")}` : "sem @"}</p>
+        <div className="flex min-w-0 flex-col items-start gap-1">
           <Etiqueta tom={p.aguardando > 0 ? "amarelo" : p.temLink ? "verde" : "areia"} className="max-w-full truncate px-2 py-0.5 text-[0.6875rem]">
             <span className="truncate">{p.status}</span>
           </Etiqueta>
-          <Etiqueta tom={p.usaCria ? "amarelo" : "areia"} className="px-2 py-0.5 text-[0.6875rem]">{p.usaCria ? "Usa o Cria" : "Aprova por link"}</Etiqueta>
-          {p.inativo && <Etiqueta tom="areia" className="px-2 py-0.5 text-[0.6875rem]">Inativo</Etiqueta>}
+          <span className="flex max-w-full flex-wrap gap-1">
+            <Etiqueta tom={p.usaCria ? "amarelo" : "areia"} className="px-2 py-0.5 text-[0.6875rem]">{p.usaCria ? "Usa o Cria" : "Aprova por link"}</Etiqueta>
+            {p.inativo && <Etiqueta tom="areia" className="px-2 py-0.5 text-[0.6875rem]">Inativo</Etiqueta>}
+          </span>
         </div>
         <div className="mt-auto flex items-center gap-1 pt-1.5">
           {/* Fundo na cor do cliente a ~15% (sufixo 26 no hex), texto do modo. */}
           <Button size="sm" variant="outline" className="h-8 min-w-0 flex-1 rounded-full px-2 text-xs font-extrabold text-foreground hover:brightness-95"
-            style={{ background: `${accent}26`, borderColor: `${accent}59` }}
+            style={{ background: `${corBotao}26`, borderColor: `${corBotao}59` }}
             onClick={(e) => { e.stopPropagation(); p.onAbrir(); }}>Abrir ficha</Button>
-          {p.temLink && (
-            <>
-              <Button size="sm" variant="outline" className="h-8 w-8 shrink-0 rounded-full border-[var(--borda-criador)] bg-background p-0" title="Copiar link de aprovação" aria-label="Copiar link de aprovação"
-                onClick={(e) => { e.stopPropagation(); p.onCopiarLink?.(); }}>
-                <Link2 className="h-3.5 w-3.5" />
-              </Button>
-              <Button size="sm" variant="outline" className="h-8 w-8 shrink-0 rounded-full border-[var(--borda-criador)] bg-background p-0" title="Ir para os posts" aria-label="Ir para os posts"
-                onClick={(e) => { e.stopPropagation(); p.onPosts?.(); }}>
-                <Send className="h-3.5 w-3.5" />
-              </Button>
-            </>
-          )}
+          {/* Sem link de aprovação, o botão de copiar fica lá, apagado, explicando
+              o porquê; ir pros posts funciona sempre (é a aba do cliente). */}
+          <Button size="sm" variant="outline" disabled={!p.temLink}
+            className="h-8 w-8 shrink-0 rounded-full border-[var(--borda-criador)] bg-background p-0 disabled:opacity-35"
+            title={p.temLink ? "Copiar link de aprovação" : "Ainda sem link de aprovação (ative o Cria Post do cliente)"}
+            aria-label={p.temLink ? "Copiar link de aprovação" : "Ainda sem link de aprovação"}
+            onClick={(e) => { e.stopPropagation(); p.onCopiarLink?.(); }}>
+            <Link2 className="h-3.5 w-3.5" />
+          </Button>
+          <Button size="sm" variant="outline" className="h-8 w-8 shrink-0 rounded-full border-[var(--borda-criador)] bg-background p-0" title="Ir para os posts" aria-label="Ir para os posts"
+            onClick={(e) => { e.stopPropagation(); p.onPosts?.(); }}>
+            <Send className="h-3.5 w-3.5" />
+          </Button>
         </div>
       </div>
     </div>
