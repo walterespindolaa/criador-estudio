@@ -149,12 +149,13 @@ export function MonthOverviewPanel() {
 
   return (
     // data-tour="gh-mes": alvo do passo "Visão geral do mês" no tour da home do gestor.
-    <section data-tour="gh-mes" className="rounded-3xl border border-border bg-card p-4 sm:p-5 mb-8">
+    // Cartão do visual criador (Walter, 01/12/2026): cabeçalho de 56px com linha.
+    <section data-tour="gh-mes" className="cartao-criador">
       {/* Cabeçalho + seletor de mês */}
-      <div className="flex items-center justify-between gap-2 mb-4">
+      <div className="cartao-criador-topo is-neutro justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><CalendarRange className="h-4 w-4" /></span>
-          <h2 className="text-sm font-display font-bold text-foreground truncate">Visão geral do mês</h2>
+          <h2 className="font-display text-[1.125rem] font-extrabold text-foreground truncate">Visão geral do mês</h2>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {/* Seletor de mês só aparece quando o painel está expandido */}
@@ -181,7 +182,7 @@ export function MonthOverviewPanel() {
       </div>
 
       {/* Conteúdo do painel: some quando recolhido pelo olhinho */}
-      {open && (<>
+      {open && (<div className="p-4 sm:p-5">
       {isLoading ? (
         <div className="h-48 rounded-2xl bg-muted animate-pulse" />
       ) : total === 0 ? (
@@ -275,7 +276,7 @@ export function MonthOverviewPanel() {
           </div>
         </div>
       )}
-      </>)}
+      </div>)}
     </section>
   );
 }

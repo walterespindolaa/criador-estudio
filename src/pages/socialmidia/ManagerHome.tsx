@@ -5,7 +5,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { Camera, ArrowRight, Ticket, Settings, Users, Sparkles, Check, Gift, Wallet, Send, CalendarDays, Eye, EyeOff, Heart, Clock, RotateCcw, ChevronRight, ChevronDown } from "lucide-react";
 import { useOperationSignals, type HealthLevel } from "@/hooks/useOperationSignals";
 import { OrganicBlobs } from "@/components/brand/OrganicBlobs";
-import { CRIA_HEX, MODULE_COLOR, type CriaColor } from "@/lib/moduleTheme";
+import { CRIA_HEX, type CriaColor } from "@/lib/moduleTheme";
 import { formatBRL } from "@/lib/money";
 import { useManagerApprovalOverview } from "@/hooks/useApprovals";
 import { toast } from "sonner";
@@ -24,6 +24,8 @@ import { useCrmClients } from "@/hooks/useCrm";
 import { clienteInativo } from "@/lib/cliente-status";
 import { useMonthMoneyPJ } from "@/hooks/useFinance";
 import { useAllExternalPosts, useExternalClients } from "@/hooks/useCriaPost";
+import { FaixaModulo, CartaoCriador, BlocoNumero, Etiqueta, IconeTom, AroInsta } from "@/components/visual/Criador";
+import { TOM, TOM_DO_MODULO, tomVars, type Tom } from "@/lib/visualCriador";
 import { MonthOverviewPanel } from "@/components/accounts/MonthOverviewPanel";
 import ParceiroHome from "@/pages/socialmidia/ParceiroHome";
 import { HojeOperacao } from "@/components/accounts/HojeOperacao";
@@ -37,27 +39,6 @@ import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { FORMAT_LABELS } from "@/lib/constants";
 import { CartaoQuantoSobra } from "@/components/accounts/QuantoSobra";
 import { cumprirPromessa, promessaPendente } from "@/lib/promessaAnuncio";
-
-// Card do painel. A cor é a do módulo pra onde ele leva: a pessoa aprende
-// a cor uma vez e depois navega no automático, sem ler.
-function Painel({ color, icon: Icon, valor, label, to, destaque, masked }: {
-  color: CriaColor; icon: typeof Users; valor: string; label: string; to: string; destaque?: boolean; masked?: boolean;
-}) {
-  const hex = CRIA_HEX[color];
-  return (
-    <Link to={to}
-      className="group relative min-w-0 rounded-2xl border border-border bg-background/70 backdrop-blur-sm p-3.5 transition-all hover:-translate-y-0.5 hover:shadow-md"
-      style={{ borderLeftWidth: 3, borderLeftColor: hex, ...(destaque ? { background: `${hex}0f` } : {}) }}>
-      <span className="grid h-9 w-9 place-items-center rounded-xl mb-2" style={{ background: `${hex}1f`, color: hex }}>
-        <Icon className="h-4 w-4" />
-      </span>
-      {/* min-w-0 no card + break-words no valor: uma mensalidade alta (ex.: R$ 120.000,00)
-          quebra a linha em vez de estourar o card na grade de 2 colunas do mobile. */}
-      <p className="text-lg sm:text-xl font-display font-extrabold text-foreground leading-tight tabular-nums break-words">{masked ? "••••" : valor}</p>
-      <p className="text-[0.6875rem] font-body text-muted-foreground mt-1 leading-tight">{label}</p>
-    </Link>
-  );
-}
 
 function initial(name?: string | null) { return name ? name.trim().charAt(0).toUpperCase() : "?"; }
 // O ícone de cada módulo vem de MODULE_ICON (fonte única, no ManagerLayout),
@@ -235,10 +216,10 @@ function ManagerHomeSocialMidia() {
   const { data: allExtPosts = [] } = useAllExternalPosts();
   const { clients: extClients } = useExternalClients();
   const extClientById = new Map(extClients.map((e) => [e.id, e]));
-  const APPROVAL_META: Record<string, { label: string; cls: string; icon: typeof Clock }> = {
-    pendente: { label: "Aguardando", cls: "bg-yellow-100 text-yellow-900 border border-yellow-300", icon: Clock },
-    ajuste_solicitado: { label: "Em ajuste", cls: "bg-orange-100 text-orange-800 border border-orange-200", icon: RotateCcw },
-    aprovado: { label: "Aprovado", cls: "bg-green-100 text-green-700 border border-green-200", icon: Check },
+  const APPROVAL_META: Record<string, { label: string; tom: Tom; icon: typeof Clock }> = {
+    pendente: { label: "Aguardando", tom: "amarelo", icon: Clock },
+    ajuste_solicitado: { label: "Em ajuste", tom: "laranja", icon: RotateCcw },
+    aprovado: { label: "Aprovado", tom: "verde", icon: Check },
   };
   const recentApprovals = allExtPosts
     .filter((p) => p.approval_status === "pendente" || p.approval_status === "ajuste_solicitado" || p.approval_status === "aprovado")
@@ -315,382 +296,388 @@ function ManagerHomeSocialMidia() {
     finally { setCropOpen(false); setRawImageSrc(null); }
   };
 
+  // VISUAL CRIADOR (Walter, 01/12/2026, mockup aprovado): números do Início em
+  // blocos de cor cheia; o 4º bloco (Agenda) passa a mostrar quantos itens a
+  // semana tem, contados da própria "Sua semana" abaixo, e segue abrindo a Agenda.
+  const itensDaSemana = diasDaSemana.reduce((s, d) => s + d.itens.length, 0);
+  const periodoSemana = (() => {
+    const MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    const a = parseDateOnly(diasDaSemana[0].dia); const b = parseDateOnly(diasDaSemana[4].dia);
+    return a.getMonth() === b.getMonth() ? `${a.getDate()} a ${b.getDate()} de ${MES[b.getMonth()]}` : `${a.getDate()} de ${MES[a.getMonth()]} a ${b.getDate()} de ${MES[b.getMonth()]}`;
+  })();
+  const dataHoje = (() => {
+    const s = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+    return s.replace("-feira", "");
+  })();
+  const temHoje = signals.length > 0;
+  const numeros = (
+    <div data-tour="gh-numeros" className="relative">
+      {/* Olho único: oculta TODOS os números dos cards de uma vez. */}
+      <button type="button" onClick={toggleMasked}
+        className="absolute -top-7 right-0 flex items-center gap-1.5 text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground transition-colors"
+        aria-label={masked ? "Mostrar números" : "Ocultar números"}>
+        {masked ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+        {masked ? "Mostrar" : "Ocultar"}
+      </button>
+      <div className={cn("grid grid-cols-2 gap-3", !temHoje && "lg:grid-cols-4")}>
+        <BlocoNumero forte tom="rosa" valor={masked ? "••••" : String(ativos)} rotulo={ativos === 1 ? "cliente ativo" : "clientes ativos"} to="/socialmidia/clientes" />
+        <BlocoNumero forte tom="azul" valor={masked ? "••••" : formatBRL(money.previstoBruto)} rotulo="previsto neste mês" to="/socialmidia/criacaixa/empresa/visao" />
+        <BlocoNumero forte tom="amarelo" valor={masked ? "••••" : String(pendentes)} rotulo={pendentes === 1 ? "post esperando o cliente" : "posts esperando o cliente"} to="/socialmidia/aprovacoes" />
+        <BlocoNumero forte tom="verde" valor={masked ? "••••" : String(itensDaSemana)} rotulo={<>na sua semana · Agenda</>} to="/socialmidia/agenda" />
+      </div>
+    </div>
+  );
+
   return (
-    <div>
+    <div className="flex flex-col gap-6">
       {/* ═══ PAINEL DE ABERTURA ═══
           Era saudação + "Aqui está o resumo do seu dia" e nenhum resumo aparecia.
-          Agora o resumo existe de verdade: quanto você fatura, quantos clientes,
-          o que está travado esperando aprovação. E os atalhos na cor de cada módulo. */}
-      <section className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-7 mb-6">
-        <OrganicBlobs color="laranja" />
-
-        <div className="relative flex items-center gap-4 flex-wrap">
-          <button type="button" onClick={() => fileInputRef.current?.click()}
-            className="relative w-[72px] h-[72px] rounded-3xl bg-gradient-to-br from-primary via-purple-600 to-pink-500 p-[3px] shrink-0 hover:scale-[1.02] transition-transform" aria-label="Trocar foto">
-            <div className="w-full h-full rounded-3xl bg-card overflow-hidden flex items-center justify-center">
-              {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" loading="lazy" />
-                : <span className="text-3xl font-display font-extrabold text-primary">{initial(profile?.name)}</span>}
-            </div>
-            <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary border-2 border-background flex items-center justify-center shadow-sm"><Camera className="h-3.5 w-3.5 text-primary-foreground" /></div>
-          </button>
-          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarSelect} />
-
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">{greeting(profile?.name)}</h1>
-            <p className="text-sm sm:text-sm text-[0.9375rem] leading-relaxed text-muted-foreground font-body mt-1.5">
-              {counts.total > 0
-                ? <><strong className="text-foreground">{counts.total}</strong> {counts.total === 1 ? "coisa precisa" : "coisas precisam"} de você hoje{counts.red > 0 ? <>, <span className="whitespace-nowrap font-medium text-red-600/90">{counts.red} urgente{counts.red > 1 ? "s" : ""}</span></> : null}. Comece pelo topo da lista.</>
-                : ativos > 0
-                  ? <>Tudo em dia. Bom momento pra adiantar a semana.</>
-                  : <>Bora colocar a sua operação de pé. Comece cadastrando o primeiro cliente.</>}
-            </p>
-          </div>
-
-          {lastClient && (
-            <button type="button" onClick={() => navigate(`/socialmidia/clientes/${lastClient.id}/visao-geral`)}
-              className="flex items-center gap-3 rounded-2xl border border-border bg-background/70 backdrop-blur-sm px-4 py-2.5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md w-full justify-between sm:w-auto sm:justify-start sm:shrink-0">
-              <span className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full font-display font-bold text-white text-sm" style={{ background: "linear-gradient(135deg,#0F6E56,#1d9e75)" }}>
+          Agora o resumo existe de verdade. Visual criador (01/12/2026): faixa rosa
+          com bolas de cor, foto com o aro dos stories e o adesivo do urgente. */}
+      <FaixaModulo
+        tom="rosa"
+        claro
+        eyebrow={dataHoje}
+        titulo={greeting(profile?.name)}
+        antes={
+          <>
+            <button type="button" onClick={() => fileInputRef.current?.click()}
+              className="relative shrink-0 transition-transform hover:scale-[1.02]" aria-label="Trocar foto">
+              <AroInsta ativo tamanho={72}>
+                {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  : <span className="text-[1.75rem] text-primary">{initial(profile?.name)}</span>}
+              </AroInsta>
+              <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full border-2 border-background bg-primary shadow-sm"><Camera className="h-3.5 w-3.5 text-primary-foreground" /></span>
+            </button>
+            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarSelect} />
+          </>
+        }
+        sub={
+          counts.total > 0
+            ? <><strong>{counts.total}</strong> {counts.total === 1 ? "coisa precisa" : "coisas precisam"} de você hoje{counts.red > 0 ? <>, <span className="whitespace-nowrap font-bold text-red-700 dark:text-red-400">{counts.red} urgente{counts.red > 1 ? "s" : ""}</span></> : null}. Comece pelo topo da lista.</>
+            : ativos > 0
+              ? <>Tudo em dia. Bom momento pra adiantar a semana.</>
+              : <>Bora colocar a sua operação de pé. Comece cadastrando o primeiro cliente.</>
+        }
+      >
+        {counts.red > 0 && (
+          <span className="hidden -rotate-[4deg] rounded-[14px] bg-[#0A0A0A] px-3.5 py-2 font-display text-[0.9375rem] font-extrabold text-[#FFCF03] sm:inline-block">
+            {counts.red} urgente{counts.red > 1 ? "s" : ""}
+          </span>
+        )}
+        {lastClient && (
+          <button type="button" onClick={() => navigate(`/socialmidia/clientes/${lastClient.id}/visao-geral`)}
+            className="flex w-full min-h-[48px] items-center justify-between gap-3 rounded-full bg-card py-2 pl-2 pr-4 text-left text-foreground shadow-[0_8px_20px_-12px_rgba(140,42,92,.45)] transition-transform hover:-translate-y-0.5 sm:w-auto sm:justify-start">
+            <AroInsta ativo tamanho={34}>
+              <span className="relative grid h-full w-full place-items-center text-[0.6875rem] text-primary">
                 {initial(lastClient.name)}
                 {lastClient.logo && <img src={lastClient.logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" />}
               </span>
-              <span className="min-w-0">
-                <span className="block text-[0.625rem] font-body font-semibold uppercase tracking-wider text-muted-foreground">Continuar de onde parou</span>
-                <span className="block truncate text-[0.8125rem] font-display font-bold text-foreground max-w-[160px]">{lastClient.name}</span>
-              </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-primary" />
-            </button>
-          )}
+            </AroInsta>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[0.625rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">Continuar de onde parou</span>
+              <span className="block max-w-[180px] truncate text-[0.875rem] font-body font-extrabold">{lastClient.name}</span>
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0 text-primary" />
+          </button>
+        )}
+        {/* A engrenagem que ficava aqui virou duplicata: agora existe uma no
+            header mobile, que é onde a pessoa espera encontrar. */}
+      </FaixaModulo>
 
-          {/* A engrenagem que ficava aqui virou duplicata: agora existe uma no
-              header mobile, que é onde a pessoa espera encontrar. */}
+      {/* ═══ CLIENTES COMO STORIES ═══ (visual criador, 01/12/2026)
+          Era a grade "Seus clientes". Mesma lista, mesma saúde (aro colorido =
+          tem coisa esperando você; o motivo fica embaixo do nome e no tooltip),
+          mesmo selo "Usa o Cria" / "Aprova por link" e a mesma setinha de
+          recolher. Rola de lado no celular. */}
+      <section>
+        <div className="mb-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          {/* Setinha pra recolher/expandir a lista (persistido em localStorage). */}
+          <button data-tour="gh-clientes-abrir" type="button" onClick={toggleClientes} className="flex items-center gap-1.5"
+            aria-expanded={clientesOpen} aria-label={clientesOpen ? "Recolher clientes" : "Expandir clientes"}>
+            <h2 className="font-display text-[1.25rem] font-extrabold text-foreground">Clientes</h2>
+            <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${clientesOpen ? "rotate-180" : ""}`} />
+          </button>
+          <span className="hidden text-[0.8125rem] font-body text-muted-foreground sm:inline">aro colorido = tem coisa esperando você</span>
+          <button onClick={() => navigate("/socialmidia/clientes")} className="ml-auto flex items-center gap-1 text-[0.8125rem] font-body font-extrabold text-primary hover:underline">Ver todos <ArrowRight className="h-3 w-3" /></button>
         </div>
-
+        {clientesOpen && (
+        <TooltipProvider delayDuration={120}>
+          <div data-tour="gh-clientes" className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1.5 pt-1 sm:mx-0 sm:px-0.5">
+            {/* CARTEIRA VAZIA (pente fino 23/09/2026): antes a home dizia "bora
+                colocar a operação de pé" e não tinha nenhum botão. Agora o card
+                de "primeiro cliente" leva pro onboarding da agência, que cria o
+                cliente, conecta o Instagram e mostra o que fazer depois. */}
+            {clientesHome.length === 0 && (
+              <button type="button" data-tour-adiar="" onClick={() => navigate("/comecar-agencia?step=2")}
+                className="flex min-h-[88px] w-full items-center gap-4 rounded-[24px] border-2 border-dashed border-primary/40 bg-primary/5 p-5 text-left transition-colors hover:bg-primary/10">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><Users className="h-6 w-6" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-display font-bold text-foreground">Cadastrar o primeiro cliente</span>
+                  <span className="block text-sm font-body text-muted-foreground">Nome e @ bastam. Em dois minutos você já manda o primeiro post pra aprovação.</span>
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0 text-primary" />
+              </button>
+            )}
+            {clientesHome.map((c) => {
+              const cor = (c as { color?: string | null }).color || "#0F6E56";
+              const h = healthByClient.get(c.id);
+              const pend = !!h && h.level !== "g";
+              const nome = nomeDe(c) || c.name || "Sem nome";
+              return (
+                <Tooltip key={c.id}>
+                  <TooltipTrigger asChild>
+                    <button type="button" onClick={() => navigate(`/socialmidia/clientes/${c.id}/visao-geral`)}
+                      aria-label={`${nome}${h ? `. ${h.reason}` : ""}`}
+                      className="flex w-[84px] shrink-0 flex-col items-center gap-1.5 text-center">
+                      <AroInsta ativo={pend} tamanho={72} className={!pend ? "!bg-[var(--borda-criador)]" : undefined}>
+                        <span className="relative grid h-full w-full place-items-center text-[1.125rem] text-white" style={{ background: cor }}>
+                          {initial(nome)}
+                          {c.logo && <img src={c.logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" />}
+                        </span>
+                      </AroInsta>
+                      <span className="w-full truncate text-[0.75rem] font-body font-bold leading-tight text-foreground">{nome}</span>
+                      {h && (
+                        <span className={cn("max-w-full truncate rounded-full px-2 py-0.5 text-[0.65625rem] font-body leading-tight",
+                          pend ? "bg-[#0A0A0A] font-extrabold text-[#FFCF03] dark:bg-foreground dark:text-background" : "font-bold text-muted-foreground")}>{h.reason}</span>
+                      )}
+                      <span className={cn("text-[0.625rem] font-body font-bold", c.cria_owner_id ? "text-primary" : "text-muted-foreground")}>{c.cria_owner_id ? "Usa o Cria" : "Aprova por link"}</span>
+                    </button>
+                  </TooltipTrigger>
+                  {h && <TooltipContent>{h.reason}</TooltipContent>}
+                </Tooltip>
+              );
+            })}
+          </div>
+        </TooltipProvider>
+        )}
       </section>
 
-      {/* HOJE (Walter, 29/11/2026; mockup aprovado): a lista do dia sobe pro topo,
-          logo abaixo da saudação, e é a primeira coisa no celular. Engloba o
-          antigo "Sua operação hoje" (que ficava no fim) e as demandas de quem
-          também é parceira (antes um bloco à parte, o BlocoMinhasDemandas). */}
-      <HojeOperacao signals={signals} />
+      {/* HOJE (Walter, 29/11/2026; mockup aprovado): a lista do dia, de todos os
+          clientes. No computador divide a linha com os números (visual criador,
+          01/12/2026); no celular vem antes deles. */}
+      <div className={cn("grid gap-6", temHoje && "lg:grid-cols-12 lg:items-start")}>
+        {temHoje && <div className="min-w-0 lg:col-span-8"><HojeOperacao signals={signals} /></div>}
+        <div className={cn("flex min-w-0 flex-col gap-6 pt-7", temHoje && "lg:col-span-4")}>
+          {numeros}
+        </div>
+      </div>
 
       {/* A CONTA DE QUANTO SOBRA (Walter, 30/11/2026): convite logo abaixo do
-          "Hoje", que continua sendo a primeira coisa no celular. Some quando a
-          pessoa guarda a primeira conta ou toca em "Agora não". */}
-      {/* Quem veio do anúncio "chuta quanto sobra" recebe a conta aberta, uma
-          vez (ver src/lib/promessaAnuncio.ts). */}
+          "Hoje". Some quando a pessoa guarda a primeira conta ou toca em "Agora
+          não". Quem veio do anúncio "chuta quanto sobra" recebe a conta aberta,
+          uma vez (ver src/lib/promessaAnuncio.ts). */}
       <CartaoQuantoSobra
         userId={user?.id}
         abrirSozinho={promessaPendente(user) === "conta"}
         aoAbrirSozinho={() => cumprirPromessa(user?.id)}
       />
 
-      {/* Os números que importam. Antes o dashboard não mostrava NENHUM. */}
-      <div data-tour="gh-numeros" className="relative mt-6 mb-7">
-        {/* Olho único: oculta TODOS os números dos cards de uma vez. */}
-        <button type="button" onClick={toggleMasked}
-          className="absolute -top-6 right-0 flex items-center gap-1.5 text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground transition-colors"
-          aria-label={masked ? "Mostrar números" : "Ocultar números"}>
-          {masked ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-          {masked ? "Mostrar" : "Ocultar"}
-        </button>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <Painel color="rosa" icon={Users} valor={String(ativos)} label={ativos === 1 ? "cliente ativo" : "clientes ativos"} to="/socialmidia/clientes" masked={masked} />
-          <Painel color="azul" icon={Wallet} valor={formatBRL(money.previstoBruto)} label="previsto neste mês" to="/socialmidia/criacaixa/empresa/visao" masked={masked} />
-          <Painel color="laranja" icon={Send} valor={String(pendentes)} label={pendentes === 1 ? "post esperando o cliente" : "posts esperando o cliente"} to="/socialmidia/aprovacoes" destaque={pendentes > 0} masked={masked} />
-          <Painel color="amarelo" icon={CalendarDays} valor="Agenda" label="a sua semana" to="/socialmidia/agenda" />
-        </div>
-      </div>
-
-      {/* ═══ SUA SEMANA ═══ faixa de segunda a sexta, acima dos módulos. */}
-      <h2 className="text-sm font-display font-semibold text-muted-foreground uppercase tracking-wider mb-3">Sua semana</h2>
-      <div className="mb-7 flex gap-3 overflow-x-auto pb-1 snap-x md:grid md:grid-cols-5 md:overflow-visible md:pb-0">
-        {diasDaSemana.map((d) => (
-          <button key={d.dia} type="button" onClick={() => navigate("/socialmidia/agenda")} aria-label={`Abrir a agenda. ${d.rot} ${d.num}`}
-            /* flex-col + justify-start (13/11/2026): o cartão é um <button>, e botão
-               centraliza o conteúdo na vertical. Dia com 1 item ficava com o
-               "SEG 9" no meio do cartão e dia cheio com ele no topo: cada dia numa
-               altura ("meio feio, desorganizado"). Agora todos começam do topo. */
-            className={cn("flex min-h-[112px] w-[68vw] max-w-[260px] shrink-0 snap-start flex-col items-stretch justify-start rounded-2xl border bg-card p-3.5 text-left transition-shadow hover:shadow-warm-md md:w-auto md:max-w-none",
-              d.hoje ? "border-primary ring-1 ring-primary/30" : "border-border")}>
-            <div className="mb-2 flex items-baseline gap-1.5">
-              <span className={cn("text-[0.6875rem] font-body font-bold uppercase tracking-wider", d.hoje ? "text-primary" : "text-muted-foreground")}>{d.rot}</span>
-              <span className="text-xl font-display font-extrabold text-foreground">{d.num}</span>
-              {d.hoje && <span className="ml-auto text-[0.625rem] font-body font-bold uppercase text-primary">Hoje</span>}
-            </div>
-            {d.itens.length === 0
-              ? <p className="text-[0.78125rem] font-body text-muted-foreground/70">dia livre</p>
-              : d.itens.slice(0, 4).map((it, i) => (
-                <p key={i} className="mt-1 flex items-center gap-1.5 text-[0.78125rem] font-body font-medium text-foreground">
-                  <i className="block h-2 w-2 shrink-0 rounded-full" style={{ background: it.cor }} />
-                  <span className="truncate">{it.texto}</span>
-                </p>
-              ))}
-            {d.itens.length > 4 && <p className="mt-1 text-[0.71875rem] font-body font-semibold text-muted-foreground">+{d.itens.length - 4} no dia</p>}
-          </button>
-        ))}
-      </div>
-
-      {/* ═══ VISÃO GERAL DO MÊS ═══
-          Painel de produção do mês pro gestor se organizar: contagem de posts do
-          Cria Post por status (todos os clientes), total, destaques e mini evolução.
-          Só dados reais (useAllExternalPosts). */}
-      <MonthOverviewPanel />
-
-      {/* ═══ SEUS CLIENTES ═══ (2ª seção)
-          A saúde de cada cliente virou parte do card: bolinha colorida com tooltip
-          no hover (desktop) e o texto do status logo abaixo do nome (mobile, sem
-          hover). Não existe mais faixa "Saúde dos clientes" separada. */}
-      <div className="flex items-center justify-between mb-3">
-        {/* Setinha pra recolher/expandir a lista (persistido em localStorage). */}
-        <button data-tour="gh-clientes-abrir" type="button" onClick={toggleClientes} className="flex items-center gap-1.5"
-          aria-expanded={clientesOpen} aria-label={clientesOpen ? "Recolher clientes" : "Expandir clientes"}>
-          <h2 className="text-sm font-display font-semibold text-muted-foreground uppercase tracking-wider">Seus clientes</h2>
-          <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${clientesOpen ? "rotate-180" : ""}`} />
-        </button>
-        <button onClick={() => navigate("/socialmidia/clientes")} className="text-primary font-body font-bold text-xs flex items-center gap-1 hover:underline">Ver todos <ArrowRight className="h-3 w-3" /></button>
-      </div>
-      {clientesOpen && (
-      <TooltipProvider delayDuration={120}>
-        <div data-tour="gh-clientes" className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
-          {/* CARTEIRA VAZIA (pente fino 23/09/2026): antes a home dizia "bora
-              colocar a operação de pé" e não tinha nenhum botão. Agora o card
-              de "primeiro cliente" leva pro onboarding da agência, que cria o
-              cliente, conecta o Instagram e mostra o que fazer depois. */}
-          {clientesHome.length === 0 && (
-            <button type="button" data-tour-adiar="" onClick={() => navigate("/comecar-agencia?step=2")}
-              className="col-span-2 lg:col-span-3 text-left rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 p-5 flex items-center gap-4 transition-colors hover:bg-primary/10 min-h-[88px]">
-              <span className="w-12 h-12 rounded-xl bg-primary text-primary-foreground grid place-items-center shrink-0"><Users className="h-6 w-6" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-base font-display font-bold text-foreground">Cadastrar o primeiro cliente</span>
-                <span className="block text-sm font-body text-muted-foreground">Nome e @ bastam. Em dois minutos você já manda o primeiro post pra aprovação.</span>
-              </span>
-              <ArrowRight className="h-5 w-5 text-primary shrink-0" />
+      {/* ═══ SUA SEMANA ═══ de segunda a sexta. Faixa azul (visual criador). */}
+      <CartaoCriador tom="azul" titulo="Sua semana" sub={periodoSemana}
+        direita={<button type="button" onClick={() => navigate("/socialmidia/agenda")} className="text-[0.8125rem] font-body font-extrabold hover:underline">Abrir a agenda</button>}>
+        <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 snap-x sm:-mx-5 sm:px-5 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0 md:pb-0">
+          {diasDaSemana.map((d) => (
+            <button key={d.dia} type="button" onClick={() => navigate("/socialmidia/agenda")} aria-label={`Abrir a agenda. ${d.rot} ${d.num}`}
+              /* flex-col + justify-start (13/11/2026): o cartão é um <button>, e botão
+                 centraliza o conteúdo na vertical. Agora todos começam do topo. */
+              className={cn("flex min-h-[124px] w-[68vw] max-w-[260px] shrink-0 snap-start flex-col items-stretch justify-start rounded-[18px] p-3.5 text-left transition-shadow hover:shadow-warm-md md:w-auto md:max-w-none",
+                d.hoje ? "border-2 border-[#EA4918] bg-[#FFF1EB] dark:bg-[hsl(var(--cria-laranja)/0.14)]" : "border border-[var(--borda-criador)] bg-background")}>
+              <div className="mb-2.5 flex items-baseline gap-1.5">
+                <span className={cn("text-[0.6875rem] font-body font-extrabold uppercase tracking-wider", d.hoje ? "text-primary" : "text-muted-foreground")}>{d.rot}</span>
+                <span className="font-display text-2xl font-extrabold leading-none text-foreground">{d.num}</span>
+                {d.hoje && <span className="ml-auto text-[0.625rem] font-body font-extrabold uppercase text-primary">Hoje</span>}
+              </div>
+              {d.itens.length === 0
+                ? <p className="text-[0.78125rem] font-body italic text-muted-foreground/80">dia livre</p>
+                : d.itens.slice(0, 4).map((it, i) => (
+                  <p key={i} className="mb-1.5 flex items-center gap-1.5 rounded-[10px] bg-muted px-2 py-1 text-[0.75rem] font-body font-bold text-foreground">
+                    <i className="block h-2 w-2 shrink-0 rounded-full" style={{ background: it.cor }} />
+                    <span className="truncate">{it.texto}</span>
+                  </p>
+                ))}
+              {d.itens.length > 4 && <p className="mt-0.5 text-[0.71875rem] font-body font-semibold text-muted-foreground">+{d.itens.length - 4} no dia</p>}
             </button>
-          )}
-          {clientesHome.map((c) => {
-            const cor = (c as { color?: string | null }).color || "#0F6E56";
-            const h = healthByClient.get(c.id);
-            return (
-              <button key={c.id} type="button" onClick={() => navigate(`/socialmidia/clientes/${c.id}/visao-geral`)}
-                className="relative overflow-hidden text-left bg-card border border-border rounded-2xl p-4 pt-5 transition-all hover:-translate-y-0.5 hover:shadow-md">
-                <span aria-hidden className="absolute top-0 inset-x-0 h-1.5" style={{ background: cor }} />
-                <div className="flex items-center gap-2.5">
-                  <span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full text-white text-sm font-display font-bold" style={{ background: cor }}>
-                    {initial(nomeDe(c) || c.name)}
-                    {c.logo && <img src={c.logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-display font-bold text-foreground truncate">{nomeDe(c) || c.name || "Sem nome"}</span>
-                    {c.instagram && <span className="block text-[0.6875rem] font-body text-muted-foreground truncate">@{c.instagram.replace(/^@/, "")}</span>}
-                  </span>
-                  {/* Bolinha de saúde: tooltip no hover diz o que significa. */}
-                  {h && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span className="h-2.5 w-2.5 rounded-full shrink-0 mt-0.5 cursor-help" style={{ background: HEALTH_HEX[h.level] }} aria-label={h.reason} />
-                      </TooltipTrigger>
-                      <TooltipContent>{h.reason}</TooltipContent>
-                    </Tooltip>
-                  )}
-                </div>
-                {/* Texto do status: no mobile (sem hover) é onde a saúde aparece. */}
-                {h && <p className="text-[0.6875rem] font-body text-muted-foreground mt-2 leading-snug line-clamp-1">{h.reason}</p>}
-                <div className="flex gap-1.5 mt-2.5 flex-wrap">
-                  <span className={`text-[0.65625rem] font-bold px-2 py-0.5 rounded-full ${c.cria_owner_id ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{c.cria_owner_id ? "Usa o Cria" : "Aprova por link"}</span>
-                </div>
-              </button>
-            );
-          })}
+          ))}
         </div>
-      </TooltipProvider>
-      )}
+      </CartaoCriador>
+
+      {/* ═══ VISÃO GERAL DO MÊS + APROVAÇÕES RECENTES ═══ lado a lado no computador. */}
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+        {/* Painel de produção do mês: contagem de posts do Cria Post por status
+            (todos os clientes), total, destaques e mini evolução. */}
+        <div className="min-w-0 lg:col-span-7"><MonthOverviewPanel /></div>
+
+        {/* Agrega os posts de aprovação por link de TODOS os clientes do gestor
+            (Cria Post), não só da conta que conectou o CRIA. Faixa rosa. */}
+        <CartaoCriador tom="rosa" titulo="Aprovações recentes" className="min-w-0 lg:col-span-5" corpoClassName="p-2 sm:p-3"
+          direita={<button type="button" onClick={() => navigate("/socialmidia/aprovacoes")} className="flex items-center gap-1 text-[0.8125rem] font-body font-extrabold hover:underline">Ver todas <ArrowRight className="h-3 w-3" /></button>}>
+          {recentApprovals.length > 0 ? (
+            <div data-tour="gh-aprovacoes">
+              {recentApprovals.map((p) => {
+                const ext = extClientById.get(p.external_client_id);
+                const meta = APPROVAL_META[p.approval_status ?? "pendente"] ?? APPROVAL_META.pendente;
+                const MetaIcon = meta.icon;
+                const to = ext?.crm_client_id ? `/socialmidia/clientes/${ext.crm_client_id}/posts` : "/socialmidia/criapost";
+                return (
+                  <button key={p.id} type="button" onClick={() => navigate(to)}
+                    className="flex w-full items-center gap-3 rounded-2xl border-b border-[var(--borda-criador)] px-2.5 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/50">
+                    <div className="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-muted">
+                      {ext?.logo_url ? <img src={ext.logo_url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                        : <span className="text-sm font-display font-bold text-primary">{initial(ext?.name)}</span>}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[0.84375rem] font-body font-extrabold text-foreground">{p.title || "Sem título"}</p>
+                      <p className="truncate text-[0.75rem] font-body text-muted-foreground">{ext?.name ?? "Cliente"}</p>
+                      {p.approval_status === "ajuste_solicitado" && p.last_comment && (
+                        <p className="mt-0.5 truncate text-[0.6875rem] font-body text-orange-700 dark:text-orange-400">"{p.last_comment}"</p>
+                      )}
+                    </div>
+                    <Etiqueta tom={meta.tom} className="shrink-0"><MetaIcon className="h-3 w-3" />{meta.label}</Etiqueta>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div data-tour="gh-aprovacoes" className="px-4 py-6 text-center">
+              <p className="text-xs font-body text-muted-foreground">Nenhuma aprovação por aqui ainda. Mande um post pro cliente aprovar no Cria Post.</p>
+            </div>
+          )}
+        </CartaoCriador>
+      </div>
 
       <CompartilharSemana aprovados={semana.aprovados} clientes={semana.clientes} periodo={semana.periodo} />
 
-      {/* ═══ APROVAÇÕES RECENTES ═══ (3ª seção)
-          Agrega os posts de aprovação por link de TODOS os clientes do gestor
-          (Cria Post), não só da conta que conectou o CRIA. */}
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-display font-semibold text-muted-foreground uppercase tracking-wider">Aprovações recentes</h2>
-        <button onClick={() => navigate("/socialmidia/aprovacoes")} className="text-primary font-body font-bold text-xs flex items-center gap-1 hover:underline">Ver todas <ArrowRight className="h-3 w-3" /></button>
-      </div>
-      {recentApprovals.length > 0 ? (
-        <div data-tour="gh-aprovacoes" className="rounded-2xl border border-border bg-card overflow-hidden mb-8">
-          {recentApprovals.map((p) => {
-            const ext = extClientById.get(p.external_client_id);
-            const meta = APPROVAL_META[p.approval_status ?? "pendente"] ?? APPROVAL_META.pendente;
-            const MetaIcon = meta.icon;
-            const to = ext?.crm_client_id ? `/socialmidia/clientes/${ext.crm_client_id}/posts` : "/socialmidia/criapost";
-            return (
-              <button key={p.id} type="button" onClick={() => navigate(to)}
-                className="w-full text-left flex items-center gap-3 px-4 py-3 border-b border-border last:border-b-0 hover:bg-muted/40 transition-colors">
-                <div className="w-9 h-9 rounded-xl bg-muted shrink-0 overflow-hidden flex items-center justify-center">
-                  {ext?.logo_url ? <img src={ext.logo_url} alt="" className="w-full h-full object-cover" loading="lazy" />
-                    : <span className="text-sm font-display font-bold text-primary">{initial(ext?.name)}</span>}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-body font-medium text-foreground truncate">{p.title || "Sem título"}</p>
-                  <p className="text-[0.6875rem] text-muted-foreground font-body truncate">{ext?.name ?? "Cliente"}</p>
-                  {p.approval_status === "ajuste_solicitado" && p.last_comment && (
-                    <p className="text-[0.6875rem] text-orange-700 font-body truncate mt-0.5">"{p.last_comment}"</p>
-                  )}
-                </div>
-                <span className={`shrink-0 text-[0.6875rem] font-body font-semibold px-2 py-1 rounded-full inline-flex items-center gap-1 ${meta.cls}`}>
-                  <MetaIcon className="h-3 w-3" />{meta.label}
-                </span>
-                <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-              </button>
-            );
-          })}
-        </div>
-      ) : (
-        <div data-tour="gh-aprovacoes" className="rounded-2xl border border-dashed border-border bg-card/60 px-4 py-6 text-center mb-8">
-          <p className="text-xs font-body text-muted-foreground">Nenhuma aprovação por aqui ainda. Mande um post pro cliente aprovar no Cria Post.</p>
-        </div>
-      )}
-
       {isPartner && partner?.coupon_code && (
-        <>
-          <h2 className="text-sm font-display font-semibold text-muted-foreground uppercase tracking-wider mb-3">Seu cupom de parceira</h2>
-          <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-card px-4 py-3 flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center shrink-0"><Ticket className="h-5 w-5 text-primary" /></div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Seu cupom</p>
-              <p className="text-lg font-display font-extrabold text-foreground tracking-wider truncate">{partner.coupon_code}</p>
+        <section>
+          <h2 className="mb-3 font-display text-[1.125rem] font-extrabold text-foreground">Seu cupom de parceira</h2>
+          <div className="cartao-criador flex items-center gap-3 px-4 py-3">
+            <IconeTom tom="amarelo" tamanho={40} className="rounded-xl"><Ticket className="h-5 w-5" /></IconeTom>
+            <div className="min-w-0 flex-1">
+              <p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Seu cupom</p>
+              <p className="truncate font-display text-lg font-extrabold tracking-wider text-foreground">{partner.coupon_code}</p>
             </div>
             <CopyButton text={partner.coupon_code} />
           </div>
-        </>
+        </section>
       )}
 
       {/* ═══ SEUS MÓDULOS ═══ no fim do Início (Gabriela, 30/11/2026: "seus modulos poderia estar mais pra baixo"). O menu lateral já leva a cada módulo; aqui é atalho. */}
-      <h2 className="text-sm font-display font-semibold text-muted-foreground uppercase tracking-wider mb-3">Seus módulos</h2>
-      {/* Cards compactos: 2 colunas no celular, todos na MESMA linha no desktop
-          (grid-cols-4). Cada módulo mantém a cor de MODULE_COLOR na borda + ícone. */}
-      <div data-tour="gh-modulos" className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-4">
-        {activeMods.map((m) => {
-          const cor = CRIA_HEX[MODULE_COLOR[m.code] ?? "laranja"];
-          const Icon = MODULE_ICON[m.code] ?? Sparkles;
-          return (
-            <button key={m.code} type="button" onClick={() => openModule(m)}
-              className="text-left bg-card border border-border rounded-2xl p-3 transition-all hover:-translate-y-0.5 hover:shadow-md"
-              style={{ borderLeftWidth: 3, borderLeftColor: cor }}>
-              <div className="flex items-center gap-2 mb-2 min-w-0">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl" style={{ background: `${cor}1f`, color: cor }}>
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className="font-display font-bold text-foreground text-[0.8125rem] leading-tight truncate">{m.name}</span>
-              </div>
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 shrink-0">Ativo</span>
-                <span className="text-[0.625rem] text-muted-foreground font-body truncate">Toque para abrir</span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-      {/* Upsell: quem NÃO tem módulo nenhum vê cards coloridos no estilo Cria
-          (é a vitrine); quem já tem algum vê só a linha discreta de ampliar. */}
-      {upsellMods.length > 0 && (activeMods.length === 0 ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-8">
-          {upsellMods.map((m) => {
-            const cor = CRIA_HEX[MODULE_COLOR[m.code] ?? "laranja"];
+      <section>
+        <h2 className="mb-3 font-display text-[1.125rem] font-extrabold text-foreground">Seus módulos</h2>
+        {/* 2 colunas no celular, todos na mesma linha no computador. Cada módulo
+            com o quadradinho na cor dele (a mesma do menu lateral). */}
+        <div data-tour="gh-modulos" className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          {activeMods.map((m) => {
             const Icon = MODULE_ICON[m.code] ?? Sparkles;
+            const tom = TOM_DO_MODULO[m.code] ?? "laranja";
             return (
               <button key={m.code} type="button" onClick={() => openModule(m)}
-                className="relative overflow-hidden text-left rounded-2xl border border-border p-3 transition-all hover:-translate-y-0.5 hover:shadow-md bg-[#F6F2E8] dark:bg-muted">
-                <span className="absolute -top-7 -right-7 h-16 w-16 rounded-full opacity-90" style={{ background: cor }} aria-hidden />
-                <span className="relative grid h-8 w-8 place-items-center rounded-xl bg-card shadow-sm mb-2" style={{ color: cor }}>
-                  <Icon className="h-4 w-4" />
+                className="cartao-criador flex flex-col items-start gap-2.5 p-3.5 text-left transition-transform hover:-translate-y-0.5">
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <IconeTom tom={tom} tamanho={34} className="rounded-xl"><Icon className="h-4 w-4" /></IconeTom>
+                  <span className="truncate font-body text-[0.875rem] font-extrabold leading-tight text-foreground">{m.name}</span>
                 </span>
-                <p className="relative font-display font-bold text-[0.8125rem] leading-tight truncate text-foreground">{m.name}</p>
-                <p className="relative mt-1 text-[0.65625rem] font-body font-semibold" style={{ color: cor }}>
-                  R$ {(m.price_cents / 100).toFixed(2).replace(".", ",")}/mês · conhecer
-                </p>
+                <span className="flex w-full items-center justify-between gap-1">
+                  <Etiqueta tom="verde">Ativo</Etiqueta>
+                  <span className="truncate text-[0.625rem] font-body text-muted-foreground">Toque para abrir</span>
+                </span>
               </button>
             );
           })}
         </div>
-      ) : (
-        <div className="flex items-center gap-2 flex-wrap rounded-2xl border border-dashed border-border bg-card/60 px-4 py-3 mb-8">
-          <span className="text-xs font-body font-bold text-foreground">Amplie seu plano:</span>
-          {upsellMods.map((m) => {
-            const cor = CRIA_HEX[MODULE_COLOR[m.code] ?? "laranja"];
-            return (
-              <button key={m.code} type="button" onClick={() => openModule(m)}
-                className="text-xs font-body font-semibold rounded-full border bg-card px-3 py-1.5 text-foreground/80 hover:text-foreground transition-colors"
-                style={{ borderColor: `${cor}66` }}>
-                <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ background: cor }} />
-                {m.name}
-              </button>
-            );
-          })}
-        </div>
-      ))}
+        {/* Upsell: quem NÃO tem módulo nenhum vê cards coloridos (é a vitrine);
+            quem já tem algum vê só a linha discreta de ampliar. */}
+        {upsellMods.length > 0 && (activeMods.length === 0 ? (
+          <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-5">
+            {upsellMods.map((m) => {
+              const tom = TOM_DO_MODULO[m.code] ?? "laranja";
+              const Icon = MODULE_ICON[m.code] ?? Sparkles;
+              return (
+                <button key={m.code} type="button" onClick={() => openModule(m)}
+                  className="tom-claro relative overflow-hidden rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5" style={tomVars(tom)}>
+                  <span className="absolute -right-7 -top-7 h-16 w-16 rounded-full opacity-90" style={{ background: TOM[tom].forte }} aria-hidden />
+                  <span className="relative mb-2 grid h-8 w-8 place-items-center rounded-xl bg-card shadow-sm"><Icon className="h-4 w-4" /></span>
+                  <p className="relative truncate font-display text-[0.875rem] font-extrabold leading-tight text-foreground">{m.name}</p>
+                  <p className="relative mt-1 text-[0.6875rem] font-body font-bold">
+                    R$ {(m.price_cents / 100).toFixed(2).replace(".", ",")}/mês · conhecer
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[20px] border border-dashed border-border bg-card/60 px-4 py-3">
+            <span className="text-xs font-body font-bold text-foreground">Amplie seu plano:</span>
+            {upsellMods.map((m) => {
+              const tom = TOM_DO_MODULO[m.code] ?? "laranja";
+              return (
+                <button key={m.code} type="button" onClick={() => openModule(m)}
+                  className="tom-claro rounded-full px-3 py-1.5 text-xs font-body font-extrabold transition-transform hover:-translate-y-0.5" style={tomVars(tom)}>
+                  {m.name}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </section>
 
       {/* Indique e ganhe: quem ainda não é parceira vê o convite direto no dashboard. */}
       {!isPartner && (
         <button type="button" onClick={() => navigate("/socialmidia/parceria")}
-          className="w-full mb-8 rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card px-4 py-3 flex items-center gap-3 text-left hover:border-primary/40 transition-colors">
-          <div className="w-10 h-10 rounded-xl bg-primary/15 grid place-items-center shrink-0"><Gift className="h-5 w-5 text-primary" /></div>
-          <div className="flex-1 min-w-0">
+          className="cartao-criador flex w-full items-center gap-3 px-4 py-3 text-left transition-transform hover:-translate-y-0.5">
+          <IconeTom tom="amarelo" tamanho={40} className="rounded-xl"><Gift className="h-5 w-5" /></IconeTom>
+          <div className="min-w-0 flex-1">
             <p className="text-sm font-display font-bold text-foreground">Indique o CRIA e ganhe comissão recorrente</p>
-            <p className="text-xs text-muted-foreground font-body mt-0.5">Vire parceira, compartilhe seu cupom e receba todo mês enquanto a indicação for assinante.</p>
+            <p className="mt-0.5 text-xs font-body text-muted-foreground">Vire parceira, compartilhe seu cupom e receba todo mês enquanto a indicação for assinante.</p>
           </div>
-          <ArrowRight className="h-4 w-4 text-primary shrink-0" />
+          <ArrowRight className="h-4 w-4 shrink-0 text-primary" />
         </button>
       )}
 
-      {/* Convite do Cria pro Cliente (ex-Plano de Agência) NO LAYOUT DO CRIA: card claro com acentos,
-          não um bloco rosa chapado (a cor fica no ícone, nos títulos e no CTA). */}
+      {/* Convite do Cria pro Cliente (ex-Plano de Agência), no cartão do criador. */}
       {!hasAgency && (
-        <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card p-5 sm:p-6 mt-8">
-          <span aria-hidden className="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full bg-primary/10 blur-2xl" />
-          <div className="relative">
-            <div className="flex items-center gap-2.5 mb-2">
-              <span className="w-9 h-9 rounded-xl bg-primary text-primary-foreground grid place-items-center shadow-sm"><Users className="h-4 w-4" /></span>
-              <h3 className="font-display font-extrabold text-lg text-foreground">Dê o Cria pro seu cliente</h3>
-            </div>
-            <p className="text-sm font-body text-muted-foreground max-w-2xl leading-relaxed">
-              Cada cliente seu ganha a conta <strong className="text-foreground">Cria Studio completa</strong>, conectada à sua e sem custo pra ele. Você paga por cliente (<strong className="text-foreground">R$ 36,90</strong> vs R$ 49,90 avulso) e entrega uma plataforma junto do serviço.
-            </p>
+        <CartaoCriador tom="laranja" titulo="Dê o Cria pro seu cliente" icone={<span className="grid h-8 w-8 place-items-center rounded-xl bg-white/20"><Users className="h-4 w-4" /></span>} tituloAs="h3">
+          <p className="max-w-2xl text-sm font-body leading-relaxed text-muted-foreground">
+            Cada cliente seu ganha a conta <strong className="text-foreground">Cria Studio completa</strong>, conectada à sua e sem custo pra ele. Você paga por cliente (<strong className="text-foreground">R$ 36,90</strong> vs R$ 49,90 avulso) e entrega uma plataforma junto do serviço.
+          </p>
 
-            <div className="grid sm:grid-cols-2 gap-x-8 gap-y-4 mt-5">
-              <div>
-                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-primary mb-2">O que muda pra você</p>
-                <div className="space-y-1.5">
-                  {[
-                    "Cada cliente com login próprio no Cria",
-                    "Os posts prontos dele entram na sua produção sem re-upload",
-                    "Você entra na conta do cliente em 1 clique pra ajudar",
-                    "Cliente cancelou? Pausa no inventário e libera o assento",
-                    "Adiciona cliente na hora, sem depender de ninguém",
-                  ].map((b) => (
-                    <div key={b} className="flex items-start gap-2 text-[0.8125rem] font-body text-foreground"><Check className="h-4 w-4 shrink-0 mt-0.5 text-[hsl(var(--cria-verde))]" /> {b}</div>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-primary mb-2">O que cada cliente recebe</p>
-                <div className="space-y-1.5">
-                  {[
-                    "Cria Plano: a Cria IA monta o mês de conteúdo",
-                    "Cria IA: ideias, legendas e score de post",
-                    "Media Kit automático pra fechar publi",
-                    "Calendário + melhor horário pra postar",
-                    "Link na bio, Brandbook e insights do Instagram",
-                  ].map((b) => (
-                    <div key={b} className="flex items-start gap-2 text-[0.8125rem] font-body text-foreground"><Check className="h-4 w-4 shrink-0 mt-0.5 text-[hsl(var(--cria-verde))]" /> {b}</div>
-                  ))}
-                </div>
+          <div className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            <div>
+              <p className="mb-2 text-[0.6875rem] font-bold uppercase tracking-wider text-primary">O que muda pra você</p>
+              <div className="space-y-1.5">
+                {[
+                  "Cada cliente com login próprio no Cria",
+                  "Os posts prontos dele entram na sua produção sem re-upload",
+                  "Você entra na conta do cliente em 1 clique pra ajudar",
+                  "Cliente cancelou? Pausa no inventário e libera o assento",
+                  "Adiciona cliente na hora, sem depender de ninguém",
+                ].map((b) => (
+                  <div key={b} className="flex items-start gap-2 text-[0.8125rem] font-body text-foreground"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--cria-verde))]" /> {b}</div>
+                ))}
               </div>
             </div>
-
-            <button onClick={() => navigate("/socialmidia/contas")} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:opacity-90 transition">
-              <Sparkles className="h-4 w-4" /> Conhecer o Cria pro Cliente
-            </button>
+            <div>
+              <p className="mb-2 text-[0.6875rem] font-bold uppercase tracking-wider text-primary">O que cada cliente recebe</p>
+              <div className="space-y-1.5">
+                {[
+                  "Cria Plano: a Cria IA monta o mês de conteúdo",
+                  "Cria IA: ideias, legendas e score de post",
+                  "Media Kit automático pra fechar publi",
+                  "Calendário + melhor horário pra postar",
+                  "Link na bio, Brandbook e insights do Instagram",
+                ].map((b) => (
+                  <div key={b} className="flex items-start gap-2 text-[0.8125rem] font-body text-foreground"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--cria-verde))]" /> {b}</div>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
+
+          <button onClick={() => navigate("/socialmidia/contas")} className="mt-5 inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-extrabold text-background transition hover:opacity-90">
+            <Sparkles className="h-4 w-4" /> Conhecer o Cria pro Cliente
+          </button>
+        </CartaoCriador>
       )}
 
       {rawImageSrc && (
