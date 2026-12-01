@@ -60,6 +60,8 @@ export type MaterialAberto = {
   papel: "agencia" | "parceiro";
   titulo: string;
   briefing: string | null;
+  /** Copy da arte (01/12/2026). */
+  copy?: string | null;
   tipo: string | null;
   status: string;
   producao_status: EtapaProducao;
