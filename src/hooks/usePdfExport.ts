@@ -124,6 +124,51 @@ function fixarLargura(element: HTMLElement, px: number) {
    fica uma fração disso e continua legível; dá pra mandar pelo WhatsApp. */
 const QUALIDADE_JPEG = 0.85;
 
+/* TEXTO SEM PÉ CORTADO NA FOTO (Walter, 01/12/2026, pente fino dos PDFs). O
+   html2canvas pinta o texto um pouco mais baixo do que o navegador; numa caixa
+   com overflow hidden e linha justa (truncate, text-overflow, leading-none) ele
+   cortava a parte de baixo das letras ("Reels", "Sexta"). Só na cópia que vira
+   PDF, essas caixas ganham uma folga embaixo. A tela não muda. */
+const CSS_DA_FOTO = `
+.report-editor:empty:before{content:none!important}
+.truncate,[style*="text-overflow"],[style*="overflow: hidden"][style*="white-space: nowrap"]{padding-bottom:.14em!important;line-height:1.35!important}
+`;
+function prepararCopia(doc: Document) {
+  const st = doc.createElement("style");
+  st.textContent = CSS_DA_FOTO;
+  doc.head.appendChild(st);
+}
+
+/* FOLHA QUE NUNCA CORTA (Walter, 01/12/2026: "ta cortando aqui tbm, precisa
+   fazer um pente fino e redimensionavel"). Rede de segurança das folhas A4:
+   cada área marcada com [data-pdf-cabe] tem altura fixa; se o conteúdo de
+   dentro (o primeiro filho) passar dela, ele é reduzido em escala até caber
+   inteiro acima do rodapé, em vez de sumir atrás dele. A largura é compensada
+   (100/escala %) pro texto não ficar espremido. Quem quebra a lista em folhas é
+   a paginação de cada relatório; isto só pega o que ainda sobrar. */
+export function encaixarFolhas(raiz: ParentNode) {
+  raiz.querySelectorAll<HTMLElement>("[data-pdf-cabe]").forEach((caixa) => {
+    const dentro = caixa.firstElementChild as HTMLElement | null;
+    if (!dentro) return;
+    dentro.style.transform = "";
+    dentro.style.width = "";
+    const cs = getComputedStyle(caixa);
+    const disponivel = caixa.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (disponivel <= 0) return;
+    let altura = dentro.offsetHeight;
+    if (altura <= disponivel + 1) return;
+    let escala = disponivel / altura;
+    for (let i = 0; i < 4; i++) {
+      dentro.style.transformOrigin = "top left";
+      dentro.style.width = `${100 / escala}%`;
+      dentro.style.transform = `scale(${escala})`;
+      altura = dentro.offsetHeight;
+      if (altura * escala <= disponivel + 1) break;
+      escala = disponivel / altura;
+    }
+  });
+}
+
 export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   const { default: html2canvas } = await import("html2canvas");
   const { default: jsPDF } = await import("jspdf");
@@ -135,6 +180,8 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   if (!jaClaro) element.setAttribute("data-sempre-claro", "");
   // Precisa vir ANTES de qualquer medição (blocos, altura, largura).
   const restaurar = larguraFixa ? fixarLargura(element, larguraFixa) : null;
+  // Com a largura final da foto, nenhuma folha pode ter conteúdo passando do rodapé.
+  encaixarFolhas(element);
   try {
 
   // MODO PAGINADO: quando o elemento é montado em folhas A4 reais
@@ -154,11 +201,7 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
         scale: 2, useCORS: true, logging: false, backgroundColor: "#ffffff",
         // O placeholder do editor ("Escreva a análise...") é um ::before de CSS e
         // o html2canvas o renderizaria no PDF do cliente. Some no clone capturado.
-        onclone: (doc: Document) => {
-          const st = doc.createElement("style");
-          st.textContent = ".report-editor:empty:before{content:none!important}";
-          doc.head.appendChild(st);
-        },
+        onclone: prepararCopia,
       });
       if (i > 0) pdf.addPage();
       pdf.addImage(canvas.toDataURL("image/jpeg", QUALIDADE_JPEG), "JPEG", 0, 0, w, h);
@@ -209,6 +252,7 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
     windowHeight: fullHeight,
     scrollX: 0,
     scrollY: 0,
+    onclone: prepararCopia,
   });
 
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });

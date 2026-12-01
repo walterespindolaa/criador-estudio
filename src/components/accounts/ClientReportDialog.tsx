@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Download, Sparkles, Link2, Mail, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { usePdfExport } from "@/hooks/usePdfExport";
+import { usePdfExport, encaixarFolhas } from "@/hooks/usePdfExport";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { clientReportInsight } from "@/lib/ai/claude";
@@ -60,6 +60,8 @@ const engOf = (m: Record<string, number> | null) => interacoesDe(m);
    mostrava só alcance (571, contas únicas). Agora a visualização é o número
    principal da linha e o alcance segue logo depois. Reels antigos vêm em plays. */
 const viewsOf = (m: Record<string, number> | null) => Number(m?.views ?? m?.plays) || 0;
+/** Número curto pra linha secundária do PDF: 3.499 vira "3,5 mil". */
+const numCurto = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(".", ",").replace(",0", "")} mil` : n.toLocaleString("pt-BR"));
 
 const MONTHS = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -1553,11 +1555,14 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
   // (30/11/2026: os ganchos saíam "Se você me / con..." em duas linhas).
   const crossRow = (label: string, avgReach: number, count: number, max: number, largo = false) => (
     <div key={label} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-      <div title={label} style={{ width: largo ? 230 : 96, flexShrink: 0, fontSize: 12, lineHeight: 1.6, color: C.ink, whiteSpace: "nowrap", overflow: "hidden" }}>{truncaPdf(label, largo ? 34 : 14)}</div>
+      {/* Sem overflow hidden: no html2canvas ele comia a parte de baixo das letras
+          ("Reels", "Sexta" cortados) e descia o texto em relação à barra
+          (Walter, 01/12/2026). Quem encurta é o truncaPdf, no próprio texto. */}
+      <div title={label} style={{ width: largo ? 230 : 96, flexShrink: 0, fontSize: 12, lineHeight: 1.35, paddingBottom: 1, color: C.ink, whiteSpace: "nowrap" }}>{truncaPdf(label, largo ? 34 : 14)}</div>
       <div style={{ flex: 1, height: 11, background: C.line, borderRadius: 99, overflow: "hidden" }}>
         <div style={{ width: `${max > 0 ? Math.max(4, (avgReach / max) * 100) : 0}%`, height: "100%", background: C.brand }} />
       </div>
-      <div style={{ width: 88, textAlign: "right", fontSize: 12, lineHeight: 1.6, color: C.ink }}>
+      <div style={{ width: 88, textAlign: "right", fontSize: 12, lineHeight: 1.35, color: C.ink }}>
         <b>{fmtNum(avgReach)}</b> <span style={{ color: C.sub }}>· {count}</span>
       </div>
     </div>
@@ -1565,22 +1570,22 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
 
   const breakdownRow = (label: string, value: number, total: number) => (
     <div key={label} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-      <div style={{ width: 90, fontSize: 12, lineHeight: 1.6, color: C.ink }}>{label}</div>
+      <div style={{ width: 90, fontSize: 12, lineHeight: 1.35, color: C.ink }}>{truncaPdf(label, 14)}</div>
       <div style={{ flex: 1, height: 11, background: C.line, borderRadius: 99, overflow: "hidden" }}>
         <div style={{ width: `${total ? (value / total) * 100 : 0}%`, height: "100%", background: C.brand }} />
       </div>
-      <div style={{ width: 28, textAlign: "right", fontSize: 12, lineHeight: 1.6, fontWeight: 700, color: C.ink }}>{value}</div>
+      <div style={{ width: 28, textAlign: "right", fontSize: 12, lineHeight: 1.35, fontWeight: 700, color: C.ink }}>{value}</div>
     </div>
   );
 
   // Barra de demografia (audiência): rótulo + barra proporcional ao percentual.
   const audienceBar = (label: string, pct: number) => (
     <div key={label} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-      <div style={{ width: 108, fontSize: 12, lineHeight: 1.6, color: C.ink }}>{truncaPdf(encurtaLugar(label), 17)}</div>
+      <div style={{ width: 108, fontSize: 12, lineHeight: 1.35, color: C.ink, whiteSpace: "nowrap" }}>{truncaPdf(encurtaLugar(label), 17)}</div>
       <div style={{ flex: 1, height: 11, background: C.line, borderRadius: 99, overflow: "hidden" }}>
         <div style={{ width: `${pct > 0 ? Math.max(4, pct) : 0}%`, height: "100%", background: C.brand }} />
       </div>
-      <div style={{ width: 44, textAlign: "right", fontSize: 12, lineHeight: 1.6, fontWeight: 700, color: C.ink }}>{Math.round(pct)}%</div>
+      <div style={{ width: 44, textAlign: "right", fontSize: 12, lineHeight: 1.35, fontWeight: 700, color: C.ink }}>{Math.round(pct)}%</div>
     </div>
   );
 
@@ -1856,6 +1861,24 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
 
     setGruposRecado((p) => (JSON.stringify(p) === JSON.stringify(grupos) ? p : grupos));
   }, [blocosRecado, recadoLinhas, recadoCurto, caixaFolha.altura, caixaFolha.largura]);
+
+  /* MEDIDA DOS FLUXOS (01/12/2026). Mesma ideia do recado, pra qualquer seção
+     com lista: um clone invisível de cada bloco, na largura da folha, é medido
+     e a paginação usa a altura real. Sem dependências (os blocos nascem no
+     render, mais abaixo); o JSON compara pra não entrar em laço. */
+  const provaFluxoRef = useRef<HTMLDivElement>(null);
+  const [alturasFluxo, setAlturasFluxo] = useState<Record<string, number[]>>({});
+  useLayoutEffect(() => {
+    const prova = provaFluxoRef.current;
+    if (!prova || caixaFolha.largura <= 0) return;
+    const novas: Record<string, number[]> = {};
+    prova.querySelectorAll<HTMLElement>("[data-fluxo]").forEach((g) => {
+      novas[g.dataset.fluxo!] = Array.from(g.children).map((c) => (c as HTMLElement).getBoundingClientRect().height);
+    });
+    setAlturasFluxo((p) => (JSON.stringify(p) === JSON.stringify(novas) ? p : novas));
+  });
+  // Rede de segurança em toda folha da prévia (ver encaixarFolhas).
+  useLayoutEffect(() => { if (reportRef.current) encaixarFolhas(reportRef.current); });
 
   /* O CLONE INVISÍVEL. Fora da tela (não `display: none`, senão não teria
      altura pra medir), com a largura exata da área de conteúdo da folha. */
@@ -2157,7 +2180,12 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     </div>
   ));
 
-  const igNode = perf.has ? (
+  /* ═══ FLUXOS DE BLOCOS (Walter e Gabriela, 01/12/2026: o ranking, a retenção
+     e outras listas ficavam atrás do rodapé quando a linha crescia). As seções
+     com lista viraram uma sequência de blocos soltos: cada bloco é medido de
+     verdade na largura da folha e o que não cabe acima do rodapé desce pra
+     folha seguinte, com "(continuação)". Nada some. */
+  const igTopo = perf.has ? (
     <div>
       {/* Os números grandes num bloco em degradê rosa, laranja e amarelo, com
           cartões brancos (rebranding 01/12/2026). Os mesmos números de antes. */}
@@ -2216,76 +2244,76 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
           Não há medição do Instagram em {prevPeriod.label}, então este é o primeiro período com comparação possível.
         </div>
       )}
-      {ranking.length > 0 && (
-        <div style={{ marginTop: 16 }}>
-          <div style={{ fontFamily: BALOO, fontSize: 18, fontWeight: 800, color: C.ink, marginBottom: 8 }}>
-            Ranking de posts{bestHour ? <span style={{ fontFamily: "inherit", fontSize: 12, fontWeight: 700, color: C.sub }}>{` · top post publicado às ${bestHour}`}</span> : ""}
-          </div>
-          <div>
-            {ranking.map((r, i) => {
-              const views = Number(r.metrics?.views ?? r.metrics?.plays) || 0;
-              return (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 16, marginBottom: 6, background: C.cremeCard }}>
-                  <div style={{ width: 26, height: 26, borderRadius: 99, flexShrink: 0, fontFamily: BALOO, fontSize: 14, fontWeight: 800, lineHeight: "26px", textAlign: "center", background: i === 0 ? C.amarelo : "#fff", color: C.ink }}>{i + 1}</div>
-                  <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    {r.thumbnail_url
-                      ? <img src={r.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                      : <span style={{ fontSize: 9, color: C.sub }}>{MEDIA_PT[r.media_type ?? ""] ?? "post"}</span>}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 600, color: C.ink }}>
-                      {MEDIA_PT[r.media_type ?? ""] ?? r.media_type ?? "Post"} · {dtFmt(r.posted_at)}
-                    </div>
-                    <div style={{ fontSize: 10.5, color: C.sub }}>
-                      {views ? <b style={{ color: C.ink }}>{views.toLocaleString("pt-BR")} visualizações · </b> : null}{(Number(r.metrics?.reach) || 0).toLocaleString("pt-BR")} alcance · {(Number(r.metrics?.likes) || 0).toLocaleString("pt-BR")} curtidas · {(Number(r.metrics?.comments) || 0).toLocaleString("pt-BR")} coment.
-                    </div>
-                  </div>
-                  <div style={{ fontFamily: BALOO, fontSize: 15, fontWeight: 800, color: C.brand, whiteSpace: "nowrap" }}>{engOf(r.metrics)} interações</div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   ) : null;
-
-  const produzimosPages = perf.has ? chunk(pieces, 8).map((grupo, gi, all) => (
-    <div key={`produzimos-${gi}`}>
-      {sectionTitle(all.length > 1 ? `As peças que produzimos e o que renderam (${pieces.length}) · parte ${gi + 1}` : `As peças que produzimos e o que renderam (${pieces.length})`, C.verde)}
-      <div style={{ border: `1px solid ${C.line}`, borderRadius: 18, overflow: "hidden" }}>
-        {grupo.map((p, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
-            <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              {p.thumbnail_url
-                ? <img src={p.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                : <span style={{ fontSize: 9, color: C.sub }}>{p.format ? (FORMAT_LABELS[p.format] ?? p.format) : "post"}</span>}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: C.ink }}>{truncaPdf(p.title, 78)}</div>
-              <div style={{ fontSize: 10.5, color: C.sub }}>
-                {p.format ? (FORMAT_LABELS[p.format] ?? cap(p.format)) : "Post"}{p.posted_at ? ` · ${dtFmt(p.posted_at)}` : ""}
-              </div>
-            </div>
-            <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-              {/* Visualizações em destaque quando o Instagram manda; sem elas
-                  (post antigo), o alcance continua sendo o número da frente. */}
-              <div style={{ fontSize: 11.5, fontWeight: 700, color: C.ink }}>
-                {p.views > 0 ? `${p.views.toLocaleString("pt-BR")} visualizações` : `${p.reach.toLocaleString("pt-BR")} alcance`}
-              </div>
-              <div style={{ fontSize: 10.5, color: C.sub }}>
-                {p.views > 0 ? `${p.reach.toLocaleString("pt-BR")} alcance · ` : ""}{p.saved.toLocaleString("pt-BR")} salvos · {p.interactions.toLocaleString("pt-BR")} inter.
-              </div>
-            </div>
+  // Linha compacta do ranking: visualizações em destaque e o resto numa linha
+  // menor, com números abreviados (3,5 mil), pra caber sem quebrar em duas.
+  const linhaRanking = (r: IgMediaRow, i: number) => {
+    const views = viewsOf(r.metrics);
+    const alcance = Number(r.metrics?.reach) || 0;
+    return (
+      <div key={`rk-${i}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 16, marginBottom: 6, background: C.cremeCard }}>
+        <div style={{ width: 26, height: 26, borderRadius: 99, flexShrink: 0, fontFamily: BALOO, fontSize: 14, fontWeight: 800, lineHeight: "26px", textAlign: "center", background: i === 0 ? C.amarelo : "#fff", color: C.ink }}>{i + 1}</div>
+        <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {r.thumbnail_url
+            ? <img src={r.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            : <span style={{ fontSize: 9, color: C.sub }}>{MEDIA_PT[r.media_type ?? ""] ?? "post"}</span>}
+        </div>
+        <div style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>
+          <div style={{ fontSize: 10.5, color: C.sub }}>{MEDIA_PT[r.media_type ?? ""] ?? r.media_type ?? "Post"} · {dtFmt(r.posted_at)}</div>
+          <div style={{ fontSize: 12, fontWeight: 800, color: C.ink }}>
+            {views ? `${views.toLocaleString("pt-BR")} visualizações` : `${alcance.toLocaleString("pt-BR")} alcance`}
           </div>
-        ))}
+          <div style={{ fontSize: 10, color: C.sub }}>
+            {views ? `${numCurto(alcance)} alcance · ` : ""}{numCurto(Number(r.metrics?.likes) || 0)} curtidas · {numCurto(Number(r.metrics?.comments) || 0)} coment.
+          </div>
+        </div>
+        <div style={{ fontFamily: BALOO, fontSize: 15, fontWeight: 800, color: C.brand, whiteSpace: "nowrap" }}>{engOf(r.metrics)} interações</div>
       </div>
-    </div>
-  )) : [];
+    );
+  };
+  const fluxoIg: ReactNode[] = perf.has ? [
+    igTopo,
+    ...(ranking.length > 0 ? [
+      <div key="rk-titulo" style={{ fontFamily: BALOO, fontSize: 18, fontWeight: 800, color: C.ink, margin: "16px 0 8px", lineHeight: 1.3 }}>
+        Ranking de posts{bestHour ? <span style={{ fontFamily: "inherit", fontSize: 12, fontWeight: 700, color: C.sub }}>{` · top post publicado às ${bestHour}`}</span> : ""}
+      </div>,
+      ...ranking.map(linhaRanking),
+    ] : []),
+  ] : [];
+
+  const fluxoProduzimos: ReactNode[] = perf.has && pieces.length > 0 ? [
+    <div key="pz-titulo">{sectionTitle(`As peças que produzimos e o que renderam (${pieces.length})`, C.verde)}</div>,
+    ...pieces.map((p, i) => (
+      <div key={`pz-${i}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 16, marginBottom: 6, background: C.cremeCard }}>
+        <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {p.thumbnail_url
+            ? <img src={p.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            : <span style={{ fontSize: 9, color: C.sub }}>{p.format ? (FORMAT_LABELS[p.format] ?? p.format) : "post"}</span>}
+        </div>
+        <div style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 700, color: C.ink }}>{truncaPdf(p.title, 78)}</div>
+          <div style={{ fontSize: 10.5, color: C.sub }}>
+            {p.format ? (FORMAT_LABELS[p.format] ?? cap(p.format)) : "Post"}{p.posted_at ? ` · ${dtFmt(p.posted_at)}` : ""}
+          </div>
+        </div>
+        <div style={{ textAlign: "right", whiteSpace: "nowrap", lineHeight: 1.35 }}>
+          {/* Visualizações em destaque quando o Instagram manda; sem elas
+              (post antigo), o alcance continua sendo o número da frente. */}
+          <div style={{ fontSize: 12, fontWeight: 800, color: C.ink }}>
+            {p.views > 0 ? `${p.views.toLocaleString("pt-BR")} visualizações` : `${p.reach.toLocaleString("pt-BR")} alcance`}
+          </div>
+          <div style={{ fontSize: 10, color: C.sub }}>
+            {p.views > 0 ? `${numCurto(p.reach)} alcance · ` : ""}{numCurto(p.saved)} salvos · {numCurto(p.interactions)} inter.
+          </div>
+        </div>
+      </div>
+    )),
+  ] : [];
 
   const temDirecionamento = perf.has && (byProducedFormat.length > 0 || byProducedHook.length > 0 || crossHl.length > 0 || cross.hasData || topReels.length > 0);
-  const direcionamentoNode = temDirecionamento ? (
-    <div>
+  const fluxoDirecionamento: ReactNode[] = !temDirecionamento ? [] : [
+    <div key="dr-titulo">
       {sectionTitle("Direcionamento do período", C.lilas)}
       {crossHl.length > 0 && (
         <div style={{ padding: "12px 14px", border: `1px solid ${C.line}`, borderRadius: 18, background: C.soft, marginBottom: 14 }}>
@@ -2296,19 +2324,20 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
           </ul>
         </div>
       )}
-      {byProducedFormat.length > 0 && (
+    </div>,
+    byProducedFormat.length > 0 && (
         <div style={{ marginBottom: 12 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>Alcance médio por formato que produzimos</div>
           {(() => { const mx = Math.max(...byProducedFormat.map((r) => r.avg), 0); return byProducedFormat.map((r) => crossRow(FORMAT_LABELS[r.f] ?? cap(r.f), r.avg, r.n, mx)); })()}
         </div>
-      )}
-      {byProducedHook.length > 0 && (
+    ),
+    byProducedHook.length > 0 && (
         <div style={{ marginBottom: 12 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>Alcance médio por hook que produzimos</div>
           {(() => { const mx = Math.max(...byProducedHook.map((r) => r.avg), 0); return byProducedHook.map((r) => crossRow(r.h, r.avg, r.n, mx, true)); })()}
         </div>
-      )}
-      {cross.hasData && (
+    ),
+    cross.hasData && (
         <div style={{ display: "flex", gap: 20, flexWrap: "wrap", marginBottom: 12 }}>
           {cross.byFormat.length > 0 && (
             <div style={{ flex: 1, minWidth: 200 }}>
@@ -2329,30 +2358,25 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
             </div>
           )}
         </div>
-      )}
-      {topReels.length > 0 && (
-        <div>
-          <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>Reels com mais retenção (tempo médio assistido)</div>
-          <div style={{ border: `1px solid ${C.line}`, borderRadius: 18, overflow: "hidden" }}>
-            {topReels.map(({ r, watch, views }, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
-                <div style={{ width: 20, fontSize: 13, fontWeight: 800, color: C.brand, textAlign: "center" }}>{i + 1}</div>
-                <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  {r.thumbnail_url
-                    ? <img src={r.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                    : <span style={{ fontSize: 9, color: C.sub }}>Reels</span>}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 600, color: C.ink }}>{r.caption ? r.caption.slice(0, 60) : "Reels"}</div>
-                  <div style={{ fontSize: 10.5, color: C.sub }}>{fmtWatch(watch)} assistidos em média{views ? ` · ${fmtNum(views)} views` : ""}</div>
-                </div>
-              </div>
-            ))}
+    ),
+    ...(topReels.length > 0 ? [
+      <div key="rt-titulo" style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8, lineHeight: 1.4 }}>Reels com mais retenção (tempo médio assistido)</div>,
+      ...topReels.map(({ r, watch, views }, i) => (
+        <div key={`rt-${i}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 16, marginBottom: 6, background: C.cremeCard }}>
+          <div style={{ width: 20, fontSize: 13, fontWeight: 800, color: C.brand, textAlign: "center" }}>{i + 1}</div>
+          <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            {r.thumbnail_url
+              ? <img src={r.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              : <span style={{ fontSize: 9, color: C.sub }}>Reels</span>}
+          </div>
+          <div style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.ink }}>{r.caption ? r.caption.slice(0, 60) : "Reels"}</div>
+            <div style={{ fontSize: 10.5, color: C.sub }}>{fmtWatch(watch)} assistidos em média{views ? ` · ${fmtNum(views)} visualizações` : ""}</div>
           </div>
         </div>
-      )}
-    </div>
-  ) : null;
+      )),
+    ] : []),
+  ].filter(Boolean) as ReactNode[];
 
   const audsNode = (audience.hasData || stories.hasData) ? (
     <div>
@@ -2563,9 +2587,45 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
   // prévia (pra dar onde escrever) mas não vai pra visualização do cliente.
   defs.push({ key: "analise", body: analiseNode, pularSeVazia: true });
   pecasPages.forEach((b, i) => defs.push({ key: `pecas-${i}`, body: b }));
-  if (igNode) defs.push({ key: "ig", body: igNode });
-  produzimosPages.forEach((b, i) => defs.push({ key: `produzimos-${i}`, body: b }));
-  if (direcionamentoNode) defs.push({ key: "direcionamento", body: direcionamentoNode });
+  /* Fluxos: blocos empacotados pela altura medida. A folha seguinte de um
+     fluxo abre com "(continuação)" e reserva o espaço dessa linha. Antes da
+     primeira medida, o fluxo inteiro fica numa folha (como era) e a rede de
+     segurança segura até a medida chegar. */
+  const fluxos: { key: string; nome: string; blocos: ReactNode[] }[] = [
+    { key: "ig", nome: "Desempenho no Instagram", blocos: fluxoIg },
+    { key: "produzimos", nome: "As peças que produzimos", blocos: fluxoProduzimos },
+    { key: "direcionamento", nome: "Direcionamento do período", blocos: fluxoDirecionamento },
+  ];
+  const RESERVA_CONTINUACAO = 26;
+  fluxos.forEach((f) => {
+    if (f.blocos.length === 0) return;
+    const alturas = alturasFluxo[f.key];
+    const disponivel = caixaFolha.altura - 4;
+    const grupos: number[][] = [];
+    if (!alturas || alturas.length !== f.blocos.length || disponivel <= 0) {
+      grupos.push(f.blocos.map((_, i) => i));
+    } else {
+      let atual: number[] = []; let soma = 0;
+      alturas.forEach((h, i) => {
+        const teto = grupos.length === 0 ? disponivel : disponivel - RESERVA_CONTINUACAO;
+        // Título sozinho no pé da folha não fica: desce junto com o próximo bloco.
+        if (atual.length && soma + h > teto) { grupos.push(atual); atual = []; soma = 0; }
+        atual.push(i); soma += h;
+      });
+      if (atual.length) grupos.push(atual);
+      // Folha que terminaria só com um título (primeiro bloco do grupo seguinte
+      // depende dele) é rara; a rede de segurança cobre se acontecer.
+    }
+    grupos.forEach((g, gi) => defs.push({
+      key: `${f.key}-${gi}`,
+      body: (
+        <>
+          {gi > 0 && <div style={{ fontSize: 10.5, fontWeight: 700, color: C.sub, marginBottom: 8, lineHeight: 1.6 }}>{f.nome} (continuação)</div>}
+          {g.map((i) => <div key={i} style={{ display: "flow-root" }}>{f.blocos[i]}</div>)}
+        </>
+      ),
+    }));
+  });
   if (audsNode) defs.push({ key: "audiencia", body: audsNode });
   shotsPages.forEach((b, i) => defs.push({ key: `print-${i}`, body: b }));
   captacaoPages.forEach((b, i) => defs.push({ key: `captacao-${i}`, body: b }));
@@ -2592,7 +2652,9 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
           {p.semChrome ? p.body : (
             <>
               {cabecalhoPagina}
-              <div ref={ehRegua ? folhaRef : undefined} style={{ flex: 1, overflow: "hidden", padding: "14px 32px 6px" }}>{p.body}</div>
+              {/* data-pdf-cabe: a rede de segurança (encaixarFolhas) reduz o
+                  conteúdo se ele ainda passar do rodapé. */}
+              <div ref={ehRegua ? folhaRef : undefined} data-pdf-cabe="" style={{ flex: 1, minHeight: 0, overflow: "hidden", padding: "14px 32px 6px" }}><div>{p.body}</div></div>
               {entra
                 ? rodapePagina(numero, totalPaginas)
                 : (
@@ -2846,6 +2908,16 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
           </div>
           {/* Fora do reportRef de propósito: é régua, não entra no PDF. */}
           {provaDoRecado}
+          {/* Clone invisível dos fluxos, na largura da folha, pra medir. */}
+          {caixaFolha.largura > 0 && (
+            <div aria-hidden ref={provaFluxoRef} style={{ position: "fixed", left: -99999, top: 0, width: caixaFolha.largura, pointerEvents: "none", opacity: 0, fontFamily: "Inter, system-ui, sans-serif", color: C.ink }}>
+              {fluxos.map((f) => (
+                <div key={f.key} data-fluxo={f.key}>
+                  {f.blocos.map((b, i) => <div key={i} style={{ display: "flow-root" }}>{b}</div>)}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         </div>
