@@ -443,7 +443,9 @@ export function FormBloco({ bloco, salvar, slugPublico, telefonePadrao, secoes =
           </LinhaCampo>
           <LinhaCampo label="Formato das fotos">
             <div className="inline-flex rounded-full bg-muted p-1 gap-1" role="radiogroup" aria-label="Formato das fotos">
-              {([["quadrada", "Quadrada", "w-3 h-3"], ["retangular", "Retangular (em pé)", "w-[11px] h-3.5"]] as const).map(([v, rot, ico]) => {
+              {/* "Retangular (deitada)" 16:9 (Gabriela, 01/12/2026: "não tem como ser
+                  retangular deitada?"). As fotos dos outros formatos não mudam. */}
+              {([["quadrada", "Quadrada", "w-3 h-3"], ["retangular", "Retangular (em pé)", "w-[11px] h-3.5"], ["deitada", "Retangular (deitada)", "w-4 h-[9px]"]] as const).map(([v, rot, ico]) => {
                 const on = (txt(d, "formato") || "quadrada") === v;
                 return (
                   <button key={v} type="button" role="radio" aria-checked={on} onClick={() => p({ formato: v })}
@@ -456,9 +458,9 @@ export function FormBloco({ bloco, salvar, slugPublico, telefonePadrao, secoes =
           </LinhaCampo>
           <div className="space-y-2">
             <Label className="font-body text-xs">Fotos</Label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className={`grid gap-2 ${txt(d, "formato") === "deitada" ? "grid-cols-2" : "grid-cols-3"}`}>
               {fotos.map((f, i) => (
-                <div key={i} className={`relative rounded-lg overflow-hidden border border-border ${txt(d, "formato") === "retangular" ? "aspect-[4/5]" : "aspect-square"}`}>
+                <div key={i} className={`relative rounded-lg overflow-hidden border border-border ${txt(d, "formato") === "retangular" ? "aspect-[4/5]" : txt(d, "formato") === "deitada" ? "aspect-video" : "aspect-square"}`}>
                   <img src={f} alt="" className="w-full h-full object-cover" />
                   <button type="button" aria-label="Remover foto"
                     onClick={() => p({ imagens: fotos.filter((_, n) => n !== i) })}
@@ -468,7 +470,7 @@ export function FormBloco({ bloco, salvar, slugPublico, telefonePadrao, secoes =
                 </div>
               ))}
             </div>
-            <BotaoImagem valor="" rotulo="Adicionar foto" aspecto={txt(d, "formato") === "retangular" ? 4 / 5 : 1}
+            <BotaoImagem valor="" rotulo="Adicionar foto" aspecto={txt(d, "formato") === "retangular" ? 4 / 5 : txt(d, "formato") === "deitada" ? 16 / 9 : 1}
               onTroca={(u) => { if (u) p({ imagens: [...fotos, u] }); }} />
           </div>
         </div>
