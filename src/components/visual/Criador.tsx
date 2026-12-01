@@ -50,8 +50,10 @@ export function FaixaModulo({
       className={cn("faixa-criador", claro ? "is-claro" : "is-forte", className)}
       style={tomVars(tom)}
     >
-      <span aria-hidden className="faixa-bola faixa-bola-1" style={{ background: TOM[claro ? tom : a].forte, opacity: claro ? 0.5 : 0.85 }} />
-      <span aria-hidden className="faixa-bola faixa-bola-2" style={{ background: TOM[claro ? a : b].forte, opacity: claro ? 0.7 : 0.6 }} />
+      <span aria-hidden className="faixa-bolas">
+        <span className="faixa-bola faixa-bola-1" style={{ background: TOM[claro ? tom : a].forte, opacity: claro ? 0.5 : 0.85 }} />
+        <span className="faixa-bola faixa-bola-2" style={{ background: TOM[claro ? a : b].forte, opacity: claro ? 0.7 : 0.6 }} />
+      </span>
       <div className="relative flex min-w-0 items-center gap-4">
         {antes}
         <div className="min-w-0">

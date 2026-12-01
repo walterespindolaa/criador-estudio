@@ -451,7 +451,7 @@ export default function ClienteHub() {
           Visual criador (Walter, 01/12/2026, mockup aprovado): faixa laranja clara
           com bola de cor, foto com o aro dos stories quando tem post esperando. */}
       <div data-tour="cli-hero" className="faixa-criador is-claro mb-4" style={tomVars("laranja")}>
-        <span aria-hidden className="faixa-bola faixa-bola-1" style={{ background: "#EA4918", opacity: 0.25 }} />
+        <span aria-hidden className="faixa-bolas"><span className="faixa-bola faixa-bola-1" style={{ background: "#EA4918", opacity: 0.25 }} /></span>
         {/* Mobile-first: empilha em blocos limpos (avatar+nome, selos, ações).
             No desktop (md:) volta a ser uma linha só, como era antes. */}
         <div className="relative flex w-full flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-4">

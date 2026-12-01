@@ -191,7 +191,7 @@ export default function Clientes() {
               <div key={c.id} role="button" tabIndex={0} onClick={() => open(c.id)}
                 onKeyDown={(e) => { if (e.key === "Enter") open(c.id); }}
                 className={cn("cartao-criador group flex cursor-pointer flex-col transition-transform hover:-translate-y-0.5", inactive && "opacity-70")}>
-                <span aria-hidden className="relative block h-[62px] sm:h-[70px]" style={{ background: `linear-gradient(120deg, ${accent}66, ${accent})` }}>
+                <span aria-hidden className="relative block h-[62px] rounded-t-[23px] sm:h-[70px]" style={{ background: `linear-gradient(120deg, ${accent}66, ${accent})` }}>
                   <AroInsta ativo={aguardando > 0} tamanho={58} className="absolute -bottom-7 left-3.5 sm:left-4">
                     <span className="relative grid h-full w-full place-items-center text-lg"
                       style={{ background: cor ? accent : "linear-gradient(135deg,#9CA3AF,#6B7280)", color: cor ? textOn(accent) : "#fff" }}>

@@ -690,18 +690,20 @@ html[data-hero-claro] .cria-hero [class*="border-white"] {
 .tom-forte { background: var(--tom-forte); color: var(--tom-sobre); }
 .dark .tom-claro { background: color-mix(in srgb, var(--tom-forte) 20%, transparent); color: color-mix(in srgb, var(--tom-forte) 65%, white); }
 
+/* Sem overflow hidden: menus e seletores abertos dentro do cartão não podem
+   ser cortados. Quem pinta o canto de cima é o próprio cabeçalho. */
 .cartao-criador {
-  position: relative; overflow: hidden; border-radius: 24px;
+  position: relative; border-radius: 24px;
   background: hsl(var(--card)); color: hsl(var(--card-foreground));
   border: 1px solid var(--borda-criador); box-shadow: var(--sombra-criador);
 }
-.cartao-criador-topo { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 20px; }
+.cartao-criador-topo { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 20px; border-radius: 23px 23px 0 0; }
 .cartao-criador-topo.is-neutro { border-bottom: 1px solid var(--borda-criador); }
 .cartao-criador-topo.is-forte { background: var(--tom-forte); color: var(--tom-sobre); }
 .cartao-criador-topo.is-forte a { color: inherit; }
 
 .faixa-criador {
-  position: relative; overflow: hidden; border-radius: 28px; padding: 22px 20px;
+  position: relative; border-radius: 28px; padding: 22px 20px;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
 }
 @media (min-width: 640px) { .faixa-criador { padding: 26px 28px; } }
@@ -710,6 +712,9 @@ html[data-hero-claro] .cria-hero [class*="border-white"] {
 .dark .faixa-criador.is-claro { background: color-mix(in srgb, var(--tom-forte) 18%, hsl(var(--card))); color: hsl(var(--foreground)); border-color: hsl(var(--border)); }
 .faixa-criador .faixa-eyebrow { margin-bottom: 2px; font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
 .faixa-criador .faixa-sub { opacity: .88; }
+/* As bolas ficam numa camada própria que corta no raio da faixa; a faixa em si
+   não corta, pra o seletor de cor da ficha do cliente abrir por cima. */
+.faixa-bolas { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .faixa-bola { position: absolute; border-radius: 9999px; pointer-events: none; }
 .faixa-bola-1 { width: 220px; height: 220px; right: -56px; top: -110px; }
 .faixa-bola-2 { width: 100px; height: 100px; right: 200px; bottom: -60px; }

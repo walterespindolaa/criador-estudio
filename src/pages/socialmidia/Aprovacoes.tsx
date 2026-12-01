@@ -245,12 +245,13 @@ export default function Aprovacoes() {
     <div>
       <ManagerSectionTitle t="Aprovações" s="Tudo que espera você ou o cliente, num lugar só." />
 
-      {/* Duas abas: o que depende de você e o que depende do cliente. */}
-      <div data-tour="aprov-cards" className="flex gap-1 rounded-2xl bg-muted p-1 md:inline-flex">
+      {/* Duas abas: o que depende de você e o que depende do cliente.
+          Visual criador (01/12/2026): trilho branco com a aba ativa preta. */}
+      <div data-tour="aprov-cards" className="flex gap-1 rounded-full border border-[var(--borda-criador)] bg-card p-1 md:inline-flex">
         {([["voce", "Com você", totalVoce], ["cliente", "Com o cliente", totalCliente]] as const).map(([id, label, n]) => (
           <button key={id} type="button" onClick={() => { setAba(id); setFilter(null); }} aria-pressed={aba === id}
-            className={cn("h-11 flex-1 rounded-xl px-4 text-[0.875rem] font-body font-bold transition-colors md:h-10 md:flex-none",
-              aba === id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+            className={cn("h-11 flex-1 rounded-full px-4 text-[0.875rem] font-body font-extrabold transition-colors md:h-10 md:flex-none",
+              aba === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
             {label} · {n}
           </button>
         ))}
@@ -264,7 +265,7 @@ export default function Aprovacoes() {
           return (
             <button key={t ?? "todos"} type="button" onClick={() => setFilter(t)} aria-pressed={on}
               className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[0.8125rem] font-body font-bold transition-colors",
-                on ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
+                on ? "border-foreground bg-foreground text-background" : "border-[var(--borda-criador)] bg-card text-muted-foreground hover:text-foreground")}>
               {t ? TYPE_META[t].label : "Tudo"} <span className={on ? "text-background" : "text-foreground"}>{n}</span>
             </button>
           );
@@ -311,7 +312,7 @@ export default function Aprovacoes() {
                     ))}
                   </div>
                 ) : (
-                  <div className="overflow-hidden rounded-[20px] border border-border bg-card">{g.itens.map((it) => linha(it))}</div>
+                  <div className="cartao-criador">{g.itens.map((it) => linha(it))}</div>
                 )}
               </section>
             ))}
@@ -327,14 +328,14 @@ export default function Aprovacoes() {
                   <p className="mb-2 mt-1 px-0.5 text-[0.78125rem] font-display font-extrabold uppercase tracking-wider text-muted-foreground first:mt-0">
                     {TYPE_META[g.t].label} <span className="font-body text-[0.6875rem] normal-case tracking-normal">{g.itens.length}</span>
                   </p>
-                  <div className="mb-4 overflow-hidden rounded-[18px] border border-border bg-card">
+                  <div className="cartao-criador mb-4">
                     {g.itens.map((it) => linha(it, it.key === selecionada?.key))}
                   </div>
                 </section>
               ))}
             </div>
             {temPecas && selecionada?.peca && (
-              <section className="sticky top-4 flex flex-col gap-4 rounded-[22px] border border-border bg-card p-5 xl:grid xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:gap-5">
+              <section className="cartao-criador sticky top-4 flex flex-col gap-4 p-5 xl:grid xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:gap-5">
                 <Capa format={selecionada.peca.format} url={capaDe(selecionada.peca.id)} className="aspect-[4/5] max-h-[420px] w-full rounded-2xl" />
                 <div className="flex min-w-0 flex-col gap-3">
                   <div>
