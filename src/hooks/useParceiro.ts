@@ -588,6 +588,23 @@ export function useCachesDosParceiros(managerId: string | null) {
    o mesmo papel nas duas. O que separa é `canal` (migration 20260929000001):
    tudo que a social mídia escreve PRO PARCEIRO vai marcado 'parceiro'. Se a
    migration ainda não rodou, grava sem a coluna em vez de quebrar a conversa. */
+/** Apaga uma fala SUA no chat do card (Gabriela, 30/11/2026). O banco só
+ *  deixa apagar mensagem do próprio autor no canal do parceiro. */
+export function useApagarMensagem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await sbRpc("apagar_minha_mensagem", { _id: id });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ predicate: (q) => /parceiro-card|conversa/.test(String(q.queryKey[0] ?? "")) });
+      toast.success("Mensagem apagada.");
+    },
+    onError: (e: Error) => toast.error(e.message || "Não consegui apagar."),
+  });
+}
+
 async function inserirNaConversaDoParceiro(linha: Record<string, unknown>) {
   /* AUTOR SEMPRE PREENCHIDO (Walter, 06/10/2026). A regra de insert da tabela
      (pac_insert) exige author_id = auth.uid(). "Prazo combinado", "Ajuste:" e

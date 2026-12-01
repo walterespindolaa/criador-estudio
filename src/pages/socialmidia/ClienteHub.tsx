@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, ChevronLeft, ChevronRight, Copy, ExternalLink, Link2, Loader2, Plus, Settings2, Trash2, Wallet, Send, Check, Pencil, LogIn, Home, Layers, CalendarDays, BarChart3, BookOpen, Lightbulb, Search, Compass, Instagram, ArrowRight, Lock, FolderOpen, Package, File as FileIcon, RefreshCw, Kanban, StickyNote, ListTodo, IdCard, Activity, Target } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Link2, Loader2, Plus, Settings2, Trash2, Wallet, Send, Check, Pencil, LogIn, Home, Layers, CalendarDays, BarChart3, BookOpen, Lightbulb, Search, Compass, Instagram, ArrowRight, Lock, FolderOpen, Package, File as FileIcon, RefreshCw, Kanban, StickyNote, ListTodo, IdCard, Activity, Target } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
+import { usePdfExport } from "@/hooks/usePdfExport";
 import { useCrmClient, useCrmClients, useUpdateCrmClient, useUploadCrmAsset, useClientNotes, CLIENT_STATUSES, CLIENT_STATUS_META, type ClientStatus } from "@/hooks/useCrm";
 import { useCaptureCities } from "@/hooks/useCaptureCities";
 import { ClientNotesDrawer, notePreview } from "@/components/accounts/ClientNotesDrawer";
@@ -409,6 +410,9 @@ export default function ClienteHub() {
   // O fade na borda direita só aparece enquanto ainda dá pra rolar; some ao chegar no fim
   // e nunca aparece quando as abas cabem (assim não corta a última aba no desktop).
   const nivel1Ref = useRef<HTMLDivElement>(null);
+  const igPdfRef = useRef<HTMLDivElement>(null);
+  const [gerandoPdfIg, setGerandoPdfIg] = useState(false);
+  const { exportPdf } = usePdfExport();
   const [nivel1MaisAbas, setNivel1MaisAbas] = useState(false);
   useEffect(() => {
     const el = nivel1Ref.current;
@@ -885,13 +889,32 @@ export default function ClienteHub() {
           - cliente SEM Cria: a social mídia conecta a conta aqui (OAuth com o
             acesso dela) e sincroniza. É o que retroalimenta o relatório. */}
       {activeTab === "instagram" ? (
-        <ClienteInstagramCria
-          criaOwnerId={client.cria_owner_id ?? null}
-          crmClientId={client.cria_owner_id ? null : id ?? null}
-          fichaId={id ?? null}
-          clientName={displayName}
-          extClientId={extClient?.id ?? null}
-        />
+        /* PDF DA ABA INSTAGRAM (Walter, 30/11/2026: "tem como a gente conseguir
+           extrair esse relatorio em pdf? a mesma pagina, mas em pdf"). Fotografa
+           o bloco como está na tela, com o período escolhido, no mesmo
+           exportador do relatório (sempre claro, folhas A4). */
+        <div>
+          <div className="flex justify-end mb-2">
+            <Button size="sm" variant="outline" className="h-9 rounded-full gap-1.5" disabled={gerandoPdfIg}
+              onClick={async () => {
+                setGerandoPdfIg(true);
+                try { await exportPdf(igPdfRef, `instagram-${(displayName || "cliente").toLowerCase().replace(/[^a-z0-9]+/gi, "-")}`, { larguraFixa: 1000 }); }
+                catch { toast.error("Não consegui gerar o PDF. Tenta de novo."); }
+                finally { setGerandoPdfIg(false); }
+              }}>
+              {gerandoPdfIg ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar PDF
+            </Button>
+          </div>
+          <div ref={igPdfRef} className="bg-background">
+            <ClienteInstagramCria
+              criaOwnerId={client.cria_owner_id ?? null}
+              crmClientId={client.cria_owner_id ? null : id ?? null}
+              fichaId={id ?? null}
+              clientName={displayName}
+              extClientId={extClient?.id ?? null}
+            />
+          </div>
+        </div>
       ) : OPERACIONAIS.has(activeTab) && (
         extClient ? (
           <ClientDetail client={extClient} embedded activeTab={activeTab} onTabChange={goTab} />

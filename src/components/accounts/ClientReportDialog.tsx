@@ -544,7 +544,7 @@ function EditorRico({ valor, onChange, placeholder, minHeight = 96, innerRef }: 
   );
 }
 
-export function ClientReportDialog({ open, onOpenChange, client, posts, managerName, initialPeriodKey, customSince, customUntil }: Props) {
+export function ClientReportDialog({ open, onOpenChange, client, posts: postsExternos, managerName, initialPeriodKey, customSince, customUntil }: Props) {
   const { exportPdf, exportPdfBlob } = usePdfExport();
   const { user } = useAuth();
   const { agencyOwnerId } = useActiveAccount();
@@ -924,6 +924,41 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     document.execCommand(cmd, false);
     updateActive();
   };
+
+  /* CLIENTE QUE USA O CRIA (Walter, 30/11/2026: "o cliente que tem conta cria,
+     nao puxa essas infos"). As peças dele moram no kanban da conta Cria dele
+     (posts.user_id = cria_owner_id, sem external_client_id), não no Cria Post
+     da agência, e o relatório zerava. Entram aqui traduzidas pro mesmo
+     funil: publicado conta como postado, agendado como aprovado. */
+  const donoCria = linked?.cria_owner_id ?? null;
+  const { data: postsDoCria = [] } = useQuery<ExternalPost[]>({
+    queryKey: ["report-posts-cria", donoCria],
+    enabled: open && !!donoCria,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("posts")
+        .select("id, title, platform, format, caption, hook, status, scheduled_date, created_at, updated_at, published_at, drive_folder_url, reference_url")
+        .eq("user_id", donoCria!)
+        .is("external_client_id", null)
+        .is("deleted_at", null)
+        .in("status", ["agendado", "publicado"])
+        .order("scheduled_date", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      type Linha = { id: string; title: string; platform: string | null; format: string | null; caption: string | null; hook: string | null; status: string; scheduled_date: string | null; created_at: string; updated_at: string | null; published_at: string | null; drive_folder_url: string | null; reference_url: string | null };
+      return ((data ?? []) as unknown as Linha[]).map((p) => ({
+        id: p.id, title: p.title, platform: p.platform ?? "instagram", format: p.format ?? "reels",
+        caption: p.caption, hook: p.hook,
+        approval_status: p.status === "publicado" ? "postado" : "aprovado",
+        scheduled_date: p.scheduled_date ?? (p.published_at ? p.published_at.slice(0, 10) : null),
+        created_at: p.created_at, approval_mode: "fast", script: null,
+        approval_updated_at: p.published_at ?? p.updated_at,
+        last_comment: null, last_comment_role: null,
+        reference_url: p.reference_url, drive_folder_url: p.drive_folder_url,
+      }) as unknown as ExternalPost);
+    },
+  });
+  const posts = useMemo(() => [...postsExternos, ...postsDoCria], [postsExternos, postsDoCria]);
 
   const prevPeriod = useMemo(() => previousOf(period), [period]);
   const stats = useMemo(() => buildStats(posts, period.since, period.until), [posts, period]);
@@ -1435,9 +1470,12 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   };
 
   const statCard = (label: string, value: string | number, color = C.ink, d?: Delta, unit = "", invert = false) => (
-    <div key={label} style={{ flex: 1, minWidth: 118, border: `1px solid ${C.line}`, borderRadius: 12, padding: "14px 16px", background: C.cremeCard }}>
-      <div style={{ fontSize: 26, fontWeight: 800, color, lineHeight: 1 }}>{value}</div>
-      <div style={{ fontSize: 11, color: C.sub, marginTop: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</div>
+    // Número numa linha só e rótulo sem quebrar no meio da palavra (Walter,
+    // 30/11/2026: "ta meio feio/desconfigurado", o alcance saía "22.44 / 8" e
+    // "VISUALIZAÇÕE / S"). Cartão com largura mínima que cabe o número cheio.
+    <div key={label} style={{ flex: "1 1 140px", minWidth: 140, border: `1px solid ${C.line}`, borderRadius: 12, padding: "14px 16px", background: C.cremeCard }}>
+      <div style={{ fontSize: 24, fontWeight: 800, color, lineHeight: 1, whiteSpace: "nowrap" }}>{value}</div>
+      <div style={{ fontSize: 10.5, color: C.sub, marginTop: 6, textTransform: "uppercase", letterSpacing: 0.4, wordBreak: "keep-all", overflowWrap: "normal" }}>{label}</div>
       {d !== undefined && deltaLine(d, unit, invert)}
     </div>
   );
@@ -1475,9 +1513,11 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   };
 
   // Barra de alcance médio (cruzamentos) com o valor absoluto e a contagem.
-  const crossRow = (label: string, avgReach: number, count: number, max: number) => (
+  // largo: o gancho é frase, precisa de mais espaço que "Reels" ou "Segunda"
+  // (30/11/2026: os ganchos saíam "Se você me / con..." em duas linhas).
+  const crossRow = (label: string, avgReach: number, count: number, max: number, largo = false) => (
     <div key={label} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-      <div style={{ width: 96, fontSize: 12, lineHeight: 1.6, color: C.ink }}>{truncaPdf(label, 15)}</div>
+      <div title={label} style={{ width: largo ? 230 : 96, flexShrink: 0, fontSize: 12, lineHeight: 1.6, color: C.ink, whiteSpace: "nowrap", overflow: "hidden" }}>{truncaPdf(label, largo ? 34 : 14)}</div>
       <div style={{ flex: 1, height: 8, background: C.soft, borderRadius: 99, overflow: "hidden" }}>
         <div style={{ width: `${max > 0 ? Math.max(4, (avgReach / max) * 100) : 0}%`, height: "100%", background: C.brand }} />
       </div>
@@ -2194,7 +2234,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
       {byProducedHook.length > 0 && (
         <div style={{ marginBottom: 12 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>Alcance médio por hook que produzimos</div>
-          {(() => { const mx = Math.max(...byProducedHook.map((r) => r.avg), 0); return byProducedHook.map((r) => crossRow(r.h, r.avg, r.n, mx)); })()}
+          {(() => { const mx = Math.max(...byProducedHook.map((r) => r.avg), 0); return byProducedHook.map((r) => crossRow(r.h, r.avg, r.n, mx, true)); })()}
         </div>
       )}
       {cross.hasData && (

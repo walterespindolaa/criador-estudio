@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import {
   AlarmClock, Briefcase, CalendarClock, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, PenLine,
   Copy as CopyIcon, ExternalLink, Folder, ImagePlus, Link2, Loader2, MessageCircle, Palette,
-  History, MapPin, PauseCircle, Pencil, Play, Plus, RotateCcw, Send, Sparkles, StickyNote, X, AlertCircle,
+  History, MapPin, PauseCircle, Pencil, Play, Plus, RotateCcw, Send, Sparkles, StickyNote, Trash2, X, AlertCircle,
 } from "lucide-react";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 import { toast } from "sonner";
@@ -33,6 +33,7 @@ import {
   ROTULO_PAPEL, useAcoesDoParceiro, useCardDoParceiro, useConversaDoCard, useCoresDasAgencias, useEntreguesDoParceiro,
   useFilaDoParceiro, useMarcarConversaLida, useAcompanhamento, useMarcarVisto, rotuloVisto, useMeusCaches, useMinhasAgencias, useMinhasMarcas, usePausadoEmTudo, useProporPrazo, useResolverPrazoSugerido, useVersoesDaPeca, useEntregasRemoviveis, useMarcarUrgente, useEditarAjuste,
   type CardAberto, type CardDaFila, type EntregueDoParceiro, type MarcaDoParceiro, type MarcaLiberada, type VersaoDaPeca,
+  useApagarMensagem,
 } from "@/hooks/useParceiro";
 import {
   useEtapasPessoais, useMetasDosCards, useSalvarCardMeta,
@@ -1399,7 +1400,9 @@ function FalaFormatada({ texto, meu }: { texto: string; meu: boolean }) {
   );
 }
 
-export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, anexando, aoMandarImagem, aoLimparTexto, quem, className, titulo, rodape, colunaUnica }: {
+export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, anexando, aoMandarImagem, aoLimparTexto, quem, className, titulo, rodape, colunaUnica, aoApagar }: {
+  /** Apaga uma fala SUA (Gabriela, 30/11/2026). Sem isto, a lixeira não aparece. */
+  aoApagar?: (id: string) => void;
   cor: string;
   /** Troca a moldura (a da caixa de entrada da Equipe não é coluna de grid). */
   className?: string;
@@ -1427,6 +1430,15 @@ export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, 
   const lista = useRef<HTMLDivElement | null>(null);
   const inputImagem = useRef<HTMLInputElement | null>(null);
   const campo = useRef<HTMLTextAreaElement | null>(null);
+  /* UM ENVIO POR VEZ (Gabriela, 30/11/2026: a mesma mensagem saiu duas vezes
+     no mesmo milésimo). O Enter não olhava se já estava enviando. A trava em
+     ref vale já no mesmo clique, antes do React redesenhar. */
+  const mandando = useRef(false);
+  const mandar = async () => {
+    if (mandando.current || enviando) return;
+    mandando.current = true;
+    try { await enviar(); } finally { mandando.current = false; }
+  };
   // Abrir a conversa já no fim: o que importa é a última fala, não a primeira.
   /* Rola SÓ a lista de falas. scrollIntoView rolava também o diálogo: no
      celular (colunas empilhadas) o card abria lá embaixo, na conversa, em vez
@@ -1491,8 +1503,15 @@ export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, 
                 style={meu ? { backgroundColor: cor } : corDoOutro ? { borderLeft: `3px solid ${corDoOutro}` } : undefined}>
                 <FalaFormatada texto={cm.texto} meu={meu} />
               </div>
-              <span className="text-[0.6875rem] font-body text-muted-foreground mt-0.5 px-1">
+              <span className="text-[0.6875rem] font-body text-muted-foreground mt-0.5 px-1 inline-flex items-center gap-1.5">
                 {new Date(cm.em).toLocaleDateString("pt-BR")} às {new Date(cm.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                {meu && aoApagar && (
+                  <button type="button" aria-label="Apagar esta mensagem" title="Apagar esta mensagem"
+                    onClick={() => { if (window.confirm("Apagar esta mensagem? Ela some pros dois lados.")) aoApagar(cm.id); }}
+                    className="grid h-6 w-6 place-items-center rounded-full text-muted-foreground hover:text-red-600 hover:bg-red-50">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </span>
             </div>
           );
@@ -1521,11 +1540,11 @@ export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, 
           <textarea ref={campo} value={texto} onChange={(e) => setTexto(e.target.value)} rows={1}
             onKeyDown={(e) => {
               // Enter manda, Shift+Enter pula linha: gramática de chat.
-              if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void enviar(); }
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void mandar(); }
             }}
             placeholder="Escreva uma mensagem"
             className="flex-1 min-w-0 resize-none bg-transparent border-0 outline-none text-[0.84375rem] font-body leading-relaxed py-1.5 max-h-[92px] placeholder:text-muted-foreground/70" />
-          <button type="button" onClick={() => void enviar()} disabled={!texto.trim() || enviando}
+          <button type="button" onClick={() => void mandar()} disabled={!texto.trim() || enviando}
             aria-label="Enviar" style={{ backgroundColor: cor }}
             className="shrink-0 grid h-8 w-8 place-items-center rounded-full text-white transition-opacity disabled:opacity-30">
             {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-[15px] w-[15px]" />}
@@ -1821,6 +1840,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
   // No modo agencia a mensagem sai como social_media, pela mesma tabela que o
   // editor do cliente usa, e o card recarrega pra ela aparecer na hora.
   const conversaAgencia = useConversaDoCard(agencia ? postId : null);
+  const apagarMensagem = useApagarMensagem();
   /* Abriu o card pelo lado da agência = leu a conversa. Sem este carimbo, a
      caixa de entrada da Equipe continuava dizendo "2 novas" de uma conversa
      que ela acabou de ler aqui. Refaz quando chega fala nova com o card aberto. */
@@ -2911,6 +2931,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                   ações moram na faixa de cima; o corpo fica só conteúdo + conversa. */}
               {/* CONVERSA: coluna da DIREITA e chat de verdade. */}
               <ChatDoCard cor={card.marca.cor || "#4B3FA8"} mensagens={card.comentarios}
+                aoApagar={(id) => apagarMensagem.mutate(id)}
                 texto={texto} setTexto={setTexto} enviar={enviar}
                 enviando={agencia ? conversaAgencia.enviar.isPending : comentar.isPending}
                 anexando={agencia ? conversaAgencia.mandarImagem.isPending : anexar.isPending}

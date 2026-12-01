@@ -11,6 +11,7 @@ import { useExternalClients, type ExternalClient } from "@/hooks/useCriaPost";
 import {
   ROTULO_PAPEL, useConversaDoCard, useConversasComParceiros, useMarcarConversaLida,
   useMeusParceiros, usePecasComParceiros, type ConversaResumo,
+  useApagarMensagem,
 } from "@/hooks/useParceiro";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -94,6 +95,7 @@ function ConversaAberta({ fio, cliente, parceiro, aoVoltar, aoAbrirCard }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fio.post_id, qtd]);
 
+  const apagarMensagem = useApagarMensagem();
   const enviar = async () => {
     const t = texto.trim();
     if (!t) return;
@@ -115,6 +117,7 @@ function ConversaAberta({ fio, cliente, parceiro, aoVoltar, aoAbrirCard }: {
       anexando={conversa.mandarImagem.isPending}
       aoMandarImagem={(arquivo) => conversa.mandarImagem.mutate({ arquivo, legenda: texto.trim() || undefined }, { onSuccess: () => setTexto("") })}
       aoLimparTexto={() => setTexto("")}
+      aoApagar={(id) => apagarMensagem.mutate(id)}
       rodape="Enter manda. O parceiro recebe o aviso e vê a mesma conversa dentro do card."
       quem={{ meuPapel: "social_media", nomeParceiro: parceiro?.nome ?? null }}
       titulo={
