@@ -60,6 +60,30 @@ const engOf = (m: Record<string, number> | null) => interacoesDe(m);
    mostrava só alcance (571, contas únicas). Agora a visualização é o número
    principal da linha e o alcance segue logo depois. Reels antigos vêm em plays. */
 const viewsOf = (m: Record<string, number> | null) => Number(m?.views ?? m?.plays) || 0;
+/** Texto longo em partes de até ~700 letras, quebrando em linha e, se uma linha
+ *  sozinha for maior, em frase. Pra um briefing enorme não estourar a folha. */
+function partesDoTexto(texto: string, max = 700): string[] {
+  if (!texto) return [];
+  const pedacos: string[] = [];
+  texto.split("\n").forEach((linha) => {
+    if (linha.length <= max) { pedacos.push(linha); return; }
+    let atual = "";
+    linha.split(/(?<=[.!?])\s+/).forEach((frase) => {
+      if (atual && (atual + " " + frase).length > max) { pedacos.push(atual); atual = frase; }
+      else atual = atual ? `${atual} ${frase}` : frase;
+    });
+    if (atual) pedacos.push(atual);
+  });
+  const partes: string[] = [];
+  let atual = "";
+  pedacos.forEach((p) => {
+    if (atual && (atual.length + p.length + 1) > max) { partes.push(atual); atual = p; }
+    else atual = atual ? `${atual}\n${p}` : p;
+  });
+  if (atual) partes.push(atual);
+  return partes;
+}
+
 /** Número curto pra linha secundária do PDF: 3.499 vira "3,5 mil". */
 const numCurto = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(".", ",").replace(",0", "")} mil` : n.toLocaleString("pt-BR"));
 
@@ -1698,9 +1722,10 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
       <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "flex-end", textAlign: "left", paddingBottom: 26 }}>
         <span style={{ display: "inline-flex", borderRadius: "50%", padding: 5, background: ARO_PDF }}>{logoClienteRedonda(124, 50)}</span>
         <div style={{ marginTop: 18, fontSize: 15, fontWeight: 800, color: "#8C2A5C" }}>{coverPeriodo}</div>
-        <div style={{ fontFamily: BALOO, fontSize: 52, fontWeight: 800, color: C.ink, lineHeight: 0.98, marginTop: 2 }}>{client.name}</div>
+        {/* lineHeight folgado: no PDF o html2canvas desce a Baloo e o @ encostava no nome. */}
+        <div style={{ fontFamily: BALOO, fontSize: 52, fontWeight: 800, color: C.ink, lineHeight: 1.12, marginTop: 2 }}>{client.name}</div>
         {client.instagram_handle && (
-          <div style={{ fontSize: 15, color: "#3A2630", marginTop: 6 }}>@{client.instagram_handle.replace(/^@/, "")}</div>
+          <div style={{ fontSize: 15, color: "#3A2630", marginTop: 10 }}>@{client.instagram_handle.replace(/^@/, "")}</div>
         )}
         <div style={{ marginTop: 14, fontFamily: BALOO, fontSize: 20, fontWeight: 800, color: C.laranja }}>Relatório de Entregas · {coverPeriodo}</div>
       </div>
@@ -1806,13 +1831,17 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const blocosRecado = useMemo(() => blocosDoTextoRico(recadoLinhas), [recadoLinhas]);
   const provaRef = useRef<HTMLDivElement>(null);
-  const folhaRef = useRef<HTMLDivElement>(null);
+  /* A régua é a área de conteúdo da primeira folha com moldura. Era um useRef
+     lido só na montagem, quando o diálogo ainda está fechado (sem folha): a
+     largura ficava 0 e nada era medido (Walter, 01/12/2026, folhas cortando).
+     Agora é um ref de callback: a folha aparece, a medida começa. */
+  const [folhaEl, folhaRef] = useState<HTMLDivElement | null>(null);
   const [caixaFolha, setCaixaFolha] = useState<{ largura: number; altura: number }>({ largura: 0, altura: 0 });
   const [gruposRecado, setGruposRecado] = useState<string[][]>([]);
 
   // A folha muda de tamanho quando a janela muda: a régua acompanha.
   useEffect(() => {
-    const el = folhaRef.current;
+    const el = folhaEl;
     if (!el || typeof ResizeObserver === "undefined") return;
     /* clientWidth/Height incluem o padding da folha (14px em cima, 32 dos
        lados, 6 embaixo). O que interessa é a caixa de dentro, que é onde o
@@ -1829,7 +1858,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     const ro = new ResizeObserver(ler);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [folhaEl]);
 
   useLayoutEffect(() => {
     if (!blocosRecado.length || recadoCurto) { setGruposRecado((p) => (p.length ? [] : p)); return; }
@@ -1939,8 +1968,9 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     <div>
       <div style={{ display: "flex", gap: 12, alignItems: "stretch" }}>
         <div style={{ flex: 1, borderRadius: 24, padding: "20px 24px", background: C.verde, color: "#fff" }}>
-          <div style={{ fontFamily: BALOO, fontSize: 64, fontWeight: 800, lineHeight: 0.9 }}>{nb(entregues)}</div>
-          <div style={{ fontSize: 13, fontWeight: 800, marginTop: 8, textTransform: "uppercase", letterSpacing: 0.6 }}>
+          {/* Folga embaixo do número: no PDF a Baloo grande desce e encostava no rótulo. */}
+          <div style={{ fontFamily: BALOO, fontSize: 64, fontWeight: 800, lineHeight: 1.05, paddingBottom: 10 }}>{nb(entregues)}</div>
+          <div style={{ fontSize: 13, fontWeight: 800, marginTop: 4, textTransform: "uppercase", letterSpacing: 0.6 }}>
             {entregues === 1 ? "Peça entregue no período" : "Peças entregues no período"}
           </div>
           {/* A composição na mesma caixa: quem bate o olho no 46 já entende de
@@ -2253,7 +2283,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     const alcance = Number(r.metrics?.reach) || 0;
     return (
       <div key={`rk-${i}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 16, marginBottom: 6, background: C.cremeCard }}>
-        <div style={{ width: 26, height: 26, borderRadius: 99, flexShrink: 0, fontFamily: BALOO, fontSize: 14, fontWeight: 800, lineHeight: "26px", textAlign: "center", background: i === 0 ? C.amarelo : "#fff", color: C.ink }}>{i + 1}</div>
+        <div style={{ width: 26, height: 26, borderRadius: 99, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", paddingBottom: 3, boxSizing: "border-box", fontSize: 13, fontWeight: 800, lineHeight: 1, background: i === 0 ? C.amarelo : "#fff", color: C.ink }}>{i + 1}</div>
         <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
           {r.thumbnail_url
             ? <img src={r.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -2480,13 +2510,11 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     ));
 
   // Reuniões do período: página(s) logo depois da captação, só quando existem.
-  const reunioesPages = reunioes.length
-    ? pack(reunioes, (r) => 1 + estLinhas(r.note ?? ""), 26).map((grupo, gi, all) => (
-        <div key={`reunioes-${gi}`}>
-          {sectionTitle(all.length > 1 ? `Reuniões do período (${reunioes.length}) · parte ${gi + 1}` : `Reuniões do período (${reunioes.length})`, C.lilas)}
-          <div style={{ border: `1px solid ${C.line}`, borderRadius: 18, overflow: "hidden" }}>
-            {grupo.map((r, i) => (
-              <div key={r.id} style={{ display: "flex", gap: 12, padding: "10px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
+  // Reuniões em blocos medidos (01/12/2026), como Materiais.
+  const fluxoReunioes: ReactNode[] = reunioes.length === 0 ? [] : [
+    <div key="rn-topo">{sectionTitle(`Reuniões do período (${reunioes.length})`, C.lilas)}</div>,
+    ...reunioes.map((r) => (
+              <div key={r.id} style={{ display: "flex", gap: 12, padding: "10px 13px", borderRadius: 16, marginBottom: 6, background: C.cremeCard }}>
                 <div style={{ width: 56, flexShrink: 0 }}>
                   <div style={{ fontSize: 12.5, fontWeight: 800, color: C.ink }}>{parseDateOnly(r.day).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</div>
                   {r.event_time && <div style={{ fontSize: 10.5, color: C.sub }}>{r.event_time.slice(0, 5)}</div>}
@@ -2497,11 +2525,8 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
                   {r.team && <div style={{ fontSize: 10.5, color: C.sub, marginTop: 2 }}>{r.team}</div>}
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      ))
-    : [];
+            )),
+  ];
 
   // Materiais do período: só quando existem. Título, tipo, quem pediu, prazo,
   // status e a descrição (o briefing do pedido), que é o que o Walter pediu
@@ -2512,22 +2537,24 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     em_aprovacao: { txt: "Em aprovação", cor: C.azul }, ajuste: { txt: "Em ajuste", cor: C.orange },
     finalizado: { txt: "Entregue", cor: C.green },
   };
-  const materiaisPages = materiais.length
-    ? pack(materiais, (m) => 1 + estLinhas(m.description ?? ""), 26).map((grupo, gi, all) => (
-        <div key={`materiais-${gi}`}>
-          {sectionTitle(all.length > 1 ? `Materiais do período (${materiais.length}) · parte ${gi + 1}` : `Materiais do período (${materiais.length})`, C.amarelo)}
-          {gi === 0 && (
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              {statCard(materiais.length === 1 ? "Material" : "Materiais", nb(materiais.length))}
-              {statCard("Pedidos pelo cliente", nb(materiais.filter((m) => m.requested_by === "cliente").length))}
-              {statCard("Entregues", nb(materiais.filter((m) => m.status === "finalizado").length), C.green)}
-            </div>
-          )}
-          <div style={{ marginTop: gi === 0 ? 12 : 0, border: `1px solid ${C.line}`, borderRadius: 18, overflow: "hidden" }}>
-            {grupo.map((m, i) => {
+  // Materiais em blocos medidos (01/12/2026): a descrição longa de um pedido
+  // empurrava a folha pra fora; agora cada pedido é um bloco e desce sozinho.
+  const fluxoMateriais: ReactNode[] = materiais.length === 0 ? [] : [
+    <div key="mt-topo" style={{ marginBottom: 12 }}>
+      {sectionTitle(`Materiais do período (${materiais.length})`, C.amarelo)}
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        {statCard(materiais.length === 1 ? "Material" : "Materiais", nb(materiais.length))}
+        {statCard("Pedidos pelo cliente", nb(materiais.filter((m) => m.requested_by === "cliente").length))}
+        {statCard("Entregues", nb(materiais.filter((m) => m.status === "finalizado").length), C.green)}
+      </div>
+    </div>,
+    ...materiais.flatMap((m) => {
               const st = MAT_ST[m.status] ?? MAT_ST.a_fazer;
-              return (
-                <div key={m.id} style={{ display: "flex", gap: 12, padding: "10px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
+              // Briefing longo em partes: a 1ª vai com o cabeçalho do pedido e
+              // as outras viram blocos próprios, que descem de folha se preciso.
+              const partes = partesDoTexto(m.description?.trim() ?? "");
+              return [(
+                <div key={m.id} style={{ display: "flex", gap: 12, padding: "10px 13px", borderRadius: partes.length > 1 ? "16px 16px 0 0" : 16, marginBottom: partes.length > 1 ? 0 : 6, background: C.cremeCard }}>
                   <div style={{ width: 56, flexShrink: 0 }}>
                     <div style={{ fontSize: 12.5, fontWeight: 800, color: C.ink }}>{parseDateOnly(m.created_at.slice(0, 10)).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</div>
                     <div style={{ fontSize: 10, color: C.sub }}>{m.requested_by === "cliente" ? "pedido seu" : "nossa iniciativa"}</div>
@@ -2535,19 +2562,20 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                       <span style={{ fontSize: 12.5, fontWeight: 700, color: C.ink }}>{m.title}</span>
-                      <span style={{ fontSize: 10, fontWeight: 700, color: C.sub, background: C.soft, borderRadius: 999, padding: "2px 8px" }}>{MAT_TIPO[m.kind] ?? "Material"}</span>
-                      <span style={{ fontSize: 10, fontWeight: 800, color: st.cor, border: `1px solid ${st.cor}`, borderRadius: 999, padding: "1px 8px" }}>{st.txt}</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: C.sub, background: C.soft, borderRadius: 999, padding: "0 8px 2px", height: 18, boxSizing: "border-box", display: "inline-flex", alignItems: "center", lineHeight: 1 }}>{MAT_TIPO[m.kind] ?? "Material"}</span>
+                      <span style={{ fontSize: 10, fontWeight: 800, color: st.cor, border: `1px solid ${st.cor}`, borderRadius: 999, padding: "0 8px 2px", height: 18, boxSizing: "border-box", display: "inline-flex", alignItems: "center", lineHeight: 1 }}>{st.txt}</span>
                       {m.due_date && <span style={{ fontSize: 10, color: C.sub }}>pra {parseDateOnly(m.due_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</span>}
                     </div>
-                    {m.description?.trim() && <div style={{ fontSize: 11, color: C.sub, marginTop: 3, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{m.description.trim()}</div>}
+                    {partes[0] && <div style={{ fontSize: 11, color: C.sub, marginTop: 3, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{partes[0]}</div>}
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      ))
-    : [];
+              ), ...partes.slice(1).map((parte, pi) => (
+                <div key={`${m.id}-${pi}`} style={{ padding: "0 13px 10px 81px", borderRadius: pi === partes.length - 2 ? "0 0 16px 16px" : 0, marginBottom: pi === partes.length - 2 ? 6 : 0, background: C.cremeCard }}>
+                  <div style={{ fontSize: 11, color: C.sub, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{parte}</div>
+                </div>
+              ))];
+            }),
+  ];
 
   // Próximos passos: página(s) opcional(is) no final, com a mesma formatação
   // rica do recado (negrito, tópicos, divisor) e continuação quando longo.
@@ -2595,10 +2623,14 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     { key: "ig", nome: "Desempenho no Instagram", blocos: fluxoIg },
     { key: "produzimos", nome: "As peças que produzimos", blocos: fluxoProduzimos },
     { key: "direcionamento", nome: "Direcionamento do período", blocos: fluxoDirecionamento },
+    { key: "reunioes", nome: "Reuniões do período", blocos: fluxoReunioes },
+    { key: "materiais", nome: "Materiais do período", blocos: fluxoMateriais },
   ];
   const RESERVA_CONTINUACAO = 26;
-  fluxos.forEach((f) => {
-    if (f.blocos.length === 0) return;
+  const ALTURA_DE_TITULO = 46;
+  const pushFluxo = (key: string) => {
+    const f = fluxos.find((x) => x.key === key);
+    if (!f || f.blocos.length === 0) return;
     const alturas = alturasFluxo[f.key];
     const disponivel = caixaFolha.altura - 4;
     const grupos: number[][] = [];
@@ -2608,13 +2640,16 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
       let atual: number[] = []; let soma = 0;
       alturas.forEach((h, i) => {
         const teto = grupos.length === 0 ? disponivel : disponivel - RESERVA_CONTINUACAO;
-        // Título sozinho no pé da folha não fica: desce junto com o próximo bloco.
-        if (atual.length && soma + h > teto) { grupos.push(atual); atual = []; soma = 0; }
+        if (atual.length && soma + h > teto) {
+          // Título sozinho no pé da folha não fica: desce junto com o bloco dele.
+          const ultimo = atual[atual.length - 1];
+          const levar = atual.length > 1 && alturas[ultimo] < ALTURA_DE_TITULO ? [atual.pop() as number] : [];
+          grupos.push(atual);
+          atual = levar; soma = levar.reduce((t, k) => t + alturas[k], 0);
+        }
         atual.push(i); soma += h;
       });
       if (atual.length) grupos.push(atual);
-      // Folha que terminaria só com um título (primeiro bloco do grupo seguinte
-      // depende dele) é rara; a rede de segurança cobre se acontecer.
     }
     grupos.forEach((g, gi) => defs.push({
       key: `${f.key}-${gi}`,
@@ -2625,12 +2660,15 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
         </>
       ),
     }));
-  });
+  };
+  pushFluxo("ig");
+  pushFluxo("produzimos");
+  pushFluxo("direcionamento");
   if (audsNode) defs.push({ key: "audiencia", body: audsNode });
   shotsPages.forEach((b, i) => defs.push({ key: `print-${i}`, body: b }));
   captacaoPages.forEach((b, i) => defs.push({ key: `captacao-${i}`, body: b }));
-  reunioesPages.forEach((b, i) => defs.push({ key: `reunioes-${i}`, body: b }));
-  materiaisPages.forEach((b, i) => defs.push({ key: `materiais-${i}`, body: b }));
+  pushFluxo("reunioes");
+  pushFluxo("materiais");
   proximosPages.forEach((b, i) => defs.push({ key: `proximos-${i}`, body: b }));
   defs.push({ key: "final", body: paginaFinal, semChrome: true });
 
