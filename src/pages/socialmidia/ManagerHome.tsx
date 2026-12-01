@@ -26,6 +26,7 @@ import { useMonthMoneyPJ } from "@/hooks/useFinance";
 import { useAllExternalPosts, useExternalClients } from "@/hooks/useCriaPost";
 import { FaixaModulo, CartaoCriador, BlocoNumero, Etiqueta, IconeTom, AroInsta } from "@/components/visual/Criador";
 import { TOM, TOM_DO_MODULO, tomVars, type Tom } from "@/lib/visualCriador";
+import { GanchoDoDia, MaisBombou, useMaisBombou } from "@/components/accounts/InicioCriadorExtras";
 import { MonthOverviewPanel } from "@/components/accounts/MonthOverviewPanel";
 import ParceiroHome from "@/pages/socialmidia/ParceiroHome";
 import { HojeOperacao } from "@/components/accounts/HojeOperacao";
@@ -310,6 +311,8 @@ function ManagerHomeSocialMidia() {
     return s.replace("-feira", "");
   })();
   const temHoje = signals.length > 0;
+  // O que mais bombou na carteira (30 dias): sem Instagram conectado, some.
+  const { data: bombou = [] } = useMaisBombou();
   const numeros = (
     <div data-tour="gh-numeros" className="relative">
       {/* Olho único: oculta TODOS os números dos cards de uma vez. */}
@@ -458,8 +461,10 @@ function ManagerHomeSocialMidia() {
           01/12/2026); no celular vem antes deles. */}
       <div className={cn("grid gap-6", temHoje && "lg:grid-cols-12 lg:items-start")}>
         {temHoje && <div className="min-w-0 lg:col-span-8"><HojeOperacao signals={signals} /></div>}
-        <div className={cn("flex min-w-0 flex-col gap-6 pt-7", temHoje && "lg:col-span-4")}>
-          {numeros}
+        <div className={cn("flex min-w-0 flex-col gap-6", temHoje && "lg:col-span-4")}>
+          {/* Gancho do dia em post-it (Walter, 01/12/2026, "Pode construir"). */}
+          <GanchoDoDia />
+          <div className="pt-7">{numeros}</div>
         </div>
       </div>
 
@@ -473,8 +478,12 @@ function ManagerHomeSocialMidia() {
         aoAbrirSozinho={() => cumprirPromessa(user?.id)}
       />
 
-      {/* ═══ SUA SEMANA ═══ de segunda a sexta. Faixa azul (visual criador). */}
-      <CartaoCriador tom="azul" titulo="Sua semana" sub={periodoSemana}
+      {/* ═══ O QUE MAIS BOMBOU + SUA SEMANA ═══ lado a lado no computador. */}
+      <div className={cn("grid gap-6", bombou.length > 0 && "lg:grid-cols-12 lg:items-stretch")}>
+      {bombou.length > 0 && <MaisBombou itens={bombou} className="min-w-0 lg:order-1 lg:col-span-4" />}
+      {/* SUA SEMANA: de segunda a sexta. Faixa azul (visual criador). No celular
+          vem antes do "mais bombou" (ordem do mockup do celular). */}
+      <CartaoCriador tom="azul" titulo="Sua semana" sub={periodoSemana} className={cn("min-w-0 -order-1", bombou.length > 0 && "lg:order-2 lg:col-span-8")}
         direita={<button type="button" onClick={() => navigate("/socialmidia/agenda")} className="text-[0.8125rem] font-body font-extrabold hover:underline">Abrir a agenda</button>}>
         <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 snap-x sm:-mx-5 sm:px-5 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0 md:pb-0">
           {diasDaSemana.map((d) => (
@@ -501,6 +510,7 @@ function ManagerHomeSocialMidia() {
           ))}
         </div>
       </CartaoCriador>
+      </div>
 
       {/* ═══ VISÃO GERAL DO MÊS + APROVAÇÕES RECENTES ═══ lado a lado no computador. */}
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
