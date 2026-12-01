@@ -336,13 +336,14 @@ export default function ManagerLayout() {
   /* FAIXA DO MÓDULO (visual criador, Walter, 01/12/2026, mockup aprovado).
      Toda tela da social mídia abre com a faixa grande na cor da área. As telas
      que já escrevem o próprio título (Início, Clientes e a ficha, Agenda, Radar,
-     ficha do CRM, Aprovações, Contas, Comissões, Indique, Configurações) pintam
+     ficha do CRM, Aprovações, Contas, Comissões, Indique, Configurações e os
+     módulos com ModuleHero: Cria Post, Gestão, Caixa, Equipe, Tutoriais) pintam
      a faixa delas; nas outras, o layout pinta com o nome da tela. O Criakut
      segue com a faixa própria dele. */
   const p = location.pathname;
   const naCriakut = p.startsWith("/socialmidia/criakut");
   const paginaComFaixaPropria = isDash || naCriakut
-    || /^\/socialmidia\/(clientes|agenda|hubcria|aprovacoes|contas|comissoes|parceria|configuracoes)(\/|$)/.test(p)
+    || /^\/socialmidia\/(clientes|agenda|hubcria|aprovacoes|contas|comissoes|parceria|configuracoes|criapost|criacrm|criacaixa|equipe|tutoriais)(\/|$)/.test(p)
     || /^\/socialmidia\/criacrm\/[^/]+/.test(p);
   const tomDaTela = tomDaRota(p);
 

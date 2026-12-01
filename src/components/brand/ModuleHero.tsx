@@ -3,6 +3,8 @@ import { useLocation, NavLink } from "react-router-dom";
 import { OrganicBlobs } from "@/components/brand/OrganicBlobs";
 import { CRIA_HEX, colorFromPath, type CriaColor } from "@/lib/moduleTheme";
 import { cn } from "@/lib/utils";
+import { FaixaModulo } from "@/components/visual/Criador";
+import { tomDaRota } from "@/lib/visualCriador";
 
 export type SubTab = { to: string; label: string; end?: boolean };
 
@@ -32,6 +34,41 @@ export function ModuleHero({
   const { pathname } = useLocation();
   const c = color ?? colorFromPath(pathname);
   const hex = CRIA_HEX[c];
+
+  /* VISUAL CRIADOR NA SOCIAL MÍDIA (Walter, 01/12/2026, mockup aprovado). Na
+     área da social mídia o cabeçalho vira a faixa grande de cor cheia, com as
+     bolas de cor, e as abas viram pílulas (ativa preta) logo abaixo. Mesmo
+     título, ações, controles e abas de antes. No lado do criador fica igual. */
+  if (pathname.startsWith("/socialmidia")) {
+    const tom = tomDaRota(pathname);
+    return (
+      <div data-tour="hero" className="mb-5 flex flex-col gap-4">
+        <FaixaModulo tom={tom} claro={tom === "areia" || tom === "amarelo"}
+          titulo={<span className="flex min-w-0 items-center gap-2">{title}{titleExtra}</span>}
+          sub={subtitle}>
+          {actions && (
+            <div data-tour="hero-actions" className="flex w-full items-center gap-2 overflow-x-auto scrollbar-none scroll-snap-x pb-0.5 sm:w-auto sm:flex-wrap sm:overflow-visible [&_a]:rounded-full [&_a]:border-0 [&_a]:font-extrabold [&_button]:rounded-full [&_button]:border-0 [&_button]:font-extrabold">
+              {actions}
+            </div>
+          )}
+          {children && <div className="w-full [&_button]:rounded-full">{children}</div>}
+        </FaixaModulo>
+        {tabs && tabs.length > 0 && (
+          <nav data-tour="hero-tabs" className="flex gap-2 overflow-x-auto scrollbar-none scroll-snap-x pb-0.5">
+            {tabs.map((t) => (
+              <NavLink key={t.to} to={t.to} end={t.end}
+                className={({ isActive }) => cn(
+                  "flex h-10 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-[0.8125rem] font-body font-extrabold transition-colors",
+                  isActive ? "border-foreground bg-foreground text-background" : "border-[var(--borda-criador)] bg-card text-foreground hover:bg-muted",
+                )}>
+                {t.label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
+      </div>
+    );
+  }
 
   return (
     // FULL-BLEED NO MOBILE.

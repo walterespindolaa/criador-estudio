@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { TOM as TOM_VISUAL, tomVars, type Tom } from "@/lib/visualCriador";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -165,6 +166,11 @@ const STATUS: Record<string, { label: string; cls: string }> = {
    sai do calendário, do link do cliente e da fila do Instagram, mas continua
    aqui com o motivo. Entrar nela pede justificativa. */
 const APPROVAL_COLS = ["em_producao", "pendente", "ajuste_solicitado", "aprovado", "postado", "arquivado"] as const;
+/* Cor de cada coluna no visual criador (Walter, 01/12/2026, mockup aprovado):
+   fundo claro da coluna e bolinha no nome. Mesma ordem e mesmos status. */
+const TOM_COLUNA: Record<(typeof APPROVAL_COLS)[number], Tom> = {
+  em_producao: "lilas", pendente: "amarelo", ajuste_solicitado: "laranja", aprovado: "verde", postado: "azul", arquivado: "areia",
+};
 type ApprovalKey = (typeof APPROVAL_COLS)[number];
 
 // ── Filtro de data + formato do board (Produção). Persiste por dispositivo pra
@@ -965,18 +971,21 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
             {APPROVAL_COLS.map((colKey) => {
               const st = STATUS[colKey];
               const colPosts = postsPorColuna[colKey] ?? [];
-              /* Cabeçalho ORIGINAL de volta (Walter, 31/08: o banner colorido
-                 aqui "foi errado", o visual limpo é a cara deste quadro). */
+              /* Cabeçalho limpo (Walter, 31/08: o banner colorido aqui "foi errado").
+                 Visual criador (01/12/2026, mockup aprovado): a coluna inteira
+                 ganha o fundo claro do status, com bolinha, nome e contador. */
+              const tomCol = TOM_COLUNA[colKey];
               return (
-                <div key={colKey} className="w-[80vw] max-w-[300px] sm:w-72 shrink-0">
-                  <div className="flex items-center justify-between px-2 py-2">
-                    <span className={`text-[0.625rem] font-body font-bold px-2 py-0.5 rounded-full ${st.cls}`}>{st.label}</span>
-                    <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{colPosts.length}</span>
+                <div key={colKey} className="coluna-tom w-[80vw] max-w-[300px] sm:w-72 shrink-0 rounded-[20px] p-2.5" style={tomVars(tomCol)}>
+                  <div className="flex items-center gap-2 px-1.5 pb-2.5 pt-1" title={st.label}>
+                    <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TOM_VISUAL[tomCol].forte }} />
+                    <span className="truncate font-display text-[0.9375rem] font-extrabold text-foreground">{st.label}</span>
+                    <span className="ml-auto rounded-full bg-card px-2 py-0.5 text-[0.75rem] font-body font-extrabold text-foreground">{colPosts.length}</span>
                   </div>
                   <Droppable droppableId={colKey}>
                   {(dropP, dropS) => (
                   <div ref={dropP.innerRef} {...dropP.droppableProps}
-                    className={`min-h-[260px] rounded-xl p-2 space-y-2 transition-colors ${dropS.isDraggingOver ? "bg-primary/5 ring-2 ring-primary/30" : "bg-muted/30"}`}>
+                    className={`min-h-[260px] rounded-2xl space-y-2.5 transition-colors ${dropS.isDraggingOver ? "bg-card/50 ring-2 ring-primary/30" : ""}`}>
                     {colPosts.map((p, idx) => (
                       <Draggable key={p.id} draggableId={p.id} index={idx} isDragDisabled={!permPost.podeEditar}>
                       {(dragP, dragS) => (
@@ -986,7 +995,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                         // o dnd marca o clique que na verdade foi um arraste; data/
                         // links/botões internos já dão stopPropagation.
                         onClick={(e) => { if (!e.defaultPrevented) openEdit(p); }}
-                        className={`bg-card border border-border rounded-xl p-3 cursor-grab active:cursor-grabbing hover:shadow-md transition-all ${dragS.isDragging ? "shadow-warm-lg ring-2 ring-primary/40" : ""}`}>
+                        className={`bg-card border border-[var(--borda-criador)] rounded-2xl p-3 shadow-[0_8px_18px_-16px_rgba(60,30,10,.4)] cursor-grab active:cursor-grabbing hover:shadow-md transition-all ${dragS.isDragging ? "shadow-warm-lg ring-2 ring-primary/40" : ""}`}>
                         <div className="flex items-start gap-2">
                           <div className="flex-1 min-w-0">
                             {/* TOPO do card (pedido do Walter, 31/08): linha editorial e
@@ -1010,7 +1019,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                             })()}
                             <span className="text-[0.625rem] font-body font-bold uppercase tracking-wide"><span style={formatColorVars(p.format)} className={FORMAT_TEXT_CLASS}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span> <span className="text-muted-foreground">· {cap(p.platform)}</span></span>
                             <SeloPublicacaoIg status={p.publish_status} autoPublish={p.auto_publish} className="ml-1.5" />
-                            <p className="font-display font-bold text-sm text-foreground truncate mt-1">{p.title}</p>
+                            <p className="font-body font-extrabold text-[0.84375rem] leading-snug text-foreground line-clamp-2 mt-1">{p.title}</p>
                             {p.assignee_id && (() => {
                               const quem = nomeParceiro(p.assignee_id);
                               const et = ETAPA_PARCEIRO[p.producao_status ?? "aguardando"];
