@@ -117,9 +117,12 @@ export function CartaoCriador({
 export function BlocoNumero({ tom, valor, rotulo, to, onClick, forte = false, className }: {
   tom: Tom; valor: ReactNode; rotulo: ReactNode; to?: string; onClick?: () => void; forte?: boolean; className?: string;
 }) {
+  // Valor comprido (R$ 18.400,00) desce um tamanho pra caber numa linha no celular.
+  const longo = typeof valor === "string" && valor.length > 7;
   const conteudo = (
     <>
-      <span className="block break-words font-display text-[1.625rem] font-extrabold leading-none tabular-nums sm:text-[1.875rem]">{valor}</span>
+      <span className={cn("block break-words font-display font-extrabold leading-none tabular-nums",
+        longo ? "text-[1.25rem] sm:text-[1.5rem]" : "text-[1.625rem] sm:text-[1.875rem]")}>{valor}</span>
       <span className="mt-2 block text-[0.78125rem] font-body font-bold leading-snug">{rotulo}</span>
     </>
   );
@@ -162,7 +165,8 @@ export function AroInsta({ ativo, tamanho = 64, children, className, style }: {
       className={cn("inline-block shrink-0 rounded-full", !ativo && "bg-card", className)}
       style={{ width: tamanho, height: tamanho, padding: aro, background: ativo ? ARO_INSTA : undefined, ...style }}
     >
-      <span className="grid h-full w-full place-items-center overflow-hidden rounded-full border-card bg-muted font-display font-extrabold" style={{ borderWidth: aro, borderStyle: "solid", borderColor: "hsl(var(--card))" }}>
+      {/* Trilho 1fr explícito: sem ele o miolo (cor do cliente, foto) não enche o círculo. */}
+      <span className="grid h-full w-full place-items-center overflow-hidden rounded-full bg-muted font-display font-extrabold [grid-template-columns:1fr] [grid-template-rows:1fr]" style={{ borderWidth: aro, borderStyle: "solid", borderColor: "hsl(var(--card))" }}>
         {children}
       </span>
     </span>
