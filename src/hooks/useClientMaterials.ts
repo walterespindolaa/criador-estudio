@@ -45,6 +45,11 @@ export type ClientMaterial = {
   cache_parceiro?: number | null;
   revisoes?: number | null;
   entregue_em?: string | null;
+  /* O que o parceiro entregou (arquivos e links, por rodada). Já vinha no
+     select("*"), só não estava no tipo, e por isso a tela do material não
+     mostrava a arte entregue (Walter, 01/12/2026). Mesmo formato de
+     EntregaDoMaterial (src/hooks/useMaterialParceiro.ts). */
+  entregas?: { kind: "file" | "link"; name: string; url: string; type?: string | null; size?: number | null; rodada?: number; em?: string }[] | null;
 };
 
 export type MaterialInput = {
