@@ -72,7 +72,9 @@ const diaBR = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZ
 export function ResumoCronograma({ c, items, datas, link }: {
   c: Cronograma; items: CronogramaItem[]; datas: CronogramaData[]; link: string;
 }) {
-  const [aberto, setAberto] = useState(true);
+  /* Nasce sempre fechado, e copiar/PDF só aparecem com ele aberto (Gabriela,
+     02/12/2026: "Copiar pro WhatsApp" ao lado do título parecia copiar o LINK). */
+  const [aberto, setAberto] = useState(false);
   const [todosAprovados, setTodosAprovados] = useState(false);
   const [historicoTodo, setHistoricoTodo] = useState(false);
   const [gerandoPdf, setGerandoPdf] = useState(false);
@@ -239,15 +241,20 @@ ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marc
   return (
     <div className="mb-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setAberto((v) => !v)} className="flex items-center gap-1.5 font-display text-[0.9375rem] font-bold text-foreground">
+        <button type="button" aria-expanded={aberto} onClick={() => setAberto((v) => !v)} className="flex items-center gap-1.5 font-display text-[0.9375rem] font-bold text-foreground">
           <ChevronDown className={cn("h-4 w-4 transition-transform", !aberto && "-rotate-90")} /> Resumo do cronograma
         </button>
         <span className="text-[0.75rem] text-muted-foreground">{aprovados.length} de {total} aprovados</span>
-        <div className="ml-auto flex gap-1.5">
-          <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[0.75rem]" onClick={copiar}><ClipboardCopy className="h-3.5 w-3.5" /> Copiar pro WhatsApp</Button>
+        {aberto && <div className="ml-auto flex flex-wrap gap-1.5">
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[0.75rem]" onClick={copiar}><ClipboardCopy className="h-3.5 w-3.5" /> Copiar resumo pro WhatsApp</Button>
           <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[0.75rem]" onClick={baixarPdf} disabled={gerandoPdf}><FileDown className="h-3.5 w-3.5" /> {gerandoPdf ? "Gerando..." : "Baixar PDF"}</Button>
-        </div>
+        </div>}
       </div>
+      {!aberto && (
+        <button type="button" onClick={() => setAberto(true)} className="mt-1 block min-h-[32px] pl-[22px] text-left text-[0.75rem] font-body font-semibold text-primary hover:underline">
+          Clique aqui para ver o histórico
+        </button>
+      )}
 
       {aberto && (
         <>

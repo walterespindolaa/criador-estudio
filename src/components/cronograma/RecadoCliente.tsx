@@ -30,7 +30,9 @@ export function RecadoCliente({ inicial, onSalvar }: { inicial: string; onSalvar
   useEffect(() => () => salvarRef.current(), []);
 
   return (
-    <div className="mb-4 rounded-2xl border border-border bg-card p-4">
+    /* Borda amarela, a cor do recado no link do cliente (Gabriela, 02/12/2026:
+       "só a borda ali pra diferenciar"). */
+    <div className="mb-4 rounded-2xl border-2 border-[#FFCF03] bg-card p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h4 className="flex items-center gap-2 font-display text-sm font-bold text-foreground"><MessageSquareText className="h-4 w-4 text-primary" /> Recado pro cliente</h4>
         <span aria-live="polite" className={`ml-auto text-[0.6875rem] font-body ${estado === "erro" ? "text-destructive" : "text-muted-foreground"}`}>

@@ -554,6 +554,8 @@ button, a, [role="button"] {
               0 12px 30px -12px rgba(0,0,0,.6);
 }
 /* Toque com mola: afunda e volta passando um pouco do ponto. */
+/* Teclado do iPhone aberto: a barra sai da frente (ver lib/tecladoIos.ts). */
+html.teclado-aberto .barra-de-baixo{ display: none; }
 .dock-mola{ transition: transform .32s cubic-bezier(.34,1.6,.64,1); }
 .dock-mola:active{ transform: scale(.9); }
 

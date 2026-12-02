@@ -881,7 +881,7 @@ export default function ManagerLayout() {
                 </div>
               </div>
             )}
-            <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden pointer-events-none"
+            <div className="barra-de-baixo fixed bottom-0 left-0 right-0 z-50 md:hidden pointer-events-none"
                  style={{ paddingBottom: "calc(14px + env(safe-area-inset-bottom, 0px))" }}>
               <div className="flex items-center justify-center gap-2.5 px-3 pointer-events-auto">
                 <div className="dock-pill flex items-center gap-0.5 rounded-[30px] p-1.5">

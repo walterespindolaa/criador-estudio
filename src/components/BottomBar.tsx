@@ -374,7 +374,7 @@ export function BottomBar() {
         </div>
       )}
 
-      <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden pointer-events-none"
+      <div className="barra-de-baixo fixed bottom-0 left-0 right-0 z-50 md:hidden pointer-events-none"
            style={{ paddingBottom: 'calc(14px + env(safe-area-inset-bottom,0px))' }}>
         {/* BARRA DE BAIXO INTEIRA (Walter, 12/11/2026, mockup em tela real
             aprovado). Antes era uma pílula de 200px com botões de 41x39 e o
