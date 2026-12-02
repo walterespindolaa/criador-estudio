@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useProfile } from "@/hooks/useProfile";
-import type { ModoTema } from "@/lib/tema";
+import { CHAVE_ESCOLHIDO, type ModoTema } from "@/lib/tema";
 
 /* CLARO, ESCURO OU SISTEMA (Walter, 29/11/2026, decisão do plano do app: "o
    modo escuro segue o celular por padrão, com escolha manual"). É da pessoa,
@@ -21,6 +21,8 @@ export function SeletorModoTema() {
 
   const escolher = (m: ModoTema) => {
     if (m === theme) return;
+    // Escolha de verdade: o "Sistema" do perfil passa a valer (ver tema.ts).
+    try { localStorage.setItem(CHAVE_ESCOLHIDO, "1"); } catch { /* storage bloqueado */ }
     setTheme(m);
     updateProfile.mutate({ theme_mode: m } as never, {
       onError: () => toast.error("Mudou neste aparelho, mas não consegui salvar no perfil."),

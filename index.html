@@ -55,7 +55,7 @@
     <script>
       (function () {
         try {
-          var m = localStorage.getItem("cria-modo-tema") || localStorage.getItem("criadores-theme") || "system";
+          var m = localStorage.getItem("cria-modo-tema") || localStorage.getItem("criadores-theme") || "light";
           var escuro = m === "dark" || (m === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
           if (!/^\/(app|socialmidia|parceiro)(\/|$)/.test(location.pathname)) escuro = false;
           var r = document.documentElement;

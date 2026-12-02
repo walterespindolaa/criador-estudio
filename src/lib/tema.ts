@@ -22,6 +22,8 @@ export type ModoTema = "system" | "light" | "dark";
 export type ModoResolvido = "light" | "dark";
 
 export const CHAVE_MODO = "cria-modo-tema";
+/** Marca que a pessoa escolheu o modo nas Configurações (não é o padrão). */
+export const CHAVE_ESCOLHIDO = "cria-modo-escolhido";
 const CHAVE_ANTIGA = "criadores-theme";
 
 /* Cor da barra de status e da barra do navegador (meta theme-color), igual ao
@@ -65,7 +67,9 @@ function valido(m: unknown): m is ModoTema {
 
 export function lerModoSalvo(): ModoTema {
   const salvo = lerLocal(CHAVE_MODO) ?? lerLocal(CHAVE_ANTIGA);
-  return valido(salvo) ? salvo : "system";
+  // Padrão CLARO (Walter, 02/12/2026: escuro só se a pessoa escolher). Antes
+  // era "system", e o celular escurecia o app sozinho à noite.
+  return valido(salvo) ? salvo : "light";
 }
 
 function sistemaEscuro(): boolean {
@@ -150,6 +154,10 @@ export function definirModo(m: ModoTema): void {
 /** Modo que veio do perfil no servidor (outro aparelho pode ter trocado). */
 export function receberModoDoPerfil(m: string | null | undefined): void {
   if (!valido(m) || m === estado.modo) return;
+  /* "system" no perfil era o PADRÃO da coluna, não uma escolha (157 de 158
+     perfis em 02/12/2026). Só vale se a pessoa escolheu nas Configurações
+     deste aparelho; senão o app fica claro (Walter, 02/12/2026). */
+  if (m === "system" && lerLocal(CHAVE_ESCOLHIDO) !== "1") return;
   definirModo(m);
 }
 

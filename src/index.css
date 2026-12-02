@@ -763,3 +763,13 @@ html[data-visual-sm].dark .bg-foreground:not(.w-px):not(.h-px):not(.w-0\.5):not(
   background-color: color-mix(in srgb, var(--ctx-forte, #EA4918) 24%, transparent); color: hsl(var(--foreground));
 }
 html[data-visual-sm] .border-foreground.bg-foreground { border-color: var(--ctx-forte, #EA4918); }
+
+/* TINTA ESCURA SOBRE FUNDO DE COR FIXA NO ESCURO (Walter, 02/12/2026: "tá
+   horrível de ler os botões"). Botão e chip com fundo pastel vindo do style
+   (Cria IA, Ideia, "34 atrasados", etiquetas do Piloto) herdavam a cor do texto
+   do modo, que no escuro é clara: texto claro sobre pastel. Agora quem tem
+   fundo de cor fixa no style usa tinta escura. Ficam de fora: fundo que já é
+   do modo (var(--...)), degradê, quem pede texto branco e as folhas de PDF. */
+.dark [style*="background"]:not([style*="var(--"]):not([style*="gradient"]):not([style*="url("]):not(.text-white):not(:where([data-pdf-page], [data-pdf-page] *, [data-sempre-claro], [data-sempre-claro] *)) {
+  color: #1D1B18;
+}
