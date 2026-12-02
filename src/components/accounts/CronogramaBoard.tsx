@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Plus, Pencil, Trash2, Send, Link2, CalendarRange, Building2, PartyPopper, Check, AtSign, LayoutGrid, GripVertical, List, Settings2, Maximize2, Minimize2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown01, ArrowLeft, Plus, Pencil, Trash2, Send, Link2, CalendarRange, Building2, PartyPopper, Check, AtSign, LayoutGrid, GripVertical, List, Settings2, Maximize2, Minimize2 } from "lucide-react";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import {
-  useCronogramas, useCronogramaItems, useCronogramaDatas, CRONOGRAMA_TYPES,
+  useCronogramas, useCronogramaItems, ordenarPorData, useCronogramaDatas, CRONOGRAMA_TYPES,
   type Cronograma, type CronogramaItem, type ItemStatus,
 } from "@/hooks/useCronograma";
 import { useEditorialLines } from "@/hooks/useEditorialLines";
@@ -316,11 +316,26 @@ export function CronogramaBoard({ fixedClientId }: { fixedClientId?: string }) {
 
 function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
   c: Cronograma; onBack: () => void;
-  onUpdate: (p: { id: string } & Partial<Cronograma>) => void;
+  onUpdate: (p: { id: string } & Partial<Cronograma>, opcoes?: { onError?: () => void }) => void;
   onSalvarRecado: (texto: string | null) => Promise<unknown>;
   onDelete: (id: string) => void;
 }) {
-  const { items, addItem, updateItem, deleteItem, reorder } = useCronogramaItems(c.id);
+  const { items: itensNaMao, addItem, updateItem, deleteItem, reorder } = useCronogramaItems(c.id);
+  /* ORDENAR POR DATA (Gabriela, 02/12/2026: "o primeiro vai ser o primeiro que
+     vai sair"). Fica ligado no cronograma: mudou a data, o número muda sozinho,
+     e o link do cliente segue igual. Estado local pra responder no toque. */
+  const [porData, setPorData] = useState(!!c.ordenar_por_data);
+  useEffect(() => setPorData(!!c.ordenar_por_data), [c.ordenar_por_data]);
+  const trocarPorData = (v: boolean) => { setPorData(v); onUpdate({ id: c.id, ordenar_por_data: v }, { onError: () => setPorData(!v) }); };
+  // Digitando a data no card, a ordem espera sair do campo: senão o card pulava
+  // de lugar a cada tecla e o campo perdia o foco.
+  const [ordemParada, setOrdemParada] = useState<string[] | null>(null);
+  const items = useMemo(() => {
+    if (!porData) return itensNaMao;
+    if (!ordemParada) return ordenarPorData(itensNaMao);
+    const lugar = (id: string) => { const n = ordemParada.indexOf(id); return n < 0 ? ordemParada.length : n; };
+    return [...itensNaMao].sort((a, b) => lugar(a.id) - lugar(b.id));
+  }, [itensNaMao, porData, ordemParada]);
   const { datas: datasResumo } = useCronogramaDatas(c.id);
   const [visao, setVisao] = useState<"lista" | "calendario">("lista");
   const [mes, setMes] = useState("all"); // "all" | "YYYY-MM" filtra por período antes de enviar
@@ -343,6 +358,8 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
     const [moved] = next.splice(r.source.index, 1);
     next.splice(r.destination.index, 0, moved);
     reorder.mutate(next);
+    // Arrastar é escolher a ordem na mão: desliga a ordem por data, avisando.
+    if (porData) { trocarPorData(false); toast("Ordem por data desligada: agora vale a que você arrumou."); }
   };
   // Dono do tenant (mesmo que o resto do Cria Post usa). ANTES a conversao usava
   // useAuth().user.id: quando o operador nao e o dono da agencia (colaborador ou conta
@@ -530,6 +547,13 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
             </button>
           ))}
         </div>
+        {items.length > 1 && (
+          <button type="button" aria-pressed={porData} onClick={() => trocarPorData(!porData)}
+            className={cn("inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-xs font-body font-bold transition-colors",
+              porData ? "border-primary/40 bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
+            {porData ? <Check className="h-3.5 w-3.5" /> : <ArrowDown01 className="h-3.5 w-3.5" />} {porData ? "Ordenado por data" : "Ordenar por data"}
+          </button>
+        )}
         {visao === "calendario" && <Button variant="outline" size="sm" onClick={() => openNew()} className="ml-auto gap-1.5 rounded-full"><Plus className="h-4 w-4" /> Adicionar item</Button>}
       </div>
 
@@ -551,7 +575,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
           </div>
         )}
         {items.length > 0 && (
-          <p className="text-[0.6875rem] font-body text-muted-foreground">{mes === "all" ? <>Arraste pelo <GripVertical className="inline h-3 w-3 -mt-0.5" /> pra reordenar. O número acompanha a ordem.</> : "Filtrando por mês. Volte pra “Tudo” pra reordenar."}</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground">{mes === "all" && porData ? "Na ordem do dia, igual no link do cliente. Post sem data fica no fim." : mes === "all" ? <>Arraste pelo <GripVertical className="inline h-3 w-3 -mt-0.5" /> pra reordenar. O número acompanha a ordem.</> : "Filtrando por mês. Volte pra “Tudo” pra reordenar."}</p>
         )}
         <DragDropContext onDragEnd={onReorder}>
           <Droppable droppableId="cronograma-itens">
@@ -582,6 +606,8 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
                                 value={it.date ?? ""}
                                 onChange={(e) => updateItem.mutate({ id: it.id, date: e.target.value || null })}
                                 onClick={(e) => e.stopPropagation()}
+                                onFocus={() => setOrdemParada(items.map((x) => x.id))}
+                                onBlur={() => setOrdemParada(null)}
                                 aria-label="Data do post"
                                 className={cn(
                                   "h-6 rounded-md border border-transparent bg-transparent px-1 text-[0.6875rem] font-body",

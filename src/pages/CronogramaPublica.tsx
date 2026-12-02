@@ -1,9 +1,9 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Check, X, Pencil, CheckCircle2, CalendarRange, List, MessageSquareText, PartyPopper, Link2 } from "lucide-react";
+import { Check, X, Pencil, CheckCircle2, CalendarRange, ChevronDown, LayoutGrid, List, MessageSquareText, PartyPopper, Link2 } from "lucide-react";
 import { useForceLightTheme } from "@/hooks/useForceLightTheme";
 import { parseRefLinks, refLinkHref, refLinkLabel, isRefLink } from "@/lib/refLinks";
 import { LogosCabecalho } from "@/components/publico/CabecalhoPublico";
@@ -38,44 +38,49 @@ function linkify(text: string) {
    quantos caracteres cabem por linha, que varia com a largura da tela e com o
    tamanho da fonte do aparelho.
 
-   A medição roda num callback ref em vez de useEffect porque assim ela acontece
-   assim que o nó existe, inclusive quando o item muda de posição na lista. */
-function TextoDobravel({ texto, linhas, estilo, rotulo }: { texto: string; linhas: number; estilo: CSSProperties; rotulo: string }) {
-  const [aberto, setAberto] = useState(false);
+   UM BOTÃO SÓ (Walter, 02/12/2026: "um botãozinho de expandir onde ele clica e
+   já abre tanto a copy completa quanto a descrição completa"). Antes cada texto
+   tinha o próprio link. Basta um dos dois passar do limite pro botão aparecer.
+
+   Mede a cada desenho (sem lista de dependências) porque trocar de blocos pra
+   lista muda a largura; o estado só muda quando a resposta muda. */
+function TextosDoPost({ copy, descricao, aberto, onAlternar }: { copy: string | null; descricao: string | null; aberto: boolean; onAlternar: () => void }) {
+  const copyRef = useRef<HTMLDivElement>(null);
+  const descRef = useRef<HTMLDivElement>(null);
   const [temMais, setTemMais] = useState(false);
-  const medir = (el: HTMLDivElement | null) => {
-    if (!el || aberto) return;
-    setTemMais(el.scrollHeight > el.clientHeight + 2);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (aberto) return;
+    const passa = [copyRef.current, descRef.current].some((el) => !!el && el.scrollHeight > el.clientHeight + 2);
+    if (passa !== temMais) setTemMais(passa);
+  });
+  const dobra = (linhas: number): CSSProperties => aberto ? {} : {
+    display: "-webkit-box", WebkitLineClamp: linhas, WebkitBoxOrient: "vertical", overflow: "hidden",
   };
+  const base: CSSProperties = { whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginTop: 6, lineHeight: 1.5 };
   return (
-    <div>
-      <div
-        ref={medir}
-        style={{
-          ...estilo,
-          whiteSpace: "pre-wrap",
-          ...(aberto ? {} : {
-            display: "-webkit-box",
-            WebkitLineClamp: linhas,
-            WebkitBoxOrient: "vertical" as const,
-            overflow: "hidden",
-          }),
-        }}
-      >
-        {linkify(texto)}
-      </div>
+    <>
+      {/* 4 linhas de copy: o suficiente pra reconhecer o post sem transformar a
+          página num documento. A descrição é a orientação (o que gravar), então
+          dobra mais curto ainda. */}
+      {copy && <div ref={copyRef} style={{ ...base, fontSize: 13.5, color: "#2A2440", ...dobra(4) }}>{linkify(copy)}</div>}
+      {descricao && <div ref={descRef} style={{ ...base, fontSize: 12.5, color: "#6b647e", ...dobra(3) }}>{linkify(descricao)}</div>}
       {temMais && (
-        <button
-          type="button"
-          onClick={() => setAberto((v) => !v)}
-          style={{ marginTop: 5, background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 12.5, fontWeight: 700, color: "#0061EE" }}
-        >
-          {aberto ? "Ver menos" : rotulo}
+        <button type="button" aria-expanded={aberto} onClick={onAlternar}
+          style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5, marginTop: 8, minHeight: 36, padding: "0 13px", borderRadius: 99, border: "none", background: "#EAF2FF", cursor: "pointer", fontSize: 12.5, fontWeight: 700, color: "#0061EE" }}>
+          <ChevronDown style={{ width: 14, height: 14, transform: aberto ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+          {aberto ? "Recolher" : "Expandir"}
         </button>
       )}
-    </div>
+    </>
   );
 }
+
+/* BLOCOS OU LISTA (Walter, 02/12/2026): quem escolhe é o cliente, e fica
+   guardado no aparelho dele. Dois blocos lado a lado só cabem em tela larga;
+   abaixo disso é sempre lista. */
+const CHAVE_MODO = "cria:cronograma-modo";
+const TELA_LARGA = "(min-width: 1280px)";
 
 type Item = { id: string; title: string | null; copy: string | null; description: string | null; date: string | null; type: string | null; approval_status: string; client_comment: string | null; ref_url: string | null; editorial_line?: { name: string; color: string } | null };
 type Data = { id: string; label: string; day_label: string | null; selected: boolean };
@@ -130,7 +135,39 @@ export default function CronogramaPublica() {
   const qc = useQueryClient();
   const [reasonFor, setReasonFor] = useState<{ id: string; status: "recusado" | "ajuste" } | null>(null);
   const [reason, setReason] = useState("");
-  const [visao, setVisao] = useState<"lista" | "calendario">("lista");
+  const [calendario, setCalendario] = useState(false);
+  const [modo, setModo] = useState<"blocos" | "lista">(() => {
+    try { return localStorage.getItem(CHAVE_MODO) === "lista" ? "lista" : "blocos"; } catch { return "blocos"; }
+  });
+  const [telaLarga, setTelaLarga] = useState(() => window.matchMedia(TELA_LARGA).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(TELA_LARGA);
+    const ouvir = () => setTelaLarga(mq.matches);
+    mq.addEventListener("change", ouvir);
+    return () => mq.removeEventListener("change", ouvir);
+  }, []);
+  const emBlocos = modo === "blocos" && telaLarga;
+  const visao = calendario ? "calendario" : emBlocos ? "blocos" : "lista";
+  const trocarVisao = (v: "blocos" | "lista" | "calendario") => {
+    setCalendario(v === "calendario");
+    if (v === "calendario") return;
+    setModo(v);
+    try { localStorage.setItem(CHAVE_MODO, v); } catch { /* sem storage: vale só nesta visita */ }
+  };
+  /* Caixas do mesmo tamanho: com tudo fechado, a grade iguala as linhas. Quando
+     uma abre (texto ou motivo), igualar faria TODAS esticarem junto; então a
+     altura de antes fica como mínimo e só a aberta cresce. */
+  const gradeRef = useRef<HTMLDivElement>(null);
+  const [abertos, setAbertos] = useState<string[]>([]);
+  const [alturaCaixa, setAlturaCaixa] = useState(0);
+  const algoAberto = abertos.length > 0 || !!reasonFor;
+  const guardarAltura = () => {
+    if (!algoAberto) setAlturaCaixa(gradeRef.current?.querySelector("article")?.offsetHeight ?? 0);
+  };
+  const alternarPost = (id: string) => {
+    guardarAltura();
+    setAbertos((v) => v.includes(id) ? v.filter((x) => x !== id) : [...v, id]);
+  };
   const [period, setPeriod] = useState<string>("all"); // "all" | "YYYY-MM"
 
   const q = useQuery({
@@ -197,7 +234,7 @@ export default function CronogramaPublica() {
   const pct = visible.length ? Math.round((approved / visible.length) * 100) : 0;
   // Do calendário pro post: volta pra lista e rola até ele.
   const irAoPost = (id: string) => {
-    setPeriod("all"); setVisao("lista");
+    setPeriod("all"); setCalendario(false);
     setTimeout(() => document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
   };
 
@@ -291,8 +328,8 @@ export default function CronogramaPublica() {
             {visao === "calendario" ? "Calendário dos posts" : period === "all" ? "Posts para aprovar" : `Posts de ${months.find((m) => m.key === period)?.label ?? ""}`}
           </h2>
           <div style={{ display: "inline-flex", background: "#fff", border: "1px solid #E7E1D2", borderRadius: 999, padding: 4 }}>
-            {([["lista", "Lista", List], ["calendario", "Calendário", CalendarRange]] as const).map(([k, rotulo, Icone]) => (
-              <button key={k} type="button" aria-pressed={visao === k} onClick={() => setVisao(k)}
+            {([["blocos", "Blocos", LayoutGrid], ["lista", "Lista", List], ["calendario", "Calendário", CalendarRange]] as const).filter(([k]) => k !== "blocos" || telaLarga).map(([k, rotulo, Icone]) => (
+              <button key={k} type="button" aria-pressed={visao === k} onClick={() => trocarVisao(k)}
                 style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 38, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 700, background: visao === k ? accent : "transparent", color: visao === k ? onAccent : "#5b5470" }}>
                 <Icone style={{ width: 14, height: 14 }} /> {rotulo}
               </button>
@@ -314,14 +351,15 @@ export default function CronogramaPublica() {
           </div>
         )}
 
-        <div className="grid items-start gap-3 xl:grid-cols-2">
+        <div ref={gradeRef} className={`grid gap-3 ${emBlocos ? "grid-cols-2" : "grid-cols-1"}`}
+          style={emBlocos && !algoAberto ? { gridAutoRows: "1fr" } : { alignItems: "start" }}>
         {visible.map((it, i) => {
           const isApproved = it.approval_status === "aprovado";
           const isReason = reasonFor?.id === it.id;
           const cor = corDoFormato(formatoPraCor(it.type)).base;
           const Icone = iconeDoTipo(it.type);
           return (
-            <article key={it.id} id={`post-${it.id}`} style={{ background: "#fff", border: "1px solid #EFE9DA", borderRadius: 22, padding: 16, boxShadow: "0 10px 24px -20px rgba(35,25,70,.45)", minWidth: 0 }}>
+            <article key={it.id} id={`post-${it.id}`} style={{ background: "#fff", border: "1px solid #EFE9DA", borderRadius: 22, padding: 16, boxShadow: "0 10px 24px -20px rgba(35,25,70,.45)", minWidth: 0, display: "flex", flexDirection: "column", minHeight: emBlocos && algoAberto ? alturaCaixa : undefined }}>
               <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 10 }}>
               {/* Bloco do dia: é o que o cliente procura primeiro. Sem data, o ícone do formato. */}
               <div style={{ width: 54, minHeight: 58, flexShrink: 0, borderRadius: 16, background: `${cor}1a`, color: cor, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.1 }}>
@@ -356,11 +394,7 @@ export default function CronogramaPublica() {
               {it.title && <div style={{ fontFamily: "'Baloo 2', system-ui, sans-serif", fontWeight: 800, fontSize: 17.5, color: "#2A2440", lineHeight: 1.25, overflowWrap: "anywhere" }}>{it.title}</div>}
               </div>
               </div>
-              {/* 4 linhas de copy: o suficiente pra reconhecer o post sem
-                  transformar a página num documento. A descrição é a orientação
-                  interna (o que gravar), então dobra mais curto ainda. */}
-              {it.copy && <TextoDobravel texto={it.copy} linhas={4} rotulo="Ver a copy completa" estilo={{ fontSize: 13.5, color: "#2A2440", marginTop: 6, lineHeight: 1.5 }} />}
-              {it.description && <TextoDobravel texto={it.description} linhas={3} rotulo="Ver a descrição completa" estilo={{ fontSize: 12.5, color: "#6b647e", marginTop: 6, lineHeight: 1.5 }} />}
+              <TextosDoPost copy={it.copy} descricao={it.description} aberto={abertos.includes(it.id)} onAlternar={() => alternarPost(it.id)} />
               {/* Referências do post: o campo aceita vários links (um por linha).
                   Valor antigo com 1 link só continua caindo aqui do mesmo jeito. */}
               {parseRefLinks(it.ref_url).length > 0 && (
@@ -381,12 +415,12 @@ export default function CronogramaPublica() {
               {it.client_comment && <div style={{ fontSize: 12, color: "#854F0B", background: "#FFFBEB", border: "1px solid #FAC775", borderRadius: 9, padding: "8px 10px", marginTop: 9 }}>"{it.client_comment}"</div>}
 
               {!isApproved && !isReason && (
-                <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+                <div style={{ display: "flex", gap: 8, marginTop: "auto", paddingTop: 12, flexWrap: "wrap" }}>
                   <button disabled={salvandoItem === it.id} onClick={() => setStatus.mutate({ id: it.id, status: "aprovado" })} style={{ ...btn("#01A652", "#fff"), flex: 1, justifyContent: "center", opacity: salvandoItem === it.id ? 0.6 : 1 }}>
                     <Check style={ic} /> {salvandoItem === it.id ? "Salvando..." : "Aprovar"}
                   </button>
-                  <button disabled={salvandoItem === it.id} onClick={() => { setReasonFor({ id: it.id, status: "ajuste" }); setReason(it.client_comment ?? ""); }} style={btn("#fff", "#854F0B", "#FAC775")}><Pencil style={ic} /> Ajuste</button>
-                  <button disabled={salvandoItem === it.id} onClick={() => { setReasonFor({ id: it.id, status: "recusado" }); setReason(it.client_comment ?? ""); }} style={btn("#fff", "#A32D2D", "#F09595")}><X style={ic} /> Recusar</button>
+                  <button disabled={salvandoItem === it.id} onClick={() => { guardarAltura(); setReasonFor({ id: it.id, status: "ajuste" }); setReason(it.client_comment ?? ""); }} style={btn("#fff", "#854F0B", "#FAC775")}><Pencil style={ic} /> Ajuste</button>
+                  <button disabled={salvandoItem === it.id} onClick={() => { guardarAltura(); setReasonFor({ id: it.id, status: "recusado" }); setReason(it.client_comment ?? ""); }} style={btn("#fff", "#A32D2D", "#F09595")}><X style={ic} /> Recusar</button>
                 </div>
               )}
 

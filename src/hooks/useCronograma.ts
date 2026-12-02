@@ -29,6 +29,8 @@ export type Cronograma = {
   descricao: string | null;
   /** Recado PRO CLIENTE, no topo do link de aprovação (Gabriela, 02/12/2026). */
   recado_cliente?: string | null;
+  /** Posts na ordem do dia, no quadro e no link do cliente (Gabriela, 02/12/2026). */
+  ordenar_por_data?: boolean;
   token: string;
   created_at: string;
   /** Envio e visita do cliente (16/10/2026). Nulos nos cronogramas anteriores. */
@@ -189,6 +191,11 @@ export function useDatasComemorativasDosClientes() {
     },
   });
 }
+
+/** Mesma ordem do link do cliente (get_cronograma_by_token): dia, com os sem
+ *  data no fim, e o empate fica na ordem arrumada na mão. */
+export const ordenarPorData = <T extends { date: string | null }>(itens: T[]): T[] =>
+  [...itens].sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));
 
 export function useCronogramaItems(cronogramaId: string | null) {
   const qc = useQueryClient();

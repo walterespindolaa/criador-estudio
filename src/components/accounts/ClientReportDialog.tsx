@@ -12,6 +12,7 @@ import { clientReportInsight } from "@/lib/ai/claude";
 import { useCrmClients } from "@/hooks/useCrm";
 import { useCriaClientProfiles } from "@/hooks/useManagerClientCria";
 import { parseDateOnly, toISODateBR, hojeBR } from "@/lib/date-br";
+import { FORMATO_DA_MIDIA, midiasForaDoCria } from "@/lib/relatorioForaDoCria";
 import { FORMAT_LABELS, normalizarFormato } from "@/lib/constants";
 import type { ExternalClient, ExternalPost } from "@/hooks/useCriaPost";
 import { AssinaturaCria } from "@/components/publico/AssinaturaCria";
@@ -1084,12 +1085,73 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
   };
   const mostraSecao = (k: (typeof SECOES_RELATORIO)[number]["key"]) => !escondidos.includes(`s:${k}`);
   const mostraStories = !escondidos.includes("f:story");
+  const prevPeriod = useMemo(() => previousOf(period), [period]);
+  const monthRange = useMemo(() => ({
+    since: period.since.toISOString(),
+    until: period.until.toISOString(),
+  }), [period]);
+
+  // FONTE ÚNICA (ciclo 5 dos dados do Instagram, 28/09/2026): ig_relatorio_cliente
+  // acha a conexão certa (conectada pela agência OU a conta Cria do cliente),
+  // filtra pelo período no servidor e já traz a peça do Cria ligada em cada
+  // post. Antes eram dois caminhos: o do cliente conectado pela agência vinha
+  // sempre vazio, e o do cliente Cria cortava em 48 posts e sem as peças.
+  const buscarIg = async (since: Date, until: Date): Promise<IgReport> => {
+    const { data, error } = await sbRpcR("ig_relatorio_cliente", {
+      _crm_client_id: client.crm_client_id,
+      _since: since.toISOString(),
+      _until: until.toISOString(),
+    });
+    if (error) throw error;
+    const d = (data as Partial<IgReport> | null) ?? {};
+    return { media: d.media ?? [], audience: d.audience ?? [], stories: d.stories ?? [], daily: d.daily ?? [] };
+  };
+  const { data: igReportRpc } = useQuery<IgReport>({
+    queryKey: ["report-ig-data", client.crm_client_id, monthRange.since, monthRange.until],
+    enabled: open && !!client.crm_client_id,
+    queryFn: () => buscarIg(period.since, period.until),
+  });
+  const { data: prevIgRpc } = useQuery<IgMediaRow[]>({
+    queryKey: ["report-ig-prev", client.crm_client_id, prevPeriod.since.toISOString(), prevPeriod.until.toISOString()],
+    enabled: open && !!client.crm_client_id,
+    queryFn: async () => (await buscarIg(prevPeriod.since, prevPeriod.until)).media,
+  });
+
+  const igReport = useMemo<IgReport>(
+    () => igReportRpc ?? { media: [], audience: [], stories: [], daily: [] },
+    [igReportRpc],
+  );
+  /* POSTS FORA DO CRIA (Gabriela, 02/12/2026: "só puxou do cria e não de tudo").
+     O que saiu no Instagram sem passar pelo Cria vira peça publicada e entra nos
+     números, na lista e no resultado. Nasce LIGADO pra cliente com conta Cria (o
+     perfil é dele, interessa tudo) e DESLIGADO pro cliente da agência, pra não
+     creditar à agência o que ela não fez. Um botão inverte; a chave guarda só a
+     inversão do padrão. */
+  const CHAVE_FORA = "x:fora";
+  const incluiFora = !!donoCria !== escondidos.includes(CHAVE_FORA);
+  const postsForaDoCria = useMemo<ExternalPost[]>(() => {
+    if (!incluiFora) return [];
+    const doCria = [...postsExternos, ...postsDoCria];
+    const ids = new Set(doCria.map((p) => p.id));
+    // Ligada a uma peça que não está na lista (ainda em ideia, por exemplo)
+    // também sumia: conta como post de fora, com o nome da peça.
+    const midias = [...igReport.media, ...(prevIgRpc ?? [])]
+      .map((m) => (m.post_id && !ids.has(m.post_id) ? { ...m, post_id: null } : m));
+    const pecas = doCria
+      .filter((p) => statusOf(p) === "postado" && (p.platform ?? "instagram").toLowerCase() === "instagram")
+      .map((p) => ({ id: p.id, dia: publishedDayOf(p), formato: grupoDoFormato(p.format) }));
+    return midiasForaDoCria(midias, pecas).map((m, i) => ({
+      id: `ig-${m.permalink ?? i}`, title: mediaTitle(m), platform: "instagram", format: m.formato,
+      caption: m.caption, hook: null, approval_status: "postado", scheduled_date: m.dia,
+      created_at: m.posted_at, approval_updated_at: m.posted_at, approval_mode: "fast", script: null,
+      last_comment: null, last_comment_role: null, reference_url: m.permalink, drive_folder_url: null,
+    }) as unknown as ExternalPost);
+  }, [incluiFora, postsExternos, postsDoCria, igReport, prevIgRpc]);
   const posts = useMemo(
-    () => [...postsExternos, ...postsDoCria].filter((p) => !escondidos.includes(`f:${grupoDoFormato(p.format)}`)),
-    [postsExternos, postsDoCria, escondidos],
+    () => [...postsExternos, ...postsDoCria, ...postsForaDoCria].filter((p) => !escondidos.includes(`f:${grupoDoFormato(p.format)}`)),
+    [postsExternos, postsDoCria, postsForaDoCria, escondidos],
   );
 
-  const prevPeriod = useMemo(() => previousOf(period), [period]);
   const stats = useMemo(() => buildStats(posts, period.since, period.until), [posts, period]);
   const prevStats = useMemo(() => buildStats(posts, prevPeriod.since, prevPeriod.until), [posts, prevPeriod]);
 
@@ -1149,41 +1211,6 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
   //  2) Cliente que só aprova por link (sem conta Cria): get_client_ig_report por
   //     crm_client_id, já filtrado por período no servidor.
   const criaOwnerId = linked?.cria_owner_id ?? null;
-  const monthRange = useMemo(() => ({
-    since: period.since.toISOString(),
-    until: period.until.toISOString(),
-  }), [period]);
-
-  // FONTE ÚNICA (ciclo 5 dos dados do Instagram, 28/09/2026): ig_relatorio_cliente
-  // acha a conexão certa (conectada pela agência OU a conta Cria do cliente),
-  // filtra pelo período no servidor e já traz a peça do Cria ligada em cada
-  // post. Antes eram dois caminhos: o do cliente conectado pela agência vinha
-  // sempre vazio, e o do cliente Cria cortava em 48 posts e sem as peças.
-  const buscarIg = async (since: Date, until: Date): Promise<IgReport> => {
-    const { data, error } = await sbRpcR("ig_relatorio_cliente", {
-      _crm_client_id: client.crm_client_id,
-      _since: since.toISOString(),
-      _until: until.toISOString(),
-    });
-    if (error) throw error;
-    const d = (data as Partial<IgReport> | null) ?? {};
-    return { media: d.media ?? [], audience: d.audience ?? [], stories: d.stories ?? [], daily: d.daily ?? [] };
-  };
-  const { data: igReportRpc } = useQuery<IgReport>({
-    queryKey: ["report-ig-data", client.crm_client_id, monthRange.since, monthRange.until],
-    enabled: open && !!client.crm_client_id,
-    queryFn: () => buscarIg(period.since, period.until),
-  });
-  const { data: prevIgRpc } = useQuery<IgMediaRow[]>({
-    queryKey: ["report-ig-prev", client.crm_client_id, prevPeriod.since.toISOString(), prevPeriod.until.toISOString()],
-    enabled: open && !!client.crm_client_id,
-    queryFn: async () => (await buscarIg(prevPeriod.since, prevPeriod.until)).media,
-  });
-
-  const igReport = useMemo<IgReport>(
-    () => igReportRpc ?? { media: [], audience: [], stories: [], daily: [] },
-    [igReportRpc],
-  );
   const igMedia = useMemo<IgMediaRow[]>(() => (igReport?.media ?? []).filter((m) => !escondidos.includes(`f:${GRUPO_DA_MIDIA[m.media_type ?? ""]}`)), [igReport, escondidos]);
   const prevIgMedia = useMemo<IgMediaRow[]>(() => (prevIgRpc ?? []).filter((m) => !escondidos.includes(`f:${GRUPO_DA_MIDIA[m.media_type ?? ""]}`)), [prevIgRpc, escondidos]);
   const audience = useMemo(() => computeAudienceBreakdown(igReport?.audience), [igReport]);
@@ -1245,10 +1272,10 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
   // o que fizemos no Cria Post × o resultado real da publicação no IG do cliente.
   const pieces = useMemo(() =>
     igMedia
-      .filter((r) => r.post_id && (r.linked_title || r.linked_format))
+      .filter((r) => incluiFora || (r.post_id && (r.linked_title || r.linked_format)))
       .map((r) => ({
-        title: r.linked_title || "Post",
-        format: r.linked_format || null,
+        title: r.linked_title || (incluiFora ? mediaTitle(r) : "Post"),
+        format: r.linked_format || (incluiFora ? FORMATO_DA_MIDIA[r.media_type ?? ""] ?? null : null),
         hook: r.linked_hook || null,
         thumbnail_url: r.thumbnail_url,
         posted_at: r.posted_at,
@@ -1258,7 +1285,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
         interactions: engOf(r.metrics),
       }))
       .sort((a, b) => b.reach - a.reach),
-  [igMedia]);
+  [igMedia, incluiFora]);
 
   // Camada 2: alcance médio real por FORMATO da peça produzida (Reels/Carrossel/Foto
   // que a agência fez). external_post tem format e hook, mas NÃO tem pilar.
@@ -2388,7 +2415,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
   ] : [];
 
   const fluxoProduzimos: ReactNode[] = perf.has && pieces.length > 0 ? [
-    <div key="pz-titulo">{sectionTitle(`As peças que produzimos e o que renderam (${pieces.length})`, C.verde)}</div>,
+    <div key="pz-titulo">{sectionTitle(`${incluiFora ? "As publicações" : "As peças que produzimos"} e o que renderam (${pieces.length})`, C.verde)}</div>,
     ...pieces.map((p, i) => (
       <div key={`pz-${i}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 16, marginBottom: 6, background: C.cremeCard }}>
         <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -2432,13 +2459,13 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     </div>,
     byProducedFormat.length > 0 && (
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>Alcance médio por formato que produzimos</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>{incluiFora ? "Alcance médio por formato da peça" : "Alcance médio por formato que produzimos"}</div>
           {(() => { const mx = Math.max(...byProducedFormat.map((r) => r.avg), 0); return byProducedFormat.map((r) => crossRow(FORMAT_LABELS[r.f] ?? cap(r.f), r.avg, r.n, mx)); })()}
         </div>
     ),
     byProducedHook.length > 0 && (
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>Alcance médio por hook que produzimos</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>{incluiFora ? "Alcance médio por hook" : "Alcance médio por hook que produzimos"}</div>
           {(() => { const mx = Math.max(...byProducedHook.map((r) => r.avg), 0); return byProducedHook.map((r) => crossRow(r.h, r.avg, r.n, mx, true)); })()}
         </div>
     ),
@@ -2666,7 +2693,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     { key: "leitura", nome: "O que o período mostrou", blocos: mostraSecao("leitura") ? fluxoLeitura : [] },
     { key: "pecas", nome: "Peças do período", blocos: mostraSecao("pecas") ? fluxoPecas : [] },
     { key: "ig", nome: "Desempenho no Instagram", blocos: mostraSecao("ig") ? fluxoIg : [] },
-    { key: "produzimos", nome: "As peças que produzimos", blocos: mostraSecao("produzimos") ? fluxoProduzimos : [] },
+    { key: "produzimos", nome: incluiFora ? "As publicações" : "As peças que produzimos", blocos: mostraSecao("produzimos") ? fluxoProduzimos : [] },
     { key: "direcionamento", nome: "Direcionamento do período", blocos: mostraSecao("direcionamento") ? fluxoDirecionamento : [] },
     { key: "audiencia", nome: "Audiência", blocos: mostraSecao("audiencia") ? fluxoAudiencia : [] },
     { key: "captacao", nome: "Captação do período", blocos: mostraSecao("captacao") ? fluxoCaptacao : [] },
@@ -2834,13 +2861,14 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
           </p>
           {([
             ["Formatos", GRUPOS_FORMATO.map((g) => ({ k: `f:${g.key}`, label: g.label }))],
+            ["Instagram", [{ k: CHAVE_FORA, label: "Posts fora do Cria" }]],
             ["Seções", SECOES_RELATORIO.map((x) => ({ k: `s:${x.key}`, label: x.label }))],
           ] as [string, { k: string; label: string }[]][]).map(([titulo, itens]) => (
             <div key={titulo} className="mt-2">
               <p className="mb-1 text-[11px] font-body text-muted-foreground">{titulo}</p>
               <div className="flex flex-wrap gap-1.5">
                 {itens.map(({ k, label }) => {
-                  const fora = escondidos.includes(k);
+                  const fora = k === CHAVE_FORA ? !incluiFora : escondidos.includes(k);
                   return (
                     <button key={k} type="button" aria-pressed={!fora} onClick={() => alternarFiltro(k)}
                       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-body transition-colors ${fora
@@ -2855,7 +2883,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
           ))}
           {escondidos.length > 0 && (
             <p className="mt-2 text-[11px] font-body text-muted-foreground">
-              Os números já estão sem o que você tirou. Fica salvo pra este cliente neste aparelho. Se a análise já estava escrita, gere de novo.
+              Os números já seguem o que você escolheu. Fica salvo pra este cliente neste aparelho. Se a análise já estava escrita, gere de novo.
             </p>
           )}
         </div>
