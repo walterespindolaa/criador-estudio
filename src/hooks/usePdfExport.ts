@@ -169,6 +169,18 @@ export function encaixarFolhas(raiz: ParentNode) {
   });
 }
 
+/* TEXTO NA ALTURA CERTA (02/12/2026). O html2canvas descobre a linha de base da
+   fonte pondo uma <img> solta no fim da página; o CSS base do app deixa toda
+   <img> em bloco, a conta sai errada e o texto inteiro desce alguns pixels (a
+   bolinha do título ficava acima dele, a barra acima do rótulo). Só enquanto a
+   foto é tirada, essa imagem de medida volta a ser inline. */
+function corrigirLinhaDeBase() {
+  const st = document.createElement("style");
+  st.textContent = 'body > div[style*="visibility: hidden"] > img { display: inline !important; }';
+  document.head.appendChild(st);
+  return () => st.remove();
+}
+
 export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   const { default: html2canvas } = await import("html2canvas");
   const { default: jsPDF } = await import("jspdf");
@@ -182,6 +194,7 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   const restaurar = larguraFixa ? fixarLargura(element, larguraFixa) : null;
   // Com a largura final da foto, nenhuma folha pode ter conteúdo passando do rodapé.
   encaixarFolhas(element);
+  const devolverBase = corrigirLinhaDeBase();
   try {
 
   // MODO PAGINADO: quando o elemento é montado em folhas A4 reais
@@ -290,6 +303,7 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   });
   return pdf;
   } finally {
+    devolverBase();
     restaurar?.();
     if (!jaClaro) element.removeAttribute("data-sempre-claro");
   }

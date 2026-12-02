@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Loader2, Download, Sparkles, Link2, Mail, MessageCircle } from "lucide-react";
+import { Loader2, Check, Download, Sparkles, Link2, Mail, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { usePdfExport, encaixarFolhas } from "@/hooks/usePdfExport";
@@ -53,6 +53,38 @@ type IgDailyRow = { date: string; followers: number | null; reach: number | null
 // Retorno da RPC get_client_ig_report (mídias + demografia + stories do cliente).
 type IgReport = { media: IgMediaRow[]; audience: AudienceLike[]; stories: StoryLike[]; daily: IgDailyRow[] };
 const MEDIA_PT: Record<string, string> = { IMAGE: "Imagem", VIDEO: "Reels", REELS: "Reels", CAROUSEL_ALBUM: "Carrossel" };
+
+/* O QUE ENTRA NO RELATÓRIO (Gabriela, 02/12/2026: "tem como colocar um filtro
+   pra eu tirar o stories?"). Formatos e seções que a social mídia liga e
+   desliga; o que sai some dos números, da prévia, do PDF e da análise da IA.
+   Guardado por cliente, no aparelho. */
+type GrupoFormato = "reels" | "carrossel" | "foto" | "story";
+const GRUPOS_FORMATO: { key: GrupoFormato; label: string }[] = [
+  { key: "reels", label: "Reels e vídeos" }, { key: "carrossel", label: "Carrossel" },
+  { key: "foto", label: "Estático" }, { key: "story", label: "Stories" },
+];
+const SECOES_RELATORIO = [
+  { key: "leitura", label: "O que o período mostrou" },
+  { key: "pecas", label: "Lista de peças" },
+  { key: "ig", label: "Desempenho no Instagram" },
+  { key: "produzimos", label: "Peças e resultado" },
+  { key: "direcionamento", label: "Direcionamento" },
+  { key: "audiencia", label: "Audiência" },
+  { key: "captacao", label: "Captação" },
+  { key: "reunioes", label: "Reuniões" },
+  { key: "materiais", label: "Materiais" },
+] as const;
+const grupoDoFormato = (f?: string | null): GrupoFormato | null => {
+  const n = normalizarFormato(f);
+  if (n === "reels" || n === "video" || n === "shorts") return "reels";
+  if (n === "carrossel" || n === "foto" || n === "story") return n;
+  return null; // live, texto, documento: sem botão próprio, entram sempre
+};
+/** Blocos que são só título de seção ou de lista (pra não ficarem sozinhos no
+ *  pé da folha nem ganharem "(continuação)" em cima). */
+const ehTitulo = (n: ReactNode) => isValidElement(n) && /titulo|^pecas-|topo/.test(String(n.key ?? ""));
+const GRUPO_DA_MIDIA: Record<string, GrupoFormato> = { REELS: "reels", VIDEO: "reels", CAROUSEL_ALBUM: "carrossel", IMAGE: "foto", STORY: "story" };
+
 // Mesma conta de interações de todas as telas (ciclo 3 dos dados).
 const engOf = (m: Record<string, number> | null) => interacoesDe(m);
 /* VISUALIZAÇÕES NA FRENTE (Gabriela, 01/12/2026: "tem como mudar pra aparecer as
@@ -1033,7 +1065,29 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
       }) as unknown as ExternalPost);
     },
   });
-  const posts = useMemo(() => [...postsExternos, ...postsDoCria], [postsExternos, postsDoCria]);
+  /* Escondidos: "f:story" é formato, "s:captacao" é seção. Só guarda o que sai,
+     então seção nova nasce ligada. */
+  const chaveFiltro = `cria:relatorio-esconde:${client.id}`;
+  const [escondidos, setEscondidos] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const v: unknown = JSON.parse(localStorage.getItem(chaveFiltro) ?? "[]");
+      setEscondidos(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+    } catch { setEscondidos([]); }
+  }, [chaveFiltro]);
+  const alternarFiltro = (k: string) => {
+    const novo = escondidos.includes(k) ? escondidos.filter((x) => x !== k) : [...escondidos, k];
+    setEscondidos(novo);
+    // O link publicado é o PDF de antes do filtro: precisa ser gerado de novo.
+    setShareUrl(null);
+    try { localStorage.setItem(chaveFiltro, JSON.stringify(novo)); } catch { /* sem storage: vale só nesta sessão */ }
+  };
+  const mostraSecao = (k: (typeof SECOES_RELATORIO)[number]["key"]) => !escondidos.includes(`s:${k}`);
+  const mostraStories = !escondidos.includes("f:story");
+  const posts = useMemo(
+    () => [...postsExternos, ...postsDoCria].filter((p) => !escondidos.includes(`f:${grupoDoFormato(p.format)}`)),
+    [postsExternos, postsDoCria, escondidos],
+  );
 
   const prevPeriod = useMemo(() => previousOf(period), [period]);
   const stats = useMemo(() => buildStats(posts, period.since, period.until), [posts, period]);
@@ -1130,10 +1184,10 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     () => igReportRpc ?? { media: [], audience: [], stories: [], daily: [] },
     [igReportRpc],
   );
-  const igMedia = useMemo<IgMediaRow[]>(() => igReport?.media ?? [], [igReport]);
-  const prevIgMedia = useMemo<IgMediaRow[]>(() => prevIgRpc ?? [], [prevIgRpc]);
+  const igMedia = useMemo<IgMediaRow[]>(() => (igReport?.media ?? []).filter((m) => !escondidos.includes(`f:${GRUPO_DA_MIDIA[m.media_type ?? ""]}`)), [igReport, escondidos]);
+  const prevIgMedia = useMemo<IgMediaRow[]>(() => (prevIgRpc ?? []).filter((m) => !escondidos.includes(`f:${GRUPO_DA_MIDIA[m.media_type ?? ""]}`)), [prevIgRpc, escondidos]);
   const audience = useMemo(() => computeAudienceBreakdown(igReport?.audience), [igReport]);
-  const stories = useMemo(() => computeStoriesSummary(igReport?.stories), [igReport]);
+  const stories = useMemo(() => computeStoriesSummary(mostraStories ? igReport?.stories : []), [igReport, mostraStories]);
   const perf = useMemo(() => perfOf(igMedia), [igMedia]);
   const prevPerf = useMemo(() => perfOf(prevIgMedia), [prevIgMedia]);
 
@@ -2061,8 +2115,9 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
   // ferramenta, não do cliente: no PDF ele soava como desculpa/pendência.
   // Relatório white-label mostra o que tem, não justifica o que falta.
 
-  const leituraNode = (highlight || bestFormat || stats.cycleDays !== null || stuck.length > 0) ? (
-    <div>
+  // Dois blocos pra encaixar melhor na folha (02/12/2026).
+  const fluxoLeitura: ReactNode[] = !(highlight || bestFormat || stuck.length > 0) ? [] : [
+    <div key="lt-cima">
       {sectionTitle("O que o período mostrou", C.verde)}
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
         {highlight && (
@@ -2095,8 +2150,9 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
           </div>
         )}
       </div>
-      {(stats.cycleDays !== null || stuck.length > 0 || highlight?.worst) && (
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
+    </div>,
+      (stuck.length > 0 || highlight?.worst) && (
+        <div key="lt-baixo" style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
           {/* "Tempo até a aprovação" saiu do relatório: é métrica de processo
               interno, e no documento que vai pro cliente ela vira cobrança
               ("demorei 35 dias?"). O número continua existindo pra análise
@@ -2123,9 +2179,8 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
             </div>
           )}
         </div>
-      )}
-    </div>
-  ) : null;
+      ),
+  ].filter(Boolean) as ReactNode[];
 
   const analiseNode = (
     <div>
@@ -2184,30 +2239,15 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     return d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   };
 
-  /* Uma entrada por bloco que vai virar página. Sem quebra de mês, é o mesmo
-     chunk de antes; com quebra, cada mês é fatiado por conta própria, pra um
-     mês nunca começar no rodapé da página do anterior. */
-  const blocosDePecas: { titulo: string; lista: ExternalPost[] }[] = quebraMes
-    ? pecasPorMes.flatMap(([ym, lista]) =>
-        chunk(lista, 11).map((parte, i, todas) => ({
-          titulo: todas.length > 1
-            ? `Peças · ${nomeDoMes(ym)} (${lista.length}) · parte ${i + 1}`
-            : `Peças · ${nomeDoMes(ym)} (${lista.length})`,
-          lista: parte,
-        })),
-      )
-    : chunk(monthPosts, 11).map((parte, i, todas) => ({
-        titulo: todas.length > 1
-          ? `Peças do período (${monthPosts.length}) · parte ${i + 1}`
-          : `Peças do período (${monthPosts.length})`,
-        lista: parte,
-      }));
+  /* Um grupo por mês (ou um só). Cada linha é um bloco medido: a lista enche a
+     folha até o rodapé em vez de parar em 11 peças (02/12/2026). */
+  const gruposDePecas: { titulo: string; lista: ExternalPost[] }[] = quebraMes
+    ? pecasPorMes.map(([ym, lista]) => ({ titulo: `Peças · ${nomeDoMes(ym)} (${lista.length})`, lista }))
+    : monthPosts.length > 0 ? [{ titulo: `Peças do período (${monthPosts.length})`, lista: monthPosts }] : [];
 
-  const pecasPages = blocosDePecas.map((bloco, gi) => (
-    <div key={`pecas-${gi}`}>
-      {sectionTitle(bloco.titulo, C.verde)}
-      <div style={{ border: `1px solid ${C.line}`, borderRadius: 18, overflow: "hidden" }}>
-        {bloco.lista.map((p, i) => {
+  const fluxoPecas: ReactNode[] = gruposDePecas.flatMap((bloco, gi) => [
+    <div key={`pecas-${gi}`} style={{ paddingTop: gi > 0 ? 14 : 0 }}>{sectionTitle(bloco.titulo, C.verde)}</div>,
+    ...bloco.lista.map((p) => {
           const k = statusOf(p);
           const color = k === "postado" ? C.green : k === "aprovado" ? C.green
             : k === "pendente" ? C.amber : k === "ajuste_solicitado" ? C.orange : C.sub;
@@ -2217,7 +2257,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
           // Primeiro link da pasta: o campo pode ter vários, um por linha (29/11/2026).
           const drive = firstRefLink((p as { drive_folder_url?: string | null }).drive_folder_url);
           return (
-            <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
+            <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 13px", borderRadius: 14, marginBottom: 5, background: C.cremeCard }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 600, color: C.ink }}>{p.title}</div>
                 <div style={{ fontSize: 10.5, color: C.sub }}>
@@ -2242,10 +2282,8 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
               <div style={{ fontSize: 10.5, fontWeight: 700, color, whiteSpace: "nowrap" }}>{label}</div>
             </div>
           );
-        })}
-      </div>
-    </div>
-  ));
+    }),
+  ]);
 
   /* ═══ FLUXOS DE BLOCOS (Walter e Gabriela, 01/12/2026: o ranking, a retenção
      e outras listas ficavam atrás do rodapé quando a linha crescia). As seções
@@ -2445,10 +2483,9 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     ] : []),
   ].filter(Boolean) as ReactNode[];
 
-  const audsNode = (audience.hasData || stories.hasData) ? (
-    <div>
-      {audience.hasData && (
-        <div>
+  const fluxoAudiencia: ReactNode[] = [
+      audience.hasData && (
+        <div key="aud">
           {sectionTitle(`Perfil de audiência${audience.source === "engaged" ? " (com base nos engajados)" : ""}`)}
           {(audience.age.length > 0 || audience.gender.length > 0) && (
             <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
@@ -2456,16 +2493,16 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
               {audience.gender.length > 0 && audienceCol("Gênero", audience.gender)}
             </div>
           )}
-          {(audience.city.length > 0 || audience.country.length > 0) && (
-            <div style={{ display: "flex", gap: 24, marginTop: 12, flexWrap: "wrap" }}>
+        </div>
+      ),
+      audience.hasData && (audience.city.length > 0 || audience.country.length > 0) && (
+            <div key="aud-lugares" style={{ display: "flex", gap: 24, marginTop: 12, flexWrap: "wrap" }}>
               {audience.city.length > 0 && audienceCol("Principais cidades", audience.city)}
               {audience.country.length > 0 && audienceCol("Principais países", audience.country)}
             </div>
-          )}
-        </div>
-      )}
-      {stories.hasData && (
-        <div style={{ marginTop: audience.hasData ? 18 : 0 }}>
+      ),
+      stories.hasData && (
+        <div key="st" style={{ paddingTop: audience.hasData ? 18 : 0 }}>
           {sectionTitle(`Stories (${stories.count} no período)`, C.rosa)}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             {statCard("Alcance", nb(stories.reach))}
@@ -2475,9 +2512,8 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
             {stories.navigation > 0 && statCard("Navegação", nb(stories.navigation))}
           </div>
         </div>
-      )}
-    </div>
-  ) : null;
+      ),
+  ].filter(Boolean) as ReactNode[];
 
   const shotsPages = metricShots.map((s, si) => (
     <div key={s.path} style={{ display: "flex", flexDirection: "column", height: "100%" }}>
@@ -2488,14 +2524,14 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     </div>
   ));
 
-  const captacaoRow = (c: CaptureRow, i: number) => {
+  const captacaoRow = (c: CaptureRow) => {
     const st = c.status === "concluida" ? { t: "Concluída", cor: C.green }
       : c.status === "cancelada" ? { t: "Cancelada", cor: C.sub }
       : { t: "Agendada", cor: C.amber };
     const dia = parseDateOnly(c.capture_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
     const local = [c.location, c.team].filter(Boolean).join(" · ");
     return (
-      <div key={c.id} style={{ display: "flex", gap: 12, padding: "10px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.line}`, opacity: c.status === "cancelada" ? 0.6 : 1 }}>
+      <div key={c.id} style={{ display: "flex", gap: 12, padding: "10px 13px", borderRadius: 16, marginBottom: 6, background: C.cremeCard, opacity: c.status === "cancelada" ? 0.6 : 1 }}>
         <div style={{ width: 56, flexShrink: 0 }}>
           <div style={{ fontSize: 12.5, fontWeight: 800, color: C.ink }}>{dia}</div>
           {(c.capture_time || c.duration_hours) && (
@@ -2514,37 +2550,24 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
       </div>
     );
   };
-  const captacaoPages = (!client.crm_client_id || captureList.length === 0)
-    ? [(
-      <div key="captacao-vazia">
-        {sectionTitle("Captação do período", C.rosa)}
-        <div style={{ fontSize: 12, color: C.sub, padding: "12px 14px", border: `1px dashed ${C.line}`, borderRadius: 18, background: C.cremeCard }}>
-          {!client.crm_client_id
-            ? "Vincule este cliente ao cadastro central pra trazer as captações do período aqui."
-            : "Nenhuma captação registrada neste período."}
-        </div>
+  /* Sem captação, a folha não sai (02/12/2026): ia uma página inteira dizendo
+     "nenhuma captação" ou "vincule este cliente", que é assunto interno. */
+  const fluxoCaptacao: ReactNode[] = (!client.crm_client_id || captureList.length === 0) ? [] : [
+    <div key="cp-topo" style={{ marginBottom: 12 }}>
+      {sectionTitle("Captação do período", C.rosa)}
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        {statCard(captureSummary.total === 1 ? "Captação" : "Captações", nb(captureSummary.total))}
+        {statCard("Concluídas", nb(captureSummary.done), C.green)}
+        {captureSummary.last && statCard("Última captação", parseDateOnly(captureSummary.last).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }))}
       </div>
-    )]
-    : pack(captureList, (c) => 1 + estLinhas(c.note ?? ""), 26).map((grupo, gi, all) => (
-      <div key={`captacao-${gi}`}>
-        {sectionTitle(all.length > 1 ? `Captação do período · parte ${gi + 1}` : "Captação do período", C.rosa)}
-        {gi === 0 && (
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {statCard(captureSummary.total === 1 ? "Captação" : "Captações", nb(captureSummary.total))}
-            {statCard("Concluídas", nb(captureSummary.done), C.green)}
-            {captureSummary.last && statCard("Última captação", parseDateOnly(captureSummary.last).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }))}
-          </div>
-        )}
-        <div style={{ marginTop: gi === 0 ? 12 : 0, border: `1px solid ${C.line}`, borderRadius: 18, overflow: "hidden" }}>
-          {grupo.map((c, i) => captacaoRow(c, i))}
-        </div>
-        {gi === all.length - 1 && captureSummary.cancelled > 0 && (
-          <div style={{ fontSize: 10, color: C.sub, marginTop: 8 }}>
-            {captureSummary.cancelled === 1 ? "1 captação foi cancelada" : `${captureSummary.cancelled} captações foram canceladas`} no período.
-          </div>
-        )}
+    </div>,
+    ...captureList.map(captacaoRow),
+    captureSummary.cancelled > 0 && (
+      <div key="cp-canceladas" style={{ fontSize: 10, color: C.sub, paddingTop: 2 }}>
+        {captureSummary.cancelled === 1 ? "1 captação foi cancelada" : `${captureSummary.cancelled} captações foram canceladas`} no período.
       </div>
-    ));
+    ),
+  ].filter(Boolean) as ReactNode[];
 
   // Reuniões do período: página(s) logo depois da captação, só quando existem.
   // Reuniões em blocos medidos (01/12/2026), como Materiais.
@@ -2633,79 +2656,77 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     { key: "capa", body: paginaCapa, semChrome: true },
   ];
   recadoPages.forEach((b, i) => defs.push({ key: `recado-${i}`, body: b }));
-  defs.push({
-    key: "resumo",
-    body: (
-      <>
-        {recadoNode}
-        {stats.total === 0 && !perf.has ? emptyNode : (
-          <>
-            {entregaNode}
-            {breakdownNode}
-          </>
-        )}
-      </>
-    ),
-  });
-  if (leituraNode) defs.push({ key: "leitura", body: leituraNode });
-  // A página da análise só SAI NO PDF quando há texto. Vazia, ela aparece na
-  // prévia (pra dar onde escrever) mas não vai pra visualização do cliente.
-  defs.push({ key: "analise", body: analiseNode, pularSeVazia: true });
-  pecasPages.forEach((b, i) => defs.push({ key: `pecas-${i}`, body: b }));
-  /* Fluxos: blocos empacotados pela altura medida. A folha seguinte de um
-     fluxo abre com "(continuação)" e reserva o espaço dessa linha. Antes da
-     primeira medida, o fluxo inteiro fica numa folha (como era) e a rede de
-     segurança segura até a medida chegar. */
+  /* FOLHAS CHEIAS (Gabriela, 02/12/2026): cada seção abria uma página própria
+     e o PDF saía com várias folhas quase vazias. Agora as seções correm em
+     cadeia: a próxima começa logo abaixo da anterior quando o título e o
+     primeiro bloco dela cabem; senão, vai pra folha seguinte. Cada bloco é
+     medido de verdade (provaFluxoRef), então nada é cortado. */
   const fluxos: { key: string; nome: string; blocos: ReactNode[] }[] = [
-    { key: "ig", nome: "Desempenho no Instagram", blocos: fluxoIg },
-    { key: "produzimos", nome: "As peças que produzimos", blocos: fluxoProduzimos },
-    { key: "direcionamento", nome: "Direcionamento do período", blocos: fluxoDirecionamento },
-    { key: "reunioes", nome: "Reuniões do período", blocos: fluxoReunioes },
-    { key: "materiais", nome: "Materiais do período", blocos: fluxoMateriais },
+    { key: "resumo", nome: "Resumo", blocos: (stats.total === 0 && !perf.has ? [recadoNode, emptyNode] : [recadoNode, entregaNode, breakdownNode]).filter(Boolean) as ReactNode[] },
+    { key: "leitura", nome: "O que o período mostrou", blocos: mostraSecao("leitura") ? fluxoLeitura : [] },
+    { key: "pecas", nome: "Peças do período", blocos: mostraSecao("pecas") ? fluxoPecas : [] },
+    { key: "ig", nome: "Desempenho no Instagram", blocos: mostraSecao("ig") ? fluxoIg : [] },
+    { key: "produzimos", nome: "As peças que produzimos", blocos: mostraSecao("produzimos") ? fluxoProduzimos : [] },
+    { key: "direcionamento", nome: "Direcionamento do período", blocos: mostraSecao("direcionamento") ? fluxoDirecionamento : [] },
+    { key: "audiencia", nome: "Audiência", blocos: mostraSecao("audiencia") ? fluxoAudiencia : [] },
+    { key: "captacao", nome: "Captação do período", blocos: mostraSecao("captacao") ? fluxoCaptacao : [] },
+    { key: "reunioes", nome: "Reuniões do período", blocos: mostraSecao("reunioes") ? fluxoReunioes : [] },
+    { key: "materiais", nome: "Materiais do período", blocos: mostraSecao("materiais") ? fluxoMateriais : [] },
   ];
   const RESERVA_CONTINUACAO = 26;
-  const ALTURA_DE_TITULO = 46;
-  const pushFluxo = (key: string) => {
-    const f = fluxos.find((x) => x.key === key);
-    if (!f || f.blocos.length === 0) return;
-    const alturas = alturasFluxo[f.key];
+  const ALTURA_DE_TITULO = 140; // título, com os cartões de resumo dele quando há
+  const ESPACO_ENTRE_SECOES = 22;
+  type Pedaco = { no: ReactNode; h: number; secao: string; primeiro: boolean };
+  const pushCadeia = (nome: string, keys: string[]) => {
+    const partes = fluxos.filter((f) => keys.includes(f.key) && f.blocos.length > 0);
+    if (partes.length === 0) return;
     const disponivel = caixaFolha.altura - 4;
-    const grupos: number[][] = [];
-    if (!alturas || alturas.length !== f.blocos.length || disponivel <= 0) {
-      grupos.push(f.blocos.map((_, i) => i));
+    const medido = disponivel > 0 && partes.every((f) => alturasFluxo[f.key]?.length === f.blocos.length);
+    // Antes da primeira medida: uma folha por seção, e a rede de segurança segura.
+    const folhas: Pedaco[][] = [];
+    if (!medido) {
+      partes.forEach((f) => folhas.push(f.blocos.map((no, i) => ({ no, h: 0, secao: f.nome, primeiro: i === 0 }))));
     } else {
-      let atual: number[] = []; let soma = 0;
-      alturas.forEach((h, i) => {
-        const teto = grupos.length === 0 ? disponivel : disponivel - RESERVA_CONTINUACAO;
-        if (atual.length && soma + h > teto) {
+      const fila: Pedaco[] = partes.flatMap((f) => f.blocos.map((no, i) => ({ no, h: alturasFluxo[f.key][i], secao: f.nome, primeiro: i === 0 })));
+      let atual: Pedaco[] = []; let soma = 0;
+      for (const p of fila) {
+        const extra = p.primeiro && atual.length > 0 ? ESPACO_ENTRE_SECOES : 0;
+        const teto = atual.length > 0 && !atual[0].primeiro ? disponivel - RESERVA_CONTINUACAO : disponivel;
+        if (atual.length && soma + extra + p.h > teto) {
           // Título sozinho no pé da folha não fica: desce junto com o bloco dele.
           const ultimo = atual[atual.length - 1];
-          const levar = atual.length > 1 && alturas[ultimo] < ALTURA_DE_TITULO ? [atual.pop() as number] : [];
-          grupos.push(atual);
-          atual = levar; soma = levar.reduce((t, k) => t + alturas[k], 0);
+          const levar = atual.length > 1 && ultimo.h < ALTURA_DE_TITULO && (ultimo.primeiro || !p.primeiro) && ehTitulo(ultimo.no) ? [atual.pop() as Pedaco] : [];
+          folhas.push(atual);
+          atual = levar; soma = levar.reduce((t, k) => t + k.h, 0);
+          atual.push(p); soma += p.h;
+        } else {
+          atual.push(p); soma += extra + p.h;
         }
-        atual.push(i); soma += h;
-      });
-      if (atual.length) grupos.push(atual);
+      }
+      if (atual.length) folhas.push(atual);
     }
-    grupos.forEach((g, gi) => defs.push({
-      key: `${f.key}-${gi}`,
+    folhas.forEach((g, gi) => defs.push({
+      key: `${nome}-${gi}`,
       body: (
         <>
-          {gi > 0 && <div style={{ fontSize: 10.5, fontWeight: 700, color: C.sub, marginBottom: 8, lineHeight: 1.6 }}>{f.nome} (continuação)</div>}
-          {g.map((i) => <div key={i} style={{ display: "flow-root" }}>{f.blocos[i]}</div>)}
+          {!g[0].primeiro && !ehTitulo(g[0].no) && <div style={{ fontSize: 10.5, fontWeight: 700, color: C.sub, marginBottom: 8, lineHeight: 1.6 }}>{g[0].secao} (continuação)</div>}
+          {g.map((p, i) => <div key={i} style={{ display: "flow-root", paddingTop: p.primeiro && i > 0 ? ESPACO_ENTRE_SECOES : 0 }}>{p.no}</div>)}
         </>
       ),
     }));
   };
-  pushFluxo("ig");
-  pushFluxo("produzimos");
-  pushFluxo("direcionamento");
-  if (audsNode) defs.push({ key: "audiencia", body: audsNode });
+  /* A análise fica fixa logo depois do resumo: se mudasse de lugar conforme tem
+     texto ou não, o editor perderia o cursor na primeira letra. Por isso a
+     leitura abre a cadeia dos números, em vez de sobrar sozinha numa folha. */
+  pushCadeia("abertura", ["resumo"]);
+  // A página da análise só SAI NO PDF quando há texto. Vazia, ela aparece na
+  // prévia (pra dar onde escrever) mas não vai pra visualização do cliente.
+  defs.push({ key: "analise", body: analiseNode, pularSeVazia: true });
+  // Sem print no meio, captação, reuniões e materiais seguem na mesma cadeia.
+  const campo = ["captacao", "reunioes", "materiais"];
+  pushCadeia("numeros", ["leitura", "pecas", "ig", "produzimos", "direcionamento", "audiencia", ...(shotsPages.length === 0 ? campo : [])]);
   shotsPages.forEach((b, i) => defs.push({ key: `print-${i}`, body: b }));
-  captacaoPages.forEach((b, i) => defs.push({ key: `captacao-${i}`, body: b }));
-  pushFluxo("reunioes");
-  pushFluxo("materiais");
+  if (shotsPages.length > 0) pushCadeia("campo", campo);
   proximosPages.forEach((b, i) => defs.push({ key: `proximos-${i}`, body: b }));
   defs.push({ key: "final", body: paginaFinal, semChrome: true });
 
@@ -2803,6 +2824,39 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
           </div>
           {customPeriod && periodKey === "custom" && (
             <span className="text-[11px] font-body text-primary pb-1.5">Usando {customPeriod.label}</span>
+          )}
+        </div>
+
+        {/* O que entra: formatos e seções (Gabriela, 02/12/2026). */}
+        <div className="mt-3 rounded-2xl border border-border bg-muted/30 p-3">
+          <p className="text-xs font-body font-semibold text-foreground">
+            O que entra no relatório <span className="font-normal text-muted-foreground">(toque pra tirar ou devolver)</span>
+          </p>
+          {([
+            ["Formatos", GRUPOS_FORMATO.map((g) => ({ k: `f:${g.key}`, label: g.label }))],
+            ["Seções", SECOES_RELATORIO.map((x) => ({ k: `s:${x.key}`, label: x.label }))],
+          ] as [string, { k: string; label: string }[]][]).map(([titulo, itens]) => (
+            <div key={titulo} className="mt-2">
+              <p className="mb-1 text-[11px] font-body text-muted-foreground">{titulo}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {itens.map(({ k, label }) => {
+                  const fora = escondidos.includes(k);
+                  return (
+                    <button key={k} type="button" aria-pressed={!fora} onClick={() => alternarFiltro(k)}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-body transition-colors ${fora
+                        ? "border-dashed border-border text-muted-foreground line-through"
+                        : "border-primary/30 bg-primary/10 font-semibold text-foreground"}`}>
+                      {!fora && <Check className="h-3 w-3 text-primary" />}{label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          {escondidos.length > 0 && (
+            <p className="mt-2 text-[11px] font-body text-muted-foreground">
+              Os números já estão sem o que você tirou. Fica salvo pra este cliente neste aparelho. Se a análise já estava escrita, gere de novo.
+            </p>
           )}
         </div>
 

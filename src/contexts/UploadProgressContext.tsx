@@ -49,6 +49,13 @@ export function UploadProgressProvider({ children }: { children: ReactNode }) {
   // Aviso ao fechar a aba enquanto há upload ativo (browser mostra prompt nativo).
   useEffect(() => {
     if (!hasActive) return;
+    // Marca lida pelo UpdatePrompt: com arquivo subindo, o app não troca de versão.
+    const marca = `envio-${Math.random().toString(36).slice(2)}`;
+    document.documentElement.classList.add(marca);
+    return () => document.documentElement.classList.remove(marca);
+  }, [hasActive]);
+  useEffect(() => {
+    if (!hasActive) return;
     const handler = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";

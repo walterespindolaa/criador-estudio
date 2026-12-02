@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Plus, Pencil, Trash2, Send, Link2, CalendarRange, Building2, PartyPopper, Check, AtSign, LayoutGrid, GripVertical, Settings2, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowLeft, Plus, Pencil, Trash2, Send, Link2, CalendarRange, Building2, PartyPopper, Check, AtSign, LayoutGrid, GripVertical, List, Settings2, Maximize2, Minimize2 } from "lucide-react";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -28,12 +27,12 @@ import { MultiLinkInput } from "@/components/shared/MultiLinkInput";
 import { parseRefLinks, serializeRefLinks, refLinkHref, refLinkLabel, isRefLink } from "@/lib/refLinks";
 import { ROTULO_CRONOGRAMA } from "@/lib/labels";
 import { ResumoCronograma } from "@/components/accounts/ResumoCronograma";
+import { CalendarioCronograma, MiniCalendario } from "@/components/cronograma/CalendarioCronograma";
+import { RecadoCliente } from "@/components/cronograma/RecadoCliente";
+import { MESES_TITULO, formatoPraCor, iconeDoTipo, tipoParaFormato } from "@/lib/cronogramaTipos";
+import { FORMAT_CHIP_SOFT_CLASS, FORMAT_CHIP_SOLID_CLASS, formatColorVars } from "@/lib/format-colors";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
 
-const TYPE_COLOR: Record<string, string> = {
-  "Reels": "bg-red-600", "Carrossel": "bg-green-700", "Feed": "bg-blue-700",
-  "Stories": "bg-gray-500", "Carrossel/Stories": "bg-green-700", "Feed/Stories": "bg-blue-700",
-};
 const ST_LABEL: Record<ItemStatus, string> = ROTULO_CRONOGRAMA as Record<ItemStatus, string>;
 const ST_CLASS: Record<ItemStatus, string> = {
   pendente: "bg-muted text-muted-foreground", aprovado: "bg-green-100 text-green-700",
@@ -41,18 +40,6 @@ const ST_CLASS: Record<ItemStatus, string> = {
 };
 
 const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-
-// Converte o tipo do cronograma ("Reels", "Feed", "Carrossel/Stories"...) no formato
-// que o Cria Post entende (minusculo: reels/carrossel/foto/story/video). Sem isto o post
-// convertido nascia com format "Feed"/"Reels" (fora do padrao do board) e o filtro de
-// formato / a cor do card nao reconheciam. Pega a primeira parte de tipos compostos.
-const CRONOGRAMA_TO_POST_FORMAT: Record<string, string> = {
-  reels: "reels", carrossel: "carrossel", feed: "foto", stories: "story", story: "story",
-};
-const tipoParaFormato = (tipo: string | null | undefined): string => {
-  const base = (tipo ?? "").split("/")[0].trim().toLowerCase();
-  return CRONOGRAMA_TO_POST_FORMAT[base] ?? "reels";
-};
 
 // máscara DD/MM enquanto digita (ex.: "1505" -> "15/05")
 /** "2026-09-01" vira "Setembro de 2026". Fatiar a string em vez de passar por
@@ -63,9 +50,6 @@ function mesPorExtenso(mesRef: string): string {
   if (!a || !m || m < 1 || m > 12) return "sem mês definido";
   return `${MESES_TITULO[m - 1]} de ${a}`;
 }
-
-const MESES_TITULO = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
 const maskDay = (v: string) => {
   const d = v.replace(/\D/g, "").slice(0, 4);
@@ -143,7 +127,7 @@ export function CronogramaBoard({ fixedClientId }: { fixedClientId?: string }) {
 
   // Nível 3, detalhe do cronograma
   if (selected) {
-    return <CronogramaDetail c={selected} onBack={() => setSelectedId(null)} onUpdate={update.mutate} onDelete={async (id) => { await remove.mutateAsync(id); setSelectedId(null); }} />;
+    return <CronogramaDetail c={selected} onBack={() => setSelectedId(null)} onUpdate={update.mutate} onSalvarRecado={(recado_cliente) => update.mutateAsync({ id: selected.id, recado_cliente })} onDelete={async (id) => { await remove.mutateAsync(id); setSelectedId(null); }} />;
   }
 
   /* Dois "Setembro" na lista vinham de duas linhas no banco, não de desenho
@@ -330,13 +314,15 @@ export function CronogramaBoard({ fixedClientId }: { fixedClientId?: string }) {
   );
 }
 
-function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
+function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
   c: Cronograma; onBack: () => void;
   onUpdate: (p: { id: string } & Partial<Cronograma>) => void;
+  onSalvarRecado: (texto: string | null) => Promise<unknown>;
   onDelete: (id: string) => void;
 }) {
   const { items, addItem, updateItem, deleteItem, reorder } = useCronogramaItems(c.id);
   const { datas: datasResumo } = useCronogramaDatas(c.id);
+  const [visao, setVisao] = useState<"lista" | "calendario">("lista");
   const [mes, setMes] = useState("all"); // "all" | "YYYY-MM" filtra por período antes de enviar
   const mesesDisp = Array.from(new Set(items.map((it) => it.date?.slice(0, 7)).filter(Boolean) as string[])).sort();
   const visible = mes === "all" ? items : items.filter((it) => (it.date ?? "").slice(0, 7) === mes);
@@ -454,7 +440,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
   // tamanho da janela. Pra texto longo, escrever numa caixinha de 12 linhas
   // com o resto do formulário disputando espaço atrapalha mais que ajuda.
   const [copyFull, setCopyFull] = useState(false);
-  const openNew = () => { setEditing(null); setF({ type: "Reels" }); setRefLinks([]); setCopyFull(false); setFormOpen(true); };
+  const openNew = (date?: string) => { setEditing(null); setF({ type: "Reels", date: date ?? null }); setRefLinks([]); setCopyFull(false); setFormOpen(true); };
   const openEdit = (it: CronogramaItem) => { setEditing(it); setF(it); setRefLinks(parseRefLinks(it.ref_url)); setCopyFull(false); setFormOpen(true); };
   // Trava de reentrada: duplo clique/tap disparava dois inserts idênticos (o item duplicava).
   // O ref é síncrono, então bloqueia o 2º clique antes do React re-renderizar o botão.
@@ -486,6 +472,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
     }
   };
 
+  const IconeTipo = iconeDoTipo(f.type ?? "Reels");
   const link = `${window.location.origin}/cronograma/${c.token}`;
   const sendForApproval = () => {
     // enviado_em: o banco carimba a hora certa e conta os reenvios (resumo do cronograma).
@@ -528,7 +515,30 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
 
       <ResumoCronograma c={c} items={items} datas={datasResumo} link={link} />
 
+      <RecadoCliente key={c.id} inicial={c.recado_cliente ?? ""} onSalvar={onSalvarRecado} />
+
       <DatasComemorativasSection cronogramaId={c.id} clientSegment={clientSegment} />
+
+      {/* Lista ou calendário: os mesmos posts, dois jeitos de organizar. */}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="inline-flex rounded-full border border-border bg-card p-1">
+          {([["lista", "Lista", List], ["calendario", "Calendário", CalendarRange]] as const).map(([k, rotulo, Icone]) => (
+            <button key={k} type="button" aria-pressed={visao === k} onClick={() => setVisao(k)}
+              className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-body font-bold transition-colors",
+                visao === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+              <Icone className="h-3.5 w-3.5" /> {rotulo}
+            </button>
+          ))}
+        </div>
+        {visao === "calendario" && <Button variant="outline" size="sm" onClick={() => openNew()} className="ml-auto gap-1.5 rounded-full"><Plus className="h-4 w-4" /> Adicionar item</Button>}
+      </div>
+
+      {visao === "calendario" ? (
+        <CalendarioCronograma itens={items} mesRef={c.mes_ref} datas={datasResumo}
+          onMover={(id, date) => updateItem.mutate({ id, date })}
+          onAbrir={(id) => { const it = items.find((x) => x.id === id); if (it) openEdit(it); }}
+          onNovo={openNew} />
+      ) : (<>
 
       {/* Itens em CAIXINHAS separadas e arrastáveis, arrastar muda o número (#4 vira #1). */}
       <div className="space-y-2">
@@ -563,7 +573,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
                           <div className="min-w-0 flex-1">
                             {/* Cabeçalho: tipo · data · status */}
                             <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                              {it.type && <span className={cn("text-[0.625rem] font-bold text-white px-2 py-0.5 rounded-full", TYPE_COLOR[it.type] ?? "bg-gray-500")}>{it.type}</span>}
+                              {it.type && <span style={formatColorVars(formatoPraCor(it.type))} className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full", FORMAT_CHIP_SOLID_CLASS)}>{it.type}</span>}
                               {/* Data editável no próprio card: antes só dava pra
                                   mudar abrindo o editor do item, o que é lento quando
                                   você está distribuindo o mês inteiro. */}
@@ -609,7 +619,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
 
                             {/* Descrição em caixinha própria, preservando os parágrafos */}
                             {it.description && (
-                              <div className="mt-1.5 rounded-xl bg-muted/40 border border-border/60 px-3 py-2">
+                              <div className="mt-1.5 rounded-xl bg-muted/50 px-3 py-2">
                                 <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground/70 mb-0.5">Descrição</p>
                                 <p className="text-[0.75rem] font-body text-muted-foreground leading-relaxed whitespace-pre-wrap line-clamp-6">{it.description}</p>
                               </div>
@@ -662,9 +672,10 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
         )}
 
         <div className="pt-1 text-center">
-          <Button variant="outline" size="sm" onClick={openNew} className="gap-1.5"><Plus className="h-4 w-4" /> Adicionar item</Button>
+          <Button variant="outline" size="sm" onClick={() => openNew()} className="gap-1.5"><Plus className="h-4 w-4" /> Adicionar item</Button>
         </div>
       </div>
+      </>)}
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         {/* A JANELA ERA ESTREITA DEMAIS (Walter, 23/09/2026). Era max-w-lg com
@@ -681,7 +692,15 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); void saveItem(false); }
           }}>
-          <DialogHeader><DialogTitle className="font-display">{copyFull ? "Copy do post" : editing ? "Editar item" : "Novo item"}</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <div className="flex items-center gap-3 text-left" style={formatColorVars(formatoPraCor(f.type))}>
+              <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl", FORMAT_CHIP_SOLID_CLASS)}><IconeTipo className="h-5 w-5" /></span>
+              <div className="min-w-0">
+                <DialogTitle className="font-display text-xl font-extrabold">{copyFull ? "Copy do post" : editing ? "Editar item" : "Novo item"}</DialogTitle>
+                <p className="text-xs font-body text-muted-foreground">{f.type ?? "Reels"}{f.date ? ` · dia ${f.date.slice(8, 10)}/${f.date.slice(5, 7)}` : " · sem data ainda"}</p>
+              </div>
+            </div>
+          </DialogHeader>
 
           {copyFull ? (
             /* MODO TELA CHEIA DA COPY: o formulário não é desmontado por acaso,
@@ -697,7 +716,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
           <div className="grid gap-x-6 gap-y-3 py-2 md:grid-cols-[1.35fr_1fr]">
             {/* ── Coluna da escrita ── */}
             <div className="space-y-3 min-w-0">
-              <div><Label className="text-xs">Nome (título do post)</Label><Input value={f.title ?? ""} onChange={(e) => setF((p) => ({ ...p, title: e.target.value }))} placeholder="Ex.: Reels de bastidores" className="rounded-xl" /></div>
+              <div><Label className="text-xs">Nome (título do post)</Label><Input value={f.title ?? ""} onChange={(e) => setF((p) => ({ ...p, title: e.target.value }))} placeholder="Ex.: Reels de bastidores" className="mt-1 h-12 rounded-xl font-display text-base font-bold" /></div>
               {/* Campo alto e redimensionável: a copy é o texto mais longo do
                   formulário e é onde a pessoa passa mais tempo. */}
               <div>
@@ -716,15 +735,30 @@ function CronogramaDetail({ c, onBack, onUpdate, onDelete }: {
 
             {/* ── Coluna das escolhas ── */}
             <div className="space-y-3 min-w-0">
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
-                <div><Label className="text-xs">Data</Label><Input type="date" value={f.date ?? ""} onChange={(e) => setF((p) => ({ ...p, date: e.target.value }))} className="rounded-xl" /></div>
-                <div>
-                  <Label className="text-xs">Tipo</Label>
-                  <Select value={f.type ?? "Reels"} onValueChange={(v) => setF((p) => ({ ...p, type: v }))}>
-                    <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CRONOGRAMA_TYPES.map((tp) => <SelectItem key={tp} value={tp}>{tp}</SelectItem>)}</SelectContent>
-                  </Select>
+              {/* Tipo em botões com a cor do formato e data num calendário que já
+                  mostra os dias ocupados (Gabriela, 02/12/2026). O campo de
+                  digitar a data continua, pra quem prefere. */}
+              <div>
+                <Label className="text-xs">Tipo</Label>
+                <div className="mt-1 grid grid-cols-2 gap-1.5">
+                  {CRONOGRAMA_TYPES.map((tp) => {
+                    const Icone = iconeDoTipo(tp); const ativo = (f.type ?? "Reels") === tp;
+                    return (
+                      <button key={tp} type="button" aria-pressed={ativo} onClick={() => setF((p) => ({ ...p, type: tp }))} style={formatColorVars(formatoPraCor(tp))}
+                        className={cn("inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2.5 text-left text-xs font-body font-bold leading-tight transition-colors", ativo ? FORMAT_CHIP_SOLID_CLASS : FORMAT_CHIP_SOFT_CLASS)}>
+                        <Icone className="h-3.5 w-3.5 shrink-0" /> {tp}
+                      </button>
+                    );
+                  })}
                 </div>
+              </div>
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <Label className="text-xs">Data</Label>
+                  <Input type="date" aria-label="Data" value={f.date ?? ""} onChange={(e) => setF((p) => ({ ...p, date: e.target.value || null }))} className="h-8 w-40 rounded-lg text-xs" />
+                </div>
+                <MiniCalendario valor={f.date ?? null} onChange={(date) => setF((p) => ({ ...p, date }))} mesRef={c.mes_ref}
+                  ocupados={items.filter((it) => it.id !== editing?.id)} />
               </div>
               {/* LINHA EDITORIAL: cadastrada na estratégia do cliente; o cliente
                   vê a linha no link público do cronograma. Só aparece se houver

@@ -27,6 +27,8 @@ export type Cronograma = {
   /** Recado interno sobre a estratégia do mês. NÃO vai pro link do cliente:
    *  get_cronograma_by_token não devolve esta coluna. */
   descricao: string | null;
+  /** Recado PRO CLIENTE, no topo do link de aprovação (Gabriela, 02/12/2026). */
+  recado_cliente?: string | null;
   token: string;
   created_at: string;
   /** Envio e visita do cliente (16/10/2026). Nulos nos cronogramas anteriores. */
@@ -224,8 +226,19 @@ export function useCronogramaItems(cronogramaId: string | null) {
       const { error } = await sbFrom("cronograma_items").update(patch as never).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: invalidate,
-    onError: () => toast.error("Erro ao salvar item."),
+    // Reflete na hora: sem isto o post solto no calendário voltava pro dia
+    // antigo até o banco responder (02/12/2026). Se falhar, desfaz.
+    onMutate: async ({ id, ...patch }: { id: string } & Partial<CronogramaItem>) => {
+      await qc.cancelQueries({ queryKey: ["cronograma-items", cronogramaId] });
+      const prev = qc.getQueryData<CronogramaItem[]>(["cronograma-items", cronogramaId]);
+      if (prev) qc.setQueryData(["cronograma-items", cronogramaId], prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(["cronograma-items", cronogramaId], ctx.prev);
+      toast.error("Erro ao salvar item.");
+    },
+    onSettled: invalidate,
   });
 
   const deleteItem = useMutation({

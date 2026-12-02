@@ -1,4 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { mudancasNaFila } from "@/lib/filaDeMudancas";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ATUALIZAÇÃO AUTOMÁTICA E SILENCIOSA
@@ -12,11 +15,44 @@ import { useEffect } from "react";
    processo e nunca perde o que estava escrevendo, ela só abre o app e ele já
    está atualizado.
    ═══════════════════════════════════════════════════════════════════════════ */
+/** Tempo mínimo entre uma troca de versão e outra ao mudar de tela: em dia de
+ *  vários deploys, a pessoa não pega um carregamento atrás do outro. */
+const INTERVALO_MIN_MS = 30 * 60 * 1000;
+
 export function UpdatePrompt() {
+  const novaVersao = useRef(false);
+  const abertoEm = useRef(Date.now());
+  const { pathname } = useLocation();
+  const qc = useQueryClient();
+  const telaAnterior = useRef(pathname);
+
+  /* APP ABERTO O DIA TODO (Gabriela, 02/12/2026: "acabei de extrair de novo,
+     ainda ta igual"). No aplicativo do computador a janela quase nunca fica
+     "escondida" pro navegador (basta um pedaço aparecer atrás das outras), então
+     a troca na volta do segundo plano não acontecia: ela gerou o PDF às 13h52
+     com a versão do dia anterior, e a correção estava no ar desde as 8h. Agora a
+     versão nova também entra quando a pessoa MUDA DE TELA, que já é um momento
+     de carregar. Nunca com arquivo subindo, sem internet ou alteração na fila. */
+  useEffect(() => {
+    if (telaAnterior.current === pathname) return;
+    telaAnterior.current = pathname;
+    if (!novaVersao.current || Date.now() - abertoEm.current < INTERVALO_MIN_MS) return;
+    // Espera 1,5 s: a tela que saiu pode estar terminando de salvar um rascunho.
+    const t = window.setTimeout(() => {
+      const el = document.activeElement as HTMLElement | null;
+      const digitando = !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+      const ocupado = digitando || !!document.querySelector('[role="dialog"]') || !navigator.onLine
+        || mudancasNaFila() > 0 || qc.isMutating() > 0 || /\benvio-/.test(document.documentElement.className);
+      if (ocupado) return; // tenta de novo na próxima troca de tela
+      novaVersao.current = false;
+      window.location.reload();
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [pathname, qc]);
+
   useEffect(() => {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
-    let novaVersaoPronta = false;
     let interval: ReturnType<typeof setInterval> | undefined;
 
     // Nunca recarrega no meio de uma edição: se há um campo em foco (post,
@@ -40,9 +76,9 @@ export function UpdatePrompt() {
       if (document.visibilityState === "hidden") { escondidoDesde = Date.now(); return; }
       const ficouFora = escondidoDesde != null && Date.now() - escondidoDesde >= 60_000;
       escondidoDesde = null;
-      if (!novaVersaoPronta || !ficouFora) return;
+      if (!novaVersao.current || !ficouFora) return;
       if (!podeRecarregar()) return;
-      novaVersaoPronta = false;
+      novaVersao.current = false;
       window.location.reload();
     };
 
@@ -58,7 +94,7 @@ export function UpdatePrompt() {
             // Instalou uma versão nova por cima de uma que já rodava.
             if (nw.state === "installed" && navigator.serviceWorker.controller) {
               // Fica pronta e espera a pessoa sair e voltar (ver recarregarSePuder).
-              novaVersaoPronta = true;
+              novaVersao.current = true;
             }
           });
         });
