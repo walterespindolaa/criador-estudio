@@ -61,7 +61,7 @@ export function MaterialAbertoDialog({ materialId, aoFechar }: { materialId: str
   const entregasAntigas = entregas.filter((e) => (e.rodada ?? 0) !== rodadaAtual);
   const entregue = m?.producao_status === "entregue";
   // Mesma regra do "Pra você revisar" dos posts: entregue e ainda não andou.
-  const praRevisar = !souParceiro && entregue && !["em_aprovacao", "finalizado"].includes(m?.status ?? "");
+  const praRevisar = !souParceiro && entregue && !["em_aprovacao", "aprovado", "finalizado"].includes(m?.status ?? "");
   const cor = m?.cliente_cor || "#4B3FA8";
 
   const mandar = () => {
@@ -305,7 +305,7 @@ export function MaterialAbertoDialog({ materialId, aoFechar }: { materialId: str
                         meu ? "ml-auto bg-primary text-primary-foreground" : "bg-card border border-border")}>
                         {c.texto}
                         <span className={cn("block text-[0.625rem] mt-1", meu ? "text-primary-foreground/70" : "text-muted-foreground")}>
-                          {c.papel === "parceiro" ? (m.parceiro_nome?.split(" ")[0] ?? "Parceiro") : "Social mídia"} · {new Date(c.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                          {c.papel === "parceiro" ? (m.parceiro_nome?.split(" ")[0] ?? "Parceiro") : c.papel === "cliente" ? "Cliente" : "Social mídia"} · {new Date(c.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                         </span>
                       </div>
                     );

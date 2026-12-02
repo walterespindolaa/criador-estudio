@@ -582,7 +582,7 @@ export function PainelComParceiros({ clientes, acoesTopo }: {
       prazo_producao: m.prazo_producao,
       prazo_status: null,
       prazo_sugerido: null,
-      approval_status: m.status === "em_aprovacao" ? "pendente" : m.status === "finalizado" ? "aprovado" : null,
+      approval_status: m.status === "em_aprovacao" ? "pendente" : m.status === "finalizado" || m.status === "aprovado" ? "aprovado" : null,
       scheduled_date: null,
       assignee_id: m.assignee_id,
       external_client_id: m.external_client_id

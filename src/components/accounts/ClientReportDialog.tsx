@@ -2571,7 +2571,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
   const MAT_TIPO: Record<string, string> = { apresentacao: "Apresentação", flyer: "Flyer", arte_avulsa: "Arte avulsa", post_carrossel: "Post / Carrossel", logo: "Logo", outro: "Outro" };
   const MAT_ST: Record<string, { txt: string; cor: string }> = {
     solicitado: { txt: "Recebido", cor: C.amber }, a_fazer: { txt: "Na fila", cor: C.sub },
-    em_aprovacao: { txt: "Em aprovação", cor: C.azul }, ajuste: { txt: "Em ajuste", cor: C.orange },
+    em_aprovacao: { txt: "Em aprovação", cor: C.azul }, aprovado: { txt: "Aprovado", cor: C.green }, ajuste: { txt: "Em ajuste", cor: C.orange },
     finalizado: { txt: "Entregue", cor: C.green },
   };
   // Materiais em blocos medidos (01/12/2026): a descrição longa de um pedido

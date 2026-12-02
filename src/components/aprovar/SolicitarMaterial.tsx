@@ -44,6 +44,7 @@ const MAT_STATUS: Record<string, { label: string; cls: string }> = {
   solicitado: { label: "Recebido", cls: "bg-amber-100 text-amber-700" },
   a_fazer: { label: "Na fila", cls: "bg-slate-100 text-slate-600" },
   em_aprovacao: { label: "Em aprovação", cls: "bg-blue-100 text-blue-700" },
+  aprovado: { label: "Aprovado", cls: "bg-emerald-100 text-emerald-700" },
   ajuste: { label: "Em ajuste", cls: "bg-orange-100 text-orange-700" },
   finalizado: { label: "Pronto", cls: "bg-green-100 text-green-700" },
 };

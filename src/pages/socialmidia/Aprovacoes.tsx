@@ -184,11 +184,14 @@ export default function Aprovacoes() {
     }
     // 5. Materiais pedidos pelo cliente.
     for (const m of pendingMaterials) {
+      const ajusteCliente = m.cliente_resposta?.acao === "ajuste";
       out.push({
         key: `ma-${m.id}`, type: "material", aba: "voce",
         clientName: (m.crm_client_id ? crmNameById.get(m.crm_client_id) : null) ?? "Cliente",
-        title: m.title || "Material", sub: `pedido ${quandoEntregou(m.created_at)}`,
-        ts: new Date(m.created_at).getTime(),
+        title: m.title || "Material",
+        sub: ajusteCliente ? "o cliente pediu ajuste no link de pedidos" : `pedido ${quandoEntregou(m.created_at)}`,
+        quote: ajusteCliente ? m.cliente_resposta?.texto ?? null : null,
+        ts: new Date(ajusteCliente ? m.cliente_resposta!.em : m.created_at).getTime(),
         to: m.crm_client_id ? `/socialmidia/clientes/${m.crm_client_id}/materiais` : "/socialmidia/clientes",
         inativo: !!m.crm_client_id && crmInativo.has(m.crm_client_id),
       });

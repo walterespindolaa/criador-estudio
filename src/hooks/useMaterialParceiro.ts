@@ -78,7 +78,7 @@ export type MaterialAberto = {
   cliente_nome: string;
   cliente_cor: string | null;
   cliente_logo: string | null;
-  comentarios: { id: string; papel: "social_media" | "parceiro"; texto: string; em: string }[];
+  comentarios: { id: string; papel: "social_media" | "parceiro" | "cliente"; texto: string; em: string }[];
 };
 
 /** Rótulo dos tipos que o banco guarda em `kind`. */

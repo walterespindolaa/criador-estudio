@@ -50,6 +50,7 @@ const COLUMNS: { key: MaterialStatus; label: string; dot: string }[] = [
   { key: "solicitado", label: "Solicitado", dot: "bg-amber-500" },
   { key: "a_fazer", label: "A fazer", dot: "bg-slate-400" },
   { key: "em_aprovacao", label: "Em aprovação", dot: "bg-blue-500" },
+  { key: "aprovado", label: "Aprovado", dot: "bg-emerald-500" },
   { key: "ajuste", label: "Ajuste", dot: "bg-orange-500" },
   { key: "finalizado", label: "Finalizado", dot: "bg-green-500" },
 ];
@@ -588,6 +589,15 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
           {entregues.length > 3 && <p className="text-[0.625rem] font-body text-muted-foreground">+{entregues.length - 3} entregue(s)</p>}
         </div>
       )}
+      {/* RESPOSTA DO CLIENTE NO LINK DE PEDIDOS (Walter, 02/12/2026). Fica no
+          card enquanto o material está na etapa da resposta. */}
+      {m.cliente_resposta && ((m.cliente_resposta.acao === "aprovar" && m.status === "aprovado") || (m.cliente_resposta.acao === "ajuste" && m.status === "ajuste")) && (
+        <div className={cn("mt-2 rounded-lg px-2.5 py-1.5 text-[0.71875rem] font-body",
+          m.cliente_resposta.acao === "aprovar" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-orange-50 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300")}>
+          <b>{m.cliente_resposta.acao === "aprovar" ? "Cliente aprovou" : "Cliente pediu ajuste"}</b>
+          {m.cliente_resposta.texto && <span className="block line-clamp-3 mt-0.5">"{m.cliente_resposta.texto}"</span>}
+        </div>
+      )}
       <div className="flex items-center gap-2 flex-wrap mt-2.5">
         {fromClient && (
           <span className="inline-flex items-center gap-1 text-[0.625rem] font-body font-bold text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-1.5 py-0.5">
@@ -607,7 +617,7 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
           conversa. Entregue e ainda não revisado ganha destaque verde. */}
       {m.assignee_id && (
         <div className={cn("mt-2.5 rounded-xl border px-2.5 py-2",
-          m.producao_status === "entregue" && !["em_aprovacao", "finalizado"].includes(m.status)
+          m.producao_status === "entregue" && !["em_aprovacao", "aprovado", "finalizado"].includes(m.status)
             ? "border-green-300 bg-green-50" : "border-violet-200 bg-violet-50/60")}>
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="w-5 h-5 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.5625rem] font-bold shrink-0">
@@ -627,7 +637,7 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
             <button type="button" onClick={(e) => { e.stopPropagation(); onAbrir(); }}
               className="mt-1.5 inline-flex items-center gap-1 text-[0.71875rem] font-body font-bold text-violet-700 hover:underline">
               <MessageCircle className="h-3.5 w-3.5" />
-              {m.producao_status === "entregue" && !["em_aprovacao", "finalizado"].includes(m.status) ? "Revisar entrega" : "Entrega e conversa"}
+              {m.producao_status === "entregue" && !["em_aprovacao", "aprovado", "finalizado"].includes(m.status) ? "Revisar entrega" : "Entrega e conversa"}
             </button>
           )}
         </div>
