@@ -316,7 +316,9 @@ export function useEnsureMonthly() {
       const { error: syncErr } = await rpc("fin_monthly_sincronizar", {
         _rows: rows.map((r) => ({ crm_client_id: r.crm_client_id, month_ref: r.month_ref, due_date: r.due_date, amount: r.amount })),
       });
-      if (syncErr) {
+      // Mês passado não muda com reajuste (Walter, 02/12/2026). A RPC já trava; aqui
+      // é a mesma regra pro caminho antigo.
+      if (syncErr && monthYYYYMM >= hojeBR().slice(0, 7)) {
         // Banco ainda sem a RPC: cai no caminho antigo pra não travar o Caixa.
         for (const r of rows) {
           await sbFrom("fin_monthly").update({ due_date: r.due_date, amount: r.amount } as never)

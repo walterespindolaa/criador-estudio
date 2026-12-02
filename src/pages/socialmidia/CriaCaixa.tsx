@@ -232,6 +232,12 @@ function CaixaInner() {
     [monthlies, liveClientIds, clients.length],
   );
 
+  // Mês passado soma o que foi cobrado NAQUELE mês, não o valor atual do cliente
+  // (Walter, 02/12/2026: reajuste não pode mudar o histórico). Pulado não conta.
+  const receitaMensalDoMes = viewedMonth < todayISO.slice(0, 7)
+    ? visibleMonthlies.filter((m) => m.status !== "pulado").reduce((s, m) => s + Number(m.amount), 0)
+    : mrr;
+
   // Despesas: separo o que já saiu do que ainda vai sair, a pessoa precisa ver as duas.
   const despesasPagas = monthCtx.filter((r) => r.type === "despesa" && r.status === "pago").reduce((s, r) => s + Number(r.amount), 0);
   const aPagar = despesas - despesasPagas;
@@ -655,7 +661,7 @@ function CaixaInner() {
         <div className="rounded-2xl border border-border bg-card p-4 mb-5">
           <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
             <h3 className="text-sm font-display font-bold text-foreground">Mensalidades do mês</h3>
-            <span className="text-[0.6875rem] text-muted-foreground font-body">Receita mensal: <span className="font-bold text-foreground">{brl(mrr)}</span></span>
+            <span className="text-[0.6875rem] text-muted-foreground font-body">Receita mensal: <span className="font-bold text-foreground">{brl(receitaMensalDoMes)}</span></span>
           </div>
           <div className="space-y-1">
             {visibleMonthlies.map((m) => {
