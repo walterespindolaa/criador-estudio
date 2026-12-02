@@ -174,8 +174,8 @@ function EtiquetaParceiro({ nome, cor, papel }: { nome: string; cor: string; pap
 }
 
 function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeParceiro, cachePorPeca, quem }: {
-  /** "todos" ou o member_id do parceiro escolhido na barra do painel. */
-  quem: string;
+  /** Parceiros escolhidos na barra do painel; vazio = todos. */
+  quem: string[];
   cachePorPeca: Map<string, CacheDaPeca>;
   parceiros: { member_id: string; nome: string; role: string }[];
   pecas: PecaExterna[];
@@ -188,7 +188,7 @@ function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
     const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString();
   }, []);
 
-  const minhas = useMemo(() => (quem === "todos" ? pecas : pecas.filter((p) => p.assignee_id === quem)), [pecas, quem]);
+  const minhas = useMemo(() => (quem.length === 0 ? pecas : pecas.filter((p) => quem.includes(p.assignee_id))), [pecas, quem]);
   const { data: marcas } = useMarcaDosClientes(extClients.map((c) => c.crm_client_id ?? "").filter(Boolean));
 
   const colunas = useMemo(() => {
@@ -287,7 +287,8 @@ function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
       {colunas.length === 0 ? (
         <Card className="p-8 rounded-2xl border-dashed text-center">
           <p className="text-sm font-body font-medium text-foreground">
-            {quem === "todos" ? "Nada com os parceiros agora" : `Nada com ${nomeParceiro.get(quem)?.nome.split(" ")[0] ?? "este parceiro"} agora`}
+            {quem.length === 0 ? "Nada com os parceiros agora"
+              : `Nada com ${quem.map((id) => nomeParceiro.get(id)?.nome.split(" ")[0] ?? "parceiro").join(" e ")} agora`}
           </p>
           <p className="text-xs text-muted-foreground font-body mt-1">Delegue pelo "Enviar para" dentro do post.</p>
         </Card>
@@ -362,7 +363,7 @@ const COLUNAS_ETAPA: { etapa: string; titulo: string; fundo: string; ponto: stri
 ];
 
 function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeParceiro, naoLidas, cachePorPeca, quem }: {
-  quem: string;
+  quem: string[];
   cachePorPeca: Map<string, CacheDaPeca>;
   parceiros: { member_id: string; nome: string; role: string }[];
   pecas: PecaExterna[];
@@ -386,7 +387,7 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
      peça já abriu. Só as que ainda estão com ele. */
   const { data: acomp } = useAcompanhamento(pecas.filter((p) => p.producao_status !== "entregue").map((p) => p.id));
   const visiveis = useMemo(() => pecas.filter((p) =>
-    (quem === "todos" || p.assignee_id === quem)
+    (quem.length === 0 || quem.includes(p.assignee_id))
     && (cliente === "todos" || p.external_client_id === cliente)
     && (p.producao_status !== "entregue" || entregueFicaNoPainel(p, cachePorPeca, limite30))),
   [pecas, quem, cliente, limite30, cachePorPeca]);
@@ -637,10 +638,18 @@ export function PainelComParceiros({ clientes, acoesTopo }: {
   });
   /* Quem aparece no quadro: "todos" (padrão) ou um parceiro. Vale pros dois
      agrupamentos e pra lista (Gabriela, 01/12/2026). */
-  const [quemParceiro, setQuemParceiro] = useState<string>("todos");
+  /* MULTISSELEÇÃO (Gabriela, 02/12/2026: "se eu tiver 3 parceiros, consigo
+     filtrar só 2?"). Vazio = Todos; tocar num parceiro liga ou desliga ele. */
+  const [quemParceiro, setQuemParceiro] = useState<string[]>([]);
   useEffect(() => {
-    if (quemParceiro !== "todos" && !parceiros.some((p) => p.member_id === quemParceiro)) setQuemParceiro("todos");
+    const validos = quemParceiro.filter((id) => parceiros.some((p) => p.member_id === id));
+    if (validos.length !== quemParceiro.length) setQuemParceiro(validos);
   }, [parceiros, quemParceiro]);
+  const alternarParceiro = (id: string) => setQuemParceiro((atual) => {
+    const n = atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id];
+    // Marcou todos um por um: volta pra "Todos".
+    return n.length === parceiros.length ? [] : n;
+  });
   const trocarAgrupar = (v: "etapa" | "cliente") => { setAgrupar(v); try { localStorage.setItem("cria.parceiros.agrupar", v); } catch { /* sem storage */ } };
   /* Lista ou quadro, lembrado no navegador. O quadro é o jeito que a Gabriela
      já usa no Trello, então é o padrão. */
@@ -1004,37 +1013,49 @@ export function PainelComParceiros({ clientes, acoesTopo }: {
                 (Todos ou um parceiro, com a carga e as atrasadas); à direita a
                 visão e o relatório por período. Antes eram quatro linhas soltas. */}
             <div className="mb-3 flex flex-col gap-2 rounded-[20px] border border-[var(--borda-criador)] bg-card p-2 lg:flex-row lg:items-center">
-              <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 flex-col gap-2 xl:flex-row xl:items-center xl:gap-4">
+                {/* Duas linhas com rótulo e jeitos diferentes (Walter e Gabriela,
+                    02/12/2026: pareciam um grupo só). Agrupar é um seletor de
+                    dois lados; Parceiros são pílulas com a cor de cada um. */}
                 {visao === "quadro" && (
-                  <div className="flex shrink-0 items-center gap-1 text-[0.75rem] font-body">
-                    <span className="px-1 text-muted-foreground">Agrupar por</span>
-                    {(["etapa", "cliente"] as const).map((v) => (
-                      <button key={v} type="button" onClick={() => trocarAgrupar(v)}
-                        className={cn("rounded-full border px-2.5 py-1 font-bold transition-colors",
-                          agrupar === v ? "bg-foreground text-background border-foreground" : "bg-background border-transparent text-muted-foreground hover:text-foreground")}>
-                        {v === "etapa" ? "etapa" : quemParceiro === "todos" ? "cliente" : "cliente (um parceiro por vez)"}
-                      </button>
-                    ))}
+                  <div className="flex shrink-0 items-center gap-2 text-[0.75rem] font-body">
+                    <span className="font-bold text-muted-foreground">Agrupar por:</span>
+                    <div className="inline-flex rounded-full bg-muted p-0.5" role="radiogroup" aria-label="Agrupar por">
+                      {(["etapa", "cliente"] as const).map((v) => (
+                        <button key={v} type="button" role="radio" aria-checked={agrupar === v} onClick={() => trocarAgrupar(v)}
+                          className={cn("rounded-full px-3 py-1 font-bold transition-colors",
+                            agrupar === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                          {v === "etapa" ? "Etapa" : quemParceiro.length === 1 ? "Cliente (um parceiro)" : "Cliente"}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
-                <div className="flex min-w-0 gap-1.5 overflow-x-auto scrollbar-none">
-                  {[{ member_id: "todos", nome: "Todos", role: "" }, ...parceiros].map((pc) => {
-                    const ativa = pc.member_id === quemParceiro;
-                    const lista = pecas.filter((p) => p.producao_status !== "entregue" && (pc.member_id === "todos" || p.assignee_id === pc.member_id));
-                    const atrasadas = lista.filter((p) => p.prazo_producao && diasAte(p.prazo_producao, hoje) < 0).length;
-                    const cor = pc.member_id === "todos" ? null : corDoParceiro(parceiros, pc.member_id);
-                    return (
-                      <button key={pc.member_id} type="button" onClick={() => setQuemParceiro(pc.member_id)}
-                        title={pc.member_id === "todos" ? "Peças de todos os parceiros" : `${pc.nome} · ${ROTULO_PAPEL[pc.role] ?? pc.role}`}
-                        className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.75rem] font-body font-bold transition-colors",
-                          ativa ? "bg-foreground text-background border-foreground" : "bg-background border-transparent text-muted-foreground hover:text-foreground")}>
-                        {cor && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: cor }} />}
-                        {pc.member_id === "todos" ? "Todos" : pc.nome.split(" ")[0]}
-                        <span className="tabular-nums opacity-70">{lista.length}</span>
-                        {atrasadas > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[0.625rem] text-white">{atrasadas} atrasada{atrasadas === 1 ? "" : "s"}</span>}
-                      </button>
-                    );
-                  })}
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0 text-[0.75rem] font-body font-bold text-muted-foreground">Parceiros:</span>
+                  <div className="flex min-w-0 gap-1.5 overflow-x-auto scrollbar-none">
+                    {[{ member_id: "todos", nome: "Todos", role: "" }, ...parceiros].map((pc) => {
+                      const todos = pc.member_id === "todos";
+                      const ativa = todos ? quemParceiro.length === 0 : quemParceiro.includes(pc.member_id);
+                      const lista = pecas.filter((p) => p.producao_status !== "entregue" && (todos || p.assignee_id === pc.member_id));
+                      const atrasadas = lista.filter((p) => p.prazo_producao && diasAte(p.prazo_producao, hoje) < 0).length;
+                      const cor = todos ? "#EA4918" : corDoParceiro(parceiros, pc.member_id);
+                      return (
+                        <button key={pc.member_id} type="button" aria-pressed={ativa}
+                          onClick={() => (todos ? setQuemParceiro([]) : alternarParceiro(pc.member_id))}
+                          title={todos ? "Peças de todos os parceiros" : `${pc.nome} · ${ROTULO_PAPEL[pc.role] ?? pc.role} (toque pra somar ou tirar)`}
+                          className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border-2 px-2.5 py-0.5 text-[0.75rem] font-body font-bold transition-colors",
+                            ativa ? "text-foreground" : "border-[var(--borda-criador)] bg-background text-muted-foreground hover:text-foreground")}
+                          style={ativa ? { borderColor: cor, backgroundColor: `${cor}1f` } : undefined}>
+                          {!todos && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: cor }} />}
+                          {ativa && !todos && <Check className="h-3 w-3" />}
+                          {todos ? "Todos" : pc.nome.split(" ")[0]}
+                          <span className="tabular-nums opacity-70">{lista.length}</span>
+                          {atrasadas > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[0.625rem] text-white">{atrasadas} atrasada{atrasadas === 1 ? "" : "s"}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -1092,7 +1113,7 @@ export function PainelComParceiros({ clientes, acoesTopo }: {
               </Card>
             ) : (
               <div className="space-y-5">
-                {porParceiro.filter(([id]) => quemParceiro === "todos" || id === quemParceiro).map(([assigneeId, lista]) => {
+                {porParceiro.filter(([id]) => quemParceiro.length === 0 || quemParceiro.includes(id)).map(([assigneeId, lista]) => {
                   const quem = nomeParceiro.get(assigneeId);
                   const atrasadas = lista.filter((p) => p.prazo_producao && diasAte(p.prazo_producao, hoje) < 0).length;
                   return (
