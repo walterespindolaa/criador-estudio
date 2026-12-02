@@ -18,6 +18,10 @@ const POR_ANUNCIO: Record<string, Promessa> = {
   "v5-tendencias": "tendencias",  // "3 posts pra essa semana"
   "v7-tempo": "tendencias",       // quanto tempo as tendências economizam
   "cr2-o-que-postar": "tendencias",
+  // Variações na pegada do CR2 (02/12/2026). Os outros (Referências, Cria IA,
+  // Cria Post, Radar) ainda não têm destino próprio e caem no Início.
+  "cr5-tendencias": "tendencias",
+  "sm3-quanto-sobra": "conta",
 };
 
 /** Só vale no começo: depois de 7 dias (o teste) a pessoa já conhece o app, e
