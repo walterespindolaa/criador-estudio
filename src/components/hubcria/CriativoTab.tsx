@@ -215,6 +215,8 @@ export function CriativoTab({ clientId, clientName }: { clientId?: string; clien
   const ideasByScrape = useMemo(() => {
     const m: Record<string, CreativeIdea[]> = {};
     for (const idea of ideas) {
+      // Ideia que o cliente mandou pelo link mora em Ideias, "Do cliente", não é pauta de pesquisa.
+      if (idea.source === "cliente_link") continue;
       const k = (idea as { scrape_id?: string | null }).scrape_id || "__orphan__";
       (m[k] ||= []).push(idea);
     }

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { AlertCircle, AlertTriangle, Ban, CalendarDays, Check, CheckCircle2, Clock, KanbanSquare, List, Loader2, MessageCircle, PauseCircle, Send, Users, Wallet } from "lucide-react";
+import { AlertCircle, AlertTriangle, Ban, CalendarDays, Check, CheckCircle2, ChevronDown, Clock, KanbanSquare, List, Loader2, MessageCircle, PauseCircle, Send, Users, Wallet } from "lucide-react";
 import { CardAbertoDialog } from "@/pages/app/MinhasDemandas";
 import { ManagerCalendar } from "@/components/accounts/ManagerCalendar";
 import { cn } from "@/lib/utils";
@@ -107,7 +107,9 @@ function ContagemPrazo({ prazo, hoje }: { prazo: string | null; hoje: string }) 
     : `vence em ${d} dias`;
   return (
     <span className={cn("inline-flex items-center gap-1 text-[0.6875rem] font-bold px-2 py-0.5 rounded-full",
-      d < 0 ? "bg-red-600 text-white" : d <= 2 ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-700")}>
+      // Cor só quando pede atenção (Walter e Gabriela, 01/12/2026): atrasou em
+      // vermelho, até 2 dias em âmbar; com folga fica neutro, sem competir.
+      d < 0 ? "bg-red-600 text-white" : d <= 2 ? "bg-amber-100 text-amber-800" : "bg-muted text-muted-foreground")}>
       <Clock className="h-3 w-3" /> {dataBR(prazo)} · {rotulo}
     </span>
   );
@@ -153,7 +155,27 @@ function entregueFicaNoPainel(p: PecaExterna, cachePorPeca: Map<string, CacheDaP
 
 const ORDEM_ETAPA: Record<string, number> = { ajuste: 0, aguardando: 1, em_producao: 2, entregue: 3 };
 
-function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeParceiro, cachePorPeca }: {
+/* COR DE CADA PARCEIRO (Gabriela, 01/12/2026: "ver os 2 juntos... e só marca
+   nome com quem tá"). Com "Todos", o card leva a bolinha e o primeiro nome de
+   quem está fazendo; a cor sai da ordem do parceiro na equipe. */
+const CORES_PARCEIRO = ["#8D93F2", "#FF77B9", "#0061EE", "#01A652", "#EA4918", "#E0A500"];
+function corDoParceiro(parceiros: { member_id: string }[], id: string) {
+  const i = parceiros.findIndex((p) => p.member_id === id);
+  return CORES_PARCEIRO[(i < 0 ? 0 : i) % CORES_PARCEIRO.length];
+}
+function EtiquetaParceiro({ nome, cor, papel }: { nome: string; cor: string; papel?: string }) {
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.625rem] font-bold text-foreground"
+      style={{ borderColor: `${cor}66`, backgroundColor: `${cor}1a` }} title={papel ? `${nome} · ${papel}` : nome}>
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: cor }} />
+      <span className="truncate">{nome.split(" ")[0]}</span>
+    </span>
+  );
+}
+
+function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeParceiro, cachePorPeca, quem }: {
+  /** Parceiros escolhidos na barra do painel; vazio = todos. */
+  quem: string[];
   cachePorPeca: Map<string, CacheDaPeca>;
   parceiros: { member_id: string; nome: string; role: string }[];
   pecas: PecaExterna[];
@@ -162,16 +184,11 @@ function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
   abrirPeca: (p: PecaExterna) => void;
   nomeParceiro: Map<string, { nome: string; role: string }>;
 }) {
-  const [quem, setQuem] = useState<string>(parceiros[0]?.member_id ?? "");
-  useEffect(() => {
-    if (!parceiros.some((p) => p.member_id === quem)) setQuem(parceiros[0]?.member_id ?? "");
-  }, [parceiros, quem]);
-
   const limite30 = useMemo(() => {
     const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString();
   }, []);
 
-  const minhas = useMemo(() => pecas.filter((p) => p.assignee_id === quem), [pecas, quem]);
+  const minhas = useMemo(() => (quem.length === 0 ? pecas : pecas.filter((p) => quem.includes(p.assignee_id))), [pecas, quem]);
   const { data: marcas } = useMarcaDosClientes(extClients.map((c) => c.crm_client_id ?? "").filter(Boolean));
 
   const colunas = useMemo(() => {
@@ -216,20 +233,20 @@ function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
       .sort((a, b) => (b.atrasadas - a.atrasadas) || (b.abertas.length - a.abertas.length));
   }, [minhas, extClients, limite30, hoje, cachePorPeca]);
 
-  const cargaDe = (id: string) => {
-    const lista = pecas.filter((p) => p.assignee_id === id && p.producao_status !== "entregue");
-    return { abertas: lista.length, atrasadas: lista.filter((p) => p.prazo_producao && diasAte(p.prazo_producao, hoje) < 0).length };
-  };
-
+  /* CARD MAIS LIMPO (Walter e Gabriela, 01/12/2026: "dá pra dar uma
+     reorganizada visual"): título em cima, etiquetas menores numa linha e o
+     prazo embaixo, com o parceiro. Mesmas informações de antes. */
   const cartao = (p: PecaExterna, apagado = false) => {
     const d = p.prazo_producao ? diasAte(p.prazo_producao, hoje) : null;
+    const pc = nomeParceiro.get(p.assignee_id);
     return (
       <button key={p.id} type="button" onClick={() => abrirPeca(p)}
         className={cn(
-          "w-full text-left rounded-xl border bg-card p-3 shadow-sm hover:shadow-md hover:-translate-y-px transition-all",
-          apagado ? "opacity-60 border-border" : p.urgente ? "border-2 border-red-600" : d !== null && d < 0 ? "border-red-300" : "border-border",
+          "w-full text-left rounded-2xl border bg-card p-3 shadow-[0_8px_18px_-16px_rgba(60,30,10,.4)] hover:shadow-md hover:-translate-y-px transition-all",
+          apagado ? "opacity-60 border-[var(--borda-criador)]" : p.urgente ? "border-2 border-red-600" : d !== null && d < 0 ? "border-red-300" : "border-[var(--borda-criador)]",
         )}>
-        <span className="flex items-center gap-1.5 flex-wrap mb-1.5">
+        <span className="block font-body font-extrabold text-[0.8125rem] leading-snug line-clamp-3">{p.title || "Sem título"}</span>
+        <span className="flex items-center gap-1 flex-wrap mt-1.5 [&>span]:!text-[0.59375rem] [&>span]:!px-1.5">
           {p.urgente && !apagado && (
             <span className="inline-flex items-center gap-1 text-[0.625rem] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white">
               <AlertCircle className="h-3 w-3" strokeWidth={3} /> Urgente
@@ -255,11 +272,11 @@ function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
           )}
           <ChipCache valor={p.cache_parceiro} />
         </span>
-        <span className="block font-display font-bold text-[0.8125rem] leading-snug line-clamp-3">{p.title || "Sem título"}</span>
-        <span className="block mt-2">
+        <span className="mt-2 flex items-center justify-between gap-2">
           {apagado
             ? <span className="text-[0.6875rem] font-body text-muted-foreground">entregue {p.entregue_em ? new Date(p.entregue_em).toLocaleDateString("pt-BR") : ""}</span>
             : <ContagemPrazo prazo={p.prazo_producao} hoje={hoje} />}
+          <EtiquetaParceiro nome={pc?.nome ?? "Parceiro"} cor={corDoParceiro(parceiros, p.assignee_id)} papel={pc ? (ROTULO_PAPEL[pc.role] ?? pc.role) : undefined} />
         </span>
       </button>
     );
@@ -267,41 +284,11 @@ function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
 
   return (
     <div className="space-y-3">
-      {/* Quem: uma pílula por parceiro, com a carga dele. */}
-      <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
-        {parceiros.map((pc) => {
-          const carga = cargaDe(pc.member_id);
-          const ativa = pc.member_id === quem;
-          return (
-            <button key={pc.member_id} type="button" onClick={() => setQuem(pc.member_id)}
-              className={cn(
-                "shrink-0 inline-flex items-center gap-2 rounded-full border pl-1.5 pr-3 py-1.5 transition-colors",
-                ativa ? "bg-violet-600 border-violet-600 text-white shadow-md" : "bg-card border-border hover:border-violet-300",
-              )}>
-              <span className={cn("w-6 h-6 rounded-full grid place-items-center text-[0.625rem] font-bold",
-                ativa ? "bg-white/20 text-white" : "bg-gradient-to-br from-violet-400 to-violet-700 text-white")}>
-                {pc.nome.charAt(0).toUpperCase()}
-              </span>
-              <span className="text-[0.8125rem] font-display font-semibold whitespace-nowrap">{pc.nome.split(" ")[0]}</span>
-              <span className={cn("text-[0.65625rem] font-body", ativa ? "text-white/80" : "text-muted-foreground")}>
-                {ROTULO_PAPEL[pc.role] ?? pc.role}
-              </span>
-              <span className={cn("text-[0.65625rem] font-bold tabular-nums rounded-full px-1.5 py-0.5",
-                ativa ? "bg-white/25 text-white" : "bg-muted text-muted-foreground")}>
-                {carga.abertas}
-              </span>
-              {carga.atrasadas > 0 && (
-                <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-red-600 text-white">{carga.atrasadas} atrasada{carga.atrasadas === 1 ? "" : "s"}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
       {colunas.length === 0 ? (
         <Card className="p-8 rounded-2xl border-dashed text-center">
           <p className="text-sm font-body font-medium text-foreground">
-            Nada com {nomeParceiro.get(quem)?.nome.split(" ")[0] ?? "este parceiro"} agora
+            {quem.length === 0 ? "Nada com os parceiros agora"
+              : `Nada com ${quem.map((id) => nomeParceiro.get(id)?.nome.split(" ")[0] ?? "parceiro").join(" e ")} agora`}
           </p>
           <p className="text-xs text-muted-foreground font-body mt-1">Delegue pelo "Enviar para" dentro do post.</p>
         </Card>
@@ -318,20 +305,21 @@ function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
             const tinta = tintaDoCliente(cor);
             return (
               <div key={col.id} style={tinta}
-                className={cn("w-[78vw] max-w-[260px] shrink-0 snap-start rounded-2xl border p-2.5", tinta ? "" : "bg-muted/40 border-border")}>
-                <div className="flex items-center gap-2 px-1 mb-2.5">
+                className={cn("w-[78vw] max-w-[270px] shrink-0 snap-start rounded-[20px] border p-2.5", tinta ? "" : "bg-muted/40 border-border")}>
+                <div className="flex items-center gap-2 rounded-2xl bg-card/80 px-2 py-1.5 mb-2.5">
                   <LogoDoCliente key={logo ?? "sem-logo"} src={logo} nome={col.cliente?.name ?? "?"} cor={cor} />
-                  <span className="font-display font-bold text-[0.8125rem] truncate flex-1">{col.cliente?.name ?? "Sem cliente"}</span>
-                  <span className="text-[0.65625rem] font-bold tabular-nums rounded-full px-1.5 py-0.5 bg-card border border-border text-muted-foreground">{col.abertas.length}</span>
-                  {col.atrasadas > 0 && <span className="w-2 h-2 rounded-full bg-red-600" title={`${col.atrasadas} atrasada(s)`} />}
+                  <span className="font-display font-extrabold text-[0.84375rem] truncate flex-1">{col.cliente?.name ?? "Sem cliente"}</span>
+                  {col.atrasadas > 0 && <span className="w-2 h-2 rounded-full bg-red-600 shrink-0" title={`${col.atrasadas} atrasada(s)`} />}
+                  <span className="text-[0.6875rem] font-extrabold tabular-nums rounded-full px-2 py-0.5 bg-background text-foreground">{col.abertas.length}</span>
                 </div>
                 <div className="space-y-2">
                   {col.abertas.map((p) => cartao(p))}
+                  {/* Entregues e a pagar no pé da coluna, separados e discretos. */}
                   {col.entregues.length > 0 && (
-                    <>
-                      <p className="text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground px-1 pt-1">Entregues · a pagar</p>
+                    <div className="mt-3 space-y-2 border-t border-dashed border-foreground/15 pt-2.5">
+                      <p className="text-[0.59375rem] font-bold uppercase tracking-wider text-muted-foreground px-1">Entregues · a pagar ({col.entregues.length})</p>
                       {col.entregues.map((p) => cartao(p, true))}
-                    </>
+                    </div>
                   )}
                   {/* O histórico de pagamento fecha o card, depois das peças
                       (Walter, 19/10/2026): o que está em produção vem primeiro. */}
@@ -374,7 +362,8 @@ const COLUNAS_ETAPA: { etapa: string; titulo: string; fundo: string; ponto: stri
   { etapa: "entregue", titulo: "Entregue · a pagar", fundo: "bg-green-50/60", ponto: "bg-green-600" },
 ];
 
-function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeParceiro, naoLidas, cachePorPeca }: {
+function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeParceiro, naoLidas, cachePorPeca, quem }: {
+  quem: string[];
   cachePorPeca: Map<string, CacheDaPeca>;
   parceiros: { member_id: string; nome: string; role: string }[];
   pecas: PecaExterna[];
@@ -384,7 +373,6 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
   nomeParceiro: Map<string, { nome: string; role: string }>;
   naoLidas: Map<string, number>;
 }) {
-  const [quem, setQuem] = useState<string>("todos");
   const [cliente, setCliente] = useState<string>("todos");
   const limite30 = useMemo(() => {
     const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString();
@@ -399,7 +387,7 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
      peça já abriu. Só as que ainda estão com ele. */
   const { data: acomp } = useAcompanhamento(pecas.filter((p) => p.producao_status !== "entregue").map((p) => p.id));
   const visiveis = useMemo(() => pecas.filter((p) =>
-    (quem === "todos" || p.assignee_id === quem)
+    (quem.length === 0 || quem.includes(p.assignee_id))
     && (cliente === "todos" || p.external_client_id === cliente)
     && (p.producao_status !== "entregue" || entregueFicaNoPainel(p, cachePorPeca, limite30))),
   [pecas, quem, cliente, limite30, cachePorPeca]);
@@ -419,8 +407,6 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
     }
     return m;
   }, [visiveis]);
-
-  const carga = (id: string) => pecas.filter((p) => p.assignee_id === id && p.producao_status !== "entregue").length;
 
   const cartao = (p: PecaExterna) => {
     const cli = p.external_client_id ? extClients.find((c) => c.id === p.external_client_id) : null;
@@ -450,10 +436,7 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
           )}
           <span className="block font-display font-bold text-[0.8125rem] leading-snug line-clamp-3">{p.title || "Sem título"}</span>
           <span className="flex items-center gap-1.5 flex-wrap mt-2">
-            <span className="w-5 h-5 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.5625rem] font-bold shrink-0"
-              title={pc ? `${pc.nome} · ${ROTULO_PAPEL[pc.role] ?? pc.role}` : "Parceiro"}>
-              {(pc?.nome ?? "P").charAt(0).toUpperCase()}
-            </span>
+            <EtiquetaParceiro nome={pc?.nome ?? "Parceiro"} cor={corDoParceiro(parceiros, p.assignee_id)} papel={pc ? (ROTULO_PAPEL[pc.role] ?? pc.role) : undefined} />
             <ChipTipo p={p} className="px-1.5" />
             {(p.revisoes ?? 0) > 0 && (
               <span className={cn("text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full",
@@ -463,7 +446,7 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
             )}
             <ChipCache valor={p.cache_parceiro} />
             {!entregue && rotuloVisto(acomp?.get(p.id)?.visto_em) && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-border text-muted-foreground"
+              <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full border border-border text-muted-foreground"
                 title={`O prestador abriu a peça (${rotuloVisto(acomp?.get(p.id)?.visto_em)})`}>
                 {rotuloVisto(acomp?.get(p.id)?.visto_em)}
               </span>
@@ -484,30 +467,14 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
 
   return (
     <div className="space-y-3">
-      {/* Filtros: quem e de qual cliente. */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-        <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-0.5 scrollbar-none flex-1 min-w-0">
-          {[{ member_id: "todos", nome: "Todos", role: "" }, ...parceiros].map((pc) => {
-            const ativa = pc.member_id === quem;
-            const n = pc.member_id === "todos" ? pecas.filter((p) => p.producao_status !== "entregue").length : carga(pc.member_id);
-            return (
-              <button key={pc.member_id} type="button" onClick={() => setQuem(pc.member_id)}
-                className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.78125rem] font-body font-semibold transition-colors",
-                  ativa ? "bg-violet-600 border-violet-600 text-white" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
-                {pc.member_id === "todos" ? "Todos" : pc.nome.split(" ")[0]}
-                <span className={cn("text-[0.65625rem] font-bold tabular-nums rounded-full px-1.5", ativa ? "bg-white/25" : "bg-muted")}>{n}</span>
-              </button>
-            );
-          })}
-        </div>
-        {clientesComPeca.length > 1 && (
-          <select value={cliente} onChange={(e) => setCliente(e.target.value)} aria-label="Filtrar por cliente"
-            className="h-9 rounded-xl border border-border bg-card px-3 text-[0.8125rem] font-body sm:w-56">
-            <option value="todos">Todos os clientes</option>
-            {clientesComPeca.map((c) => <option key={c.id} value={c.id}>{c.name ?? "Cliente"}</option>)}
-          </select>
-        )}
-      </div>
+      {/* Filtro de cliente (o de parceiro mora na barra do painel). */}
+      {clientesComPeca.length > 1 && (
+        <select value={cliente} onChange={(e) => setCliente(e.target.value)} aria-label="Filtrar por cliente"
+          className="h-9 w-full rounded-full border border-[var(--borda-criador)] bg-card px-3 text-[0.8125rem] font-body sm:w-56">
+          <option value="todos">Todos os clientes</option>
+          {clientesComPeca.map((c) => <option key={c.id} value={c.id}>{c.name ?? "Cliente"}</option>)}
+        </select>
+      )}
 
       {/* Quatro colunas no desktop; no celular vira trilho de lado, 78vw cada. */}
       <div className="flex lg:grid lg:grid-cols-4 gap-3 overflow-x-auto lg:overflow-visible pb-3 -mx-1 px-1 snap-x">
@@ -533,7 +500,23 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
   );
 }
 
-export function PainelComParceiros({ clientes }: {
+type SecaoPainel = "revisar" | "prazos" | "semCache" | "producao" | "caches";
+const CHAVE_SECOES = "equipe_producao_secoes_abertas";
+
+/** Título de seção com a setinha de recolher/abrir. */
+function BotaoSecao({ aberta, onToggle, className, children }: { aberta: boolean; onToggle: () => void; className?: string; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onToggle} aria-expanded={aberta}
+      className={cn("mb-2 flex min-h-[32px] items-center gap-1.5 rounded-lg px-0.5 text-left text-[0.6875rem] font-bold uppercase tracking-wider hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}>
+      <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", !aberta && "-rotate-90")} />
+      {children}
+    </button>
+  );
+}
+
+export function PainelComParceiros({ clientes, acoesTopo }: {
+  /** Botões extras na barra de ferramentas (ex.: Relatório por período). */
+  acoesTopo?: ReactNode;
   /** id do external_client → nome, vindo de quem monta a tela. */
   clientes: Record<string, string>;
 }) {
@@ -599,7 +582,7 @@ export function PainelComParceiros({ clientes }: {
       prazo_producao: m.prazo_producao,
       prazo_status: null,
       prazo_sugerido: null,
-      approval_status: m.status === "em_aprovacao" ? "pendente" : m.status === "finalizado" ? "aprovado" : null,
+      approval_status: m.status === "em_aprovacao" ? "pendente" : m.status === "finalizado" || m.status === "aprovado" ? "aprovado" : null,
       scheduled_date: null,
       assignee_id: m.assignee_id,
       external_client_id: m.external_client_id
@@ -653,10 +636,35 @@ export function PainelComParceiros({ clientes }: {
   const [agrupar, setAgrupar] = useState<"etapa" | "cliente">(() => {
     try { return localStorage.getItem("cria.parceiros.agrupar") === "cliente" ? "cliente" : "etapa"; } catch { return "etapa"; }
   });
+  /* Quem aparece no quadro: "todos" (padrão) ou um parceiro. Vale pros dois
+     agrupamentos e pra lista (Gabriela, 01/12/2026). */
+  /* MULTISSELEÇÃO (Gabriela, 02/12/2026: "se eu tiver 3 parceiros, consigo
+     filtrar só 2?"). Vazio = Todos; tocar num parceiro liga ou desliga ele. */
+  const [quemParceiro, setQuemParceiro] = useState<string[]>([]);
+  useEffect(() => {
+    const validos = quemParceiro.filter((id) => parceiros.some((p) => p.member_id === id));
+    if (validos.length !== quemParceiro.length) setQuemParceiro(validos);
+  }, [parceiros, quemParceiro]);
+  const alternarParceiro = (id: string) => setQuemParceiro((atual) => {
+    const n = atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id];
+    // Marcou todos um por um: volta pra "Todos".
+    return n.length === parceiros.length ? [] : n;
+  });
   const trocarAgrupar = (v: "etapa" | "cliente") => { setAgrupar(v); try { localStorage.setItem("cria.parceiros.agrupar", v); } catch { /* sem storage */ } };
   /* Lista ou quadro, lembrado no navegador. O quadro é o jeito que a Gabriela
      já usa no Trello, então é o padrão. */
   type Visao = "quadro" | "lista" | "calendario";
+  /* SEÇÕES QUE RECOLHEM (Walter, 01/12/2026). Todas começam abertas; a
+     escolha de cada uma fica no aparelho. */
+  const [secoesAbertas, setSecoesAbertas] = useState<Record<SecaoPainel, boolean>>(() => {
+    const base = { revisar: true, prazos: true, semCache: true, producao: true, caches: true };
+    try { return { ...base, ...JSON.parse(localStorage.getItem(CHAVE_SECOES) || "{}") }; } catch { return base; }
+  });
+  const alternar = (k: SecaoPainel) => setSecoesAbertas((p) => {
+    const n = { ...p, [k]: !p[k] };
+    try { localStorage.setItem(CHAVE_SECOES, JSON.stringify(n)); } catch { /* segue */ }
+    return n;
+  });
   const [visao, setVisao] = useState<Visao>(() => {
     try {
       const v = localStorage.getItem("cria.parceiros.visao");
@@ -745,7 +753,8 @@ export function PainelComParceiros({ clientes }: {
   // Entregue e ainda não foi pro cliente. Inclui o caso "cliente pediu ajuste,
   // parceiro entregou de novo": approval_status fica ajuste_solicitado e antes
   // a peça sumia desta lista (auditoria 07/09).
-  const paraRevisarBruto = pecas.filter((p) => p.producao_status === "entregue" && !["pendente", "aprovado", "postado"].includes(p.approval_status ?? ""));
+  // Arquivado também sai (Gabriela, 30/11/2026), mesmo se a busca ainda trouxer.
+  const paraRevisarBruto = pecas.filter((p) => p.producao_status === "entregue" && !["pendente", "aprovado", "postado", "arquivado"].includes(p.approval_status ?? ""));
   // Pedido do cliente final ainda não tratado (02/10/2026): a linha mostra o
   // texto e troca os botões por "Mandar pro parceiro" / "Eu resolvo".
   const { data: pedidos = {} } = usePedidosDoCliente(
@@ -888,9 +897,10 @@ export function PainelComParceiros({ clientes }: {
           {/* ── 1. PRA VOCÊ REVISAR: entregas esperando ela levar pro cliente ── */}
           {praRevisar.length > 0 && (
             <section>
-              <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-green-800 mb-2 px-0.5">
+              <BotaoSecao aberta={secoesAbertas.revisar} onToggle={() => alternar("revisar")} className="text-green-800">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Pra você revisar ({praRevisar.length})
-              </p>
+              </BotaoSecao>
+              {secoesAbertas.revisar && (<>
               <Card className="rounded-2xl border-green-200 bg-green-50/40 overflow-hidden divide-y divide-green-100">
                 {/* Linha + ações (Walter, 29/09/2026: "não tem onde eu dar
                     check que tá ok ou pedir ajuste"). As ações ficam FORA do
@@ -917,15 +927,17 @@ export function PainelComParceiros({ clientes }: {
                 Abra a peça pra ver o material. <b>Tá ok</b> manda pra "Aguardando cliente"; <b>Pedir ajuste</b> devolve pro parceiro com o motivo.
                 Quando é o cliente que pediu ajuste, o parceiro só fica sabendo se você <b>mandar pra ele</b>.
               </p>
-            </section>
+                </>)}
+          </section>
           )}
 
           {/* ── 2. PRAZOS PRA RESPONDER: contrapropostas do parceiro ── */}
           {prazosPraResponder.length > 0 && (
             <section>
-              <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-blue-800 mb-2 px-0.5">
+              <BotaoSecao aberta={secoesAbertas.prazos} onToggle={() => alternar("prazos")} className="text-blue-800">
                 <AlertTriangle className="h-3.5 w-3.5" /> Prazos pra responder ({prazosPraResponder.length})
-              </p>
+              </BotaoSecao>
+              {secoesAbertas.prazos && (<>
               <Card className="rounded-2xl border-blue-200 bg-blue-50/40 overflow-hidden divide-y divide-blue-100">
                 {prazosPraResponder.map((p) => linhaPeca(p,
                   <span className="flex items-center gap-2">
@@ -941,15 +953,20 @@ export function PainelComParceiros({ clientes }: {
               <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5 px-0.5">
                 Prefere outra data? Abra o post e reenvie pelo "Enviar para" com o novo prazo.
               </p>
-            </section>
+                </>)}
+          </section>
           )}
 
           {/* ── 2b. ENTREGUE SEM CACHÊ COMBINADO ── */}
           {semCache.length > 0 && (
             <section>
-              <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-amber-800 mb-2 px-0.5">
+              {/* Setinha de recolher (Walter, 01/12/2026: "conseguir minimizar
+                  aqui"). Recolhida, fica o título com o número, que segue
+                  atualizando; a escolha fica guardada no aparelho. */}
+              <BotaoSecao aberta={secoesAbertas.semCache} onToggle={() => alternar("semCache")} className="text-amber-800">
                 <Wallet className="h-3.5 w-3.5" /> Entregas sem cachê combinado ({semCache.length})
-              </p>
+              </BotaoSecao>
+              {secoesAbertas.semCache && (<>
               <Card className="rounded-2xl border-amber-200 bg-amber-50/50 overflow-hidden divide-y divide-amber-100">
                 {/* DOIS BOTÕES DE VERDADE (Walter, 27/11/2026: "tá zoado assim").
                     "definir valor" e "sem cachê" pareciam duas etiquetas iguais e
@@ -980,42 +997,86 @@ export function PainelComParceiros({ clientes }: {
                 Clique na peça e preencha o "Cachê desta peça" no card: salva só o valor, sem mexer na entrega nem no prazo.
                 Combinou que não tem cobrança? Toque em "Sem cachê".
               </p>
-            </section>
+                </>)}
+          </section>
           )}
 
           {/* ── 3. NA MÃO DE CADA PARCEIRO: quadro por cliente ou lista ── */}
           <section>
-            <div className="flex items-center justify-between gap-2 mb-2 px-0.5">
-              <p className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">
-                <Users className="h-3.5 w-3.5" /> Produção com parceiros
-              </p>
-              <div className="inline-flex rounded-full border border-border bg-card p-0.5">
-                {([["quadro", KanbanSquare, "Quadro"], ["lista", List, "Lista"], ["calendario", CalendarDays, "Calendário"]] as const).map(([v, Icone, rotulo]) => (
-                  <button key={v} type="button" onClick={() => trocarVisao(v)}
-                    className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.71875rem] font-body font-semibold transition-colors",
-                      visao === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
-                    <Icone className="h-3.5 w-3.5" /> {rotulo}
-                  </button>
-                ))}
+            <BotaoSecao aberta={secoesAbertas.producao} onToggle={() => alternar("producao")} className="text-muted-foreground">
+              <Users className="h-3.5 w-3.5" /> Produção com parceiros
+            </BotaoSecao>
+
+            {secoesAbertas.producao && (<>
+            {/* BARRA ÚNICA DE FERRAMENTAS (Walter e Gabriela, 01/12/2026: "dá pra
+                dar uma reorganizada visual"). À esquerda o agrupamento e quem
+                (Todos ou um parceiro, com a carga e as atrasadas); à direita a
+                visão e o relatório por período. Antes eram quatro linhas soltas. */}
+            <div className="mb-3 flex flex-col gap-2 rounded-[20px] border border-[var(--borda-criador)] bg-card p-2 lg:flex-row lg:items-center">
+              <div className="flex min-w-0 flex-1 flex-col gap-2 xl:flex-row xl:items-center xl:gap-4">
+                {/* Duas linhas com rótulo e jeitos diferentes (Walter e Gabriela,
+                    02/12/2026: pareciam um grupo só). Agrupar é um seletor de
+                    dois lados; Parceiros são pílulas com a cor de cada um. */}
+                {visao === "quadro" && (
+                  <div className="flex shrink-0 items-center gap-2 text-[0.75rem] font-body">
+                    <span className="font-bold text-muted-foreground">Agrupar por:</span>
+                    <div className="inline-flex rounded-full bg-muted p-0.5" role="radiogroup" aria-label="Agrupar por">
+                      {(["etapa", "cliente"] as const).map((v) => (
+                        <button key={v} type="button" role="radio" aria-checked={agrupar === v} onClick={() => trocarAgrupar(v)}
+                          className={cn("rounded-full px-3 py-1 font-bold transition-colors",
+                            agrupar === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                          {v === "etapa" ? "Etapa" : quemParceiro.length === 1 ? "Cliente (um parceiro)" : "Cliente"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0 text-[0.75rem] font-body font-bold text-muted-foreground">Parceiros:</span>
+                  <div className="flex min-w-0 gap-1.5 overflow-x-auto scrollbar-none">
+                    {[{ member_id: "todos", nome: "Todos", role: "" }, ...parceiros].map((pc) => {
+                      const todos = pc.member_id === "todos";
+                      const ativa = todos ? quemParceiro.length === 0 : quemParceiro.includes(pc.member_id);
+                      const lista = pecas.filter((p) => p.producao_status !== "entregue" && (todos || p.assignee_id === pc.member_id));
+                      const atrasadas = lista.filter((p) => p.prazo_producao && diasAte(p.prazo_producao, hoje) < 0).length;
+                      const cor = todos ? "#EA4918" : corDoParceiro(parceiros, pc.member_id);
+                      return (
+                        <button key={pc.member_id} type="button" aria-pressed={ativa}
+                          onClick={() => (todos ? setQuemParceiro([]) : alternarParceiro(pc.member_id))}
+                          title={todos ? "Peças de todos os parceiros" : `${pc.nome} · ${ROTULO_PAPEL[pc.role] ?? pc.role} (toque pra somar ou tirar)`}
+                          className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border-2 px-2.5 py-0.5 text-[0.75rem] font-body font-bold transition-colors",
+                            ativa ? "text-foreground" : "border-[var(--borda-criador)] bg-background text-muted-foreground hover:text-foreground")}
+                          style={ativa ? { borderColor: cor, backgroundColor: `${cor}1f` } : undefined}>
+                          {!todos && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: cor }} />}
+                          {ativa && !todos && <Check className="h-3 w-3" />}
+                          {todos ? "Todos" : pc.nome.split(" ")[0]}
+                          <span className="tabular-nums opacity-70">{lista.length}</span>
+                          {atrasadas > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[0.625rem] text-white">{atrasadas} atrasada{atrasadas === 1 ? "" : "s"}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <div className="inline-flex rounded-full bg-background p-0.5">
+                  {([["quadro", KanbanSquare, "Quadro"], ["lista", List, "Lista"], ["calendario", CalendarDays, "Calendário"]] as const).map(([v, Icone, rotulo]) => (
+                    <button key={v} type="button" onClick={() => trocarVisao(v)}
+                      className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.71875rem] font-body font-bold transition-colors",
+                        visao === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                      <Icone className="h-3.5 w-3.5" /> {rotulo}
+                    </button>
+                  ))}
+                </div>
+                {acoesTopo}
               </div>
             </div>
-
             {visao === "calendario" ? (
               /* O calendario geral, ja no modo Com parceiros e sem o botao de
                  sair dele: entrega e postagem de cada peca, por parceiro. */
               <ManagerCalendar somenteParceiros compacto />
             ) : visao === "quadro" ? (
               <div className="space-y-2.5">
-                <div className="flex items-center gap-1.5 text-[0.75rem] font-body">
-                  <span className="text-muted-foreground">Agrupar por</span>
-                  {(["etapa", "cliente"] as const).map((v) => (
-                    <button key={v} type="button" onClick={() => trocarAgrupar(v)}
-                      className={cn("rounded-full px-2.5 py-0.5 font-semibold border transition-colors",
-                        agrupar === v ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
-                      {v === "etapa" ? "etapa" : "cliente (um parceiro por vez)"}
-                    </button>
-                  ))}
-                </div>
                 {agrupar === "etapa" ? (
                   <QuadroDeProducao
                     parceiros={parceiros}
@@ -1026,6 +1087,7 @@ export function PainelComParceiros({ clientes }: {
                     nomeParceiro={nomeParceiro}
                     naoLidas={naoLidas}
                     cachePorPeca={cachePorPeca}
+                    quem={quemParceiro}
                   />
                 ) : (
                   <QuadroDoParceiro
@@ -1036,6 +1098,7 @@ export function PainelComParceiros({ clientes }: {
                     abrirPeca={abrirPeca}
                     nomeParceiro={nomeParceiro}
                     cachePorPeca={cachePorPeca}
+                    quem={quemParceiro}
                   />
                 )}
               </div>
@@ -1050,7 +1113,7 @@ export function PainelComParceiros({ clientes }: {
               </Card>
             ) : (
               <div className="space-y-5">
-                {porParceiro.map(([assigneeId, lista]) => {
+                {porParceiro.filter(([id]) => quemParceiro.length === 0 || quemParceiro.includes(id)).map(([assigneeId, lista]) => {
                   const quem = nomeParceiro.get(assigneeId);
                   const atrasadas = lista.filter((p) => p.prazo_producao && diasAte(p.prazo_producao, hoje) < 0).length;
                   return (
@@ -1077,12 +1140,18 @@ export function PainelComParceiros({ clientes }: {
                 })}
               </div>
             )}
+            </>)}
           </section>
 
           {/* ── 4. CACHÊS: o que você deve aos parceiros (nasce ao entregar) ── */}
           {cachesPorParceiro.size > 0 && (
             <section>
               <p className="flex items-center gap-2 mb-2 px-0.5">
+                <button type="button" onClick={() => alternar("caches")} aria-expanded={secoesAbertas.caches}
+                  aria-label={secoesAbertas.caches ? "Recolher Cachês dos parceiros" : "Abrir Cachês dos parceiros"}
+                  className="-ml-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <ChevronDown className={cn("h-4 w-4 transition-transform", !secoesAbertas.caches && "-rotate-90")} />
+                </button>
                 <Wallet className="h-4 w-4 text-green-700" />
                 <span className="font-display font-bold text-[0.875rem]">Cachês dos parceiros</span>
                 {totalCachePendente > 0 && (
@@ -1092,6 +1161,7 @@ export function PainelComParceiros({ clientes }: {
                   <span className="text-[0.6875rem] font-body text-muted-foreground">+ {brl(totalCacheProducao)} em produção</span>
                 )}
               </p>
+              {secoesAbertas.caches && (<>
               <Card className="rounded-2xl border-border overflow-hidden divide-y divide-border">
                 {[...cachesPorParceiro.entries()].map(([id, a]) => {
                   const quem = nomeParceiro.get(id) ?? (nomePelaDescricao.has(id) ? { nome: nomePelaDescricao.get(id)!, role: "" } : undefined);
@@ -1133,7 +1203,8 @@ export function PainelComParceiros({ clientes }: {
                 nomeReserva={fechamentoDe ? (nomeParceiro.get(fechamentoDe)?.nome ?? nomePelaDescricao.get(fechamentoDe) ?? null) : null}
                 aoFechar={() => setFechamentoDe(null)}
               />
-            </section>
+                </>)}
+          </section>
           )}
 
           <p className="text-[0.6875rem] font-body text-muted-foreground px-0.5 flex items-center gap-1.5">

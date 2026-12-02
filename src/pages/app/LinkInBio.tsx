@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
+import { dentroDoAppDeLoja } from "@/lib/salvarArquivo";
 import { sanitizeUrl } from "@/lib/sanitize";
 import { RichTextInput } from "@/lib/richText";
 import { Input } from "@/components/ui/input";
@@ -1124,6 +1125,10 @@ const LinkInBio = () => {
   );
 
   const publicPath = slug ? `/bio/${slug}` : null;
+  /* No app de loja o endereço "/bio/..." em aba nova não abria nada: lá vai o
+     endereço do site, que o aparelho abre no navegador (pente fino do app,
+     29/11/2026). No site e no PWA continua o caminho de sempre. */
+  const abrirPublica = publicPath && dentroDoAppDeLoja() ? `https://app.criasocialclub.com.br${publicPath}` : publicPath;
   /* LINK CURTO (criaclub.bio, 01/09): o que a pessoa COPIA e vê na tela é o
      domínio curto, feito pra caber bonito na bio do Instagram. O "Abrir"
      continua no caminho interno (/bio/...), que funciona mesmo enquanto o
@@ -1410,11 +1415,11 @@ const LinkInBio = () => {
             </div>
           </div>
           {publicPath && (
-            <a href={publicPath} target="_blank" rel="noopener noreferrer" className="hidden md:inline-flex">
-              <Button variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm" className="hidden md:inline-flex">
+              <a href={abrirPublica ?? undefined} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-4 w-4 mr-1.5" /> Ver pública
-              </Button>
-            </a>
+              </a>
+            </Button>
           )}
         </div>
 
@@ -1498,12 +1503,14 @@ const LinkInBio = () => {
                       <Copy className="h-3.5 w-3.5" />
                       <span className="ml-1.5 hidden sm:inline text-xs">Copiar</span>
                     </Button>
-                    <a href={publicPath} target="_blank" rel="noopener noreferrer">
-                      <Button variant="outline" size="sm" className="h-8 px-2.5" title="Abrir a página pública">
+                    {/* Um link só (botão dentro de link é HTML inválido e ficava sem nome
+                        pro leitor de tela), 29/11/2026. */}
+                    <Button asChild variant="outline" size="sm" className="h-8 px-2.5">
+                      <a href={abrirPublica ?? undefined} target="_blank" rel="noopener noreferrer" aria-label="Abrir minha página" title="Abrir a página pública">
                         <ExternalLink className="h-3.5 w-3.5" />
                         <span className="ml-1.5 hidden sm:inline text-xs">Abrir</span>
-                      </Button>
-                    </a>
+                      </a>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -2182,11 +2189,11 @@ const LinkInBio = () => {
                     celular que a pessoa quer conferir a página antes de colar
                     o link. Aqui ele fica junto do endereço, sempre visível. */}
                 {publicPath && (
-                  <a href={publicPath} target="_blank" rel="noopener noreferrer" className="mt-2.5 inline-flex">
-                    <Button variant="outline" size="sm">
+                  <Button asChild variant="outline" size="sm" className="mt-2.5 inline-flex">
+                    <a href={abrirPublica ?? undefined} target="_blank" rel="noopener noreferrer">
                       <ExternalLink className="h-4 w-4 mr-1.5" /> Abrir a página pública
-                    </Button>
-                  </a>
+                    </a>
+                  </Button>
                 )}
                 {slug.trim() && (
                   <p className="mt-1.5 text-[0.6875rem] font-body flex items-center gap-1">

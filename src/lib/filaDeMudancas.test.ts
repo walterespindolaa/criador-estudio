@@ -5,6 +5,7 @@ const gravados: Array<{ id: string; v: Record<string, unknown> }> = [];
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
+    rpc: async (nome: string, args: Record<string, unknown>) => { gravados.push({ id: `rpc:${nome}:${args._post_id}`, v: args }); return { error: null }; },
     auth: { getSession: async () => ({ data: { session: { user: { id: "u1" } } } }) },
     from: () => ({
       select: () => ({ eq: (_k: string, id: string) => ({ maybeSingle: async () => ({ data: servidor[id] ? { updated_at: servidor[id] } : null, error: null }) }) }),
@@ -47,5 +48,15 @@ describe("fila de mudanças sem internet", () => {
     expect(r.ficouOutro).toEqual(["outroDepois"]);
     expect(gravados.map((g) => g.id).sort()).toEqual(["outroAntes", "semConflito"]);
     expect(mudancasNaFila("u1")).toBe(0);
+  });
+
+  it("marcar entrega sem internet sobe pela função do banco", async () => {
+    vi.setSystemTime(new Date(base(10)));
+    servidor.p9 = base(0);
+    guardarMudanca({ tabela: "posts", linha: "p9", patch: {}, rpc: { nome: "parceiro_marcar", args: { _post_id: "p9", _status: "entregue" } }, base: base(0), rotulo: "a peça", usuario: "u1" });
+    vi.useRealTimers();
+    const r = await subirFila("u1");
+    expect(r.subiram).toBe(1);
+    expect(gravados.map((g) => g.id)).toEqual(["rpc:parceiro_marcar:p9"]);
   });
 });

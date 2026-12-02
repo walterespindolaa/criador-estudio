@@ -149,13 +149,22 @@ Deno.serve(async (req) => {
     const apifyUrl = `https://api.apify.com/v2/acts/apify~instagram-scraper/run-sync-get-dataset-items?token=${token}&maxItems=1`;
     // Timeout de 90s: o run-sync do Apify pode levar 60s+, mas se travar não deixamos
     // a request pendurada indefinidamente. No abort, devolvemos mensagem clara pro app.
+    /* CAPA QUE NÃO VINHA (Walter, 30/11/2026: "pq ele nao puxou a capa?").
+       Com a chave nova do Apify o pedido voltava 400. Agora: registra o motivo
+       que o Apify devolve e, se recusar o tipo "details", tenta de novo com
+       "posts" (o mesmo que as Referências usam pra ler um post). */
+    const pedir = (tipo: "details" | "posts") => fetch(apifyUrl, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ directUrls: [url], resultsType: tipo, resultsLimit: 1, addParentData: false }),
+      signal: AbortSignal.timeout(90000),
+    });
     let r: Response;
     try {
-      r = await fetch(apifyUrl, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ directUrls: [url], resultsType: "details", resultsLimit: 1, addParentData: false }),
-        signal: AbortSignal.timeout(90000),
-      });
+      r = await pedir("details");
+      if (!r.ok) {
+        console.error("[saved-fetch] apify", r.status, (await r.text().catch(() => "")).slice(0, 300));
+        if (r.status === 400) r = await pedir("posts");
+      }
     } catch (e) {
       if (e instanceof DOMException && e.name === "TimeoutError") {
         console.error("[saved-fetch] apify timeout 90s");
@@ -164,7 +173,7 @@ Deno.serve(async (req) => {
       throw e; // outros erros: caem no catch geral (internal_error)
     }
     if (!r.ok) {
-      console.error("[saved-fetch] apify", r.status);
+      console.error("[saved-fetch] apify (posts)", r.status, (await r.text().catch(() => "")).slice(0, 300));
       return responder({ ok: true, platform, thumbnail: null, caption: null, author: null, media_type: null, note: `apify ${r.status}` });
     }
     const items = await r.json() as any[];

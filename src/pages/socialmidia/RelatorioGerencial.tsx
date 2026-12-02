@@ -1,3 +1,5 @@
+import { IconeTom } from "@/components/visual/Criador";
+import { tomVars, type Tom } from "@/lib/visualCriador";
 import { useMemo, useState } from "react";
 import { BarChart3, TrendingUp, TrendingDown, Minus, Users2, Wallet, Kanban, Briefcase } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid } from "recharts";
@@ -77,11 +79,16 @@ function Delta({ atual, anterior, invertido }: { atual: number; anterior: number
   );
 }
 
+/* Número em bloco de cor clara (visual criador, Walter, 01/12/2026, mockup
+   aprovado). A cor sai do título, então o mesmo número tem sempre a mesma cor. */
+const TONS_NUMERO: Tom[] = ["verde", "azul", "rosa", "amarelo", "laranja", "lilas"];
+const tomDoTitulo = (t: string) => TONS_NUMERO[[...t].reduce((s, ch) => s + ch.charCodeAt(0), 0) % TONS_NUMERO.length];
+
 function CardNumero({ titulo, valor, anterior, formato, invertido }: { titulo: string; valor: number; anterior: number; formato?: "brl" | "n"; invertido?: boolean }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-4">
-      <p className="text-[0.6875rem] font-body font-semibold uppercase tracking-wide text-muted-foreground">{titulo}</p>
-      <p className="text-2xl font-display font-extrabold text-foreground mt-1 tabular-nums">
+    <div className="tom-claro rounded-[20px] p-4" style={tomVars(tomDoTitulo(titulo))}>
+      <p className="text-[0.6875rem] font-body font-extrabold uppercase tracking-wide">{titulo}</p>
+      <p className="text-[1.75rem] leading-tight font-display font-extrabold mt-1 tabular-nums">
         {formato === "brl" ? formatBRL(valor, { zeroAsDash: false }) : valor.toLocaleString("pt-BR")}
       </p>
       <div className="mt-1"><Delta atual={valor} anterior={anterior} invertido={invertido} /></div>
@@ -92,8 +99,8 @@ function CardNumero({ titulo, valor, anterior, formato, invertido }: { titulo: s
 function Secao({ icone: Icone, titulo, children }: { icone: typeof BarChart3; titulo: string; children: React.ReactNode }) {
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-2 text-sm font-display font-extrabold uppercase tracking-wide text-foreground">
-        <span className="w-7 h-7 rounded-lg bg-primary/10 grid place-items-center text-primary"><Icone className="h-4 w-4" /></span>
+      <h2 className="flex items-center gap-2.5 text-[1.125rem] font-display font-extrabold text-foreground">
+        <IconeTom tom="verde"><Icone className="h-4 w-4" /></IconeTom>
         {titulo}
       </h2>
       {children}

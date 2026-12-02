@@ -1,17 +1,18 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Loader2, Download, Sparkles, Link2, Mail, MessageCircle } from "lucide-react";
+import { Loader2, Check, Download, Sparkles, Link2, Mail, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { usePdfExport } from "@/hooks/usePdfExport";
+import { usePdfExport, encaixarFolhas } from "@/hooks/usePdfExport";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { clientReportInsight } from "@/lib/ai/claude";
 import { useCrmClients } from "@/hooks/useCrm";
 import { useCriaClientProfiles } from "@/hooks/useManagerClientCria";
 import { parseDateOnly, toISODateBR, hojeBR } from "@/lib/date-br";
+import { FORMATO_DA_MIDIA, midiasForaDoCria } from "@/lib/relatorioForaDoCria";
 import { FORMAT_LABELS, normalizarFormato } from "@/lib/constants";
 import type { ExternalClient, ExternalPost } from "@/hooks/useCriaPost";
 import { AssinaturaCria } from "@/components/publico/AssinaturaCria";
@@ -53,8 +54,71 @@ type IgDailyRow = { date: string; followers: number | null; reach: number | null
 // Retorno da RPC get_client_ig_report (mídias + demografia + stories do cliente).
 type IgReport = { media: IgMediaRow[]; audience: AudienceLike[]; stories: StoryLike[]; daily: IgDailyRow[] };
 const MEDIA_PT: Record<string, string> = { IMAGE: "Imagem", VIDEO: "Reels", REELS: "Reels", CAROUSEL_ALBUM: "Carrossel" };
+
+/* O QUE ENTRA NO RELATÓRIO (Gabriela, 02/12/2026: "tem como colocar um filtro
+   pra eu tirar o stories?"). Formatos e seções que a social mídia liga e
+   desliga; o que sai some dos números, da prévia, do PDF e da análise da IA.
+   Guardado por cliente, no aparelho. */
+type GrupoFormato = "reels" | "carrossel" | "foto" | "story";
+const GRUPOS_FORMATO: { key: GrupoFormato; label: string }[] = [
+  { key: "reels", label: "Reels e vídeos" }, { key: "carrossel", label: "Carrossel" },
+  { key: "foto", label: "Estático" }, { key: "story", label: "Stories" },
+];
+const SECOES_RELATORIO = [
+  { key: "leitura", label: "O que o período mostrou" },
+  { key: "pecas", label: "Lista de peças" },
+  { key: "ig", label: "Desempenho no Instagram" },
+  { key: "produzimos", label: "Peças e resultado" },
+  { key: "direcionamento", label: "Direcionamento" },
+  { key: "audiencia", label: "Audiência" },
+  { key: "captacao", label: "Captação" },
+  { key: "reunioes", label: "Reuniões" },
+  { key: "materiais", label: "Materiais" },
+] as const;
+const grupoDoFormato = (f?: string | null): GrupoFormato | null => {
+  const n = normalizarFormato(f);
+  if (n === "reels" || n === "video" || n === "shorts") return "reels";
+  if (n === "carrossel" || n === "foto" || n === "story") return n;
+  return null; // live, texto, documento: sem botão próprio, entram sempre
+};
+/** Blocos que são só título de seção ou de lista (pra não ficarem sozinhos no
+ *  pé da folha nem ganharem "(continuação)" em cima). */
+const ehTitulo = (n: ReactNode) => isValidElement(n) && /titulo|^pecas-|topo/.test(String(n.key ?? ""));
+const GRUPO_DA_MIDIA: Record<string, GrupoFormato> = { REELS: "reels", VIDEO: "reels", CAROUSEL_ALBUM: "carrossel", IMAGE: "foto", STORY: "story" };
+
 // Mesma conta de interações de todas as telas (ciclo 3 dos dados).
 const engOf = (m: Record<string, number> | null) => interacoesDe(m);
+/* VISUALIZAÇÕES NA FRENTE (Gabriela, 01/12/2026: "tem como mudar pra aparecer as
+   visualizacoes?"). O Instagram mostra visualizações (1.549) e o relatório
+   mostrava só alcance (571, contas únicas). Agora a visualização é o número
+   principal da linha e o alcance segue logo depois. Reels antigos vêm em plays. */
+const viewsOf = (m: Record<string, number> | null) => Number(m?.views ?? m?.plays) || 0;
+/** Texto longo em partes de até ~700 letras, quebrando em linha e, se uma linha
+ *  sozinha for maior, em frase. Pra um briefing enorme não estourar a folha. */
+function partesDoTexto(texto: string, max = 700): string[] {
+  if (!texto) return [];
+  const pedacos: string[] = [];
+  texto.split("\n").forEach((linha) => {
+    if (linha.length <= max) { pedacos.push(linha); return; }
+    let atual = "";
+    linha.split(/(?<=[.!?])\s+/).forEach((frase) => {
+      if (atual && (atual + " " + frase).length > max) { pedacos.push(atual); atual = frase; }
+      else atual = atual ? `${atual} ${frase}` : frase;
+    });
+    if (atual) pedacos.push(atual);
+  });
+  const partes: string[] = [];
+  let atual = "";
+  pedacos.forEach((p) => {
+    if (atual && (atual.length + p.length + 1) > max) { partes.push(atual); atual = p; }
+    else atual = atual ? `${atual}\n${p}` : p;
+  });
+  if (atual) partes.push(atual);
+  return partes;
+}
+
+/** Número curto pra linha secundária do PDF: 3.499 vira "3,5 mil". */
+const numCurto = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(".", ",").replace(",0", "")} mil` : n.toLocaleString("pt-BR"));
 
 const MONTHS = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -278,14 +342,23 @@ type Props = {
 };
 
 // Cores fixas (hex), html2canvas não lê variáveis CSS em oklch.
+/* REBRANDING DO RELATÓRIO (Walter, 01/12/2026, mockup aprovado RelCliente1/2/3):
+   tinta preta, borda areia, fundo creme, capa rosa com bolas de cor e títulos
+   em Baloo. Mesmos blocos e mesmos dados de antes; só a roupa mudou.
+   Nada de conic-gradient nem color-mix aqui: o html2canvas do PDF não pinta. */
 const C = {
-  ink: "#1a1a2e", sub: "#6b7280", line: "#e5e7eb", soft: "#f3f4f6",
-  brand: "#EA4918", green: "#16a34a", amber: "#d97706", orange: "#ea580c",
+  ink: "#0A0A0A", sub: "#6C6861", line: "#EFE7DA", soft: "#F3EEE5",
+  brand: "#EA4918", green: "#01A652", amber: "#B88A00", orange: "#C93A0F",
   // Paleta oficial do Cria (mesma da LP) pra capa e acentos, no tom "apresentação".
-  creme: "#F6F2E8", cremeCard: "#FBF9F2",
+  creme: "#FFD9E8", cremeCard: "#FBF7EF",
   laranja: "#EA4918", verde: "#01A652", azul: "#0061EE",
-  rosa: "#FF77B9", amarelo: "#FFCF03", lilas: "#7C90F0",
+  rosa: "#FF77B9", amarelo: "#FFCF03", lilas: "#8D93F2",
 };
+const BALOO = "'Baloo 2', 'Nunito Sans', sans-serif";
+/** Largura de cada folha A4 da prévia e do PDF, em px (ver escalaPrevia). */
+const LARGURA_FOLHA = 560;
+// Aro dos stories no PDF: gradiente linear (o conic não sai no html2canvas).
+const ARO_PDF = "linear-gradient(135deg, #FFCF03, #EA4918 40%, #FF77B9 70%, #0061EE)";
 
 // ── Editor "estilo WhatsApp" do recado/próximos passos ──
 // Os marcadores CONTINUAM no texto (*negrito*, _itálico_, ## título, - tópico,
@@ -544,7 +617,7 @@ function EditorRico({ valor, onChange, placeholder, minHeight = 96, innerRef }: 
   );
 }
 
-export function ClientReportDialog({ open, onOpenChange, client, posts, managerName, initialPeriodKey, customSince, customUntil }: Props) {
+export function ClientReportDialog({ open, onOpenChange, client, posts: postsExternos, managerName, initialPeriodKey, customSince, customUntil }: Props) {
   const { exportPdf, exportPdfBlob } = usePdfExport();
   const { user } = useAuth();
   const { agencyOwnerId } = useActiveAccount();
@@ -576,6 +649,41 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   const criaAvatar = linked?.cria_owner_id ? (criaProfiles?.[linked.cria_owner_id]?.avatar_url ?? null) : null;
   const logoCliente = client.logo_url || linked?.logo || criaAvatar || null;
   const reportRef = useRef<HTMLDivElement>(null);
+  /* FOLHA DE LARGURA FIXA (Walter, 02/12/2026: o PDF da Gabi saiu com 14
+     páginas quase vazias). A folha tinha a largura da coluna da tela e o texto
+     tem tamanho fixo em px: numa tela larga a folha ficava enorme e o conteúdo
+     virava uma faixa no topo. Agora a folha tem sempre LARGURA_FOLHA; a prévia
+     só é ESCALADA pra caber na coluna, e a escala sai na hora da foto. */
+  const colunaPreviaRef = useRef<HTMLDivElement>(null);
+  const escalaRef = useRef<HTMLDivElement>(null);
+  const [escalaPrevia, setEscalaPrevia] = useState(1);
+  const [alturaPrevia, setAlturaPrevia] = useState<number | null>(null);
+  useEffect(() => {
+    if (!open || typeof ResizeObserver === "undefined") return;
+    let ro: ResizeObserver | null = null;
+    const t = window.setTimeout(() => {
+      const col = colunaPreviaRef.current, folhas = reportRef.current;
+      if (!col || !folhas) return;
+      const ler = () => {
+        const cs = getComputedStyle(col);
+        const util = col.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const e = Math.min(1, Math.max(0.3, util / LARGURA_FOLHA));
+        setEscalaPrevia((p) => (Math.abs(p - e) < 0.005 ? p : e));
+        setAlturaPrevia(folhas.offsetHeight * e);
+      };
+      ler();
+      ro = new ResizeObserver(ler);
+      ro.observe(col); ro.observe(folhas);
+    }, 0);
+    return () => { window.clearTimeout(t); ro?.disconnect(); };
+  }, [open]);
+  /** Tira a escala da prévia durante a foto do PDF e devolve depois. */
+  const semEscala = async <T,>(fn: () => Promise<T>): Promise<T> => {
+    const el = escalaRef.current;
+    const antes = el?.style.transform ?? "";
+    if (el) el.style.transform = "none";
+    try { return await fn(); } finally { if (el) el.style.transform = antes; }
+  };
   const editorRef = useRef<HTMLDivElement>(null);
   // Período custom (de/até): começa com o que veio do "Relatório rápido" (props),
   // mas a gestora pode mudar as datas aqui dentro pra extrair por um intervalo
@@ -925,7 +1033,125 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     updateActive();
   };
 
+  /* CLIENTE QUE USA O CRIA (Walter, 30/11/2026: "o cliente que tem conta cria,
+     nao puxa essas infos"). As peças dele moram no kanban da conta Cria dele
+     (posts.user_id = cria_owner_id, sem external_client_id), não no Cria Post
+     da agência, e o relatório zerava. Entram aqui traduzidas pro mesmo
+     funil: publicado conta como postado, agendado como aprovado. */
+  const donoCria = linked?.cria_owner_id ?? null;
+  const { data: postsDoCria = [] } = useQuery<ExternalPost[]>({
+    queryKey: ["report-posts-cria", donoCria],
+    enabled: open && !!donoCria,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("posts")
+        .select("id, title, platform, format, caption, hook, status, scheduled_date, created_at, updated_at, published_at, drive_folder_url, reference_url")
+        .eq("user_id", donoCria!)
+        .is("external_client_id", null)
+        .is("deleted_at", null)
+        .in("status", ["agendado", "publicado"])
+        .order("scheduled_date", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      type Linha = { id: string; title: string; platform: string | null; format: string | null; caption: string | null; hook: string | null; status: string; scheduled_date: string | null; created_at: string; updated_at: string | null; published_at: string | null; drive_folder_url: string | null; reference_url: string | null };
+      return ((data ?? []) as unknown as Linha[]).map((p) => ({
+        id: p.id, title: p.title, platform: p.platform ?? "instagram", format: p.format ?? "reels",
+        caption: p.caption, hook: p.hook,
+        approval_status: p.status === "publicado" ? "postado" : "aprovado",
+        scheduled_date: p.scheduled_date ?? (p.published_at ? p.published_at.slice(0, 10) : null),
+        created_at: p.created_at, approval_mode: "fast", script: null,
+        approval_updated_at: p.published_at ?? p.updated_at,
+        last_comment: null, last_comment_role: null,
+        reference_url: p.reference_url, drive_folder_url: p.drive_folder_url,
+      }) as unknown as ExternalPost);
+    },
+  });
+  /* Escondidos: "f:story" é formato, "s:captacao" é seção. Só guarda o que sai,
+     então seção nova nasce ligada. */
+  const chaveFiltro = `cria:relatorio-esconde:${client.id}`;
+  const [escondidos, setEscondidos] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const v: unknown = JSON.parse(localStorage.getItem(chaveFiltro) ?? "[]");
+      setEscondidos(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+    } catch { setEscondidos([]); }
+  }, [chaveFiltro]);
+  const alternarFiltro = (k: string) => {
+    const novo = escondidos.includes(k) ? escondidos.filter((x) => x !== k) : [...escondidos, k];
+    setEscondidos(novo);
+    // O link publicado é o PDF de antes do filtro: precisa ser gerado de novo.
+    setShareUrl(null);
+    try { localStorage.setItem(chaveFiltro, JSON.stringify(novo)); } catch { /* sem storage: vale só nesta sessão */ }
+  };
+  const mostraSecao = (k: (typeof SECOES_RELATORIO)[number]["key"]) => !escondidos.includes(`s:${k}`);
+  const mostraStories = !escondidos.includes("f:story");
   const prevPeriod = useMemo(() => previousOf(period), [period]);
+  const monthRange = useMemo(() => ({
+    since: period.since.toISOString(),
+    until: period.until.toISOString(),
+  }), [period]);
+
+  // FONTE ÚNICA (ciclo 5 dos dados do Instagram, 28/09/2026): ig_relatorio_cliente
+  // acha a conexão certa (conectada pela agência OU a conta Cria do cliente),
+  // filtra pelo período no servidor e já traz a peça do Cria ligada em cada
+  // post. Antes eram dois caminhos: o do cliente conectado pela agência vinha
+  // sempre vazio, e o do cliente Cria cortava em 48 posts e sem as peças.
+  const buscarIg = async (since: Date, until: Date): Promise<IgReport> => {
+    const { data, error } = await sbRpcR("ig_relatorio_cliente", {
+      _crm_client_id: client.crm_client_id,
+      _since: since.toISOString(),
+      _until: until.toISOString(),
+    });
+    if (error) throw error;
+    const d = (data as Partial<IgReport> | null) ?? {};
+    return { media: d.media ?? [], audience: d.audience ?? [], stories: d.stories ?? [], daily: d.daily ?? [] };
+  };
+  const { data: igReportRpc } = useQuery<IgReport>({
+    queryKey: ["report-ig-data", client.crm_client_id, monthRange.since, monthRange.until],
+    enabled: open && !!client.crm_client_id,
+    queryFn: () => buscarIg(period.since, period.until),
+  });
+  const { data: prevIgRpc } = useQuery<IgMediaRow[]>({
+    queryKey: ["report-ig-prev", client.crm_client_id, prevPeriod.since.toISOString(), prevPeriod.until.toISOString()],
+    enabled: open && !!client.crm_client_id,
+    queryFn: async () => (await buscarIg(prevPeriod.since, prevPeriod.until)).media,
+  });
+
+  const igReport = useMemo<IgReport>(
+    () => igReportRpc ?? { media: [], audience: [], stories: [], daily: [] },
+    [igReportRpc],
+  );
+  /* POSTS FORA DO CRIA (Gabriela, 02/12/2026: "só puxou do cria e não de tudo").
+     O que saiu no Instagram sem passar pelo Cria vira peça publicada e entra nos
+     números, na lista e no resultado. Nasce LIGADO pra cliente com conta Cria (o
+     perfil é dele, interessa tudo) e DESLIGADO pro cliente da agência, pra não
+     creditar à agência o que ela não fez. Um botão inverte; a chave guarda só a
+     inversão do padrão. */
+  const CHAVE_FORA = "x:fora";
+  const incluiFora = !!donoCria !== escondidos.includes(CHAVE_FORA);
+  const postsForaDoCria = useMemo<ExternalPost[]>(() => {
+    if (!incluiFora) return [];
+    const doCria = [...postsExternos, ...postsDoCria];
+    const ids = new Set(doCria.map((p) => p.id));
+    // Ligada a uma peça que não está na lista (ainda em ideia, por exemplo)
+    // também sumia: conta como post de fora, com o nome da peça.
+    const midias = [...igReport.media, ...(prevIgRpc ?? [])]
+      .map((m) => (m.post_id && !ids.has(m.post_id) ? { ...m, post_id: null } : m));
+    const pecas = doCria
+      .filter((p) => statusOf(p) === "postado" && (p.platform ?? "instagram").toLowerCase() === "instagram")
+      .map((p) => ({ id: p.id, dia: publishedDayOf(p), formato: grupoDoFormato(p.format) }));
+    return midiasForaDoCria(midias, pecas).map((m, i) => ({
+      id: `ig-${m.permalink ?? i}`, title: mediaTitle(m), platform: "instagram", format: m.formato,
+      caption: m.caption, hook: null, approval_status: "postado", scheduled_date: m.dia,
+      created_at: m.posted_at, approval_updated_at: m.posted_at, approval_mode: "fast", script: null,
+      last_comment: null, last_comment_role: null, reference_url: m.permalink, drive_folder_url: null,
+    }) as unknown as ExternalPost);
+  }, [incluiFora, postsExternos, postsDoCria, igReport, prevIgRpc]);
+  const posts = useMemo(
+    () => [...postsExternos, ...postsDoCria, ...postsForaDoCria].filter((p) => !escondidos.includes(`f:${grupoDoFormato(p.format)}`)),
+    [postsExternos, postsDoCria, postsForaDoCria, escondidos],
+  );
+
   const stats = useMemo(() => buildStats(posts, period.since, period.until), [posts, period]);
   const prevStats = useMemo(() => buildStats(posts, prevPeriod.since, prevPeriod.until), [posts, prevPeriod]);
 
@@ -985,45 +1211,10 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   //  2) Cliente que só aprova por link (sem conta Cria): get_client_ig_report por
   //     crm_client_id, já filtrado por período no servidor.
   const criaOwnerId = linked?.cria_owner_id ?? null;
-  const monthRange = useMemo(() => ({
-    since: period.since.toISOString(),
-    until: period.until.toISOString(),
-  }), [period]);
-
-  // FONTE ÚNICA (ciclo 5 dos dados do Instagram, 28/09/2026): ig_relatorio_cliente
-  // acha a conexão certa (conectada pela agência OU a conta Cria do cliente),
-  // filtra pelo período no servidor e já traz a peça do Cria ligada em cada
-  // post. Antes eram dois caminhos: o do cliente conectado pela agência vinha
-  // sempre vazio, e o do cliente Cria cortava em 48 posts e sem as peças.
-  const buscarIg = async (since: Date, until: Date): Promise<IgReport> => {
-    const { data, error } = await sbRpcR("ig_relatorio_cliente", {
-      _crm_client_id: client.crm_client_id,
-      _since: since.toISOString(),
-      _until: until.toISOString(),
-    });
-    if (error) throw error;
-    const d = (data as Partial<IgReport> | null) ?? {};
-    return { media: d.media ?? [], audience: d.audience ?? [], stories: d.stories ?? [], daily: d.daily ?? [] };
-  };
-  const { data: igReportRpc } = useQuery<IgReport>({
-    queryKey: ["report-ig-data", client.crm_client_id, monthRange.since, monthRange.until],
-    enabled: open && !!client.crm_client_id,
-    queryFn: () => buscarIg(period.since, period.until),
-  });
-  const { data: prevIgRpc } = useQuery<IgMediaRow[]>({
-    queryKey: ["report-ig-prev", client.crm_client_id, prevPeriod.since.toISOString(), prevPeriod.until.toISOString()],
-    enabled: open && !!client.crm_client_id,
-    queryFn: async () => (await buscarIg(prevPeriod.since, prevPeriod.until)).media,
-  });
-
-  const igReport = useMemo<IgReport>(
-    () => igReportRpc ?? { media: [], audience: [], stories: [], daily: [] },
-    [igReportRpc],
-  );
-  const igMedia = useMemo<IgMediaRow[]>(() => igReport?.media ?? [], [igReport]);
-  const prevIgMedia = useMemo<IgMediaRow[]>(() => prevIgRpc ?? [], [prevIgRpc]);
+  const igMedia = useMemo<IgMediaRow[]>(() => (igReport?.media ?? []).filter((m) => !escondidos.includes(`f:${GRUPO_DA_MIDIA[m.media_type ?? ""]}`)), [igReport, escondidos]);
+  const prevIgMedia = useMemo<IgMediaRow[]>(() => (prevIgRpc ?? []).filter((m) => !escondidos.includes(`f:${GRUPO_DA_MIDIA[m.media_type ?? ""]}`)), [prevIgRpc, escondidos]);
   const audience = useMemo(() => computeAudienceBreakdown(igReport?.audience), [igReport]);
-  const stories = useMemo(() => computeStoriesSummary(igReport?.stories), [igReport]);
+  const stories = useMemo(() => computeStoriesSummary(mostraStories ? igReport?.stories : []), [igReport, mostraStories]);
   const perf = useMemo(() => perfOf(igMedia), [igMedia]);
   const prevPerf = useMemo(() => perfOf(prevIgMedia), [prevIgMedia]);
 
@@ -1081,19 +1272,20 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   // o que fizemos no Cria Post × o resultado real da publicação no IG do cliente.
   const pieces = useMemo(() =>
     igMedia
-      .filter((r) => r.post_id && (r.linked_title || r.linked_format))
+      .filter((r) => incluiFora || (r.post_id && (r.linked_title || r.linked_format)))
       .map((r) => ({
-        title: r.linked_title || "Post",
-        format: r.linked_format || null,
+        title: r.linked_title || (incluiFora ? mediaTitle(r) : "Post"),
+        format: r.linked_format || (incluiFora ? FORMATO_DA_MIDIA[r.media_type ?? ""] ?? null : null),
         hook: r.linked_hook || null,
         thumbnail_url: r.thumbnail_url,
         posted_at: r.posted_at,
         reach: Number(r.metrics?.reach) || 0,
+        views: viewsOf(r.metrics),
         saved: Number(r.metrics?.saved) || 0,
         interactions: engOf(r.metrics),
       }))
       .sort((a, b) => b.reach - a.reach),
-  [igMedia]);
+  [igMedia, incluiFora]);
 
   // Camada 2: alcance médio real por FORMATO da peça produzida (Reels/Carrossel/Foto
   // que a agência fez). external_post tem format e hook, mas NÃO tem pilar.
@@ -1135,7 +1327,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     const avg = Math.round(withReach.reduce((a, r) => a + (Number(r.metrics?.reach) || 0), 0) / withReach.length);
     return {
       best: {
-        title: mediaTitle(best), reach: Number(best.metrics?.reach) || 0,
+        title: mediaTitle(best), reach: Number(best.metrics?.reach) || 0, views: viewsOf(best.metrics),
         saved: Number(best.metrics?.saved) || 0, interactions: engOf(best.metrics),
         type: MEDIA_PT[best.media_type ?? ""] ?? best.media_type ?? "Publicação",
         posted_at: best.posted_at, thumbnail_url: best.thumbnail_url,
@@ -1178,6 +1370,29 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     return { start: first.followers ?? 0, end: last.followers ?? 0, delta: (last.followers ?? 0) - (first.followers ?? 0), spanDays };
   }, [igReport?.daily]);
 
+  /* SEGUIDORES SEMPRE COM RESPOSTA (Gabriela, 01/12/2026: "tem como trazer
+     alguma métrica de seguidores no relatorio?"). O saldo do período precisa de
+     5+ dias de contagem diária; antes disso o card some e ninguém sabia por quê.
+     Agora: com histórico, início, fim e saldo; com pouca medição, desde quando e
+     o número de hoje; e, quando o Instagram manda, os seguidores que cada post
+     trouxe (métrica follows), somados no período. */
+  const seguidores = useMemo(() => {
+    const rows = (igReport?.daily ?? []).filter((d) => d.date && d.followers != null)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const comFollows = igMedia.filter((m) => m.metrics?.follows != null);
+    const dosPosts = comFollows.reduce((s, m) => s + (Number(m.metrics?.follows) || 0), 0);
+    const ultimo = rows.length > 0 ? rows[rows.length - 1] : null;
+    return {
+      dosPosts, postsComDado: comFollows.length,
+      desde: rows.length > 0 ? rows[0].date : null,
+      hoje: ultimo?.followers ?? null,
+      motivo: followers ? null
+        : rows.length === 0
+          ? "O Instagram ainda não mandou a contagem diária de seguidores deste perfil no período. Ela é lida todo dia; o saldo entra quando houver 5 dias de medição."
+          : `A contagem diária começou em ${parseDateOnly(rows[0].date).toLocaleDateString("pt-BR")}. O saldo do período aparece com 5 dias de medição; até lá o relatório mostra o número de seguidores de hoje.`,
+    };
+  }, [igReport?.daily, igMedia, followers]);
+
   // Comparações da produção (só existem quando havia operação antes do período).
   const prodDelta = useMemo(() => {
     const prevOr = (n: number) => (hasPriorHistory ? n : null);
@@ -1211,7 +1426,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     setDownloading(true);
     try {
       if (canPersistNotes) await saveNotes();
-      await exportPdf(reportRef, `relatorio-${client.name}-${period.key}`.replace(/\s+/g, "-").toLowerCase());
+      await semEscala(() => exportPdf(reportRef, `relatorio-${client.name}-${period.key}`.replace(/\s+/g, "-").toLowerCase()));
     } finally {
       setDownloading(false);
     }
@@ -1225,7 +1440,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     if (shareUrl) return shareUrl;
     if (!user) { toast.error("Sessão expirada, entre de novo pra compartilhar."); return null; }
     if (canPersistNotes) await saveNotes();
-    const blob = await exportPdfBlob(reportRef);
+    const blob = await semEscala(() => exportPdfBlob(reportRef));
     if (!blob) { toast.error("Não consegui gerar o PDF do relatório."); return null; }
     const slug = client.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "cliente";
     const path = `${user.id}/relatorio-${slug}-${period.key}-${Date.now()}.pdf`;
@@ -1434,10 +1649,13 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     );
   };
 
-  const statCard = (label: string, value: string | number, color = C.ink, d?: Delta, unit = "", invert = false) => (
-    <div key={label} style={{ flex: 1, minWidth: 118, border: `1px solid ${C.line}`, borderRadius: 12, padding: "14px 16px", background: C.cremeCard }}>
-      <div style={{ fontSize: 26, fontWeight: 800, color, lineHeight: 1 }}>{value}</div>
-      <div style={{ fontSize: 11, color: C.sub, marginTop: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</div>
+  const statCard = (label: string, value: string | number, color = C.ink, d?: Delta, unit = "", invert = false, fundo: string = C.cremeCard) => (
+    // Número numa linha só e rótulo sem quebrar no meio da palavra (Walter,
+    // 30/11/2026: "ta meio feio/desconfigurado", o alcance saía "22.44 / 8" e
+    // "VISUALIZAÇÕE / S"). Cartão com largura mínima que cabe o número cheio.
+    <div key={label} style={{ flex: "1 1 140px", minWidth: 140, borderRadius: 18, padding: "14px 16px", background: fundo }}>
+      <div style={{ fontFamily: BALOO, fontSize: 26, fontWeight: 800, color, lineHeight: 1, whiteSpace: "nowrap" }}>{value}</div>
+      <div style={{ fontSize: 10.5, fontWeight: 800, color: "#5F5B53", marginTop: 6, textTransform: "uppercase", letterSpacing: 0.5, wordBreak: "keep-all", overflowWrap: "normal" }}>{label}</div>
       {d !== undefined && deltaLine(d, unit, invert)}
     </div>
   );
@@ -1446,8 +1664,8 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   // Dá ritmo visual sem pesar, e cada seção pode ter a sua cor da paleta Cria.
   const sectionTitle = (t: string, cor: string = C.laranja) => (
     <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 12 }}>
-      <span style={{ width: 22, height: 5, borderRadius: 99, background: cor, flexShrink: 0 }} />
-      <span style={{ fontSize: 12.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.6, color: C.ink }}>{t}</span>
+      <span style={{ width: 12, height: 12, borderRadius: 99, background: cor, flexShrink: 0 }} />
+      <span style={{ fontFamily: BALOO, fontSize: 19, fontWeight: 800, lineHeight: 1.2, color: C.ink }}>{t}</span>
     </div>
   );
 
@@ -1475,13 +1693,18 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   };
 
   // Barra de alcance médio (cruzamentos) com o valor absoluto e a contagem.
-  const crossRow = (label: string, avgReach: number, count: number, max: number) => (
+  // largo: o gancho é frase, precisa de mais espaço que "Reels" ou "Segunda"
+  // (30/11/2026: os ganchos saíam "Se você me / con..." em duas linhas).
+  const crossRow = (label: string, avgReach: number, count: number, max: number, largo = false) => (
     <div key={label} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-      <div style={{ width: 96, fontSize: 12, lineHeight: 1.6, color: C.ink }}>{truncaPdf(label, 15)}</div>
-      <div style={{ flex: 1, height: 8, background: C.soft, borderRadius: 99, overflow: "hidden" }}>
+      {/* Sem overflow hidden: no html2canvas ele comia a parte de baixo das letras
+          ("Reels", "Sexta" cortados) e descia o texto em relação à barra
+          (Walter, 01/12/2026). Quem encurta é o truncaPdf, no próprio texto. */}
+      <div title={label} style={{ width: largo ? 230 : 96, flexShrink: 0, fontSize: 12, lineHeight: 1.35, paddingBottom: 1, color: C.ink, whiteSpace: "nowrap" }}>{truncaPdf(label, largo ? 34 : 14)}</div>
+      <div style={{ flex: 1, height: 11, background: C.line, borderRadius: 99, overflow: "hidden" }}>
         <div style={{ width: `${max > 0 ? Math.max(4, (avgReach / max) * 100) : 0}%`, height: "100%", background: C.brand }} />
       </div>
-      <div style={{ width: 88, textAlign: "right", fontSize: 12, lineHeight: 1.6, color: C.ink }}>
+      <div style={{ width: 88, textAlign: "right", fontSize: 12, lineHeight: 1.35, color: C.ink }}>
         <b>{fmtNum(avgReach)}</b> <span style={{ color: C.sub }}>· {count}</span>
       </div>
     </div>
@@ -1489,22 +1712,22 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
 
   const breakdownRow = (label: string, value: number, total: number) => (
     <div key={label} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-      <div style={{ width: 90, fontSize: 12, lineHeight: 1.6, color: C.ink }}>{label}</div>
-      <div style={{ flex: 1, height: 8, background: C.soft, borderRadius: 99, overflow: "hidden" }}>
+      <div style={{ width: 90, fontSize: 12, lineHeight: 1.35, color: C.ink }}>{truncaPdf(label, 14)}</div>
+      <div style={{ flex: 1, height: 11, background: C.line, borderRadius: 99, overflow: "hidden" }}>
         <div style={{ width: `${total ? (value / total) * 100 : 0}%`, height: "100%", background: C.brand }} />
       </div>
-      <div style={{ width: 28, textAlign: "right", fontSize: 12, lineHeight: 1.6, fontWeight: 700, color: C.ink }}>{value}</div>
+      <div style={{ width: 28, textAlign: "right", fontSize: 12, lineHeight: 1.35, fontWeight: 700, color: C.ink }}>{value}</div>
     </div>
   );
 
   // Barra de demografia (audiência): rótulo + barra proporcional ao percentual.
   const audienceBar = (label: string, pct: number) => (
     <div key={label} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-      <div style={{ width: 108, fontSize: 12, lineHeight: 1.6, color: C.ink }}>{truncaPdf(encurtaLugar(label), 17)}</div>
-      <div style={{ flex: 1, height: 8, background: C.soft, borderRadius: 99, overflow: "hidden" }}>
+      <div style={{ width: 108, fontSize: 12, lineHeight: 1.35, color: C.ink, whiteSpace: "nowrap" }}>{truncaPdf(encurtaLugar(label), 17)}</div>
+      <div style={{ flex: 1, height: 11, background: C.line, borderRadius: 99, overflow: "hidden" }}>
         <div style={{ width: `${pct > 0 ? Math.max(4, pct) : 0}%`, height: "100%", background: C.brand }} />
       </div>
-      <div style={{ width: 44, textAlign: "right", fontSize: 12, lineHeight: 1.6, fontWeight: 700, color: C.ink }}>{Math.round(pct)}%</div>
+      <div style={{ width: 44, textAlign: "right", fontSize: 12, lineHeight: 1.35, fontWeight: 700, color: C.ink }}>{Math.round(pct)}%</div>
     </div>
   );
 
@@ -1602,25 +1825,27 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   // Capa: página inteira, estilo apresentação Cria.
   const paginaCapa = (
     <div style={{ position: "relative", overflow: "hidden", flex: 1, padding: "44px 42px", background: C.creme, display: "flex", flexDirection: "column" }}>
-      <span style={{ position: "absolute", top: -92, right: -66, width: 250, height: 250, borderRadius: "50%", background: C.rosa }} />
-      <span style={{ position: "absolute", bottom: -116, left: -92, width: 250, height: 250, borderRadius: "50%", background: C.amarelo }} />
-      <span style={{ position: "absolute", top: "36%", left: 24, width: 58, height: 58, borderRadius: "50%", background: C.azul }} />
-      <span style={{ position: "absolute", bottom: "24%", right: 50, width: 42, height: 42, borderRadius: "50%", background: C.verde }} />
+      <span style={{ position: "absolute", top: -150, right: -110, width: 360, height: 360, borderRadius: "50%", background: C.amarelo }} />
+      <span style={{ position: "absolute", bottom: -120, left: "38%", width: 200, height: 200, borderRadius: "50%", background: C.rosa, opacity: 0.7 }} />
+      <span style={{ position: "absolute", top: "30%", left: 30, width: 70, height: 70, borderRadius: "50%", background: C.azul, opacity: 0.25 }} />
+      <span style={{ position: "absolute", bottom: "22%", right: 56, width: 46, height: 46, borderRadius: "50%", background: C.verde }} />
       <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         {agencyLogo
-          ? <MarcaBarra src={agencyLogo} alt={managerName ? `Logo ${managerName}` : "Logo da agência"} altura={42} largura={190} />
-          : <div style={{ fontSize: 15, fontWeight: 800, color: C.ink }}>{elaboradoPor}</div>}
-        <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: "#fff", background: C.laranja, padding: "7px 15px", borderRadius: 999, whiteSpace: "nowrap" }}>
+          ? <span style={{ background: "#fff", borderRadius: 18, padding: "6px 12px", display: "inline-flex" }}><MarcaBarra src={agencyLogo} alt={managerName ? `Logo ${managerName}` : "Logo da agência"} altura={38} largura={180} /></span>
+          : <div style={{ fontFamily: BALOO, fontSize: 17, fontWeight: 800, color: C.ink, background: "#fff", borderRadius: 999, padding: "6px 16px" }}>{elaboradoPor}</div>}
+        <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: "#fff", background: C.ink, padding: "7px 15px", borderRadius: 999, whiteSpace: "nowrap" }}>
           Relatório de Entregas
         </span>
       </div>
-      <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        {logoClienteRedonda(134, 54)}
-        <div style={{ fontSize: 30, fontWeight: 800, color: C.ink, lineHeight: 1.12, marginTop: 20 }}>{client.name}</div>
+      <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "flex-end", textAlign: "left", paddingBottom: 26 }}>
+        <span style={{ display: "inline-flex", borderRadius: "50%", padding: 5, background: ARO_PDF }}>{logoClienteRedonda(124, 50)}</span>
+        <div style={{ marginTop: 18, fontSize: 15, fontWeight: 800, color: "#8C2A5C" }}>{coverPeriodo}</div>
+        {/* lineHeight folgado: no PDF o html2canvas desce a Baloo e o @ encostava no nome. */}
+        <div style={{ fontFamily: BALOO, fontSize: 52, fontWeight: 800, color: C.ink, lineHeight: 1.12, marginTop: 2 }}>{client.name}</div>
         {client.instagram_handle && (
-          <div style={{ fontSize: 15, color: C.sub, marginTop: 2 }}>@{client.instagram_handle.replace(/^@/, "")}</div>
+          <div style={{ fontSize: 15, color: "#3A2630", marginTop: 10 }}>@{client.instagram_handle.replace(/^@/, "")}</div>
         )}
-        <div style={{ marginTop: 18, fontSize: 20, fontWeight: 800, color: C.laranja }}>Relatório de Entregas · {coverPeriodo}</div>
+        <div style={{ marginTop: 14, fontFamily: BALOO, fontSize: 20, fontWeight: 800, color: C.laranja }}>Relatório de Entregas · {coverPeriodo}</div>
       </div>
       <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
         <div style={{ fontSize: 12, color: C.sub, lineHeight: 1.6 }}>
@@ -1635,15 +1860,15 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   // Contracapa: fecha o relatório no mesmo estilo da capa.
   const paginaFinal = (
     <div style={{ position: "relative", overflow: "hidden", flex: 1, padding: "44px 42px", background: C.creme, display: "flex", flexDirection: "column" }}>
-      <span style={{ position: "absolute", top: -92, left: -66, width: 250, height: 250, borderRadius: "50%", background: C.amarelo }} />
-      <span style={{ position: "absolute", bottom: -116, right: -92, width: 250, height: 250, borderRadius: "50%", background: C.rosa }} />
+      <span style={{ position: "absolute", top: -130, left: -100, width: 320, height: 320, borderRadius: "50%", background: C.amarelo }} />
+      <span style={{ position: "absolute", bottom: -116, right: -92, width: 250, height: 250, borderRadius: "50%", background: C.rosa, opacity: 0.8 }} />
       <span style={{ position: "absolute", top: "30%", right: 30, width: 46, height: 46, borderRadius: "50%", background: C.verde }} />
       <span style={{ position: "absolute", bottom: "26%", left: 34, width: 54, height: 54, borderRadius: "50%", background: C.azul }} />
       <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        {logoClienteRedonda(110, 44)}
-        <div style={{ fontSize: 24, fontWeight: 800, color: C.ink, marginTop: 18 }}>{client.name}</div>
-        <div style={{ fontSize: 13, color: C.sub, marginTop: 2 }}>Relatório de Entregas · {coverPeriodo}</div>
-        <div style={{ marginTop: 22, fontSize: 19, fontWeight: 800, color: C.laranja }}>Foi um prazer construir este mês com você!</div>
+        <span style={{ display: "inline-flex", borderRadius: "50%", padding: 4, background: ARO_PDF }}>{logoClienteRedonda(106, 42)}</span>
+        <div style={{ fontFamily: BALOO, fontSize: 30, fontWeight: 800, color: C.ink, marginTop: 16, lineHeight: 1.05 }}>{client.name}</div>
+        <div style={{ fontSize: 13, color: "#3A2630", marginTop: 4 }}>Relatório de Entregas · {coverPeriodo}</div>
+        <div style={{ marginTop: 22, fontFamily: BALOO, fontSize: 24, fontWeight: 800, color: C.ink, background: "#fff", borderRadius: 18, padding: "8px 18px" }}>Foi um prazer construir este mês com você!</div>
         <div style={{ marginTop: 8, fontSize: 12.5, color: C.sub, maxWidth: 340, lineHeight: 1.6 }}>
           Qualquer dúvida sobre este relatório, é só chamar. Já estamos de olho no próximo período.
         </div>
@@ -1657,11 +1882,13 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
 
   // Cabeçalho e rodapé das páginas de conteúdo.
   const cabecalhoPagina = (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "18px 32px 12px", borderBottom: `2px solid ${C.laranja}`, background: C.creme, flexShrink: 0 }}>
-      <MarcaRedonda src={logoCliente} nome={client.name} px={30} fonte={13} fundo={C.soft} corFallback={C.laranja} />
+    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "20px 32px 12px", borderBottom: `1px solid ${C.line}`, background: "#fff", flexShrink: 0 }}>
+      <span style={{ display: "inline-flex", borderRadius: "50%", padding: 2, background: ARO_PDF }}>
+        <MarcaRedonda src={logoCliente} nome={client.name} px={32} fonte={13} fundo="#fff" corFallback={C.laranja} />
+      </span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 800, color: C.ink }}>{client.name}</div>
-        <div style={{ fontSize: 9.5, color: C.sub }}>Relatório de Entregas · {coverPeriodo}</div>
+        <div style={{ fontSize: 13.5, fontWeight: 800, color: C.ink }}>{client.name}</div>
+        <div style={{ fontSize: 10, color: C.sub }}>Relatório de Entregas · {coverPeriodo}</div>
       </div>
       {agencyLogo && (
         <MarcaBarra src={agencyLogo} altura={22} largura={110} style={{ flexShrink: 0, borderRadius: 8, padding: "4px 7px" }} />
@@ -1669,7 +1896,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     </div>
   );
   const rodapePagina = (num: number, total: number) => (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 32px 16px", borderTop: `1px solid ${C.line}`, background: C.cremeCard, flexShrink: 0 }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 32px 16px", borderTop: `1px solid ${C.line}`, background: "#fff", flexShrink: 0 }}>
       <span style={{ fontSize: 9.5, color: C.sub }}>Preparado por {elaboradoPor}</span>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 9.5, color: C.sub }}>
         Feito com <img src="/logo-cria.png" alt="Cria Social Club" style={{ height: 12, width: "auto", display: "block", opacity: 0.9 }} />
@@ -1685,7 +1912,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   const recadoEst = recadoLinhas.reduce((a, l) => a + estLinhas(l), 0);
   const recadoCurto = recadoEst <= 16;
   const recadoBox = (linhas: string[], continuacao: boolean) => (
-    <div style={{ marginBottom: 14, padding: "12px 14px", border: `1px solid ${C.line}`, borderLeft: `3px solid ${C.brand}`, borderRadius: 12, background: C.soft }}>
+    <div style={{ marginBottom: 14, padding: "12px 14px", border: `1px solid ${C.line}`, borderLeft: `3px solid ${C.brand}`, borderRadius: 18, background: C.cremeCard }}>
       <div style={{ fontSize: 10, color: C.sub, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 5 }}>
         {managerName ? `Recado de ${managerName}` : "Recado da social mídia"}{continuacao ? " (continuação)" : ""}
       </div>
@@ -1722,13 +1949,17 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const blocosRecado = useMemo(() => blocosDoTextoRico(recadoLinhas), [recadoLinhas]);
   const provaRef = useRef<HTMLDivElement>(null);
-  const folhaRef = useRef<HTMLDivElement>(null);
+  /* A régua é a área de conteúdo da primeira folha com moldura. Era um useRef
+     lido só na montagem, quando o diálogo ainda está fechado (sem folha): a
+     largura ficava 0 e nada era medido (Walter, 01/12/2026, folhas cortando).
+     Agora é um ref de callback: a folha aparece, a medida começa. */
+  const [folhaEl, folhaRef] = useState<HTMLDivElement | null>(null);
   const [caixaFolha, setCaixaFolha] = useState<{ largura: number; altura: number }>({ largura: 0, altura: 0 });
   const [gruposRecado, setGruposRecado] = useState<string[][]>([]);
 
   // A folha muda de tamanho quando a janela muda: a régua acompanha.
   useEffect(() => {
-    const el = folhaRef.current;
+    const el = folhaEl;
     if (!el || typeof ResizeObserver === "undefined") return;
     /* clientWidth/Height incluem o padding da folha (14px em cima, 32 dos
        lados, 6 embaixo). O que interessa é a caixa de dentro, que é onde o
@@ -1745,7 +1976,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     const ro = new ResizeObserver(ler);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [folhaEl]);
 
   useLayoutEffect(() => {
     if (!blocosRecado.length || recadoCurto) { setGruposRecado((p) => (p.length ? [] : p)); return; }
@@ -1778,11 +2009,29 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     setGruposRecado((p) => (JSON.stringify(p) === JSON.stringify(grupos) ? p : grupos));
   }, [blocosRecado, recadoLinhas, recadoCurto, caixaFolha.altura, caixaFolha.largura]);
 
+  /* MEDIDA DOS FLUXOS (01/12/2026). Mesma ideia do recado, pra qualquer seção
+     com lista: um clone invisível de cada bloco, na largura da folha, é medido
+     e a paginação usa a altura real. Sem dependências (os blocos nascem no
+     render, mais abaixo); o JSON compara pra não entrar em laço. */
+  const provaFluxoRef = useRef<HTMLDivElement>(null);
+  const [alturasFluxo, setAlturasFluxo] = useState<Record<string, number[]>>({});
+  useLayoutEffect(() => {
+    const prova = provaFluxoRef.current;
+    if (!prova || caixaFolha.largura <= 0) return;
+    const novas: Record<string, number[]> = {};
+    prova.querySelectorAll<HTMLElement>("[data-fluxo]").forEach((g) => {
+      novas[g.dataset.fluxo!] = Array.from(g.children).map((c) => (c as HTMLElement).getBoundingClientRect().height);
+    });
+    setAlturasFluxo((p) => (JSON.stringify(p) === JSON.stringify(novas) ? p : novas));
+  });
+  // Rede de segurança em toda folha da prévia (ver encaixarFolhas).
+  useLayoutEffect(() => { if (reportRef.current) encaixarFolhas(reportRef.current); });
+
   /* O CLONE INVISÍVEL. Fora da tela (não `display: none`, senão não teria
      altura pra medir), com a largura exata da área de conteúdo da folha. */
   const provaDoRecado = !recadoCurto && blocosRecado.length && caixaFolha.largura > 0 ? (
     <div aria-hidden style={{ position: "fixed", left: -99999, top: 0, width: caixaFolha.largura, pointerEvents: "none", opacity: 0, fontFamily: "Inter, system-ui, sans-serif", color: C.ink }}>
-      <div style={{ marginBottom: 14, padding: "12px 14px", border: `1px solid ${C.line}`, borderLeft: `3px solid ${C.brand}`, borderRadius: 12, background: C.soft }}>
+      <div style={{ marginBottom: 14, padding: "12px 14px", border: `1px solid ${C.line}`, borderLeft: `3px solid ${C.brand}`, borderRadius: 18, background: C.cremeCard }}>
         <div style={{ fontSize: 10, color: C.sub, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 5 }}>
           {managerName ? `Recado de ${managerName}` : "Recado da social mídia"} (continuação)
         </div>
@@ -1807,7 +2056,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     : [];
 
   const emptyNode = (
-    <div style={{ padding: "22px 20px", border: `1px dashed ${C.line}`, borderRadius: 12, background: C.soft, textAlign: "center" }}>
+    <div style={{ padding: "22px 20px", border: `1px dashed ${C.line}`, borderRadius: 18, background: C.cremeCard, textAlign: "center" }}>
       <div style={{ fontSize: 14, fontWeight: 700, color: C.ink }}>Nenhuma atividade registrada em {monthLabel}</div>
       <div style={{ fontSize: 12, color: C.sub, marginTop: 6, lineHeight: 1.5 }}>
         Não houve peça produzida, aprovada ou publicada neste período.
@@ -1836,14 +2085,15 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   const entregaNode = (
     <div>
       <div style={{ display: "flex", gap: 12, alignItems: "stretch" }}>
-        <div style={{ flex: 1, border: `1px solid ${C.green}`, borderRadius: 12, padding: "16px 18px", background: "#f0fdf4" }}>
-          <div style={{ fontSize: 36, fontWeight: 800, color: C.green, lineHeight: 1 }}>{nb(entregues)}</div>
-          <div style={{ fontSize: 11, color: C.sub, marginTop: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>
+        <div style={{ flex: 1, borderRadius: 24, padding: "20px 24px", background: C.verde, color: "#fff" }}>
+          {/* Folga embaixo do número: no PDF a Baloo grande desce e encostava no rótulo. */}
+          <div style={{ fontFamily: BALOO, fontSize: 64, fontWeight: 800, lineHeight: 1.05, paddingBottom: 10 }}>{nb(entregues)}</div>
+          <div style={{ fontSize: 13, fontWeight: 800, marginTop: 4, textTransform: "uppercase", letterSpacing: 0.6 }}>
             {entregues === 1 ? "Peça entregue no período" : "Peças entregues no período"}
           </div>
           {/* A composição na mesma caixa: quem bate o olho no 46 já entende de
               onde ele vem, sem precisar somar as caixinhas de baixo. */}
-          <div style={{ fontSize: 10.5, color: C.sub, marginTop: 6 }}>
+          <div style={{ fontSize: 12, marginTop: 4, opacity: 0.92 }}>
             {nb(stats.byStatus.postado)} {stats.byStatus.postado === 1 ? "publicada" : "publicadas"}
             {" + "}
             {nb(stats.byStatus.aprovado)} {stats.byStatus.aprovado === 1 ? "aprovada" : "aprovadas"} aguardando a data
@@ -1852,12 +2102,13 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
       </div>
       <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
         {STATUS_KEYS.filter((k) => k !== "em_producao").map((k) => {
-          const color = k === "postado" ? C.green : k === "aprovado" ? C.green
-            : k === "pendente" ? C.amber : k === "ajuste_solicitado" ? C.orange : C.sub;
+          // Bloco em tom claro por etapa (mesmas cores do kanban do Cria Post).
+          const [fundo, color] = k === "postado" ? ["#EAF1FF", "#0047B3"] : k === "aprovado" ? ["#E6F7EE", "#017A3D"]
+            : k === "pendente" ? ["#FFF7D6", "#6E5300"] : k === "ajuste_solicitado" ? ["#FFF1EB", "#B2310F"] : [C.cremeCard, C.sub];
           return (
-            <div key={k} style={{ flex: 1, minWidth: 92, border: `1px solid ${C.line}`, borderRadius: 10, padding: "10px 12px", background: C.cremeCard }}>
-              <div style={{ fontSize: 18, fontWeight: 800, color, lineHeight: 1 }}>{stats.byStatus[k]}</div>
-              <div style={{ fontSize: 9.5, color: C.sub, marginTop: 5, textTransform: "uppercase", letterSpacing: 0.4 }}>{STATUS_LABEL[k]}</div>
+            <div key={k} style={{ flex: 1, minWidth: 92, borderRadius: 18, padding: "12px 14px", background: fundo, color }}>
+              <div style={{ fontFamily: BALOO, fontSize: 28, fontWeight: 800, lineHeight: 1 }}>{stats.byStatus[k]}</div>
+              <div style={{ fontSize: 9.5, fontWeight: 800, marginTop: 5, textTransform: "uppercase", letterSpacing: 0.4 }}>{STATUS_LABEL[k]}</div>
             </div>
           );
         })}
@@ -1891,12 +2142,13 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   // ferramenta, não do cliente: no PDF ele soava como desculpa/pendência.
   // Relatório white-label mostra o que tem, não justifica o que falta.
 
-  const leituraNode = (highlight || bestFormat || stats.cycleDays !== null || stuck.length > 0) ? (
-    <div>
+  // Dois blocos pra encaixar melhor na folha (02/12/2026).
+  const fluxoLeitura: ReactNode[] = !(highlight || bestFormat || stuck.length > 0) ? [] : [
+    <div key="lt-cima">
       {sectionTitle("O que o período mostrou", C.verde)}
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
         {highlight && (
-          <div style={{ flex: 2, minWidth: 240, border: `1px solid ${C.line}`, borderRadius: 12, padding: "13px 15px", display: "flex", gap: 12, alignItems: "center" }}>
+          <div style={{ flex: 2, minWidth: 240, border: `1px solid ${C.line}`, borderRadius: 18, padding: "13px 15px", display: "flex", gap: 12, alignItems: "center" }}>
             <div style={{ width: 48, height: 48, borderRadius: 10, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
               {highlight.best.thumbnail_url
                 ? <img src={highlight.best.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -1906,7 +2158,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
               <div style={{ fontSize: 10, color: C.sub, textTransform: "uppercase", letterSpacing: 0.5 }}>Destaque do período</div>
               <div style={{ fontSize: 12.5, fontWeight: 700, color: C.ink, marginTop: 3 }}>{highlight.best.title}</div>
               <div style={{ fontSize: 11, color: C.sub, marginTop: 3 }}>
-                {nb(highlight.best.reach)} de alcance · {nb(highlight.best.saved)} salvamentos
+                {highlight.best.views > 0 ? `${nb(highlight.best.views)} visualizações · ` : ""}{nb(highlight.best.reach)} de alcance · {nb(highlight.best.saved)} salvamentos
                 {highlight.best.vsAvg !== null && highlight.best.vsAvg > 0
                   ? <span style={{ color: C.green, fontWeight: 600 }}> · {highlight.best.vsAvg}% acima da média</span>
                   : null}
@@ -1915,7 +2167,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
           </div>
         )}
         {bestFormat && (
-          <div style={{ flex: 1, minWidth: 190, border: `1px solid ${C.line}`, borderRadius: 12, padding: "13px 15px", background: C.cremeCard }}>
+          <div style={{ flex: 1, minWidth: 190, border: `1px solid ${C.line}`, borderRadius: 18, padding: "13px 15px", background: C.cremeCard }}>
             <div style={{ fontSize: 10, color: C.sub, textTransform: "uppercase", letterSpacing: 0.5 }}>Formato que mais rendeu</div>
             <div style={{ fontSize: 16, fontWeight: 800, color: C.ink, marginTop: 4 }}>{bestFormat.label}</div>
             <div style={{ fontSize: 11, color: C.sub, marginTop: 3 }}>
@@ -1925,8 +2177,9 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
           </div>
         )}
       </div>
-      {(stats.cycleDays !== null || stuck.length > 0 || highlight?.worst) && (
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
+    </div>,
+      (stuck.length > 0 || highlight?.worst) && (
+        <div key="lt-baixo" style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
           {/* "Tempo até a aprovação" saiu do relatório: é métrica de processo
               interno, e no documento que vai pro cliente ela vira cobrança
               ("demorei 35 dias?"). O número continua existindo pra análise
@@ -1944,7 +2197,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
             </div>
           )}
           {highlight?.worst && (
-            <div style={{ flex: 1, minWidth: 190, border: `1px solid ${C.line}`, borderRadius: 12, padding: "13px 15px", background: C.cremeCard }}>
+            <div style={{ flex: 1, minWidth: 190, border: `1px solid ${C.line}`, borderRadius: 18, padding: "13px 15px", background: C.cremeCard }}>
               <div style={{ fontSize: 10, color: C.sub, textTransform: "uppercase", letterSpacing: 0.5 }}>Menor alcance do período</div>
               <div style={{ fontSize: 12.5, fontWeight: 700, color: C.ink, marginTop: 4 }}>{highlight.worst.title}</div>
               <div style={{ fontSize: 11, color: C.sub, marginTop: 3 }}>
@@ -1953,9 +2206,8 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
             </div>
           )}
         </div>
-      )}
-    </div>
-  ) : null;
+      ),
+  ].filter(Boolean) as ReactNode[];
 
   const analiseNode = (
     <div>
@@ -2014,30 +2266,15 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     return d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   };
 
-  /* Uma entrada por bloco que vai virar página. Sem quebra de mês, é o mesmo
-     chunk de antes; com quebra, cada mês é fatiado por conta própria, pra um
-     mês nunca começar no rodapé da página do anterior. */
-  const blocosDePecas: { titulo: string; lista: ExternalPost[] }[] = quebraMes
-    ? pecasPorMes.flatMap(([ym, lista]) =>
-        chunk(lista, 11).map((parte, i, todas) => ({
-          titulo: todas.length > 1
-            ? `Peças · ${nomeDoMes(ym)} (${lista.length}) · parte ${i + 1}`
-            : `Peças · ${nomeDoMes(ym)} (${lista.length})`,
-          lista: parte,
-        })),
-      )
-    : chunk(monthPosts, 11).map((parte, i, todas) => ({
-        titulo: todas.length > 1
-          ? `Peças do período (${monthPosts.length}) · parte ${i + 1}`
-          : `Peças do período (${monthPosts.length})`,
-        lista: parte,
-      }));
+  /* Um grupo por mês (ou um só). Cada linha é um bloco medido: a lista enche a
+     folha até o rodapé em vez de parar em 11 peças (02/12/2026). */
+  const gruposDePecas: { titulo: string; lista: ExternalPost[] }[] = quebraMes
+    ? pecasPorMes.map(([ym, lista]) => ({ titulo: `Peças · ${nomeDoMes(ym)} (${lista.length})`, lista }))
+    : monthPosts.length > 0 ? [{ titulo: `Peças do período (${monthPosts.length})`, lista: monthPosts }] : [];
 
-  const pecasPages = blocosDePecas.map((bloco, gi) => (
-    <div key={`pecas-${gi}`}>
-      {sectionTitle(bloco.titulo, C.verde)}
-      <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: "hidden" }}>
-        {bloco.lista.map((p, i) => {
+  const fluxoPecas: ReactNode[] = gruposDePecas.flatMap((bloco, gi) => [
+    <div key={`pecas-${gi}`} style={{ paddingTop: gi > 0 ? 14 : 0 }}>{sectionTitle(bloco.titulo, C.verde)}</div>,
+    ...bloco.lista.map((p) => {
           const k = statusOf(p);
           const color = k === "postado" ? C.green : k === "aprovado" ? C.green
             : k === "pendente" ? C.amber : k === "ajuste_solicitado" ? C.orange : C.sub;
@@ -2047,7 +2284,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
           // Primeiro link da pasta: o campo pode ter vários, um por linha (29/11/2026).
           const drive = firstRefLink((p as { drive_folder_url?: string | null }).drive_folder_url);
           return (
-            <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
+            <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 13px", borderRadius: 14, marginBottom: 5, background: C.cremeCard }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 600, color: C.ink }}>{p.title}</div>
                 <div style={{ fontSize: 10.5, color: C.sub }}>
@@ -2072,37 +2309,65 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
               <div style={{ fontSize: 10.5, fontWeight: 700, color, whiteSpace: "nowrap" }}>{label}</div>
             </div>
           );
-        })}
-      </div>
-    </div>
-  ));
+    }),
+  ]);
 
-  const igNode = perf.has ? (
+  /* ═══ FLUXOS DE BLOCOS (Walter e Gabriela, 01/12/2026: o ranking, a retenção
+     e outras listas ficavam atrás do rodapé quando a linha crescia). As seções
+     com lista viraram uma sequência de blocos soltos: cada bloco é medido de
+     verdade na largura da folha e o que não cabe acima do rodapé desce pra
+     folha seguinte, com "(continuação)". Nada some. */
+  const igTopo = perf.has ? (
     <div>
+      {/* Os números grandes num bloco em degradê rosa, laranja e amarelo, com
+          cartões brancos (rebranding 01/12/2026). Os mesmos números de antes. */}
+      <div style={{ borderRadius: 26, padding: "20px 22px", background: "linear-gradient(135deg, #FFE3EF 0%, #FFF1EB 50%, #FFF7D6 100%)" }}>
       {sectionTitle(`Desempenho no Instagram (${perf.posts} post${perf.posts === 1 ? "" : "s"})`, C.azul)}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-        {statCard("Alcance", nb(perf.reach), C.ink, igDelta.has ? igDelta.reach : undefined)}
-        {statCard("Visualizações", nb(perf.views), C.ink, igDelta.has ? igDelta.views : undefined)}
-        {statCard("Interações", nb(perf.interactions), C.ink, igDelta.has ? igDelta.interactions : undefined)}
-        {statCard("Salvamentos", nb(perf.saved))}
+        {statCard("Alcance", nb(perf.reach), C.ink, igDelta.has ? igDelta.reach : undefined, "", false, "#fff")}
+        {statCard("Visualizações", nb(perf.views), C.ink, igDelta.has ? igDelta.views : undefined, "", false, "#fff")}
+        {statCard("Interações", nb(perf.interactions), C.ink, igDelta.has ? igDelta.interactions : undefined, "", false, "#fff")}
+        {statCard("Salvamentos", nb(perf.saved), C.ink, undefined, "", false, "#fff")}
         {perf.engRate !== null && statCard(
           "Taxa de engajamento",
           `${perf.engRate.toFixed(1).replace(".", ",")}%`,
           perf.engRate >= 3 ? C.green : C.ink,
           igDelta.engRate ?? undefined,
           "%",
+          false,
+          "#fff",
         )}
+      </div>
       </div>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 10 }}>
         {statCard("Curtidas", nb(perf.likes))}
         {statCard("Comentários", nb(perf.comments))}
         {followers && (
-          <div key="seguidores" style={{ flex: 1, minWidth: 118, border: `1px solid ${C.line}`, borderRadius: 12, padding: "13px 15px", background: C.cremeCard }}>
-            <div style={{ fontSize: 24, fontWeight: 800, lineHeight: 1, color: followers.delta >= 0 ? C.green : C.orange }}>
+          <div key="seguidores" style={{ flex: 1, minWidth: 118, border: `1px solid ${C.line}`, borderRadius: 18, padding: "13px 15px", background: C.cremeCard }}>
+            <div style={{ fontFamily: BALOO, fontSize: 26, fontWeight: 800, lineHeight: 1, color: followers.delta >= 0 ? C.green : C.orange }}>
               {followers.delta >= 0 ? "+" : ""}{nb(followers.delta)}
             </div>
             <div style={{ fontSize: 10.5, color: C.sub, marginTop: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>Seguidores no período</div>
             <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>de {nb(followers.start)} para {nb(followers.end)}</div>
+            {seguidores.dosPosts > 0 && (
+              <div style={{ fontSize: 10, color: C.sub, marginTop: 3 }}>{nb(seguidores.dosPosts)} vieram direto dos posts</div>
+            )}
+          </div>
+        )}
+        {/* Sem saldo do período ainda: o número de hoje e desde quando mede. */}
+        {!followers && seguidores.hoje != null && (
+          <div key="seguidores-hoje" style={{ flex: 1, minWidth: 118, border: `1px solid ${C.line}`, borderRadius: 18, padding: "13px 15px", background: C.cremeCard }}>
+            <div style={{ fontFamily: BALOO, fontSize: 26, fontWeight: 800, lineHeight: 1, color: C.ink }}>{nb(seguidores.hoje)}</div>
+            <div style={{ fontSize: 10.5, color: C.sub, marginTop: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>Seguidores hoje</div>
+            {seguidores.desde && <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>medindo desde {parseDateOnly(seguidores.desde).toLocaleDateString("pt-BR")}</div>}
+          </div>
+        )}
+        {/* Seguidores que os posts trouxeram, quando não há saldo pra mostrar junto. */}
+        {!followers && seguidores.dosPosts > 0 && (
+          <div key="seguidores-posts" style={{ flex: 1, minWidth: 118, border: `1px solid ${C.line}`, borderRadius: 18, padding: "13px 15px", background: C.cremeCard }}>
+            <div style={{ fontFamily: BALOO, fontSize: 26, fontWeight: 800, lineHeight: 1, color: C.green }}>+{nb(seguidores.dosPosts)}</div>
+            <div style={{ fontSize: 10.5, color: C.sub, marginTop: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>Seguidores vindos dos posts</div>
+            <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>soma de {seguidores.postsComDado} post{seguidores.postsComDado === 1 ? "" : "s"} do período</div>
           </div>
         )}
       </div>
@@ -2111,73 +2376,79 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
           Não há medição do Instagram em {prevPeriod.label}, então este é o primeiro período com comparação possível.
         </div>
       )}
-      {ranking.length > 0 && (
-        <div style={{ marginTop: 16 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>
-            Ranking de posts{bestHour ? ` · top post publicado às ${bestHour}` : ""}
-          </div>
-          <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: "hidden" }}>
-            {ranking.map((r, i) => {
-              const views = Number(r.metrics?.views ?? r.metrics?.plays) || 0;
-              return (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
-                  <div style={{ width: 20, fontSize: 13, fontWeight: 800, color: C.brand, textAlign: "center" }}>{i + 1}</div>
-                  <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    {r.thumbnail_url
-                      ? <img src={r.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                      : <span style={{ fontSize: 9, color: C.sub }}>{MEDIA_PT[r.media_type ?? ""] ?? "post"}</span>}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 600, color: C.ink }}>
-                      {MEDIA_PT[r.media_type ?? ""] ?? r.media_type ?? "Post"} · {dtFmt(r.posted_at)}
-                    </div>
-                    <div style={{ fontSize: 10.5, color: C.sub }}>
-                      {(Number(r.metrics?.reach) || 0).toLocaleString("pt-BR")} alcance · {(Number(r.metrics?.likes) || 0).toLocaleString("pt-BR")} curtidas · {(Number(r.metrics?.comments) || 0).toLocaleString("pt-BR")} coment.{views ? ` · ${views.toLocaleString("pt-BR")} views` : ""}
-                    </div>
-                  </div>
-                  <div style={{ fontSize: 11.5, fontWeight: 700, color: C.brand, whiteSpace: "nowrap" }}>{engOf(r.metrics)} interações</div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   ) : null;
-
-  const produzimosPages = perf.has ? chunk(pieces, 8).map((grupo, gi, all) => (
-    <div key={`produzimos-${gi}`}>
-      {sectionTitle(all.length > 1 ? `As peças que produzimos e o que renderam (${pieces.length}) · parte ${gi + 1}` : `As peças que produzimos e o que renderam (${pieces.length})`, C.verde)}
-      <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: "hidden" }}>
-        {grupo.map((p, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
-            <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              {p.thumbnail_url
-                ? <img src={p.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                : <span style={{ fontSize: 9, color: C.sub }}>{p.format ? (FORMAT_LABELS[p.format] ?? p.format) : "post"}</span>}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: C.ink }}>{truncaPdf(p.title, 78)}</div>
-              <div style={{ fontSize: 10.5, color: C.sub }}>
-                {p.format ? (FORMAT_LABELS[p.format] ?? cap(p.format)) : "Post"}{p.posted_at ? ` · ${dtFmt(p.posted_at)}` : ""}
-              </div>
-            </div>
-            <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-              <div style={{ fontSize: 11.5, fontWeight: 700, color: C.ink }}>{p.reach.toLocaleString("pt-BR")} alcance</div>
-              <div style={{ fontSize: 10.5, color: C.sub }}>{p.saved.toLocaleString("pt-BR")} salvos · {p.interactions.toLocaleString("pt-BR")} inter.</div>
-            </div>
+  // Linha compacta do ranking: visualizações em destaque e o resto numa linha
+  // menor, com números abreviados (3,5 mil), pra caber sem quebrar em duas.
+  const linhaRanking = (r: IgMediaRow, i: number) => {
+    const views = viewsOf(r.metrics);
+    const alcance = Number(r.metrics?.reach) || 0;
+    return (
+      <div key={`rk-${i}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 16, marginBottom: 6, background: C.cremeCard }}>
+        <div style={{ width: 26, height: 26, borderRadius: 99, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", paddingBottom: 3, boxSizing: "border-box", fontSize: 13, fontWeight: 800, lineHeight: 1, background: i === 0 ? C.amarelo : "#fff", color: C.ink }}>{i + 1}</div>
+        <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {r.thumbnail_url
+            ? <img src={r.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            : <span style={{ fontSize: 9, color: C.sub }}>{MEDIA_PT[r.media_type ?? ""] ?? "post"}</span>}
+        </div>
+        <div style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>
+          <div style={{ fontSize: 10.5, color: C.sub }}>{MEDIA_PT[r.media_type ?? ""] ?? r.media_type ?? "Post"} · {dtFmt(r.posted_at)}</div>
+          <div style={{ fontSize: 12, fontWeight: 800, color: C.ink }}>
+            {views ? `${views.toLocaleString("pt-BR")} visualizações` : `${alcance.toLocaleString("pt-BR")} alcance`}
           </div>
-        ))}
+          <div style={{ fontSize: 10, color: C.sub }}>
+            {views ? `${numCurto(alcance)} alcance · ` : ""}{numCurto(Number(r.metrics?.likes) || 0)} curtidas · {numCurto(Number(r.metrics?.comments) || 0)} coment.
+          </div>
+        </div>
+        <div style={{ fontFamily: BALOO, fontSize: 15, fontWeight: 800, color: C.brand, whiteSpace: "nowrap" }}>{engOf(r.metrics)} interações</div>
       </div>
-    </div>
-  )) : [];
+    );
+  };
+  const fluxoIg: ReactNode[] = perf.has ? [
+    igTopo,
+    ...(ranking.length > 0 ? [
+      <div key="rk-titulo" style={{ fontFamily: BALOO, fontSize: 18, fontWeight: 800, color: C.ink, margin: "16px 0 8px", lineHeight: 1.3 }}>
+        Ranking de posts{bestHour ? <span style={{ fontFamily: "inherit", fontSize: 12, fontWeight: 700, color: C.sub }}>{` · top post publicado às ${bestHour}`}</span> : ""}
+      </div>,
+      ...ranking.map(linhaRanking),
+    ] : []),
+  ] : [];
+
+  const fluxoProduzimos: ReactNode[] = perf.has && pieces.length > 0 ? [
+    <div key="pz-titulo">{sectionTitle(`${incluiFora ? "As publicações" : "As peças que produzimos"} e o que renderam (${pieces.length})`, C.verde)}</div>,
+    ...pieces.map((p, i) => (
+      <div key={`pz-${i}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 16, marginBottom: 6, background: C.cremeCard }}>
+        <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {p.thumbnail_url
+            ? <img src={p.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            : <span style={{ fontSize: 9, color: C.sub }}>{p.format ? (FORMAT_LABELS[p.format] ?? p.format) : "post"}</span>}
+        </div>
+        <div style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 700, color: C.ink }}>{truncaPdf(p.title, 78)}</div>
+          <div style={{ fontSize: 10.5, color: C.sub }}>
+            {p.format ? (FORMAT_LABELS[p.format] ?? cap(p.format)) : "Post"}{p.posted_at ? ` · ${dtFmt(p.posted_at)}` : ""}
+          </div>
+        </div>
+        <div style={{ textAlign: "right", whiteSpace: "nowrap", lineHeight: 1.35 }}>
+          {/* Visualizações em destaque quando o Instagram manda; sem elas
+              (post antigo), o alcance continua sendo o número da frente. */}
+          <div style={{ fontSize: 12, fontWeight: 800, color: C.ink }}>
+            {p.views > 0 ? `${p.views.toLocaleString("pt-BR")} visualizações` : `${p.reach.toLocaleString("pt-BR")} alcance`}
+          </div>
+          <div style={{ fontSize: 10, color: C.sub }}>
+            {p.views > 0 ? `${numCurto(p.reach)} alcance · ` : ""}{numCurto(p.saved)} salvos · {numCurto(p.interactions)} inter.
+          </div>
+        </div>
+      </div>
+    )),
+  ] : [];
 
   const temDirecionamento = perf.has && (byProducedFormat.length > 0 || byProducedHook.length > 0 || crossHl.length > 0 || cross.hasData || topReels.length > 0);
-  const direcionamentoNode = temDirecionamento ? (
-    <div>
+  const fluxoDirecionamento: ReactNode[] = !temDirecionamento ? [] : [
+    <div key="dr-titulo">
       {sectionTitle("Direcionamento do período", C.lilas)}
       {crossHl.length > 0 && (
-        <div style={{ padding: "12px 14px", border: `1px solid ${C.line}`, borderRadius: 12, background: C.soft, marginBottom: 14 }}>
+        <div style={{ padding: "12px 14px", border: `1px solid ${C.line}`, borderRadius: 18, background: C.soft, marginBottom: 14 }}>
           <ul style={{ margin: 0, paddingLeft: 18 }}>
             {crossHl.map((h, i) => (
               <li key={i} style={{ fontSize: 11.5, color: C.ink, marginBottom: 5, lineHeight: 1.5 }}>{h}</li>
@@ -2185,19 +2456,20 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
           </ul>
         </div>
       )}
-      {byProducedFormat.length > 0 && (
+    </div>,
+    byProducedFormat.length > 0 && (
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>Alcance médio por formato que produzimos</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>{incluiFora ? "Alcance médio por formato da peça" : "Alcance médio por formato que produzimos"}</div>
           {(() => { const mx = Math.max(...byProducedFormat.map((r) => r.avg), 0); return byProducedFormat.map((r) => crossRow(FORMAT_LABELS[r.f] ?? cap(r.f), r.avg, r.n, mx)); })()}
         </div>
-      )}
-      {byProducedHook.length > 0 && (
+    ),
+    byProducedHook.length > 0 && (
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>Alcance médio por hook que produzimos</div>
-          {(() => { const mx = Math.max(...byProducedHook.map((r) => r.avg), 0); return byProducedHook.map((r) => crossRow(r.h, r.avg, r.n, mx)); })()}
+          <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>{incluiFora ? "Alcance médio por hook" : "Alcance médio por hook que produzimos"}</div>
+          {(() => { const mx = Math.max(...byProducedHook.map((r) => r.avg), 0); return byProducedHook.map((r) => crossRow(r.h, r.avg, r.n, mx, true)); })()}
         </div>
-      )}
-      {cross.hasData && (
+    ),
+    cross.hasData && (
         <div style={{ display: "flex", gap: 20, flexWrap: "wrap", marginBottom: 12 }}>
           {cross.byFormat.length > 0 && (
             <div style={{ flex: 1, minWidth: 200 }}>
@@ -2218,35 +2490,29 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
             </div>
           )}
         </div>
-      )}
-      {topReels.length > 0 && (
-        <div>
-          <div style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8 }}>Reels com mais retenção (tempo médio assistido)</div>
-          <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: "hidden" }}>
-            {topReels.map(({ r, watch, views }, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
-                <div style={{ width: 20, fontSize: 13, fontWeight: 800, color: C.brand, textAlign: "center" }}>{i + 1}</div>
-                <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  {r.thumbnail_url
-                    ? <img src={r.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                    : <span style={{ fontSize: 9, color: C.sub }}>Reels</span>}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 600, color: C.ink }}>{r.caption ? r.caption.slice(0, 60) : "Reels"}</div>
-                  <div style={{ fontSize: 10.5, color: C.sub }}>{fmtWatch(watch)} assistidos em média{views ? ` · ${fmtNum(views)} views` : ""}</div>
-                </div>
-              </div>
-            ))}
+    ),
+    ...(topReels.length > 0 ? [
+      <div key="rt-titulo" style={{ fontSize: 12, fontWeight: 700, color: C.ink, marginBottom: 8, lineHeight: 1.4 }}>Reels com mais retenção (tempo médio assistido)</div>,
+      ...topReels.map(({ r, watch, views }, i) => (
+        <div key={`rt-${i}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 16, marginBottom: 6, background: C.cremeCard }}>
+          <div style={{ width: 20, fontSize: 13, fontWeight: 800, color: C.brand, textAlign: "center" }}>{i + 1}</div>
+          <div style={{ width: 40, height: 40, borderRadius: 8, background: C.soft, overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            {r.thumbnail_url
+              ? <img src={r.thumbnail_url} alt="" crossOrigin="anonymous" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              : <span style={{ fontSize: 9, color: C.sub }}>Reels</span>}
+          </div>
+          <div style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.ink }}>{r.caption ? r.caption.slice(0, 60) : "Reels"}</div>
+            <div style={{ fontSize: 10.5, color: C.sub }}>{fmtWatch(watch)} assistidos em média{views ? ` · ${fmtNum(views)} visualizações` : ""}</div>
           </div>
         </div>
-      )}
-    </div>
-  ) : null;
+      )),
+    ] : []),
+  ].filter(Boolean) as ReactNode[];
 
-  const audsNode = (audience.hasData || stories.hasData) ? (
-    <div>
-      {audience.hasData && (
-        <div>
+  const fluxoAudiencia: ReactNode[] = [
+      audience.hasData && (
+        <div key="aud">
           {sectionTitle(`Perfil de audiência${audience.source === "engaged" ? " (com base nos engajados)" : ""}`)}
           {(audience.age.length > 0 || audience.gender.length > 0) && (
             <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
@@ -2254,16 +2520,16 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
               {audience.gender.length > 0 && audienceCol("Gênero", audience.gender)}
             </div>
           )}
-          {(audience.city.length > 0 || audience.country.length > 0) && (
-            <div style={{ display: "flex", gap: 24, marginTop: 12, flexWrap: "wrap" }}>
+        </div>
+      ),
+      audience.hasData && (audience.city.length > 0 || audience.country.length > 0) && (
+            <div key="aud-lugares" style={{ display: "flex", gap: 24, marginTop: 12, flexWrap: "wrap" }}>
               {audience.city.length > 0 && audienceCol("Principais cidades", audience.city)}
               {audience.country.length > 0 && audienceCol("Principais países", audience.country)}
             </div>
-          )}
-        </div>
-      )}
-      {stories.hasData && (
-        <div style={{ marginTop: audience.hasData ? 18 : 0 }}>
+      ),
+      stories.hasData && (
+        <div key="st" style={{ paddingTop: audience.hasData ? 18 : 0 }}>
           {sectionTitle(`Stories (${stories.count} no período)`, C.rosa)}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             {statCard("Alcance", nb(stories.reach))}
@@ -2273,9 +2539,8 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
             {stories.navigation > 0 && statCard("Navegação", nb(stories.navigation))}
           </div>
         </div>
-      )}
-    </div>
-  ) : null;
+      ),
+  ].filter(Boolean) as ReactNode[];
 
   const shotsPages = metricShots.map((s, si) => (
     <div key={s.path} style={{ display: "flex", flexDirection: "column", height: "100%" }}>
@@ -2286,14 +2551,14 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     </div>
   ));
 
-  const captacaoRow = (c: CaptureRow, i: number) => {
+  const captacaoRow = (c: CaptureRow) => {
     const st = c.status === "concluida" ? { t: "Concluída", cor: C.green }
       : c.status === "cancelada" ? { t: "Cancelada", cor: C.sub }
       : { t: "Agendada", cor: C.amber };
     const dia = parseDateOnly(c.capture_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
     const local = [c.location, c.team].filter(Boolean).join(" · ");
     return (
-      <div key={c.id} style={{ display: "flex", gap: 12, padding: "10px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.line}`, opacity: c.status === "cancelada" ? 0.6 : 1 }}>
+      <div key={c.id} style={{ display: "flex", gap: 12, padding: "10px 13px", borderRadius: 16, marginBottom: 6, background: C.cremeCard, opacity: c.status === "cancelada" ? 0.6 : 1 }}>
         <div style={{ width: 56, flexShrink: 0 }}>
           <div style={{ fontSize: 12.5, fontWeight: 800, color: C.ink }}>{dia}</div>
           {(c.capture_time || c.duration_hours) && (
@@ -2312,46 +2577,31 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
       </div>
     );
   };
-  const captacaoPages = (!client.crm_client_id || captureList.length === 0)
-    ? [(
-      <div key="captacao-vazia">
-        {sectionTitle("Captação do período", C.rosa)}
-        <div style={{ fontSize: 12, color: C.sub, padding: "12px 14px", border: `1px dashed ${C.line}`, borderRadius: 12, background: C.soft }}>
-          {!client.crm_client_id
-            ? "Vincule este cliente ao cadastro central pra trazer as captações do período aqui."
-            : "Nenhuma captação registrada neste período."}
-        </div>
+  /* Sem captação, a folha não sai (02/12/2026): ia uma página inteira dizendo
+     "nenhuma captação" ou "vincule este cliente", que é assunto interno. */
+  const fluxoCaptacao: ReactNode[] = (!client.crm_client_id || captureList.length === 0) ? [] : [
+    <div key="cp-topo" style={{ marginBottom: 12 }}>
+      {sectionTitle("Captação do período", C.rosa)}
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        {statCard(captureSummary.total === 1 ? "Captação" : "Captações", nb(captureSummary.total))}
+        {statCard("Concluídas", nb(captureSummary.done), C.green)}
+        {captureSummary.last && statCard("Última captação", parseDateOnly(captureSummary.last).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }))}
       </div>
-    )]
-    : pack(captureList, (c) => 1 + estLinhas(c.note ?? ""), 26).map((grupo, gi, all) => (
-      <div key={`captacao-${gi}`}>
-        {sectionTitle(all.length > 1 ? `Captação do período · parte ${gi + 1}` : "Captação do período", C.rosa)}
-        {gi === 0 && (
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {statCard(captureSummary.total === 1 ? "Captação" : "Captações", nb(captureSummary.total))}
-            {statCard("Concluídas", nb(captureSummary.done), C.green)}
-            {captureSummary.last && statCard("Última captação", parseDateOnly(captureSummary.last).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }))}
-          </div>
-        )}
-        <div style={{ marginTop: gi === 0 ? 12 : 0, border: `1px solid ${C.line}`, borderRadius: 12, overflow: "hidden" }}>
-          {grupo.map((c, i) => captacaoRow(c, i))}
-        </div>
-        {gi === all.length - 1 && captureSummary.cancelled > 0 && (
-          <div style={{ fontSize: 10, color: C.sub, marginTop: 8 }}>
-            {captureSummary.cancelled === 1 ? "1 captação foi cancelada" : `${captureSummary.cancelled} captações foram canceladas`} no período.
-          </div>
-        )}
+    </div>,
+    ...captureList.map(captacaoRow),
+    captureSummary.cancelled > 0 && (
+      <div key="cp-canceladas" style={{ fontSize: 10, color: C.sub, paddingTop: 2 }}>
+        {captureSummary.cancelled === 1 ? "1 captação foi cancelada" : `${captureSummary.cancelled} captações foram canceladas`} no período.
       </div>
-    ));
+    ),
+  ].filter(Boolean) as ReactNode[];
 
   // Reuniões do período: página(s) logo depois da captação, só quando existem.
-  const reunioesPages = reunioes.length
-    ? pack(reunioes, (r) => 1 + estLinhas(r.note ?? ""), 26).map((grupo, gi, all) => (
-        <div key={`reunioes-${gi}`}>
-          {sectionTitle(all.length > 1 ? `Reuniões do período (${reunioes.length}) · parte ${gi + 1}` : `Reuniões do período (${reunioes.length})`, C.lilas)}
-          <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, overflow: "hidden" }}>
-            {grupo.map((r, i) => (
-              <div key={r.id} style={{ display: "flex", gap: 12, padding: "10px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
+  // Reuniões em blocos medidos (01/12/2026), como Materiais.
+  const fluxoReunioes: ReactNode[] = reunioes.length === 0 ? [] : [
+    <div key="rn-topo">{sectionTitle(`Reuniões do período (${reunioes.length})`, C.lilas)}</div>,
+    ...reunioes.map((r) => (
+              <div key={r.id} style={{ display: "flex", gap: 12, padding: "10px 13px", borderRadius: 16, marginBottom: 6, background: C.cremeCard }}>
                 <div style={{ width: 56, flexShrink: 0 }}>
                   <div style={{ fontSize: 12.5, fontWeight: 800, color: C.ink }}>{parseDateOnly(r.day).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</div>
                   {r.event_time && <div style={{ fontSize: 10.5, color: C.sub }}>{r.event_time.slice(0, 5)}</div>}
@@ -2362,11 +2612,8 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
                   {r.team && <div style={{ fontSize: 10.5, color: C.sub, marginTop: 2 }}>{r.team}</div>}
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      ))
-    : [];
+            )),
+  ];
 
   // Materiais do período: só quando existem. Título, tipo, quem pediu, prazo,
   // status e a descrição (o briefing do pedido), que é o que o Walter pediu
@@ -2374,25 +2621,27 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
   const MAT_TIPO: Record<string, string> = { apresentacao: "Apresentação", flyer: "Flyer", arte_avulsa: "Arte avulsa", post_carrossel: "Post / Carrossel", logo: "Logo", outro: "Outro" };
   const MAT_ST: Record<string, { txt: string; cor: string }> = {
     solicitado: { txt: "Recebido", cor: C.amber }, a_fazer: { txt: "Na fila", cor: C.sub },
-    em_aprovacao: { txt: "Em aprovação", cor: C.azul }, ajuste: { txt: "Em ajuste", cor: C.orange },
+    em_aprovacao: { txt: "Em aprovação", cor: C.azul }, aprovado: { txt: "Aprovado", cor: C.green }, ajuste: { txt: "Em ajuste", cor: C.orange },
     finalizado: { txt: "Entregue", cor: C.green },
   };
-  const materiaisPages = materiais.length
-    ? pack(materiais, (m) => 1 + estLinhas(m.description ?? ""), 26).map((grupo, gi, all) => (
-        <div key={`materiais-${gi}`}>
-          {sectionTitle(all.length > 1 ? `Materiais do período (${materiais.length}) · parte ${gi + 1}` : `Materiais do período (${materiais.length})`, C.amarelo)}
-          {gi === 0 && (
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              {statCard(materiais.length === 1 ? "Material" : "Materiais", nb(materiais.length))}
-              {statCard("Pedidos pelo cliente", nb(materiais.filter((m) => m.requested_by === "cliente").length))}
-              {statCard("Entregues", nb(materiais.filter((m) => m.status === "finalizado").length), C.green)}
-            </div>
-          )}
-          <div style={{ marginTop: gi === 0 ? 12 : 0, border: `1px solid ${C.line}`, borderRadius: 12, overflow: "hidden" }}>
-            {grupo.map((m, i) => {
+  // Materiais em blocos medidos (01/12/2026): a descrição longa de um pedido
+  // empurrava a folha pra fora; agora cada pedido é um bloco e desce sozinho.
+  const fluxoMateriais: ReactNode[] = materiais.length === 0 ? [] : [
+    <div key="mt-topo" style={{ marginBottom: 12 }}>
+      {sectionTitle(`Materiais do período (${materiais.length})`, C.amarelo)}
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        {statCard(materiais.length === 1 ? "Material" : "Materiais", nb(materiais.length))}
+        {statCard("Pedidos pelo cliente", nb(materiais.filter((m) => m.requested_by === "cliente").length))}
+        {statCard("Entregues", nb(materiais.filter((m) => m.status === "finalizado").length), C.green)}
+      </div>
+    </div>,
+    ...materiais.flatMap((m) => {
               const st = MAT_ST[m.status] ?? MAT_ST.a_fazer;
-              return (
-                <div key={m.id} style={{ display: "flex", gap: 12, padding: "10px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
+              // Briefing longo em partes: a 1ª vai com o cabeçalho do pedido e
+              // as outras viram blocos próprios, que descem de folha se preciso.
+              const partes = partesDoTexto(m.description?.trim() ?? "");
+              return [(
+                <div key={m.id} style={{ display: "flex", gap: 12, padding: "10px 13px", borderRadius: partes.length > 1 ? "16px 16px 0 0" : 16, marginBottom: partes.length > 1 ? 0 : 6, background: C.cremeCard }}>
                   <div style={{ width: 56, flexShrink: 0 }}>
                     <div style={{ fontSize: 12.5, fontWeight: 800, color: C.ink }}>{parseDateOnly(m.created_at.slice(0, 10)).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</div>
                     <div style={{ fontSize: 10, color: C.sub }}>{m.requested_by === "cliente" ? "pedido seu" : "nossa iniciativa"}</div>
@@ -2400,19 +2649,20 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                       <span style={{ fontSize: 12.5, fontWeight: 700, color: C.ink }}>{m.title}</span>
-                      <span style={{ fontSize: 10, fontWeight: 700, color: C.sub, background: C.soft, borderRadius: 999, padding: "2px 8px" }}>{MAT_TIPO[m.kind] ?? "Material"}</span>
-                      <span style={{ fontSize: 10, fontWeight: 800, color: st.cor, border: `1px solid ${st.cor}`, borderRadius: 999, padding: "1px 8px" }}>{st.txt}</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: C.sub, background: C.soft, borderRadius: 999, padding: "0 8px 2px", height: 18, boxSizing: "border-box", display: "inline-flex", alignItems: "center", lineHeight: 1 }}>{MAT_TIPO[m.kind] ?? "Material"}</span>
+                      <span style={{ fontSize: 10, fontWeight: 800, color: st.cor, border: `1px solid ${st.cor}`, borderRadius: 999, padding: "0 8px 2px", height: 18, boxSizing: "border-box", display: "inline-flex", alignItems: "center", lineHeight: 1 }}>{st.txt}</span>
                       {m.due_date && <span style={{ fontSize: 10, color: C.sub }}>pra {parseDateOnly(m.due_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</span>}
                     </div>
-                    {m.description?.trim() && <div style={{ fontSize: 11, color: C.sub, marginTop: 3, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{m.description.trim()}</div>}
+                    {partes[0] && <div style={{ fontSize: 11, color: C.sub, marginTop: 3, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{partes[0]}</div>}
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      ))
-    : [];
+              ), ...partes.slice(1).map((parte, pi) => (
+                <div key={`${m.id}-${pi}`} style={{ padding: "0 13px 10px 81px", borderRadius: pi === partes.length - 2 ? "0 0 16px 16px" : 0, marginBottom: pi === partes.length - 2 ? 6 : 0, background: C.cremeCard }}>
+                  <div style={{ fontSize: 11, color: C.sub, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{parte}</div>
+                </div>
+              ))];
+            }),
+  ];
 
   // Próximos passos: página(s) opcional(is) no final, com a mesma formatação
   // rica do recado (negrito, tópicos, divisor) e continuação quando longo.
@@ -2433,33 +2683,77 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
     { key: "capa", body: paginaCapa, semChrome: true },
   ];
   recadoPages.forEach((b, i) => defs.push({ key: `recado-${i}`, body: b }));
-  defs.push({
-    key: "resumo",
-    body: (
-      <>
-        {recadoNode}
-        {stats.total === 0 && !perf.has ? emptyNode : (
-          <>
-            {entregaNode}
-            {breakdownNode}
-          </>
-        )}
-      </>
-    ),
-  });
-  if (leituraNode) defs.push({ key: "leitura", body: leituraNode });
+  /* FOLHAS CHEIAS (Gabriela, 02/12/2026): cada seção abria uma página própria
+     e o PDF saía com várias folhas quase vazias. Agora as seções correm em
+     cadeia: a próxima começa logo abaixo da anterior quando o título e o
+     primeiro bloco dela cabem; senão, vai pra folha seguinte. Cada bloco é
+     medido de verdade (provaFluxoRef), então nada é cortado. */
+  const fluxos: { key: string; nome: string; blocos: ReactNode[] }[] = [
+    { key: "resumo", nome: "Resumo", blocos: (stats.total === 0 && !perf.has ? [recadoNode, emptyNode] : [recadoNode, entregaNode, breakdownNode]).filter(Boolean) as ReactNode[] },
+    { key: "leitura", nome: "O que o período mostrou", blocos: mostraSecao("leitura") ? fluxoLeitura : [] },
+    { key: "pecas", nome: "Peças do período", blocos: mostraSecao("pecas") ? fluxoPecas : [] },
+    { key: "ig", nome: "Desempenho no Instagram", blocos: mostraSecao("ig") ? fluxoIg : [] },
+    { key: "produzimos", nome: incluiFora ? "As publicações" : "As peças que produzimos", blocos: mostraSecao("produzimos") ? fluxoProduzimos : [] },
+    { key: "direcionamento", nome: "Direcionamento do período", blocos: mostraSecao("direcionamento") ? fluxoDirecionamento : [] },
+    { key: "audiencia", nome: "Audiência", blocos: mostraSecao("audiencia") ? fluxoAudiencia : [] },
+    { key: "captacao", nome: "Captação do período", blocos: mostraSecao("captacao") ? fluxoCaptacao : [] },
+    { key: "reunioes", nome: "Reuniões do período", blocos: mostraSecao("reunioes") ? fluxoReunioes : [] },
+    { key: "materiais", nome: "Materiais do período", blocos: mostraSecao("materiais") ? fluxoMateriais : [] },
+  ];
+  const RESERVA_CONTINUACAO = 26;
+  const ALTURA_DE_TITULO = 140; // título, com os cartões de resumo dele quando há
+  const ESPACO_ENTRE_SECOES = 22;
+  type Pedaco = { no: ReactNode; h: number; secao: string; primeiro: boolean };
+  const pushCadeia = (nome: string, keys: string[]) => {
+    const partes = fluxos.filter((f) => keys.includes(f.key) && f.blocos.length > 0);
+    if (partes.length === 0) return;
+    const disponivel = caixaFolha.altura - 4;
+    const medido = disponivel > 0 && partes.every((f) => alturasFluxo[f.key]?.length === f.blocos.length);
+    // Antes da primeira medida: uma folha por seção, e a rede de segurança segura.
+    const folhas: Pedaco[][] = [];
+    if (!medido) {
+      partes.forEach((f) => folhas.push(f.blocos.map((no, i) => ({ no, h: 0, secao: f.nome, primeiro: i === 0 }))));
+    } else {
+      const fila: Pedaco[] = partes.flatMap((f) => f.blocos.map((no, i) => ({ no, h: alturasFluxo[f.key][i], secao: f.nome, primeiro: i === 0 })));
+      let atual: Pedaco[] = []; let soma = 0;
+      for (const p of fila) {
+        const extra = p.primeiro && atual.length > 0 ? ESPACO_ENTRE_SECOES : 0;
+        const teto = atual.length > 0 && !atual[0].primeiro ? disponivel - RESERVA_CONTINUACAO : disponivel;
+        if (atual.length && soma + extra + p.h > teto) {
+          // Título sozinho no pé da folha não fica: desce junto com o bloco dele.
+          const ultimo = atual[atual.length - 1];
+          const levar = atual.length > 1 && ultimo.h < ALTURA_DE_TITULO && (ultimo.primeiro || !p.primeiro) && ehTitulo(ultimo.no) ? [atual.pop() as Pedaco] : [];
+          folhas.push(atual);
+          atual = levar; soma = levar.reduce((t, k) => t + k.h, 0);
+          atual.push(p); soma += p.h;
+        } else {
+          atual.push(p); soma += extra + p.h;
+        }
+      }
+      if (atual.length) folhas.push(atual);
+    }
+    folhas.forEach((g, gi) => defs.push({
+      key: `${nome}-${gi}`,
+      body: (
+        <>
+          {!g[0].primeiro && !ehTitulo(g[0].no) && <div style={{ fontSize: 10.5, fontWeight: 700, color: C.sub, marginBottom: 8, lineHeight: 1.6 }}>{g[0].secao} (continuação)</div>}
+          {g.map((p, i) => <div key={i} style={{ display: "flow-root", paddingTop: p.primeiro && i > 0 ? ESPACO_ENTRE_SECOES : 0 }}>{p.no}</div>)}
+        </>
+      ),
+    }));
+  };
+  /* A análise fica fixa logo depois do resumo: se mudasse de lugar conforme tem
+     texto ou não, o editor perderia o cursor na primeira letra. Por isso a
+     leitura abre a cadeia dos números, em vez de sobrar sozinha numa folha. */
+  pushCadeia("abertura", ["resumo"]);
   // A página da análise só SAI NO PDF quando há texto. Vazia, ela aparece na
   // prévia (pra dar onde escrever) mas não vai pra visualização do cliente.
   defs.push({ key: "analise", body: analiseNode, pularSeVazia: true });
-  pecasPages.forEach((b, i) => defs.push({ key: `pecas-${i}`, body: b }));
-  if (igNode) defs.push({ key: "ig", body: igNode });
-  produzimosPages.forEach((b, i) => defs.push({ key: `produzimos-${i}`, body: b }));
-  if (direcionamentoNode) defs.push({ key: "direcionamento", body: direcionamentoNode });
-  if (audsNode) defs.push({ key: "audiencia", body: audsNode });
+  // Sem print no meio, captação, reuniões e materiais seguem na mesma cadeia.
+  const campo = ["captacao", "reunioes", "materiais"];
+  pushCadeia("numeros", ["leitura", "pecas", "ig", "produzimos", "direcionamento", "audiencia", ...(shotsPages.length === 0 ? campo : [])]);
   shotsPages.forEach((b, i) => defs.push({ key: `print-${i}`, body: b }));
-  captacaoPages.forEach((b, i) => defs.push({ key: `captacao-${i}`, body: b }));
-  reunioesPages.forEach((b, i) => defs.push({ key: `reunioes-${i}`, body: b }));
-  materiaisPages.forEach((b, i) => defs.push({ key: `materiais-${i}`, body: b }));
+  if (shotsPages.length > 0) pushCadeia("campo", campo);
   proximosPages.forEach((b, i) => defs.push({ key: `proximos-${i}`, body: b }));
   defs.push({ key: "final", body: paginaFinal, semChrome: true });
 
@@ -2481,7 +2775,9 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
           {p.semChrome ? p.body : (
             <>
               {cabecalhoPagina}
-              <div ref={ehRegua ? folhaRef : undefined} style={{ flex: 1, overflow: "hidden", padding: "14px 32px 6px" }}>{p.body}</div>
+              {/* data-pdf-cabe: a rede de segurança (encaixarFolhas) reduz o
+                  conteúdo se ele ainda passar do rodapé. */}
+              <div ref={ehRegua ? folhaRef : undefined} data-pdf-cabe="" style={{ flex: 1, minHeight: 0, overflow: "hidden", padding: "14px 32px 6px" }}><div>{p.body}</div></div>
               {entra
                 ? rodapePagina(numero, totalPaginas)
                 : (
@@ -2555,6 +2851,40 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
           </div>
           {customPeriod && periodKey === "custom" && (
             <span className="text-[11px] font-body text-primary pb-1.5">Usando {customPeriod.label}</span>
+          )}
+        </div>
+
+        {/* O que entra: formatos e seções (Gabriela, 02/12/2026). */}
+        <div className="mt-3 rounded-2xl border border-border bg-muted/30 p-3">
+          <p className="text-xs font-body font-semibold text-foreground">
+            O que entra no relatório <span className="font-normal text-muted-foreground">(toque pra tirar ou devolver)</span>
+          </p>
+          {([
+            ["Formatos", GRUPOS_FORMATO.map((g) => ({ k: `f:${g.key}`, label: g.label }))],
+            ["Instagram", [{ k: CHAVE_FORA, label: "Posts fora do Cria" }]],
+            ["Seções", SECOES_RELATORIO.map((x) => ({ k: `s:${x.key}`, label: x.label }))],
+          ] as [string, { k: string; label: string }[]][]).map(([titulo, itens]) => (
+            <div key={titulo} className="mt-2">
+              <p className="mb-1 text-[11px] font-body text-muted-foreground">{titulo}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {itens.map(({ k, label }) => {
+                  const fora = k === CHAVE_FORA ? !incluiFora : escondidos.includes(k);
+                  return (
+                    <button key={k} type="button" aria-pressed={!fora} onClick={() => alternarFiltro(k)}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-body transition-colors ${fora
+                        ? "border-dashed border-border text-muted-foreground line-through"
+                        : "border-primary/30 bg-primary/10 font-semibold text-foreground"}`}>
+                      {!fora && <Check className="h-3 w-3 text-primary" />}{label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          {escondidos.length > 0 && (
+            <p className="mt-2 text-[11px] font-body text-muted-foreground">
+              Os números já seguem o que você escolheu. Fica salvo pra este cliente neste aparelho. Se a análise já estava escrita, gere de novo.
+            </p>
           )}
         </div>
 
@@ -2685,6 +3015,13 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
           </div>
         )}
 
+        {/* Por que o saldo de seguidores não saiu (só na tela, não vai pro PDF). */}
+        {perf.has && seguidores.motivo && (
+          <p className="mt-3 rounded-xl border border-border bg-muted/40 px-3 py-2 text-[0.75rem] font-body leading-relaxed text-muted-foreground">
+            <b className="text-foreground">Seguidores:</b> {seguidores.motivo}
+          </p>
+        )}
+
         {/* Gerar análise faz parte de MONTAR o relatório, então o botão vive aqui,
             perto das métricas (era duplicado no rodapé e confundia). */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -2719,15 +3056,29 @@ export function ClientReportDialog({ open, onOpenChange, client, posts, managerN
 
         {/* Prévia paginada (coluna direita no desktop): cada folha é uma página
             A4 REAL do PDF (o exportador fotografa folha por folha). */}
-        <div className="report-col mt-3 md:mt-0 md:min-h-0 md:overflow-y-auto md:rounded-2xl md:border md:border-border md:bg-muted/30 md:p-4">
+        <div ref={colunaPreviaRef} className="report-col mt-3 md:mt-0 md:min-h-0 md:overflow-y-auto md:rounded-2xl md:border md:border-border md:bg-muted/30 md:p-4">
           <div className="mb-1 text-xs font-body font-semibold text-foreground">
             Prévia do relatório <span className="font-normal text-muted-foreground">(cada folha é uma página A4 do PDF. Pra editar a análise, clique no texto dela e digite.)</span>
           </div>
-          <div ref={reportRef} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {paginasRender}
+          <div style={{ height: alturaPrevia ?? undefined, overflow: "hidden" }}>
+            <div ref={escalaRef} style={{ width: LARGURA_FOLHA, transform: `scale(${escalaPrevia})`, transformOrigin: "top left" }}>
+              <div ref={reportRef} style={{ display: "flex", flexDirection: "column", gap: 14, width: LARGURA_FOLHA }}>
+                {paginasRender}
+              </div>
+            </div>
           </div>
           {/* Fora do reportRef de propósito: é régua, não entra no PDF. */}
           {provaDoRecado}
+          {/* Clone invisível dos fluxos, na largura da folha, pra medir. */}
+          {caixaFolha.largura > 0 && (
+            <div aria-hidden ref={provaFluxoRef} style={{ position: "fixed", left: -99999, top: 0, width: caixaFolha.largura, pointerEvents: "none", opacity: 0, fontFamily: "Inter, system-ui, sans-serif", color: C.ink }}>
+              {fluxos.map((f) => (
+                <div key={f.key} data-fluxo={f.key}>
+                  {f.blocos.map((b, i) => <div key={i} style={{ display: "flow-root" }}>{b}</div>)}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         </div>

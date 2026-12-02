@@ -1,12 +1,16 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Check, X, Pencil, CheckCircle2, CalendarRange, PartyPopper, Link2 } from "lucide-react";
+import { Check, X, Pencil, CheckCircle2, CalendarRange, ChevronDown, LayoutGrid, List, MessageSquareText, PartyPopper, Link2 } from "lucide-react";
 import { useForceLightTheme } from "@/hooks/useForceLightTheme";
 import { parseRefLinks, refLinkHref, refLinkLabel, isRefLink } from "@/lib/refLinks";
 import { LogosCabecalho } from "@/components/publico/CabecalhoPublico";
+import { DeixarIdeia } from "@/components/publico/DeixarIdeia";
+import { CalendarioCronograma } from "@/components/cronograma/CalendarioCronograma";
+import { corDoFormato } from "@/lib/format-colors";
+import { diaDaSemana, formatoPraCor, iconeDoTipo, rotuloDoTipo } from "@/lib/cronogramaTipos";
 import { AssinaturaCria } from "@/components/publico/AssinaturaCria";
 
 type AnyRpc = (fn: string, args?: Record<string, unknown>) => ReturnType<typeof supabase.rpc>;
@@ -34,44 +38,49 @@ function linkify(text: string) {
    quantos caracteres cabem por linha, que varia com a largura da tela e com o
    tamanho da fonte do aparelho.
 
-   A medição roda num callback ref em vez de useEffect porque assim ela acontece
-   assim que o nó existe, inclusive quando o item muda de posição na lista. */
-function TextoDobravel({ texto, linhas, estilo, rotulo }: { texto: string; linhas: number; estilo: CSSProperties; rotulo: string }) {
-  const [aberto, setAberto] = useState(false);
+   UM BOTÃO SÓ (Walter, 02/12/2026: "um botãozinho de expandir onde ele clica e
+   já abre tanto a copy completa quanto a descrição completa"). Antes cada texto
+   tinha o próprio link. Basta um dos dois passar do limite pro botão aparecer.
+
+   Mede a cada desenho (sem lista de dependências) porque trocar de blocos pra
+   lista muda a largura; o estado só muda quando a resposta muda. */
+function TextosDoPost({ copy, descricao, aberto, onAlternar }: { copy: string | null; descricao: string | null; aberto: boolean; onAlternar: () => void }) {
+  const copyRef = useRef<HTMLDivElement>(null);
+  const descRef = useRef<HTMLDivElement>(null);
   const [temMais, setTemMais] = useState(false);
-  const medir = (el: HTMLDivElement | null) => {
-    if (!el || aberto) return;
-    setTemMais(el.scrollHeight > el.clientHeight + 2);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (aberto) return;
+    const passa = [copyRef.current, descRef.current].some((el) => !!el && el.scrollHeight > el.clientHeight + 2);
+    if (passa !== temMais) setTemMais(passa);
+  });
+  const dobra = (linhas: number): CSSProperties => aberto ? {} : {
+    display: "-webkit-box", WebkitLineClamp: linhas, WebkitBoxOrient: "vertical", overflow: "hidden",
   };
+  const base: CSSProperties = { whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginTop: 6, lineHeight: 1.5 };
   return (
-    <div>
-      <div
-        ref={medir}
-        style={{
-          ...estilo,
-          whiteSpace: "pre-wrap",
-          ...(aberto ? {} : {
-            display: "-webkit-box",
-            WebkitLineClamp: linhas,
-            WebkitBoxOrient: "vertical" as const,
-            overflow: "hidden",
-          }),
-        }}
-      >
-        {linkify(texto)}
-      </div>
+    <>
+      {/* 4 linhas de copy: o suficiente pra reconhecer o post sem transformar a
+          página num documento. A descrição é a orientação (o que gravar), então
+          dobra mais curto ainda. */}
+      {copy && <div ref={copyRef} style={{ ...base, fontSize: 13.5, color: "#2A2440", ...dobra(4) }}>{linkify(copy)}</div>}
+      {descricao && <div ref={descRef} style={{ ...base, fontSize: 12.5, color: "#6b647e", ...dobra(3) }}>{linkify(descricao)}</div>}
       {temMais && (
-        <button
-          type="button"
-          onClick={() => setAberto((v) => !v)}
-          style={{ marginTop: 5, background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 12.5, fontWeight: 700, color: "#0061EE" }}
-        >
-          {aberto ? "Ver menos" : rotulo}
+        <button type="button" aria-expanded={aberto} onClick={onAlternar}
+          style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5, marginTop: 8, minHeight: 36, padding: "0 13px", borderRadius: 99, border: "none", background: "#EAF2FF", cursor: "pointer", fontSize: 12.5, fontWeight: 700, color: "#0061EE" }}>
+          <ChevronDown style={{ width: 14, height: 14, transform: aberto ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+          {aberto ? "Recolher" : "Expandir"}
         </button>
       )}
-    </div>
+    </>
   );
 }
+
+/* BLOCOS OU LISTA (Walter, 02/12/2026): quem escolhe é o cliente, e fica
+   guardado no aparelho dele. Dois blocos lado a lado só cabem em tela larga;
+   abaixo disso é sempre lista. */
+const CHAVE_MODO = "cria:cronograma-modo";
+const TELA_LARGA = "(min-width: 1280px)";
 
 type Item = { id: string; title: string | null; copy: string | null; description: string | null; date: string | null; type: string | null; approval_status: string; client_comment: string | null; ref_url: string | null; editorial_line?: { name: string; color: string } | null };
 type Data = { id: string; label: string; day_label: string | null; selected: boolean };
@@ -79,12 +88,8 @@ type Cron = {
   mes_ref?: string | null;
   title: string; client_label: string | null; client_handle: string | null; status: string;
   accent: string | null; logo: string | null; by: string | null; items: Item[]; datas: Data[];
+  recado?: string | null;
   client_color?: string | null; client_logo?: string | null;
-};
-
-const TYPE_COLOR: Record<string, string> = {
-  "Reels": "#EA4918", "Carrossel": "#01A652", "Feed": "#0061EE",
-  "Stories": "#7C90F0", "Carrossel/Stories": "#01A652", "Feed/Stories": "#0061EE",
 };
 
 const FALLBACK_ACCENT = "#EA4918";
@@ -130,6 +135,39 @@ export default function CronogramaPublica() {
   const qc = useQueryClient();
   const [reasonFor, setReasonFor] = useState<{ id: string; status: "recusado" | "ajuste" } | null>(null);
   const [reason, setReason] = useState("");
+  const [calendario, setCalendario] = useState(false);
+  const [modo, setModo] = useState<"blocos" | "lista">(() => {
+    try { return localStorage.getItem(CHAVE_MODO) === "lista" ? "lista" : "blocos"; } catch { return "blocos"; }
+  });
+  const [telaLarga, setTelaLarga] = useState(() => window.matchMedia(TELA_LARGA).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(TELA_LARGA);
+    const ouvir = () => setTelaLarga(mq.matches);
+    mq.addEventListener("change", ouvir);
+    return () => mq.removeEventListener("change", ouvir);
+  }, []);
+  const emBlocos = modo === "blocos" && telaLarga;
+  const visao = calendario ? "calendario" : emBlocos ? "blocos" : "lista";
+  const trocarVisao = (v: "blocos" | "lista" | "calendario") => {
+    setCalendario(v === "calendario");
+    if (v === "calendario") return;
+    setModo(v);
+    try { localStorage.setItem(CHAVE_MODO, v); } catch { /* sem storage: vale só nesta visita */ }
+  };
+  /* Caixas do mesmo tamanho: com tudo fechado, a grade iguala as linhas. Quando
+     uma abre (texto ou motivo), igualar faria TODAS esticarem junto; então a
+     altura de antes fica como mínimo e só a aberta cresce. */
+  const gradeRef = useRef<HTMLDivElement>(null);
+  const [abertos, setAbertos] = useState<string[]>([]);
+  const [alturaCaixa, setAlturaCaixa] = useState(0);
+  const algoAberto = abertos.length > 0 || !!reasonFor;
+  const guardarAltura = () => {
+    if (!algoAberto) setAlturaCaixa(gradeRef.current?.querySelector("article")?.offsetHeight ?? 0);
+  };
+  const alternarPost = (id: string) => {
+    guardarAltura();
+    setAbertos((v) => v.includes(id) ? v.filter((x) => x !== id) : [...v, id]);
+  };
   const [period, setPeriod] = useState<string>("all"); // "all" | "YYYY-MM"
 
   const q = useQuery({
@@ -192,26 +230,41 @@ export default function CronogramaPublica() {
   const visible = period === "all" ? cron.items : cron.items.filter((i) => (i.date ?? "").slice(0, 7) === period);
   const approved = visible.filter((i) => i.approval_status === "aprovado").length;
   const period_ = periodLabel(cron.items, cron.mes_ref);
+  const pendentes = visible.filter((i) => i.approval_status === "pendente").length;
+  const pct = visible.length ? Math.round((approved / visible.length) * 100) : 0;
+  // Do calendário pro post: volta pra lista e rola até ele.
+  const irAoPost = (id: string) => {
+    setPeriod("all"); setCalendario(false);
+    setTimeout(() => document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+  };
 
   const chip = (active: boolean): CSSProperties => ({
-    background: active ? "#0A0A0A" : "#fff", color: active ? "#fff" : "#5b5470",
-    border: active ? "1px solid #0A0A0A" : "1px solid #E7E1D2", fontSize: 12, fontWeight: 500,
-    padding: "7px 14px", borderRadius: 999, whiteSpace: "nowrap", cursor: "pointer",
+    background: active ? accent : "#fff", color: active ? onAccent : "#5b5470",
+    border: active ? `1px solid ${accent}` : "1px solid #E7E1D2", fontSize: 12, fontWeight: 500,
+    padding: "0 14px", minHeight: 40, display: "inline-flex", alignItems: "center", gap: 5, borderRadius: 999, whiteSpace: "nowrap", cursor: "pointer",
   });
 
   return (
-    <div style={{ minHeight: "100vh", background: "#F5F3E7", padding: "24px 14px", fontFamily: "'Roboto', system-ui, sans-serif", position: "relative", overflow: "hidden" }}>
+    <div style={{ minHeight: "100vh", background: "#F5F3E7", padding: "20px 14px", fontFamily: "'Roboto', system-ui, sans-serif", position: "relative" }}>
+      {/* As bolhas têm a própria moldura: cortar a página inteira quebraria o painel parado do computador. */}
+      <div aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
       <div style={{ position: "absolute", top: -50, right: -40, width: 190, height: 190, background: "#FF77B9", opacity: .16, borderRadius: "50% 50% 42% 58% / 58% 42% 58% 42%" }} />
       <div style={{ position: "absolute", top: 260, left: -60, width: 170, height: 170, background: "#FFCF03", opacity: .2, borderRadius: "52% 48% 40% 60% / 45% 55% 45% 55%" }} />
       <div style={{ position: "absolute", bottom: -50, right: -30, width: 180, height: 180, background: "#7C90F0", opacity: .14, borderRadius: "48% 52% 55% 45% / 52% 48% 52% 48%" }} />
+      </div>
 
-      <div style={{ position: "relative", maxWidth: 480, margin: "0 auto" }}>
+      <div className="relative mx-auto max-w-[560px] lg:max-w-[1180px]">
 
         {/* Faixa do Cria fora do card colorido: reforça a marca sem disputar o
             topo com o logo do cliente e da agência. */}
         <AssinaturaCria variante="topo" tom="claro" style={{ padding: "0 0 10px" }} />
 
-        <div style={{ background: accent, borderRadius: 22, padding: "24px 20px 20px", textAlign: "center", color: onAccent, boxShadow: "0 16px 36px -18px rgba(234,73,24,.55)" }}>
+        {/* Página renovada (Gabriela, 02/12/2026: "mais moderno, e não só umas
+            caixas de texto no meio"). No computador, o painel da marca fica
+            parado à esquerda e os posts correm à direita; no celular, uma coluna. */}
+        <div className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
+        <aside className="min-w-0 lg:sticky lg:top-5 lg:max-h-[calc(100vh-40px)] lg:overflow-y-auto">
+        <div style={{ background: accent, borderRadius: 28, padding: "26px 20px 22px", textAlign: "center", color: onAccent, boxShadow: `0 18px 36px -24px ${accent}` }}>
           <LogosCabecalho
             agencia={{ src: cron.logo, nome: cron.by }}
             cliente={{ src: cron.client_logo, nome: cron.client_label || handle }}
@@ -220,25 +273,36 @@ export default function CronogramaPublica() {
           <p style={{ fontSize: 11.5, letterSpacing: ".14em", color: onAccentSoft, margin: 0, textTransform: "uppercase" }}>Cronograma de conteúdo</p>
           <h1 style={{ fontFamily: "'Grand Hotel', cursive", fontSize: 38, fontWeight: 400, lineHeight: 1.05, margin: "2px 0 0" }}>{handle}</h1>
           <p style={{ fontSize: 13, color: onAccentSoft, marginTop: 4 }}>{period_ ? period_ : cron.title}{cron.by ? ` · por ${cron.by}` : ""}</p>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 7, marginTop: 12, background: "rgba(255,255,255,.2)", padding: "5px 14px", borderRadius: 999, fontSize: 12, fontWeight: 500, color: onAccent }}>
-            <CheckCircle2 style={{ width: 14, height: 14 }} /> {approved} de {visible.length} aprovados
+          <div style={{ marginTop: 18, textAlign: "left" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 13, fontWeight: 700 }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><CheckCircle2 style={{ width: 15, height: 15 }} /> {approved} de {visible.length} aprovados</span>
+              <span>{pct}%</span>
+            </div>
+            <div style={{ height: 8, borderRadius: 99, background: isDark(accent) ? "rgba(255,255,255,.28)" : "rgba(26,22,38,.14)", marginTop: 8, overflow: "hidden" }}>
+              <div style={{ width: `${pct}%`, height: "100%", borderRadius: 99, background: onAccent, transition: "width .4s ease" }} />
+            </div>
+            <p style={{ fontSize: 12.5, color: onAccentSoft, margin: "8px 0 0" }}>
+              {visible.length === 0 ? "Nenhum post por aqui ainda." : pendentes > 0 ? `${pendentes === 1 ? "Falta 1 post" : `Faltam ${pendentes} posts`} pra você responder.` : "Você já respondeu todos. Obrigado!"}
+            </p>
           </div>
         </div>
 
-        {months.length > 1 && (
-          <div style={{ display: "flex", gap: 7, margin: "14px 2px 2px", overflowX: "auto", paddingBottom: 2 }}>
-            <button onClick={() => setPeriod("all")} style={chip(period === "all")}>Tudo</button>
-            {months.map((m) => <button key={m.key} onClick={() => setPeriod(m.key)} style={chip(period === m.key)}><CalendarRange style={{ width: 13, height: 13, verticalAlign: "-2px", marginRight: 4 }} />{m.label}</button>)}
+        {cron.recado?.trim() && (
+          <div style={{ background: "#FFF3B0", color: "#2B2200", borderRadius: 20, padding: "15px 17px", marginTop: 12 }}>
+            <p style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 700, margin: "0 0 5px" }}>
+              <MessageSquareText style={{ width: 15, height: 15 }} /> {cron.by ? `Recado de ${cron.by}` : "Recado do mês"}
+            </p>
+            <div style={{ fontSize: 14, lineHeight: 1.55, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{linkify(cron.recado.trim())}</div>
           </div>
         )}
 
         {datas.length > 0 && (
-          <div style={{ background: "#fff", border: "1px solid #EFE9DA", borderRadius: 16, padding: "14px 16px", marginTop: 12 }}>
+          <div style={{ background: "#fff", border: "1px solid #EFE9DA", borderRadius: 20, padding: "15px 16px", marginTop: 12 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
               <p style={{ fontSize: 14, fontWeight: 700, color: "#2A2440", margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
                 <PartyPopper style={{ width: 15, height: 15, color: accent }} /> Datas comemorativas
               </p>
-              <span style={{ fontSize: 11, fontWeight: 500, color: "#993556", background: "#FBEAF0", padding: "3px 10px", borderRadius: 999 }}>{selectedCount} marcadas</span>
+              <span style={{ fontSize: 11, fontWeight: 500, color: "#993556", background: "#FBEAF0", padding: "3px 10px", borderRadius: 999 }}>{selectedCount} {selectedCount === 1 ? "marcada" : "marcadas"}</span>
             </div>
             <p style={{ fontSize: 12, color: "#857F9C", margin: "0 0 11px" }}>Marque as que você quer trabalhar, eu monto o conteúdo em cima delas.</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
@@ -256,28 +320,70 @@ export default function CronogramaPublica() {
           </div>
         )}
 
-        <div style={{ fontSize: 12, fontWeight: 700, color: "#A79F8C", margin: "16px 4px 9px", textTransform: "uppercase", letterSpacing: ".1em" }}>
-          {period === "all" ? "Posts para aprovar" : `Posts de ${months.find((m) => m.key === period)?.label ?? ""}`}
+        </aside>
+
+        <main className="min-w-0">
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", margin: "2px 2px 14px" }}>
+          <h2 style={{ fontFamily: "'Baloo 2', system-ui, sans-serif", fontSize: 22, fontWeight: 800, color: "#2A2440", margin: 0, lineHeight: 1.2 }}>
+            {visao === "calendario" ? "Calendário dos posts" : period === "all" ? "Posts para aprovar" : `Posts de ${months.find((m) => m.key === period)?.label ?? ""}`}
+          </h2>
+          <div style={{ display: "inline-flex", background: "#fff", border: "1px solid #E7E1D2", borderRadius: 999, padding: 4 }}>
+            {([["blocos", "Blocos", LayoutGrid], ["lista", "Lista", List], ["calendario", "Calendário", CalendarRange]] as const).filter(([k]) => k !== "blocos" || telaLarga).map(([k, rotulo, Icone]) => (
+              <button key={k} type="button" aria-pressed={visao === k} onClick={() => trocarVisao(k)}
+                style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 38, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 700, background: visao === k ? accent : "transparent", color: visao === k ? onAccent : "#5b5470" }}>
+                <Icone style={{ width: 14, height: 14 }} /> {rotulo}
+              </button>
+            ))}
+          </div>
         </div>
 
+        {visao === "calendario" ? (
+          <>
+            <CalendarioCronograma itens={cron.items} mesRef={cron.mes_ref} datas={datas} onAbrir={irAoPost} />
+            <p style={{ fontSize: 12.5, color: "#857F9C", margin: "10px 4px" }}>Toque num post pra ler e aprovar.</p>
+          </>
+        ) : (
+        <>
+        {months.length > 1 && (
+          <div style={{ display: "flex", gap: 7, margin: "0 0 14px", overflowX: "auto", paddingBottom: 2 }}>
+            <button onClick={() => setPeriod("all")} style={chip(period === "all")}>Tudo</button>
+            {months.map((m) => <button key={m.key} onClick={() => setPeriod(m.key)} style={chip(period === m.key)}><CalendarRange style={{ width: 13, height: 13, flexShrink: 0 }} />{m.label}</button>)}
+          </div>
+        )}
+
+        <div ref={gradeRef} className={`grid gap-3 ${emBlocos ? "grid-cols-2" : "grid-cols-1"}`}
+          style={emBlocos && !algoAberto ? { gridAutoRows: "1fr" } : { alignItems: "start" }}>
         {visible.map((it, i) => {
           const isApproved = it.approval_status === "aprovado";
           const isReason = reasonFor?.id === it.id;
+          const cor = corDoFormato(formatoPraCor(it.type)).base;
+          const Icone = iconeDoTipo(it.type);
           return (
-            <div key={it.id} style={{ background: "#fff", border: "1px solid #EFE9DA", borderRadius: 16, padding: 15, marginBottom: 11, boxShadow: "0 6px 18px -14px rgba(35,25,70,.4)" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 8, flexWrap: "wrap" }}>
-                <span style={{ fontWeight: 800, color: "#C7BFA9", fontSize: 13 }}>#{i + 1}</span>
-                {it.type && <span style={{ fontSize: 11, fontWeight: 500, color: "#fff", background: TYPE_COLOR[it.type] ?? "#6B7280", padding: "3px 10px", borderRadius: 7 }}>{it.type}</span>}
+            <article key={it.id} id={`post-${it.id}`} style={{ background: "#fff", border: "1px solid #EFE9DA", borderRadius: 22, padding: 16, boxShadow: "0 10px 24px -20px rgba(35,25,70,.45)", minWidth: 0, display: "flex", flexDirection: "column", minHeight: emBlocos && algoAberto ? alturaCaixa : undefined }}>
+              <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 10 }}>
+              {/* Bloco do dia: é o que o cliente procura primeiro. Sem data, o ícone do formato. */}
+              <div style={{ width: 54, minHeight: 58, flexShrink: 0, borderRadius: 16, background: `${cor}1a`, color: cor, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.1 }}>
+                {it.date ? (
+                  <>
+                    <span style={{ fontSize: 11, fontWeight: 700 }}>{diaDaSemana(it.date)}</span>
+                    <span style={{ fontFamily: "'Baloo 2', system-ui, sans-serif", fontSize: 23, fontWeight: 800 }}>{it.date.slice(8, 10)}</span>
+                    <span style={{ fontSize: 11 }}>{MESES[Number(it.date.slice(5, 7)) - 1]?.slice(0, 3).toLowerCase()}</span>
+                  </>
+                ) : <Icone style={{ width: 22, height: 22 }} />}
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 5, flexWrap: "wrap" }}>
+                <span style={{ fontWeight: 800, color: "#A79F8C", fontSize: 13 }}>#{i + 1}</span>
+                {it.type && <span style={{ fontSize: 11, fontWeight: 700, color: "#fff", background: cor, padding: "3px 10px", borderRadius: 99, display: "inline-flex", alignItems: "center", gap: 4 }}><Icone style={{ width: 11, height: 11 }} />{rotuloDoTipo(it.type)}</span>}
                 {/* Linha editorial: o cliente vê qual linha está sendo trabalhada. */}
                 {it.editorial_line && (
-                  <span style={{ fontSize: 11, fontWeight: 700, color: it.editorial_line.color, background: `${it.editorial_line.color}1f`, padding: "3px 10px", borderRadius: 7 }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: it.editorial_line.color, background: `${it.editorial_line.color}1f`, padding: "3px 10px", borderRadius: 99 }}>
                     {it.editorial_line.name}
                   </span>
                 )}
-                {it.date && <span style={{ fontSize: 12, color: "#A79F8C" }}>· {ddmm(it.date)}</span>}
-                {isApproved && <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 700, color: "#0F6E56", background: "#E1F5EE", padding: "3px 10px", borderRadius: 7 }}>Aprovado ✓</span>}
-                {it.approval_status === "recusado" && <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 700, color: "#A32D2D", background: "#FCEBEB", padding: "3px 10px", borderRadius: 7 }}>Recusado</span>}
-                {it.approval_status === "ajuste" && <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 700, color: "#854F0B", background: "#FAEEDA", padding: "3px 10px", borderRadius: 7 }}>Ajuste pedido</span>}
+                {isApproved && <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 700, color: "#0F6E56", background: "#E1F5EE", padding: "3px 10px", borderRadius: 99 }}>Aprovado ✓</span>}
+                {it.approval_status === "recusado" && <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 700, color: "#A32D2D", background: "#FCEBEB", padding: "3px 10px", borderRadius: 99 }}>Recusado</span>}
+                {it.approval_status === "ajuste" && <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 700, color: "#854F0B", background: "#FAEEDA", padding: "3px 10px", borderRadius: 99 }}>Ajuste pedido</span>}
               </div>
               {/* SEM TÍTULO NÃO VIRA COPY DUPLICADA (Gabriela, 23/09/2026). O
                   fallback antigo era `it.title || it.copy`, então o cliente lia
@@ -285,12 +391,10 @@ export default function CronogramaPublica() {
                   abaixo. Aqui a linha simplesmente some: um "(sem título)" na
                   cara do cliente é pior que nada, e a copy já diz do que se
                   trata. */}
-              {it.title && <div style={{ fontWeight: 800, fontSize: 15.5, color: "#2A2440", lineHeight: 1.3 }}>{it.title}</div>}
-              {/* 4 linhas de copy: o suficiente pra reconhecer o post sem
-                  transformar a página num documento. A descrição é a orientação
-                  interna (o que gravar), então dobra mais curto ainda. */}
-              {it.copy && <TextoDobravel texto={it.copy} linhas={4} rotulo="Ver a copy completa" estilo={{ fontSize: 13.5, color: "#2A2440", marginTop: 6, lineHeight: 1.5 }} />}
-              {it.description && <TextoDobravel texto={it.description} linhas={3} rotulo="Ver a descrição completa" estilo={{ fontSize: 12.5, color: "#6b647e", marginTop: 6, lineHeight: 1.5 }} />}
+              {it.title && <div style={{ fontFamily: "'Baloo 2', system-ui, sans-serif", fontWeight: 800, fontSize: 17.5, color: "#2A2440", lineHeight: 1.25, overflowWrap: "anywhere" }}>{it.title}</div>}
+              </div>
+              </div>
+              <TextosDoPost copy={it.copy} descricao={it.description} aberto={abertos.includes(it.id)} onAlternar={() => alternarPost(it.id)} />
               {/* Referências do post: o campo aceita vários links (um por linha).
                   Valor antigo com 1 link só continua caindo aqui do mesmo jeito. */}
               {parseRefLinks(it.ref_url).length > 0 && (
@@ -311,12 +415,12 @@ export default function CronogramaPublica() {
               {it.client_comment && <div style={{ fontSize: 12, color: "#854F0B", background: "#FFFBEB", border: "1px solid #FAC775", borderRadius: 9, padding: "8px 10px", marginTop: 9 }}>"{it.client_comment}"</div>}
 
               {!isApproved && !isReason && (
-                <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+                <div style={{ display: "flex", gap: 8, marginTop: "auto", paddingTop: 12, flexWrap: "wrap" }}>
                   <button disabled={salvandoItem === it.id} onClick={() => setStatus.mutate({ id: it.id, status: "aprovado" })} style={{ ...btn("#01A652", "#fff"), flex: 1, justifyContent: "center", opacity: salvandoItem === it.id ? 0.6 : 1 }}>
                     <Check style={ic} /> {salvandoItem === it.id ? "Salvando..." : "Aprovar"}
                   </button>
-                  <button disabled={salvandoItem === it.id} onClick={() => { setReasonFor({ id: it.id, status: "ajuste" }); setReason(it.client_comment ?? ""); }} style={btn("#fff", "#854F0B", "#FAC775")}><Pencil style={ic} /> Ajuste</button>
-                  <button disabled={salvandoItem === it.id} onClick={() => { setReasonFor({ id: it.id, status: "recusado" }); setReason(it.client_comment ?? ""); }} style={btn("#fff", "#A32D2D", "#F09595")}><X style={ic} /> Recusar</button>
+                  <button disabled={salvandoItem === it.id} onClick={() => { guardarAltura(); setReasonFor({ id: it.id, status: "ajuste" }); setReason(it.client_comment ?? ""); }} style={btn("#fff", "#854F0B", "#FAC775")}><Pencil style={ic} /> Ajuste</button>
+                  <button disabled={salvandoItem === it.id} onClick={() => { guardarAltura(); setReasonFor({ id: it.id, status: "recusado" }); setReason(it.client_comment ?? ""); }} style={btn("#fff", "#A32D2D", "#F09595")}><X style={ic} /> Recusar</button>
                 </div>
               )}
 
@@ -338,11 +442,17 @@ export default function CronogramaPublica() {
                   </div>
                 </div>
               )}
-            </div>
+            </article>
           );
         })}
+        </div>
 
         {visible.length === 0 && <div style={{ textAlign: "center", color: "#A79F8C", fontSize: 13, padding: "20px 0" }}>Nenhum post neste período.</div>}
+        </>
+        )}
+        {token && <DeixarIdeia token={token} cor={accent} corTexto={onAccent} />}
+        </main>
+        </div>
 
         {/* Crédito do rodapé: mesma assinatura das outras páginas públicas,
             agora com o logo de verdade e clicável. */}
@@ -355,5 +465,5 @@ export default function CronogramaPublica() {
 const ic = { width: 14, height: 14 } as const;
 function btn(bg: string, color: string, border?: string): CSSProperties {
   // minHeight 44: alvo de toque no celular, que é onde o cliente aprova.
-  return { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, background: bg, color, border: `1px solid ${border ?? "#EFE9DA"}`, borderRadius: 11, padding: "10px 14px", minHeight: 44, cursor: "pointer" };
+  return { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, background: bg, color, border: `1px solid ${border ?? "#EFE9DA"}`, borderRadius: 99, padding: "10px 14px", minHeight: 44, cursor: "pointer" };
 }

@@ -119,6 +119,68 @@ function fixarLargura(element: HTMLElement, px: number) {
   };
 }
 
+/* PDF LEVE (pente fino do app, 29/11/2026): o PDF do Brandbook saía com 76,9 MB
+   porque cada folha ia em PNG. Em JPEG (fundo sempre branco, sem transparência)
+   fica uma fração disso e continua legível; dá pra mandar pelo WhatsApp. */
+const QUALIDADE_JPEG = 0.85;
+
+/* TEXTO SEM PÉ CORTADO NA FOTO (Walter, 01/12/2026, pente fino dos PDFs). O
+   html2canvas pinta o texto um pouco mais baixo do que o navegador; numa caixa
+   com overflow hidden e linha justa (truncate, text-overflow, leading-none) ele
+   cortava a parte de baixo das letras ("Reels", "Sexta"). Só na cópia que vira
+   PDF, essas caixas ganham uma folga embaixo. A tela não muda. */
+const CSS_DA_FOTO = `
+.report-editor:empty:before{content:none!important}
+.truncate,[style*="text-overflow"],[style*="overflow: hidden"][style*="white-space: nowrap"]{padding-bottom:.14em!important;line-height:1.35!important}
+`;
+function prepararCopia(doc: Document) {
+  const st = doc.createElement("style");
+  st.textContent = CSS_DA_FOTO;
+  doc.head.appendChild(st);
+}
+
+/* FOLHA QUE NUNCA CORTA (Walter, 01/12/2026: "ta cortando aqui tbm, precisa
+   fazer um pente fino e redimensionavel"). Rede de segurança das folhas A4:
+   cada área marcada com [data-pdf-cabe] tem altura fixa; se o conteúdo de
+   dentro (o primeiro filho) passar dela, ele é reduzido em escala até caber
+   inteiro acima do rodapé, em vez de sumir atrás dele. A largura é compensada
+   (100/escala %) pro texto não ficar espremido. Quem quebra a lista em folhas é
+   a paginação de cada relatório; isto só pega o que ainda sobrar. */
+export function encaixarFolhas(raiz: ParentNode) {
+  raiz.querySelectorAll<HTMLElement>("[data-pdf-cabe]").forEach((caixa) => {
+    const dentro = caixa.firstElementChild as HTMLElement | null;
+    if (!dentro) return;
+    dentro.style.transform = "";
+    dentro.style.width = "";
+    const cs = getComputedStyle(caixa);
+    const disponivel = caixa.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (disponivel <= 0) return;
+    let altura = dentro.offsetHeight;
+    if (altura <= disponivel + 1) return;
+    let escala = disponivel / altura;
+    for (let i = 0; i < 4; i++) {
+      dentro.style.transformOrigin = "top left";
+      dentro.style.width = `${100 / escala}%`;
+      dentro.style.transform = `scale(${escala})`;
+      altura = dentro.offsetHeight;
+      if (altura * escala <= disponivel + 1) break;
+      escala = disponivel / altura;
+    }
+  });
+}
+
+/* TEXTO NA ALTURA CERTA (02/12/2026). O html2canvas descobre a linha de base da
+   fonte pondo uma <img> solta no fim da página; o CSS base do app deixa toda
+   <img> em bloco, a conta sai errada e o texto inteiro desce alguns pixels (a
+   bolinha do título ficava acima dele, a barra acima do rótulo). Só enquanto a
+   foto é tirada, essa imagem de medida volta a ser inline. */
+function corrigirLinhaDeBase() {
+  const st = document.createElement("style");
+  st.textContent = 'body > div[style*="visibility: hidden"] > img { display: inline !important; }';
+  document.head.appendChild(st);
+  return () => st.remove();
+}
+
 export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   const { default: html2canvas } = await import("html2canvas");
   const { default: jsPDF } = await import("jspdf");
@@ -130,6 +192,9 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   if (!jaClaro) element.setAttribute("data-sempre-claro", "");
   // Precisa vir ANTES de qualquer medição (blocos, altura, largura).
   const restaurar = larguraFixa ? fixarLargura(element, larguraFixa) : null;
+  // Com a largura final da foto, nenhuma folha pode ter conteúdo passando do rodapé.
+  encaixarFolhas(element);
+  const devolverBase = corrigirLinhaDeBase();
   try {
 
   // MODO PAGINADO: quando o elemento é montado em folhas A4 reais
@@ -149,14 +214,10 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
         scale: 2, useCORS: true, logging: false, backgroundColor: "#ffffff",
         // O placeholder do editor ("Escreva a análise...") é um ::before de CSS e
         // o html2canvas o renderizaria no PDF do cliente. Some no clone capturado.
-        onclone: (doc: Document) => {
-          const st = doc.createElement("style");
-          st.textContent = ".report-editor:empty:before{content:none!important}";
-          doc.head.appendChild(st);
-        },
+        onclone: prepararCopia,
       });
       if (i > 0) pdf.addPage();
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, w, h);
+      pdf.addImage(canvas.toDataURL("image/jpeg", QUALIDADE_JPEG), "JPEG", 0, 0, w, h);
       // LINKS CLICÁVEIS: a página vira imagem, mas o jsPDF aceita anotação de
       // link por cima. Todo elemento com data-pdf-link ganha a área clicável
       // na mesma posição (ex.: "arquivos no Drive" de cada peça do relatório).
@@ -187,7 +248,9 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   // deixava uma faixa branca à direita em todas as páginas (margem torta). Com
   // clientWidth o canvas tem a largura da página e as margens ficam simétricas.
   const fullWidth = element.clientWidth || element.offsetWidth;
-  const scale = 2;
+  // Documento longo (brandbook, media kit) fotografado em escala 2 passava de
+  // 70 MB. 1,6 continua nítido na tela do celular e corta o peso pela metade.
+  const scale = 1.6;
   const boundaries = blockBoundaries(element, scale);
   const forced = forcedBreaks(element, scale);
 
@@ -202,6 +265,7 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
     windowHeight: fullHeight,
     scrollX: 0,
     scrollY: 0,
+    onclone: prepararCopia,
   });
 
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -212,7 +276,7 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   const pagePx = Math.floor(pdfPageHeight * pxPerMm);
 
   if (canvas.height <= pagePx + 1) {
-    pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, pdfWidth, canvas.height / pxPerMm);
+    pdf.addImage(canvas.toDataURL("image/jpeg", QUALIDADE_JPEG), "JPEG", 0, 0, pdfWidth, canvas.height / pxPerMm);
     return pdf;
   }
 
@@ -230,7 +294,7 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, slice.width, slice.height);
     ctx.drawImage(canvas, 0, from, canvas.width, h, 0, 0, canvas.width, h);
-    pdf.addImage(slice.toDataURL("image/png"), "PNG", 0, 0, pdfWidth, h / pxPerMm);
+    pdf.addImage(slice.toDataURL("image/jpeg", QUALIDADE_JPEG), "JPEG", 0, 0, pdfWidth, h / pxPerMm);
     // Cobre a emenda no topo da página nova (o "risco preto" que aparecia entre
     // páginas era o antialias da fatia). O corte cai sempre em área branca, então
     // essa faixa fininha não come conteúdo.
@@ -239,6 +303,7 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   });
   return pdf;
   } finally {
+    devolverBase();
     restaurar?.();
     if (!jaClaro) element.removeAttribute("data-sempre-claro");
   }

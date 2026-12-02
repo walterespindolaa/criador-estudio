@@ -101,6 +101,7 @@ type CalItem = { kind: "postagem" | "entrega"; post: CalPost };
 /** Postagem em risco: entrega combinada no mesmo dia ou depois da postagem,
  *  ou sem prazo nenhum combinado. */
 function emRisco(p: CalPost): boolean {
+  if (!p.assignee_id) return false; // sem parceiro não há entrega pra atrasar
   if (!p.scheduled_date) return false;
   if (p.producao_status === "entregue") return false;
   if (!p.prazo_producao) return true;
@@ -239,7 +240,11 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
 
   const visible = (p: CalPost) => {
     if (hidden.has(p.external_client_id)) return false;
-    if (soParceiros && !p.assignee_id) return false;
+    /* TUDO POR PADRÃO (Walter, 02/12/2026: "não era pra estar tudo?"). No
+       calendário geral o "Com parceiros" só ACRESCENTA as entregas: os posts
+       sem parceiro continuam aparecendo. Só a aba da Equipe (somenteParceiros)
+       e a escolha de um parceiro específico filtram. */
+    if (somenteParceiros && !p.assignee_id) return false;
     if (soParceiros && quemFiltro && p.assignee_id !== quemFiltro) return false;
     return true;
   };
@@ -278,7 +283,8 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
       : lista.filter((it) => it.kind === "entrega" || !comEntrega.has(it.post.id) || espiando === it.post.id);
 
   const unscheduled = posts.filter((p) => !p.scheduled_date && visible(p));
-  const emRiscoLista = useMemo(() => soParceiros ? posts.filter((p) => visible(p) && emRisco(p)) : [],
+  // Risco de entrega só existe pra post que está com parceiro (os outros agora aparecem também).
+  const emRiscoLista = useMemo(() => soParceiros ? posts.filter((p) => !!p.assignee_id && visible(p) && emRisco(p)) : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [posts, hidden, soParceiros, quemFiltro]);
 
@@ -463,10 +469,11 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
       {parceiros.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {!somenteParceiros && (
-            <button type="button" onClick={toggleSoParceiros}
+            <button type="button" onClick={toggleSoParceiros} title="Mostra também as entregas dos parceiros, junto com todos os posts"
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-body font-semibold border transition-colors ${
                 soParceiros ? "bg-violet-600 text-white border-violet-600" : "border-border text-muted-foreground hover:text-foreground"}`}>
               <Handshake className="h-3.5 w-3.5" /> Com parceiros
+              <span className="sr-only">: mostra também as entregas dos parceiros</span>
             </button>
           )}
           {soParceiros && (

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { TOM as TOM_VISUAL, tomVars, type Tom } from "@/lib/visualCriador";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,7 +25,7 @@ import { usePermissaoModulo } from "@/hooks/usePermissaoModulo";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { useEditorialLines } from "@/hooks/useEditorialLines";
-import { Plus, Link2, Pencil, Loader2, ArrowLeft, Trash2, RotateCcw, FileText, Instagram, KanbanSquare, Eye, Clock, Settings2, Palette, Copy, CalendarDays, X, ChevronDown, History, Hash, Check, Users, Camera, Archive, ArchiveRestore } from "lucide-react";
+import { Plus, Link2, Pencil, Loader2, ArrowLeft, Trash2, RotateCcw, FileText, Instagram, KanbanSquare, Eye, Clock, Settings2, Palette, Copy, CalendarDays, X, ChevronDown, History, Hash, Check, Users, Camera, Archive, ArchiveRestore, EyeOff } from "lucide-react";
 import { usePostApprovalComments } from "@/hooks/useApprovals";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { Calendar } from "@/components/ui/calendar";
@@ -138,10 +139,10 @@ function ApprovalHistory({ postId }: { postId: string }) {
             return (
               <div key={c.id} className={`rounded-lg border px-2.5 py-2 ${isPraise ? "border-emerald-100 bg-emerald-50" : isClient ? "border-orange-100 bg-orange-50" : "border-primary/15 bg-primary/[0.04]"}`}>
                 <div className="flex items-center justify-between gap-2 mb-0.5">
-                  <span className={`text-[11px] font-body font-bold ${isPraise ? "text-emerald-700" : isClient ? "text-orange-700" : "text-primary"}`}>{isPraise ? "Cliente aprovou" : isClient ? "Cliente" : "Você"}</span>
-                  <span className="text-[10px] font-body text-muted-foreground shrink-0">{fmtDateTimeBR(c.created_at)}</span>
+                  <span className={`text-[0.6875rem] font-body font-bold ${isPraise ? "text-emerald-700" : isClient ? "text-orange-700" : "text-primary"}`}>{isPraise ? "Cliente aprovou" : isClient ? "Cliente" : "Você"}</span>
+                  <span className="text-[0.625rem] font-body text-muted-foreground shrink-0">{fmtDateTimeBR(c.created_at)}</span>
                 </div>
-                <p className="text-[12.5px] font-body text-foreground whitespace-pre-wrap leading-relaxed">{c.content}</p>
+                <p className="text-[0.78125rem] font-body text-foreground whitespace-pre-wrap leading-relaxed">{c.content}</p>
               </div>
             );
           })}
@@ -165,6 +166,11 @@ const STATUS: Record<string, { label: string; cls: string }> = {
    sai do calendário, do link do cliente e da fila do Instagram, mas continua
    aqui com o motivo. Entrar nela pede justificativa. */
 const APPROVAL_COLS = ["em_producao", "pendente", "ajuste_solicitado", "aprovado", "postado", "arquivado"] as const;
+/* Cor de cada coluna no visual criador (Walter, 01/12/2026, mockup aprovado):
+   fundo claro da coluna e bolinha no nome. Mesma ordem e mesmos status. */
+const TOM_COLUNA: Record<(typeof APPROVAL_COLS)[number], Tom> = {
+  em_producao: "lilas", pendente: "amarelo", ajuste_solicitado: "laranja", aprovado: "verde", postado: "azul", arquivado: "areia",
+};
 type ApprovalKey = (typeof APPROVAL_COLS)[number];
 
 // ── Filtro de data + formato do board (Produção). Persiste por dispositivo pra
@@ -255,7 +261,7 @@ function DateField({ label, value, onChange }: { label: string; value: string; o
   const selected = value ? parseDateOnly(value) : undefined;
   return (
     <div className="flex-1 min-w-0">
-      <Label className="text-[11px] font-body text-muted-foreground">{label}</Label>
+      <Label className="text-[0.6875rem] font-body text-muted-foreground">{label}</Label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button type="button" className="mt-1 flex w-full items-center gap-1.5 h-10 rounded-lg border border-input bg-card px-2.5 text-sm text-foreground">
@@ -292,9 +298,9 @@ function TagChips({ ids, catalog, topo }: { ids: string[] | undefined; catalog: 
     // que fazia sentido quando isto morava no rodapé).
     <div className={`flex flex-wrap items-center gap-1 ${topo ? "" : "mt-1.5"}`} title={`Etiquetas internas: ${tags.map((t) => t.name).join(", ")}`}>
       {visiveis.map((t) => (
-        <span key={t.id} className={`text-[9.5px] font-body font-bold px-1.5 py-0.5 rounded-full border max-w-[110px] truncate ${TAG_COLOR_CLS[t.color] ?? TAG_COLOR_CLS.slate}`}>{t.name}</span>
+        <span key={t.id} className={`text-[0.59375rem] font-body font-bold px-1.5 py-0.5 rounded-full border max-w-[110px] truncate ${TAG_COLOR_CLS[t.color] ?? TAG_COLOR_CLS.slate}`}>{t.name}</span>
       ))}
-      {resto > 0 && <span className="text-[9.5px] font-body font-bold px-1.5 py-0.5 rounded-full border border-border text-muted-foreground">+{resto}</span>}
+      {resto > 0 && <span className="text-[0.59375rem] font-body font-bold px-1.5 py-0.5 rounded-full border border-border text-muted-foreground">+{resto}</span>}
     </div>
   );
 }
@@ -313,7 +319,7 @@ function TagDots({ ids, catalog }: { ids: string[] | undefined; catalog: PostTag
       {visiveis.map((t) => (
         <span key={t.id} aria-hidden className={`h-1.5 w-1.5 rounded-full shrink-0 ${POST_TAG_DOT_CLS[t.color] ?? POST_TAG_DOT_CLS.slate}`} />
       ))}
-      {resto > 0 && <span className="text-[8px] font-body font-bold text-muted-foreground leading-none">+{resto}</span>}
+      {resto > 0 && <span className="text-[0.5rem] font-body font-bold text-muted-foreground leading-none">+{resto}</span>}
     </span>
   );
 }
@@ -751,11 +757,11 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
       {/* Data/Horário: lado a lado; abaixo de ~390px empilham pra o valor nunca espremer. */}
       <div className="grid grid-cols-2 gap-2 max-[390px]:grid-cols-1">
         <div className="min-w-0">
-          <Label className="text-[11px] font-body text-muted-foreground">Data de publicação</Label>
+          <Label className="text-[0.6875rem] font-body text-muted-foreground">Data de publicação</Label>
           <Input type="date" value={f.scheduled_date ?? ""} onChange={(e) => setF((p) => ({ ...p, scheduled_date: e.target.value || null }))} className="w-full h-10 rounded-xl" />
         </div>
         <div className="min-w-0">
-          <Label className="text-[11px] font-body text-muted-foreground">Horário</Label>
+          <Label className="text-[0.6875rem] font-body text-muted-foreground">Horário</Label>
           <Input type="time" value={f.scheduled_time ?? ""} onChange={(e) => setF((p) => ({ ...p, scheduled_time: e.target.value || null }))} className="w-full h-10 rounded-xl" />
         </div>
       </div>
@@ -783,19 +789,19 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                 : `${hashtagsCliente.length} hashtag(s) colada(s) na legenda.`);
             }}
               title="Colar o bloco de hashtags deste cliente no fim da legenda"
-              className="inline-flex items-center gap-1 h-9 px-2.5 rounded-lg text-[11px] font-body font-semibold text-muted-foreground hover:text-primary hover:bg-primary/[0.06] transition-colors">
+              className="inline-flex items-center gap-1 h-9 px-2.5 rounded-lg text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-primary hover:bg-primary/[0.06] transition-colors">
               <Hash className="h-3.5 w-3.5" /> Colar hashtags
             </button>
           )}
           <button type="button" onClick={() => copiarLegenda(f.caption ?? "")} disabled={!(f.caption ?? "").trim()}
-            className="inline-flex items-center gap-1 h-9 px-2.5 rounded-lg text-[11px] font-body font-semibold text-muted-foreground hover:text-primary hover:bg-primary/[0.06] disabled:opacity-40 disabled:pointer-events-none transition-colors">
+            className="inline-flex items-center gap-1 h-9 px-2.5 rounded-lg text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-primary hover:bg-primary/[0.06] disabled:opacity-40 disabled:pointer-events-none transition-colors">
             <Copy className="h-3.5 w-3.5" /> Copiar legenda
           </button>
         </div>
       </div>
       <Textarea value={f.caption ?? ""} onChange={(e) => setF((p) => ({ ...p, caption: e.target.value }))} rows={8} className="rounded-xl min-h-[180px]" />
       {f.format === "story" && (f.caption ?? "").trim() !== "" && (
-        <p className="text-[11px] text-muted-foreground font-body">Story não exibe legenda. Esse texto não aparece no preview.</p>
+        <p className="text-[0.6875rem] text-muted-foreground font-body">Story não exibe legenda. Esse texto não aparece no preview.</p>
       )}
     </div>
   );
@@ -860,11 +866,11 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
               {permPost.podeEditar && criaOwnerId && (
                 <Button data-tour="prod-puxar" variant="outline" onClick={() => setImportOpen(true)} className="gap-1.5">
                   <KanbanSquare className="h-4 w-4" /> Puxar do kanban
-                  {praPuxar > 0 && <span className="rounded-full bg-primary text-primary-foreground text-[11px] font-bold px-1.5 min-w-[20px] text-center">{praPuxar}</span>}
+                  {praPuxar > 0 && <span className="rounded-full bg-primary text-primary-foreground text-[0.6875rem] font-bold px-1.5 min-w-[20px] text-center">{praPuxar}</span>}
                 </Button>
               )}
               {permPost.podeEditar && <Button onClick={() => openNew()}><Plus className="h-4 w-4 mr-1.5" /> Novo post</Button>}
-              {!permPost.podeEditar && !permPost.carregando && <span className="self-center text-[11.5px] font-body text-muted-foreground">Seu acesso aqui é só pra ver.</span>}
+              {!permPost.podeEditar && !permPost.carregando && <span className="self-center text-[0.71875rem] font-body text-muted-foreground">Seu acesso aqui é só pra ver.</span>}
             </div>
           </div>
       {/* Filtro de data: só Tudo (ver todos / limpar) + período específico (popover).
@@ -904,7 +910,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
         )}
       </div>
       {porData && view === "kanban" && (
-        <p className="text-[11px] font-body text-muted-foreground -mt-1.5 mb-3">
+        <p className="text-[0.6875rem] font-body text-muted-foreground -mt-1.5 mb-3">
           {ordemDir === "asc"
             ? "Cada coluna está da data mais próxima pra mais distante, e post sem data fica no fim."
             : "Cada coluna está da data mais distante pra mais próxima, e post sem data fica no fim."}
@@ -965,18 +971,21 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
             {APPROVAL_COLS.map((colKey) => {
               const st = STATUS[colKey];
               const colPosts = postsPorColuna[colKey] ?? [];
-              /* Cabeçalho ORIGINAL de volta (Walter, 31/08: o banner colorido
-                 aqui "foi errado", o visual limpo é a cara deste quadro). */
+              /* Cabeçalho limpo (Walter, 31/08: o banner colorido aqui "foi errado").
+                 Visual criador (01/12/2026, mockup aprovado): a coluna inteira
+                 ganha o fundo claro do status, com bolinha, nome e contador. */
+              const tomCol = TOM_COLUNA[colKey];
               return (
-                <div key={colKey} className="w-[80vw] max-w-[300px] sm:w-72 shrink-0">
-                  <div className="flex items-center justify-between px-2 py-2">
-                    <span className={`text-[10px] font-body font-bold px-2 py-0.5 rounded-full ${st.cls}`}>{st.label}</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{colPosts.length}</span>
+                <div key={colKey} className="coluna-tom w-[80vw] max-w-[300px] sm:w-72 shrink-0 rounded-[20px] p-2.5" style={tomVars(tomCol)}>
+                  <div className="flex items-center gap-2 px-1.5 pb-2.5 pt-1" title={st.label}>
+                    <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TOM_VISUAL[tomCol].forte }} />
+                    <span className="truncate font-display text-[0.9375rem] font-extrabold text-foreground">{st.label}</span>
+                    <span className="ml-auto rounded-full bg-card px-2 py-0.5 text-[0.75rem] font-body font-extrabold text-foreground">{colPosts.length}</span>
                   </div>
                   <Droppable droppableId={colKey}>
                   {(dropP, dropS) => (
                   <div ref={dropP.innerRef} {...dropP.droppableProps}
-                    className={`min-h-[260px] rounded-xl p-2 space-y-2 transition-colors ${dropS.isDraggingOver ? "bg-primary/5 ring-2 ring-primary/30" : "bg-muted/30"}`}>
+                    className={`min-h-[260px] rounded-2xl space-y-2.5 transition-colors ${dropS.isDraggingOver ? "bg-card/50 ring-2 ring-primary/30" : ""}`}>
                     {colPosts.map((p, idx) => (
                       <Draggable key={p.id} draggableId={p.id} index={idx} isDragDisabled={!permPost.podeEditar}>
                       {(dragP, dragS) => (
@@ -986,7 +995,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                         // o dnd marca o clique que na verdade foi um arraste; data/
                         // links/botões internos já dão stopPropagation.
                         onClick={(e) => { if (!e.defaultPrevented) openEdit(p); }}
-                        className={`bg-card border border-border rounded-xl p-3 cursor-grab active:cursor-grabbing hover:shadow-md transition-all ${dragS.isDragging ? "shadow-warm-lg ring-2 ring-primary/40" : ""}`}>
+                        className={`bg-card border border-[var(--borda-criador)] rounded-2xl p-3 shadow-[0_8px_18px_-16px_rgba(60,30,10,.4)] cursor-grab active:cursor-grabbing hover:shadow-md transition-all ${dragS.isDragging ? "shadow-warm-lg ring-2 ring-primary/40" : ""}`}>
                         <div className="flex items-start gap-2">
                           <div className="flex-1 min-w-0">
                             {/* TOPO do card (pedido do Walter, 31/08): linha editorial e
@@ -999,7 +1008,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                               return (
                                 <div className="flex flex-wrap items-center gap-1 mb-1.5">
                                   {el && (
-                                    <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full"
+                                    <span className="inline-flex items-center gap-1 text-[0.5625rem] font-bold px-1.5 py-0.5 rounded-full"
                                       style={{ background: `${el.color}1f`, color: el.color }}>
                                       <span className="w-1.5 h-1.5 rounded-full" style={{ background: el.color }} />{el.name}
                                     </span>
@@ -1008,18 +1017,18 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                                 </div>
                               );
                             })()}
-                            <span className="text-[10px] font-body font-bold uppercase tracking-wide"><span style={formatColorVars(p.format)} className={FORMAT_TEXT_CLASS}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span> <span className="text-muted-foreground">· {cap(p.platform)}</span></span>
+                            <span className="text-[0.625rem] font-body font-bold uppercase tracking-wide"><span style={formatColorVars(p.format)} className={FORMAT_TEXT_CLASS}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span> <span className="text-muted-foreground">· {cap(p.platform)}</span></span>
                             <SeloPublicacaoIg status={p.publish_status} autoPublish={p.auto_publish} className="ml-1.5" />
-                            <p className="font-display font-bold text-sm text-foreground truncate mt-1">{p.title}</p>
+                            <p className="font-body font-extrabold text-[0.84375rem] leading-snug text-foreground line-clamp-2 mt-1">{p.title}</p>
                             {p.assignee_id && (() => {
                               const quem = nomeParceiro(p.assignee_id);
                               const et = ETAPA_PARCEIRO[p.producao_status ?? "aguardando"];
                               return (
                                 <span className="mt-1 inline-flex items-center gap-1 max-w-full">
-                                  <span className="text-[10px] font-body font-semibold text-muted-foreground truncate">
+                                  <span className="text-[0.625rem] font-body font-semibold text-muted-foreground truncate">
                                     {quem ? `${quem.nome.split(" ")[0]} (${ROTULO_PAPEL[quem.role] ?? quem.role})` : "Parceiro"}
                                   </span>
-                                  {et && <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${et.cls}`}>{et.txt}</span>}
+                                  {et && <span className={`text-[0.5625rem] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${et.cls}`}>{et.txt}</span>}
                                 </span>
                               );
                             })()}
@@ -1027,7 +1036,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                             <input type="date" value={p.scheduled_date ?? ""}
                               onClick={(e) => e.stopPropagation()}
                               onChange={(e) => { e.stopPropagation(); setDate.mutate({ id: p.id, scheduled_date: e.target.value || null }); }}
-                              className="mt-1 h-9 md:h-6 w-full rounded-md border border-border bg-card px-1.5 text-[11px] font-body text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+                              className="mt-1 h-9 md:h-6 w-full rounded-md border border-border bg-card px-1.5 text-[0.6875rem] font-body text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
                             {/* Ideia / Referência: pode ter VÁRIOS links (backlog #142).
                                 Um link só mantém o rótulo antigo; vários viram lista
                                 numerada com o endereço curto, cada um clicável. */}
@@ -1039,7 +1048,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                                   {links.map((l, i) => (
                                     <a key={`${l}-${i}`} href={refLinkHref(l)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
                                       title={l}
-                                      className="inline-flex items-center gap-1 text-[11px] font-body font-semibold text-primary hover:underline min-w-0">
+                                      className="inline-flex items-center gap-1 text-[0.6875rem] font-body font-semibold text-primary hover:underline min-w-0">
                                       <Link2 className="h-3 w-3 shrink-0" />
                                       <span className="truncate">{links.length === 1 ? "Ideia / Referência" : `${i + 1}. ${refLinkLabel(l, 28)}`}</span>
                                     </a>
@@ -1051,7 +1060,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                               <div className="mt-2 text-xs font-body text-orange-700 bg-orange-50 border border-orange-100 rounded-lg px-2.5 py-1.5" title={p.last_comment}>
                                 <span className="font-bold">Cliente pediu um ajuste</span>
                                 <p className="line-clamp-2 opacity-90 mt-0.5">{p.last_comment}</p>
-                                <span className="text-[10.5px] font-bold underline">Abrir pra ver o ajuste completo</span>
+                                <span className="text-[0.65625rem] font-bold underline">Abrir pra ver o ajuste completo</span>
                               </div>
                             )}
                             {p.approval_status === "aprovado" && p.last_comment && p.last_comment_role === "cliente_externo_aprovacao" && (
@@ -1068,10 +1077,10 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                               return (
                                 <div className="mt-2 space-y-1">
                                   {seen && (
-                                    <p className="flex items-center gap-1 text-[10px] font-body font-semibold text-sky-700"><Eye className="h-3 w-3 shrink-0" /> Visto pelo cliente {relTimeBR(portalViewedAt!)}</p>
+                                    <p className="flex items-center gap-1 text-[0.625rem] font-body font-semibold text-sky-700"><Eye className="h-3 w-3 shrink-0" /> Visto pelo cliente {relTimeBR(portalViewedAt!)}</p>
                                   )}
                                   {wait > 3 && (
-                                    <p className="flex items-center gap-1 text-[10px] font-body font-bold text-amber-600"><Clock className="h-3 w-3 shrink-0" /> Esperando há {wait} dias</p>
+                                    <p className="flex items-center gap-1 text-[0.625rem] font-body font-bold text-amber-600"><Clock className="h-3 w-3 shrink-0" /> Esperando há {wait} dias</p>
                                   )}
                                 </div>
                               );
@@ -1100,7 +1109,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                       )}
                       </Draggable>
                     ))}
-                    {colPosts.length === 0 && <div className="text-center py-10 text-muted-foreground/40 text-[10px]">vazio</div>}
+                    {colPosts.length === 0 && <div className="text-center py-10 text-muted-foreground/40 text-[0.625rem]">vazio</div>}
                     {dropP.placeholder}
                   </div>
                   )}
@@ -1199,7 +1208,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
       {/* Justificativa do arquivo: obrigatória. É o que responde, meses depois,
           "por que esse post pronto nunca saiu?". */}
       <Dialog open={!!arquivando} onOpenChange={(o) => { if (!o) { setArquivando(null); setMotivoArquivo(""); } }}>
-        <DialogContent className="max-w-md bg-white rounded-2xl">
+        <DialogContent className="max-w-md bg-card rounded-2xl">
           <DialogHeader>
             <DialogTitle className="font-display">Arquivar post</DialogTitle>
           </DialogHeader>
@@ -1263,7 +1272,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
           <div className="space-y-4">
             <div className="rounded-xl border border-border p-3">
               <p className="text-sm font-body font-semibold text-foreground">Todos os posts</p>
-              <p className="text-[12px] font-body text-muted-foreground mb-2">O cliente vê tudo que está na fila de aprovação.</p>
+              <p className="text-[0.75rem] font-body text-muted-foreground mb-2">O cliente vê tudo que está na fila de aprovação.</p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" onClick={async () => { await doCopy(); setLinkOpen(false); }} disabled={copying}>
                   <Link2 className="h-3.5 w-3.5 mr-1.5" /> Copiar link completo
@@ -1273,14 +1282,14 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
             </div>
             <div className="rounded-xl border border-primary/30 bg-primary/[0.04] p-3">
               <p className="text-sm font-body font-semibold text-foreground">Só um período</p>
-              <p className="text-[12px] font-body text-muted-foreground mb-2">Gera um link que mostra apenas os posts agendados nesse intervalo.</p>
+              <p className="text-[0.75rem] font-body text-muted-foreground mb-2">Gera um link que mostra apenas os posts agendados nesse intervalo.</p>
               <div className="flex gap-2 mb-2">
                 <div className="flex-1">
-                  <Label className="text-[11px] font-body text-muted-foreground">Início</Label>
+                  <Label className="text-[0.6875rem] font-body text-muted-foreground">Início</Label>
                   <Input type="date" value={pStart} onChange={(e) => setPStart(e.target.value)} className="rounded-xl" />
                 </div>
                 <div className="flex-1">
-                  <Label className="text-[11px] font-body text-muted-foreground">Fim</Label>
+                  <Label className="text-[0.6875rem] font-body text-muted-foreground">Fim</Label>
                   <Input type="date" value={pEnd} onChange={(e) => setPEnd(e.target.value)} className="rounded-xl" />
                 </div>
               </div>
@@ -1289,7 +1298,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
               </Button>
               {linkPeriodo && (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="text-[12px] font-body text-emerald-700">Link do período copiado.</span>
+                  <span className="text-[0.75rem] font-body text-emerald-700">Link do período copiado.</span>
                   <PreviaWhatsApp url={linkPeriodo} />
                 </div>
               )}
@@ -1299,7 +1308,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
       </Dialog>
 
       <Dialog open={formOpen} onOpenChange={(o) => { if (!o) void requestCloseForm(); }}>
-        <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="max-w-md md:max-w-5xl bg-white rounded-2xl">
+        <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="max-w-md md:max-w-5xl bg-card rounded-2xl">
           <DialogHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pr-8">
             {/* Etiquetas INTERNAS logo abaixo do título: entrada rápida, sem
                 rótulo nem texto de apoio ocupando o formulário. A explicação de
@@ -1358,7 +1367,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                     <RotateCcw className="h-3.5 w-3.5 text-orange-700" />
                     <p className="text-xs font-body font-bold text-orange-800">O cliente pediu um ajuste</p>
                   </div>
-                  <p className="text-[13px] font-body text-orange-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
+                  <p className="text-[0.8125rem] font-body text-orange-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
                 </div>
               )}
               {/* O RECADO DE QUEM APROVOU. Elogio enterrado num histórico fechado
@@ -1371,7 +1380,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                     <Check className="h-3.5 w-3.5 text-emerald-700" />
                     <p className="text-xs font-body font-bold text-emerald-800">O cliente aprovou e deixou um recado</p>
                   </div>
-                  <p className="text-[13px] font-body text-emerald-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
+                  <p className="text-[0.8125rem] font-body text-emerald-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
                 </div>
               )}
               {/* Histórico completo da aprovação (só ao editar um post já existente, não
@@ -1443,7 +1452,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                     const sel = editorialLines.find((el) => el.id === f.editorial_line_id);
                     if (!sel?.descricao?.trim()) return null;
                     return (
-                      <p className="mt-2 rounded-xl border px-2.5 py-2 text-[12px] font-body leading-relaxed"
+                      <p className="mt-2 rounded-xl border px-2.5 py-2 text-[0.75rem] font-body leading-relaxed"
                         style={{ borderColor: `${sel.color}55`, background: `${sel.color}0F`, color: "inherit" }}>
                         {sel.descricao}
                       </p>
@@ -1474,7 +1483,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                       className={`rounded-full border text-xs px-2 py-2 text-center transition-colors ${f.approval_mode === v ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground"}`}>{l}</button>
                   ))}
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-2">Simplificada = 1 clique · Detalhada = 4 etapas · Ambas = o cliente escolhe.</p>
+                <p className="text-[0.6875rem] text-muted-foreground mt-2">Simplificada = 1 clique · Detalhada = 4 etapas · Ambas = o cliente escolhe.</p>
               </div>
 
               {/* Ideia / Referência: cola um ou VÁRIOS links (Drive, post, Pinterest...)
@@ -1511,7 +1520,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label className="text-xs font-semibold">Mídia</label>
                 <button type="button" onClick={() => setBriefOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/[0.06] px-2.5 py-1 text-[11px] font-body font-bold text-primary hover:bg-primary/10 transition-colors">
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/[0.06] px-2.5 py-1 text-[0.6875rem] font-body font-bold text-primary hover:bg-primary/10 transition-colors">
                   <Palette className="h-3 w-3" /> Briefing de arte
                 </button>
               </div>
@@ -1578,6 +1587,18 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
   tagCatalog: PostTag[];
 }) {
   const [anchor, setAnchor] = useState(() => new Date());
+  /* OLHO DOS NOMES (Walter, 30/11/2026: "tem como colocar um olhinho, pra sair
+     essa parte dos editores? caso eu queria mandar pro cliente o print do
+     calendario", "pra nao aparecer o nome das pessoas"). Esconde só a pílula
+     de quem está com a peça. Fica lembrado neste aparelho. */
+  const [semNomes, setSemNomes] = useState(() => {
+    try { return localStorage.getItem("cria-cal-sem-nomes") === "1"; } catch { return false; }
+  });
+  const trocarNomes = () => setSemNomes((v) => {
+    const novo = !v;
+    try { localStorage.setItem("cria-cal-sem-nomes", novo ? "1" : "0"); } catch { /* sem armazenamento: vale só agora */ }
+    return novo;
+  });
   // Drag nativo (HTML5): o @hello-pangea/dnd não funciona em grid de calendário.
   const [dragId, setDragId] = useState<string | null>(null);
   const [overDay, setOverDay] = useState<string | null>(null);
@@ -1617,10 +1638,19 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
           <Button variant="outline" size="sm" className="h-9 w-9 p-0" aria-label="Próximo mês" onClick={() => setAnchor((a) => { const n = new Date(a); n.setMonth(n.getMonth() + 1); return n; })}>›</Button>
           <Button variant="outline" size="sm" className="h-8 px-2 text-xs ml-1" onClick={() => setAnchor(new Date())}>Hoje</Button>
         </div>
+        {parceiroDe && posts.some((p) => p.assignee_id) && (
+          <Button variant="outline" size="sm" onClick={trocarNomes} aria-pressed={semNomes}
+            title={semNomes ? "Mostrar quem está com cada peça" : "Esconder os nomes da equipe (pra mandar print pro cliente)"}
+            className={`h-8 px-2.5 text-xs gap-1.5 ${semNomes ? "border-primary text-primary" : ""}`}>
+            {semNomes ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            {/* Em 390px o nome do mês já ocupa a linha: no celular fica só o olho. */}
+            <span className="hidden sm:inline">{semNomes ? "Nomes escondidos" : "Esconder nomes"}</span>
+          </Button>
+        )}
       </div>
 
       <div className="hidden lg:grid lg:grid-cols-7 gap-2 mb-1">
-        {CAL_WD.map((w) => <p key={w} className="text-[10px] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">{w}</p>)}
+        {CAL_WD.map((w) => <p key={w} className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">{w}</p>)}
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
@@ -1644,7 +1674,7 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
                 <span className={`text-sm font-display font-bold ${isToday ? "text-primary" : "text-foreground"}`}>
                   {d.getDate()}
                   {/* No celular o cabeçalho de dias da semana some: o dia vai junto do número. */}
-                  <span className="lg:hidden ml-1 text-[10px] font-body font-semibold uppercase text-muted-foreground">{CAL_WD[d.getDay()]}</span>
+                  <span className="lg:hidden ml-1 text-[0.625rem] font-body font-semibold uppercase text-muted-foreground">{CAL_WD[d.getDay()]}</span>
                 </span>
                 {onNewAt && <button onClick={(e) => { e.stopPropagation(); onNewAt(iso); }} className="grid place-items-center h-7 w-7 -mr-1 text-muted-foreground hover:text-primary" aria-label="Novo post neste dia"><Plus className="h-3.5 w-3.5" /></button>}
               </div>
@@ -1652,7 +1682,7 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
                 const feita = c.status === "concluida";
                 return (
                   <span key={i} title={`Captação${c.capture_time ? ` às ${c.capture_time.slice(0, 5)}` : ""}${feita ? " (gravada)" : ""}`}
-                    className={`flex items-center gap-1 rounded-md px-1.5 py-[1px] text-[9.5px] font-body font-bold leading-4 truncate ${feita ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-emerald-600 text-white"}`}>
+                    className={`flex items-center gap-1 rounded-md px-1.5 py-[1px] text-[0.59375rem] font-body font-bold leading-4 truncate ${feita ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-emerald-600 text-white"}`}>
                     <Camera className="h-2.5 w-2.5 shrink-0" />
                     <span className="truncate">Captação{c.capture_time ? ` ${c.capture_time.slice(0, 5).replace(":00", "h")}` : ""}</span>
                   </span>
@@ -1673,26 +1703,26 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
                     style={{ ...formatColorVars(p.format), borderLeftWidth: 3 }}
                     className={`relative block w-full min-w-0 overflow-hidden rounded-lg border border-border ${FORMAT_BORDER_CLASS} bg-card px-1.5 py-1 text-left hover:bg-muted/40 transition-shadow cursor-grab active:cursor-grabbing ${dragId === p.id || mover.arraste?.id === p.id ? "opacity-50 shadow-lg" : ""}`}>
                     <span className="flex items-center gap-1 min-w-0">
-                      <span className={`shrink-0 text-[9px] font-body font-bold px-1.5 py-0.5 rounded-full ${st?.cls ?? ""}`}>{st?.label ?? "Pendente"}</span>
+                      <span className={`shrink-0 text-[0.5625rem] font-body font-bold px-1.5 py-0.5 rounded-full ${st?.cls ?? ""}`}>{st?.label ?? "Pendente"}</span>
                       {/* Com alguém da equipe: pílula violeta com o primeiro nome
                           (a cor de "parceiro" no app todo). Entregue fica verde. */}
-                      {p.assignee_id && (() => {
+                      {p.assignee_id && !semNomes && (() => {
                         const quem = parceiroDe?.(p.assignee_id);
                         const entregue = p.producao_status === "entregue";
                         return (
                           <span title={quem ? `Com ${quem.nome}${entregue ? " (entregue)" : ""}` : "Com parceiro"}
-                            className={`min-w-0 inline-flex items-center gap-0.5 text-[9px] font-body font-bold px-1.5 py-0.5 rounded-full ${entregue ? "bg-green-600 text-white" : "bg-violet-600 text-white"}`}>
+                            className={`min-w-0 inline-flex items-center gap-0.5 text-[0.5625rem] font-body font-bold px-1.5 py-0.5 rounded-full ${entregue ? "bg-green-600 text-white" : "bg-violet-600 text-white"}`}>
                             <Users className="h-2.5 w-2.5 shrink-0" />
                             <span className="truncate">{quem ? quem.nome.split(" ")[0] : "Parceiro"}</span>
                           </span>
                         );
                       })()}
                     </span>
-                    <p className="text-[11px] font-body font-semibold text-foreground leading-tight truncate mt-0.5">{p.title}</p>
+                    <p className="text-[0.6875rem] font-body font-semibold text-foreground leading-tight truncate mt-0.5">{p.title}</p>
                     {/* Formato e etiquetas na MESMA linha: a célula é apertada, então
                         a etiqueta entra como bolinha colorida (nome no tooltip). */}
                     <span className="flex items-center gap-1 min-w-0">
-                      <span className={`text-[9px] font-body font-bold uppercase truncate ${FORMAT_TEXT_CLASS}`}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span>
+                      <span className={`text-[0.5625rem] font-body font-bold uppercase truncate ${FORMAT_TEXT_CLASS}`}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span>
                       <TagDots ids={tagsByPost[p.id]} catalog={tagCatalog} />
                     </span>
                     {/* Mesmo selo do quadro (Walter, 04/11/2026: "no quadro aparece
@@ -1710,7 +1740,7 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
       {/* Posts ainda sem data: arraste pra um dia do calendário. */}
       {semData.length > 0 && (
         <div className="mt-4 rounded-xl border border-dashed border-border p-3">
-          <p className="text-[11px] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-2">
             Sem data ({semData.length})<span className="[@media(hover:none)]:hidden">, arraste pra um dia</span><span className="hidden [@media(hover:none)]:inline">, toque na alça e depois no dia</span>
           </p>
           <div className="flex gap-2 flex-wrap">
@@ -1722,9 +1752,9 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
                 type="button" onClick={() => { if (mover.movendo) return; onOpen(p); }}
                 style={{ ...formatColorVars(p.format), borderLeftWidth: 3 }}
                 className={`rounded-lg border border-border ${FORMAT_BORDER_CLASS} bg-card px-2 py-1.5 text-left hover:bg-muted/40 transition-shadow cursor-grab active:cursor-grabbing ${dragId === p.id ? "opacity-50 shadow-lg" : ""}`}>
-                <p className="text-[11px] font-body font-semibold text-foreground truncate max-w-[160px]">{p.title}</p>
+                <p className="text-[0.6875rem] font-body font-semibold text-foreground truncate max-w-[160px]">{p.title}</p>
                 <span className="flex items-center gap-1 min-w-0">
-                  <span className={`text-[9px] font-body font-bold uppercase ${FORMAT_TEXT_CLASS}`}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span>
+                  <span className={`text-[0.5625rem] font-body font-bold uppercase ${FORMAT_TEXT_CLASS}`}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span>
                   <TagDots ids={tagsByPost[p.id]} catalog={tagCatalog} />
                 </span>
               </button>

@@ -21,6 +21,8 @@ export type SavedRef = {
   status: "novo" | "usado";
   used_post_id: string | null;
   created_at: string;
+  /** Análise por link guardada no salvo (Walter, 30/11/2026). Forma em useReferencias (AnaliseDoLink). */
+  analise?: Record<string, unknown> | null;
 };
 
 export function useSavedRefs() {

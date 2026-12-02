@@ -8,34 +8,36 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useCrmClients, useCreateCrmClient } from "@/hooks/useCrm";
-import { connectInstagram } from "@/hooks/useSocialInsights";
 import { useForceLightTheme } from "@/hooks/useForceLightTheme";
 import { validateUpload } from "@/lib/upload-validation";
-import { ConviteInstagramCliente } from "@/components/accounts/ConviteInstagramCliente";
 import {
-  COR, FORMAS, TelaOnb, TopoOnb, TituloOnb, BotaoOnb, MicroOnb, Bicho, SeloPicotado,
+  COR, FORMAS, TelaOnb, TopoOnb, TituloOnb, BotaoOnb, MicroOnb, SeloPicotado,
   estiloMarcado, campoOnb, rotuloOnb,
 } from "@/components/onboarding/Pecas";
+import { promessaPendente, ROTA_DA_PROMESSA } from "@/lib/promessaAnuncio";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ONBOARDING DA SOCIAL MÍDIA / AGÊNCIA v3 (24/10/2026, mockup aprovado)
 
-   Cinco telas no visual da LP (antes eram quatro, sem boas-vindas):
+   Quatro telas no visual da LP:
      1. Boas-vindas ("Seus clientes numa aba só", grátis pra sempre)
      2. Sua marca        → profiles.name e profiles.brand_logo_url (white-label
                            das páginas que o cliente abre), com prévia ao vivo
      3. Primeiro cliente → crm_clients: name, instagram, color
-     4. Instagram dele   → conecta aqui (OAuth) ou gera o link pro cliente
-                           conectar do celular (ConviteInstagramCliente)
-     5. Cliente nº 001   → escolhe por onde começar e marca onboarding_completed
+     4. Cliente nº 001   → escolhe por onde começar
+
+   A TELA DO INSTAGRAM DO CLIENTE SAIU DAQUI (Walter, 30/11/2026: "Sim, tira").
+   Era a quarta de cinco: pedia o acesso do Instagram de um cliente a quem
+   tinha acabado de chegar, e 6 pessoas criaram o cliente e pararam nela ou na
+   seguinte. Conectar o Instagram continua na ficha do cliente.
 
    Substitui, na prática, a decisão de 04/06/2026 (nome, @, tema e quantos
    clientes atende + tela de módulos): o fluxo já tinha mudado em 23/09 e
    esta versão segue o mockup aprovado em 24/10.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const TOTAL = 5;
-const PERGUNTAS = 3; // telas 2, 3 e 4
+const TOTAL = 4;
+const PERGUNTAS = 2; // telas 2 e 3
 
 const CORES_CLIENTE = [
   { hex: COR.amarelo, nome: "Amarelo", tinta: COR.tinta },
@@ -66,10 +68,8 @@ export default function OnboardingAgencia() {
   const [corCliente, setCorCliente] = useState(0);
   const [clienteId, setClienteId] = useState<string | null>(searchParams.get("cliente"));
   const [salvando, setSalvando] = useState(false);
-  const [modoIg, setModoIg] = useState<"eu" | "cliente" | null>(null);
   const [acao, setAcao] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
-  const voltouDoInstagram = searchParams.get("ig") === "connected";
 
   useEffect(() => {
     if (isLoading || !profile) return;
@@ -109,12 +109,6 @@ export default function OnboardingAgencia() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientesCarregando]);
 
-  useEffect(() => {
-    if (voltouDoInstagram) toast.success("Instagram do cliente conectado.");
-    else if (searchParams.get("ig") === "error") toast.error("O Instagram não conectou. Dá pra tentar de novo pela ficha do cliente.");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const irPara = (n: number) => {
     setDirection(n > step ? 1 : -1);
     setStep(Math.max(1, Math.min(TOTAL, n)));
@@ -153,7 +147,7 @@ export default function OnboardingAgencia() {
   };
 
   const salvarCliente = async () => {
-    if (clienteId) { irPara(4); return; }
+    if (clienteId) { marcarFeito(); irPara(4); return; }
     if (!nomeCliente.trim()) { toast.error("Só o nome do cliente já basta."); return; }
     setSalvando(true);
     try {
@@ -163,14 +157,10 @@ export default function OnboardingAgencia() {
         color: CORES_CLIENTE[corCliente].hex,
       });
       setClienteId(c.id);
+      marcarFeito();
       irPara(4);
     } catch { /* o hook já mostra o toast (inclusive o limite da carteira) */ }
     finally { setSalvando(false); }
-  };
-
-  const conectarIgDoCliente = () => {
-    if (!clienteId) return;
-    void connectInstagram(clienteId, `/comecar-agencia?step=4&cliente=${clienteId}`);
   };
 
   const concluir = async (destino: string) => {
@@ -179,10 +169,38 @@ export default function OnboardingAgencia() {
     navigate(destino, { replace: true });
   };
 
+  /* CONCLUÍDO MAIS CEDO (Walter, 30/11/2026: "3 - ok"). O cadastro só era
+     marcado como feito no último botão da tela 5. Desde 17/11, 6 pessoas
+     criaram o cliente, saíram na tela do Instagram ou na de escolha e ficaram
+     contadas como "não fez o onboarding", recebendo e-mail de quem nunca
+     começou. O que importa aqui é ter passado do primeiro cliente: dali em
+     diante o resto é opcional, então a marca entra nesse ponto. */
+  const marcarFeito = () => {
+    if (profile?.onboarding_completed) return;
+    updateProfile.mutate({ onboarding_completed: true });
+  };
+
+  /* ATALHO PRA QUEM VEIO DO ANÚNCIO "CHUTA QUANTO SOBRA" (mesma data). Ela
+     clicou pra ver um número e encontrava logo, marca e Instagram antes: 5 das
+     7 contas que largaram o cadastro em menos de 10 minutos vinham de anúncio.
+     Com o atalho ela vai direto pra conta, que já cria o cliente. Marca e
+     Instagram continuam nas Configurações e na ficha, e o caminho completo
+     segue disponível no link de baixo. */
+  const veioPelaConta = promessaPendente(user) === "conta";
+  const irDiretoPraConta = async () => {
+    setSalvando(true);
+    try {
+      if (!(await garantirConta())) return;
+      try { await updateProfile.mutateAsync({ onboarding_completed: true }); } catch { /* segue: a conta já é de agência */ }
+      navigate(ROTA_DA_PROMESSA.conta, { replace: true });
+    } finally { setSalvando(false); }
+  };
+
   // Pular a tela da marca também abre a conta de agência: sem isso a pessoa
   // criava cliente e caía no app como criadora.
   const pular = async () => {
     if (step === 2 && !(await garantirConta())) return;
+    if (step === 3) marcarFeito();
     irPara(step + 1);
   };
 
@@ -196,7 +214,7 @@ export default function OnboardingAgencia() {
   const ACOES = [
     { titulo: "Mandar um post pra aprovar", desc: "O cliente recebe um link, abre no celular e aprova. Sem print no WhatsApp.", modulo: "Cria Post", cor: COR.verde, Icone: Send, cta: "Montar o primeiro post", destino: clienteId ? `/socialmidia/clientes/${clienteId}/posts` : "/socialmidia/clientes" },
     { titulo: "Agendar uma captação", desc: "Dia, hora e a lista de roteiros pra gravar, tudo numa folha.", modulo: "Cria Captação", cor: COR.rosa, Icone: CalendarClock, cta: "Agendar a captação", destino: clienteId ? `/socialmidia/clientes/${clienteId}/captacao` : "/socialmidia/captacao" },
-    { titulo: "Completar a ficha do cliente", desc: "Contrato, mensalidade, contatos e acessos num lugar só.", modulo: "Grátis", cor: COR.azul, Icone: FolderOpen, cta: "Abrir a ficha", destino: clienteId ? `/socialmidia/clientes/${clienteId}` : "/socialmidia/clientes" },
+    { titulo: "Completar a ficha do cliente", desc: "Contrato, mensalidade, contatos e o Instagram dele num lugar só.", modulo: "Grátis", cor: COR.azul, Icone: FolderOpen, cta: "Abrir a ficha", destino: clienteId ? `/socialmidia/clientes/${clienteId}` : "/socialmidia/clientes" },
   ];
 
   const slide = {
@@ -210,7 +228,18 @@ export default function OnboardingAgencia() {
     switch (step) {
       case 1: return (
         <>
-          <BotaoOnb onClick={() => irPara(2)}>Montar minha agência</BotaoOnb>
+          {veioPelaConta ? (
+            <>
+              <BotaoOnb onClick={() => void irDiretoPraConta()} disabled={salvando}>
+                {salvando ? <Loader2 className="h-5 w-5 animate-spin" /> : "Ver quanto sobra de um cliente"}
+              </BotaoOnb>
+              <button type="button" onClick={() => irPara(2)} className="mx-auto flex h-11 items-center text-[0.875rem] font-bold underline underline-offset-2" style={{ color: COR.tinta }}>
+                Montar minha agência primeiro
+              </button>
+            </>
+          ) : (
+            <BotaoOnb onClick={() => irPara(2)}>Montar minha agência</BotaoOnb>
+          )}
           {ehCriadoraVirando && (
             <p className="m-0 text-center text-[0.8125rem]" style={{ color: COR.apagado }}>
               Cria conteúdo pra você mesma? <Link to="/onboarding" className="font-bold underline underline-offset-2" style={{ color: COR.tinta }}>Sou criadora</Link>
@@ -220,15 +249,14 @@ export default function OnboardingAgencia() {
       );
       case 2: return (<><BotaoOnb onClick={() => void salvarAgencia()} disabled={salvando || subindoLogo}>{salvando ? <Loader2 className="h-5 w-5 animate-spin" /> : "Continuar"}</BotaoOnb><MicroOnb>Logo é opcional. PNG sem fundo fica melhor.</MicroOnb></>);
       case 3: return (<><BotaoOnb onClick={() => void salvarCliente()} disabled={salvando || (!clienteId && !nomeCli)}>{salvando ? <Loader2 className="h-5 w-5 animate-spin" /> : clienteId ? "Continuar" : "Criar a pasta"}</BotaoOnb><MicroOnb>Os outros clientes você adiciona na carteira.</MicroOnb></>);
-      case 4: return (<><BotaoOnb onClick={() => irPara(5)}>Continuar</BotaoOnb><MicroOnb>Precisa ser conta profissional do Instagram.</MicroOnb></>);
-      case 5: return (<><BotaoOnb onClick={() => void concluir(ACOES[acao].destino)}>{ACOES[acao].cta}</BotaoOnb><MicroOnb>Carteira, ficha, aprovações e agenda são grátis pra sempre.</MicroOnb></>);
+      case 4: return (<><BotaoOnb onClick={() => void concluir(ACOES[acao].destino)}>{ACOES[acao].cta}</BotaoOnb><MicroOnb>Carteira, ficha, aprovações e agenda são grátis pra sempre.</MicroOnb></>);
       default: return null;
     }
   })();
 
   return (
     <TelaOnb rodape={rodape}>
-      {step >= 2 && step <= 4 && (
+      {step >= 2 && step <= 3 && (
         <TopoOnb passo={step - 1} total={PERGUNTAS} onVoltar={() => irPara(step - 1)} onPular={() => void pular()} />
       )}
       <AnimatePresence mode="wait" custom={direction}>
@@ -352,53 +380,8 @@ export default function OnboardingAgencia() {
           </motion.div>
         )}
 
-        {/* ─── 4. Instagram do cliente ─── */}
+        {/* ─── 4. Cliente nº 001 ─── */}
         {step === 4 && (
-          <motion.div key="a4" {...anim}>
-            <TituloOnb antes="Traz os números" destaque="dele pra cá." sub="Conectado, o Instagram do cliente alimenta o relatório e a Cria IA aprende o que já funciona no perfil." />
-            <div aria-hidden="true" className="relative mt-4 h-[140px]">
-              <span className="absolute left-10 top-6">
-                <Bicho cor={cor.hex} forma={FORMAS[0]} giro={-8} tamanho={92} />
-              </span>
-              <svg width="120" height="40" viewBox="0 0 120 40" className="absolute left-[132px] top-12" fill="none" stroke={COR.tinta} strokeWidth="2.4" strokeLinecap="round" strokeDasharray={voltouDoInstagram ? "0" : "6 8"}><path d="M4 30c30-30 80-30 112-6" /></svg>
-              <span className="absolute right-10 top-5 grid h-24 w-24 rotate-[7deg] place-items-center rounded-[28px]" style={{ background: COR.rosa }}>
-                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke={COR.tinta} strokeWidth="1.8" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill={COR.tinta} /></svg>
-              </span>
-              {voltouDoInstagram && <span className="absolute left-[166px] top-1 -rotate-[4deg] rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: COR.verde }}>conectado</span>}
-            </div>
-
-            <div className="mt-1 flex flex-col gap-2.5">
-              <div className="flex items-center gap-3 rounded-[22px] border-2 p-3.5" style={{ background: COR.papel, borderColor: voltouDoInstagram ? COR.verde : COR.borda }}>
-                <div className="flex-1">
-                  <p className="m-0 font-display text-[0.96875rem] font-bold">Eu tenho o acesso</p>
-                  <p className="m-0 mt-0.5 text-[0.78125rem] leading-snug" style={{ color: COR.apagado }}>{voltouDoInstagram ? "Conectado. Os números aparecem na ficha em alguns minutos." : "Abre o Instagram, você autoriza e volta pra cá."}</p>
-                </div>
-                {voltouDoInstagram
-                  ? <span className="grid h-11 w-11 place-items-center rounded-full" style={{ background: COR.verde }}><Check className="h-5 w-5" strokeWidth={3} /></span>
-                  : <button type="button" onClick={conectarIgDoCliente} disabled={!clienteId} className="h-11 shrink-0 rounded-full px-4 font-display text-sm font-bold disabled:opacity-40" style={{ background: COR.tinta, color: COR.papel }}>Conectar</button>}
-              </div>
-              {!voltouDoInstagram && (
-                <div className="rounded-[22px] border-2 p-3.5" style={{ background: COR.papel, borderColor: modoIg === "cliente" ? COR.tinta : COR.borda }}>
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1">
-                      <p className="m-0 font-display text-[0.96875rem] font-bold">O cliente conecta</p>
-                      <p className="m-0 mt-0.5 text-[0.78125rem] leading-snug" style={{ color: COR.apagado }}>Você manda um link no WhatsApp e ele autoriza do celular dele.</p>
-                    </div>
-                    {modoIg !== "cliente" && (
-                      <button type="button" onClick={() => setModoIg("cliente")} disabled={!clienteId} className="h-11 shrink-0 rounded-full border-2 px-4 font-display text-sm font-bold disabled:opacity-40" style={{ borderColor: COR.tinta }}>Gerar link</button>
-                    )}
-                  </div>
-                  {modoIg === "cliente" && clienteId && (
-                    <div className="mt-3"><ConviteInstagramCliente crmClientId={clienteId} nomeCliente={nomeCli || null} /></div>
-                  )}
-                </div>
-              )}
-            </div>
-          </motion.div>
-        )}
-
-        {/* ─── 5. Cliente nº 001 ─── */}
-        {step === 5 && (
           <motion.div key="a5" {...anim} className="pt-4">
             <div className="flex items-center gap-4">
               <SeloPicotado giro={-5} className="shrink-0 p-2.5">

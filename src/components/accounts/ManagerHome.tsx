@@ -42,8 +42,8 @@ function Atalho({ to, color, icon: Icon, label, hint }: {
       <span className="grid h-9 w-9 place-items-center rounded-xl mb-2" style={{ background: `${hex}1f`, color: hex }}>
         <Icon className="h-4 w-4" />
       </span>
-      <p className="text-[13.5px] font-display font-bold text-foreground leading-none">{label}</p>
-      <p className="text-[11px] font-body text-muted-foreground mt-1">{hint}</p>
+      <p className="text-[0.84375rem] font-display font-bold text-foreground leading-none">{label}</p>
+      <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">{hint}</p>
     </Link>
   );
 }
@@ -302,7 +302,7 @@ export function ManagerHome({ embedded = false }: { embedded?: boolean }) {
                           </p>
                         )}
                         {account.niche && (
-                          <p className="text-[11px] text-muted-foreground font-body truncate mt-0.5">
+                          <p className="text-[0.6875rem] text-muted-foreground font-body truncate mt-0.5">
                             {account.niche}
                           </p>
                         )}
@@ -316,13 +316,13 @@ export function ManagerHome({ embedded = false }: { embedded?: boolean }) {
                         <div className="flex items-center gap-2 flex-wrap">
                           {ov.pendentes > 0 && (
                             <button type="button" onClick={goToApprovals}
-                              className="text-[11px] font-body font-semibold px-2 py-1 rounded-full bg-yellow-100 text-yellow-900 border border-yellow-300 hover:bg-yellow-200 transition-colors">
+                              className="text-[0.6875rem] font-body font-semibold px-2 py-1 rounded-full bg-yellow-100 text-yellow-900 border border-yellow-300 hover:bg-yellow-200 transition-colors">
                               {ov.pendentes} aguardando aprovação
                             </button>
                           )}
                           {ov.ajustes > 0 && (
                             <button type="button" onClick={goToApprovals}
-                              className="text-[11px] font-body font-semibold px-2 py-1 rounded-full bg-orange-100 text-orange-800 border border-orange-200 hover:bg-orange-200 transition-colors">
+                              className="text-[0.6875rem] font-body font-semibold px-2 py-1 rounded-full bg-orange-100 text-orange-800 border border-orange-200 hover:bg-orange-200 transition-colors">
                               {ov.ajustes} em ajuste
                             </button>
                           )}
@@ -388,7 +388,7 @@ export function ManagerHome({ embedded = false }: { embedded?: boolean }) {
                     Compartilhe seu cupom com seus clientes.
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/15 text-primary text-[11px] font-body font-semibold shrink-0">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/15 text-primary text-[0.6875rem] font-body font-semibold shrink-0">
                   <Check className="h-3 w-3" /> Aprovada
                 </span>
               </div>
@@ -399,7 +399,7 @@ export function ManagerHome({ embedded = false }: { embedded?: boolean }) {
                     <Ticket className="h-5 w-5 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                    <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">
                       Seu cupom
                       {partner.coupon_type === "client_discount" && partner.coupon_discount_pct
                         ? ` · ${partner.coupon_discount_pct}% off ${
@@ -505,11 +505,11 @@ export function ManagerHome({ embedded = false }: { embedded?: boolean }) {
                 className="rounded-xl"
               />
               {emailIsSameAsManager && (
-                <p className="text-[11px] text-destructive font-body">
+                <p className="text-[0.6875rem] text-destructive font-body">
                   Use um e-mail diferente do seu de gestora ({managerEmail}).
                 </p>
               )}
-              <p className="text-[11px] text-muted-foreground font-body">
+              <p className="text-[0.6875rem] text-muted-foreground font-body">
                 Você não pode usar o mesmo e-mail da sua conta de gestora.
               </p>
             </div>
@@ -539,16 +539,16 @@ export function ManagerHome({ embedded = false }: { embedded?: boolean }) {
                           {plan.name}
                         </span>
                         {plan.highlighted && (
-                          <span className="text-[9px] uppercase tracking-wider font-body font-semibold text-primary shrink-0">
+                          <span className="text-[0.5625rem] uppercase tracking-wider font-body font-semibold text-primary shrink-0">
                             Recomendado
                           </span>
                         )}
                       </div>
-                      <p className="text-base font-display font-bold text-foreground mt-1">{plan.price}<span className="text-[10px] text-muted-foreground font-body font-normal">/mês</span></p>
-                      <p className="text-[11px] text-muted-foreground font-body mt-0.5 line-clamp-2">{plan.tagline}</p>
+                      <p className="text-base font-display font-bold text-foreground mt-1">{plan.price}<span className="text-[0.625rem] text-muted-foreground font-body font-normal">/mês</span></p>
+                      <p className="text-[0.6875rem] text-muted-foreground font-body mt-0.5 line-clamp-2">{plan.tagline}</p>
                       <ul className="mt-2 space-y-1">
                         {plan.features.map((f) => (
-                          <li key={f} className="flex items-start gap-1.5 text-[11px] font-body text-foreground/85">
+                          <li key={f} className="flex items-start gap-1.5 text-[0.6875rem] font-body text-foreground/85">
                             <Check className="h-3 w-3 text-primary shrink-0 mt-0.5" />
                             <span className="min-w-0 break-words">{f}</span>
                           </li>
@@ -569,7 +569,7 @@ export function ManagerHome({ embedded = false }: { embedded?: boolean }) {
                   disabled={selfSubSubmitting}
                   className="rounded-xl font-mono text-sm"
                 />
-                <p className="text-[11px] text-muted-foreground font-body">
+                <p className="text-[0.6875rem] text-muted-foreground font-body">
                   Você pode usar o próprio cupom nesse fluxo (exceção ao bloqueio de auto-indicação).
                 </p>
               </div>

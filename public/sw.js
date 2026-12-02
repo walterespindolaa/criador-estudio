@@ -83,9 +83,18 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
+      /* SEM QUEBRAR QUEM ESTÁ COM O APP ABERTO (Walter, 30/11/2026: "o sistema
+         volta e meia da umas quebras e carrega de novo"). Antes o activate
+         apagava na hora os arquivos da versão anterior. Quem estava com o Cria
+         aberto, ao trocar de tela, pedia um pedaço da versão velha que não
+         existia mais: erro, e o ErrorBoundary recarregava a página. Agora os
+         arquivos (/assets) das 2 versões anteriores ficam guardados; o resto
+         (shell, fontes, imagens) continua sendo trocado. */
       const keys = await caches.keys();
+      const assetsVelhos = keys.filter((k) => k.startsWith("cria-assets-") && k !== ASSETS);
+      const manter = new Set(assetsVelhos.slice(-2));
       await Promise.all(
-        keys.filter((k) => k.startsWith("cria-") && !k.endsWith(VERSION)).map((k) => caches.delete(k)),
+        keys.filter((k) => k.startsWith("cria-") && !k.endsWith(VERSION) && !manter.has(k)).map((k) => caches.delete(k)),
       );
       await self.clients.claim();
     })(),
@@ -109,6 +118,10 @@ async function cacheFirst(req, cacheName) {
   // não casava e a tela não abria sem internet (29/11/2026).
   const hit = await cache.match(req, { ignoreVary: true });
   if (hit) return hit;
+  // Pedaço de uma versão anterior que ainda está aberta: procura nos caches
+  // guardados (o servidor já não tem os arquivos da versão velha).
+  const antigo = await caches.match(req, { ignoreVary: true });
+  if (antigo) return antigo;
   try {
     const res = await fetch(req);
     if (res.ok) cache.put(req, res.clone());

@@ -11,7 +11,9 @@ export function Cartao({ children, className, cor }: { children: ReactNode; clas
   return (
     <div
       className={cn("rounded-2xl border-2 p-4 min-w-0", className)}
-      style={{ borderColor: TINTA, boxShadow: `2px 2px 0 ${TINTA}`, background: cor ?? "#fff" }}
+      // Sem cor própria, o cartão é o cartão do modo (no escuro era branco fixo
+      // com título claro por cima, ilegível; Walter, 02/12/2026).
+      style={{ borderColor: TINTA, boxShadow: `2px 2px 0 ${TINTA}`, background: cor ?? "hsl(var(--card))" }}
     >
       {children}
     </div>
@@ -48,7 +50,7 @@ export function Pilula({ ativo, onClick, children, disabled, title }: {
       title={title}
       className={cn(
         "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1 text-[0.78125rem] font-bold transition-colors",
-        ativo ? "bg-foreground text-background" : "bg-card text-[#1D1B18] hover:bg-[#F4EDDF]",
+        ativo ? "bg-foreground text-background" : "bg-card text-foreground hover:bg-muted",
         disabled && "opacity-45 cursor-not-allowed hover:bg-white",
       )}
       style={{ borderColor: TINTA }}

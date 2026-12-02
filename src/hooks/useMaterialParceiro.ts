@@ -60,6 +60,8 @@ export type MaterialAberto = {
   papel: "agencia" | "parceiro";
   titulo: string;
   briefing: string | null;
+  /** Copy da arte (01/12/2026). */
+  copy?: string | null;
   tipo: string | null;
   status: string;
   producao_status: EtapaProducao;
@@ -76,7 +78,7 @@ export type MaterialAberto = {
   cliente_nome: string;
   cliente_cor: string | null;
   cliente_logo: string | null;
-  comentarios: { id: string; papel: "social_media" | "parceiro"; texto: string; em: string }[];
+  comentarios: { id: string; papel: "social_media" | "parceiro" | "cliente"; texto: string; em: string }[];
 };
 
 /** Rótulo dos tipos que o banco guarda em `kind`. */

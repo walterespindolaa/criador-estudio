@@ -40,6 +40,13 @@ export function isDarkColor(hex: string): boolean {
  * Apply sidebar color to CSS variables with auto-contrast.
  * Pass empty string or null to reset to theme defaults.
  */
+/** Área da social mídia, pela rota: vale já no boot, antes do React montar. */
+export function naSocialMidia(): boolean {
+  try { return /^\/socialmidia(\/|$)/.test(window.location.pathname); } catch { return false; }
+}
+// Beges que vinham de fábrica na barra. Na social mídia viram o branco do tema (Walter, 02/12/2026).
+const BARRAS_BEGES = ["#F2EDE6", "#F5F3E7"];
+
 let ultimaBarra: string | null = null;
 
 /* Modo trocou (lib/tema.ts): pinta de novo a barra que a pessoa escolheu. */
@@ -50,6 +57,7 @@ export function reaplicarBarra() {
 export function applySidebarColor(hex: string | null | undefined) {
   const root = document.documentElement;
   ultimaBarra = hex || null;
+  if (hex && naSocialMidia() && BARRAS_BEGES.includes(hex.toUpperCase())) hex = null;
   // Barra clara (creme, bege, branco...) no modo escuro virava uma faixa
   // branca do lado da tela escura (Walter, 29/11/2026, modo escuro de verdade).
   // No escuro, só vale a barra escura ou o vidro; a clara volta pro padrão.

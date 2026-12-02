@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bookmark, Plus, Loader2, Search, Play, MoreVertical, Trash2, FolderInput, ExternalLink, PenLine, Instagram, Music2, ImageOff, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
+import { Bookmark, Plus, Loader2, Search, Play, MoreVertical, Trash2, FolderInput, ExternalLink, PenLine, ScanSearch, Instagram, Music2, ImageOff, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { useSavedRefs, useSavedFolders, useAddSavedRef, useUpdateSavedRef, useDeleteSavedRef, useRefreshSavedCover, useRecoverMissingCovers, type SavedRef } from "@/hooks/useSavedRefs";
 import { usePosts } from "@/hooks/usePosts";
 import { confirmar, perguntar } from "@/components/shared/Confirm";
+import { AnaliseLink } from "@/components/ideas/AnaliseLink";
 
 // Sentinelas do seletor de pasta (não colidem com nomes reais de pasta).
 const FOLDER_NONE = "__none__";
@@ -41,6 +42,9 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
   const [activeFolder, setActiveFolder] = useState<string | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  // Análise por link (Walter, 30/11/2026): abre no salvo, cada nível roda no toque.
+  const [analisarId, setAnalisarId] = useState<string | null>(null);
+  const analisando = refs.find((r) => r.id === analisarId) ?? null;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -131,7 +135,7 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
             <Input value={newFolder} onChange={(e) => setNewFolder(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }} placeholder="Pasta (ex.: Ganchos)" className="w-full sm:w-52 h-9" autoFocus={folders.length > 0 && folderSel === FOLDER_NEW} />
           )}
         </div>
-        <p className="text-[0.6875rem] font-body text-muted-foreground">Puxa a capa e a legenda do post automaticamente. Depois é só categorizar e usar como referência.</p>
+        <p className="text-[0.6875rem] font-body text-muted-foreground">Puxa a capa e a legenda do post automaticamente. Toque em Analisar pra ver o gancho, o formato e a sua versão.</p>
       </div>
 
       {/* Busca + pastas */}
@@ -187,7 +191,7 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
             {paged.map((r) => (
               <SavedCard key={r.id} r={r} open={menuId === r.id} onToggleMenu={() => setMenuId(menuId === r.id ? null : r.id)}
                 onOpen={() => window.open(r.url, "_blank", "noopener")}
-                onCriar={() => criarPost(r)} onMove={() => move(r)} onDelete={async () => { setMenuId(null); if (await confirmar({ titulo: "Excluir esta referência salva?", acao: "Excluir", destrutivo: true })) del.mutate(r.id); }}
+                onCriar={() => criarPost(r)} onAnalisar={() => { setMenuId(null); setAnalisarId(r.id); }} onMove={() => move(r)} onDelete={async () => { setMenuId(null); if (await confirmar({ titulo: "Excluir esta referência salva?", acao: "Excluir", destrutivo: true })) del.mutate(r.id); }}
                 onRefreshCover={() => refreshCover.mutate({ id: r.id, url: r.url })}
                 refreshing={refreshCover.isPending && refreshCover.variables?.id === r.id}
                 loadingCover={add.pendingPreviewIds.has(r.id)} />
@@ -207,12 +211,13 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
           )}
         </>
       )}
+      {analisando && <AnaliseLink salvo={analisando} aoFechar={() => setAnalisarId(null)} />}
     </div>
   );
 }
 
-function SavedCard({ r, open, onToggleMenu, onOpen, onCriar, onMove, onDelete, onRefreshCover, refreshing, loadingCover }: {
-  r: SavedRef; open: boolean; onToggleMenu: () => void; onOpen: () => void; onCriar: () => void; onMove: () => void; onDelete: () => void;
+function SavedCard({ r, open, onToggleMenu, onOpen, onCriar, onAnalisar, onMove, onDelete, onRefreshCover, refreshing, loadingCover }: {
+  r: SavedRef; open: boolean; onToggleMenu: () => void; onOpen: () => void; onCriar: () => void; onAnalisar: () => void; onMove: () => void; onDelete: () => void;
   onRefreshCover: () => void; refreshing: boolean; loadingCover: boolean;
 }) {
   const pressTimer = useRef<number | null>(null);
@@ -260,9 +265,14 @@ function SavedCard({ r, open, onToggleMenu, onOpen, onCriar, onMove, onDelete, o
       </div>
       {/* Ações visíveis abaixo do post. No mobile os alvos crescem (h-9) pra tocar; no desktop encolhem. */}
       <div className="px-2 pb-2 sm:px-1.5 sm:pb-1.5 space-y-1.5 sm:space-y-1">
-        <Button size="sm" className="w-full h-9 sm:h-7 text-xs sm:text-[0.625rem] px-1" onClick={onCriar}>
-          <PenLine className="h-3.5 w-3.5 sm:h-3 sm:w-3 mr-1" /> Criar post
-        </Button>
+        <div className="grid grid-cols-2 gap-1.5 sm:gap-1">
+          <Button size="sm" variant="outline" className="h-9 sm:h-7 text-xs sm:text-[0.625rem] px-1" onClick={onAnalisar}>
+            <ScanSearch className="h-3.5 w-3.5 sm:h-3 sm:w-3 mr-1" /> {r.analise ? "Análise" : "Analisar"}
+          </Button>
+          <Button size="sm" className="h-9 sm:h-7 text-xs sm:text-[0.625rem] px-1" onClick={onCriar}>
+            <PenLine className="h-3.5 w-3.5 sm:h-3 sm:w-3 mr-1" /> Criar post
+          </Button>
+        </div>
         <div className="flex items-center gap-1.5 sm:gap-1">
           <button onClick={onOpen} title="Abrir original" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground"><ExternalLink className="h-4 w-4 sm:h-3 sm:w-3" /></button>
           <button onClick={onRefreshCover} disabled={refreshing} title="Atualizar capa" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground disabled:opacity-50"><RefreshCw className={cn("h-4 w-4 sm:h-3 sm:w-3", refreshing && "animate-spin")} /></button>

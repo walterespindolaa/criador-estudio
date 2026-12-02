@@ -28,6 +28,26 @@ const dataCurta = (iso: string | null) => iso ? new Date(iso).toLocaleDateString
    padrao Cria"): cada rede usa a mesma linha do Instagram conectado (fundo
    laranja claro, borda, avatar de 40px, botões iguais) e os avisos viram os
    selos do resumo de Configurações, sem caixa amarela solta. */
+/* AVISO DO YOUTUBE (Walter, 30/11/2026, auditoria da API do YouTube). O Google
+   pede que a tela onde a pessoa conecta o canal mostre, junto da marca do
+   YouTube, o link da nossa Política de Privacidade, os Termos de Serviço do
+   YouTube e a Política de Privacidade do Google. */
+function AvisoYouTube() {
+  const link = "font-semibold text-primary underline underline-offset-2";
+  return (
+    <p className="px-1 text-xs font-body text-muted-foreground leading-relaxed">
+      A publicação no YouTube usa os Serviços de API do YouTube. Ao conectar, você concorda com os{" "}
+      <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className={link}>Termos de Serviço do YouTube</a>.
+      Veja como tratamos seus dados na nossa{" "}
+      <a href="/privacidade" target="_blank" rel="noopener noreferrer" className={link}>Política de Privacidade</a>{" "}
+      e na{" "}
+      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className={link}>Política de Privacidade do Google</a>.
+      Você pode revogar o acesso em{" "}
+      <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noopener noreferrer" className={link}>permissões da Conta Google</a>.
+    </p>
+  );
+}
+
 function BlocoRede({ rede, c, onDesconectar, desconectando }: { rede: RedeNova; c: ConexaoPropria | null; onDesconectar: () => void; desconectando: boolean }) {
   const [indo, setIndo] = useState(false);
   const nome = NOME_REDE[rede];
@@ -105,7 +125,12 @@ export function RedesParaPublicar({ userId, master }: { userId: string | null | 
           <div className="space-y-3">
             {ORDEM.filter((r) => redeLiberada(r, master)).map((r) => {
               const c = porRede(r);
-              return <BlocoRede key={r} rede={r} c={c} desconectando={desconectar.isPending} onDesconectar={() => c && desconectar.mutate(c)} />;
+              return (
+                <div key={r} className="space-y-2">
+                  <BlocoRede rede={r} c={c} desconectando={desconectar.isPending} onDesconectar={() => c && desconectar.mutate(c)} />
+                  {r === "youtube" && <AvisoYouTube />}
+                </div>
+              );
             })}
           </div>
         )}

@@ -84,3 +84,14 @@ export const LIMITE_TOURS_VISTOS = 3;
 export function deveMostrarBoasVindas(vistos: Set<string>, variante: VarianteBoasVindas): boolean {
   return !vistos.has(BOAS_VINDAS[variante].id) && vistos.size < LIMITE_TOURS_VISTOS;
 }
+
+/* Chave do pedido "abre as boas-vindas" que atravessa a tela de entrada. O
+   main.tsx grava quando o app abre com ?boasvindas=1; o TourProvider lê e apaga. */
+export const PEDIDO_BOAS_VINDAS = "cria.boasvindas-pedido";
+
+/** Roda uma vez, na abertura do app, antes de qualquer redirecionamento. */
+export function guardarPedidoDeBoasVindas(search: string): void {
+  try {
+    if (new URLSearchParams(search).get("boasvindas") === "1") sessionStorage.setItem(PEDIDO_BOAS_VINDAS, "1");
+  } catch { /* navegador sem sessionStorage: o link só funciona pra quem já está logado */ }
+}

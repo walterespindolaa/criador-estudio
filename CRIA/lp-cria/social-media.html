@@ -734,6 +734,52 @@ section.dobrado .dobra-btn .seta{transform:none}
 .pc-lista small{display:block;font-size:.84rem;opacity:.72;margin-top:4px;line-height:1.4}
 @media(max-width:820px){#parceiros{padding:52px 0}.pc-grid{grid-template-columns:1fr;gap:22px}#parceiros .btn{width:100%;justify-content:center}
   .pc-lista{gap:10px}.pc-lista li{grid-template-columns:1fr;gap:6px;padding:12px;border-radius:16px;box-shadow:3px 3px 0 var(--ink)}.pc-lista .ib{width:34px;height:34px;padding:8px}.pc-lista small{display:none}.pc-lista b{font-size:.92rem}}
+
+/* ---------- Referências / Radar (30/11/2026, mockup aprovado pelo Walter) ----------
+   Mesmo desenho nas 4 LPs: texto + 3 passos de um lado, cartão do app do outro.
+   No celular a ordem vira texto, cartão, passos (grid-template-areas). */
+.rf{position:relative;overflow:hidden;padding:88px 0;background:var(--creme)}
+.rf-blob{position:absolute;border-radius:48% 52% 44% 56%;pointer-events:none;z-index:0}
+.rf-grade{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"txt app" "pas app";column-gap:52px;align-items:center;position:relative;z-index:1}
+.rf-txt{grid-area:txt;align-self:end}.rf-app{grid-area:app}.rf-pas{grid-area:pas;align-self:start}
+.rf-kicker{display:inline-block;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--laranja);border-radius:99px;padding:6px 14px;transform:rotate(-2deg);margin:0}
+.rf h2{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:clamp(32px,4.2vw,48px);line-height:1.02;letter-spacing:-.01em;margin:14px 0 12px;max-width:17ch;text-wrap:balance}
+.rf h2 .rf-sc{font-family:'Grand Hotel',cursive;font-weight:400;letter-spacing:0;color:var(--azul);font-size:1.15em}
+.rf-sub{font-size:17px;line-height:1.55;max-width:48ch;margin:0;color:#3d3a33}
+.rf-passos{display:flex;flex-direction:column;gap:12px;margin:26px 0;padding:0;list-style:none}
+.rf-passo{display:flex;gap:12px;align-items:flex-start;background:#FDFBF5;border:2px solid var(--ink);border-radius:18px;padding:12px 14px;box-shadow:3px 4px 0 var(--ink)}
+.rf-n{flex:0 0 auto;width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:18px;color:#fff}
+.rf-passo b{display:block;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:18px;line-height:1.15}
+.rf-passo small{display:block;font-size:15px;line-height:1.45;color:#3d3a33;margin-top:2px}
+.rf-plano{font-size:13.5px;line-height:1.5;color:#3d3a33;margin:12px 0 0}
+.rf-plano b{background:var(--amarelo);padding:1px 6px;border-radius:6px;color:var(--ink)}
+/* cartão do app */
+.rf-app{background:#FDFBF5;border:2px solid var(--ink);border-radius:26px;padding:16px;box-shadow:6px 8px 0 var(--ink);max-width:430px;width:100%;justify-self:center;position:relative;color:var(--ink)}
+.rf-sticker{position:absolute;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:13px;border:2px solid var(--ink);border-radius:99px;padding:6px 12px;background:var(--rosa);color:var(--ink);transform:rotate(6deg);right:-14px;top:-16px;box-shadow:2px 3px 0 var(--ink);white-space:nowrap}
+.rf-perfil{display:flex;gap:12px;align-items:center;border:2px solid var(--ink);border-radius:18px;padding:10px;background:#ECE8D5}
+.rf-av{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:2px solid var(--ink);background:var(--amarelo);display:grid;place-items:center;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:20px}
+.rf-perfil b{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:18px;line-height:1.1;display:block}
+.rf-perfil small{color:#3d3a33;font-size:13px}
+.rf-post{display:flex;gap:10px;align-items:center;border:1.5px solid #ddd6c2;border-radius:16px;padding:8px;margin-top:9px;background:#fff}
+.rf-th{width:46px;height:62px;border-radius:10px;flex:0 0 auto;position:relative}
+.rf-th i{position:absolute;right:3px;top:3px;font-family:'Roboto',sans-serif;font-weight:800;font-size:10px;font-style:normal;background:var(--verde);color:#fff;border-radius:99px;padding:1px 5px}
+.rf-post b{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:14px;line-height:1.2;display:block}
+.rf-post small{font-size:12px;color:#5d584f}
+.rf-rev{margin-top:10px;background:#FFF1EA;border-radius:16px;padding:10px 12px;font-size:13.5px;line-height:1.45}
+.rf-rev em{display:block;font-family:'Roboto',sans-serif;font-weight:800;font-size:10.5px;font-style:normal;letter-spacing:1px;text-transform:uppercase;color:#8a5a45;margin-top:4px}
+.rf-rev em:first-child{margin-top:0}
+.rf-rev b{font-family:'Baloo 2',sans-serif;font-size:15px;line-height:1.25}
+@media(max-width:860px){
+  .rf{padding:56px 0}
+  .rf-grade{grid-template-columns:1fr;grid-template-areas:"txt" "app" "pas";row-gap:28px}
+  .rf h2{font-size:clamp(30px,8.6vw,40px)}
+  .rf-sub{font-size:16px}
+  .rf-app{box-shadow:4px 6px 0 var(--ink)}
+  .rf-sticker{right:-4px}
+  .rf-passos{margin-top:0}
+  .rf-passo small,.rf-so-desk{display:none}
+  .rf-pas .btn{width:100%;max-width:none;justify-content:center}
+}
 </style>
 </head>
 <body>
@@ -868,6 +914,36 @@ section.dobrado .dobra-btn .seta{transform:none}
 @media(max-width:560px){.sem-grid{grid-template-columns:1fr}}
 </style>
 
+<!-- CRIA RADAR (Walter, 30/11/2026, mockup aprovado: https://claude.ai/artifact/EtBCUdBvdSxkEPxr8PfVoX). Perfis do exemplo inventados de propósito. -->
+<section id="radar-porque" class="rf">
+  <i class="rf-blob" style="width:260px;height:220px;background:var(--amarelo);left:-110px;bottom:-90px" aria-hidden="true"></i>
+  <i class="rf-blob" style="width:150px;height:130px;background:var(--rosa);right:38%;top:-70px;opacity:.85" aria-hidden="true"></i>
+  <div class="container">
+    <div class="rf-grade">
+      <div class="rf-txt reveal">
+        <span class="rf-kicker">Cria Radar</span>
+        <h2>Viu o concorrente do seu cliente bombar? Descubra <span class="rf-sc">o porquê</span> antes da próxima reunião.</h2>
+        <p class="rf-sub">O Radar acompanha os concorrentes de cada cliente, mostra o que passou da média e desmonta o post: gancho, formato e o que segurou quem assistia. Você entra na reunião com a pauta na mão.</p>
+      </div>
+      <div class="rf-app reveal">
+        <span class="rf-sticker">8x a média</span>
+        <div class="rf-perfil"><span class="rf-av" style="background:var(--rosa)">F</span><div><b>Forno da Vila</b><small>@fornodavila · concorrente da Padaria Central</small></div></div>
+        <div class="rf-post"><span class="rf-th" style="background:linear-gradient(160deg,#7a3b12,#e0a15a)"><i>8x</i></span><div><b>"A primeira fornada sai às 5h40. Vem ver."</b><small>96 mil views · 8x a média deles</small></div></div>
+        <div class="rf-post rf-so-desk"><span class="rf-th" style="background:linear-gradient(160deg,#01A652,#FFCF03)"><i>3x</i></span><div><b>"Quanto custa um pão de verdade"</b><small>41 mil views · 3x a média</small></div></div>
+        <div class="rf-rev"><em>Por que funcionou</em>Bastidor real nos 2 primeiros segundos, com hora marcada. Parece convite, não anúncio.<em>A pauta pro cliente</em><b>"6h da manhã na Padaria Central: o que sai do forno antes de abrir a porta"</b></div>
+      </div>
+      <div class="rf-pas reveal">
+        <ol class="rf-passos">
+          <li class="rf-passo"><span class="rf-n" style="background:var(--azul);color:#fff">1</span><div><b>Coloque os concorrentes de cada cliente</b><small>O @ de cada um, dentro da ficha do cliente.</small></div></li>
+          <li class="rf-passo"><span class="rf-n" style="background:var(--rosa);color:var(--ink)">2</span><div><b>Veja o que bombou com eles</b><small>Os posts que passaram da média do próprio perfil, com quantas vezes.</small></div></li>
+          <li class="rf-passo"><span class="rf-n" style="background:var(--laranja);color:#fff">3</span><div><b>Leve a pauta pronta</b><small>Por que funcionou e a versão pro seu cliente, no tom dele. A ideia, nunca a cópia.</small></div></li>
+        </ol>
+        <a class="btn btn-laranja" href="https://app.criasocialclub.com.br/signup?tipo=manager">Criar conta grátis</a>
+        <p class="rf-plano"><b>Cria Radar</b>, R$ 49,90 por mês. A conta de social mídia é grátis.</p>
+      </div>
+    </div>
+  </div>
+</section>
 <section id="novidades"><div class="container"><div class="nv-head reveal"><div><span class="kicker" style="background:var(--laranja)">Saiu do forno</span><h2>O que tem de <span class="script" style="color:var(--azul);font-size:1.12em">novo</span> no Cria</h2><p>O que acabou de sair pro lado de quem atende clientes, e o que vem aí.</p></div><div class="nv-setas"><button type="button" aria-label="Voltar" data-nv="-1">‹</button><button type="button" aria-label="Avançar" data-nv="1">›</button></div></div><div class="nv-trilho" id="nvTrilho"><a class="nv-card" href="#criakut"><div class="nv-media"><div class="mq-perfil"><div class="capa"><i style="width:160px;height:140px;background:#2A4BDF;opacity:.8;right:-30px;top:-50px"></i><i style="width:90px;height:80px;background:#F2C21E;opacity:.7;left:30%;top:30%"></i></div><div class="ava">CM</div><div class="txt"><b>Carol Menezes</b><small>Designer · Editora de vídeo · Itajaí</small></div><div class="chips"><span>Saúde</span><span>Minimalista</span><span>★ 4,9</span></div></div><span class="nv-selo breve">Em breve</span></div><div class="nv-corpo"><h3>Criakut</h3><p>Criadora te acha por cidade e nicho, e você acha designer e editor pros seus clientes.</p><div class="nv-pe"><span class="plano">Em breve</span><span class="ir">ver →</span></div></div></a><a class="nv-card" href="#criakut"><div class="nv-media"><div class="mq-breve"><div class="cel"><i style="height:10px;width:60%"></i><i class="f"></i><i style="height:8px"></i><i style="height:8px;width:70%"></i></div><span class="btnpub"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg> Publicar</span></div><span class="nv-selo novo">Novo</span></div><div class="nv-corpo"><h3>Publicar depois do aprovado</h3><p>O cliente aprova pelo link e o post sai do Cria no dia e horário marcados, sem baixar e subir de novo.</p><div class="nv-pe"><span class="plano">Cria Post</span><span class="ir">ver →</span></div></div></a><a class="nv-card" href="#modulos"><div class="nv-media"><div class="mq-s ms-rosa" aria-hidden="true"><div class="in"><i class="mb" style="width:130px;height:120px;background:#FFCF03;left:-50px;bottom:-40px;opacity:.9"></i><i class="mb" style="width:70px;height:64px;background:#0061EE;right:30px;top:-30px;opacity:.8"></i><div class="ms-card rel"><div class="ms-h"><span class="lg">SL</span> Studio Lumen · Outubro</div><div class="ms-mini"><span><b>+1.240</b>seguidores</span><span><b>96 mil</b>alcance</span><span><b>12</b>posts</span></div><svg viewBox="0 0 210 60" class="ms-linha"><polyline points="0,52 30,46 60,48 90,34 120,38 150,22 180,26 210,10" fill="none" stroke="#FF77B9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="0,52 30,46 60,48 90,34 120,38 150,22 180,26 210,10 210,60 0,60" fill="#FF77B9" opacity=".15" stroke="none"/></svg></div><div class="ms-tag zap" style="right:14px;bottom:10px;transform:rotate(-4deg)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg> Mandar no WhatsApp</div></div></div><span class="nv-selo novo">Destaque</span></div><div class="nv-corpo"><h3>Relatório em 1 clique</h3><p>Com a marca do cliente e os números do Instagram dele, pronto pro WhatsApp.</p><div class="nv-pe"><span class="plano">Cria Post</span><span class="ir">ver →</span></div></div></a><a class="nv-card" href="#modulos"><div class="nv-media"><div class="mq-s ms-lilas" aria-hidden="true"><div class="in"><i class="mb" style="width:140px;height:120px;background:#FF77B9;right:-50px;top:-40px;opacity:.85"></i><i class="mb" style="width:90px;height:80px;background:#FFCF03;left:-36px;bottom:-30px;opacity:.9"></i><div class="ms-card rad"><div class="ms-h"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34"/><path d="M4 6h.01"/><path d="M2.29 9.62A10 10 0 1 0 21.31 8.35"/><path d="M16.24 7.76A6 6 0 1 0 8.23 16.67"/><path d="M12 18h.01"/><path d="M17.99 11.66A6 6 0 0 1 15.77 16.67"/><circle cx="12" cy="12" r="2"/><path d="m13.41 10.59 5.66-5.66"/></svg> Concorrentes do cliente</div><div class="ln"><i style="background:#EA4918"></i><span><b>@clinicaaurora</b><small>Reels de antes e depois</small></span><em>3,2x</em></div><div class="ln"><i style="background:#01A652"></i><span><b>@espacobela</b><small>Carrossel de mitos</small></span><em>2,4x</em></div></div><div class="ms-tag amarelo" style="right:12px;bottom:10px;transform:rotate(-4deg)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg> Vira pauta da reunião</div></div></div><span class="nv-selo novo">Destaque</span></div><div class="nv-corpo"><h3>Cria Radar</h3><p>O que os concorrentes do seu cliente postam e vira pauta pra reunião.</p><div class="nv-pe"><span class="plano">Cria Radar</span><span class="ir">ver →</span></div></div></a></div></div></section>
 
 <section id="criakut" class="ck-compacto">

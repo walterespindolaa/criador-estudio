@@ -6,6 +6,7 @@ import { useForceLightTheme } from "@/hooks/useForceLightTheme";
 import { LogoMarca } from "@/components/publico/CabecalhoPublico";
 import { AssinaturaCria } from "@/components/publico/AssinaturaCria";
 import { SolicitarMaterial } from "@/components/aprovar/SolicitarMaterial";
+import { MateriaisPraAprovar } from "@/components/aprovar/MateriaisPraAprovar";
 import { corSeguraEmFundoClaro, readableFgHex } from "@/lib/cor-legivel";
 
 type AnyRpc = (fn: string, args?: Record<string, unknown>) => ReturnType<typeof supabase.rpc>;
@@ -79,6 +80,8 @@ export default function MateriaisPortal() {
           em uma frase pra que serve o link, e três passos curtos embaixo, que
           é a dúvida real de quem chega aqui pela primeira vez: "pedi, e agora?" */}
       <main className="max-w-2xl mx-auto px-4 pt-6 pb-12">
+        {/* O que espera a aprovação do cliente vem antes do pedido novo (02/12/2026). */}
+        {token && <MateriaisPraAprovar token={token} corMarca={brand} />}
         <div className="text-center mb-5">
           <p className="text-[0.6875rem] font-body font-bold uppercase tracking-[0.14em]" style={{ color: brandTexto }}>
             Canal de pedidos

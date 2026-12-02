@@ -1,6 +1,6 @@
 import { THEME_PRESETS } from './themes';
 import { aplicarModo, registrarPaleta } from './tema';
-import { reaplicarBarra } from './sidebarTheme';
+import { naSocialMidia, reaplicarBarra } from './sidebarTheme';
 
 export function hexToHsl(hex: string): string {
   const r = parseInt(hex.slice(1, 3), 16) / 255;
@@ -21,26 +21,19 @@ export function hexToHsl(hex: string): string {
   return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
 }
 
-function rgbaToHslAlpha(rgba: string): string {
-  const match = rgba.match(/rgba?\((\d+),\s*(\d+),\s*(\d+),?\s*([\d.]+)?\)/);
-  if (!match) return '0 0% 50% / 0.08';
-  const r = parseInt(match[1]) / 255;
-  const g = parseInt(match[2]) / 255;
-  const b = parseInt(match[3]) / 255;
-  const a = match[4] ? parseFloat(match[4]) : 1;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h = 0, s = 0;
-  const l = (max + min) / 2;
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
-      case g: h = ((b - r) / d + 2) / 6; break;
-      case b: h = ((r - g) / d + 4) / 6; break;
-    }
-  }
-  return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}% / ${a}`;
+/* BORDA SÓLIDA (02/12/2026). A variável guardava a cor com transparência
+   ("240 33% 6% / 0.1"). Aí toda classe com opacidade, tipo border-border/60,
+   ficava com duas transparências, o navegador descartava a cor e a linha saía
+   PRETA. Aqui a cor já sai misturada com o fundo: mesmo tom, sem transparência. */
+function bordaSolida(rgba: string, fundo: string, forca = 1): string {
+  const m = rgba.match(/rgba?\((\d+),\s*(\d+),\s*(\d+),?\s*([\d.]+)?\)/);
+  const [r, g, b, a] = m ? [+m[1], +m[2], +m[3], m[4] ? +m[4] : 1] : [128, 128, 128, 0.08];
+  const alfa = Math.min(1, a * forca);
+  const mistura = [r, g, b].map((c, i) => {
+    const base = parseInt(fundo.slice(1 + i * 2, 3 + i * 2), 16);
+    return Math.round(c * alfa + base * (1 - alfa)).toString(16).padStart(2, "0");
+  });
+  return hexToHsl(`#${mistura.join("")}`);
 }
 
 /* O modo (claro, escuro, sistema) é do lib/tema.ts. Aqui só a PALETA: guarda
@@ -48,13 +41,22 @@ function rgbaToHslAlpha(rgba: string): string {
    paleta combina com o modo da tela (Walter, 29/11/2026). */
 let ultimoDestaque = "#EA4918";
 
+/* SOCIAL MÍDIA SEM BEGE (Walter, 02/12/2026: "essa cor tambem tudo bege ta me
+   irritando na visao de social media"). A paleta CRIA é creme no fundo, na
+   janela e nas caixas. Na área da social mídia ela vira branco com cinza neutro;
+   no criador continua creme. As outras paletas são escolha e não mudam. */
+const CRIA_NA_SOCIAL_MIDIA = {
+  background: '#F8F8FA', card: '#FFFFFF', foreground: '#0A0A0A',
+  border: 'rgba(10,10,20,0.1)', muted: '#F0F0F4', sidebar: '#FFFFFF',
+};
+
 function pintarPaleta(presetId: string, modo: "light" | "dark") {
   const preset = THEME_PRESETS.find(t => t.id === presetId);
   if (!preset) return;
   const root = document.documentElement;
 
   // Convert and apply HSL CSS variables
-  const v = preset.vars;
+  const v = presetId === 'cria' && naSocialMidia() ? CRIA_NA_SOCIAL_MIDIA : preset.vars;
   root.style.setProperty('--background', hexToHsl(v.background));
   root.style.setProperty('--card', hexToHsl(v.card));
   root.style.setProperty('--card-foreground', hexToHsl(v.foreground));
@@ -70,17 +72,15 @@ function pintarPaleta(presetId: string, modo: "light" | "dark") {
   const parts = fgHsl.split(' ');
   root.style.setProperty('--muted-foreground', `${parts[0]} ${parseInt(parts[1]) > 10 ? '10%' : parts[1]} ${modo === 'dark' ? '60%' : '40%'}`);
 
-  // Border and input use rgba
-  const borderHsl = rgbaToHslAlpha(v.border);
-  root.style.setProperty('--border', borderHsl);
-  root.style.setProperty('--input', borderHsl.replace(/[\d.]+$/, (m) => String(parseFloat(m) * 1.5)));
+  root.style.setProperty('--border', bordaSolida(v.border, v.card));
+  root.style.setProperty('--input', bordaSolida(v.border, v.card, 1.5));
 
   // Sidebar
   root.style.setProperty('--sidebar-background', hexToHsl(v.sidebar));
   root.style.setProperty('--sidebar-foreground', hexToHsl(v.foreground));
   root.style.setProperty('--sidebar-accent', hexToHsl(v.muted));
   root.style.setProperty('--sidebar-accent-foreground', hexToHsl(v.foreground));
-  root.style.setProperty('--sidebar-border', borderHsl);
+  root.style.setProperty('--sidebar-border', bordaSolida(v.border, v.sidebar));
 }
 
 function depoisDoModo() {

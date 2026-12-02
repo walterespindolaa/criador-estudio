@@ -61,7 +61,7 @@ export function MaterialAbertoDialog({ materialId, aoFechar }: { materialId: str
   const entregasAntigas = entregas.filter((e) => (e.rodada ?? 0) !== rodadaAtual);
   const entregue = m?.producao_status === "entregue";
   // Mesma regra do "Pra você revisar" dos posts: entregue e ainda não andou.
-  const praRevisar = !souParceiro && entregue && !["em_aprovacao", "finalizado"].includes(m?.status ?? "");
+  const praRevisar = !souParceiro && entregue && !["em_aprovacao", "aprovado", "finalizado"].includes(m?.status ?? "");
   const cor = m?.cliente_cor || "#4B3FA8";
 
   const mandar = () => {
@@ -176,6 +176,12 @@ export function MaterialAbertoDialog({ materialId, aoFechar }: { materialId: str
                   {m.briefing
                     ? <p className="text-[0.875rem] font-body leading-relaxed whitespace-pre-wrap">{m.briefing}</p>
                     : <p className="text-[0.8125rem] font-body text-muted-foreground">Sem briefing escrito. Pergunte na conversa ao lado.</p>}
+                  {m.copy?.trim() && (
+                    <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3">
+                      <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-1">Copy (texto da arte)</p>
+                      <p className="text-[0.875rem] font-body leading-relaxed whitespace-pre-wrap">{m.copy}</p>
+                    </div>
+                  )}
                   {m.data_cliente && (
                     <p className="text-[0.75rem] font-body text-muted-foreground mt-2">Data que o cliente precisa: <b className="text-foreground">{dataBR(m.data_cliente)}</b></p>
                   )}
@@ -299,7 +305,7 @@ export function MaterialAbertoDialog({ materialId, aoFechar }: { materialId: str
                         meu ? "ml-auto bg-primary text-primary-foreground" : "bg-card border border-border")}>
                         {c.texto}
                         <span className={cn("block text-[0.625rem] mt-1", meu ? "text-primary-foreground/70" : "text-muted-foreground")}>
-                          {c.papel === "parceiro" ? (m.parceiro_nome?.split(" ")[0] ?? "Parceiro") : "Social mídia"} · {new Date(c.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                          {c.papel === "parceiro" ? (m.parceiro_nome?.split(" ")[0] ?? "Parceiro") : c.papel === "cliente" ? "Cliente" : "Social mídia"} · {new Date(c.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                         </span>
                       </div>
                     );

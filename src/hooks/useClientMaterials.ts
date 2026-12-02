@@ -6,7 +6,9 @@ import { toast } from "sonner";
 // Quadro de materiais (demandas fora do fluxo de posts). A tabela client_materials
 // é nova e ainda não está no types.ts gerado, então usamos o cast sbFrom, igual
 // ao resto do CRM (useCrm/useModules).
-export type MaterialStatus = "solicitado" | "a_fazer" | "em_aprovacao" | "ajuste" | "finalizado";
+/* "aprovado" (Walter, 02/12/2026): o cliente aprovou no link de pedidos. Fica
+   entre "em_aprovacao" e "finalizado"; a social mídia move pra frente. */
+export type MaterialStatus = "solicitado" | "a_fazer" | "em_aprovacao" | "aprovado" | "ajuste" | "finalizado";
 export type MaterialKind = "apresentacao" | "flyer" | "arte_avulsa" | "post_carrossel" | "logo" | "cartao_visita" | "outro";
 export type MaterialOrigin = "gestor" | "cliente";
 
@@ -29,6 +31,8 @@ export type ClientMaterial = {
   title: string;
   // Reaproveitado como BRIEFING do material (especificações, medidas, instruções).
   description: string | null;
+  /** Texto que vai escrito na arte (Walter, 01/12/2026). Separado do briefing. */
+  copy_texto?: string | null;
   kind: MaterialKind;
   status: MaterialStatus;
   requested_by: MaterialOrigin;
@@ -45,11 +49,19 @@ export type ClientMaterial = {
   cache_parceiro?: number | null;
   revisoes?: number | null;
   entregue_em?: string | null;
+  /* O que o parceiro entregou (arquivos e links, por rodada). Já vinha no
+     select("*"), só não estava no tipo, e por isso a tela do material não
+     mostrava a arte entregue (Walter, 01/12/2026). Mesmo formato de
+     EntregaDoMaterial (src/hooks/useMaterialParceiro.ts). */
+  entregas?: { kind: "file" | "link"; name: string; url: string; type?: string | null; size?: number | null; rodada?: number; em?: string }[] | null;
+  /** Resposta do cliente no link de pedidos (aprovou ou pediu ajuste). */
+  cliente_resposta?: { acao: "aprovar" | "ajuste"; texto: string | null; em: string } | null;
 };
 
 export type MaterialInput = {
   title: string;
   description?: string | null;
+  copy_texto?: string | null;
   kind?: MaterialKind;
   status?: MaterialStatus;
   due_date?: string | null;
@@ -137,6 +149,7 @@ export function useClientMaterials(crmClientId: string | undefined, externalClie
         .insert({
           title: input.title,
           description: input.description ?? null,
+          copy_texto: input.copy_texto ?? null,
           // O tipo saiu da UI do gestor; mantemos o default do banco pra não quebrar
           // o portal do cliente, que ainda usa kind.
           kind: input.kind ?? "arte_avulsa",
@@ -214,7 +227,7 @@ export function useClientMaterials(crmClientId: string | undefined, externalClie
 
 // Materiais PEDIDOS pelo cliente e ainda parados em "solicitado" (fila do gestor),
 // de TODOS os clientes de uma vez. Alimenta a Central de Aprovações.
-export type PendingMaterial = Pick<ClientMaterial, "id" | "crm_client_id" | "title" | "created_at">;
+export type PendingMaterial = Pick<ClientMaterial, "id" | "crm_client_id" | "title" | "created_at" | "cliente_resposta">;
 export function useManagerPendingMaterials() {
   const { agencyOwnerId } = useActiveAccount();
   const query = useQuery<PendingMaterial[]>({
@@ -228,7 +241,16 @@ export function useManagerPendingMaterials() {
         .eq("status", "solicitado")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as unknown as PendingMaterial[];
+      /* AJUSTE PEDIDO PELO CLIENTE NO LINK (Walter, 02/12/2026) também cai na
+         Central, com o texto dele. Não vai pro parceiro: ela decide. */
+      const { data: ajustes, error: e2 } = await sbFrom("client_materials")
+        .select("id, crm_client_id, title, created_at, cliente_resposta")
+        .eq("manager_id", agencyOwnerId!)
+        .eq("status", "ajuste")
+        .eq("cliente_resposta->>acao", "ajuste")
+        .order("updated_at", { ascending: false });
+      if (e2) throw e2;
+      return [...(data ?? []), ...(ajustes ?? [])] as unknown as PendingMaterial[];
     },
   });
   return { pending: query.data ?? [], isLoading: query.isLoading };

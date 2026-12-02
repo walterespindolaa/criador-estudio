@@ -119,8 +119,10 @@ export default function Equipe() {
           <>
             {/* Mesmo relatório do Caixa > Terceiros, aqui também (Walter, 02/10/2026).
                 É financeiro: fica com a dona, não com a colaboradora. */}
-            {!actingAsTeam && <div className="flex justify-end mb-3"><BotaoRelatorioTerceiros className="h-8 rounded-xl" /></div>}
-            <PainelComParceiros clientes={nomesClientes} />
+            {/* O Relatório por período foi pra barra de ferramentas do painel
+                (01/12/2026); antes ficava sozinho numa linha acima. */}
+            <PainelComParceiros clientes={nomesClientes}
+              acoesTopo={!actingAsTeam ? <BotaoRelatorioTerceiros className="h-8 rounded-full" /> : undefined} />
           </>
         )
       ) : ativa === "conversas" ? (

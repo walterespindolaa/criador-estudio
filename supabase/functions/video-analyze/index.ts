@@ -813,6 +813,36 @@ Deno.serve(async (req) => {
       mgr = reqMgr;
     }
 
+    /* QUEM PODE GASTAR A LEITURA DE VÍDEO (Walter, 30/11/2026: "pode fechar o
+       furo"). Antes bastava estar logado (8 por dia), sem conferir plano, e é a
+       chamada mais cara do Cria. Agora passa:
+       1. a função referencias (criador Studio), que já conferiu plano, limite
+          do mês e debitou, e chama com o segredo interno;
+       2. admin;
+       3. a conta com o módulo Cria Radar (hub_cria) ativo; colaborador só se o
+          gestor liberou o hub_cria pra ele (mesma regra do apify-scrape). */
+    const segredoInterno = Deno.env.get("INTERNAL_PUSH_SECRET") ?? "";
+    const interno = !!segredoInterno && req.headers.get("x-internal-secret") === segredoInterno;
+    if (!interno) {
+      if (mgr !== user.id) {
+        const { data: link2 } = await svc.from("manager_members")
+          .select("id").eq("manager_id", mgr).eq("member_id", user.id).eq("status", "ativo").maybeSingle();
+        const { data: perm } = link2 ? await svc.from("manager_member_permissions")
+          .select("id").eq("member_row_id", (link2 as { id: string }).id).eq("module_code", "hub_cria").maybeSingle() : { data: null };
+        if (!perm) return json({ error: "forbidden", message: "O Cria Radar não está liberado pra você nesta conta." }, 403);
+      }
+      const { data: prof } = await svc.from("profiles").select("role").eq("id", mgr).maybeSingle();
+      let liberado = (prof as { role?: string } | null)?.role === "admin";
+      if (!liberado) {
+        const { data: ent } = await svc.from("module_entitlements")
+          .select("id").eq("manager_id", mgr).eq("module_code", "hub_cria").eq("status", "active").maybeSingle();
+        liberado = !!ent;
+      }
+      if (!liberado) {
+        return json({ error: "forbidden", message: "A análise profunda faz parte do Cria Radar ou do plano Studio, pelas Referências." }, 403);
+      }
+    }
+
     /* A TRAVA DEIXOU DE SER O CARGO (circuito 14, 20/09/2026) · pedido do Walter.
        Era `role === "admin"`, teste fechado da fase 1. A social mídia nunca viu
        a análise, que é justamente pra ela. A trava agora é o CUSTO, que é o

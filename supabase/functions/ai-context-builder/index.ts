@@ -1794,7 +1794,12 @@ ROTEIRO: ${String(data.roteiro || '').slice(0, 600)}`
        final lê saía do modelo mais fraco. Classificação e leitura seguem no
        -lite, que é barato e basta. */
     const OPS_MODELO_CHEIO = new Set(['volta-post-rapido', 'idea-suggestions', 'capture-scenes', 'generate-caption', 'refine-caption', 'repurpose-content',
-      'carousel-script', 'story-escrever', 'story-plan-generate', 'cria-chat', 'autopilot-cronograma', 'autopilot-conceitos', 'art-brief', 'art-prompt', 'score-caption'])
+      'carousel-script', 'story-escrever', 'story-plan-generate', 'cria-chat', 'autopilot-cronograma', 'art-brief', 'art-prompt', 'score-caption'])
+    /* CONCEITOS DO CRIA PLANO NO -LITE (Walter, 30/11/2026: "muita demora pra
+       carregar"). No log, todo pedido de conceitos levava 33 a 38 s: o modelo
+       cheio estourava os 30 s de prazo e só então o -lite respondia, em uns 3 s.
+       Os conceitos são 4 nomes curtos com uma linha cada; o -lite dá conta e a
+       tela sai na hora. O plano do mês (autopilot-cronograma) segue no cheio. */
     const modeloCheio = OPS_MODELO_CHEIO.has(operation)
     /* RÁPIDO E SEM ERRO (Walter, 09/11/2026: "demora muito e deu erro").
        Causa provada no log: o Gemini 3.5 Flash ficou 53s segurando o pedido e
@@ -1818,19 +1823,47 @@ ROTEIRO: ${String(data.roteiro || '').slice(0, 600)}`
       temperature: temperatura,
       ...(cheio ? { reasoning_effort: 'low' } : {}),
     })
+    /* MODELO CHEIO COM PRAZO CURTO E O -LITE EM PARALELO (Walter, 30/11/2026:
+       "muita demora pra carregar"). Na tabela ia_chamadas, em 14 dias, quase
+       metade dos pedidos do chat, das sugestões, dos stories e do carrossel
+       terminou no -lite: a pessoa esperava os 30 s do cheio estourarem e mais
+       uns 6 s do -lite (36 a 42 s). Agora o cheio tem 12 s sozinho; se não
+       respondeu, o -lite sai junto e vale o primeiro que voltar certo. O pior
+       caso cai pra uns 18 s. Custa um pedido a mais só nos casos lentos. */
+    const PRAZO_CHEIO_SOZINHO = 12000
     const pedirUm = async (up: string = userPrompt): Promise<Response> => {
       const headers = { 'Authorization': `Bearer ${chaveGemini}`, 'Content-Type': 'application/json' }
-      if (!modeloCheio) return aiFetch(IA_URL, { method: 'POST', headers, body: corpoIA(false, up) }, 30000)
-      try {
-        const r = await aiFetch(IA_URL, { method: 'POST', headers, body: corpoIA(true, up) }, 30000)
-        if (r.ok || ![500, 502, 503, 504].includes(r.status)) return r
-        console.warn('[ia] modelo cheio respondeu', r.status, '- o -lite assume')
+      const lite = (prazo: number) => aiFetch(IA_URL, { method: 'POST', headers, body: corpoIA(false, up) }, prazo)
+      if (!modeloCheio) return lite(30000)
+      const sobrecarga = (st: number) => [500, 502, 503, 504].includes(st)
+      const cheio = aiFetch(IA_URL, { method: 'POST', headers, body: corpoIA(true, up) }, 30000).then(async (r) => {
+        if (r.ok || !sobrecarga(r.status)) return r
         await r.body?.cancel()
-      } catch (e) {
-        if (!(e instanceof AiTimeoutError)) throw e
-        console.warn('[ia] modelo cheio passou de 30s - o -lite assume em', operation)
+        throw new Error(`cheio_${r.status}`)
+      })
+      const primeiro = await Promise.race([
+        cheio.then((r) => ({ r }), (e: unknown) => ({ e })),
+        new Promise<null>((ok) => setTimeout(() => ok(null), PRAZO_CHEIO_SOZINHO)),
+      ])
+      if (primeiro && 'r' in primeiro) return primeiro.r
+      if (primeiro && 'e' in primeiro) {
+        const e = primeiro.e
+        const deIa = e instanceof AiTimeoutError || (e instanceof Error && e.message.startsWith('cheio_'))
+        if (!deIa) throw e
+        console.warn('[ia] modelo cheio falhou rápido - o -lite assume em', operation)
+        return lite(40000)
       }
-      return aiFetch(IA_URL, { method: 'POST', headers, body: corpoIA(false, up) }, 40000)
+      console.warn('[ia] modelo cheio passou de', PRAZO_CHEIO_SOZINHO / 1000, 's - o -lite sai junto em', operation)
+      const rapido = lite(30000).then(async (r) => {
+        if (r.ok) return r
+        await r.body?.cancel()
+        throw new Error(`lite_${r.status}`)
+      })
+      try {
+        return await Promise.any([cheio, rapido])
+      } catch {
+        throw new AiTimeoutError()
+      }
     }
 
     /* AS 3 SUGESTÕES AO MESMO TEMPO (Walter, 09/11/2026: "precisa ser mais

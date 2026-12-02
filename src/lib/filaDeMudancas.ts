@@ -32,6 +32,9 @@ export type Mudanca = {
   em: string;
   /** Nome curto pra o aviso ("o post Receita de bolo"). */
   rotulo: string;
+  /** Mudança que passa por função do banco (ex.: parceiro_marcar), em vez de
+   *  update direto. O conflito continua pelo updated_at da linha. */
+  rpc?: { nome: string; args: Record<string, unknown> };
   usuario: string;
 };
 
@@ -83,8 +86,8 @@ export function ouvirFila(f: () => void): () => void {
 export function guardarMudanca(m: Omit<Mudanca, "em">): void {
   const fila = ler();
   const agora = new Date().toISOString();
-  const i = fila.findIndex((x) => x.tabela === m.tabela && x.linha === m.linha && x.usuario === m.usuario);
-  if (i >= 0) fila[i] = { ...fila[i], patch: { ...fila[i].patch, ...m.patch }, em: agora, rotulo: m.rotulo || fila[i].rotulo };
+  const i = fila.findIndex((x) => x.tabela === m.tabela && x.linha === m.linha && x.usuario === m.usuario && x.rpc?.nome === m.rpc?.nome);
+  if (i >= 0) fila[i] = { ...fila[i], patch: { ...fila[i].patch, ...m.patch }, rpc: m.rpc ?? fila[i].rpc, em: agora, rotulo: m.rotulo || fila[i].rotulo };
   else fila.push({ ...m, em: agora });
   gravar(fila);
 }
@@ -153,7 +156,9 @@ export async function subirFila(usuario: string): Promise<ResultadoDaSubida> {
         res.ficouOutro.push(m.rotulo);
         continue;
       }
-      const { error: e2 } = await tabela(m.tabela).update({ ...m.patch, updated_at: new Date().toISOString() }).eq("id", m.linha);
+      const { error: e2 } = m.rpc
+        ? await (supabase.rpc as unknown as (f: string, a: Record<string, unknown>) => Promise<{ error: unknown }>)(m.rpc.nome, m.rpc.args)
+        : await tabela(m.tabela).update({ ...m.patch, updated_at: new Date().toISOString() }).eq("id", m.linha);
       if (e2) throw e2;
       res.subiram++;
       if (mudouLaFora) res.substituiuOutro.push(m.rotulo);

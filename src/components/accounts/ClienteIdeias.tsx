@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Lightbulb, Bookmark, Sparkles, Plus, Pencil, Trash2, ExternalLink, Instagram, Loader2, ChevronLeft, ChevronRight, PenLine, Send, CalendarPlus, RotateCcw, Link2 } from "lucide-react";
 import { useCriaClientIdeas, useCrmSavedRefs, useAddCrmSavedRef, useDeleteCrmSavedRef } from "@/hooks/useBancoIdeias";
 import { useCreativeIdeas, useUpdateIdeaStatus, useUpdateIdea, useDeleteIdea, useAddManualIdea, useIdeaToPost, useIdeaToCronograma, type CreativeIdea } from "@/hooks/useHubCria";
@@ -35,7 +35,7 @@ const PAGE_SIZE = 60;
 
 const ABAS: { key: Fonte; label: string; icon: typeof Lightbulb; hint: string }[] = [
   { key: "minhas", label: "Suas ideias", icon: PenLine, hint: "Anote a ideia na hora que ela vier. Depois, daqui mesmo, ela vira post ou entra no cronograma do cliente." },
-  { key: "cliente", label: "Do cliente", icon: Lightbulb, hint: "Ideias que o próprio cliente escreveu na conta CRIA dele. Ele pensa, você executa." },
+  { key: "cliente", label: "Do cliente", icon: Lightbulb, hint: "Ideias que o cliente mandou pelo link de aprovação ou escreveu na conta CRIA dele. Ele pensa, você executa." },
   { key: "salvos-cliente", label: "Salvos dele", icon: Bookmark, hint: "Posts que o cliente guardou como referência. É o gosto dele, em imagem." },
   { key: "hub", label: "Do HUB", icon: Sparkles, hint: "Ideias que a Cria IA gerou a partir da análise dos concorrentes dele." },
   { key: "meus", label: "Seus salvos", icon: Instagram, hint: "Links que você guarda pra este cliente. Só você vê, nem ele, nem a equipe do lado dele." },
@@ -51,7 +51,11 @@ export function ClienteIdeias({ clientId, criaOwnerId, extClient = null }: {
   extClient?: ExtClientMin | null;
 }) {
   // Abre em "Suas ideias": a captura rápida é a porta de entrada do fluxo.
-  const [aba, setAba] = useState<Fonte>("minhas");
+  // O aviso "mandou uma ideia" chega com ?fonte=cliente e abre na aba certa.
+  const [params] = useSearchParams();
+  const fonte = params.get("fonte");
+  const [aba, setAba] = useState<Fonte>(fonte === "cliente" ? "cliente" : "minhas");
+  useEffect(() => { if (fonte === "cliente") setAba("cliente"); }, [fonte]);
 
   const { data: doCria, isLoading: loadingCria } = useCriaClientIdeas(criaOwnerId);
   const { data: meusRefs = [], isLoading: loadingRefs } = useCrmSavedRefs(clientId);
@@ -59,7 +63,9 @@ export function ClienteIdeias({ clientId, criaOwnerId, extClient = null }: {
   // A creative_ideas guarda as duas origens: 'manual' é o que a social mídia
   // anotou na mão; o resto (scrape/tendencia/plano) é o que a IA do HUB gerou.
   const minhasIdeias = useMemo(() => todasIdeas.filter((i) => i.source === "manual"), [todasIdeas]);
-  const hubIdeas = useMemo(() => todasIdeas.filter((i) => i.source !== "manual"), [todasIdeas]);
+  // 'cliente_link' é o que o cliente mandou pelo link de aprovação (Gabriela, 02/12/2026).
+  const doLink = useMemo(() => todasIdeas.filter((i) => i.source === "cliente_link"), [todasIdeas]);
+  const hubIdeas = useMemo(() => todasIdeas.filter((i) => i.source !== "manual" && i.source !== "cliente_link"), [todasIdeas]);
 
   const addRef = useAddCrmSavedRef();
   const delRef = useDeleteCrmSavedRef();
@@ -106,7 +112,7 @@ export function ClienteIdeias({ clientId, criaOwnerId, extClient = null }: {
 
   const contagem: Record<Fonte, number> = {
     minhas: minhasIdeias.length,
-    cliente: doCria?.ideas.length ?? 0,
+    cliente: doLink.length + (doCria?.ideas.length ?? 0),
     "salvos-cliente": doCria?.saved.length ?? 0,
     hub: hubIdeas.length,
     meus: meusRefs.length,
@@ -134,7 +140,8 @@ export function ClienteIdeias({ clientId, criaOwnerId, extClient = null }: {
       <div className="flex gap-1.5 flex-wrap">
         {ABAS.map((a) => {
           const Icon = a.icon;
-          const off = semCria && (a.key === "cliente" || a.key === "salvos-cliente");
+          // "Do cliente" vale pra todo mundo: a ideia do link não precisa de conta no Cria.
+          const off = semCria && a.key === "salvos-cliente";
           return (
             <button key={a.key} onClick={() => !off && setAba(a.key)} disabled={off}
               className={cn(
@@ -150,8 +157,8 @@ export function ClienteIdeias({ clientId, criaOwnerId, extClient = null }: {
       </div>
       <p className="text-[0.75rem] font-body text-muted-foreground -mt-1">{abaAtual.hint}</p>
 
-      {semCria && (aba === "cliente" || aba === "salvos-cliente") && (
-        <Vazio titulo="Este cliente não usa o Cria" texto="As ideias e os salvos dele só aparecem aqui quando ele tem conta no Cria." />
+      {semCria && aba === "salvos-cliente" && (
+        <Vazio titulo="Este cliente não usa o Cria" texto="Os salvos dele só aparecem aqui quando ele tem conta no Cria." />
       )}
 
       {/* ── SUAS IDEIAS (captura rápida + conversão) ── */}
@@ -159,11 +166,17 @@ export function ClienteIdeias({ clientId, criaOwnerId, extClient = null }: {
         <MinhasIdeias clientId={clientId} ideias={minhasIdeias} loading={loadingHub} extClient={extClient ?? null} />
       )}
 
-      {/* ── IDEIAS DO CLIENTE ── */}
+      {/* ── IDEIAS DO CLIENTE ── pelo link (com as mesmas ações das suas) e, embaixo, as da conta dele. */}
+      {aba === "cliente" && (
+        <MinhasIdeias clientId={clientId} ideias={doLink} loading={loadingHub} extClient={extClient ?? null} doCliente />
+      )}
+      {aba === "cliente" && !semCria && (doCria?.ideas.length ?? 0) > 0 && (
+        <p className="pt-2 text-sm font-display font-bold text-foreground">Na conta Cria dele</p>
+      )}
       {aba === "cliente" && !semCria && (
         loadingCria ? <Carregando /> :
         (doCria?.ideas.length ?? 0) === 0 ? (
-          <Vazio titulo="Nenhuma ideia ainda" texto="Quando o cliente anotar uma ideia na conta dele, ela aparece aqui na hora." />
+          null
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {doCria!.ideas.map((i) => (
@@ -309,11 +322,13 @@ const FILTROS: { key: FiltroIdeia; label: string }[] = [
 const baldeDe = (s: CreativeIdea["status"]): FiltroIdeia =>
   s === "usada" ? "aproveitadas" : s === "descartada" ? "descartadas" : "novas";
 
-function MinhasIdeias({ clientId, ideias, loading, extClient }: {
+function MinhasIdeias({ clientId, ideias, loading, extClient, doCliente = false }: {
   clientId: string;
   ideias: CreativeIdea[];
   loading: boolean;
   extClient: ExtClientMin | null;
+  /** Ideias que o cliente mandou pelo link: mesma lista e ações, sem o campo de anotar. */
+  doCliente?: boolean;
 }) {
   const navigate = useNavigate();
   const add = useAddManualIdea();
@@ -409,7 +424,7 @@ function MinhasIdeias({ clientId, ideias, loading, extClient }: {
   return (
     <div className="space-y-4">
       {/* CAPTURA RÁPIDA âncora do tour do cockpit. */}
-      <div data-tour="cli-ideias-captura" className="rounded-2xl border border-border bg-card p-4">
+      {!doCliente && <div data-tour="cli-ideias-captura" className="rounded-2xl border border-border bg-card p-4">
         <div className="flex gap-2">
           <Input
             value={texto}
@@ -433,7 +448,7 @@ function MinhasIdeias({ clientId, ideias, loading, extClient }: {
             <Input value={refUrl} onChange={(e) => setRefUrl(e.target.value)} placeholder="https://… link de referência (opcional)" className="rounded-xl" />
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Filtro por estado. */}
       <div className="flex gap-1.5 flex-wrap">
@@ -447,7 +462,9 @@ function MinhasIdeias({ clientId, ideias, loading, extClient }: {
       {loading ? <Carregando /> :
         visiveis.length === 0 ? (
           filtro === "novas"
-            ? <Vazio titulo="Nenhuma ideia anotada" texto="Vai anotando ao longo da semana: cada ideia vira post ou entra no cronograma com um toque." />
+            ? (doCliente
+              ? <Vazio titulo="Nenhuma ideia nova do cliente" texto="O link de aprovação tem um campo pra ele deixar sugestões. O que ele mandar aparece aqui." />
+              : <Vazio titulo="Nenhuma ideia anotada" texto="Vai anotando ao longo da semana: cada ideia vira post ou entra no cronograma com um toque." />)
             : <Vazio titulo={filtro === "aproveitadas" ? "Nada aproveitado ainda" : "Nada descartado"} texto={filtro === "aproveitadas" ? "Quando uma ideia virar post ou cronograma, o histórico fica aqui." : "As ideias que você descartar ficam aqui, dá pra restaurar."} />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -20,7 +20,8 @@ import { useModules } from "@/hooks/useModules";
 import { loadSeenTours, markTourSeen } from "@/lib/tours/progress";
 import { TourOverlay } from "./TourOverlay";
 import { BoasVindas } from "./BoasVindas";
-import { BOAS_VINDAS, deveMostrarBoasVindas, varianteDaRota, type VarianteBoasVindas } from "@/lib/tours/boasVindas";
+import { cumprirPromessa, promessaPendente, sessaoDePromessa, ROTA_DA_PROMESSA } from "@/lib/promessaAnuncio";
+import { BOAS_VINDAS, PEDIDO_BOAS_VINDAS, deveMostrarBoasVindas, varianteDaRota, type VarianteBoasVindas } from "@/lib/tours/boasVindas";
 
 type TourContextValue = {
   active: TourConfig | null;
@@ -31,6 +32,8 @@ type TourContextValue = {
   startTourOnce: (id: string) => void;
   /** Tour completo da área atual (criador ou gestor), tela por tela. */
   startTraining: () => void;
+  /** Abre de novo o mini tutorial de boas-vindas da área atual. */
+  startBoasVindas: () => void;
   next: () => void;
   prev: () => void;
   skip: () => void;
@@ -156,11 +159,80 @@ export function TourProvider({ children }: { children: ReactNode }) {
       const pronto = variante !== "social" || !!document.querySelector("[data-papel-definido]") || tentativas >= 25;
       if (!pronto) { tentativas += 1; id = window.setTimeout(tentar, 200); return; }
       if (variante === "social" && document.querySelector("[data-parceiro-puro]")) return;
+      // Quem veio de anúncio com promessa vê primeiro o que o anúncio mostrou
+      // (ver src/lib/promessaAnuncio.ts). As boas-vindas ficam pra visita seguinte.
+      if (sessaoDePromessa()) return;
+      const promessa = promessaPendente(user);
+      if (promessa && (location.pathname === ROTA_DA_PROMESSA[promessa] || location.pathname === "/app")) return;
       setBoasVindas(variante);
     };
     id = window.setTimeout(tentar, 500); // deixa a tela montar
     return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `user` muda de referência a cada renovação de sessão; o id basta
   }, [location.pathname, seenLoaded, user?.id, active, pendingId, boasVindas]);
+
+  /* PROMESSA DO ANÚNCIO, LADO CRIADOR (Walter, 30/11/2026): quem veio do
+     anúncio das tendências cai nas Tendências, não no Início. Uma vez só.
+     O cadastro inicial já passou: este provider só existe depois dele.
+     O lado da social mídia (a conta de quanto sobra) abre no cartão do Início. */
+  useEffect(() => {
+    if (!user?.id || location.pathname !== "/app") return;
+    if (promessaPendente(user) !== "tendencias") return;
+    cumprirPromessa(user.id);
+    navigate(ROTA_DA_PROMESSA.tendencias, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- idem: o id basta
+  }, [user?.id, location.pathname, navigate]);
+
+  /* VER DE NOVO (Walter, 30/11/2026: "consegue colocar no meu usuario aquela
+     parte pós onboarding que criamos para eu validar"). Conta antiga nunca
+     veria o tutorial: já viu mais de três tours, e essa lista fica guardada
+     também no aparelho. Então ele pode ser reaberto pelo "?" a qualquer hora,
+     e o endereço com ?boasvindas=1 abre direto (pra mandar o link pra alguém
+     conferir). Nenhum dos dois caminhos depende do que a pessoa já viu. */
+  const startBoasVindas = useCallback(() => {
+    const variante = varianteDaRota(location.pathname)
+      ?? (location.pathname.startsWith("/socialmidia") ? "social" : "criador");
+    if (variante === "social" && document.querySelector("[data-parceiro-puro]")) return;
+    setActive(null);
+    setBoasVindas(variante);
+  }, [location.pathname]);
+
+  /* CONSERTO (30/11/2026): a primeira versão tirava o parâmetro do endereço e
+     marcava a abertura pra 600 ms depois, no mesmo efeito. Tirar o parâmetro
+     muda o endereço, o efeito rodava de novo e cancelava a própria abertura:
+     o link não abria nada (Walter testou no Chrome do celular).
+     Agora são dois tempos. Primeiro só anota o pedido. Depois espera a rota
+     parar de mudar (o /app joga a social mídia pra /socialmidia/dashboard) e
+     aí abre, já sabendo qual roteiro vale, e limpa o endereço por último.
+     O pedido também pode vir guardado pelo main.tsx (PEDIDO_BOAS_VINDAS): quem
+     abre o link sem estar logado passa pela tela de entrada, que joga o
+     parâmetro fora antes de chegar aqui. */
+  const [pedidoBoasVindas, setPedidoBoasVindas] = useState(false);
+  useEffect(() => {
+    if (!user?.id) return;
+    const noEndereco = new URLSearchParams(location.search).get("boasvindas") === "1";
+    let guardado = false;
+    try { guardado = sessionStorage.getItem(PEDIDO_BOAS_VINDAS) === "1"; } catch { guardado = false; }
+    if (!noEndereco && !guardado) return;
+    try { sessionStorage.removeItem(PEDIDO_BOAS_VINDAS); } catch { /* ok */ }
+    setPedidoBoasVindas(true);
+  }, [user?.id, location.search]);
+
+  useEffect(() => {
+    if (!pedidoBoasVindas || !user?.id) return;
+    // Se a rota mudar antes do tempo, este efeito recomeça a contagem. O pedido
+    // só é baixado DENTRO do timer, pra o próprio efeito não se cancelar.
+    const id = window.setTimeout(() => {
+      setPedidoBoasVindas(false);
+      startBoasVindas();
+      const q = new URLSearchParams(window.location.search);
+      if (q.has("boasvindas")) {
+        q.delete("boasvindas");
+        navigate({ pathname: window.location.pathname, search: q.toString() ? `?${q}` : "" }, { replace: true });
+      }
+    }, 700);
+    return () => window.clearTimeout(id);
+  }, [pedidoBoasVindas, user?.id, location.pathname, startBoasVindas, navigate]);
 
   const fecharBoasVindas = useCallback((concluiu: boolean, passo: number, destino?: string) => {
     if (!boasVindas) return;
@@ -246,7 +318,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const hasTourForRoute = useCallback((p: string) => Boolean(findTourByRoute(p)), []);
 
   return (
-    <TourContext.Provider value={{ active, step, hasTourForRoute, startTour, startTourOnce, startTraining, next, prev, skip }}>
+    <TourContext.Provider value={{ active, step, hasTourForRoute, startTour, startTourOnce, startTraining, startBoasVindas, next, prev, skip }}>
       {children}
       {active && <TourOverlay tour={active} step={step} onNext={next} onPrev={prev} onSkip={skip} />}
       {boasVindas && !active && <BoasVindas variante={boasVindas} onFechar={fecharBoasVindas} />}

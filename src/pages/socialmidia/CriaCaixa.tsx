@@ -10,8 +10,10 @@ import {
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { PAYMENT_METHODS, taxOfMonth, taxOfClient, regimeLabel, isPctRegime, mensalidadeAtivaNoMes, receitaDoMesPJ, billablePendingMonthlies } from "@/lib/finance";
 import { useCrmClients, type CrmClient } from "@/hooks/useCrm";
-import { useManagerProfile, type FinSettings } from "@/hooks/useModules";
+import { useManagerProfile, useHasModule, type FinSettings } from "@/hooks/useModules";
 import { ModuleGate } from "@/components/accounts/ModuleGate";
+import { CaixaTrancado } from "@/components/accounts/CaixaTrancado";
+import { QuantoSobraDialog } from "@/components/accounts/QuantoSobra";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { ModuleHero, type SubTab } from "@/components/brand/ModuleHero";
 import { FinCompanyDialog } from "@/components/accounts/FinCompanyDialog";
@@ -74,6 +76,12 @@ const DEFAULT_SUBCATS: Record<FinContext, Record<FinType, Record<string, string[
 };
 
 export default function CriaCaixa() {
+  /* Sem o módulo (teste acabou ou nunca assinou), a dona vê os próprios
+     clientes com o que sobra escondido, em vez do cartão genérico
+     (Walter, 30/11/2026). Colaborador segue no caminho de sempre. */
+  const { allowed, module: mod, isLoading } = useHasModule("financeiro");
+  const { actingAsTeam } = useActiveAccount();
+  if (!isLoading && mod && !allowed && !mod.coming_soon && !actingAsTeam) return <CaixaTrancado mod={mod} />;
   return <ModuleGate code="financeiro" teamCode="cria_caixa"><CaixaInner /></ModuleGate>;
 }
 
@@ -142,6 +150,7 @@ function CaixaInner() {
   const [novoCliente, setNovoCliente] = useState<string | null>(null);
   const [companyOpen, setCompanyOpen] = useState(false);
   const [recurringOpen, setRecurringOpen] = useState(false);
+  const [contaOpen, setContaOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
 
   const clientName = (id: string | null) => clients.find((c) => c.id === id)?.name ?? null;
@@ -222,6 +231,12 @@ function CaixaInner() {
     () => monthlies.filter((m) => !m.crm_client_id || clients.length === 0 || liveClientIds.has(m.crm_client_id)),
     [monthlies, liveClientIds, clients.length],
   );
+
+  // Mês passado soma o que foi cobrado NAQUELE mês, não o valor atual do cliente
+  // (Walter, 02/12/2026: reajuste não pode mudar o histórico). Pulado não conta.
+  const receitaMensalDoMes = viewedMonth < todayISO.slice(0, 7)
+    ? visibleMonthlies.filter((m) => m.status !== "pulado").reduce((s, m) => s + Number(m.amount), 0)
+    : mrr;
 
   // Despesas: separo o que já saiu do que ainda vai sair, a pessoa precisa ver as duas.
   const despesasPagas = monthCtx.filter((r) => r.type === "despesa" && r.status === "pago").reduce((s, r) => s + Number(r.amount), 0);
@@ -646,7 +661,7 @@ function CaixaInner() {
         <div className="rounded-2xl border border-border bg-card p-4 mb-5">
           <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
             <h3 className="text-sm font-display font-bold text-foreground">Mensalidades do mês</h3>
-            <span className="text-[0.6875rem] text-muted-foreground font-body">Receita mensal: <span className="font-bold text-foreground">{brl(mrr)}</span></span>
+            <span className="text-[0.6875rem] text-muted-foreground font-body">Receita mensal: <span className="font-bold text-foreground">{brl(receitaMensalDoMes)}</span></span>
           </div>
           <div className="space-y-1">
             {visibleMonthlies.map((m) => {
@@ -759,6 +774,13 @@ function CaixaInner() {
       )}
 
       {/* ═══════ CLIENTES, rentabilidade ═══════ */}
+      {/* A conta de quanto sobra também mora aqui (Walter, 30/11/2026): é o
+          jeito mais curto de pôr um cliente novo nesta tela. */}
+      {show("clientes") && isPj && !actingAsTeam && (
+        <div className="mb-3 flex justify-end">
+          <Button variant="outline" className="h-11 rounded-full" onClick={() => setContaOpen(true)}>Fazer a conta de um cliente</Button>
+        </div>
+      )}
       {show("clientes") && isPj && clientRows.length === 0 && (
         <div className="rounded-2xl border border-dashed border-border p-10 text-center">
           <p className="text-sm font-body text-foreground font-medium">Nenhum cliente com movimento em {MONTHS[ym.m]}</p>
@@ -997,6 +1019,7 @@ function CaixaInner() {
         <RecordDialog key={`${editing?.id ?? "new"}:${novoCliente ?? ""}`} record={editing} context={ctx} clients={clients} defaultDate={monthDate} defaultClientId={novoCliente ?? undefined} defaultType={novoCliente ? "despesa" : undefined} defaultCats={DEFAULT_CATS[ctx]} customCats={customCats} defaultSubs={DEFAULT_SUBCATS[ctx]} customSubs={customSubs} onAddCategory={addCategory} onAddSubcategory={addSubcategory} onClose={() => { setDialog(false); setEditing(null); setNovoCliente(null); }} />
       )}
       <FinCompanyDialog open={companyOpen} onOpenChange={setCompanyOpen} />
+      <QuantoSobraDialog open={contaOpen} onOpenChange={setContaOpen} />
       <FinRecurringDialog open={recurringOpen} onOpenChange={setRecurringOpen} ctx={ctx} defaultCats={DEFAULT_CATS[ctx]} customCats={customCats} defaultSubs={DEFAULT_SUBCATS[ctx]} customSubs={customSubs} />
       <FinTransferDialog open={transferOpen} onOpenChange={setTransferOpen} />
     </div>

@@ -24,6 +24,7 @@ import { PortalRelatorio } from "@/components/aprovar/PortalRelatorio";
 import { useForceLightTheme } from "@/hooks/useForceLightTheme";
 import { LogoMarca } from "@/components/publico/CabecalhoPublico";
 import { AssinaturaCria } from "@/components/publico/AssinaturaCria";
+import { DeixarIdeia } from "@/components/publico/DeixarIdeia";
 import { SolicitarMaterial } from "@/components/aprovar/SolicitarMaterial";
 import { shadeHex, readableFg, readableFgHex } from "@/lib/cor-legivel";
 import { parseRefLinks } from "@/lib/refLinks";
@@ -1024,6 +1025,7 @@ export default function AprovarPortal() {
                 )}
 
                 <PedidosPortfolio token={token} />
+                {token && <DeixarIdeia token={token} />}
                 <SolicitarMaterial token={token} />
               </>
             )}

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { UserCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { CardInicio } from "@/components/dashboard/InicioBlocos";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { useBrandItems } from "@/hooks/useBrandItems";
 import { usePillars } from "@/hooks/usePillars";
@@ -40,6 +42,81 @@ export function WhoYouAre({ largo = false }: { largo?: boolean } = {}) {
   const nichos = (profile?.niche ?? "").split(",").map((n) => n.trim()).filter(Boolean);
   const pilaresUnicos = pillars.filter((p, i) => pillars.findIndex((o) => chave(o.name) === chave(p.name)) === i);
   const empty = nichos.length === 0 && tom.length === 0 && pillars.length === 0 && personas.length === 0;
+
+  /* NO PADRÃO DO INÍCIO (Walter, 30/11/2026: "essa parte aqui ta muito
+     desproporcional ao restante do sistema (e do dashboard) tanto para web
+     quanto mobile"). A faixa larga usava borda fina e letra de 12px, enquanto
+     os outros blocos do Início são CardInicio (borda preta grossa, sombra,
+     cabeçalho de 56px). Agora é um CardInicio também, com chips do mesmo
+     tamanho dos botões do Início. No celular cada parte vira uma faixa, com
+     linha entre elas; no computador ficam as quatro lado a lado. */
+  if (largo) {
+    const chip = "inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-foreground px-3 py-1 text-[0.8125rem] font-body font-bold leading-tight";
+    const editar = (
+      <button type="button" onClick={() => navigate("/app/brandbook")}
+        className="inline-flex items-center rounded-full border-2 border-foreground bg-card px-3 h-8 text-[0.75rem] font-body font-bold text-foreground">
+        {empty ? "Começar" : "Editar"}
+      </button>
+    );
+    const Parte = ({ rotulo, children }: { rotulo: string; children: React.ReactNode }) => (
+      <div className="min-w-0 py-4 first:pt-0 last:pb-0 sm:py-0">
+        <p className="mb-2 text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+        {children}
+      </div>
+    );
+    return (
+      <CardInicio className="h-auto" titulo={<span className="inline-flex items-center gap-2"><UserCircle className="h-5 w-5" /> Quem é você</span>} direita={editar}>
+        {empty ? (
+          <p className="text-[0.875rem] font-body text-muted-foreground">Monte seu Brandbook e o resumo de quem você é, pra quem fala e como fala aparece aqui.</p>
+        ) : (
+          <div className="grid grid-cols-1 divide-y-2 divide-foreground/10 sm:grid-cols-2 sm:gap-6 sm:divide-y-0 lg:grid-cols-4">
+            {nichos.length > 0 && (
+              <Parte rotulo="Nicho">
+                <div className="flex flex-wrap gap-1.5">{nichos.map((n) => <span key={n} className={cn(chip, "bg-card")}>{n}</span>)}</div>
+              </Parte>
+            )}
+            {tom.length > 0 && (
+              <Parte rotulo="Tom">
+                <div className="flex flex-wrap gap-1.5">{tom.map((t) => (
+                  t.length <= 40
+                    ? <span key={t} className={cn(chip, "bg-[#FFF6BF] dark:bg-amber-500/15")}>{t}</span>
+                    : <p key={t} className="w-full text-[0.875rem] font-body leading-relaxed text-foreground">{t}</p>
+                ))}</div>
+              </Parte>
+            )}
+            {pilaresUnicos.length > 0 && (
+              <Parte rotulo="Pilares">
+                <div className="flex flex-wrap gap-1.5">{pilaresUnicos.slice(0, 5).map((p) => (
+                  <span key={p.id} className={cn(chip, "bg-card")}>
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: p.color ?? "hsl(var(--primary))" }} />{p.name}
+                  </span>
+                ))}</div>
+              </Parte>
+            )}
+            {personas.length > 0 && (
+              <Parte rotulo="Pra quem">
+                <div className="flex flex-wrap gap-1.5">{personas.map((p) => (
+                  <span key={p.id ?? p.name} className={cn(chip, "bg-[#E3ECFF] dark:bg-blue-500/15")}>{p.name}</span>
+                ))}</div>
+                {personas.some((p) => p.how_you_help) && (
+                  <button type="button" onClick={() => setVerPersonas((v) => !v)} className="mt-2 text-[0.8125rem] font-body font-bold text-foreground underline underline-offset-2">
+                    {verPersonas ? "Fechar as personas" : "Ver as personas"}
+                  </button>
+                )}
+                {verPersonas && (
+                  <div className="mt-2 space-y-1.5 text-[0.875rem] font-body leading-relaxed text-foreground/90">
+                    {personas.filter((p) => p.how_you_help).map((p) => (
+                      <p key={p.id ?? p.name}><b className="font-bold">{p.name}:</b> {p.how_you_help}</p>
+                    ))}
+                  </div>
+                )}
+              </Parte>
+            )}
+          </div>
+        )}
+      </CardInicio>
+    );
+  }
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-warm)]">

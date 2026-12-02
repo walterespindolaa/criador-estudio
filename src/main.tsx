@@ -7,10 +7,17 @@ import "./index.css";
 import { installGlobalErrorLogging } from "./lib/logError";
 import { iniciarTema, applyHero } from "./lib/applyTheme";
 import { ligarEscalaDoTexto } from "./lib/escalaTexto";
+import { ligarCorrecaoDoTecladoIos } from "./lib/tecladoIos";
 import { applySidebarColor } from "./lib/sidebarTheme";
 import { estaInstalado } from "./lib/pwa";
 import { ehAppNativo } from "./lib/nativo";
 import { carregarFontesDoTema } from "./lib/fontesSobDemanda";
+import { guardarPedidoDeBoasVindas } from "./lib/tours/boasVindas";
+
+/* Link com ?boasvindas=1 (Walter, 30/11/2026): guarda o pedido antes de qualquer
+   redirecionamento. A tela de entrada e o /app trocam o endereço e o parâmetro
+   se perdia no caminho. Quem lê e apaga é o TourProvider. */
+guardarPedidoDeBoasVindas(window.location.search);
 
 /* App instalado (tela de início): liga a faixa laranja da barra de status e o
    recuo do topo. No navegador a classe não existe e nada muda.
@@ -76,6 +83,7 @@ try {
 
 // Letra base segue o texto grande do iPhone e do iPad (29/11/2026).
 ligarEscalaDoTexto();
+ligarCorrecaoDoTecladoIos();
 
 createRoot(document.getElementById("root")!).render(
   <I18nProvider>

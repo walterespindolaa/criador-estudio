@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { AvisoSoVer } from "@/components/accounts/ModuleGate";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
+import { FaixaModulo } from "@/components/visual/Criador";
 import { DragDropContext, Droppable, Draggable, type DropResult, type DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -1456,18 +1457,12 @@ export default function AgendaCriacao() {
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-24 md:pb-0 overflow-x-clip">
       <AvisoSoVer code="agenda" />
-      <div className="flex items-center gap-3 mb-5">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-pink-400 grid place-items-center shadow-sm shrink-0">
-          <CalendarDays className="h-5 w-5 text-white" strokeWidth={1.75} />
-        </div>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Agenda</h1>
-          <p className="text-muted-foreground font-body text-sm mt-0.5">Reuniões, tarefas e agenda de captações da semana.</p>
-        </div>
-      </div>
+      {/* Faixa azul do visual criador (Walter, 01/12/2026, mockup aprovado). */}
+      <FaixaModulo tom="azul" titulo="Agenda" sub="Reuniões, tarefas e agenda de captações da semana." className="mb-5"
+        antes={<span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/20"><CalendarDays className="h-6 w-6" strokeWidth={1.9} /></span>} />
 
       {/* Agenda de criação */}
-      <div data-tour="ag-quadro" className="rounded-2xl border border-border bg-card p-4">
+      <div data-tour="ag-quadro" className="cartao-criador p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
           <div className="flex items-center gap-3 flex-wrap">
             <p className="text-sm font-display font-bold text-foreground">Agenda de criação</p>

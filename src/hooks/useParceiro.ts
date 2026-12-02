@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { gravarOuGuardar, linhaNoCache } from "@/lib/filaDeMudancas";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveAccount } from "@/contexts/AccountContext";
@@ -365,15 +366,29 @@ export function useAcoesDoParceiro(postId: string | null) {
     // o final?" que apareceu em toda pesquisa de fluxo com freelancer.
     // Walter e Agatha, 09/11/2026: também aceita 'aguardando' pra devolver o
     // post pra coluna Novo quando pausar pra priorizar outro.
+    // SEM INTERNET (Walter, 29/11/2026, plano do app, fase 4): marcar entrega
+    // sem rede fica guardado no aparelho e sobe quando a conexão volta. Se a
+    // peça mudou depois, vale a mais recente, com aviso (lib/filaDeMudancas).
+    networkMode: "always",
     mutationFn: async (v: { status: "aguardando" | "em_producao" | "entregue"; link?: string }) => {
-      const { error } = await sbRpc("parceiro_marcar", {
-        _post_id: postId, _status: v.status, _link: v.link?.trim() || null,
-      });
-      if (error) throw error;
-      return v.status;
+      if (!postId) throw new Error("Sem peça.");
+      const args = { _post_id: postId, _status: v.status, _link: v.link?.trim() || null };
+      const naTela = linhaNoCache<{ id: string; updated_at?: string | null; title?: string | null }>(
+        [...qc.getQueriesData({ queryKey: ["parceiro-fila"] }), ...qc.getQueriesData({ queryKey: ["parceiro-card", postId] }).map(([k, d]) => [k, [d]] as [unknown, unknown])],
+        postId,
+      );
+      const gravou = await gravarOuGuardar(
+        { tabela: "posts", linha: postId, patch: {}, rpc: { nome: "parceiro_marcar", args }, base: naTela?.updated_at ?? null, rotulo: `a peça "${naTela?.title ?? ""}"` },
+        async () => {
+          const { error } = await sbRpc("parceiro_marcar", args);
+          if (error) throw error;
+        },
+      );
+      return { status: v.status, gravou };
     },
-    onSuccess: (status) => {
+    onSuccess: ({ status, gravou }) => {
       invalidar();
+      if (!gravou) { toast.message("Sem internet: ficou guardado no aparelho", { description: "Sobe sozinho quando a conexão voltar." }); return; }
       toast.success(status === "entregue"
         ? "Entregue! A social mídia recebeu o aviso."
         : status === "aguardando"
@@ -573,6 +588,23 @@ export function useCachesDosParceiros(managerId: string | null) {
    o mesmo papel nas duas. O que separa é `canal` (migration 20260929000001):
    tudo que a social mídia escreve PRO PARCEIRO vai marcado 'parceiro'. Se a
    migration ainda não rodou, grava sem a coluna em vez de quebrar a conversa. */
+/** Apaga uma fala SUA no chat do card (Gabriela, 30/11/2026). O banco só
+ *  deixa apagar mensagem do próprio autor no canal do parceiro. */
+export function useApagarMensagem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await sbRpc("apagar_minha_mensagem", { _id: id });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ predicate: (q) => /parceiro-card|conversa/.test(String(q.queryKey[0] ?? "")) });
+      toast.success("Mensagem apagada.");
+    },
+    onError: (e: Error) => toast.error(e.message || "Não consegui apagar."),
+  });
+}
+
 async function inserirNaConversaDoParceiro(linha: Record<string, unknown>) {
   /* AUTOR SEMPRE PREENCHIDO (Walter, 06/10/2026). A regra de insert da tabela
      (pac_insert) exige author_id = auth.uid(). "Prazo combinado", "Ajuste:" e
@@ -1152,6 +1184,11 @@ export function usePecasComParceiros(temParceiros: boolean) {
         .not("assignee_id", "is", null)
         // Post na lixeira não é produção em andamento (revisão 28/09).
         .is("deleted_at", null)
+        // Post arquivado também não (Gabriela, 30/11/2026: arquivou o
+        // "Calendário Datas Comemorativas", já entregue e pago, e ele voltou
+        // pra "Pra você revisar" como se ela não tivesse dado ok). Dois .or()
+        // viram dois filtros somados (E) no PostgREST.
+        .or("approval_status.is.null,approval_status.neq.arquivado")
         .order("prazo_producao", { ascending: true, nullsFirst: false })
         .limit(300);
       // `urgente` (15/10/2026) e `producao_impedimento` (09/11/2026): se a coluna

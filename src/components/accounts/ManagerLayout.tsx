@@ -49,6 +49,8 @@ import { LABELS } from "@/lib/labels";
 import { useAtalhoMeuCria } from "@/hooks/useMeuPerfil";
 import { useEntregasPraRevisar } from "@/hooks/useEntregasPraRevisar";
 import { brlCentavos } from "@/lib/money";
+import { IconeTom, FaixaModulo } from "@/components/visual/Criador";
+import { TOM, TOM_DO_MODULO, tomDaRota, tomVars, type Tom } from "@/lib/visualCriador";
 
 const brl = brlCentavos;
 const MODULE_ROUTE: Record<string, string> = {
@@ -156,6 +158,23 @@ export default function ManagerLayout() {
   const [railHovered, setRailHovered] = useState(false);
   // Tocou num item no tablet: a tela troca e o menu aberto por cima fecha.
   useEffect(() => { setRailHovered(false); }, [location.pathname]);
+  /* SEM PRETO NA SOCIAL MÍDIA (Walter, 01/12/2026: "quase todos pretos do
+     sistema para visao social media" não combinam). Marca o <html> e guarda a
+     cor da tela (--ctx-*): o index.css troca todo "selecionado" preto (aba,
+     filtro, pílula) pela cor clara do módulo, também nas janelas abertas por
+     cima, que moram fora deste layout. Sai ao deixar a social mídia. */
+  useEffect(() => {
+    const raiz = document.documentElement;
+    const t = TOM[tomDaRota(location.pathname)];
+    raiz.dataset.visualSm = "";
+    raiz.style.setProperty("--ctx-forte", t.forte);
+    raiz.style.setProperty("--ctx-claro", t.claro);
+    return () => {
+      delete raiz.dataset.visualSm;
+      raiz.style.removeProperty("--ctx-forte");
+      raiz.style.removeProperty("--ctx-claro");
+    };
+  }, [location.pathname]);
   const [selectedModule, setSelectedModule] = useState<ModuleWithStatus | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   useTravarRolagem(moreOpen);
@@ -196,7 +215,7 @@ export default function ManagerLayout() {
   const railNode = (
     Icon: LucideIcon,
     label: string,
-    opts: { active?: boolean; onClick: () => void; corner?: ReactNode; tipBadge?: ReactNode; dataTour?: string; verde?: boolean },
+    opts: { active?: boolean; onClick: () => void; corner?: ReactNode; tipBadge?: ReactNode; dataTour?: string; verde?: boolean; tom?: Tom },
   ) => (
     <button
       key={label}
@@ -204,26 +223,39 @@ export default function ManagerLayout() {
       onClick={opts.onClick}
       aria-label={label}
       data-tour={opts.dataTour}
+      style={opts.tom && opts.active ? tomVars(opts.tom) : undefined}
       className={cn(
         "relative flex h-10 w-full items-center rounded-2xl transition-colors",
         railHovered ? "gap-3 px-2.5 justify-start" : "justify-center",
         opts.verde
           ? "bg-[#D9F2E0] text-[#0A0A0A] ring-2 ring-inset ring-[#01A652] hover:brightness-[0.98]"
           : opts.active
-          ? "bg-primary/15 text-primary"
-          : "text-[hsl(var(--sidebar-foreground))] hover:bg-primary/10 hover:text-primary",
+          // Item ativo na cor clara do próprio módulo, texto escuro e o
+          // quadradinho na cor cheia (Walter, 01/12/2026: o preto "não tá legal").
+          ? (opts.tom ? "item-ativo-tom" : "bg-primary/15 text-primary")
+          : opts.tom ? "text-[hsl(var(--sidebar-foreground))] hover:bg-muted" : "text-[hsl(var(--sidebar-foreground))] hover:bg-primary/10 hover:text-primary",
+        opts.tom && "h-[42px]",
       )}
     >
-      <span className="relative grid h-6 w-6 shrink-0 place-items-center">
-        <Icon className="h-[18px] w-[18px]" />
-        {opts.corner}
-      </span>
+      {/* Ícone no quadradinho com a cor da área (visual criador, Walter,
+          01/12/2026). Itens sem tom (Comunidade e o rodapé) seguem soltos. */}
+      {opts.tom ? (
+        <span className="relative shrink-0">
+          <IconeTom tom={opts.tom} ativo={opts.active}><Icon className="h-4 w-4" /></IconeTom>
+          {opts.corner}
+        </span>
+      ) : (
+        <span className="relative grid h-6 w-6 shrink-0 place-items-center">
+          <Icon className="h-[18px] w-[18px]" />
+          {opts.corner}
+        </span>
+      )}
       {railHovered && (
-        <span className="flex items-center gap-2 overflow-hidden whitespace-nowrap text-sm font-body font-medium">
+        <span className={cn("flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap text-sm font-body", opts.tom ? "font-extrabold" : "font-medium")}>
           <span className="truncate">{label}</span>{opts.tipBadge}
         </span>
       )}
-      {opts.active && !railHovered && <span className="absolute -left-2 top-1/2 h-4 w-1 -translate-y-1/2 rounded bg-primary" />}
+      {opts.active && !railHovered && !opts.tom && <span className="absolute -left-2 top-1/2 h-4 w-1 -translate-y-1/2 rounded bg-primary" />}
     </button>
   );
 
@@ -320,6 +352,20 @@ export default function ManagerLayout() {
   const dataHoje = hoje.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   const dataCap = dataHoje.charAt(0).toUpperCase() + dataHoje.slice(1);
 
+  /* FAIXA DO MÓDULO (visual criador, Walter, 01/12/2026, mockup aprovado).
+     Toda tela da social mídia abre com a faixa grande na cor da área. As telas
+     que já escrevem o próprio título (Início, Clientes e a ficha, Agenda, Radar,
+     ficha do CRM, Aprovações, Contas, Comissões, Indique, Configurações e os
+     módulos com ModuleHero: Cria Post, Gestão, Caixa, Equipe, Tutoriais) pintam
+     a faixa delas; nas outras, o layout pinta com o nome da tela. O Criakut
+     segue com a faixa própria dele. */
+  const p = location.pathname;
+  const naCriakut = p.startsWith("/socialmidia/criakut");
+  const paginaComFaixaPropria = isDash || naCriakut
+    || /^\/socialmidia\/(clientes|agenda|hubcria|aprovacoes|contas|comissoes|parceria|configuracoes|criapost|criacrm|criacaixa|equipe|tutoriais)(\/|$)/.test(p)
+    || /^\/socialmidia\/criacrm\/[^/]+/.test(p);
+  const tomDaTela = tomDaRota(p);
+
   const heroTitle = isDash
     ? dataCap
     : location.pathname.startsWith("/socialmidia/criakut") ? <TituloCriakut />
@@ -344,7 +390,7 @@ export default function ManagerLayout() {
   return (
     <VideoPublicConfirmProvider>
     <TourProvider>
-    <div className="min-h-screen app-canvas relative" data-parceiro-puro={parceiroPuro ? "" : undefined} data-papel-definido={papelDefinido ? "" : undefined} style={{ ["--active-font-display" as string]: "'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif" }}>
+    <div className="min-h-screen app-canvas relative" data-visual="criador" data-parceiro-puro={parceiroPuro ? "" : undefined} data-papel-definido={papelDefinido ? "" : undefined} style={{ ["--active-font-display" as string]: "'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif" }}>
       <BgShapes styleKey={(profile as { theme_bg?: string | null } | null | undefined)?.theme_bg} />
       {/* Rail flutuante (desktop), expande no hover mostrando os nomes */}
       {/* Tablet: aberto por cima, com fundo que fecha ao tocar (29/11/2026). */}
@@ -370,7 +416,7 @@ export default function ManagerLayout() {
         <div className="cria-rail-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-2">
         <div className="flex w-full flex-col items-stretch gap-1">
           {railHovered && <p className="px-2 pt-1 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Dia a dia</p>}
-          {railNode(Home, "Início", { active: isActive("/socialmidia/dashboard"), onClick: () => navigate("/socialmidia/dashboard") })}
+          {railNode(Home, "Início", { active: isActive("/socialmidia/dashboard"), onClick: () => navigate("/socialmidia/dashboard"), tom: "laranja" })}
           {/* MINHAS DEMANDAS no topo (19/10/2026, mockup aprovado). Antes ficava
               no bloco "Parceiro" lá embaixo e só se lia passando o mouse. */}
           {souParceiro && (
@@ -441,12 +487,23 @@ export default function ManagerLayout() {
              infinito"). Agora a designer também atende cliente próprio e tem o
              Meu perfil: uma conta, dois papéis. A bancada dela vira a seção
              "Parceiro" logo abaixo. A home continua a dela (ParceiroHome). */}
-          {canClients && railNode(Contact, "Clientes", { active: isActive("/socialmidia/clientes"), onClick: () => navigate("/socialmidia/clientes") })}
-          {canAgenda && railNode(CalendarDays, "Agenda", { active: isActive("/socialmidia/agenda"), onClick: () => navigate("/socialmidia/agenda") })}
+          {canClients && railNode(Contact, "Clientes", { active: isActive("/socialmidia/clientes"), onClick: () => navigate("/socialmidia/clientes"), tom: "rosa" })}
+          {canAgenda && railNode(CalendarDays, "Agenda", { active: isActive("/socialmidia/agenda"), onClick: () => navigate("/socialmidia/agenda"), tom: "azul" })}
           {/* Cria Captação NÃO é mais item fixo: virou módulo pago e entra na
               seção "Módulos" abaixo (pelo loop de `modules`), com cadeado/preço
               pra quem não tem e ponto verde pra quem ativou. */}
-          {railNode(ListChecks, "Aprovações", { active: isActive("/socialmidia/aprovacoes"), onClick: () => navigate("/socialmidia/aprovacoes") })}
+          {/* Contador amarelo (01/12/2026): o mesmo número do "Aprov." do dock. */}
+          {railNode(ListChecks, "Aprovações", {
+            active: isActive("/socialmidia/aprovacoes"),
+            onClick: () => navigate("/socialmidia/aprovacoes"),
+            tom: "amarelo",
+            corner: !railHovered && entregasPraRevisar.length > 0
+              ? <span className="absolute -right-2 -top-1.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#FFCF03] px-1 text-[0.59375rem] font-extrabold text-[#0A0A0A]">{entregasPraRevisar.length}</span>
+              : undefined,
+            tipBadge: entregasPraRevisar.length > 0
+              ? <span className="ml-auto rounded-full bg-[#FFCF03] px-2 py-0.5 text-[0.6875rem] font-extrabold text-[#0A0A0A]">{entregasPraRevisar.length}</span>
+              : undefined,
+          })}
           {/* CRIAKUT MAIS VISÍVEL (Walter, 18/10/2026). Morava no meio de
              "Negócio". Subiu pra cá. Pro parceiro, que é quem mais ganha sendo
              achado, vira um cartão em destaque com o menu aberto (e bolinha com
@@ -467,6 +524,7 @@ export default function ManagerLayout() {
               <span className="mt-2 inline-flex rounded-full bg-primary px-2.5 py-0.5 font-body text-[0.6875rem] font-bold text-primary-foreground">Abrir comunidade</span>
             </button>
           ) : railNode(UsersRound, "Criakut", {
+            tom: "areia",
             active: isActive("/socialmidia/criakut"),
             onClick: () => navigate("/socialmidia/criakut"),
             corner: souParceiro ? <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-pink-500 ring-2 ring-[hsl(var(--sidebar-background))]" /> : undefined,
@@ -474,13 +532,14 @@ export default function ManagerLayout() {
           {/* ── PARCEIRO: quem produz pras agências tem a fila AQUI dentro,
               na mesma casca da própria operação. Uma conta, dois papéis. ── */}
           {souParceiro && railHovered && <p className="px-2 pt-2 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Parceiro</p>}
-          {souParceiro && railNode(CalendarCheck, "Minha agenda", { active: isActive("/socialmidia/minha-agenda"), onClick: () => navigate("/socialmidia/minha-agenda") })}
-          {souParceiro && railNode(PackageCheck, "Entregues", { active: isActive("/socialmidia/entregues"), onClick: () => navigate("/socialmidia/entregues") })}
-          {souParceiro && railNode(FileText, "Extrato do mês", { active: isActive("/socialmidia/extrato"), onClick: () => navigate("/socialmidia/extrato") })}
-          {souParceiro && railNode(Layers, "Marcas que atendo", { active: isActive("/socialmidia/marcas"), onClick: () => navigate("/socialmidia/marcas") })}
+          {souParceiro && railNode(CalendarCheck, "Minha agenda", { active: isActive("/socialmidia/minha-agenda"), onClick: () => navigate("/socialmidia/minha-agenda"), tom: "azul" })}
+          {souParceiro && railNode(PackageCheck, "Entregues", { active: isActive("/socialmidia/entregues"), onClick: () => navigate("/socialmidia/entregues"), tom: "verde" })}
+          {souParceiro && railNode(FileText, "Extrato do mês", { active: isActive("/socialmidia/extrato"), onClick: () => navigate("/socialmidia/extrato"), tom: "areia" })}
+          {souParceiro && railNode(Layers, "Marcas que atendo", { active: isActive("/socialmidia/marcas"), onClick: () => navigate("/socialmidia/marcas"), tom: "rosa" })}
           {/* Meus cachês mora na bancada (antes ficava em "Negócio"): é o
              dinheiro do trabalho de parceiro, junto do extrato. */}
           {souParceiro && railNode(DollarSign, "Meus cachês", {
+            tom: "verde",
             active: isActive("/socialmidia/caches"),
             onClick: () => navigate("/socialmidia/caches"),
           })}
@@ -516,11 +575,11 @@ export default function ManagerLayout() {
                 {active ? "Ativo" : m.coming_soon ? "Em breve" : brl(m.price_cents)}
               </span>
             );
-            return railNode(Icon, m.name, { active: !!route && isActive(route), onClick: () => openModule(m), corner, tipBadge });
+            return railNode(Icon, m.name, { active: !!route && isActive(route), onClick: () => openModule(m), corner, tipBadge, tom: TOM_DO_MODULO[m.code] ?? "areia" });
           })}
           <div className="my-2 h-px w-full bg-border" />
           {railHovered && <p className="px-2 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Negócio</p>}
-          {veEquipe && !parceiroPuro && railNode(UserPlus, "Equipe", { active: isActive("/socialmidia/equipe"), onClick: () => navigate("/socialmidia/equipe") })}
+          {veEquipe && !parceiroPuro && railNode(UserPlus, "Equipe", { active: isActive("/socialmidia/equipe"), onClick: () => navigate("/socialmidia/equipe"), tom: "lilas" })}
           {/* Parceiro puro: do bloco Negócio só as Comissões interessam
              (Relatório/Parceria/Contas são coisa de quem tem operação). */}
           {/* Comissões é o programa de AFILIADO (cupom Stripe), não o cachê do
@@ -539,7 +598,7 @@ export default function ManagerLayout() {
              ter como recuperar é o tipo de porta que não pode faltar. */}
           {BUSINESS_NAV.map((n) => {
             const onClick = () => navigate(n.to);
-            return railNode(n.icon as LucideIcon, n.label, { active: isActive(n.to), onClick });
+            return railNode(n.icon as LucideIcon, n.label, { active: isActive(n.to), onClick, tom: tomDaRota(n.to) });
           })}
         </div>
         <div className="flex-1" />
@@ -559,7 +618,9 @@ export default function ManagerLayout() {
       <div className="flex min-h-screen flex-col md:pl-[88px] xl:pl-[104px]">
         {/* HeroBand (desktop), sangra full-width por trás do rail */}
         <div className="hidden md:block md:-ml-[88px] md:w-[calc(100%+88px)] xl:-ml-[104px] xl:w-[calc(100%+104px)]">
-          <HeroBand eyebrow={heroEyebrow} title={heroTitle} avatar={avatarNode}>
+          {/* Fora do Início e do Criakut o nome da tela mora na faixa do módulo,
+              logo abaixo; aqui ele fica só pro leitor de tela. */}
+          <HeroBand eyebrow={heroEyebrow} title={isDash || naCriakut ? heroTitle : <span className="sr-only">{heroTitle}</span>} avatar={avatarNode}>
             {/* Indique e ganhe: sempre visível. Parceira vai direto pras comissões. */}
             <button type="button" onClick={onNavComissoes}
               title={isPartner ? "Ver suas comissões" : "Indique o CRIA e ganhe comissão recorrente"}
@@ -638,11 +699,9 @@ export default function ManagerLayout() {
         {/* 26/09/2026: some onde a própria tela já escreve o título grande
             (Início com a saudação, Clientes e a ficha, Agenda, Radar, ficha do
             CRM). Nas outras continua, porque elas não têm nome próprio. */}
-        {!(isDash
-          || location.pathname.startsWith("/socialmidia/clientes")
-          || location.pathname.startsWith("/socialmidia/agenda")
-          || location.pathname.startsWith("/socialmidia/hubcria")
-          || /^\/socialmidia\/criacrm\/[^/]+/.test(location.pathname)) && (
+        {/* 01/12/2026: nas outras telas o nome foi pra faixa do módulo, que
+            aparece no celular e no computador. A versão magra fica no Criakut. */}
+        {naCriakut && (
           <div className="md:hidden px-4 py-2.5 bg-background border-b border-border">
             <h1 className="font-display font-extrabold text-[1.0625rem] text-foreground leading-tight truncate">
               {heroTitle}
@@ -660,6 +719,9 @@ export default function ManagerLayout() {
             {isDash && <FaixaComunidade semMargem />}
             <BroadcastBanner audience="social" />
             <NotificationNudge />
+            {!paginaComFaixaPropria && (
+              <FaixaModulo tom={tomDaTela} claro={tomDaTela === "areia" || tomDaTela === "amarelo"} titulo={heroTitle} className="mb-5 sm:mb-6" />
+            )}
             <Suspense fallback={<LoadingScreen compact />}>
               <Outlet context={ctx} />
             </Suspense>
@@ -670,21 +732,29 @@ export default function ManagerLayout() {
 
       {/* Dock flutuante mobile, estilo pessoa física */}
       {(() => {
-        const dockItem = (active: boolean, Icon: typeof Home, label: string, onClick: () => void, badge?: { n: number; vermelho: boolean }) => (
-          <button key={label} type="button" onClick={onClick}
-            className="relative flex min-h-[48px] min-w-[52px] flex-col items-center justify-center gap-1 px-2 py-1.5 rounded-2xl">
-            <Icon className={cn("h-5 w-5", active ? "text-primary" : "text-muted-foreground")} strokeWidth={active ? 2 : 1.6} />
-            {badge && badge.n > 0 && (
-              <span className={cn("absolute right-0 top-0 grid h-[17px] min-w-[17px] place-items-center rounded-full px-1 text-[0.59375rem] font-bold text-white", badge.vermelho ? "bg-red-600" : "bg-violet-600")}>{badge.n}</span>
-            )}
-            <span className={cn("text-[0.625rem] font-body", active ? "text-primary font-semibold" : "text-muted-foreground font-medium")}>{label}</span>
+        /* DOCK NO VISUAL CRIADOR (Walter, 01/12/2026, mockup aprovado): mesmo
+           item e mesma ordem, ícone no quadradinho com a cor da área, item
+           ativo na cor clara do módulo (o preto saiu, Walter 01/12/2026) e
+           contador amarelo (vermelho segue pra atrasada). */
+        const dockItem = (active: boolean, Icon: typeof Home, label: string, onClick: () => void, badge?: { n: number; vermelho: boolean }, tom: Tom = "areia") => (
+          <button key={label} type="button" onClick={onClick} style={active ? tomVars(tom) : undefined}
+            className={cn("relative flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-1 rounded-[18px] px-2 py-1.5 transition-colors",
+              active ? "item-ativo-tom" : "text-foreground")}>
+            <span className="relative">
+              <IconeTom tom={tom} ativo={active} tamanho={28}><Icon className="h-4 w-4" strokeWidth={2} /></IconeTom>
+              {badge && badge.n > 0 && (
+                <span className={cn("absolute -right-2.5 -top-1.5 grid h-[17px] min-w-[17px] place-items-center rounded-full px-1 text-[0.59375rem] font-extrabold",
+                  badge.vermelho ? "bg-red-600 text-white" : "bg-[#FFCF03] text-[#0A0A0A]")}>{badge.n}</span>
+              )}
+            </span>
+            <span className="text-[0.65625rem] font-body font-extrabold leading-none">{label}</span>
           </button>
         );
         // MENU "MAIS" no mesmo padrão do cliente final (BottomBar.tsx):
         // gaveta que sobe do rodapé, com SEÇÕES, uma linha por item, ícone em
         // quadradinho, descrição do que aquilo faz e chevron. A grade de ícones
         // secos que existia aqui não dizia o que cada coisa era.
-        const moreSections: { title: string; items: { label: string; desc?: string; icon: LucideIcon; onClick: () => void; ativo?: boolean }[] }[] = [
+        const moreSections: { title: string; items: { label: string; desc?: string; icon: LucideIcon; onClick: () => void; ativo?: boolean; tom?: Tom }[] }[] = [
           // Meu Cria em primeiro no celular (mesma regra do rail: só com plano ou teste).
           ...(atalhoMeuCria ? [{
             title: "Meu Cria",
@@ -693,7 +763,7 @@ export default function ManagerLayout() {
           // Criakut subiu pro topo (18/10/2026): mais visível, igual ao rail.
           ...(temCriakut ? [{
             title: "Comunidade",
-            items: [{ label: "Criakut", desc: "Ache e contrate social mídia, designer, editor e filmmaker", icon: UsersRound as LucideIcon, onClick: () => navigate("/socialmidia/criakut") }],
+            items: [{ label: "Criakut", desc: "Ache e contrate social mídia, designer, editor e filmmaker", icon: UsersRound as LucideIcon, tom: "areia" as Tom, onClick: () => navigate("/socialmidia/criakut") }],
           }] : []),
           // Bancada do parceiro no celular: o dock só leva Demandas.
           ...(souParceiro ? [{
@@ -729,9 +799,10 @@ export default function ManagerLayout() {
                   desc: (m.status === "active" || m.status === "past_due") ? "Toque para abrir" : m.coming_soon ? "Em breve" : "Conhecer o módulo",
                   icon: (MODULE_ICON[m.code] ?? Boxes) as LucideIcon,
                   ativo: m.status === "active" || m.status === "past_due",
+                  tom: TOM_DO_MODULO[m.code],
                   onClick: () => openModule(m),
                 })),
-              ...(hasHubCria ? [{ label: "Cria Radar", desc: "Espiar os concorrentes dos seus clientes", icon: Search as LucideIcon, ativo: true, onClick: () => navigate("/socialmidia/hubcria") }] : []),
+              ...(hasHubCria ? [{ label: "Cria Radar", desc: "Espiar os concorrentes dos seus clientes", icon: Search as LucideIcon, ativo: true, tom: "amarelo" as Tom, onClick: () => navigate("/socialmidia/hubcria") }] : []),
             ],
           },
           {
@@ -739,9 +810,9 @@ export default function ManagerLayout() {
             // Visão ampla (18/10/2026): parceiro vê o Negócio inteiro. Os cachês
             // foram pra seção Parceiro. Equipe continua só pra quem opera agência.
             items: [
-              ...(veEquipe && !parceiroPuro ? [{ label: "Equipe", desc: actingAsTeam ? "Produção e conversas com parceiros" : "Produção, conversas e pessoas", icon: UserPlus as LucideIcon, onClick: () => navigate("/socialmidia/equipe") }] : []),
-              { label: "Relatório da operação", desc: "Produção, financeiro e carteira no período", icon: BarChart3 as LucideIcon, onClick: () => navigate("/socialmidia/relatorio") },
-              { label: souParceiro ? LABELS.indique : "Parceria", desc: "Indique o CRIA e ganhe comissão", icon: Handshake as LucideIcon, onClick: () => navigate("/socialmidia/parceria") },
+              ...(veEquipe && !parceiroPuro ? [{ label: "Equipe", desc: actingAsTeam ? "Produção e conversas com parceiros" : "Produção, conversas e pessoas", icon: UserPlus as LucideIcon, tom: "lilas" as Tom, onClick: () => navigate("/socialmidia/equipe") }] : []),
+              { label: "Relatório da operação", desc: "Produção, financeiro e carteira no período", icon: BarChart3 as LucideIcon, tom: "verde" as Tom, onClick: () => navigate("/socialmidia/relatorio") },
+              { label: souParceiro ? LABELS.indique : "Parceria", desc: "Indique o CRIA e ganhe comissão", icon: Handshake as LucideIcon, tom: "amarelo" as Tom, onClick: () => navigate("/socialmidia/parceria") },
               { label: "Suas contas", desc: "Assentos e clientes do plano", icon: Users as LucideIcon, onClick: () => navigate("/socialmidia/contas") },
             ],
           },
@@ -786,10 +857,9 @@ export default function ManagerLayout() {
                           <button key={sec.title + item.label} type="button"
                             onClick={() => { setMoreOpen(false); item.onClick(); }}
                             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl active:bg-muted/60 transition-colors text-left">
-                            <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl",
-                              item.ativo ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>
+                            <IconeTom tom={item.tom ?? "areia"} tamanho={40} className="rounded-xl">
                               <item.icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                            </span>
+                            </IconeTom>
                             <div className="min-w-0 flex-1">
                               <span className="block text-[0.9375rem] font-body font-semibold text-foreground truncate">{item.label}</span>
                               {item.desc && <span className="block text-[0.71875rem] font-body text-muted-foreground truncate mt-0.5">{item.desc}</span>}
@@ -811,26 +881,26 @@ export default function ManagerLayout() {
                 </div>
               </div>
             )}
-            <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden pointer-events-none"
+            <div className="barra-de-baixo fixed bottom-0 left-0 right-0 z-50 md:hidden pointer-events-none"
                  style={{ paddingBottom: "calc(14px + env(safe-area-inset-bottom, 0px))" }}>
               <div className="flex items-center justify-center gap-2.5 px-3 pointer-events-auto">
                 <div className="dock-pill flex items-center gap-0.5 rounded-[30px] p-1.5">
-                  {dockItem(isActive("/socialmidia/dashboard"), Home, "Início", () => navigate("/socialmidia/dashboard"))}
+                  {dockItem(isActive("/socialmidia/dashboard"), Home, "Início", () => navigate("/socialmidia/dashboard"), undefined, "laranja")}
                   {/* Dock do parceiro (visão ampla, 18/10/2026): clientes dela,
                      a fila de demandas (o que mais usa no celular) e aprovações.
                      O resto da bancada está no menu "Mais", seção Parceiro. */}
                   {souParceiro ? (
                     <>
-                      {canClients && dockItem(isActive("/socialmidia/clientes"), Contact, "Clientes", () => navigate("/socialmidia/clientes"))}
+                      {canClients && dockItem(isActive("/socialmidia/clientes"), Contact, "Clientes", () => navigate("/socialmidia/clientes"), undefined, "rosa")}
                       {dockItem(isActive("/socialmidia/demandas"), Briefcase, "Demandas", () => navigate("/socialmidia/demandas"),
-                        { n: atrasadasParceiro > 0 ? atrasadasParceiro : filaParceiro.length, vermelho: atrasadasParceiro > 0 })}
-                      {dockItem(isActive("/socialmidia/aprovacoes"), ListChecks, "Aprov.", () => navigate("/socialmidia/aprovacoes"), { n: entregasPraRevisar.length, vermelho: false })}
+                        { n: atrasadasParceiro > 0 ? atrasadasParceiro : filaParceiro.length, vermelho: atrasadasParceiro > 0 }, "lilas")}
+                      {dockItem(isActive("/socialmidia/aprovacoes"), ListChecks, "Aprov.", () => navigate("/socialmidia/aprovacoes"), { n: entregasPraRevisar.length, vermelho: false }, "amarelo")}
                     </>
                   ) : (
                     <>
-                      {canClients && dockItem(isActive("/socialmidia/clientes"), Contact, "Clientes", () => navigate("/socialmidia/clientes"))}
-                      {canAgenda && dockItem(isActive("/socialmidia/agenda"), CalendarDays, "Agenda", () => navigate("/socialmidia/agenda"))}
-                      {dockItem(isActive("/socialmidia/aprovacoes"), ListChecks, "Aprov.", () => navigate("/socialmidia/aprovacoes"), { n: entregasPraRevisar.length, vermelho: false })}
+                      {canClients && dockItem(isActive("/socialmidia/clientes"), Contact, "Clientes", () => navigate("/socialmidia/clientes"), undefined, "rosa")}
+                      {canAgenda && dockItem(isActive("/socialmidia/agenda"), CalendarDays, "Agenda", () => navigate("/socialmidia/agenda"), undefined, "azul")}
+                      {dockItem(isActive("/socialmidia/aprovacoes"), ListChecks, "Aprov.", () => navigate("/socialmidia/aprovacoes"), { n: entregasPraRevisar.length, vermelho: false }, "amarelo")}
                     </>
                   )}
                 </div>
@@ -848,7 +918,7 @@ export default function ManagerLayout() {
                     "expandir a tela", não "abrir o menu". */}
                 <button type="button" onClick={() => setMoreOpen(!moreOpen)} aria-label="Menu"
                   className="dock-pill h-[52px] w-[52px] rounded-full flex items-center justify-center active:scale-95 transition-transform">
-                  <Menu className={cn("h-6 w-6 transition-colors", moreOpen ? "text-primary" : "text-muted-foreground")} strokeWidth={1.8} />
+                  <IconeTom tom="areia" ativo={moreOpen} tamanho={32}><Menu className="h-[18px] w-[18px]" strokeWidth={2} /></IconeTom>
                 </button>
               </div>
             </div>

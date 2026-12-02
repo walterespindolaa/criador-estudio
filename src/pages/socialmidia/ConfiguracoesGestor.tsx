@@ -1,3 +1,4 @@
+import { FaixaModulo } from "@/components/visual/Criador";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Camera, ExternalLink, FileText, HardDrive, Image as ImageIcon, Loader2, Lock, Unplug, Users } from "lucide-react";
@@ -225,8 +226,8 @@ export default function ConfiguracoesGestor() {
 
   const resumo = (
     <div>
-      <h1 className="font-display text-[1.625rem] font-extrabold leading-tight text-foreground">Resumo da sua conta</h1>
-      <p className="mt-0.5 mb-5 text-sm font-body text-muted-foreground">O estado de cada configuração num olhar. Toque num cartão pra mudar.</p>
+      {/* Faixa areia do visual criador (Walter, 01/12/2026, mockup aprovado). */}
+      <FaixaModulo tom="areia" claro titulo="Resumo da sua conta" sub="O estado de cada configuração num olhar. Toque num cartão pra mudar." className="mb-5" />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <CartaoResumo titulo="Perfil" acao="Editar perfil" onAcao={() => setAba("perfil")}>
           <div className="flex items-center gap-3">

@@ -1,3 +1,6 @@
+import { AroInsta, Etiqueta } from "@/components/visual/Criador";
+import type { Tom } from "@/lib/visualCriador";
+import { cn } from "@/lib/utils";
 import { ArrowRight, Loader2, Plus } from "lucide-react";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useAbrirMeuPerfil, useCriarMeuPerfil, rotuloPlanoMeuPerfil } from "@/hooks/useMeuPerfil";
@@ -26,69 +29,88 @@ export function MeuPerfilCard() {
      (/app). Ela não cria um segundo perfil (a edge recusa quem não é manager),
      o card só leva pro Cria dela. Sem plano, o /app devolve pra bancada, então
      o card avisa em vez de mostrar um botão que não abre nada. */
+  /* As três versões no mesmo molde do cartão de cliente (Walter e Gabriela,
+     01/12/2026: "tem q arrumar a disposição do meu perfil"): a tracejada de
+     criar e a do parceiro eram centralizadas e mais altas e esticavam a
+     primeira fileira inteira, deixando buraco nos cartões ao lado. */
   if (sessao && sessao.account_type !== "manager") {
     const temPlano = deriveTier(sessao) !== "none";
     return (
-      <div className="relative flex flex-col items-center text-center bg-card border-2 border-primary rounded-3xl p-4 sm:p-5 pt-6">
-        <span className="absolute top-2 left-1/2 -translate-x-1/2 text-[0.625rem] font-body font-extrabold uppercase tracking-wider bg-primary text-primary-foreground rounded-full px-2.5 py-0.5">
-          Meu perfil
-        </span>
-        <p className="font-display font-bold text-foreground mt-5 truncate w-full">{sessao.name || "Meu perfil"}</p>
-        <p className="text-xs text-muted-foreground font-body">o seu próprio Cria</p>
-        {temPlano ? (
-          <Button size="sm" className="h-8 rounded-xl px-3 text-xs mt-3" onClick={() => { setActiveAccount(null); navigate("/app"); }}>
-            Abrir meu Cria <ArrowRight className="h-3.5 w-3.5 ml-1" />
-          </Button>
-        ) : (
-          <p className="text-[0.6875rem] text-muted-foreground font-body mt-2 leading-snug">
-            O seu Cria de criadora abre com um plano. Fale com o suporte pra liberar.
-          </p>
-        )}
-      </div>
+      <MoldeMeuPerfil nome={sessao.name || "Meu perfil"} linha="o seu próprio Cria" avatar={null}
+        etiquetas={temPlano ? [["laranja", "O seu próprio Cria"]] : [["areia", "Abre com um plano"], ["areia", "Fale com o suporte"]]}
+        titulo={temPlano ? undefined : "O seu Cria de criadora abre com um plano. Fale com o suporte pra liberar."}
+        botao={temPlano ? { texto: "Abrir meu Cria", onClick: () => { setActiveAccount(null); navigate("/app"); } } : undefined} />
     );
   }
 
   if (!meuPerfil) {
     return (
-      <div className="relative flex flex-col items-center text-center rounded-3xl border-2 border-dashed border-primary/40 bg-primary/[0.04] p-4 sm:p-5 pt-6">
-        <span className="w-16 h-16 rounded-full grid place-items-center bg-primary/10 text-primary mb-3">
-          <Plus className="h-7 w-7" />
-        </span>
-        <p className="font-display font-bold text-foreground">Meu perfil</p>
-        <p className="text-xs text-muted-foreground font-body">o seu próprio Cria</p>
-        <p className="text-[0.6875rem] text-muted-foreground font-body mt-2 leading-snug">
-          Organize o seu conteúdo no mesmo lugar dos seus clientes. 7 dias grátis, depois o plano que você escolher.
-        </p>
-        <Button size="sm" className="h-8 rounded-xl px-3 text-xs mt-3" disabled={criar.isPending} onClick={() => criar.mutate(undefined)}>
-          {criar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : null}
-          Criar meu perfil
-        </Button>
-      </div>
+      <MoldeMeuPerfil tracejado nome="Meu perfil" linha="seu conteúdo junto dos clientes" avatar={null} vazio
+        titulo="Organize o seu conteúdo no mesmo lugar dos seus clientes. 7 dias grátis, depois o plano que você escolher."
+        etiquetas={[["laranja", "7 dias grátis"], ["areia", "Depois, o plano que escolher"]]}
+        botao={{ texto: "Criar meu perfil", onClick: () => criar.mutate(undefined), carregando: criar.isPending }} />
     );
   }
 
   const handle = meuPerfil.instagram_handle?.replace(/^@/, "");
   const plano = rotuloPlanoMeuPerfil(meuPerfil);
-  const inicial = (meuPerfil.name ?? "?").trim().charAt(0).toUpperCase();
 
+  return <CartaoMeuPerfil nome={meuPerfil.name || "Meu perfil"} handle={handle ?? null} plano={plano} avatar={meuPerfil.avatar_url ?? null} onAbrir={abrir} />;
+}
+
+/* "MEU PERFIL" NO MESMO MOLDE DOS CLIENTES (Gabriela, 01/12/2026: "ficou
+   desconfigurado os primeiros"). Capa, foto, duas linhas de selo e botão nas
+   mesmas alturas do CartaoCliente, pra fileira não esticar. */
+export function CartaoMeuPerfil({ nome, handle, plano, avatar, onAbrir }: {
+  nome: string; handle: string | null; plano: string | null; avatar: string | null; onAbrir: () => void;
+}) {
   return (
-    <div role="button" tabIndex={0} onClick={abrir} onKeyDown={(e) => { if (e.key === "Enter") abrir(); }}
-      className="group relative flex flex-col items-center text-center bg-card border-2 border-primary rounded-3xl p-4 sm:p-5 pt-6 cursor-pointer overflow-hidden transition-all hover:shadow-lg hover:-translate-y-0.5">
-      <span className="absolute top-2 left-1/2 -translate-x-1/2 text-[0.625rem] font-body font-extrabold uppercase tracking-wider bg-primary text-primary-foreground rounded-full px-2.5 py-0.5">
-        Meu perfil
+    <MoldeMeuPerfil nome={nome} linha={[handle ? `@${handle}` : "sem @", plano].filter(Boolean).join(" · ")} avatar={avatar}
+      etiquetas={[["laranja", "O seu próprio Cria"], ["areia", "Não conta nos seus clientes"]]}
+      botao={{ texto: "Abrir meu Cria", onClick: onAbrir }} onCartao={onAbrir} />
+  );
+}
+
+function MoldeMeuPerfil({ nome, linha, avatar, etiquetas, botao, titulo, tracejado = false, vazio = false, onCartao }: {
+  nome: string; linha: string; avatar: string | null;
+  etiquetas: [Tom, string][];
+  botao?: { texto: string; onClick: () => void; carregando?: boolean };
+  /** Texto completo (o que não cabe nas etiquetas), no passar o mouse. */
+  titulo?: string;
+  tracejado?: boolean; vazio?: boolean; onCartao?: () => void;
+}) {
+  return (
+    <div role={onCartao ? "button" : undefined} tabIndex={onCartao ? 0 : undefined} title={titulo}
+      onClick={onCartao} onKeyDown={onCartao ? (e) => { if (e.key === "Enter") onCartao(); } : undefined}
+      className={cn("cartao-criador group flex flex-col transition-transform", onCartao && "cursor-pointer hover:-translate-y-0.5",
+        tracejado ? "!border-2 !border-dashed !border-primary/40" : "!border-primary")}>
+      <span aria-hidden className={cn("relative block h-[40px] rounded-t-[23px]", tracejado ? "bg-primary/10" : "bg-gradient-to-r from-primary via-purple-600 to-pink-500")}>
+        <span className="absolute right-2.5 top-2 rounded-full bg-card px-2 py-0.5 text-[0.59375rem] font-body font-extrabold uppercase tracking-wider text-primary">Meu perfil</span>
+        <AroInsta ativo={!vazio} tamanho={52} className={cn("absolute -bottom-6 left-3", vazio && "!bg-[var(--borda-criador)]")}>
+          <span className={cn("relative grid h-full w-full place-items-center text-[1.0625rem]", vazio ? "bg-primary/10 text-primary" : "bg-gradient-to-br from-primary via-purple-600 to-pink-500 text-white")}>
+            {vazio ? <Plus className="h-5 w-5" /> : (nome.trim().charAt(0) || "?").toUpperCase()}
+            {avatar && <img src={avatar} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 w-full h-full object-cover" />}
+          </span>
+        </AroInsta>
       </span>
-      <span className="relative w-16 h-16 rounded-full grid place-items-center text-xl font-display font-bold overflow-hidden mt-3 mb-3 ring-2 ring-white shadow-md bg-gradient-to-br from-primary via-purple-600 to-pink-500 text-white">
-        {inicial}
-        {meuPerfil.avatar_url && <img src={meuPerfil.avatar_url} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 w-full h-full object-cover" />}
-      </span>
-      <p className="font-display font-bold text-foreground truncate w-full">{meuPerfil.name || "Meu perfil"}</p>
-      <p className="text-xs text-muted-foreground font-body truncate w-full">
-        {[handle ? `@${handle}` : null, plano].filter(Boolean).join(" · ")}
-      </p>
-      <p className="text-[0.6875rem] text-muted-foreground/80 font-body mt-1">Não conta nos seus clientes</p>
-      <Button size="sm" className="h-8 rounded-xl px-3 text-xs mt-3" onClick={(e) => { e.stopPropagation(); abrir(); }}>
-        Abrir meu Cria <ArrowRight className="h-3.5 w-3.5 ml-1" />
-      </Button>
+      <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-8">
+        <p className="font-display text-[0.9375rem] font-extrabold leading-tight text-foreground truncate w-full">{nome}</p>
+        <p className="-mt-0.5 text-[0.71875rem] text-muted-foreground font-body truncate w-full">{linha}</p>
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          {etiquetas.map(([t, txt]) => (
+            <Etiqueta key={txt} tom={t} className="max-w-full whitespace-nowrap px-2 py-0.5 text-[0.625rem] sm:text-[0.6875rem]">{txt}</Etiqueta>
+          ))}
+        </div>
+        <div className="mt-auto flex items-center pt-1.5">
+          {botao ? (
+            <Button size="sm" className="h-8 min-w-0 flex-1 rounded-full px-2 text-xs font-extrabold" disabled={botao.carregando}
+              onClick={(e) => { e.stopPropagation(); botao.onClick(); }}>
+              {botao.carregando ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : null}
+              {botao.texto} {!botao.carregando && <ArrowRight className="h-3.5 w-3.5 ml-1" />}
+            </Button>
+          ) : <span className="h-8" aria-hidden />}
+        </div>
+      </div>
     </div>
   );
 }

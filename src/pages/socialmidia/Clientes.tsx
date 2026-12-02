@@ -11,9 +11,12 @@ import { useExternalClients, type ExternalClient } from "@/hooks/useCriaPost";
 import { useCriaClientProfiles } from "@/hooks/useManagerClientCria";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { MeuPerfilCard } from "@/components/accounts/MeuPerfilCard";
+import { CartaoCliente } from "@/components/accounts/CartaoCliente";
 import { NovoClienteDialog } from "@/components/accounts/NovoClienteDialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { FaixaModulo, AroInsta, Etiqueta } from "@/components/visual/Criador";
+import { cn } from "@/lib/utils";
 
 const initial = (n?: string | null) => (n ? n.trim().charAt(0).toUpperCase() : "?");
 // Situação derivada: encerramento em data FUTURA ainda conta como ativo
@@ -28,6 +31,13 @@ const textOn = (hex: string) => {
   return 0.299 * r + 0.587 * g + 0.114 * b > 165 ? "#1c1c1a" : "#ffffff";
 };
 const clientColor = (c: CrmClient) => (c as { color?: string | null }).color || null;
+
+// Pílula de filtro do visual criador (01/12/2026): ativa preta, as outras brancas.
+const PILULA = "h-10 rounded-full border px-3.5 text-[0.8125rem] font-body font-extrabold transition-colors";
+// Ativa segue preta (Gabriela, 01/12/2026): é estado selecionado, igual às
+// pílulas do Hoje e das abas; o preto saiu só do botão Abrir ficha do cartão.
+const PILULA_ON = "border-foreground bg-foreground text-background";
+const PILULA_OFF = "border-[var(--borda-criador)] bg-card text-muted-foreground hover:text-foreground";
 
 export default function Clientes() {
   const navigate = useNavigate();
@@ -118,52 +128,52 @@ export default function Clientes() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-24 md:pb-0">
-      <div className="flex items-start justify-between gap-3 mb-1 flex-wrap">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Clientes</h1>
-          <p className="text-muted-foreground font-body text-sm mt-0.5">Todos os seus clientes num lugar só, usem o Cria ou aprovem por link.</p>
+      {/* Faixa rosa clara do visual criador (Walter, 01/12/2026, mockup aprovado). */}
+      <FaixaModulo tom="rosa" claro titulo="Clientes"
+        sub={<>
+          Todos os seus clientes num lugar só, usem o Cria ou aprovem por link.
           {lim && (
             <button onClick={abrirAmpliar} title="Ampliar carteira"
-              className={`mt-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-body transition-colors ${carteiraCheia ? "border-amber-500/50 bg-amber-500/10 text-amber-700" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}>
-              <span className="font-semibold">{lim.usados} de {lim.teto}</span> clientes na carteira
-              {!compraPorFora() ? null : carteiraCheia ? <span className="font-semibold">· ampliar</span> : <span className="opacity-70">· +10 por R$19,90/mês</span>}
+              className={cn("mt-3 flex w-max max-w-full flex-wrap items-center gap-1 rounded-full px-3 py-1.5 text-[0.78125rem] font-body font-extrabold transition-colors",
+                carteiraCheia ? "bg-amber-500 text-white" : "bg-card text-foreground hover:brightness-95")}>
+              <span>{lim.usados} de {lim.teto} clientes na carteira</span>
+              {!compraPorFora() ? null : carteiraCheia ? <span>· ampliar</span> : <span className="text-primary">· +10 por R$ 19,90/mês</span>}
             </button>
           )}
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button variant="outline" onClick={() => importCria.mutate()} disabled={importCria.isPending || managedAccounts.length === 0} className="shrink-0" title="Importar clientes do Cria">
-            {importCria.isPending ? <Loader2 className="h-4 w-4 sm:mr-1.5 animate-spin" /> : <Download className="h-4 w-4 sm:mr-1.5" />}
-            <span className="hidden sm:inline">Importar do Cria</span>
-          </Button>
-          <Button data-tour="cli-novo" onClick={() => (carteiraCheia ? abrirAmpliar() : setNewOpen(true))} className="shrink-0"><Plus className="h-4 w-4 sm:mr-1.5" /> <span className="hidden sm:inline">Novo cliente</span><span className="sm:hidden">Novo</span></Button>
-        </div>
-      </div>
+        </>}>
+        <Button variant="outline" onClick={() => importCria.mutate()} disabled={importCria.isPending || managedAccounts.length === 0} className="h-11 shrink-0 rounded-full border-foreground bg-card px-4 font-extrabold" title="Importar clientes do Cria">
+          {importCria.isPending ? <Loader2 className="h-4 w-4 sm:mr-1.5 animate-spin" /> : <Download className="h-4 w-4 sm:mr-1.5" />}
+          <span className="hidden sm:inline">Importar do Cria</span>
+        </Button>
+        <Button data-tour="cli-novo" onClick={() => (carteiraCheia ? abrirAmpliar() : setNewOpen(true))} className="h-11 shrink-0 rounded-full bg-primary px-5 font-extrabold text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4 sm:mr-1.5" /> <span className="hidden sm:inline">Novo cliente</span><span className="sm:hidden">Novo</span></Button>
+      </FaixaModulo>
 
-      <div className="flex items-center gap-2 mt-4 mb-3 flex-wrap">
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 flex-1 min-w-[220px] max-w-sm">
+      <div className="flex items-center gap-2 mt-5 mb-3 flex-wrap">
+        <label className="flex h-[46px] flex-1 min-w-[220px] max-w-md items-center gap-2 rounded-full border border-[var(--borda-criador)] bg-card px-4">
           <Search className="h-4 w-4 text-muted-foreground shrink-0" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cliente ou @…"
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cliente ou @…" aria-label="Buscar cliente"
             className="w-full bg-transparent outline-none text-sm font-body placeholder:text-muted-foreground/70" />
-        </div>
+        </label>
       </div>
 
-      <div data-tour="cli-filtros" className="flex items-center gap-2 mb-4 flex-wrap">
+      {/* Filtros em pílula: ativo preto (visual criador). */}
+      <div data-tour="cli-filtros" className="flex items-center gap-2 mb-5 flex-wrap">
         {([["todos", "Todos"], ["cria", "Usam o Cria"], ["link", "Aprovam por link"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setFilter(k)} className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${filter === k ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}>{l}</button>
+          <button key={k} onClick={() => setFilter(k)} className={cn(PILULA, filter === k ? PILULA_ON : PILULA_OFF)}>{l}</button>
         ))}
-        <button onClick={() => setOnlyPend((v) => !v)} className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${onlyPend ? "bg-amber-500 text-white border-amber-500" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}>Com pendências</button>
+        <button onClick={() => setOnlyPend((v) => !v)} className={cn(PILULA, onlyPend ? "border-amber-500 bg-amber-500 text-white" : PILULA_OFF)}>Com pendências</button>
         <span className="h-4 w-px bg-border mx-0.5" aria-hidden />
         {([["ativos", "Ativos"], ["inativos", "Inativos"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => mudarStatus(statusF === k ? "" : k)} className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${statusF === k ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground hover:text-foreground"}`}>{l}</button>
+          <button key={k} onClick={() => mudarStatus(statusF === k ? "" : k)} className={cn(PILULA, statusF === k ? PILULA_ON : PILULA_OFF)}>{l}</button>
         ))}
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <div key={i} className="h-48 rounded-3xl bg-muted animate-pulse" />)}</div>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3">{[0, 1, 2, 3].map((i) => <div key={i} className="h-44 rounded-[24px] bg-muted animate-pulse" />)}</div>
       ) : shown.length === 0 ? (
         <>
-        {mostraMeuPerfil && <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 mb-3"><MeuPerfilCard /></div>}
-        <div className="rounded-3xl border border-dashed border-border bg-card/60 p-12 text-center">
+        {mostraMeuPerfil && <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 mb-3"><MeuPerfilCard /></div>}
+        <div className="rounded-[24px] border border-dashed border-border bg-card/60 p-12 text-center">
           <div className="w-16 h-16 rounded-full bg-primary/10 grid place-items-center mx-auto mb-4"><Users className="h-7 w-7 text-primary" /></div>
           <p className="text-base font-display font-bold text-foreground">Sua vitrine de clientes começa aqui</p>
           <p className="text-sm text-muted-foreground font-body mt-1.5 max-w-sm mx-auto">Crie o primeiro cliente e organize posts, aprovações, cronograma e relatório num lugar só.</p>
@@ -171,7 +181,7 @@ export default function Clientes() {
         </div>
         </>
       ) : (
-        <div data-tour="cli-grid" className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        <div data-tour="cli-grid" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3">
           {mostraMeuPerfil && <MeuPerfilCard />}
           {shown.map((c) => {
             const aguardando = pendingByCrm[c.id] ?? 0;
@@ -184,42 +194,14 @@ export default function Clientes() {
                cinza e ponto: dá pra ver na lista quem ainda não tem cor. */
             const accent = cor ?? "#9CA3AF";
             return (
-              <div key={c.id} role="button" tabIndex={0} onClick={() => open(c.id)}
-                onKeyDown={(e) => { if (e.key === "Enter") open(c.id); }}
-                className={`group relative flex flex-col items-center text-center bg-card border border-border rounded-3xl p-4 sm:p-5 pt-6 cursor-pointer overflow-hidden transition-all hover:shadow-lg hover:-translate-y-0.5 ${inactive ? "opacity-70" : ""}`}>
-                {/* Acento na cor do cliente: barra no topo + brilho suave. */}
-                <span aria-hidden className="absolute top-0 inset-x-0 h-1.5" style={{ background: accent }} />
-                <span aria-hidden className="absolute -top-10 -right-10 w-28 h-28 rounded-full blur-xl opacity-10 pointer-events-none" style={{ background: accent }} />
-                <span className="relative w-16 h-16 rounded-full grid place-items-center text-xl font-display font-bold overflow-hidden mb-3 ring-2 ring-white shadow-md transition-all"
-                  style={{ background: cor ? accent : "linear-gradient(135deg,#9CA3AF,#6B7280)", color: cor ? textOn(accent) : "#fff" }}>
-                  {initial(nameOf(c))}
-                  {avatarOf(c) && <img src={avatarOf(c)!} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 w-full h-full object-cover" />}
-                </span>
-                <p className="font-display font-bold text-foreground truncate w-full">{nameOf(c) || "Sem nome"}</p>
-                {c.instagram && <p className="text-xs text-muted-foreground font-body truncate w-full">@{c.instagram.replace(/^@/, "")}</p>}
-                <p className={`text-[0.6875rem] font-body mt-1 truncate w-full ${aguardando > 0 ? "text-amber-600 font-semibold" : "text-muted-foreground/80"}`}>
-                  {aguardando > 0 ? `${aguardando} ${aguardando > 1 ? "posts aguardando" : "post aguardando"}` : extc ? "Aprovações em dia" : c.segment || "Sem posts na fila"}
-                </p>
-                <div className="flex gap-1.5 mt-2 flex-wrap justify-center">
-                  <span className={`text-[0.6875rem] px-2 py-0.5 rounded-full ${c.cria_owner_id ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{c.cria_owner_id ? "Usa o Cria" : "Aprova por link"}</span>
-                  {inactive && <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Inativo</span>}
-                </div>
-                <div className="flex items-center justify-center flex-wrap gap-1.5 mt-3">
-                  <Button size="sm" className="h-8 rounded-xl px-3 text-xs" onClick={(e) => { e.stopPropagation(); open(c.id); }}>Abrir ficha</Button>
-                  {extc && (
-                    <>
-                      <Button size="sm" variant="outline" className="h-8 w-8 rounded-xl p-0" title="Copiar link de aprovação" aria-label="Copiar link de aprovação"
-                        onClick={(e) => { e.stopPropagation(); void copyLink(extc.id); }}>
-                        <Link2 className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button size="sm" variant="outline" className="h-8 w-8 rounded-xl p-0" title="Ir para os posts" aria-label="Ir para os posts"
-                        onClick={(e) => { e.stopPropagation(); navigate(`/socialmidia/clientes/${c.id}/posts`); }}>
-                        <Send className="h-3.5 w-3.5" />
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
+              <CartaoCliente key={c.id}
+                nome={nameOf(c) || ""} instagram={c.instagram ?? null} avatar={avatarOf(c) ?? null}
+                cor={cor} corTexto={textOn(accent)} aguardando={aguardando} temLink={!!extc}
+                status={aguardando > 0 ? `${aguardando} ${aguardando > 1 ? "posts aguardando" : "post aguardando"}` : extc ? "Aprovações em dia" : c.segment || "Sem posts na fila"}
+                usaCria={!!c.cria_owner_id} inativo={inactive}
+                onAbrir={() => open(c.id)}
+                onCopiarLink={extc ? () => void copyLink(extc.id) : undefined}
+                onPosts={() => navigate(`/socialmidia/clientes/${c.id}/posts`)} />
             );
           })}
         </div>

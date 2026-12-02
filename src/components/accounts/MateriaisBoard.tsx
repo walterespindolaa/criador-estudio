@@ -16,7 +16,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { confirmar } from "@/components/shared/Confirm";
-import { Plus, MoreVertical, Loader2, User, CalendarDays, Paperclip, Upload, Link2, X, FileText, ExternalLink, GripVertical, Pencil, Trash2, MessageCircle, Send } from "lucide-react";
+import { Plus, MoreVertical, Loader2, User, CalendarDays, Paperclip, Upload, Link2, X, FileText, ExternalLink, GripVertical, Pencil, Trash2, PackageCheck, MessageCircle, Send } from "lucide-react";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { cn } from "@/lib/utils";
 import { parseDateOnly } from "@/lib/date-br";
@@ -50,6 +50,7 @@ const COLUMNS: { key: MaterialStatus; label: string; dot: string }[] = [
   { key: "solicitado", label: "Solicitado", dot: "bg-amber-500" },
   { key: "a_fazer", label: "A fazer", dot: "bg-slate-400" },
   { key: "em_aprovacao", label: "Em aprovação", dot: "bg-blue-500" },
+  { key: "aprovado", label: "Aprovado", dot: "bg-emerald-500" },
   { key: "ajuste", label: "Ajuste", dot: "bg-orange-500" },
   { key: "finalizado", label: "Finalizado", dot: "bg-green-500" },
 ];
@@ -62,11 +63,11 @@ function fmtDate(d: string | null): string | null {
 }
 
 type FormState = {
-  title: string; description: string; due_date: string; attachments: MaterialAttachment[]; kind: MaterialKind;
+  title: string; description: string; copy: string; due_date: string; attachments: MaterialAttachment[]; kind: MaterialKind;
   // "Enviar para": parceiro, prazo de produção e cachê (29/09/2026).
   parceiroId: string; prazo: string; cache: number | null;
 };
-const EMPTY: FormState = { title: "", description: "", due_date: "", attachments: [], kind: "arte_avulsa", parceiroId: "", prazo: "", cache: null };
+const EMPTY: FormState = { title: "", description: "", copy: "", due_date: "", attachments: [], kind: "arte_avulsa", parceiroId: "", prazo: "", cache: null };
 
 // ARRASTE NO KANBAN DE MATERIAIS (mesmo padrão da Agenda, e pelos mesmos motivos):
 //  1) disableInteractiveElementBlocking em cada <Draggable>: sem isso o dnd cancela o
@@ -119,7 +120,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
   const openEdit = (m: ClientMaterial) => {
     setEditing(m);
     setForm({
-      title: m.title, description: m.description ?? "", due_date: m.due_date ?? "", attachments: m.attachments ?? [],
+      title: m.title, description: m.description ?? "", copy: m.copy_texto ?? "", due_date: m.due_date ?? "", attachments: m.attachments ?? [],
       kind: (m.kind ?? "arte_avulsa") as MaterialKind,
       parceiroId: m.assignee_id ?? "", prazo: m.prazo_producao ?? "", cache: m.cache_parceiro ?? null,
     });
@@ -189,6 +190,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
     const payload = {
       title,
       description: form.description.trim() || null,
+      copy_texto: form.copy.trim() || null,
       due_date: form.due_date || null,
       attachments: form.attachments,
       kind: form.kind,
@@ -350,8 +352,17 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
             </div>
             <div>
               <label className="text-xs font-body font-semibold text-muted-foreground">Briefing</label>
-              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Especificações, dimensões, instruções, referências…" rows={5} className="mt-1 resize-none" />
-              <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">Descreva tudo que a arte precisa: medidas, textos, cores, o que não pode faltar.</p>
+              {/* BRIEFING E COPY SEPARADOS E MAIORES (Walter, 01/12/2026: "aqui
+                  poderia ter um campo para: briefing, campo para copy tbm,
+                  deixar um pouco maior"). O briefing diz o que a arte precisa;
+                  a copy é o texto que vai escrito nela, pra designer copiar. */}
+              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Ideia, medidas, cores, referências, o que não pode faltar…" rows={7} className="mt-1 resize-y min-h-[150px]" />
+              <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">O que a arte precisa: ideia, medidas, cores, referências.</p>
+            </div>
+            <div>
+              <label className="text-xs font-body font-semibold text-muted-foreground">Copy</label>
+              <Textarea value={form.copy} onChange={(e) => setForm({ ...form, copy: e.target.value })} placeholder="O texto que vai escrito na arte, do jeito que deve aparecer." rows={7} className="mt-1 resize-y min-h-[150px]" />
+              <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">A designer copia daqui. Deixe em branco se a arte não tem texto.</p>
             </div>
             <div>
               <label className="text-xs font-body font-semibold text-muted-foreground">Prazo / data pra ficar pronto (opcional)</label>
@@ -373,6 +384,27 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
                   <Link2 className="h-4 w-4 mr-1.5" /> Colar
                 </Button>
               </div>
+              {/* Entrega do parceiro também aqui, só pra ver e baixar (01/12/2026):
+                  quem sobe e troca é o parceiro, pela tela dele. */}
+              {editing && entregasDaUltimaRodada(editing).length > 0 && (
+                <div className="mt-2 rounded-xl border border-green-200 bg-green-50/70 p-2.5 dark:border-green-500/30 dark:bg-green-500/10">
+                  <p className="mb-1.5 flex items-center gap-1.5 text-[0.6875rem] font-body font-bold uppercase tracking-wide text-green-700 dark:text-green-400">
+                    <PackageCheck className="h-3.5 w-3.5" /> Entregue pelo parceiro
+                  </p>
+                  <ul className="space-y-1">
+                    {entregasDaUltimaRodada(editing).map((a, i) => (
+                      <li key={i}>
+                        <a href={a.url} target="_blank" rel="noopener noreferrer"
+                          className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-[0.75rem] font-body font-semibold text-foreground hover:text-green-700 hover:underline">
+                          {a.kind === "link" ? <Link2 className="h-4 w-4 shrink-0 text-green-700" /> : <FileText className="h-4 w-4 shrink-0 text-green-700" />}
+                          <span className="min-w-0 flex-1 truncate">{a.name || "Entrega"}</span>
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {form.attachments.length > 0 && (
                 <ul className="mt-2 space-y-1.5">
                   {form.attachments.map((a, i) => (
@@ -453,6 +485,14 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
   );
 }
 
+/** Arquivos da rodada mais recente que o parceiro entregou (as antigas seguem no "Abrir"). */
+function entregasDaUltimaRodada(m: ClientMaterial) {
+  const ent = m.entregas ?? [];
+  if (ent.length === 0) return [];
+  const ultima = Math.max(...ent.map((e) => e.rodada ?? 0));
+  return ent.filter((e) => (e.rodada ?? 0) === ultima);
+}
+
 function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, handleProps, dragging, parceiroNome, onAbrir }: {
   m: ClientMaterial; onEdit: () => void; onRemove: () => void; onMove: (s: MaterialStatus) => void;
   parceiroNome?: string | null; onAbrir?: () => void;
@@ -464,6 +504,7 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
   const due = fmtDate(m.due_date);
   const fromClient = m.requested_by === "cliente";
   const atts = m.attachments ?? [];
+  const entregues = entregasDaUltimaRodada(m);
   return (
     // O CORPO do card abre a edição num toque só (era o que faltava: antes só pelo menu).
     // role="button" em vez de <button> pra não aninhar botão dentro de botão (lápis, menu,
@@ -481,6 +522,11 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
           {atts.length > 0 && (
             <span className="inline-flex items-center gap-1 text-[0.625rem] font-body font-bold uppercase tracking-wide text-primary bg-primary/10 rounded-md px-1.5 py-0.5">
               <Paperclip className="h-3 w-3" /> {atts.length} {atts.length > 1 ? "anexos" : "anexo"}
+            </span>
+          )}
+          {entregues.length > 0 && (
+            <span className="inline-flex items-center gap-1 text-[0.625rem] font-body font-bold uppercase tracking-wide text-green-700 bg-green-100 rounded-md px-1.5 py-0.5 dark:bg-green-500/15 dark:text-green-400">
+              <PackageCheck className="h-3 w-3" /> {entregues.length} {entregues.length > 1 ? "entregues" : "entregue"}
             </span>
           )}
         </div>
@@ -526,6 +572,32 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
           {atts.length > 3 && <p className="text-[0.625rem] font-body text-muted-foreground">+{atts.length - 3} anexo(s)</p>}
         </div>
       )}
+      {/* A ENTREGA DO PARCEIRO NO CARD (Walter, 01/12/2026: "uma arte que a
+          designer entregou, mas não ficou anexada do card em materiais"). Ela
+          estava salva em entregas e só abria pelo "Abrir" do quadro do
+          parceiro. Agora aparece aqui, em verde, com link direto. */}
+      {entregues.length > 0 && (
+        <div className="mt-2 space-y-1">
+          {entregues.slice(0, 3).map((a, i) => (
+            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
+              className="flex items-center gap-1.5 text-[0.6875rem] font-body font-semibold text-green-700 hover:underline dark:text-green-400">
+              {a.kind === "link" ? <Link2 className="h-3 w-3 shrink-0" /> : <FileText className="h-3 w-3 shrink-0" />}
+              <span className="truncate">{a.name || "Entrega"}</span>
+              <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-60" />
+            </a>
+          ))}
+          {entregues.length > 3 && <p className="text-[0.625rem] font-body text-muted-foreground">+{entregues.length - 3} entregue(s)</p>}
+        </div>
+      )}
+      {/* RESPOSTA DO CLIENTE NO LINK DE PEDIDOS (Walter, 02/12/2026). Fica no
+          card enquanto o material está na etapa da resposta. */}
+      {m.cliente_resposta && ((m.cliente_resposta.acao === "aprovar" && m.status === "aprovado") || (m.cliente_resposta.acao === "ajuste" && m.status === "ajuste")) && (
+        <div className={cn("mt-2 rounded-lg px-2.5 py-1.5 text-[0.71875rem] font-body",
+          m.cliente_resposta.acao === "aprovar" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-orange-50 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300")}>
+          <b>{m.cliente_resposta.acao === "aprovar" ? "Cliente aprovou" : "Cliente pediu ajuste"}</b>
+          {m.cliente_resposta.texto && <span className="block line-clamp-3 mt-0.5">"{m.cliente_resposta.texto}"</span>}
+        </div>
+      )}
       <div className="flex items-center gap-2 flex-wrap mt-2.5">
         {fromClient && (
           <span className="inline-flex items-center gap-1 text-[0.625rem] font-body font-bold text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-1.5 py-0.5">
@@ -545,7 +617,7 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
           conversa. Entregue e ainda não revisado ganha destaque verde. */}
       {m.assignee_id && (
         <div className={cn("mt-2.5 rounded-xl border px-2.5 py-2",
-          m.producao_status === "entregue" && !["em_aprovacao", "finalizado"].includes(m.status)
+          m.producao_status === "entregue" && !["em_aprovacao", "aprovado", "finalizado"].includes(m.status)
             ? "border-green-300 bg-green-50" : "border-violet-200 bg-violet-50/60")}>
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="w-5 h-5 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.5625rem] font-bold shrink-0">
@@ -565,7 +637,7 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
             <button type="button" onClick={(e) => { e.stopPropagation(); onAbrir(); }}
               className="mt-1.5 inline-flex items-center gap-1 text-[0.71875rem] font-body font-bold text-violet-700 hover:underline">
               <MessageCircle className="h-3.5 w-3.5" />
-              {m.producao_status === "entregue" && !["em_aprovacao", "finalizado"].includes(m.status) ? "Revisar entrega" : "Entrega e conversa"}
+              {m.producao_status === "entregue" && !["em_aprovacao", "aprovado", "finalizado"].includes(m.status) ? "Revisar entrega" : "Entrega e conversa"}
             </button>
           )}
         </div>

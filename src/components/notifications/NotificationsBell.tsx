@@ -126,15 +126,15 @@ function timeAgo(dateStr: string) {
    - quem leva a algum lugar mostra a seta; a lixeira não disputa com o texto.
    A parte visual mora aqui, sem dados, pra poder ser conferida sozinha. */
 const COR_TIPO: Record<string, string> = {
-  "Lembretes": "bg-[#FFF1CC] text-[#8A5A00]",
-  "Ganchos & dicas": "bg-[#FFE0D4] text-[#C23A10]",
-  "Conquistas": "bg-[#D9F2E2] text-[#0A7A3D]",
-  "Cliente / Cria Post": "bg-[#DCE8FF] text-[#0B4FC2]",
-  "Produção": "bg-[#E9E2FF] text-[#5B3FD0]",
-  "Cachês": "bg-[#D9F2E2] text-[#0A7A3D]",
-  "Leads": "bg-[#D9F2E2] text-[#0A7A3D]",
-  "Ideias": "bg-[#FFE0D4] text-[#C23A10]",
-  "Avisos": "bg-[#FFDCE9] text-[#B0246A]",
+  "Lembretes": "bg-[#FFF1CC] text-[#8A5A00] dark:text-amber-200",
+  "Ganchos & dicas": "bg-[#FFE0D4] text-[#C23A10] dark:text-orange-200",
+  "Conquistas": "bg-[#D9F2E2] text-[#0A7A3D] dark:text-emerald-200",
+  "Cliente / Cria Post": "bg-[#DCE8FF] text-[#0B4FC2] dark:text-blue-200",
+  "Produção": "bg-[#E9E2FF] text-[#5B3FD0] dark:text-violet-200",
+  "Cachês": "bg-[#D9F2E2] text-[#0A7A3D] dark:text-emerald-200",
+  "Leads": "bg-[#D9F2E2] text-[#0A7A3D] dark:text-emerald-200",
+  "Ideias": "bg-[#FFE0D4] text-[#C23A10] dark:text-orange-200",
+  "Avisos": "bg-[#FFDCE9] text-[#B0246A] dark:text-pink-200",
   "Outras": "bg-muted text-muted-foreground",
 };
 // Lembretes que o app refaz todo dia: só o mais recente de cada tipo aparece.
@@ -184,9 +184,9 @@ export function PainelNotificacoes({
     <div>
       <div className="px-4 pt-3.5 pb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <h3 className="font-display font-extrabold text-foreground text-[17px] leading-none">Notificações</h3>
+          <h3 className="font-display font-extrabold text-foreground text-[1.0625rem] leading-none">Notificações</h3>
           {unreadCount > 0 && (
-            <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-body font-bold leading-4 text-primary-foreground whitespace-nowrap">
+            <span className="rounded-full bg-primary px-2 py-0.5 text-[0.6875rem] font-body font-bold leading-4 text-primary-foreground whitespace-nowrap">
               {unreadCount > 99 ? "99+" : unreadCount} {unreadCount === 1 ? "nova" : "novas"}
             </span>
           )}
@@ -218,13 +218,13 @@ export function PainelNotificacoes({
       <div className="max-h-[min(440px,60vh)] overflow-y-auto overscroll-contain px-2 pb-2 border-t border-foreground/10">
         {lista.length === 0 ? (
           <div className="py-10 px-6 text-center">
-            <span className="mx-auto mb-2.5 grid h-11 w-11 place-items-center rounded-full bg-[#D9F2E2] text-[#0A7A3D]"><CheckCheck className="h-5 w-5" /></span>
+            <span className="mx-auto mb-2.5 grid h-11 w-11 place-items-center rounded-full bg-[#D9F2E2] text-[#0A7A3D] dark:text-emerald-200"><CheckCheck className="h-5 w-5" /></span>
             <p className="text-sm font-display font-bold text-foreground">{aba === "novas" ? "Você leu tudo" : "Tudo em dia por aqui"}</p>
             <p className="mt-0.5 text-xs font-body text-muted-foreground">Quando tiver novidade, ela aparece neste sino.</p>
           </div>
         ) : ORDEM_DIAS.filter((g) => grupos.has(g)).map((g) => (
           <div key={g}>
-            <p className="px-2 pt-3 pb-1 text-[11px] font-body font-bold uppercase tracking-wider text-muted-foreground">{g}</p>
+            <p className="px-2 pt-3 pb-1 text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">{g}</p>
             <div className="space-y-0.5">
               {grupos.get(g)!.map((n) => {
                 const typeInfo = TYPE_ICONS[n.type] || TYPE_ICONS.lembrete_postar;
@@ -242,9 +242,9 @@ export function PainelNotificacoes({
                   >
                     <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full", cor)}><Icon className="h-[18px] w-[18px]" /></span>
                     <div className="min-w-0 flex-1">
-                      <p className={cn("text-[14px] leading-snug font-body text-foreground", n.read ? "font-medium" : "font-bold")}>{n.title}</p>
-                      {n.description && <p className="mt-0.5 text-[12.5px] leading-snug font-body text-muted-foreground">{n.description}</p>}
-                      <p className="mt-1 flex items-center gap-1.5 text-[11px] font-body text-muted-foreground">
+                      <p className={cn("text-[0.875rem] leading-snug font-body text-foreground", n.read ? "font-medium" : "font-bold")}>{n.title}</p>
+                      {n.description && <p className="mt-0.5 text-[0.78125rem] leading-snug font-body text-muted-foreground">{n.description}</p>}
+                      <p className="mt-1 flex items-center gap-1.5 text-[0.6875rem] font-body text-muted-foreground">
                         {!n.read && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary" />}
                         {n.created_at ? timeAgo(n.created_at) : ""}
                       </p>
@@ -318,7 +318,7 @@ export function NotificationsBell() {
         <button aria-label={unreadCount > 0 ? `Notificações (${unreadCount} não lidas)` : "Notificações"} className="relative p-2 hover:bg-accent/60 rounded-xl transition-colors">
           <Bell className="h-5 w-5 text-muted-foreground hover:text-foreground" />
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full flex items-center justify-center min-w-[18px] h-[18px]">
+            <span className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 bg-destructive text-destructive-foreground text-[0.625rem] font-bold rounded-full flex items-center justify-center min-w-[18px] h-[18px]">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}

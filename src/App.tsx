@@ -295,7 +295,6 @@ const App = () => (
         <TooltipProvider delayDuration={0}>
         <Toaster />
         <Sonner />
-        <UpdatePrompt />
         {/* O confirm() nativo do navegador ("app.criasocialclub.com.br diz") era a
             pior coisa na tela de um produto onde a gente cuidou de cada borda. */}
         <ConfirmHost />
@@ -308,6 +307,8 @@ const App = () => (
         <InstallPrompt />
         <RoutePrefetch />
         <BrowserRouter>
+          {/* Dentro do roteador: a versão nova entra na troca de tela. */}
+          <UpdatePrompt />
           <ScrollRestore />
           {/* App de loja: volta do Google pelo endereço do app (26/11/2026). */}
           <VoltaDoApp />

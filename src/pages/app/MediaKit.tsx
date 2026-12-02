@@ -484,7 +484,7 @@ export default function MediaKit() {
                   {!versao && (
                     <label className="mt-2 flex items-center justify-between gap-2 text-[12.5px] font-body">
                       Link no ar
-                      <Switch checked={!!kit?.publico} onCheckedChange={(v) => { setForm((f) => (f ? { ...f, publico: v } : f)); save.mutate({ publico: v }); }} />
+                      <Switch aria-label="Link no ar" checked={!!kit?.publico} onCheckedChange={(v) => { setForm((f) => (f ? { ...f, publico: v } : f)); save.mutate({ publico: v }); }} />
                     </label>
                   )}
                 </>
@@ -572,7 +572,7 @@ export default function MediaKit() {
                 {ROTULOS_MOSTRAR.map(({ k, nome }) => (
                   <label key={k} className="flex items-center justify-between gap-2 py-1 text-[13px] font-body">
                     {nome}
-                    <Switch checked={mostrarAtual[k]} onCheckedChange={(v) => mudarConfig({ mostrar: { [k]: v } })} />
+                    <Switch aria-label={nome} checked={mostrarAtual[k]} onCheckedChange={(v) => mudarConfig({ mostrar: { [k]: v } })} />
                   </label>
                 ))}
               </Bloco>
@@ -584,7 +584,7 @@ export default function MediaKit() {
                 </div>
                 <label className="flex items-center justify-between gap-2 py-1 text-[13px] font-body">
                   Me avisar todo dia 1º pra revisar
-                  <Switch checked={base?.aviso_mensal !== false} onCheckedChange={(v) => { setForm((f) => (f ? { ...f, aviso_mensal: v } : f)); save.mutate({ aviso_mensal: v }); }} />
+                  <Switch aria-label="Me avisar todo dia 1º pra revisar" checked={base?.aviso_mensal !== false} onCheckedChange={(v) => { setForm((f) => (f ? { ...f, aviso_mensal: v } : f)); save.mutate({ aviso_mensal: v }); }} />
                 </label>
                 <p className="text-[11.5px] font-body text-muted-foreground leading-snug">No aviso você confere audiência e valores, que são preenchidos à mão.</p>
               </Bloco>
@@ -657,16 +657,18 @@ export default function MediaKit() {
       </section>
       )}
 
-      {/* BARRA DO CELULAR: o kit ocupa a tela e as ações ficam à mão. */}
+      {/* BARRA DO CELULAR: o kit ocupa a tela e as ações ficam à mão. Com texto
+          grande (135%) no Pro Max o "Editar" vazava 53px: os três botões
+          encolhem e cortam o rótulo em vez de vazar (29/11/2026). */}
       {aba === "auto" && conn && (
         <div className="md:hidden fixed inset-x-3 z-40 flex gap-2" style={{ bottom: "calc(84px + env(safe-area-inset-bottom))" }}>
-          <Button className="flex-1 gap-1.5 shadow-[0_3px_0_hsl(var(--foreground))] border-2 border-foreground" onClick={() => void copiarLink()}>
-            {copiado ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {linkPublico ? (copiado ? "Copiado" : "Copiar link") : "Criar link"}
+          <Button className="min-w-0 flex-[1.4] gap-1.5 px-3 shadow-[0_3px_0_hsl(var(--foreground))] border-2 border-foreground" onClick={() => void copiarLink()}>
+            {copiado ? <Check className="h-4 w-4 shrink-0" /> : <Copy className="h-4 w-4 shrink-0" />} <span className="truncate">{linkPublico ? (copiado ? "Copiado" : "Copiar link") : "Criar link"}</span>
           </Button>
-          <Button variant="outline" className="flex-1 gap-1.5 bg-card border-2 border-foreground" onClick={() => void downloadPdf()} disabled={downloading}>
-            {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} PDF
+          <Button variant="outline" className="min-w-0 flex-1 gap-1.5 px-3 bg-card border-2 border-foreground" onClick={() => void downloadPdf()} disabled={downloading}>
+            {downloading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Download className="h-4 w-4 shrink-0" />} <span className="truncate">PDF</span>
           </Button>
-          <Button variant="outline" className="gap-1.5 bg-card border-2 border-foreground" onClick={abrirEdicao}><Pencil className="h-4 w-4" /> Editar</Button>
+          <Button variant="outline" className="min-w-0 flex-1 gap-1.5 px-3 bg-card border-2 border-foreground" onClick={abrirEdicao}><Pencil className="h-4 w-4 shrink-0" /> <span className="truncate">Editar</span></Button>
         </div>
       )}
     </motion.div>

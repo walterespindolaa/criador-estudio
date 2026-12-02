@@ -11,6 +11,7 @@ import { useCronogramas } from "@/hooks/useCronograma";
 import { useManagerApprovalItems } from "@/hooks/useApprovals";
 import { useManagerPendingMaterials } from "@/hooks/useClientMaterials";
 import { useCrmClients } from "@/hooks/useCrm";
+import { clienteInativo } from "@/lib/cliente-status";
 import { useEntregasPraRevisar, type PecaDaEquipe } from "@/hooks/useEntregasPraRevisar";
 import { useAssumirRevisao } from "@/hooks/useParceiro";
 import { getThumbnailUrl } from "@/lib/driveMedia";
@@ -52,6 +53,8 @@ type PendItem = {
   peca?: PecaDaEquipe;
   to?: string;
   onClick?: () => void;
+  /** Cliente inativo: fica fora da contagem e da lista, a não ser que peça pra ver. */
+  inativo?: boolean;
 };
 
 const TYPE_META: Record<PendType, { label: string; icon: typeof Link2 }> = {
@@ -84,7 +87,7 @@ function Capa({ format, url, className }: { format: string | null; url: string |
   if (url) return <img src={url} alt="" loading="lazy" className={cn("object-cover bg-muted", className)} />;
   return (
     <span style={formatColorVars(format)}
-      className={cn("grid place-items-center text-[10px] font-body font-bold uppercase tracking-wide", FORMAT_CHIP_SOFT_CLASS, className)}>
+      className={cn("grid place-items-center text-[0.625rem] font-body font-bold uppercase tracking-wide", FORMAT_CHIP_SOFT_CLASS, className)}>
       {rotuloFormato(format)}
     </span>
   );
@@ -109,10 +112,16 @@ export default function Aprovacoes() {
   const { praRevisar } = useEntregasPraRevisar();
 
   const extById = useMemo(() => {
-    const m = new Map<string, { name: string; crmId: string | null }>();
-    for (const c of clients) m.set(c.id, { name: c.name, crmId: c.crm_client_id });
+    const m = new Map<string, { name: string; crmId: string | null; ativo: boolean }>();
+    for (const c of clients) m.set(c.id, { name: c.name, crmId: c.crm_client_id, ativo: c.active !== false });
     return m;
   }, [clients]);
+  /* CLIENTE INATIVO NÃO PESA NA CENTRAL (Walter, 02/12/2026: "Lorem
+     Fisioterapia", já inativo, aparecia com 2 ajustes). A ficha do CRM manda
+     (mesma regra de src/lib/cliente-status.ts); o portal inativo também conta.
+     Nada é apagado: as pendências dele ficam atrás de um botão no fim. */
+  const crmInativo = useMemo(() => new Set(crmClients.filter((c) => clienteInativo(c) || c.status === "inativo").map((c) => c.id)), [crmClients]);
+  const [verInativos, setVerInativos] = useState(false);
   const crmNameById = useMemo(() => new Map(crmClients.map((c) => [c.id, c.name] as const)), [crmClients]);
   // A conta pessoal do gestor não entra na Central.
   const selfIds = useMemo(() => new Set([user?.id, agencyOwnerId].filter(Boolean) as string[]), [user?.id, agencyOwnerId]);
@@ -129,6 +138,7 @@ export default function Aprovacoes() {
         sub: p.pedido ? `peça de ${quem}` : `${quem} entregou ${quandoEntregou(p.entregue_em)}`,
         quote: p.pedido?.texto ?? null,
         ts: new Date(p.entregue_em ?? p.updated_at ?? 0).getTime(), peca: p, to: p.to,
+        inativo: !!p.clienteCrmId && crmInativo.has(p.clienteCrmId),
       });
     }
     // 2. Cria Post por link: ajuste (com você) e pendente (com o cliente).
@@ -146,6 +156,7 @@ export default function Aprovacoes() {
         ts: new Date(p.approval_updated_at ?? p.created_at).getTime(),
         dias: ajuste ? undefined : diasDesde(p.approval_updated_at ?? p.created_at),
         to: crmId ? `/socialmidia/clientes/${crmId}/posts?post=${p.id}` : "/socialmidia/criapost",
+        inativo: info ? (!info.ativo || (!!crmId && crmInativo.has(crmId))) : false,
       });
     }
     // 3. Cronogramas aguardando o cliente.
@@ -157,6 +168,7 @@ export default function Aprovacoes() {
         title: c.title || "Cronograma", sub: "Cronograma",
         ts: new Date(c.created_at).getTime(), dias: diasDesde(c.created_at),
         to: c.crm_client_id ? `/socialmidia/clientes/${c.crm_client_id}/cronograma` : "/socialmidia/clientes",
+        inativo: !!c.crm_client_id && crmInativo.has(c.crm_client_id),
       });
     }
     // 4. Conteúdo das contas gerenciadas, pra revisar.
@@ -172,23 +184,29 @@ export default function Aprovacoes() {
     }
     // 5. Materiais pedidos pelo cliente.
     for (const m of pendingMaterials) {
+      const ajusteCliente = m.cliente_resposta?.acao === "ajuste";
       out.push({
         key: `ma-${m.id}`, type: "material", aba: "voce",
         clientName: (m.crm_client_id ? crmNameById.get(m.crm_client_id) : null) ?? "Cliente",
-        title: m.title || "Material", sub: `pedido ${quandoEntregou(m.created_at)}`,
-        ts: new Date(m.created_at).getTime(),
+        title: m.title || "Material",
+        sub: ajusteCliente ? "o cliente pediu ajuste no link de pedidos" : `pedido ${quandoEntregou(m.created_at)}`,
+        quote: ajusteCliente ? m.cliente_resposta?.texto ?? null : null,
+        ts: new Date(ajusteCliente ? m.cliente_resposta!.em : m.created_at).getTime(),
         to: m.crm_client_id ? `/socialmidia/clientes/${m.crm_client_id}/materiais` : "/socialmidia/clientes",
+        inativo: !!m.crm_client_id && crmInativo.has(m.crm_client_id),
       });
     }
     // Com você: por tipo (equipe primeiro), depois o mais antigo. Com o cliente: o mais parado primeiro.
     return out.sort((a, b) => a.aba === "voce" && b.aba === "voce"
       ? ORDEM.indexOf(a.type) - ORDEM.indexOf(b.type) || a.ts - b.ts
       : a.ts - b.ts);
-  }, [praRevisar, extPosts, extById, cronogramas, crmNameById, approvalItems, selfIds, pendingMaterials, setActiveAccount, navigate]);
+  }, [praRevisar, extPosts, extById, cronogramas, crmNameById, approvalItems, selfIds, pendingMaterials, setActiveAccount, navigate, crmInativo]);
 
-  const daAba = allItems.filter((i) => i.aba === aba);
-  const totalVoce = allItems.filter((i) => i.aba === "voce").length;
-  const totalCliente = allItems.length - totalVoce;
+  const qtdInativos = allItems.filter((i) => i.inativo).length;
+  const ativos = verInativos ? allItems : allItems.filter((i) => !i.inativo);
+  const daAba = ativos.filter((i) => i.aba === aba);
+  const totalVoce = ativos.filter((i) => i.aba === "voce").length;
+  const totalCliente = ativos.length - totalVoce;
   const tipos = ORDEM.filter((t) => daAba.some((i) => i.type === t));
   const filtroValido = filter && tipos.includes(filter) ? filter : null;
   const visible = filtroValido ? daAba.filter((i) => i.type === filtroValido) : daAba;
@@ -211,7 +229,7 @@ export default function Aprovacoes() {
   );
 
   const tag = (it: PendItem) => it.dias !== undefined ? (
-    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums",
+    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums",
       it.dias >= 5 ? "bg-destructive/12 text-destructive" : "bg-muted text-foreground")}>
       {it.dias === 0 ? "hoje" : it.dias === 1 ? "1 dia" : `${it.dias} dias`}
     </span>
@@ -226,11 +244,11 @@ export default function Aprovacoes() {
         ? <Capa format={it.peca.format} url={capaDe(it.peca.id)} className="h-12 w-10 shrink-0 rounded-lg" />
         : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-sm font-display font-bold text-primary">{initial(it.clientName)}</span>}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-body font-bold text-foreground">{it.title}</span>
-        <span className="block truncate text-[12px] font-body text-muted-foreground">
+        <span className="block truncate text-[0.875rem] font-body font-bold text-foreground">{it.title}</span>
+        <span className="block truncate text-[0.75rem] font-body text-muted-foreground">
           <b className="font-bold text-foreground">{it.clientName}</b>{it.sub ? ` · ${it.sub}` : ""}
         </span>
-        {it.quote && <span className="mt-0.5 block truncate text-[12px] font-body italic text-muted-foreground">"{it.quote}"</span>}
+        {it.quote && <span className="mt-0.5 block truncate text-[0.75rem] font-body italic text-muted-foreground">"{it.quote}"</span>}
       </span>
       {tag(it)}
       {!it.peca && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
@@ -245,12 +263,13 @@ export default function Aprovacoes() {
     <div>
       <ManagerSectionTitle t="Aprovações" s="Tudo que espera você ou o cliente, num lugar só." />
 
-      {/* Duas abas: o que depende de você e o que depende do cliente. */}
-      <div data-tour="aprov-cards" className="flex gap-1 rounded-2xl bg-muted p-1 md:inline-flex">
+      {/* Duas abas: o que depende de você e o que depende do cliente.
+          Visual criador (01/12/2026): trilho branco com a aba ativa preta. */}
+      <div data-tour="aprov-cards" className="flex gap-1 rounded-full border border-[var(--borda-criador)] bg-card p-1 md:inline-flex">
         {([["voce", "Com você", totalVoce], ["cliente", "Com o cliente", totalCliente]] as const).map(([id, label, n]) => (
           <button key={id} type="button" onClick={() => { setAba(id); setFilter(null); }} aria-pressed={aba === id}
-            className={cn("h-11 flex-1 rounded-xl px-4 text-[14px] font-body font-bold transition-colors md:h-10 md:flex-none",
-              aba === id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+            className={cn("h-11 flex-1 rounded-full px-4 text-[0.875rem] font-body font-extrabold transition-colors md:h-10 md:flex-none",
+              aba === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
             {label} · {n}
           </button>
         ))}
@@ -263,8 +282,8 @@ export default function Aprovacoes() {
           const on = filtroValido === t;
           return (
             <button key={t ?? "todos"} type="button" onClick={() => setFilter(t)} aria-pressed={on}
-              className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-body font-bold transition-colors",
-                on ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
+              className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[0.8125rem] font-body font-bold transition-colors",
+                on ? "border-foreground bg-foreground text-background" : "border-[var(--borda-criador)] bg-card text-muted-foreground hover:text-foreground")}>
               {t ? TYPE_META[t].label : "Tudo"} <span className={on ? "text-background" : "text-foreground"}>{n}</span>
             </button>
           );
@@ -290,8 +309,8 @@ export default function Aprovacoes() {
           <div className="md:hidden">
             {grupos.map((g) => (
               <section key={g.t}>
-                <p className="mb-2 mt-5 px-0.5 text-[13px] font-display font-extrabold uppercase tracking-wider text-muted-foreground">
-                  {TYPE_META[g.t].label} <span className="font-body text-[11px] normal-case tracking-normal">{g.itens.length}</span>
+                <p className="mb-2 mt-5 px-0.5 text-[0.8125rem] font-display font-extrabold uppercase tracking-wider text-muted-foreground">
+                  {TYPE_META[g.t].label} <span className="font-body text-[0.6875rem] normal-case tracking-normal">{g.itens.length}</span>
                 </p>
                 {g.itens[0].peca ? (
                   <div className="space-y-2.5">
@@ -300,8 +319,8 @@ export default function Aprovacoes() {
                         <button type="button" onClick={() => abrir(it)} className="flex w-full gap-3 text-left">
                           <Capa format={it.peca!.format} url={capaDe(it.peca!.id)} className="h-20 w-16 shrink-0 rounded-xl" />
                           <span className="min-w-0 flex-1">
-                            <span className="block text-[15px] font-body font-bold leading-tight text-foreground">{it.title}</span>
-                            <span className="mt-1 block text-[12.5px] font-body text-muted-foreground">
+                            <span className="block text-[0.9375rem] font-body font-bold leading-tight text-foreground">{it.title}</span>
+                            <span className="mt-1 block text-[0.78125rem] font-body text-muted-foreground">
                               <b className="font-bold text-foreground">{it.clientName}</b> · {it.sub}
                             </span>
                           </span>
@@ -311,37 +330,39 @@ export default function Aprovacoes() {
                     ))}
                   </div>
                 ) : (
-                  <div className="overflow-hidden rounded-[20px] border border-border bg-card">{g.itens.map((it) => linha(it))}</div>
+                  <div className="cartao-criador">{g.itens.map((it) => linha(it))}</div>
                 )}
               </section>
             ))}
           </div>
 
           {/* ── IPAD E COMPUTADOR: lista de um lado, peça aberta do outro ── */}
-          <div className={cn("mt-4 hidden md:grid md:gap-5", temPecas && "md:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] md:items-start")}>
+          {/* iPad em pé (768 a 1023): lista mais estreita pra sobrar espaço pra
+              peça aberta ao lado (Walter, 29/11/2026, plano do app, fase 4). */}
+          <div className={cn("mt-4 hidden md:grid md:gap-4 lg:gap-5", temPecas && "md:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] md:items-start")}>
             <div>
               {grupos.map((g) => (
                 <section key={g.t}>
-                  <p className="mb-2 mt-1 px-0.5 text-[12.5px] font-display font-extrabold uppercase tracking-wider text-muted-foreground first:mt-0">
-                    {TYPE_META[g.t].label} <span className="font-body text-[11px] normal-case tracking-normal">{g.itens.length}</span>
+                  <p className="mb-2 mt-1 px-0.5 text-[0.78125rem] font-display font-extrabold uppercase tracking-wider text-muted-foreground first:mt-0">
+                    {TYPE_META[g.t].label} <span className="font-body text-[0.6875rem] normal-case tracking-normal">{g.itens.length}</span>
                   </p>
-                  <div className="mb-4 overflow-hidden rounded-[18px] border border-border bg-card">
+                  <div className="cartao-criador mb-4">
                     {g.itens.map((it) => linha(it, it.key === selecionada?.key))}
                   </div>
                 </section>
               ))}
             </div>
             {temPecas && selecionada?.peca && (
-              <section className="sticky top-4 flex flex-col gap-4 rounded-[22px] border border-border bg-card p-5 xl:grid xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:gap-5">
+              <section className="cartao-criador sticky top-4 flex flex-col gap-4 p-5 xl:grid xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:gap-5">
                 <Capa format={selecionada.peca.format} url={capaDe(selecionada.peca.id)} className="aspect-[4/5] max-h-[420px] w-full rounded-2xl" />
                 <div className="flex min-w-0 flex-col gap-3">
                   <div>
-                    <p className="text-[12.5px] font-body text-muted-foreground">
+                    <p className="text-[0.78125rem] font-body text-muted-foreground">
                       <b className="text-foreground">{selecionada.clientName}</b> · {rotuloFormato(selecionada.peca.format)}
                       {selecionada.peca.scheduled_date ? ` · sai ${selecionada.peca.scheduled_date.slice(8, 10)}/${selecionada.peca.scheduled_date.slice(5, 7)}` : ""}
                     </p>
-                    <h2 className="mt-1 text-[22px] font-display font-extrabold leading-tight text-foreground">{selecionada.title}</h2>
-                    <p className="mt-1 text-[13px] font-body text-muted-foreground">
+                    <h2 className="mt-1 text-[1.375rem] font-display font-extrabold leading-tight text-foreground">{selecionada.title}</h2>
+                    <p className="mt-1 text-[0.8125rem] font-body text-muted-foreground">
                       {selecionada.sub}
                       {selecionada.peca.revisoes ? ` · ${selecionada.peca.revisoes + 1}ª versão` : ""}
                       {selecionada.peca.cache_parceiro ? ` · cachê ${brlReais(Number(selecionada.peca.cache_parceiro))}` : ""}
@@ -349,7 +370,7 @@ export default function Aprovacoes() {
                   </div>
                   {acoes(selecionada.peca, false)}
                   <button type="button" onClick={() => navigate(selecionada.peca!.to)}
-                    className="inline-flex items-center gap-1.5 self-start text-[13px] font-body font-bold text-primary hover:underline">
+                    className="inline-flex items-center gap-1.5 self-start text-[0.8125rem] font-body font-bold text-primary hover:underline">
                     <ExternalLink className="h-3.5 w-3.5" /> Abrir o post completo
                   </button>
                 </div>
@@ -357,6 +378,15 @@ export default function Aprovacoes() {
             )}
           </div>
         </div>
+      )}
+
+      {qtdInativos > 0 && (
+        <button type="button" onClick={() => setVerInativos((v) => !v)}
+          className="mt-5 w-full rounded-2xl border border-dashed border-border px-4 py-3 text-left text-[0.8125rem] font-body text-muted-foreground hover:text-foreground">
+          {verInativos
+            ? `Esconder as ${qtdInativos} pendência${qtdInativos === 1 ? "" : "s"} de clientes inativos`
+            : `${qtdInativos} pendência${qtdInativos === 1 ? "" : "s"} de clientes inativos fora da lista · ver`}
+        </button>
       )}
     </div>
   );

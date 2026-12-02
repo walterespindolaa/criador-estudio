@@ -128,7 +128,7 @@ export function PainelParceira() {
         {link && (
           <div className="flex flex-wrap gap-1.5 mt-3">
             <button type="button" onClick={() => void copiar(link, "link", "Link copiado. Cola no story.")}
-              className="h-9 rounded-full bg-foreground text-background px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
+              className="h-9 rounded-full bg-primary text-primary-foreground px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
               {copiado === "link" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copiado === "link" ? "Copiado" : "Copiar link"}
             </button>
             <button type="button" onClick={whats}
@@ -230,7 +230,7 @@ export function PainelParceira() {
       {mensagem && (
         <div className="flex flex-wrap gap-1.5 mt-2.5">
           <button type="button" onClick={() => void copiar(mensagem, "msg", "Mensagem copiada.")}
-            className="h-9 rounded-full bg-foreground text-background px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
+            className="h-9 rounded-full bg-primary text-primary-foreground px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
             {copiado === "msg" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copiar mensagem
           </button>
           <button type="button" onClick={whats} className="h-9 rounded-full border border-border px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">

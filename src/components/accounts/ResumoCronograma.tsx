@@ -5,6 +5,7 @@ import { ChevronDown, ClipboardCopy, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { pdfDeHtml, nomeDeArquivo } from "@/lib/pdfDeHtml";
 import { cn } from "@/lib/utils";
+import { rotuloDoTipo } from "@/lib/cronogramaTipos";
 import { Button } from "@/components/ui/button";
 import type { Cronograma, CronogramaData, CronogramaItem } from "@/hooks/useCronograma";
 import { origemPublica } from "@/lib/nativo";
@@ -72,7 +73,9 @@ const diaBR = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZ
 export function ResumoCronograma({ c, items, datas, link }: {
   c: Cronograma; items: CronogramaItem[]; datas: CronogramaData[]; link: string;
 }) {
-  const [aberto, setAberto] = useState(true);
+  /* Nasce sempre fechado, e copiar/PDF só aparecem com ele aberto (Gabriela,
+     02/12/2026: "Copiar pro WhatsApp" ao lado do título parecia copiar o LINK). */
+  const [aberto, setAberto] = useState(false);
   const [todosAprovados, setTodosAprovados] = useState(false);
   const [historicoTodo, setHistoricoTodo] = useState(false);
   const [gerandoPdf, setGerandoPdf] = useState(false);
@@ -152,7 +155,7 @@ export function ResumoCronograma({ c, items, datas, link }: {
     if (gerandoPdf) return;
     const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch] as string));
     const origem = origemPublica();
-    const linhaItem = (l: Linha, extra: string) => `<tr><td class="n">#${l.n}</td><td><b>${esc(l.nome)}</b><span class="tp">${esc(l.it.type ?? "Post")} · ${dataItem(l.it.date)}</span>${l.it.client_comment ? `<div class="com">"${esc(resumir(l.it.client_comment))}"${l.it.client_comment.length > LIMITE_COMENTARIO ? `<i>O comentário inteiro está no card do post.</i>` : ""}</div>` : ""}</td><td class="r">${extra}</td></tr>`;
+    const linhaItem = (l: Linha, extra: string) => `<tr><td class="n">#${l.n}</td><td><b>${esc(l.nome)}</b><span class="tp">${esc(rotuloDoTipo(l.it.type ?? "Post"))} · ${dataItem(l.it.date)}</span>${l.it.client_comment ? `<div class="com">"${esc(resumir(l.it.client_comment))}"${l.it.client_comment.length > LIMITE_COMENTARIO ? `<i>O comentário inteiro está no card do post.</i>` : ""}</div>` : ""}</td><td class="r">${extra}</td></tr>`;
     const bloco = (t: string, cor: string, ls: Linha[], extra: (l: Linha) => string) =>
       ls.length ? `<h2><span class="dot" style="background:${cor}"></span>${t} <small>${ls.length}</small></h2><table>${ls.map((l) => linhaItem(l, extra(l))).join("")}</table>` : "";
     const corTom = { neutro: "#b9b3a6", azul: "#3b82f6", verde: "#16a34a", ambar: "#f59e0b" } as const;
@@ -210,7 +213,7 @@ ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marc
 
   const Item = ({ l, direita, detalhe }: { l: Linha; direita?: string | null; detalhe?: string | null }) => (
     <div className="flex items-start gap-2.5 border-t border-dashed border-border py-2 first:border-t-0">
-      <span className="mt-0.5 shrink-0 rounded-full bg-muted px-2 py-0.5 text-[0.625rem] font-bold text-muted-foreground">{l.it.type ?? "Post"}</span>
+      <span className="mt-0.5 shrink-0 rounded-full bg-muted px-2 py-0.5 text-[0.625rem] font-bold text-muted-foreground">{rotuloDoTipo(l.it.type ?? "Post")}</span>
       <div className="min-w-0 flex-1">
         <p className="text-[0.8125rem] font-semibold leading-snug text-foreground">#{l.n} {l.nome}</p>
         <p className="text-[0.71875rem] text-muted-foreground">{detalhe ?? dataItem(l.it.date)}</p>
@@ -239,15 +242,20 @@ ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marc
   return (
     <div className="mb-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setAberto((v) => !v)} className="flex items-center gap-1.5 font-display text-[0.9375rem] font-bold text-foreground">
+        <button type="button" aria-expanded={aberto} onClick={() => setAberto((v) => !v)} className="flex items-center gap-1.5 font-display text-[0.9375rem] font-bold text-foreground">
           <ChevronDown className={cn("h-4 w-4 transition-transform", !aberto && "-rotate-90")} /> Resumo do cronograma
         </button>
         <span className="text-[0.75rem] text-muted-foreground">{aprovados.length} de {total} aprovados</span>
-        <div className="ml-auto flex gap-1.5">
-          <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[0.75rem]" onClick={copiar}><ClipboardCopy className="h-3.5 w-3.5" /> Copiar pro WhatsApp</Button>
+        {aberto && <div className="ml-auto flex flex-wrap gap-1.5">
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[0.75rem]" onClick={copiar}><ClipboardCopy className="h-3.5 w-3.5" /> Copiar resumo pro WhatsApp</Button>
           <Button size="sm" variant="outline" className="h-8 gap-1.5 rounded-full text-[0.75rem]" onClick={baixarPdf} disabled={gerandoPdf}><FileDown className="h-3.5 w-3.5" /> {gerandoPdf ? "Gerando..." : "Baixar PDF"}</Button>
-        </div>
+        </div>}
       </div>
+      {!aberto && (
+        <button type="button" onClick={() => setAberto(true)} className="mt-1 block min-h-[32px] pl-[22px] text-left text-[0.75rem] font-body font-semibold text-primary hover:underline">
+          Clique aqui para ver o histórico
+        </button>
+      )}
 
       {aberto && (
         <>
