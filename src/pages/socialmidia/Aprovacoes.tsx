@@ -11,6 +11,7 @@ import { useCronogramas } from "@/hooks/useCronograma";
 import { useManagerApprovalItems } from "@/hooks/useApprovals";
 import { useManagerPendingMaterials } from "@/hooks/useClientMaterials";
 import { useCrmClients } from "@/hooks/useCrm";
+import { clienteInativo } from "@/lib/cliente-status";
 import { useEntregasPraRevisar, type PecaDaEquipe } from "@/hooks/useEntregasPraRevisar";
 import { useAssumirRevisao } from "@/hooks/useParceiro";
 import { getThumbnailUrl } from "@/lib/driveMedia";
@@ -52,6 +53,8 @@ type PendItem = {
   peca?: PecaDaEquipe;
   to?: string;
   onClick?: () => void;
+  /** Cliente inativo: fica fora da contagem e da lista, a não ser que peça pra ver. */
+  inativo?: boolean;
 };
 
 const TYPE_META: Record<PendType, { label: string; icon: typeof Link2 }> = {
@@ -109,10 +112,16 @@ export default function Aprovacoes() {
   const { praRevisar } = useEntregasPraRevisar();
 
   const extById = useMemo(() => {
-    const m = new Map<string, { name: string; crmId: string | null }>();
-    for (const c of clients) m.set(c.id, { name: c.name, crmId: c.crm_client_id });
+    const m = new Map<string, { name: string; crmId: string | null; ativo: boolean }>();
+    for (const c of clients) m.set(c.id, { name: c.name, crmId: c.crm_client_id, ativo: c.active !== false });
     return m;
   }, [clients]);
+  /* CLIENTE INATIVO NÃO PESA NA CENTRAL (Walter, 02/12/2026: "Lorem
+     Fisioterapia", já inativo, aparecia com 2 ajustes). A ficha do CRM manda
+     (mesma regra de src/lib/cliente-status.ts); o portal inativo também conta.
+     Nada é apagado: as pendências dele ficam atrás de um botão no fim. */
+  const crmInativo = useMemo(() => new Set(crmClients.filter((c) => clienteInativo(c) || c.status === "inativo").map((c) => c.id)), [crmClients]);
+  const [verInativos, setVerInativos] = useState(false);
   const crmNameById = useMemo(() => new Map(crmClients.map((c) => [c.id, c.name] as const)), [crmClients]);
   // A conta pessoal do gestor não entra na Central.
   const selfIds = useMemo(() => new Set([user?.id, agencyOwnerId].filter(Boolean) as string[]), [user?.id, agencyOwnerId]);
@@ -129,6 +138,7 @@ export default function Aprovacoes() {
         sub: p.pedido ? `peça de ${quem}` : `${quem} entregou ${quandoEntregou(p.entregue_em)}`,
         quote: p.pedido?.texto ?? null,
         ts: new Date(p.entregue_em ?? p.updated_at ?? 0).getTime(), peca: p, to: p.to,
+        inativo: !!p.clienteCrmId && crmInativo.has(p.clienteCrmId),
       });
     }
     // 2. Cria Post por link: ajuste (com você) e pendente (com o cliente).
@@ -146,6 +156,7 @@ export default function Aprovacoes() {
         ts: new Date(p.approval_updated_at ?? p.created_at).getTime(),
         dias: ajuste ? undefined : diasDesde(p.approval_updated_at ?? p.created_at),
         to: crmId ? `/socialmidia/clientes/${crmId}/posts?post=${p.id}` : "/socialmidia/criapost",
+        inativo: info ? (!info.ativo || (!!crmId && crmInativo.has(crmId))) : false,
       });
     }
     // 3. Cronogramas aguardando o cliente.
@@ -157,6 +168,7 @@ export default function Aprovacoes() {
         title: c.title || "Cronograma", sub: "Cronograma",
         ts: new Date(c.created_at).getTime(), dias: diasDesde(c.created_at),
         to: c.crm_client_id ? `/socialmidia/clientes/${c.crm_client_id}/cronograma` : "/socialmidia/clientes",
+        inativo: !!c.crm_client_id && crmInativo.has(c.crm_client_id),
       });
     }
     // 4. Conteúdo das contas gerenciadas, pra revisar.
@@ -178,17 +190,20 @@ export default function Aprovacoes() {
         title: m.title || "Material", sub: `pedido ${quandoEntregou(m.created_at)}`,
         ts: new Date(m.created_at).getTime(),
         to: m.crm_client_id ? `/socialmidia/clientes/${m.crm_client_id}/materiais` : "/socialmidia/clientes",
+        inativo: !!m.crm_client_id && crmInativo.has(m.crm_client_id),
       });
     }
     // Com você: por tipo (equipe primeiro), depois o mais antigo. Com o cliente: o mais parado primeiro.
     return out.sort((a, b) => a.aba === "voce" && b.aba === "voce"
       ? ORDEM.indexOf(a.type) - ORDEM.indexOf(b.type) || a.ts - b.ts
       : a.ts - b.ts);
-  }, [praRevisar, extPosts, extById, cronogramas, crmNameById, approvalItems, selfIds, pendingMaterials, setActiveAccount, navigate]);
+  }, [praRevisar, extPosts, extById, cronogramas, crmNameById, approvalItems, selfIds, pendingMaterials, setActiveAccount, navigate, crmInativo]);
 
-  const daAba = allItems.filter((i) => i.aba === aba);
-  const totalVoce = allItems.filter((i) => i.aba === "voce").length;
-  const totalCliente = allItems.length - totalVoce;
+  const qtdInativos = allItems.filter((i) => i.inativo).length;
+  const ativos = verInativos ? allItems : allItems.filter((i) => !i.inativo);
+  const daAba = ativos.filter((i) => i.aba === aba);
+  const totalVoce = ativos.filter((i) => i.aba === "voce").length;
+  const totalCliente = ativos.length - totalVoce;
   const tipos = ORDEM.filter((t) => daAba.some((i) => i.type === t));
   const filtroValido = filter && tipos.includes(filter) ? filter : null;
   const visible = filtroValido ? daAba.filter((i) => i.type === filtroValido) : daAba;
@@ -360,6 +375,15 @@ export default function Aprovacoes() {
             )}
           </div>
         </div>
+      )}
+
+      {qtdInativos > 0 && (
+        <button type="button" onClick={() => setVerInativos((v) => !v)}
+          className="mt-5 w-full rounded-2xl border border-dashed border-border px-4 py-3 text-left text-[0.8125rem] font-body text-muted-foreground hover:text-foreground">
+          {verInativos
+            ? `Esconder as ${qtdInativos} pendência${qtdInativos === 1 ? "" : "s"} de clientes inativos`
+            : `${qtdInativos} pendência${qtdInativos === 1 ? "" : "s"} de clientes inativos fora da lista · ver`}
+        </button>
       )}
     </div>
   );
