@@ -322,6 +322,8 @@ const C = {
   rosa: "#FF77B9", amarelo: "#FFCF03", lilas: "#8D93F2",
 };
 const BALOO = "'Baloo 2', 'Nunito Sans', sans-serif";
+/** Largura de cada folha A4 da prévia e do PDF, em px (ver escalaPrevia). */
+const LARGURA_FOLHA = 560;
 // Aro dos stories no PDF: gradiente linear (o conic não sai no html2canvas).
 const ARO_PDF = "linear-gradient(135deg, #FFCF03, #EA4918 40%, #FF77B9 70%, #0061EE)";
 
@@ -614,6 +616,41 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
   const criaAvatar = linked?.cria_owner_id ? (criaProfiles?.[linked.cria_owner_id]?.avatar_url ?? null) : null;
   const logoCliente = client.logo_url || linked?.logo || criaAvatar || null;
   const reportRef = useRef<HTMLDivElement>(null);
+  /* FOLHA DE LARGURA FIXA (Walter, 02/12/2026: o PDF da Gabi saiu com 14
+     páginas quase vazias). A folha tinha a largura da coluna da tela e o texto
+     tem tamanho fixo em px: numa tela larga a folha ficava enorme e o conteúdo
+     virava uma faixa no topo. Agora a folha tem sempre LARGURA_FOLHA; a prévia
+     só é ESCALADA pra caber na coluna, e a escala sai na hora da foto. */
+  const colunaPreviaRef = useRef<HTMLDivElement>(null);
+  const escalaRef = useRef<HTMLDivElement>(null);
+  const [escalaPrevia, setEscalaPrevia] = useState(1);
+  const [alturaPrevia, setAlturaPrevia] = useState<number | null>(null);
+  useEffect(() => {
+    if (!open || typeof ResizeObserver === "undefined") return;
+    let ro: ResizeObserver | null = null;
+    const t = window.setTimeout(() => {
+      const col = colunaPreviaRef.current, folhas = reportRef.current;
+      if (!col || !folhas) return;
+      const ler = () => {
+        const cs = getComputedStyle(col);
+        const util = col.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const e = Math.min(1, Math.max(0.3, util / LARGURA_FOLHA));
+        setEscalaPrevia((p) => (Math.abs(p - e) < 0.005 ? p : e));
+        setAlturaPrevia(folhas.offsetHeight * e);
+      };
+      ler();
+      ro = new ResizeObserver(ler);
+      ro.observe(col); ro.observe(folhas);
+    }, 0);
+    return () => { window.clearTimeout(t); ro?.disconnect(); };
+  }, [open]);
+  /** Tira a escala da prévia durante a foto do PDF e devolve depois. */
+  const semEscala = async <T,>(fn: () => Promise<T>): Promise<T> => {
+    const el = escalaRef.current;
+    const antes = el?.style.transform ?? "";
+    if (el) el.style.transform = "none";
+    try { return await fn(); } finally { if (el) el.style.transform = antes; }
+  };
   const editorRef = useRef<HTMLDivElement>(null);
   // Período custom (de/até): começa com o que veio do "Relatório rápido" (props),
   // mas a gestora pode mudar as datas aqui dentro pra extrair por um intervalo
@@ -1308,7 +1345,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     setDownloading(true);
     try {
       if (canPersistNotes) await saveNotes();
-      await exportPdf(reportRef, `relatorio-${client.name}-${period.key}`.replace(/\s+/g, "-").toLowerCase());
+      await semEscala(() => exportPdf(reportRef, `relatorio-${client.name}-${period.key}`.replace(/\s+/g, "-").toLowerCase()));
     } finally {
       setDownloading(false);
     }
@@ -1322,7 +1359,7 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     if (shareUrl) return shareUrl;
     if (!user) { toast.error("Sessão expirada, entre de novo pra compartilhar."); return null; }
     if (canPersistNotes) await saveNotes();
-    const blob = await exportPdfBlob(reportRef);
+    const blob = await semEscala(() => exportPdfBlob(reportRef));
     if (!blob) { toast.error("Não consegui gerar o PDF do relatório."); return null; }
     const slug = client.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "cliente";
     const path = `${user.id}/relatorio-${slug}-${period.key}-${Date.now()}.pdf`;
@@ -2937,12 +2974,16 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
 
         {/* Prévia paginada (coluna direita no desktop): cada folha é uma página
             A4 REAL do PDF (o exportador fotografa folha por folha). */}
-        <div className="report-col mt-3 md:mt-0 md:min-h-0 md:overflow-y-auto md:rounded-2xl md:border md:border-border md:bg-muted/30 md:p-4">
+        <div ref={colunaPreviaRef} className="report-col mt-3 md:mt-0 md:min-h-0 md:overflow-y-auto md:rounded-2xl md:border md:border-border md:bg-muted/30 md:p-4">
           <div className="mb-1 text-xs font-body font-semibold text-foreground">
             Prévia do relatório <span className="font-normal text-muted-foreground">(cada folha é uma página A4 do PDF. Pra editar a análise, clique no texto dela e digite.)</span>
           </div>
-          <div ref={reportRef} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {paginasRender}
+          <div style={{ height: alturaPrevia ?? undefined, overflow: "hidden" }}>
+            <div ref={escalaRef} style={{ width: LARGURA_FOLHA, transform: `scale(${escalaPrevia})`, transformOrigin: "top left" }}>
+              <div ref={reportRef} style={{ display: "flex", flexDirection: "column", gap: 14, width: LARGURA_FOLHA }}>
+                {paginasRender}
+              </div>
+            </div>
           </div>
           {/* Fora do reportRef de propósito: é régua, não entra no PDF. */}
           {provaDoRecado}
