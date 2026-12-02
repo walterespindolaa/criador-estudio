@@ -7,6 +7,7 @@ import { Check, X, Pencil, CheckCircle2, CalendarRange, List, MessageSquareText,
 import { useForceLightTheme } from "@/hooks/useForceLightTheme";
 import { parseRefLinks, refLinkHref, refLinkLabel, isRefLink } from "@/lib/refLinks";
 import { LogosCabecalho } from "@/components/publico/CabecalhoPublico";
+import { DeixarIdeia } from "@/components/publico/DeixarIdeia";
 import { CalendarioCronograma } from "@/components/cronograma/CalendarioCronograma";
 import { corDoFormato } from "@/lib/format-colors";
 import { diaDaSemana, formatoPraCor, iconeDoTipo, rotuloDoTipo } from "@/lib/cronogramaTipos";
@@ -415,6 +416,7 @@ export default function CronogramaPublica() {
         {visible.length === 0 && <div style={{ textAlign: "center", color: "#A79F8C", fontSize: 13, padding: "20px 0" }}>Nenhum post neste período.</div>}
         </>
         )}
+        {token && <DeixarIdeia token={token} cor={accent} corTexto={onAccent} />}
         </main>
         </div>
 
