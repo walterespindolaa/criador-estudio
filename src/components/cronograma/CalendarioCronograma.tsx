@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { hojeBR } from "@/lib/date-br";
 import { FORMAT_CHIP_SOFT_CLASS, FORMAT_DOT_CLASS, formatColorVars } from "@/lib/format-colors";
 import { resolverDataComemorativa } from "@/lib/datasComemorativas";
-import { DIAS_CURTOS, formatoPraCor, iconeDoTipo, mesEscrito, semanasDoMes, somarMes } from "@/lib/cronogramaTipos";
+import { DIAS_CURTOS, formatoPraCor, iconeDoTipo, mesEscrito, rotuloDoTipo, semanasDoMes, somarMes } from "@/lib/cronogramaTipos";
 
 /* PRÉVIA EM CALENDÁRIO (Gabriela, 02/12/2026: "ver os posts que eu inserir no
    cronograma e organizar em uma prévia de calendário, do que só colocar a data").
@@ -23,7 +23,7 @@ const PONTO: Record<string, string> = { recusado: "bg-red-600", ajuste: "bg-ambe
 // Copy de post sem nome costuma começar por "CAPA" ou "SLIDE 1": isso não identifica nada.
 const MARCACAO = /^(capa|slide\s*\d*|cena\s*\d*|gancho|hook|cta|legenda|copy|t[íi]tulo)\s*[:.-]?\s*$/i;
 function nomeDe(it: ItemCalendario): string {
-  const nome = it.title?.trim() || (it.copy ?? "").split("\n").map((l) => l.trim()).find((l) => l && !MARCACAO.test(l)) || it.type || "Sem nome";
+  const nome = it.title?.trim() || (it.copy ?? "").split("\n").map((l) => l.trim()).find((l) => l && !MARCACAO.test(l)) || rotuloDoTipo(it.type ?? "") || "Sem nome";
   return nome.length > 60 ? `${nome.slice(0, 57)}...` : nome;
 }
 

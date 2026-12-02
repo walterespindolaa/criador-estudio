@@ -16,6 +16,10 @@ export const tipoParaFormato = (tipo: string | null | undefined): string =>
 export const formatoPraCor = (tipo: string | null | undefined): string | null =>
   TIPO_PARA_FORMATO[(tipo ?? "").split("/")[0].trim().toLowerCase()] ?? null;
 
+/** Nome do tipo na tela. No banco continua "Feed" (posts antigos e conversão
+ *  usam esse valor), mas o nome certo é Estático (Walter, 02/12/2026). */
+export const rotuloDoTipo = (tipo: string): string => tipo.replace(/\bfeed\b/i, "Estático");
+
 const ICONES: Record<string, LucideIcon> = {
   reels: Clapperboard, carrossel: GalleryHorizontalEnd, foto: ImageIcon, story: CircleDashed,
 };

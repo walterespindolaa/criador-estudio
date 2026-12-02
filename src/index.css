@@ -684,7 +684,9 @@ html[data-hero-claro] .cria-hero [class*="border-white"] {
    src/lib/visualCriador.ts pelas variáveis --tom-*. No escuro, o claro vira a
    cor forte transparente e a borda vira o token do modo. */
 :root { --borda-criador: #EFE7DA; --sombra-criador: 0 12px 30px -22px rgba(60,30,10,.35); }
-.dark { --borda-criador: hsl(var(--border)); --sombra-criador: 0 12px 30px -22px rgba(0,0,0,.7); }
+/* Na social mídia a borda é neutra, sem bege (Walter, 02/12/2026). */
+html[data-visual-sm] { --borda-criador: #E8E8EE; --sombra-criador: 0 12px 30px -22px rgba(20,20,40,.3); }
+html.dark { --borda-criador: hsl(var(--border)); --sombra-criador: 0 12px 30px -22px rgba(0,0,0,.7); }
 
 .tom-claro { background: var(--tom-claro); color: var(--tom-texto); }
 .tom-forte { background: var(--tom-forte); color: var(--tom-sobre); }

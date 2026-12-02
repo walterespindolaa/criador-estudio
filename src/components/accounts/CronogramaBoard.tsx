@@ -29,7 +29,7 @@ import { ROTULO_CRONOGRAMA } from "@/lib/labels";
 import { ResumoCronograma } from "@/components/accounts/ResumoCronograma";
 import { CalendarioCronograma, MiniCalendario } from "@/components/cronograma/CalendarioCronograma";
 import { RecadoCliente } from "@/components/cronograma/RecadoCliente";
-import { MESES_TITULO, formatoPraCor, iconeDoTipo, tipoParaFormato } from "@/lib/cronogramaTipos";
+import { MESES_TITULO, formatoPraCor, iconeDoTipo, rotuloDoTipo, tipoParaFormato } from "@/lib/cronogramaTipos";
 import { FORMAT_CHIP_SOFT_CLASS, FORMAT_CHIP_SOLID_CLASS, formatColorVars } from "@/lib/format-colors";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
 
@@ -573,7 +573,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
                           <div className="min-w-0 flex-1">
                             {/* Cabeçalho: tipo · data · status */}
                             <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                              {it.type && <span style={formatColorVars(formatoPraCor(it.type))} className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full", FORMAT_CHIP_SOLID_CLASS)}>{it.type}</span>}
+                              {it.type && <span style={formatColorVars(formatoPraCor(it.type))} className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full", FORMAT_CHIP_SOLID_CLASS)}>{rotuloDoTipo(it.type)}</span>}
                               {/* Data editável no próprio card: antes só dava pra
                                   mudar abrindo o editor do item, o que é lento quando
                                   você está distribuindo o mês inteiro. */}
@@ -697,7 +697,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
               <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl", FORMAT_CHIP_SOLID_CLASS)}><IconeTipo className="h-5 w-5" /></span>
               <div className="min-w-0">
                 <DialogTitle className="font-display text-xl font-extrabold">{copyFull ? "Copy do post" : editing ? "Editar item" : "Novo item"}</DialogTitle>
-                <p className="text-xs font-body text-muted-foreground">{f.type ?? "Reels"}{f.date ? ` · dia ${f.date.slice(8, 10)}/${f.date.slice(5, 7)}` : " · sem data ainda"}</p>
+                <p className="text-xs font-body text-muted-foreground">{rotuloDoTipo(f.type ?? "Reels")}{f.date ? ` · dia ${f.date.slice(8, 10)}/${f.date.slice(5, 7)}` : " · sem data ainda"}</p>
               </div>
             </div>
           </DialogHeader>
@@ -746,7 +746,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
                     return (
                       <button key={tp} type="button" aria-pressed={ativo} onClick={() => setF((p) => ({ ...p, type: tp }))} style={formatColorVars(formatoPraCor(tp))}
                         className={cn("inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2.5 text-left text-xs font-body font-bold leading-tight transition-colors", ativo ? FORMAT_CHIP_SOLID_CLASS : FORMAT_CHIP_SOFT_CLASS)}>
-                        <Icone className="h-3.5 w-3.5 shrink-0" /> {tp}
+                        <Icone className="h-3.5 w-3.5 shrink-0" /> {rotuloDoTipo(tp)}
                       </button>
                     );
                   })}

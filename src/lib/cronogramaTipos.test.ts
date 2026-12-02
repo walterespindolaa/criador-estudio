@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diaDaSemana, formatoPraCor, semanasDoMes, somarMes, tipoParaFormato } from "./cronogramaTipos";
+import { diaDaSemana, formatoPraCor, rotuloDoTipo, semanasDoMes, somarMes, tipoParaFormato } from "./cronogramaTipos";
 
 describe("cronogramaTipos", () => {
   it("monta o mês em semanas completas, começando no dia certo", () => {
@@ -17,5 +17,7 @@ describe("cronogramaTipos", () => {
     expect(tipoParaFormato("Feed/Stories")).toBe("foto");
     expect(tipoParaFormato(null)).toBe("reels");
     expect(formatoPraCor(null)).toBeNull();
+    expect(rotuloDoTipo("Feed/Stories")).toBe("Estático/Stories");
+    expect(rotuloDoTipo("Reels")).toBe("Reels");
   });
 });

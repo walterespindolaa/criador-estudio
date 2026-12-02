@@ -9,7 +9,7 @@ import { parseRefLinks, refLinkHref, refLinkLabel, isRefLink } from "@/lib/refLi
 import { LogosCabecalho } from "@/components/publico/CabecalhoPublico";
 import { CalendarioCronograma } from "@/components/cronograma/CalendarioCronograma";
 import { corDoFormato } from "@/lib/format-colors";
-import { diaDaSemana, formatoPraCor, iconeDoTipo } from "@/lib/cronogramaTipos";
+import { diaDaSemana, formatoPraCor, iconeDoTipo, rotuloDoTipo } from "@/lib/cronogramaTipos";
 import { AssinaturaCria } from "@/components/publico/AssinaturaCria";
 
 type AnyRpc = (fn: string, args?: Record<string, unknown>) => ReturnType<typeof supabase.rpc>;
@@ -335,7 +335,7 @@ export default function CronogramaPublica() {
               <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 5, flexWrap: "wrap" }}>
                 <span style={{ fontWeight: 800, color: "#A79F8C", fontSize: 13 }}>#{i + 1}</span>
-                {it.type && <span style={{ fontSize: 11, fontWeight: 700, color: "#fff", background: cor, padding: "3px 10px", borderRadius: 99, display: "inline-flex", alignItems: "center", gap: 4 }}><Icone style={{ width: 11, height: 11 }} />{it.type}</span>}
+                {it.type && <span style={{ fontSize: 11, fontWeight: 700, color: "#fff", background: cor, padding: "3px 10px", borderRadius: 99, display: "inline-flex", alignItems: "center", gap: 4 }}><Icone style={{ width: 11, height: 11 }} />{rotuloDoTipo(it.type)}</span>}
                 {/* Linha editorial: o cliente vê qual linha está sendo trabalhada. */}
                 {it.editorial_line && (
                   <span style={{ fontSize: 11, fontWeight: 700, color: it.editorial_line.color, background: `${it.editorial_line.color}1f`, padding: "3px 10px", borderRadius: 99 }}>

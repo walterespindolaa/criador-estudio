@@ -17,7 +17,7 @@ export const TOM: Record<Tom, { forte: string; claro: string; texto: string; sob
   verde: { forte: "#01A652", claro: "#E6F7EE", texto: "#017A3D", sobre: "#FFFFFF" },
   amarelo: { forte: "#FFCF03", claro: "#FFF7D6", texto: "#6E5300", sobre: "#0A0A0A" },
   lilas: { forte: "#8D93F2", claro: "#EEEDFF", texto: "#4B3FA8", sobre: "#0A0A0A" },
-  areia: { forte: "#A8A398", claro: "#F3EEE5", texto: "#4F4B44", sobre: "#0A0A0A" },
+  areia: { forte: "#A0A0AA", claro: "#F0F0F4", texto: "#4A4A52", sobre: "#0A0A0A" },
 };
 
 /** Variáveis CSS do tom. Use junto das classes .tom-claro / .tom-forte. */

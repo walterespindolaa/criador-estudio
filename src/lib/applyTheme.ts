@@ -1,6 +1,6 @@
 import { THEME_PRESETS } from './themes';
 import { aplicarModo, registrarPaleta } from './tema';
-import { reaplicarBarra } from './sidebarTheme';
+import { naSocialMidia, reaplicarBarra } from './sidebarTheme';
 
 export function hexToHsl(hex: string): string {
   const r = parseInt(hex.slice(1, 3), 16) / 255;
@@ -48,13 +48,22 @@ function rgbaToHslAlpha(rgba: string): string {
    paleta combina com o modo da tela (Walter, 29/11/2026). */
 let ultimoDestaque = "#EA4918";
 
+/* SOCIAL MÍDIA SEM BEGE (Walter, 02/12/2026: "essa cor tambem tudo bege ta me
+   irritando na visao de social media"). A paleta CRIA é creme no fundo, na
+   janela e nas caixas. Na área da social mídia ela vira branco com cinza neutro;
+   no criador continua creme. As outras paletas são escolha e não mudam. */
+const CRIA_NA_SOCIAL_MIDIA = {
+  background: '#F8F8FA', card: '#FFFFFF', foreground: '#0A0A0A',
+  border: 'rgba(10,10,20,0.1)', muted: '#F0F0F4', sidebar: '#FFFFFF',
+};
+
 function pintarPaleta(presetId: string, modo: "light" | "dark") {
   const preset = THEME_PRESETS.find(t => t.id === presetId);
   if (!preset) return;
   const root = document.documentElement;
 
   // Convert and apply HSL CSS variables
-  const v = preset.vars;
+  const v = presetId === 'cria' && naSocialMidia() ? CRIA_NA_SOCIAL_MIDIA : preset.vars;
   root.style.setProperty('--background', hexToHsl(v.background));
   root.style.setProperty('--card', hexToHsl(v.card));
   root.style.setProperty('--card-foreground', hexToHsl(v.foreground));

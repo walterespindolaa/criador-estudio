@@ -5,6 +5,7 @@ import { ChevronDown, ClipboardCopy, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { pdfDeHtml, nomeDeArquivo } from "@/lib/pdfDeHtml";
 import { cn } from "@/lib/utils";
+import { rotuloDoTipo } from "@/lib/cronogramaTipos";
 import { Button } from "@/components/ui/button";
 import type { Cronograma, CronogramaData, CronogramaItem } from "@/hooks/useCronograma";
 
@@ -151,7 +152,7 @@ export function ResumoCronograma({ c, items, datas, link }: {
     if (gerandoPdf) return;
     const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch] as string));
     const origem = window.location.origin;
-    const linhaItem = (l: Linha, extra: string) => `<tr><td class="n">#${l.n}</td><td><b>${esc(l.nome)}</b><span class="tp">${esc(l.it.type ?? "Post")} · ${dataItem(l.it.date)}</span>${l.it.client_comment ? `<div class="com">"${esc(resumir(l.it.client_comment))}"${l.it.client_comment.length > LIMITE_COMENTARIO ? `<i>O comentário inteiro está no card do post.</i>` : ""}</div>` : ""}</td><td class="r">${extra}</td></tr>`;
+    const linhaItem = (l: Linha, extra: string) => `<tr><td class="n">#${l.n}</td><td><b>${esc(l.nome)}</b><span class="tp">${esc(rotuloDoTipo(l.it.type ?? "Post"))} · ${dataItem(l.it.date)}</span>${l.it.client_comment ? `<div class="com">"${esc(resumir(l.it.client_comment))}"${l.it.client_comment.length > LIMITE_COMENTARIO ? `<i>O comentário inteiro está no card do post.</i>` : ""}</div>` : ""}</td><td class="r">${extra}</td></tr>`;
     const bloco = (t: string, cor: string, ls: Linha[], extra: (l: Linha) => string) =>
       ls.length ? `<h2><span class="dot" style="background:${cor}"></span>${t} <small>${ls.length}</small></h2><table>${ls.map((l) => linhaItem(l, extra(l))).join("")}</table>` : "";
     const corTom = { neutro: "#b9b3a6", azul: "#3b82f6", verde: "#16a34a", ambar: "#f59e0b" } as const;
@@ -209,7 +210,7 @@ ${marcadas.length ? `<h2>Datas comemorativas marcadas pelo cliente</h2><p>${marc
 
   const Item = ({ l, direita, detalhe }: { l: Linha; direita?: string | null; detalhe?: string | null }) => (
     <div className="flex items-start gap-2.5 border-t border-dashed border-border py-2 first:border-t-0">
-      <span className="mt-0.5 shrink-0 rounded-full bg-muted px-2 py-0.5 text-[0.625rem] font-bold text-muted-foreground">{l.it.type ?? "Post"}</span>
+      <span className="mt-0.5 shrink-0 rounded-full bg-muted px-2 py-0.5 text-[0.625rem] font-bold text-muted-foreground">{rotuloDoTipo(l.it.type ?? "Post")}</span>
       <div className="min-w-0 flex-1">
         <p className="text-[0.8125rem] font-semibold leading-snug text-foreground">#{l.n} {l.nome}</p>
         <p className="text-[0.71875rem] text-muted-foreground">{detalhe ?? dataItem(l.it.date)}</p>
