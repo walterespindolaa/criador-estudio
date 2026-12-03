@@ -224,11 +224,11 @@ export function HojeDoCriador({ tarefas, hoje, onAlternar, onCriar, habitos, onH
 export function AtalhoInicio({ cor, titulo, curto, sub, onClick, icone }: { cor: string; titulo: string; curto: string; sub?: string; onClick: () => void; icone?: ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-label={titulo}
-      className="min-w-0 flex flex-col items-center justify-center gap-0.5 sm:flex-row sm:justify-start sm:gap-2 rounded-xl border-2 border-foreground px-2 sm:px-3.5 h-14 sm:h-11 text-center sm:text-left shadow-[2px_3px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform text-foreground"
+      className="min-w-0 flex flex-col items-center justify-center gap-0.5 sm:flex-row sm:justify-start sm:gap-2 rounded-xl border-2 border-foreground px-1 sm:px-3.5 h-14 sm:h-11 text-center sm:text-left shadow-[2px_3px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform text-foreground"
       style={{ background: cor }}>
       {icone ?? <Plus className="h-4 w-4 shrink-0" />}
       <span className="min-w-0 max-w-full">
-        <b className="block truncate text-[0.78125rem] sm:text-[0.8125rem] font-body font-extrabold leading-tight"><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{titulo}</span></b>
+        <b className="block truncate text-[min(0.78125rem,13px)] sm:text-[0.8125rem] font-body font-extrabold leading-tight"><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{titulo}</span></b>
         {sub && <small className="hidden sm:block truncate text-[0.65625rem] font-body leading-tight opacity-80">{sub}</small>}
       </span>
     </button>

@@ -30,7 +30,7 @@ export const TOURS_CRIADOR: TourConfig[] = [
       {
         target: '[data-tour="dash-acao"]',
         title: "O que sai hoje e o que trava",
-        body: "Quantos posts saem hoje e três atalhos: Nova ideia, Gravar no Prompter e Pedir pra Cria IA. Embaixo, o que trava: posts atrasados, esperando aprovação ou sem mídia. Toque num deles pra abrir o Criando.",
+        body: "Quantos posts saem hoje e três atalhos: Nova ideia, Gravar no Prompter e Minhas referências. Embaixo, o que trava: posts atrasados, esperando aprovação ou sem mídia. Toque num deles pra abrir o Criando.",
         placement: "bottom",
       },
       {
