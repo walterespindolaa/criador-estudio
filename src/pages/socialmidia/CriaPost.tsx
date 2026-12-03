@@ -4,6 +4,7 @@ import { Contact, Users } from "lucide-react";
 import { ModuleGate } from "@/components/accounts/ModuleGate";
 import { ModuleHero, type SubTab } from "@/components/brand/ModuleHero";
 import { ManagerCalendar } from "@/components/accounts/ManagerCalendar";
+import { ExternalApprovalsPanel } from "@/components/accounts/ExternalApprovalsPanel";
 import { PublicacoesBoard } from "@/components/accounts/PublicacoesBoard";
 import { QuickReportCard } from "@/components/accounts/QuickReportCard";
 import { LinksEnviados } from "@/components/accounts/LinksEnviados";
@@ -23,7 +24,7 @@ export default function CriaPost() {
   const navigate = useNavigate();
   const { search } = useLocation();
   const { data: parceiros = [] } = useMeusParceiros();
-  const ativa = tab === "publicacoes" ? "publicacoes" : tab === "links" ? "links" : "calendario";
+  const ativa = tab === "publicacoes" ? "publicacoes" : tab === "links" ? "links" : tab === "quadro" ? "quadro" : "calendario";
 
   /* APROVAÇÕES NUM LUGAR SÓ (Walter, 29/11/2026; plano do Cria completo, fase 3).
      A aba Aprovações daqui era uma segunda lista, ao lado da central. Agora o
@@ -36,10 +37,13 @@ export default function CriaPost() {
   }, [tab, navigate, search]);
 
   // Aba = rota. Dá pra favoritar o calendário geral e o "voltar" funciona.
-  // Aba = rota. Dá pra favoritar o calendário geral e o "voltar" funciona.
   // Aprovações vai por último (29/11/2026): é a única que sai do módulo, pra central.
   const tabs: SubTab[] = [
     { to: "/socialmidia/criapost/calendario", label: "Calendário geral" },
+    // Quadro (Gabriela, 03/12/2026: "eu tinha um lugar que via o que tava em
+    // aprovação, aprovado e postado"). Tinha saído em 29/11, quando a aba
+    // Aprovações passou a levar pra central; a central só mostra pendência.
+    { to: "/socialmidia/criapost/quadro", label: "Quadro" },
     // Publicações (Walter, 28/10/2026): o que sai hoje, o que sai sozinho, o
     // que precisa de conferência e o que já saiu, de todos os clientes.
     { to: "/socialmidia/criapost/publicacoes", label: "Agendamentos" },
@@ -74,6 +78,8 @@ export default function CriaPost() {
 
       {ativa === "publicacoes" ? (
         <PublicacoesBoard />
+      ) : ativa === "quadro" ? (
+        <ExternalApprovalsPanel />
       ) : ativa === "links" ? (
         <LinksEnviados />
       ) : (

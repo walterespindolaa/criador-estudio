@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useExternalClients, invalidatePostsEverywhere } from "@/hooks/useCriaPost";
+import { useClientesInativos } from "@/hooks/useClientesInativos";
 import { useMeusParceiros } from "@/hooks/useParceiro";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -119,7 +120,12 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
   const { user } = useAuth();
   const { agencyOwnerId } = useActiveAccount();
   const qc = useQueryClient();
-  const { clients } = useExternalClients();
+  const { clients: todosClientes } = useExternalClients();
+  /* Cliente inativo fica fora da grade, do "A agendar" e dos chips (Gabriela,
+     03/12/2026). Nada é apagado: o botão no fim traz de volta. */
+  const inativos = useClientesInativos();
+  const [verInativos, setVerInativos] = useState(false);
+  const clients = useMemo(() => (verInativos ? todosClientes : todosClientes.filter((c) => !inativos.has(c.id))), [todosClientes, inativos, verInativos]);
   const [cursor, setCursor] = useState(() => new Date());
   const [view, setView] = useState<"mes" | "semana">("mes");
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -176,14 +182,15 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
 
   const colorOf = useMemo(() => {
     const map: Record<string, string> = {};
-    clients.forEach((c, i) => { map[c.id] = c.color || CLIENT_COLORS[i % CLIENT_COLORS.length]; });
+    // Pela lista inteira: esconder inativo não pode trocar a cor dos outros.
+    todosClientes.forEach((c, i) => { map[c.id] = c.color || CLIENT_COLORS[i % CLIENT_COLORS.length]; });
     return map;
-  }, [clients]);
+  }, [todosClientes]);
   const nameOf = useMemo(() => {
     const map: Record<string, string> = {};
-    clients.forEach((c) => { map[c.id] = c.name; });
+    todosClientes.forEach((c) => { map[c.id] = c.name; });
     return map;
-  }, [clients]);
+  }, [todosClientes]);
 
   const { data: posts = [] } = useQuery({
     queryKey: ["manager-calendar", user?.id],
@@ -240,6 +247,7 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
 
   const visible = (p: CalPost) => {
     if (hidden.has(p.external_client_id)) return false;
+    if (!verInativos && inativos.has(p.external_client_id)) return false;
     /* TUDO POR PADRÃO (Walter, 02/12/2026: "não era pra estar tudo?"). No
        calendário geral o "Com parceiros" só ACRESCENTA as entregas: os posts
        sem parceiro continuam aparecendo. Só a aba da Equipe (somenteParceiros)
@@ -262,7 +270,7 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
     for (const k of Object.keys(map)) map[k].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "entrega" ? -1 : 1));
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posts, hidden, periodRange, soParceiros, quemFiltro]);
+  }, [posts, hidden, periodRange, soParceiros, quemFiltro, inativos, verInativos]);
   /* SÓ UM CHIP POR POST NO MODO PARCEIROS (Walter, 21/09/2026: "não precisa
      aparecer os dois, vai gerar muita confusão"). Entrega e postagem são o
      MESMO post em dois dias, e ver os dois na grade dava a impressão de dois
@@ -282,11 +290,12 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
     !soParceiros ? lista
       : lista.filter((it) => it.kind === "entrega" || !comEntrega.has(it.post.id) || espiando === it.post.id);
 
+  const qtdInativos = posts.filter((p) => inativos.has(p.external_client_id)).length;
   const unscheduled = posts.filter((p) => !p.scheduled_date && visible(p));
   // Risco de entrega só existe pra post que está com parceiro (os outros agora aparecem também).
   const emRiscoLista = useMemo(() => soParceiros ? posts.filter((p) => !!p.assignee_id && visible(p) && emRisco(p)) : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [posts, hidden, soParceiros, quemFiltro]);
+    [posts, hidden, soParceiros, quemFiltro, inativos, verInativos]);
 
   // Mês: 6 semanas a partir do domingo da semana do dia 1. Semana: 7 dias.
   const gridStart = view === "mes"
@@ -547,6 +556,13 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
           )
         )}
       </div>
+
+      {qtdInativos > 0 && (
+        <button type="button" onClick={() => setVerInativos((v) => !v)}
+          className="text-xs font-body text-muted-foreground hover:text-foreground underline underline-offset-2">
+          {verInativos ? "Esconder clientes inativos" : `${qtdInativos} ${qtdInativos === 1 ? "post" : "posts"} de clientes inativos fora do calendário · ver`}
+        </button>
+      )}
 
       {/* CELULAR: lista por dia (pente fino 24/09/2026). A grade de 7 colunas
           em 390px virava célula de 50px com pontinhos e dois modais pra

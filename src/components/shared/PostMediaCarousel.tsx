@@ -272,8 +272,36 @@ function Slide({ item, onReady, eager, onPlaying }: { item: CarouselMedia; onRea
   return <div className="w-full h-full bg-muted flex items-center justify-center text-muted-foreground"><ImageOff className="h-8 w-8" /></div>;
 }
 
+/* A MOLDURA ACOMPANHA A ARTE (Gabriela, 03/12/2026: "não sei por quê, mas tá
+   cortando"). A moldura de foto e carrossel era sempre 4:5; arte em 3:4
+   (1080x1440) perdia o topo e o rodapé na prévia. Agora vale a proporção da
+   PRIMEIRA imagem, como o Instagram faz no carrossel, de 3:4 até 1.91:1.
+   Vídeo na frente, 9:16 e 16:9 seguem como eram. */
+export function useProporcaoDaArte(primeira: CarouselMedia | undefined, ligado: boolean): number | null {
+  const [proporcao, setProporcao] = useState<number | null>(null);
+  const ehImagem = !!primeira && !isVideoMedia(primeira);
+  const doDrive = ehImagem && isDriveMedia(primeira);
+  const url = !ligado || !ehImagem ? null
+    : doDrive ? getDriveImageFallbackUrl(primeira, 320) : getDisplayImageUrl(primeira);
+  useEffect(() => {
+    let vivo = true;
+    setProporcao(null);
+    if (!url) return;
+    if (doDrive) {
+      // Mesma medição da tarja: devolve a proporção da arte já sem a moldura preta.
+      probeLetterbox(url).then((p) => { if (vivo && p?.ratio) setProporcao(p.ratio); });
+    } else {
+      const img = new Image();
+      img.onload = () => { if (vivo && img.naturalHeight) setProporcao(img.naturalWidth / img.naturalHeight); };
+      img.src = url;
+    }
+    return () => { vivo = false; };
+  }, [url, doDrive]);
+  return proporcao;
+}
+
 export function PostMediaCarousel({
-  media: midiaCrua, aspect = "4 / 5", onRemove, onVideoReady, onPlaying,
+  media: midiaCrua, aspect: aspectPedido = "4 / 5", onRemove, onVideoReady, onPlaying,
   alfinetes, modoApontar, aoFixar, aoAbrirAlfinete, alfineteSelecionado,
 }: {
   media: CarouselMedia[]; aspect?: string; onRemove?: (id: string) => void; onVideoReady?: () => void;
@@ -292,6 +320,8 @@ export function PostMediaCarousel({
 }) {
   // Drive sem tipo (link colado ainda "Restrito"): pergunta de novo e ganha play.
   const media = useMidiaComTipoDrive(midiaCrua);
+  const proporcao = useProporcaoDaArte(media[0], aspectPedido === "4 / 5");
+  const aspect = proporcao ? String(Math.min(1.91, Math.max(0.75, proporcao))) : aspectPedido;
   const scroller = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState(0);
   const n = media.length;

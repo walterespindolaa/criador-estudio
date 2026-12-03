@@ -6,7 +6,7 @@ import { useDragScroll } from "@/hooks/useDragScroll";
 import { useCriaPostMedia, type CriaMedia } from "@/hooks/useCriaPostMedia";
 import { useGoogleDrive, tokenDriveEmCache } from "@/hooks/useGoogleDrive";
 import { levarVideoDoDriveProBunny } from "@/lib/bunny-ingestao";
-import { PostMediaCarousel } from "@/components/shared/PostMediaCarousel";
+import { PostMediaCarousel, useProporcaoDaArte } from "@/components/shared/PostMediaCarousel";
 import { StoryPreview } from "@/components/accounts/StoryPreview";
 import { CriaPostPublishButton } from "@/components/accounts/CriaPostPublishButton";
 import { SalvarNoCelular } from "@/components/accounts/SalvarNoCelular";
@@ -396,6 +396,10 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
   const nPrivados = ordered.filter((m) => privados.has(m.id) && !sai.has(m.id)).length;
   const aspect = postAspect(platform, format);
   const vertical = aspect === "9 / 16";
+  // Arte 3:4 (1080x1440): o app do Instagram aceita, a publicação automática não
+  // (documentação da Meta, conferida em 03/12/2026). Avisa antes do dia de sair.
+  const proporcaoDaArte = useProporcaoDaArte(visiveis[0], aspect === "4 / 5" && !redeDeFora);
+  const arteAltaDemais = proporcaoDaArte !== null && proporcaoDaArte < 0.79;
   const isStory = (format || "").toLowerCase() === "story";
   const h = handle ? (handle.startsWith("@") ? handle : "@" + handle) : "@cliente";
   // Normaliza a legenda pra prévia: tira espaços no fim de cada linha, colapsa
@@ -668,6 +672,12 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
             Abrir no Drive
           </Button>
         </div>
+      )}
+
+      {arteAltaDemais && (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[0.75rem] font-body text-amber-900">
+          Arte mais alta que 4:5. Pelo celular o Instagram aceita 3:4, mas a publicação automática do Cria não passa. Pra agendar por aqui, exporte em 1080x1350.
+        </p>
       )}
 
       {platform === "linkedin" ? (
