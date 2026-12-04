@@ -118,16 +118,25 @@ export default function Tendencias() {
   const datas = useMemo(() => proximasDatas(new Date(), 5), []);
   const ultima = useMemo(() => todas.reduce<string | null>((m, t) => (!m || t.criadaEm > m ? t.criadaEm : m), null), [todas]);
 
-  const doNicho = useMemo(() => todas.filter((t) => t.fonte === "story" || !soNicho || serveProNicho(t, conta?.niche)), [todas, soNicho, conta?.niche]);
+  /* Walter, 04/12/2026 ("puxou só 4 de instagram"): o robô gera 2 por nicho
+     dos nichos mais comuns + as gerais, e o "Pro seu nicho" escondia o resto.
+     Quem não está nesses nichos via só as gerais. Agora o chip conta tudo da
+     rede; com o filtro ligado as do seu nicho vêm primeiro e, se forem menos
+     de 6, as dos outros nichos aparecem embaixo ("dá pra adaptar"). */
+  const meu = (t: Tendencia) => t.fonte === "story" || serveProNicho(t, conta?.niche);
   const contagem = useMemo(() => {
     const c: Record<AbaRede, number> = { instagram: 0, tiktok: 0, linkedin: 0, stories: 0 };
-    for (const t of doNicho) c[t.rede] += 1;
+    for (const t of todas) c[t.rede] += 1;
     return c;
-  }, [doNicho]);
-  const daRede = useMemo(() => doNicho.filter((t) => t.rede === rede), [doNicho, rede]);
-  const postsVisiveis = useMemo(() => daRede.filter((t) => filtro === "todas" || t.tipo === filtro)
+  }, [todas]);
+  const daRede = useMemo(() => todas.filter((t) => t.rede === rede), [todas, rede]);
+  const doFiltro = useMemo(() => daRede.filter((t) => filtro === "todas" || t.tipo === filtro)
     // Dentro do filtro: o que está subindo primeiro, o que está saindo por último.
     .sort((a, b) => ordemForca(a) - ordemForca(b)), [daRede, filtro]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const postsVisiveis = useMemo(() => (soNicho ? doFiltro.filter(meu) : doFiltro), [doFiltro, soNicho, conta?.niche]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const deOutros = useMemo(() => (soNicho && postsVisiveis.length < 6 ? doFiltro.filter((t) => !meu(t)) : []), [doFiltro, soNicho, postsVisiveis.length, conta?.niche]);
   const stories = rede === "stories" ? daRede : [];
   const tiposComStory = useMemo(() => (["figurinha", "falado", "midia", "texto"] as TipoStory[]).filter((tp) => stories.some((t) => tipoDoFormato(t.formatoStory) === tp)), [stories]);
   const storiesVisiveis = useMemo(() => stories.filter((t) => tipoStory === "todos" || tipoDoFormato(t.formatoStory) === tipoStory), [stories, tipoStory]);
@@ -263,12 +272,28 @@ export default function Tendencias() {
                     onMarcar={() => alternar(t.chave)} onAbrir={() => abrir(t)}
                     onIdeia={() => (t.rede === "linkedin" ? escreverLinkedIn(t) : ideiaCom([t]))} />
                 ))}
-                {postsVisiveis.length === 0 && (
+                {postsVisiveis.length === 0 && deOutros.length === 0 && (
                   <p className="text-sm font-body text-muted-foreground col-span-full py-6 text-center">
                     {daRede.length === 0 ? `As tendências do ${NOME_REDE[rede]} chegam na próxima leva do robô.` : "Nada nesse filtro agora."}
                   </p>
                 )}
               </div>
+
+              {deOutros.length > 0 && (
+                <section className="flex flex-col gap-2.5">
+                  <div>
+                    <h2 className="text-[0.75rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">De outros nichos</h2>
+                    <p className="text-[0.8125rem] font-body text-muted-foreground">Dá pra adaptar pro seu: a CrIA ajusta quando você clica em {rede === "linkedin" ? "Escrever o post" : "Virar ideia"}.</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    {deOutros.map((t) => (
+                      <CartaoTendencia key={t.chave} t={t} marcada={marcadas.includes(t.chave)} maisUsada={maisUsadas.has(`${t.fonte}:${t.id}`)}
+                        onMarcar={() => alternar(t.chave)} onAbrir={() => abrir(t)}
+                        onIdeia={() => (t.rede === "linkedin" ? escreverLinkedIn(t) : ideiaCom([t]))} />
+                    ))}
+                  </div>
+                </section>
+              )}
 
               {sel.length > 0 && (
                 <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+84px)] md:bottom-3 z-20 rounded-[18px] bg-foreground text-background px-3.5 py-3 flex flex-wrap items-center gap-2 shadow-xl">
@@ -337,6 +362,16 @@ export default function Tendencias() {
   );
 }
 
+/* O robô grava o nicho sem acento e em minúscula ("musica"); na tela volta com acento. */
+const ACENTO_NICHO: Record<string, string> = {
+  musica: "Música", "saude mental": "Saúde mental", saude: "Saúde", estetica: "Estética", nutricao: "Nutrição",
+  gastronomia: "Gastronomia", educacao: "Educação", psicologia: "Psicologia", odontologia: "Odontologia",
+};
+function nomeNicho(n: string): string {
+  const k = n.trim().toLowerCase();
+  return ACENTO_NICHO[k] ?? k.charAt(0).toUpperCase() + k.slice(1);
+}
+
 function ordemForca(t: Tendencia): number {
   return t.forca === "subindo" ? 0 : t.forca === "pico" ? 1 : t.forca === "saindo" ? 3 : 2;
 }
@@ -350,6 +385,7 @@ function Selos({ t, maisUsada }: { t: Tendencia; maisUsada?: boolean }) {
       {t.tipo === "data" && vale
         ? <span className="text-[0.6875rem] font-body rounded-full px-2.5 py-0.5 bg-muted text-muted-foreground">Vale até {vale}</span>
         : t.esforco && <span className="text-[0.6875rem] font-body rounded-full px-2.5 py-0.5 bg-muted text-muted-foreground">Esforço {NOME_ESFORCO[t.esforco].toLowerCase()}</span>}
+      {t.nicho && t.nicho !== "geral" && <span className="text-[0.6875rem] font-body rounded-full px-2.5 py-0.5 border border-border text-muted-foreground">{nomeNicho(t.nicho)}</span>}
       {maisUsada && <span className="text-[0.6875rem] font-body font-bold rounded-full px-2.5 py-0.5 bg-primary/10 text-primary">Mais usada no Cria</span>}
     </div>
   );

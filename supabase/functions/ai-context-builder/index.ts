@@ -229,7 +229,7 @@ async function refreshRede(admin: any, chaveGemini: string, rede: Rede, nichosAl
   const hoje = agora.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
   const hojeIso = agora.toISOString().slice(0, 10)
   // LinkedIn tem menos variação por nicho: menos nichos e mais gerais.
-  const nichos = rede === 'linkedin' ? nichosAlvo.slice(0, 4) : nichosAlvo.slice(0, 6)
+  const nichos = rede === 'linkedin' ? nichosAlvo.slice(0, 5) : nichosAlvo.slice(0, 8)
 
   const { data: antes } = await admin.from('content_trends').select('title, kind').eq('platform', rede).limit(60)
   const anteriores = (antes ?? []) as TrendAnterior[]
@@ -237,14 +237,14 @@ async function refreshRede(admin: any, chaveGemini: string, rede: Rede, nichosAl
   // 1) Pesquisa só da rede, só da última semana.
   const web = await pesquisarWeb(
     `Você é analista de tendências do ${cfg.nome} no Brasil. Responda em português, concreto, com exemplos reais (perfil, vídeo ou post que está fazendo isso) e números quando houver. Cite as fontes.`,
-    `Hoje é ${hoje}. Pesquise o que está EM ALTA NESTA SEMANA em ${cfg.foco}, no Brasil. Quero: (1) formatos em alta e por que estão funcionando, (2) assuntos e pautas quentes, (3) ganchos e aberturas que estão segurando, (4) datas e eventos das próximas 6 semanas, (5) o que está esfriando.${nichos.length ? ` Separe por nicho, com pelo menos 2 achados pra cada um destes: ${nichos.join(', ')}. Mais 4 achados gerais.` : ''} Pra cada achado, dê um exemplo real que você encontrou. Nada genérico.`,
+    `Hoje é ${hoje}. Pesquise o que está EM ALTA NESTA SEMANA em ${cfg.foco}, no Brasil. Quero: (1) formatos em alta e por que estão funcionando, (2) assuntos e pautas quentes, (3) ganchos e aberturas que estão segurando, (4) datas e eventos das próximas 6 semanas, (5) o que está esfriando.${nichos.length ? ` Separe por nicho, com pelo menos 2 achados pra cada um destes: ${nichos.join(', ')}. Mais 6 achados gerais.` : ''} Pra cada achado, dê um exemplo real que você encontrou. Nada genérico.`,
     nichos.length ? 2500 : 1400,
   )
 
   // 2) Transforma a pesquisa em tendências mastigadas.
   const sys = `Você é estrategista de conteúdo do ${cfg.nome} pra criadores, social medias e donos de negócio no Brasil. Hoje é ${hoje} (${hojeIso}). Responda SOMENTE em JSON válido, sem markdown.`
   const usr = `${web.texto ? `PESQUISA DA WEB DESTA SEMANA (base principal):\n${web.texto}\n${blocoFontes(web.fontes)}\n` : ''}${anteriores.length ? `LEVA ANTERIOR (semana passada) desta rede:\n${anteriores.map((t) => `- ${t.title}`).join('\n')}\n\n` : ''}${nichos.length
-    ? `Gere 2 tendências pra CADA nicho (${nichos.join(', ')}) e mais 4 gerais. O campo "niche" é EXATAMENTE um destes: ${[...nichos, 'geral'].map((n) => `"${n}"`).join(', ')}.`
+    ? `Gere 2 tendências pra CADA nicho (${nichos.join(', ')}) e mais 6 gerais, que sirvam pra qualquer perfil. O campo "niche" é EXATAMENTE um destes: ${[...nichos, 'geral'].map((n) => `"${n}"`).join(', ')}.`
     : 'Gere 10 tendências, todas com "niche":"geral".'}
 Tipos ("kind"): ${cfg.tipos}. Varie os tipos dentro de cada nicho.
 Formato:
@@ -257,32 +257,44 @@ REGRAS:
 - Escreva pra um leigo executar sem dúvida: diga O QUÊ gravar ou escrever, com que TEXTO. Proibido frase vaga tipo "compartilhe bastidores".
 - Português do Brasil. Nunca use travessão.`
 
-  // 04/12/2026: na primeira leva nova o TikTok voltou com JSON quebrado e a
-  // rede ficou vazia. Agora pede JSON estrito ao modelo e, se ainda vier
-  // quebrado, tenta mais uma vez antes de desistir.
+  /* Walter, 04/12/2026 ("rodei e não puxou de tiktok"): o modelo devolvia JSON
+     quebrado ou "sobrecarregado agora" (503) e a rede ficava vazia na hora.
+     Agora são até 3 tentativas: JSON estrito sempre, espera um pouco antes de
+     tentar de novo depois de 503/429/tempo esgotado, e a 3ª vai num modelo
+     maior, que costuma estar livre quando o leve está lotado. */
   // deno-lint-ignore no-explicit-any
   let parsed: any = null
-  for (let tentativa = 1; tentativa <= 2 && parsed === null; tentativa++) {
-    const tr = await aiFetch(IA_URL, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${chaveGemini}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash-lite',
-        messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }],
-        max_tokens: 16000,
-        temperature: tentativa === 1 ? 0.6 : 0.4,
-        response_format: { type: 'json_object' },
-      }),
-    }, 120000)
-    if (!tr.ok) { console.error(`trend refresh ${rede} gateway error`, tr.status, await tr.text()); throw new Error(`IA (${rede})`) }
-    const tj = await tr.json()
+  let ultimoErro: unknown = null
+  for (let tentativa = 1; tentativa <= 3 && parsed === null; tentativa++) {
+    if (tentativa > 1) await new Promise((ok) => setTimeout(ok, tentativa === 2 ? 5000 : 12000))
     try {
+      const tr = await aiFetch(IA_URL, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${chaveGemini}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: tentativa === 3 ? 'google/gemini-2.5-flash' : 'google/gemini-2.5-flash-lite',
+          messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }],
+          max_tokens: 16000,
+          temperature: tentativa === 1 ? 0.6 : 0.4,
+          response_format: { type: 'json_object' },
+        }),
+      }, 90000)
+      if (!tr.ok) {
+        const corpo = await tr.text()
+        console.error(`trend refresh ${rede} gateway error ${tr.status} (tentativa ${tentativa})`, corpo.slice(0, 300))
+        ultimoErro = new Error(`IA (${rede}) ${tr.status}`)
+        // Erro que não passa tentando de novo (chave, pedido inválido): para aqui.
+        if (tr.status !== 429 && tr.status < 500) break
+        continue
+      }
+      const tj = await tr.json()
       parsed = parseAiJson(String(tj.choices?.[0]?.message?.content || ''))
     } catch (e) {
-      console.warn(`trend refresh ${rede}: JSON quebrado na tentativa ${tentativa}`)
-      if (tentativa === 2) throw e
+      console.warn(`trend refresh ${rede}: tentativa ${tentativa} falhou`, e instanceof Error ? e.message : e)
+      ultimoErro = e
     }
   }
+  if (parsed === null) throw (ultimoErro instanceof Error ? ultimoErro : new Error(`IA (${rede})`))
   const arr = Array.isArray(parsed) ? parsed : (parsed.trends || [])
   const allowed = new Set(['formato', 'tema', 'gancho', 'data'])
   const rows = (arr || [])
@@ -322,12 +334,13 @@ REGRAS:
 
 // deno-lint-ignore no-explicit-any
 async function runTrendRefresh(admin: any, chaveGemini: string, corsHeaders: Record<string, string>, createdBy: string | null, so?: string | null): Promise<Response> {
-  const nichosAlvo = await nichosAtivos(admin, 6)
+  const nichosAlvo = await nichosAtivos(admin, 8)
   const redes = REDES.filter((r) => !so || r === so)
-  // As três rodam juntas (cabe no tempo da função); a 2ª e a 3ª saem 3 s
-  // depois pra não bater no limite por minuto da Perplexity.
+  // As três rodam juntas (cabe no tempo da função), escalonadas em 6 s pra não
+  // pedir tudo ao mesmo tempo (Perplexity tem limite por minuto e o modelo
+  // devolve 503 quando chegam três pedidos grandes juntos).
   const res = await Promise.allSettled(redes.map(async (r, i) => {
-    if (i) await new Promise((ok) => setTimeout(ok, i * 3000))
+    if (i) await new Promise((ok) => setTimeout(ok, i * 6000))
     return refreshRede(admin, chaveGemini, r, nichosAlvo, createdBy)
   }))
   const porRede: Record<string, number | string> = {}
