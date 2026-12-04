@@ -40,7 +40,10 @@ export function TrendPickerDialog({
   if (!open && abertoEm) setAbertoEm(false);
 
   const lista = useMemo(() => {
-    const base = soNicho ? todas.filter((t) => serveProNicho(t, profile?.niche)) : todas;
+    /* 04/12/2026: o banco agora tem LinkedIn. O popup serve stories e o Cria
+       Plano (Instagram e TikTok), então as do LinkedIn ficam de fora aqui. */
+    const semLinkedIn = todas.filter((t) => t.rede !== "linkedin");
+    const base = soNicho ? semLinkedIn.filter((t) => serveProNicho(t, profile?.niche)) : semLinkedIn;
     return [...base].sort((a, b) => (a.fonte === b.fonte ? 0 : (a.fonte === preferir ? -1 : 1)));
   }, [todas, soNicho, profile?.niche, preferir]);
 
@@ -75,7 +78,7 @@ export function TrendPickerDialog({
                 </span>
                 <span className="min-w-0">
                   <span className={cn("inline-block text-[0.6875rem] font-body font-bold rounded-full px-2 py-0.5 mb-1", COR_TIPO_TENDENCIA[t.tipo])}>
-                    {t.fonte === "story" ? `Story · ${t.formatoStory ?? ""}` : NOME_TIPO_TENDENCIA[t.tipo]}
+                    {t.fonte === "story" ? `Story · ${t.formatoStory ?? ""}` : `${t.rede === "tiktok" ? "TikTok · " : ""}${NOME_TIPO_TENDENCIA[t.tipo]}`}
                   </span>
                   <b className="block text-[0.84375rem] font-body text-foreground leading-snug">{t.titulo}</b>
                   {(t.exemplo || t.descricao) && <small className="block text-[0.75rem] font-body text-muted-foreground leading-snug mt-0.5 line-clamp-2">{t.exemplo || t.descricao}</small>}

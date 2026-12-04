@@ -15,6 +15,10 @@ export type StoryTrend = {
   example: string | null;
   why_trending: string | null;
   created_at: string;
+  /** 04/12/2026: força e esforço vêm do robô novo (nulos nas levas antigas). */
+  forca: "subindo" | "pico" | "saindo" | null;
+  esforco: "baixo" | "medio" | "alto" | null;
+  esforco_tempo: string | null;
 };
 
 // Banco compartilhado de tendências de stories (só leitura pro usuário).
@@ -24,7 +28,7 @@ export function useStoryTrends() {
     staleTime: 1000 * 60 * 5,
     queryFn: async () => {
       const { data, error } = await sbFrom("story_trends")
-        .select("id,format,title,description,example,why_trending,created_at")
+        .select("id,format,title,description,example,why_trending,created_at,forca,esforco,esforco_tempo")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as StoryTrend[];
@@ -50,6 +54,7 @@ export function useRefreshStoryTrends() {
     },
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["story-trends"] });
+      qc.invalidateQueries({ queryKey: ["trend-resumos"] });
       toast.success(`Banco de stories atualizado, ${res?.count ?? 0} tendências.`);
     },
     onError: (e) => {

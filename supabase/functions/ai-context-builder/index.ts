@@ -103,137 +103,249 @@ function parseAiJson(raw: string): any {
    o banco saía sem pesquisa da web, só com o que o modelo achava. */
 async function perplexity(init: RequestInit): Promise<Response> {
   const url = 'https://api.perplexity.ai/chat/completions'
-  const r = await aiFetch(url, init)
+  // 60 s: a pesquisa por rede (04/12/2026) é bem maior que a antiga.
+  const r = await aiFetch(url, init, 60000)
   if (r.status !== 429) return r
   await r.body?.cancel()
   await new Promise((ok) => setTimeout(ok, 4000))
-  return aiFetch(url, init)
+  return aiFetch(url, init, 60000)
 }
 
-async function runTrendRefresh(admin: any, chaveGemini: string, corsHeaders: Record<string, string>, createdBy: string | null): Promise<Response> {
-  const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
+/* ═══════════════════════════════════════════════════════════════════════════
+   ROBÔ DE TENDÊNCIAS POR REDE (Walter, 04/12/2026: "essa pesquisa do robo
+   precisa ser mais profunda, mais detalhada... mais mastigado", mockup aprovado)
 
-  /* TENDÊNCIAS POR NICHO (09/11/2026). O banco era nacional e genérico
-     (Teleton, política, futebol) e o nicho vinha livre do modelo, então nunca
-     casava com o nicho de quem usa. Agora o banco é gerado pros nichos das
-     contas ativas, normalizados, e cada tendência vem marcada com um deles. */
+   Antes era uma pesquisa só, genérica ("Instagram, TikTok, Reels"), e cada
+   tendência tinha título e uma frase. Agora:
+   - uma pesquisa por rede (Instagram, TikTok, LinkedIn), só da última semana,
+     com as fontes guardadas (não aparecem na tela, servem pra conferir);
+   - cada tendência vem pronta pra usar: o que é, por que agora, 3 passos no
+     nicho, 3 ganchos, roteiro curto, esforço, até quando vale e pra quem serve;
+   - a leva anterior da mesma rede vai junto pro modelo, que marca a força
+     (subindo, pico, saindo) e escreve o "o que mudou essa semana" (trend_resumos).
+   A tabela continua sendo substituída a cada leva (por rede): quem já lia
+   content_trends (dossiê, ideias, e-mail) segue funcionando igual.
+   ═══════════════════════════════════════════════════════════════════════════ */
+type Rede = 'instagram' | 'tiktok' | 'linkedin'
+const REDES: Rede[] = ['instagram', 'tiktok', 'linkedin']
+
+const PESQUISA_REDE: Record<Rede, { nome: string; foco: string; tipos: string; regras: string }> = {
+  instagram: {
+    nome: 'Instagram',
+    foco: 'Reels, carrossel e post de feed do Instagram',
+    tipos: '"formato" (formato de Reels ou carrossel em alta), "tema" (assunto quente), "gancho" (abertura que está segurando), "data" (data comemorativa ou sazonal das próximas 6 semanas)',
+    regras: 'Roteiro de Reels com tempo (0 a 3 s, 3 a 8 s...) ou, se for carrossel, o que vai em cada lâmina.',
+  },
+  tiktok: {
+    nome: 'TikTok',
+    foco: 'vídeos do TikTok: sons em alta, formatos de edição, POV, dueto, costura, séries, desafios',
+    tipos: '"formato" (formato de vídeo ou edição), "tema" (assunto quente), "gancho" (abertura de vídeo), "data" (data ou evento das próximas 6 semanas)',
+    regras: 'Roteiro com tempo (0 a 3 s, 3 a 8 s...) e qual tipo de som usar. TikTok é mais cru e rápido que o Instagram: nada de produção cara.',
+  },
+  linkedin: {
+    nome: 'LinkedIn',
+    foco: 'posts de LinkedIn de perfil pessoal de profissional ou dono de negócio: aberturas que seguram antes do "ver mais", pautas que estão gerando conversa, formatos (texto, carrossel PDF, enquete, vídeo curto, case), eventos e datas do mercado',
+    tipos: '"gancho" (ABERTURA: as 2 primeiras linhas antes do "ver mais"), "tema" (PAUTA que está gerando conversa), "formato" (texto, carrossel PDF, enquete, case, vídeo), "data" (evento ou data do mercado nas próximas 6 semanas)',
+    regras: 'Os ganchos são aberturas de LinkedIn (até 200 caracteres, primeira pessoa, sem emoji). O roteiro é a estrutura do post: abertura, história, lição e pergunta no fim, com o link no 1º comentário. Nada de gíria de Instagram.',
+  },
+}
+
+type TrendAnterior = { title: string; kind?: string | null }
+
+/** Nichos das contas ativas (top N), normalizados. */
+// deno-lint-ignore no-explicit-any
+async function nichosAtivos(admin: any, max: number): Promise<string[]> {
   const { data: perfisAtivos } = await admin.from('profiles').select('niche')
     .gte('last_seen_at', new Date(Date.now() - 30 * 86400000).toISOString()).not('niche', 'is', null).limit(2000)
   const contagem = new Map<string, number>()
   for (const pr of (perfisAtivos ?? []) as { niche: string | null }[]) {
     for (const n of nichosDe(pr.niche)) contagem.set(n, (contagem.get(n) ?? 0) + 1)
   }
-  const nichosAlvo = [...contagem].sort((a, b) => b[1] - a[1]).map(([n]) => n).filter((n) => n !== 'geral').slice(0, 8)
+  return [...contagem].sort((a, b) => b[1] - a[1]).map(([n]) => n).filter((n) => n !== 'geral').slice(0, max)
+}
 
-  // 1) Pesquisa ao vivo na web (Perplexity Sonar). Se falhar/faltar chave, degrada.
-  let webResearch = ''
+/** Pesquisa na web da última semana. Devolve o texto e as URLs citadas ([1], [2]...). */
+async function pesquisarWeb(sistema: string, pedido: string, maxTokens: number): Promise<{ texto: string; fontes: string[] }> {
   const pplxKey = Deno.env.get('PERPLEXITY_API_KEY')
-  if (pplxKey) {
-    try {
-      const pr = await perplexity({
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${pplxKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'sonar',
-          messages: [
-            { role: 'system', content: 'Você é analista de tendências de redes sociais no Brasil. Responda em português, objetivo e concreto, com base no que está em alta AGORA na web.' },
-            { role: 'user', content: `Hoje é ${hoje}. Pesquise e liste o que está EM ALTA AGORA para criadores de conteúdo no Brasil (Instagram, TikTok, Reels): (1) formatos de vídeo/post em alta, (2) temas/assuntos quentes do momento, (3) ganchos/aberturas que estão retendo, (4) datas comemorativas e sazonais nas próximas 4-6 semanas.${nichosAlvo.length ? ` Separe por nicho, com pelo menos 3 achados pra cada um destes: ${nichosAlvo.join(', ')}. Mais 3 achados gerais.` : ''} Seja específico e atual, evite genérico.` },
-          ],
-          max_tokens: nichosAlvo.length ? 2000 : 900,
-          temperature: 0.2,
-        }),
-      })
-      if (pr.ok) {
-        const pj = await pr.json()
-        webResearch = String(pj.choices?.[0]?.message?.content || '').slice(0, 9000)
-      } else {
-        console.error('perplexity error', pr.status, await pr.text())
-      }
-    } catch (e) { console.error('perplexity fetch failed', e) }
-  }
+  if (!pplxKey) return { texto: '', fontes: [] }
+  try {
+    const pr = await perplexity({
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${pplxKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'sonar',
+        messages: [{ role: 'system', content: sistema }, { role: 'user', content: pedido }],
+        max_tokens: maxTokens,
+        temperature: 0.2,
+        search_recency_filter: 'week',
+      }),
+    })
+    if (!pr.ok) { console.error('perplexity error', pr.status, await pr.text()); return { texto: '', fontes: [] } }
+    const pj = await pr.json()
+    // deno-lint-ignore no-explicit-any
+    const fontes: string[] = (Array.isArray(pj.citations) ? pj.citations : (pj.search_results ?? []).map((s: any) => s?.url))
+      .filter((u: unknown) => typeof u === 'string').slice(0, 20)
+    return { texto: String(pj.choices?.[0]?.message?.content || '').slice(0, 12000), fontes }
+  } catch (e) { console.error('perplexity fetch failed', e); return { texto: '', fontes: [] } }
+}
 
-  // 2) Formata a pesquisa nos cards (Gemini).
-  const trendSys = `Você é um analista de tendências de conteúdo para criadores e social medias no Brasil. Hoje é ${hoje}. Gere um banco de tendências ATUAL e prático para Instagram, TikTok e Reels. Responda SOMENTE em JSON válido, sem markdown.`
-  const trendUsr = `${webResearch ? `PESQUISA DA WEB (use como base, é atual):\n${webResearch}\n\n` : ''}${nichosAlvo.length
-    ? `Gere 3 tendências pra CADA nicho desta lista (${nichosAlvo.join(', ')}) e mais 4 gerais. O campo "niche" é EXATAMENTE um destes textos: ${[...nichosAlvo, 'geral'].map((n) => `"${n}"`).join(', ')}. Tendência de nicho tem que fazer sentido pra quem produz conteúdo NAQUELE nicho; o que serve pra todo mundo vai como "geral".`
-    : 'Gere de 10 a 14 tendências, todas com "niche":"geral".'}
+function blocoFontes(fontes: string[]): string {
+  return fontes.length ? `\nFONTES DA PESQUISA (numeradas como na pesquisa):\n${fontes.map((u, i) => `[${i + 1}] ${u}`).join('\n')}\n` : ''
+}
+// deno-lint-ignore no-explicit-any
+function fontesDe(idx: any, fontes: string[]): string[] | null {
+  if (!Array.isArray(idx)) return null
+  const urls = idx.map((n) => fontes[Number(n) - 1]).filter(Boolean)
+  return urls.length ? [...new Set(urls)].slice(0, 5) : null
+}
+const FORCAS = new Set(['subindo', 'pico', 'saindo'])
+const ESFORCOS = new Set(['baixo', 'medio', 'alto'])
+const forcaOk = (v: unknown) => { const s = String(v ?? '').toLowerCase(); return FORCAS.has(s) ? s : 'subindo' }
+const esforcoOk = (v: unknown) => { const s = String(v ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); return ESFORCOS.has(s) ? s : null }
+const dataOk = (v: unknown) => { const s = String(v ?? '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null }
+// deno-lint-ignore no-explicit-any
+const listaTxt = (v: any, n: number, max: number) => Array.isArray(v) ? v.map((x) => String(x ?? '').trim()).filter(Boolean).slice(0, n).map((x) => x.slice(0, max)) : null
+
+/** Guarda o "o que mudou essa semana" de uma rede. */
+// deno-lint-ignore no-explicit-any
+async function salvarResumo(admin: any, platform: string, itens: unknown, fontes: string[]) {
+  const lista = listaTxt(itens, 3, 260) ?? []
+  if (!lista.length) return
+  const { error } = await admin.from('trend_resumos').upsert({ platform, itens: lista, fontes, atualizado_em: new Date().toISOString() }, { onConflict: 'platform' })
+  if (error) console.error('trend_resumos upsert', platform, error.message)
+}
+
+// deno-lint-ignore no-explicit-any
+async function refreshRede(admin: any, chaveGemini: string, rede: Rede, nichosAlvo: string[], createdBy: string | null): Promise<number> {
+  const cfg = PESQUISA_REDE[rede]
+  const agora = new Date()
+  const hoje = agora.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
+  const hojeIso = agora.toISOString().slice(0, 10)
+  // LinkedIn tem menos variação por nicho: menos nichos e mais gerais.
+  const nichos = rede === 'linkedin' ? nichosAlvo.slice(0, 4) : nichosAlvo.slice(0, 6)
+
+  const { data: antes } = await admin.from('content_trends').select('title, kind').eq('platform', rede).limit(60)
+  const anteriores = (antes ?? []) as TrendAnterior[]
+
+  // 1) Pesquisa só da rede, só da última semana.
+  const web = await pesquisarWeb(
+    `Você é analista de tendências do ${cfg.nome} no Brasil. Responda em português, concreto, com exemplos reais (perfil, vídeo ou post que está fazendo isso) e números quando houver. Cite as fontes.`,
+    `Hoje é ${hoje}. Pesquise o que está EM ALTA NESTA SEMANA em ${cfg.foco}, no Brasil. Quero: (1) formatos em alta e por que estão funcionando, (2) assuntos e pautas quentes, (3) ganchos e aberturas que estão segurando, (4) datas e eventos das próximas 6 semanas, (5) o que está esfriando.${nichos.length ? ` Separe por nicho, com pelo menos 2 achados pra cada um destes: ${nichos.join(', ')}. Mais 4 achados gerais.` : ''} Pra cada achado, dê um exemplo real que você encontrou. Nada genérico.`,
+    nichos.length ? 2500 : 1400,
+  )
+
+  // 2) Transforma a pesquisa em tendências mastigadas.
+  const sys = `Você é estrategista de conteúdo do ${cfg.nome} pra criadores, social medias e donos de negócio no Brasil. Hoje é ${hoje} (${hojeIso}). Responda SOMENTE em JSON válido, sem markdown.`
+  const usr = `${web.texto ? `PESQUISA DA WEB DESTA SEMANA (base principal):\n${web.texto}\n${blocoFontes(web.fontes)}\n` : ''}${anteriores.length ? `LEVA ANTERIOR (semana passada) desta rede:\n${anteriores.map((t) => `- ${t.title}`).join('\n')}\n\n` : ''}${nichos.length
+    ? `Gere 2 tendências pra CADA nicho (${nichos.join(', ')}) e mais 4 gerais. O campo "niche" é EXATAMENTE um destes: ${[...nichos, 'geral'].map((n) => `"${n}"`).join(', ')}.`
+    : 'Gere 10 tendências, todas com "niche":"geral".'}
+Tipos ("kind"): ${cfg.tipos}. Varie os tipos dentro de cada nicho.
 Formato:
-{"trends":[{"kind":"formato|tema|gancho|data","title":"curto (max 8 palavras)","description":"1 frase prática de como usar","niche":"um dos nichos acima"}]}
-OBRIGATÓRIO variar os tipos ("formato", "tema", "gancho", "data") dentro de cada nicho. Seja específico e brasileiro. Nada genérico.`
+{"resumo":["3 frases curtas: o que mudou nesta rede desde a semana passada (o que entrou, o que chegou no pico, o que está saindo)"],
+ "trends":[{"kind":"formato|tema|gancho|data","title":"curto, max 8 palavras","description":"o que é, em 1 ou 2 frases, pra quem nunca viu","por_que":"por que está em alta AGORA, em 1 ou 2 frases","passos":["3 passos concretos de como fazer NAQUELE nicho"],"ganchos":["3 ganchos prontos, a frase exata"],"roteiro":"roteiro curto","esforco":"baixo|medio|alto","esforco_tempo":"ex: uns 20 min","vale_ate":"AAAA-MM-DD, até quando ainda vale postar","serve_pra":"pra que tipo de negócio ou perfil serve, 2 a 4 palavras","forca":"subindo|pico|saindo","niche":"um dos nichos acima","fontes":[1,3]}]}
+REGRAS:
+- "forca": "subindo" se é nova ou crescendo, "pico" se já estava na leva anterior e está no auge, "saindo" se está esfriando (no máximo 2 "saindo", pra avisar o que evitar).
+- "fontes": números das FONTES DA PESQUISA que sustentam a tendência (pode ser vazio).
+- ${cfg.regras}
+- Escreva pra um leigo executar sem dúvida: diga O QUÊ gravar ou escrever, com que TEXTO. Proibido frase vaga tipo "compartilhe bastidores".
+- Português do Brasil. Nunca use travessão.`
 
   const tr = await aiFetch(IA_URL, {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${chaveGemini}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: 'google/gemini-2.5-flash-lite',
-      messages: [ { role: 'system', content: trendSys }, { role: 'user', content: trendUsr } ],
-      max_tokens: 8192,
-      temperature: 0.7,
+      messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }],
+      max_tokens: 16000,
+      temperature: 0.6,
     }),
-  })
-  if (!tr.ok) { console.error('trend refresh gateway error', tr.status, await tr.text()); throw new Error('AI gateway error') }
+  }, 120000)
+  if (!tr.ok) { console.error(`trend refresh ${rede} gateway error`, tr.status, await tr.text()); throw new Error(`IA (${rede})`) }
   const tj = await tr.json()
-  const tparsed = parseAiJson(String(tj.choices?.[0]?.message?.content || ''))
-  const trendsArr = Array.isArray(tparsed) ? tparsed : (tparsed.trends || [])
+  const parsed = parseAiJson(String(tj.choices?.[0]?.message?.content || ''))
+  const arr = Array.isArray(parsed) ? parsed : (parsed.trends || [])
   const allowed = new Set(['formato', 'tema', 'gancho', 'data'])
-  const rows = (trendsArr || [])
+  const rows = (arr || [])
+    // deno-lint-ignore no-explicit-any
     .filter((t: any) => t && typeof t.title === 'string')
-    .slice(0, 40)
+    .slice(0, 30)
+    // deno-lint-ignore no-explicit-any
     .map((t: any) => ({
+      platform: rede,
       kind: allowed.has(String(t.kind)) ? String(t.kind) : 'tema',
       title: String(t.title).slice(0, 120),
-      description: t.description ? String(t.description).slice(0, 300) : null,
-      // Só aceita nicho da lista; o resto vira geral (antes o modelo inventava
-      // "atualidades", "solidariedade" e nada casava).
-      niche: nichosAlvo.find((n) => nichosDe(String(t.niche ?? '')).includes(n)) ?? 'geral',
+      description: t.description ? String(t.description).slice(0, 400) : null,
+      // Só aceita nicho da lista; o resto vira geral.
+      niche: nichos.find((n) => nichosDe(String(t.niche ?? '')).includes(n)) ?? 'geral',
+      por_que: t.por_que ? String(t.por_que).slice(0, 400) : null,
+      passos: listaTxt(t.passos, 3, 300),
+      ganchos: listaTxt(t.ganchos, 3, 240),
+      roteiro: t.roteiro ? String(t.roteiro).slice(0, 900) : null,
+      esforco: esforcoOk(t.esforco),
+      esforco_tempo: t.esforco_tempo ? String(t.esforco_tempo).slice(0, 40) : null,
+      vale_ate: dataOk(t.vale_ate),
+      serve_pra: t.serve_pra ? String(t.serve_pra).slice(0, 60) : null,
+      forca: forcaOk(t.forca),
+      fontes: fontesDe(t.fontes, web.fontes),
       created_by: createdBy,
     }))
-  if (rows.length === 0) throw new Error('Nenhuma tendência gerada')
+  if (rows.length === 0) throw new Error(`Nenhuma tendência gerada (${rede})`)
 
-  await admin.from('content_trends').delete().not('id', 'is', null)
+  // Só troca a leva desta rede depois que a nova saiu inteira.
+  const { error: delErr } = await admin.from('content_trends').delete().eq('platform', rede)
+  if (delErr) throw new Error(`Falha ao limpar ${rede}: ${delErr.message}`)
   const { error: insErr } = await admin.from('content_trends').insert(rows)
-  if (insErr) { console.error('trend insert error', insErr); throw new Error('Falha ao salvar tendências') }
+  if (insErr) { console.error('trend insert error', insErr); throw new Error(`Falha ao salvar tendências (${rede})`) }
+  if (!Array.isArray(parsed)) await salvarResumo(admin, rede, parsed.resumo, web.fontes)
+  return rows.length
+}
 
-  return new Response(JSON.stringify({ result: { count: rows.length } }), {
+// deno-lint-ignore no-explicit-any
+async function runTrendRefresh(admin: any, chaveGemini: string, corsHeaders: Record<string, string>, createdBy: string | null, so?: string | null): Promise<Response> {
+  const nichosAlvo = await nichosAtivos(admin, 6)
+  const redes = REDES.filter((r) => !so || r === so)
+  // As três rodam juntas (cabe no tempo da função); a 2ª e a 3ª saem 3 s
+  // depois pra não bater no limite por minuto da Perplexity.
+  const res = await Promise.allSettled(redes.map(async (r, i) => {
+    if (i) await new Promise((ok) => setTimeout(ok, i * 3000))
+    return refreshRede(admin, chaveGemini, r, nichosAlvo, createdBy)
+  }))
+  const porRede: Record<string, number | string> = {}
+  let count = 0
+  res.forEach((r, i) => {
+    if (r.status === 'fulfilled') { porRede[redes[i]] = r.value; count += r.value }
+    else { porRede[redes[i]] = `erro: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`; console.error('[trend-refresh]', redes[i], r.reason) }
+  })
+  if (count === 0) throw new Error(`Nenhuma rede atualizou: ${JSON.stringify(porRede)}`)
+  return new Response(JSON.stringify({ result: { count, porRede } }), {
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })
 }
 
-// Banco de tendências de STORIES (compartilhado). Mesma ideia do runTrendRefresh.
+// Banco de tendências de STORIES (compartilhado). Mesma ideia do runTrendRefresh:
+// pesquisa da semana, força comparada com a leva anterior e resumo do que mudou.
+// deno-lint-ignore no-explicit-any
 async function runStoryTrendRefresh(admin: any, chaveGemini: string, corsHeaders: Record<string, string>, _createdBy: string | null): Promise<Response> {
   const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
+  const { data: antes } = await admin.from('story_trends').select('title').limit(40)
+  const anteriores = (antes ?? []) as TrendAnterior[]
 
-  let webResearch = ''
-  const pplxKey = Deno.env.get('PERPLEXITY_API_KEY')
-  if (pplxKey) {
-    try {
-      const pr = await perplexity({
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${pplxKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'sonar',
-          messages: [
-            { role: 'system', content: 'Você é analista de Stories do Instagram no Brasil. Responda em português, objetivo e concreto, com base no que está em alta AGORA.' },
-            { role: 'user', content: `Hoje é ${hoje}. Pesquise e liste o que está EM ALTA AGORA em STORIES do Instagram no Brasil: (1) formatos de story em alta (enquete, caixinha de perguntas, bastidores, tutorial rápido, antes/depois, contagem regressiva, quiz), (2) trends de áudio/figurinhas/interações, (3) ideias de story que estão engajando muito. Seja específico e atual, evite genérico.` },
-          ],
-          max_tokens: 900,
-          temperature: 0.2,
-        }),
-      })
-      if (pr.ok) {
-        const pj = await pr.json()
-        webResearch = String(pj.choices?.[0]?.message?.content || '').slice(0, 4000)
-      } else { console.error('perplexity(story) error', pr.status, await pr.text()) }
-    } catch (e) { console.error('perplexity(story) fetch failed', e) }
-  }
+  const web = await pesquisarWeb(
+    'Você é analista de Stories do Instagram no Brasil. Responda em português, concreto, com exemplos reais de perfis fazendo isso. Cite as fontes.',
+    `Hoje é ${hoje}. Pesquise o que está EM ALTA NESTA SEMANA em STORIES do Instagram no Brasil: (1) formatos de story em alta (enquete, caixinha de perguntas, bastidores, tutorial rápido, antes e depois, contagem regressiva, quiz), (2) trends de áudio, figurinhas e interações, (3) sequências de story que estão engajando e vendendo, (4) o que está esfriando. Dê exemplos reais. Nada genérico.`,
+    1400,
+  )
 
   const sys = `Você é um analista de tendências de STORIES do Instagram no Brasil. Hoje é ${hoje}. Responda SOMENTE em JSON válido, sem markdown.`
-  const usr = `${webResearch ? `PESQUISA DA WEB (use como base, é atual):\n${webResearch}\n\n` : ''}Gere de 8 a 12 tendências de STORIES no formato JSON abaixo. Escreva pra um LEIGO conseguir executar SEM dúvida, proibido ser abstrato ou genérico.
-{"trends":[{"format":"enquete|caixinha|bastidor|tutorial|antes-depois|dica-rapida|contagem|quiz|trend","title":"nome curto e claro","description":"instrução direta de COMO fazer, em passo a passo curto","example":"um story PRONTO pra postar hoje, concreto: diga exatamente o que gravar, o TEXTO que vai na tela e a interação/sticker. Ex: 'Grave 10s mostrando sua mesa bagunçada e escreva na tela: \\'era isso ou desistir\\'. Coloque enquete: \\'você já pensou em desistir? Sim/Não\\''","why_trending":"por que engaja agora"}]}
+  const usr = `${web.texto ? `PESQUISA DA WEB DESTA SEMANA (base principal):\n${web.texto}\n${blocoFontes(web.fontes)}\n` : ''}${anteriores.length ? `LEVA ANTERIOR (semana passada):\n${anteriores.map((t) => `- ${t.title}`).join('\n')}\n\n` : ''}Gere de 8 a 12 tendências de STORIES no formato JSON abaixo. Escreva pra um LEIGO conseguir executar SEM dúvida, proibido ser abstrato ou genérico.
+{"resumo":["3 frases curtas: o que mudou nos stories desde a semana passada"],
+ "trends":[{"format":"enquete|caixinha|bastidor|tutorial|antes-depois|dica-rapida|contagem|quiz|trend","title":"nome curto e claro","description":"instrução direta de COMO fazer, em passo a passo curto","example":"um story PRONTO pra postar hoje, concreto: diga exatamente o que gravar, o TEXTO que vai na tela e a interação/sticker. Ex: 'Grave 10s mostrando sua mesa bagunçada e escreva na tela: \\'era isso ou desistir\\'. Coloque enquete: \\'você já pensou em desistir? Sim/Não\\''","why_trending":"por que engaja agora","forca":"subindo|pico|saindo","esforco":"baixo|medio|alto","esforco_tempo":"ex: uns 5 min","fontes":[1,2]}]}
 REGRAS OBRIGATÓRIAS:
 - "description" e "example" TÊM que ser concretos e específicos, como ensinando alguém que nunca postou um story.
 - PROIBIDO frases vagas tipo "utilize vídeos para demonstrações" ou "compartilhe bastidores". Sempre diga O QUÊ, COM QUE TEXTO e QUAL interação.
-- Português BR, informal.`
+- "forca": "subindo" se é nova ou crescendo, "pico" se já estava na leva anterior e está no auge, "saindo" se está esfriando (no máximo 2).
+- "fontes": números das FONTES DA PESQUISA que sustentam a tendência (pode ser vazio).
+- Português BR, informal. Nunca use travessão.`
 
   const tr = await aiFetch(IA_URL, {
     method: 'POST',
@@ -241,29 +353,36 @@ REGRAS OBRIGATÓRIAS:
     body: JSON.stringify({
       model: 'google/gemini-2.5-flash-lite',
       messages: [ { role: 'system', content: sys }, { role: 'user', content: usr } ],
-      max_tokens: 4096,
+      max_tokens: 8192,
       temperature: 0.7,
     }),
-  })
+  }, 90000)
   if (!tr.ok) { console.error('story trend gateway error', tr.status, await tr.text()); throw new Error('AI gateway error') }
   const tj = await tr.json()
   const sparsed = parseAiJson(String(tj.choices?.[0]?.message?.content || ''))
   const trendsArr = Array.isArray(sparsed) ? sparsed : (sparsed.trends || [])
   const rows = (trendsArr || [])
-    .filter((t) => t && typeof t.title === 'string')
+    // deno-lint-ignore no-explicit-any
+    .filter((t: any) => t && typeof t.title === 'string')
     .slice(0, 14)
-    .map((t) => ({
+    // deno-lint-ignore no-explicit-any
+    .map((t: any) => ({
       format: t.format ? String(t.format).slice(0, 40) : 'trend',
       title: String(t.title).slice(0, 120),
-      description: t.description ? String(t.description).slice(0, 300) : null,
-      example: t.example ? String(t.example).slice(0, 500) : null,
+      description: t.description ? String(t.description).slice(0, 400) : null,
+      example: t.example ? String(t.example).slice(0, 700) : null,
       why_trending: t.why_trending ? String(t.why_trending).slice(0, 300) : null,
+      forca: forcaOk(t.forca),
+      esforco: esforcoOk(t.esforco),
+      esforco_tempo: t.esforco_tempo ? String(t.esforco_tempo).slice(0, 40) : null,
+      fontes: fontesDe(t.fontes, web.fontes),
     }))
   if (rows.length === 0) throw new Error('Nenhuma tendência de story gerada')
 
   await admin.from('story_trends').delete().not('id', 'is', null)
   const { error: insErr } = await admin.from('story_trends').insert(rows)
   if (insErr) { console.error('story trend insert error', insErr); throw new Error('Falha ao salvar tendências de stories') }
+  if (!Array.isArray(sparsed)) await salvarResumo(admin, 'stories', sparsed.resumo, web.fontes)
 
   return new Response(JSON.stringify({ result: { count: rows.length } }), {
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -517,7 +636,7 @@ Gere um insight estratégico conciso em português BR no formato:
         })
       }
       try {
-        return await runTrendRefresh(supabase, chaveGemini, corsHeaders, user.id)
+        return await runTrendRefresh(supabase, chaveGemini, corsHeaders, user.id, typeof data?.platform === 'string' ? data.platform : null)
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e)
         console.error('[trend-bank-refresh] failed:', msg)
@@ -997,11 +1116,14 @@ Responda APENAS com JSON, neste formato exato:
             const meus = dossie?.nichos?.length ? dossie.nichos : nichosDe(String(data.niche || ''))
             const nicho = meus.join(', ') || 'geral'
             const { data: trTodas } = await supabase.from('content_trends')
-              .select('kind,title,description,niche')
+              .select('kind,title,description,niche,platform')
               .order('created_at', { ascending: false })
-              .limit(80)
+              .limit(120)
             const casa = (t: { niche: string | null }) => meus.some((n) => nichosDe(t.niche).includes(n))
-            const todas = (trTodas ?? []) as Array<{ kind: string; title: string; description: string | null; niche: string | null }>
+            // 04/12/2026: banco por rede. Ideia de LinkedIn só com tendência do LinkedIn, e vice-versa.
+            const querLinkedIn = ehLinkedIn(data.platform)
+            const todas = ((trTodas ?? []) as Array<{ kind: string; title: string; description: string | null; niche: string | null; platform: string | null }>)
+              .filter((t) => ((t.platform ?? 'instagram') === 'linkedin') === querLinkedIn)
             const tr = [...todas.filter(casa), ...todas.filter((t) => !t.niche || nichosDe(t.niche).includes('geral'))].slice(0, 14)
             const lista = (tr ?? []) as Array<{ kind: string; title: string; description: string | null; niche: string | null }>
             if (lista.length) {
