@@ -336,7 +336,31 @@ function openForSave(url: string, fileName: string) {
 // Devolve "video" quando só abriu o player e "opened" quando caiu no fallback do
 // mobile (abriu a imagem pra salvar), pra quem chama avisar por toast.
 // Extraído do CriaPostMedia pra ser reaproveitado no popup da agenda.
+/* Link que baixa o arquivo do Drive direto, sem a tela "não foi possível
+   verificar vírus" do uc?export=download (arquivo grande, todo vídeo cai nela).
+   O navegador baixa nativo, com o login do Google da pessoa: serve pra arquivo
+   público e pra arquivo que ela tem acesso. */
+function driveDownloadDireto(id: string): string {
+  return `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`;
+}
+function baixarDoDrive(id: string) {
+  const a = document.createElement("a");
+  a.href = driveDownloadDireto(id);
+  a.target = "_blank"; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
 export async function downloadMediaFile(m: MediaLike, fileName: string): Promise<"file" | "video" | "opened"> {
+  /* VÍDEO DO DRIVE BAIXA DO DRIVE (Gabriela, 04/12/2026: "não consigo salvar
+     o arquivo"). Vídeo colado do Drive que não foi copiado pro Bunny entrava no
+     caminho do Bunny, não achava MP4 e só abria o player. Agora, sem cópia no
+     Bunny, vai direto pro download do Drive. */
+  if (isDriveMedia(m) && !guidDoVideo(m)) {
+    const id = getDriveFileId(m);
+    if (!id) throw new Error("Link do Drive inválido.");
+    baixarDoDrive(id);
+    return "file";
+  }
   if (isVideoMedia(m)) {
     /* VÍDEO BAIXA O ARQUIVO, NÃO O PLAYER (Walter, 20/10/2026: "coloco pra
        baixar e abre assim e não consigo salvar"). Antes abria o embed do Bunny,
@@ -353,6 +377,13 @@ export async function downloadMediaFile(m: MediaLike, fileName: string): Promise
       openForSave(mp4, nome);
       return "opened";
     }
+    /* Sem MP4 no Bunny, mas o vídeo veio do Drive (o link de origem fica no
+       download_url): baixa o original de lá em vez de abrir o player. */
+    const origemDrive = isDriveUrl(m.download_url) ? getDriveFileId({ download_url: m.download_url }) : null;
+    if (origemDrive) {
+      baixarDoDrive(origemDrive);
+      return "file";
+    }
     const embed = m.view_url;
     if (!embed) throw new Error("Vídeo indisponível.");
     window.open(embed, "_blank", "noopener");
@@ -361,10 +392,7 @@ export async function downloadMediaFile(m: MediaLike, fileName: string): Promise
   if (isDriveMedia(m)) {
     const id = getDriveFileId(m);
     if (!id) throw new Error("Link do Drive inválido.");
-    const a = document.createElement("a");
-    a.href = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
-    a.target = "_blank"; a.rel = "noopener";
-    document.body.appendChild(a); a.click(); a.remove();
+    baixarDoDrive(id);
     return "file";
   }
   // Imagem no Bunny Storage/CDN: o CDN não manda CORS, então o fetch-blob direto
