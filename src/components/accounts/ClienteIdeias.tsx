@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Lightbulb, Bookmark, Sparkles, Plus, Pencil, Trash2, ExternalLink, Instagram, Loader2, ChevronLeft, ChevronRight, PenLine, Send, CalendarPlus, RotateCcw, Link2 } from "lucide-react";
 import { useCriaClientIdeas, useCrmSavedRefs, useAddCrmSavedRef, useDeleteCrmSavedRef } from "@/hooks/useBancoIdeias";
-import { useCreativeIdeas, useUpdateIdeaStatus, useUpdateIdea, useDeleteIdea, useAddManualIdea, useIdeaToPost, useIdeaToCronograma, type CreativeIdea } from "@/hooks/useHubCria";
+import { useCreativeIdeas, useUpdateIdeaStatus, useUpdateIdea, useDeleteIdea, useAddManualIdea, useAddManualIdeas, useIdeaToPost, useIdeaToCronograma, type CreativeIdea } from "@/hooks/useHubCria";
 import { useCronogramas } from "@/hooks/useCronograma";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { confirmar } from "@/components/shared/Confirm";
 import { toast } from "sonner";
 import { sanitizeUrl } from "@/lib/sanitize";
+import { separarIdeias } from "@/lib/ideiasEmLote";
 
 // ═══════════════════════════════════════════════════════════════════════
 // BANCO DE IDEIAS DO CLIENTE
@@ -332,6 +333,7 @@ function MinhasIdeias({ clientId, ideias, loading, extClient, doCliente = false 
 }) {
   const navigate = useNavigate();
   const add = useAddManualIdea();
+  const addVarias = useAddManualIdeas();
   const toPost = useIdeaToPost();
   const toCrono = useIdeaToCronograma();
   const setStatus = useUpdateIdeaStatus();
@@ -371,6 +373,35 @@ function MinhasIdeias({ clientId, ideias, loading, extClient, doCliente = false 
     () => (extClient ? cronogramas.filter((c) => c.external_client_id === extClient.id && c.status !== "arquivado") : []),
     [cronogramas, extClient],
   );
+
+  /* Gabriela, 04/12/2026: "igual no Trello". Colou várias linhas no campo:
+     pergunta se vira um cartão por linha ou um só. E o "várias de uma vez"
+     abre uma caixa de texto onde cada linha é uma ideia. */
+  const [lote, setLote] = useState<{ linhas: string[]; bruto: string } | null>(null);
+  const [varias, setVarias] = useState(false);
+  const [textoVarias, setTextoVarias] = useState("");
+  const linhasVarias = useMemo(() => separarIdeias(textoVarias), [textoVarias]);
+
+  const aoColar = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const bruto = e.clipboardData.getData("text");
+    const linhas = separarIdeias(bruto);
+    if (linhas.length < 2) return;
+    e.preventDefault();
+    setLote({ linhas, bruto });
+  };
+  const criarVarias = (linhas: string[], depois: () => void) => {
+    if (!linhas.length || addVarias.isPending) return;
+    addVarias.mutate({ crm_client_id: clientId, titles: linhas }, { onSuccess: depois });
+  };
+  /* "Um cartão só": a primeira linha é a ideia, o resto vai na nota. */
+  const criarUmaSo = () => {
+    if (!lote || add.isPending) return;
+    const [primeira, ...resto] = lote.linhas;
+    add.mutate(
+      { crm_client_id: clientId, title: primeira, rationale: resto.length ? resto.join("\n") : null, ref_url: null },
+      { onSuccess: () => { setLote(null); setTexto(""); } },
+    );
+  };
 
   const salvar = () => {
     if (!texto.trim() || add.isPending) return;
@@ -430,6 +461,7 @@ function MinhasIdeias({ clientId, ideias, loading, extClient, doCliente = false 
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); salvar(); } }}
+            onPaste={aoColar}
             placeholder="Anote uma ideia pra este cliente e aperte Enter…"
             className="rounded-xl"
             aria-label="Nova ideia"
@@ -438,10 +470,49 @@ function MinhasIdeias({ clientId, ideias, loading, extClient, doCliente = false 
             {add.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           </Button>
         </div>
-        <button type="button" onClick={() => setDetalhes((v) => !v)}
-          className="mt-2 text-[0.75rem] font-body font-semibold text-muted-foreground hover:text-foreground">
-          {detalhes ? "esconder detalhes" : "+ nota ou link de referência"}
-        </button>
+        {lote && (
+          <div role="dialog" aria-label="Ideias coladas" className="mt-3 rounded-xl border-[1.5px] border-primary/40 bg-primary/[0.04] p-3 flex flex-col gap-2.5">
+            <p className="text-[0.875rem] font-body font-bold text-foreground">Você colou {lote.linhas.length} ideias. Como quer criar?</p>
+            <ol className="text-[0.8125rem] font-body text-muted-foreground space-y-0.5">
+              {lote.linhas.slice(0, 5).map((l, i) => <li key={i} className="truncate"><b className="text-primary tabular-nums">{i + 1}.</b> {l}</li>)}
+              {lote.linhas.length > 5 && <li>e mais {lote.linhas.length - 5}</li>}
+            </ol>
+            <div className="flex flex-wrap gap-2">
+              <Button className="rounded-full h-10 font-bold" disabled={addVarias.isPending}
+                onClick={() => criarVarias(lote.linhas, () => { setLote(null); setTexto(""); })}>
+                {addVarias.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : `Criar ${lote.linhas.length} cartões`}
+              </Button>
+              <Button variant="outline" className="rounded-full h-10 font-bold" disabled={add.isPending} onClick={criarUmaSo}>Um cartão só</Button>
+              <Button variant="ghost" className="rounded-full h-10" onClick={() => setLote(null)}>Cancelar</Button>
+            </div>
+          </div>
+        )}
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          <button type="button" onClick={() => setDetalhes((v) => !v)}
+            className="text-[0.75rem] font-body font-semibold text-muted-foreground hover:text-foreground">
+            {detalhes ? "esconder detalhes" : "+ nota ou link de referência"}
+          </button>
+          <button type="button" onClick={() => setVarias((v) => !v)}
+            className="text-[0.75rem] font-body font-semibold text-muted-foreground hover:text-foreground">
+            {varias ? "fechar várias de uma vez" : "+ várias de uma vez"}
+          </button>
+        </div>
+        {varias && (
+          <div className="mt-2 flex flex-col gap-2">
+            <Textarea rows={6} value={textoVarias} onChange={(e) => setTextoVarias(e.target.value)}
+              placeholder={"Uma ideia por linha. Pode colar uma lista inteira:\nBastidores da gravação\nAntes e depois\nDica rápida de cuidado"}
+              className="rounded-xl text-sm" aria-label="Várias ideias, uma por linha" />
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[0.75rem] font-body text-muted-foreground">
+                {linhasVarias.length === 0 ? "Cada linha vira um cartão." : `${linhasVarias.length} ${linhasVarias.length === 1 ? "cartão" : "cartões"}`}
+              </span>
+              <Button className="rounded-full h-10 font-bold" disabled={!linhasVarias.length || addVarias.isPending}
+                onClick={() => criarVarias(linhasVarias, () => { setTextoVarias(""); setVarias(false); })}>
+                {addVarias.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : linhasVarias.length > 1 ? `Criar ${linhasVarias.length} ideias` : "Criar ideia"}
+              </Button>
+            </div>
+          </div>
+        )}
         {detalhes && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
             <Textarea rows={1} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Nota (opcional)" className="rounded-xl text-sm" />

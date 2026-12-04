@@ -406,6 +406,40 @@ export function useGeneratePlanFromIdeas() {
 // Captura rápida: a ideia digitada na mão entra na MESMA creative_ideas do HUB,
 // com source 'manual'. Tabela nova pra isso seria dívida: o banco de ideias do
 // cliente é um só.
+/** Várias ideias de uma vez, uma por linha colada (Gabriela, 04/12/2026: "igual no Trello").
+ *  Um insert só, na ordem em que foram coladas. */
+export function useAddManualIdeas() {
+  const { agencyOwnerId } = useActiveAccount();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { crm_client_id: string; titles: string[] }) => {
+      if (!agencyOwnerId) throw new Error("Sem sessão");
+      const titles = input.titles.map((t) => t.trim()).filter(Boolean);
+      if (!titles.length) throw new Error("Escreva as ideias primeiro.");
+      // A lista mostra a mais nova primeiro; sem isto as coladas juntas saem
+      // embaralhadas (mesmo horário). A primeira linha fica com o horário mais novo.
+      const agora = Date.now();
+      const { error } = await sbFrom("creative_ideas").insert(titles.map((t, i) => ({
+        created_at: new Date(agora - i).toISOString(),
+        manager_id: agencyOwnerId,
+        crm_client_id: input.crm_client_id,
+        source: "manual",
+        title: t.slice(0, 500),
+        rationale: null,
+        ref_url: null,
+      })) as never);
+      if (error) throw error;
+      return titles.length;
+    },
+    onSuccess: (n, vars) => {
+      qc.invalidateQueries({ queryKey: ["hubcria-ideas", vars.crm_client_id] });
+      qc.invalidateQueries({ queryKey: ["hubcria-ideas-all"] });
+      toast.success(n === 1 ? "1 ideia criada." : `${n} ideias criadas.`);
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não consegui salvar as ideias."),
+  });
+}
+
 export function useAddManualIdea() {
   const { agencyOwnerId } = useActiveAccount();
   const qc = useQueryClient();
