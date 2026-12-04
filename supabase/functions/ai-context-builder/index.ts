@@ -209,7 +209,14 @@ const listaTxt = (v: any, n: number, max: number) => Array.isArray(v) ? v.map((x
 /** Guarda o "o que mudou essa semana" de uma rede. */
 // deno-lint-ignore no-explicit-any
 async function salvarResumo(admin: any, platform: string, itens: unknown, fontes: string[]) {
-  const lista = listaTxt(itens, 3, 260) ?? []
+  // 04/12/2026: o modelo às vezes escreve parágrafo e o corte seco em 260
+  // deixava frase pela metade na tela. Agora corta na última frase inteira.
+  const lista = (listaTxt(itens, 3, 600) ?? []).map((x: string) => {
+    if (x.length <= 280) return x
+    const corte = x.slice(0, 280)
+    const fim = Math.max(corte.lastIndexOf('. '), corte.lastIndexOf('! '), corte.lastIndexOf('? '))
+    return fim > 80 ? corte.slice(0, fim + 1) : corte.replace(/\s+\S*$/, '') + '...'
+  })
   if (!lista.length) return
   const { error } = await admin.from('trend_resumos').upsert({ platform, itens: lista, fontes, atualizado_em: new Date().toISOString() }, { onConflict: 'platform' })
   if (error) console.error('trend_resumos upsert', platform, error.message)
@@ -250,19 +257,32 @@ REGRAS:
 - Escreva pra um leigo executar sem dúvida: diga O QUÊ gravar ou escrever, com que TEXTO. Proibido frase vaga tipo "compartilhe bastidores".
 - Português do Brasil. Nunca use travessão.`
 
-  const tr = await aiFetch(IA_URL, {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${chaveGemini}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'google/gemini-2.5-flash-lite',
-      messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }],
-      max_tokens: 16000,
-      temperature: 0.6,
-    }),
-  }, 120000)
-  if (!tr.ok) { console.error(`trend refresh ${rede} gateway error`, tr.status, await tr.text()); throw new Error(`IA (${rede})`) }
-  const tj = await tr.json()
-  const parsed = parseAiJson(String(tj.choices?.[0]?.message?.content || ''))
+  // 04/12/2026: na primeira leva nova o TikTok voltou com JSON quebrado e a
+  // rede ficou vazia. Agora pede JSON estrito ao modelo e, se ainda vier
+  // quebrado, tenta mais uma vez antes de desistir.
+  // deno-lint-ignore no-explicit-any
+  let parsed: any = null
+  for (let tentativa = 1; tentativa <= 2 && parsed === null; tentativa++) {
+    const tr = await aiFetch(IA_URL, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${chaveGemini}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash-lite',
+        messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }],
+        max_tokens: 16000,
+        temperature: tentativa === 1 ? 0.6 : 0.4,
+        response_format: { type: 'json_object' },
+      }),
+    }, 120000)
+    if (!tr.ok) { console.error(`trend refresh ${rede} gateway error`, tr.status, await tr.text()); throw new Error(`IA (${rede})`) }
+    const tj = await tr.json()
+    try {
+      parsed = parseAiJson(String(tj.choices?.[0]?.message?.content || ''))
+    } catch (e) {
+      console.warn(`trend refresh ${rede}: JSON quebrado na tentativa ${tentativa}`)
+      if (tentativa === 2) throw e
+    }
+  }
   const arr = Array.isArray(parsed) ? parsed : (parsed.trends || [])
   const allowed = new Set(['formato', 'tema', 'gancho', 'data'])
   const rows = (arr || [])

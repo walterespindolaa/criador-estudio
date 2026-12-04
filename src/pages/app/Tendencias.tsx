@@ -149,6 +149,12 @@ export default function Tendencias() {
     registrarUsoTendencias([t], "tendencias-linkedin");
     openCria(`Escreve um post de LinkedIn pra mim usando a tendência "${t.titulo}"${t.descricao ? ` (${t.descricao})` : ""}.${t.ganchos[0] ? ` Abertura de partida: "${t.ganchos[0]}".` : ""} Estrutura do LinkedIn: abertura nas 2 primeiras linhas (antes do "ver mais"), parágrafos de 1 a 2 frases, uma história real minha, a lição e uma pergunta no fim. Sem link no texto e sem emoji em lista. Deixa entre colchetes o que eu preciso completar.`, "linkedin");
   };
+  /* Tendência de leva antiga, sem passos/ganchos/roteiro: a CrIA monta na hora (Walter, 04/12/2026). */
+  const montarComCria = (t: Tendencia) => {
+    registrarUsoTendencias([t], "tendencias-montar");
+    const li = t.rede === "linkedin";
+    openCria(`Monta pra mim a tendência "${t.titulo}" (${NOME_REDE[t.rede]})${t.descricao ? `: ${t.descricao}` : ""}. Quero: por que está em alta, como fazer no meu nicho em 3 passos, 3 ${li ? "aberturas prontas (as 2 primeiras linhas antes do \"ver mais\")" : "ganchos prontos"} e ${li ? "a estrutura do post" : "um roteiro curto com os tempos"}. No meu tom.`, li ? "linkedin" : "criativa");
+  };
   const salvarIdeia = (t: Tendencia) => {
     registrarUsoTendencias([t], "tendencias-salvar-ideia");
     const notas = [
@@ -178,7 +184,8 @@ export default function Tendencias() {
     return (
       <TendenciaAberta t={aberta} nicho={conta?.niche ?? null} marcada={marcadas.includes(aberta.chave)} onVoltar={fechar}
         onIdeia={() => (aberta.rede === "linkedin" ? escreverLinkedIn(aberta) : aberta.fonte === "story" ? criarStory(aberta) : ideiaCom([aberta]))}
-        onSalvar={() => salvarIdeia(aberta)} salvando={createIdea.isPending} onMarcar={() => alternar(aberta.chave)} />
+        onSalvar={() => salvarIdeia(aberta)} salvando={createIdea.isPending} onMarcar={() => alternar(aberta.chave)}
+        onMontar={() => montarComCria(aberta)} />
     );
   }
 
@@ -352,9 +359,16 @@ export function CartaoTendencia({ t, marcada, maisUsada, onMarcar, onAbrir, onId
   t: Tendencia; marcada: boolean; maisUsada: boolean; onMarcar: () => void; onAbrir: () => void; onIdeia: () => void;
 }) {
   const li = t.rede === "linkedin";
-  const temMais = t.passos.length > 0 || t.ganchos.length > 1 || !!t.roteiro;
+  /* Walter, 04/12/2026 ("ta feio"): o cartão mostra o que tem dentro (passos,
+     ganchos, roteiro) pra pessoa saber que vale abrir; o texto vai sem rótulo
+     "Como usar" e corta em 3 linhas; o título abre a tendência; botões menores. */
+  const dentro = [
+    t.passos.length ? `${t.passos.length} passos` : "",
+    t.ganchos.length ? `${t.ganchos.length} ${li ? "aberturas" : "ganchos"}` : "",
+    t.roteiro ? (li ? "estrutura" : "roteiro") : "",
+  ].filter(Boolean);
   return (
-    <div className={cn("bg-card rounded-[20px] p-4 flex flex-col gap-2.5 border-[1.5px]", marcada ? "border-primary" : "border-border")}>
+    <div className={cn("group bg-card rounded-[20px] p-4 flex flex-col gap-2.5 border-[1.5px] transition-shadow hover:shadow-md", marcada ? "border-primary" : "border-border")}>
       <div className="flex items-start justify-between gap-2">
         <Selos t={t} maisUsada={maisUsada} />
         <button type="button" onClick={onMarcar} aria-pressed={marcada} aria-label={marcada ? "Desmarcar" : "Marcar pra levar junto"}
@@ -363,46 +377,79 @@ export function CartaoTendencia({ t, marcada, maisUsada, onMarcar, onAbrir, onId
           <Check className="h-4 w-4" />
         </button>
       </div>
-      <h3 className="font-display font-bold text-[1.125rem] leading-tight text-foreground">{t.titulo}</h3>
+      <button type="button" onClick={onAbrir} className="text-left">
+        <h3 className="font-display font-bold text-[1.125rem] leading-tight text-foreground group-hover:text-primary transition-colors">{t.titulo}</h3>
+      </button>
       {t.porque
-        ? <p className="text-[0.84375rem] font-body text-foreground/80 leading-relaxed"><b className="text-foreground">Por que agora:</b> {t.porque}</p>
-        : t.descricao && <p className="text-[0.84375rem] font-body text-foreground/80 leading-relaxed"><b className="text-foreground">Como usar:</b> {t.descricao}</p>}
+        ? <p className="text-[0.84375rem] font-body text-foreground/80 leading-relaxed line-clamp-3"><b className="text-foreground">Por que agora:</b> {t.porque}</p>
+        : t.descricao && <p className="text-[0.84375rem] font-body text-muted-foreground leading-relaxed line-clamp-3">{t.descricao}</p>}
       {t.ganchos[0] && (
         <div className="rounded-[14px] bg-muted/60 px-3 py-2.5 text-[0.84375rem] font-body leading-snug">
-          <b>{li ? "Abertura pronta:" : "Gancho pronto:"}</b> “{t.ganchos[0]}”
+          <span className="block text-[0.65625rem] font-extrabold uppercase tracking-wider text-muted-foreground mb-0.5">{li ? "Abertura pronta" : "Gancho pronto"}</span>
+          “{t.ganchos[0]}”
         </div>
       )}
-      <div className="flex gap-2 mt-auto pt-1">
-        {(temMais || t.descricao) && (
-          <Button variant="outline" className="flex-1 rounded-full h-11 font-bold" onClick={onAbrir}>Ver tudo</Button>
-        )}
-        <Button className="flex-1 rounded-full h-11 font-bold" onClick={onIdeia}>{li ? "Escrever o post" : "Virar ideia"}</Button>
+      <div className="mt-auto pt-2.5 border-t border-border flex items-center gap-2">
+        <button type="button" onClick={onAbrir} className="flex-1 min-w-0 text-left text-[0.8125rem] font-body font-bold text-primary hover:underline truncate">
+          {dentro.length ? `Ver ${dentro.join(", ")}` : "Ver detalhes"}
+        </button>
+        <Button size="sm" className="shrink-0 rounded-full h-10 md:h-9 px-4 font-bold" onClick={onIdeia}>{li ? "Escrever o post" : "Virar ideia"}</Button>
       </div>
     </div>
   );
 }
 
-function Bloco({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+function Bloco({ rotulo, dica, children }: { rotulo: string; dica?: string; children: React.ReactNode }) {
   return (
-    <section className="bg-card border border-border rounded-[20px] p-4 flex flex-col gap-2">
-      <h2 className="text-[0.75rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">{rotulo}</h2>
+    <section className="bg-card border border-border rounded-[20px] p-4 md:p-5 flex flex-col gap-2.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-[0.75rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">{rotulo}</h2>
+        {dica && <span className="text-[0.6875rem] font-body text-muted-foreground">{dica}</span>}
+      </div>
       {children}
     </section>
   );
 }
 
 /** A tendência aberta: tudo mastigado (mockup "Tendência aberta", 04/12/2026). */
-export function TendenciaAberta({ t, nicho, marcada, salvando, onVoltar, onIdeia, onSalvar, onMarcar }: {
+export function TendenciaAberta({ t, nicho, marcada, salvando, onVoltar, onIdeia, onSalvar, onMarcar, onMontar }: {
   t: Tendencia; nicho: string | null; marcada: boolean; salvando: boolean;
-  onVoltar: () => void; onIdeia: () => void; onSalvar: () => void; onMarcar: () => void;
+  onVoltar: () => void; onIdeia: () => void; onSalvar: () => void; onMarcar: () => void; onMontar?: () => void;
 }) {
   const li = t.rede === "linkedin";
   const story = t.fonte === "story";
   const vale = ddmm(t.valeAte);
   const copiar = (txt: string) => { void navigator.clipboard?.writeText(txt).then(() => toast.success("Copiado.")); };
   const nichoTxt = t.nicho && t.nicho !== "geral" ? t.nicho : nicho;
+  /* Walter, 04/12/2026: tendência da leva antiga só tinha "O que é" e a tela
+     ficava pelada. Agora os quadrinhos só aparecem com dado de verdade (nada de
+     "-") e, se faltar passo a passo, gancho e roteiro, entra um aviso com
+     "Montar com a CrIA", que monta tudo isso na hora pro nicho da pessoa. */
+  const infos = [
+    t.esforco ? ["Esforço", NOME_ESFORCO[t.esforco], t.esforcoTempo] : null,
+    vale ? ["Vale até", `~ ${vale}`, "depois cansa"] : null,
+    t.servePra ? ["Serve pra", t.servePra, null] : null,
+  ].filter(Boolean) as Array<[string, string, string | null]>;
+  const semMiolo = !story && t.passos.length === 0 && t.ganchos.length === 0 && !t.roteiro;
+
+  const acoes = (
+    <div className="flex flex-col gap-2">
+      <Button className="rounded-full h-12 font-bold" onClick={onIdeia}>
+        {li ? "Escrever o post" : story ? "Criar este story" : <><span aria-hidden>✦</span> Virar ideia com a <CrIA sobreLaranja /></>}
+      </Button>
+      <div className="flex gap-2">
+        <Button variant="outline" className="flex-1 rounded-full h-12 font-bold" onClick={onSalvar} disabled={salvando}>
+          {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar nas ideias"}
+        </Button>
+        <Button variant="outline" className={cn("flex-1 rounded-full h-12 font-bold", marcada && "border-primary text-primary")} onClick={onMarcar}>
+          {marcada ? <><Check className="h-4 w-4" /> Marcada</> : "Marcar pra semana"}
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="pb-24 md:pb-6 flex flex-col gap-3.5 max-w-2xl">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="pb-24 md:pb-6 flex flex-col gap-3.5 max-w-5xl">
       <button type="button" onClick={onVoltar} className="self-start inline-flex items-center gap-1.5 h-11 font-body font-bold text-[0.875rem] text-primary">
         <ChevronLeft className="h-[18px] w-[18px]" /> Tendências
       </button>
@@ -411,59 +458,89 @@ export function TendenciaAberta({ t, nicho, marcada, salvando, onVoltar, onIdeia
         {!story && <span className={cn("text-[0.6875rem] font-body font-bold rounded-full px-2.5 py-0.5", COR_TIPO_TENDENCIA[t.tipo as TipoTendencia])}>{nomeTipo(t.tipo, t.rede)}</span>}
         {t.forca && <span className={cn("text-[0.6875rem] font-body font-bold rounded-full px-2.5 py-0.5", COR_FORCA[t.forca])}>{NOME_FORCA[t.forca]}</span>}
       </div>
-      <h1 className="font-display font-extrabold text-[1.75rem] leading-[1.1] text-foreground">{t.titulo}</h1>
+      <h1 className="font-display font-extrabold text-[1.75rem] md:text-[2rem] leading-[1.1] text-foreground max-w-3xl">{t.titulo}</h1>
 
-      {(t.esforco || vale || t.servePra) && (
-        <div className="grid grid-cols-3 gap-2">
-          {[
-            ["Esforço", t.esforco ? NOME_ESFORCO[t.esforco] : "-", t.esforcoTempo],
-            ["Vale até", vale ? `~ ${vale}` : "-", vale ? "depois cansa" : null],
-            ["Serve pra", t.servePra ?? "Todo mundo", null],
-          ].map(([r, v, s]) => (
-            <div key={r} className="bg-card border border-border rounded-[14px] p-2.5 min-w-0">
-              <div className="text-[0.625rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">{r}</div>
-              <div className="font-body font-extrabold text-[0.9375rem] leading-tight break-words">{v}</div>
-              {s && <div className="text-[0.75rem] font-body text-muted-foreground">{s}</div>}
+      {/* Celular: uma coluna. Computador: conteúdo à esquerda, resumo e botões fixos à direita. */}
+      <div className="grid gap-3.5 md:grid-cols-[minmax(0,1fr)_300px] md:items-start">
+        <div className="flex flex-col gap-3.5 min-w-0">
+          {infos.length > 0 && (
+            <div className={cn("grid gap-2 md:hidden", infos.length === 3 ? "grid-cols-3" : infos.length === 2 ? "grid-cols-2" : "grid-cols-1")}>
+              {infos.map(([r, v, s]) => <Info key={r} rotulo={r} valor={v} sub={s} />)}
             </div>
-          ))}
-        </div>
-      )}
+          )}
 
-      {t.descricao && <Bloco rotulo={story ? "Como fazer" : "O que é"}><p className="text-[0.875rem] font-body leading-relaxed">{t.descricao}</p></Bloco>}
-      {t.porque && <Bloco rotulo="Por que está em alta"><p className="text-[0.875rem] font-body leading-relaxed">{t.porque}</p></Bloco>}
-      {story && t.exemplo && <Bloco rotulo="Story pronto"><p className="text-[0.875rem] font-body leading-relaxed whitespace-pre-line">{t.exemplo}</p></Bloco>}
-      {t.passos.length > 0 && (
-        <Bloco rotulo={`Como fazer${nichoTxt ? ` no seu nicho (${nichoTxt.toLowerCase()})` : ""}`}>
-          {t.passos.map((p, i) => <p key={i} className="text-[0.875rem] font-body leading-relaxed"><b>{i + 1}.</b> {p}</p>)}
-        </Bloco>
-      )}
-      {t.ganchos.length > 0 && (
-        <Bloco rotulo={li ? `${t.ganchos.length} aberturas prontas` : `${t.ganchos.length} ganchos prontos`}>
-          {t.ganchos.map((g, i) => (
-            <button key={i} type="button" onClick={() => copiar(g)}
-              className="flex items-start gap-2.5 text-left rounded-[14px] bg-muted/60 hover:bg-muted px-3 py-2.5 text-[0.875rem] font-body leading-snug">
-              <span className="font-display font-extrabold text-primary">{i + 1}</span>
-              <span className="flex-1">“{g}”</span>
-              <Copy className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" aria-label="Copiar" />
-            </button>
-          ))}
-        </Bloco>
-      )}
-      {t.roteiro && <Bloco rotulo={li ? "Estrutura do post" : "Roteiro"}><p className="text-[0.875rem] font-body leading-relaxed whitespace-pre-line">{t.roteiro}</p></Bloco>}
+          {t.descricao && <Bloco rotulo={story ? "Como fazer" : "O que é"}><p className="text-[0.9375rem] font-body leading-relaxed">{t.descricao}</p></Bloco>}
+          {t.porque && <Bloco rotulo="Por que está em alta"><p className="text-[0.9375rem] font-body leading-relaxed">{t.porque}</p></Bloco>}
+          {story && t.exemplo && <Bloco rotulo="Story pronto"><p className="text-[0.9375rem] font-body leading-relaxed whitespace-pre-line">{t.exemplo}</p></Bloco>}
+          {t.passos.length > 0 && (
+            <Bloco rotulo={`Como fazer${nichoTxt ? ` no seu nicho (${nichoTxt.toLowerCase()})` : ""}`}>
+              {t.passos.map((p, i) => (
+                <div key={i} className="flex gap-3 items-start">
+                  <span className="shrink-0 h-6 w-6 rounded-full bg-primary/10 text-primary font-display font-extrabold text-[0.8125rem] grid place-items-center mt-0.5">{i + 1}</span>
+                  <p className="text-[0.9375rem] font-body leading-relaxed">{p}</p>
+                </div>
+              ))}
+            </Bloco>
+          )}
+          {t.ganchos.length > 0 && (
+            <Bloco rotulo={li ? `${t.ganchos.length} aberturas prontas` : `${t.ganchos.length} ganchos prontos`} dica="toque pra copiar">
+              {t.ganchos.map((g, i) => (
+                <button key={i} type="button" onClick={() => copiar(g)}
+                  className="flex items-start gap-2.5 text-left rounded-[14px] bg-muted/60 hover:bg-muted px-3 py-2.5 text-[0.9375rem] font-body leading-snug">
+                  <span className="font-display font-extrabold text-primary">{i + 1}</span>
+                  <span className="flex-1">“{g}”</span>
+                  <Copy className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" aria-label="Copiar" />
+                </button>
+              ))}
+            </Bloco>
+          )}
+          {t.roteiro && <Bloco rotulo={li ? "Estrutura do post" : "Roteiro"}><p className="text-[0.9375rem] font-body leading-relaxed whitespace-pre-line">{t.roteiro}</p></Bloco>}
 
-      <div className="flex flex-col gap-2 pt-1">
-        <Button className="rounded-full h-12 font-bold" onClick={onIdeia}>
-          {li ? "Escrever o post" : story ? "Criar este story" : <><span aria-hidden>✦</span> Virar ideia com a <CrIA sobreLaranja /></>}
-        </Button>
-        <div className="flex gap-2">
-          <Button variant="outline" className="flex-1 rounded-full h-12 font-bold" onClick={onSalvar} disabled={salvando}>
-            {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar nas ideias"}
-          </Button>
-          <Button variant="outline" className={cn("flex-1 rounded-full h-12 font-bold", marcada && "border-primary text-primary")} onClick={onMarcar}>
-            {marcada ? <><Check className="h-4 w-4" /> Marcada</> : "Marcar pra semana"}
-          </Button>
+          {semMiolo && (
+            <section className="rounded-[20px] border-[1.5px] border-dashed border-primary/30 bg-primary/[0.04] p-4 flex flex-col gap-2.5">
+              <h2 className="font-display font-bold text-[1.0625rem] leading-tight">Falta o passo a passo desta</h2>
+              <p className="text-[0.875rem] font-body text-muted-foreground leading-relaxed">
+                Ela veio de uma leva antiga, sem {li ? "aberturas e estrutura" : "ganchos e roteiro"}. A próxima leva do robô sai {proximaLeva()} já mastigada.
+                {onMontar ? " Se quiser agora, a CrIA monta pro seu nicho." : ""}
+              </p>
+              {onMontar && (
+                <Button variant="outline" className="self-start rounded-full h-11 font-bold border-primary/40 text-primary hover:bg-primary/5" onClick={onMontar}>
+                  <span aria-hidden>✦</span> Montar com a <CrIA />
+                </Button>
+              )}
+            </section>
+          )}
+
+          <div className="md:hidden pt-1">{acoes}</div>
         </div>
+
+        <aside className="hidden md:flex flex-col gap-3 sticky top-20">
+          {infos.length > 0 && (
+            <div className="bg-card border border-border rounded-[20px] p-4 flex flex-col gap-3">
+              {infos.map(([r, v, s]) => (
+                <div key={r} className="flex items-baseline justify-between gap-3">
+                  <span className="text-[0.6875rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">{r}</span>
+                  <span className="text-right">
+                    <b className="font-body font-extrabold text-[0.9375rem]">{v}</b>
+                    {s && <span className="block text-[0.75rem] font-body text-muted-foreground">{s}</span>}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {acoes}
+        </aside>
       </div>
     </motion.div>
+  );
+}
+
+function Info({ rotulo, valor, sub }: { rotulo: string; valor: string; sub: string | null }) {
+  return (
+    <div className="bg-card border border-border rounded-[14px] p-2.5 min-w-0">
+      <div className="text-[0.625rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">{rotulo}</div>
+      <div className="font-body font-extrabold text-[0.9375rem] leading-tight break-words">{valor}</div>
+      {sub && <div className="text-[0.75rem] font-body text-muted-foreground">{sub}</div>}
+    </div>
   );
 }
