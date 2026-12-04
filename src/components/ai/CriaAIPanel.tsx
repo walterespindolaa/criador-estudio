@@ -17,7 +17,7 @@ import { useBrandContext } from "@/hooks/useBrandContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTour } from "@/components/tour/TourProvider";
 import {
-  quandoFoi, useCriaConversas, useSalvarConversa, type ConversaCria, type IdeiaCria, type MensagemCria,
+  quandoFoi, useCriaConversas, useSalvarConversa, type ConversaCria, type IdeiaCria, type MensagemCria, type ModoCria,
 } from "@/hooks/useCriaConversas";
 import DOMPurify from "dompurify";
 
@@ -94,6 +94,41 @@ Termine SEMPRE com o bloco abaixo, mesmo sem ideias (aí "ideias" fica []):
 "sugestoes": 2 a 4 pedidos curtos (até 5 palavras) que a pessoa pode fazer em seguida nesta conversa.`;
 
 const CORES_IDEIA = ["#FFCF03", "#FF77B9", "#9FB7FF", "#9DDBB5", "#FFB59A"];
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MODOS (Walter, 04/12/2026, mockup aprovado: "tipo aqui no claude, tem uma
+   geral mas algumas especificas" + "precisa ter uma IA focada em linkedin").
+   Geral é a conversa de sempre. Criativa olha as tendências da rede escolhida
+   e o histórico; Escrita devolve o texto final no tom do brandbook; LinkedIn
+   escreve com a estrutura de lá. A instrução de cada um mora no servidor
+   (cria-chat, data.modo); aqui ficam as abas, os exemplos e os ajustes rápidos.
+   ═══════════════════════════════════════════════════════════════════════════ */
+type Rede = "instagram" | "tiktok" | "linkedin";
+type TipoLinkedIn = "post" | "carrossel" | "case" | "comentario";
+
+const MODOS: Array<{ k: ModoCria; nome: string; ativo: string; desc: string; exemplos: string[]; placeholder: string }> = [
+  { k: "geral", nome: "Geral", ativo: "bg-card text-foreground", desc: "Estratégia, dúvida, análise do seu perfil. A conversa de sempre.", exemplos: [], placeholder: "Me conta o que você precisa criar..." },
+  { k: "criativa", nome: "Criativa", ativo: "bg-[#FFF4D6] text-[#5C4200]", desc: "Ideia, gancho e roteiro. Olha as tendências da rede que você escolher e o que você já postou.",
+    exemplos: ["Me dá 3 Reels pra essa semana, coisa rápida de gravar", "Gancho pro meu próximo carrossel", "Uma série de 3 vídeos pro TikTok"], placeholder: "Pede ideia, gancho ou roteiro..." },
+  { k: "escrita", nome: "Escrita", ativo: "bg-[#E3F0FF] text-[#0B4F9C]", desc: "Legenda e roteiro falado no tom da sua marca. Você traz a ideia, ela escreve.",
+    exemplos: ["Legenda pro meu próximo Reels", "Deixa esse texto mais curto", "Roteiro falado de 30 segundos"], placeholder: "Cole um texto ou conte a ideia" },
+  { k: "linkedin", nome: "LinkedIn", ativo: "bg-[#E1EEFB] text-[#0A4F96]", desc: "Post com a estrutura do LinkedIn: abertura que segura antes do \"ver mais\", parágrafo curto, história e lição.",
+    exemplos: ["Contar um case de cliente", "O que aprendi esse ano no meu negócio", "Virar um post meu em carrossel PDF"], placeholder: "Conte a história ou a ideia do post" },
+];
+const NOME_REDE: Record<Rede, string> = { instagram: "Instagram", tiktok: "TikTok", linkedin: "LinkedIn" };
+const TIPOS_LINKEDIN: Array<[TipoLinkedIn, string]> = [["post", "Post de texto"], ["carrossel", "Carrossel PDF"], ["case", "Case de cliente"], ["comentario", "Comentário"]];
+const AJUSTES: Partial<Record<ModoCria, string[]>> = {
+  escrita: ["Mais curta", "Mais vendedora", "Sem hashtag", "Virar roteiro falado"],
+  linkedin: ["Abertura mais forte", "Mais curto", "Virar carrossel PDF", "Escrever o 1º comentário"],
+  criativa: ["Mais 3 ideias"],
+};
+
+/** Separa a linha "O que conferi:" do texto (modos Escrita e LinkedIn): ela vira a caixa azul e fica fora do Copiar. */
+function separarConferido(texto: string): { corpo: string; conferido: string | null } {
+  const m = texto.match(/\n?\s*\**O que (?:eu )?conferi:?\**:?\s*([\s\S]+)$/i);
+  if (!m || m.index === undefined) return { corpo: texto, conferido: null };
+  return { corpo: texto.slice(0, m.index).trim(), conferido: m[1].trim() };
+}
 
 function uid() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -193,7 +228,7 @@ function AvatarCria({ size = 40, className }: { size?: number; className?: strin
 }
 
 export function CriaAIPanel() {
-  const { open, closeCria, consumeInitialPrompt } = useCriaAI();
+  const { open, closeCria, consumeInitialPrompt, consumeInitialModo } = useCriaAI();
   const isMobile = useIsMobile();
   const { user } = useAuth();
   const { profile } = useActiveProfile();
@@ -213,6 +248,10 @@ export function CriaAIPanel() {
   const [unread, setUnread] = useState(0);
   const [historicoAberto, setHistoricoAberto] = useState(false);
   const [salvas, setSalvas] = useState<Set<string>>(() => new Set());
+  const [modo, setModo] = useState<ModoCria>("geral");
+  const [redes, setRedes] = useState<Rede[]>(["instagram"]);
+  const [plataforma, setPlataforma] = useState<Rede>("instagram");
+  const [tipoLinkedIn, setTipoLinkedIn] = useState<TipoLinkedIn>("post");
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const primeiroNome = profile?.name?.split(" ")[0] ?? "";
@@ -248,11 +287,11 @@ export function CriaAIPanel() {
 
   /** `base` é a conversa em cima da qual a mensagem vai: quem acabou de zerar
    *  a conversa (prompt vindo de outra tela) passa [] sem esperar o estado. */
-  const sendMessage = async (text: string, base: MensagemCria[] = messages, idBase: string | null = conversaId) => {
+  const sendMessage = async (text: string, base: MensagemCria[] = messages, idBase: string | null = conversaId, modoUsado: ModoCria = modo) => {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
 
-    const userMsg: MensagemCria = { id: uid(), role: "user", content: trimmed, timestamp: Date.now() };
+    const userMsg: MensagemCria = { id: uid(), role: "user", content: trimmed, timestamp: Date.now(), modo: modoUsado };
     const comPergunta = [...base, userMsg];
     setMessages(comPergunta);
     setInput("");
@@ -273,6 +312,12 @@ export function CriaAIPanel() {
           ultimos_posts: recentTitles,
           historico: base.slice(-6).map((m) => ({ role: m.role, content: paraHistorico(m) })),
           brandContext,
+          modo: modoUsado,
+          redes,
+          plataforma,
+          tipo_linkedin: tipoLinkedIn,
+          // "linkedin" faz o dossiê trazer as tendências do LinkedIn em vez das do Instagram.
+          formato: modoUsado === "linkedin" || (modoUsado === "escrita" && plataforma === "linkedin") ? "linkedin" : undefined,
         },
       });
       const { texto, ideias, sugestoes } = separarResposta(typeof raw === "string" ? raw : raw ? String(raw) : "");
@@ -281,6 +326,7 @@ export function CriaAIPanel() {
         role: "assistant",
         content: texto || (ideias.length ? "" : "Não consegui gerar uma resposta agora. Tenta de novo daqui a pouco."),
         timestamp: Date.now(),
+        modo: modoUsado,
         ...(ideias.length ? { ideias } : {}),
         ...(sugestoes.length ? { sugestoes } : {}),
       };
@@ -310,8 +356,11 @@ export function CriaAIPanel() {
   };
 
   const abrirConversa = (c: ConversaCria) => {
-    setMessages(Array.isArray(c.mensagens) ? c.mensagens.map(recuperarMensagem) : []);
+    const msgs = Array.isArray(c.mensagens) ? c.mensagens.map(recuperarMensagem) : [];
+    setMessages(msgs);
     setConversaId(c.id);
+    // Reabre no modo em que a conversa estava (conversa antiga, sem modo, é Geral).
+    setModo([...msgs].reverse().find((m) => m.modo)?.modo ?? "geral");
     setHistoricoAberto(false);
   };
 
@@ -319,10 +368,12 @@ export function CriaAIPanel() {
   useEffect(() => {
     if (!open) return;
     const pending = consumeInitialPrompt();
+    const modoPedido = consumeInitialModo() ?? "geral";
     if (pending) {
       setMessages([]);
       setConversaId(null);
-      void sendMessage(pending, [], null);
+      setModo(modoPedido);
+      void sendMessage(pending, [], null, modoPedido);
     }
   }, [open, consumeInitialPrompt]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -449,10 +500,77 @@ export function CriaAIPanel() {
               )}
             </div>
 
+            {/* ── Modos ── */}
+            <div className="shrink-0 px-3 md:px-5 pt-2.5 pb-2 border-b border-border space-y-2">
+              <div className="max-w-[780px] mx-auto space-y-2">
+                <div role="tablist" aria-label="Modo da Cria IA" className="grid grid-cols-4 gap-1 rounded-full bg-muted p-1">
+                  {MODOS.map((m) => (
+                    <button key={m.k} type="button" role="tab" aria-selected={modo === m.k} onClick={() => setModo(m.k)}
+                      className={cn("h-10 rounded-full font-body text-[0.8125rem] transition-colors",
+                        modo === m.k ? cn(m.ativo, "font-extrabold shadow-[0_1px_3px_rgba(60,40,20,.12)]") : "font-bold text-muted-foreground hover:text-foreground")}>
+                      {m.nome}
+                    </button>
+                  ))}
+                </div>
+                {modo === "criativa" && (
+                  <div className="flex items-center gap-1.5 flex-wrap text-[0.75rem] font-body text-muted-foreground">
+                    Pensando pra:
+                    {(["instagram", "tiktok", "linkedin"] as Rede[]).map((r) => {
+                      const on = redes.includes(r);
+                      return (
+                        <button key={r} type="button" aria-pressed={on}
+                          onClick={() => setRedes((l) => (on ? (l.length > 1 ? l.filter((x) => x !== r) : l) : [...l, r]))}
+                          className={cn("h-8 px-3 rounded-full border font-bold text-[0.75rem]", on ? "border-[#E8B4C9] bg-[#FFE9F3] text-[#A3134F]" : "border-border bg-background text-muted-foreground")}>
+                          {NOME_REDE[r]}
+                        </button>
+                      );
+                    })}
+                    {ctx.niche && <span>· nicho {ctx.niche}</span>}
+                  </div>
+                )}
+                {modo === "escrita" && (
+                  <div className="flex items-center gap-1.5 flex-wrap text-[0.75rem] font-body text-muted-foreground">
+                    {hasBrandContext ? "No tom do seu brandbook, pra:" : "Escrevendo pra:"}
+                    {(["instagram", "tiktok", "linkedin"] as Rede[]).map((r) => (
+                      <button key={r} type="button" aria-pressed={plataforma === r} onClick={() => setPlataforma(r)}
+                        className={cn("h-8 px-3 rounded-full border font-bold text-[0.75rem]", plataforma === r ? "border-[#B9D4F0] bg-[#E3F0FF] text-[#0B4F9C]" : "border-border bg-background text-muted-foreground")}>
+                        {NOME_REDE[r]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {modo === "linkedin" && (
+                  <div className="flex gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1">
+                    {TIPOS_LINKEDIN.map(([k, nome]) => (
+                      <button key={k} type="button" aria-pressed={tipoLinkedIn === k} onClick={() => setTipoLinkedIn(k)}
+                        className={cn("shrink-0 h-8 px-3 rounded-full border font-body font-bold text-[0.75rem]", tipoLinkedIn === k ? "border-[#B9D4F0] bg-[#E1EEFB] text-[#0A4F96]" : "border-border bg-background text-muted-foreground")}>
+                        {nome}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* ── Conversa ── */}
             <div ref={scrollAreaRef} className="flex-1 min-h-0 overflow-y-auto px-4 md:px-6 py-5 md:py-7">
               <div className="max-w-[780px] mx-auto">
-                {!hasMessages && !loading ? (
+                {!hasMessages && !loading && modo !== "geral" ? (
+                  <div className="pt-1 md:pt-5 space-y-4">
+                    <div>
+                      <h2 className="font-display font-extrabold text-[1.625rem] md:text-[2rem] leading-[1.05]">Modo {MODOS.find((m) => m.k === modo)?.nome}</h2>
+                      <p className="text-[0.875rem] md:text-[1rem] text-muted-foreground font-body mt-1.5 leading-relaxed">{MODOS.find((m) => m.k === modo)?.desc}</p>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      {MODOS.find((m) => m.k === modo)?.exemplos.map((ex) => (
+                        <button key={ex} type="button" onClick={() => void sendMessage(ex)} disabled={loading}
+                          className="text-left min-h-11 rounded-[16px] border-2 border-border bg-card hover:border-foreground px-4 py-2.5 font-body font-semibold text-[0.875rem] disabled:opacity-50">
+                          {ex}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : !hasMessages && !loading ? (
                   <div data-tour="cria-ia-atalhos" className="pt-1 md:pt-5">
                     <p className="[font-family:'Grand_Hotel',cursive] text-[1.75rem] md:text-[2.125rem] text-[#D9480F] -rotate-2 origin-left leading-none">
                       oi{primeiroNome ? `, ${primeiroNome}` : ""}!
@@ -489,9 +607,56 @@ export function CriaAIPanel() {
                         <div key={msg.id} className="flex gap-2.5 md:gap-3 items-start">
                           <AvatarCria size={isMobile ? 30 : 36} className="mt-0.5" />
                           <div className="flex-1 min-w-0 space-y-3">
-                            {msg.content && (
+                            {msg.content && (msg.modo === "escrita" || msg.modo === "linkedin") ? (() => {
+                              const { corpo, conferido } = separarConferido(msg.content);
+                              return (
+                                <>
+                                  <div className="rounded-[18px] border border-border bg-card p-4 space-y-3">
+                                    <p className="text-[0.90625rem] md:text-[0.96875rem] font-body leading-relaxed"
+                                      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderMarkdown(corpo)) }} />
+                                    <div className="flex items-center justify-between gap-2 pt-1">
+                                      <span className="text-[0.75rem] font-body text-muted-foreground tabular-nums">{corpo.length} caracteres</span>
+                                      <button type="button" onClick={() => copiar(corpo)}
+                                        className="h-10 px-4 rounded-full bg-[#EA4918] text-white font-body font-bold text-[0.84375rem] inline-flex items-center gap-1.5">
+                                        <Copy className="h-3.5 w-3.5" /> Copiar
+                                      </button>
+                                    </div>
+                                  </div>
+                                  {conferido && (
+                                    <div className="rounded-[16px] border border-[#C5DDF5] bg-[#EAF3FC] px-3.5 py-3 text-[0.8125rem] font-body leading-relaxed text-[#0A3D73]">
+                                      <b>O que ela conferiu:</b> {conferido}
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })() : msg.content && (
                               <p className="text-[0.90625rem] md:text-[0.96875rem] font-body leading-relaxed"
                                 dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(renderMarkdown(msg.content)) }} />
+                            )}
+                            {msg.id === ultimaIA?.id && !loading && msg.modo && AJUSTES[msg.modo] && (
+                              <div>
+                                <p className="text-[0.78125rem] font-body font-bold text-muted-foreground mb-2">Ajuste rápido</p>
+                                <div className="flex gap-2 flex-wrap">
+                                  {AJUSTES[msg.modo]!.map((a) => (
+                                    <button key={a} type="button" onClick={() => void sendMessage(a, messages, conversaId, msg.modo)}
+                                      className="h-10 px-3.5 rounded-full border-2 border-border bg-background hover:border-foreground font-body font-semibold text-[0.84375rem]">
+                                      {a}
+                                    </button>
+                                  ))}
+                                  {msg.modo === "escrita" && plataforma !== "linkedin" && (
+                                    <button type="button" onClick={() => { setModo("linkedin"); void sendMessage("Transforma esse texto num post de LinkedIn.", messages, conversaId, "linkedin"); }}
+                                      className="h-10 px-3.5 rounded-full border-2 border-[#B9D4F0] bg-[#E1EEFB] text-[#0A4F96] font-body font-bold text-[0.84375rem]">
+                                      Levar pro LinkedIn
+                                    </button>
+                                  )}
+                                  {msg.modo === "criativa" && (
+                                    <button type="button" onClick={() => { setModo("escrita"); void sendMessage("Escreve a legenda da primeira ideia.", messages, conversaId, "escrita"); }}
+                                      className="h-10 px-3.5 rounded-full border-2 border-[#B9D4F0] bg-[#E3F0FF] text-[#0B4F9C] font-body font-bold text-[0.84375rem]">
+                                      Escrever a legenda
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
                             )}
                             {msg.ideias?.map((i, idx) => {
                               const salva = salvas.has(`${msg.id}:${idx}`);
@@ -566,7 +731,7 @@ export function CriaAIPanel() {
             <div data-tour="cria-ia-input" className="shrink-0 border-t-2 border-border bg-background px-3 md:px-5 pt-2.5 md:pt-3"
               style={{ paddingBottom: isMobile ? "calc(env(safe-area-inset-bottom, 0px) + 10px)" : 16 }}>
               <div className="max-w-[780px] mx-auto space-y-2">
-                {hasMessages && (
+                {hasMessages && modo === "geral" && (
                   <div className="flex gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1">
                     {QUICK_ACTIONS.map((qa) => (
                       <button key={qa.label} type="button" disabled={loading} onClick={() => void sendMessage(qa.build(ctx))}
@@ -589,7 +754,7 @@ export function CriaAIPanel() {
                         void sendMessage(input);
                       }
                     }}
-                    placeholder="Me conta o que você precisa criar..."
+                    placeholder={MODOS.find((m) => m.k === modo)?.placeholder}
                     disabled={loading}
                     rows={1}
                     className="flex-1 border-0 shadow-none focus-visible:ring-0 resize-none min-h-[44px] max-h-32 px-0 py-2.5 text-[1rem] md:text-[0.9375rem] font-body bg-transparent"

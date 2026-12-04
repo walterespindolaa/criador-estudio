@@ -28,7 +28,12 @@ export type MensagemCria = {
   ideias?: IdeiaCria[];
   /** Próximos passos sugeridos pela IA: viram botões embaixo da resposta. */
   sugestoes?: string[];
+  /** Modo da Cria IA em que a mensagem foi feita (04/12/2026). Guardado na
+   *  própria mensagem, então a conversa reabre no modo certo sem mudar a tabela. */
+  modo?: ModoCria;
 };
+
+export type ModoCria = "geral" | "criativa" | "escrita" | "linkedin";
 
 export type ConversaCria = {
   id: string;

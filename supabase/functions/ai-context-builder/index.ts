@@ -1358,6 +1358,70 @@ ${Array.isArray(data.historico) ? data.historico.map((m: any) => `${m.role}: ${m
         // 1000 (era 600): desde 12/10/2026 a resposta termina com o bloco
         // ```cria das ideias (os cartões da Cria IA); com 600 o JSON cortava.
         maxTokens = 1000
+        {
+          /* MODOS DA CRIA IA (Walter, 04/12/2026, mockup aprovado: "tipo aqui no
+             claude, tem uma geral mas algumas especificas" + "precisa ter uma IA
+             focada em linkedin até por que os textos sao diferentes, a estrutura").
+             Geral segue como sempre. Os outros três somam uma instrução por cima. */
+          const modo = String(data.modo ?? 'geral')
+          if (modo === 'criativa' || modo === 'linkedin') {
+            const redes = modo === 'linkedin' ? ['linkedin']
+              : (Array.isArray(data.redes) ? data.redes.map(String).filter((r: string) => ['instagram', 'tiktok', 'linkedin'].includes(r)) : []).slice(0, 3)
+            const alvo = redes.length ? redes : ['instagram']
+            try {
+              const { data: tr } = await supabase.from('content_trends')
+                .select('platform,kind,title,por_que,ganchos,niche,forca').in('platform', alvo)
+                .order('created_at', { ascending: false }).limit(90)
+              const meus = dossie?.nichos?.length ? dossie.nichos : nichosDe(String(data.nicho || ''))
+              const todas = ((tr ?? []) as Array<{ platform: string; kind: string; title: string; por_que: string | null; ganchos: string[] | null; niche: string | null; forca: string | null }>)
+                .filter((x) => x.forca !== 'saindo')
+              const doNicho = todas.filter((x) => meus.some((n) => nichosDe(x.niche).includes(n)))
+              const gerais = todas.filter((x) => !x.niche || nichosDe(x.niche).includes('geral'))
+              const lista = [...doNicho, ...gerais].slice(0, 12)
+              if (lista.length) {
+                operationPrompt += `\n\nTENDÊNCIAS DESTA SEMANA (${alvo.join(', ')}; banco do Cria):\n` + lista.map((x) =>
+                  `- [${x.platform} · ${x.kind}${x.forca ? ` · ${x.forca}` : ''}] ${x.title}${x.por_que ? `. Por que agora: ${x.por_que}` : ''}${x.ganchos?.[0] ? `. Gancho: "${x.ganchos[0]}"` : ''}`).join('\n')
+              }
+            } catch (e) { console.error('[cria-chat] tendências do modo', String(e)) }
+          }
+          if (modo === 'criativa') {
+            operationPrompt += `\n\nMODO CRIATIVA (a pessoa escolheu este modo):
+- Seu trabalho é ideia, gancho e roteiro. Nada de teoria.
+- Cada ideia nasce de UMA tendência da lista acima ou do histórico da pessoa no dossiê (post que mais salvou, assunto que funcionou). Diga de onde veio na "descricao" (ex: "Tendência: POV do preço" ou "Do seu histórico: o post que mais salvou").
+- Pensando pra: ${(Array.isArray(data.redes) && data.redes.length ? data.redes : ['instagram']).join(' e ')}. Adapte o formato à rede (TikTok mais cru e rápido, LinkedIn em texto).
+- Ideias prontas pra gravar numa tarde: gancho exato, formato e o que aparece na tela.`
+          } else if (modo === 'escrita') {
+            const plat = String(data.plataforma ?? 'instagram').toLowerCase()
+            operationPrompt += `\n\nMODO ESCRITA (a pessoa escolheu este modo):
+- Ela traz a ideia ou um texto; você devolve o TEXTO FINAL pronto pra colar, no tom do brandbook dela (está no dossiê). Respeite as palavras proibidas e o jeito de falar do brandbook.
+- Plataforma: ${plat}.${plat === 'linkedin' ? `\n${MODO_LINKEDIN}` : plat === 'youtube' ? `\n${MODO_YOUTUBE}` : plat === 'tiktok' ? '\n- TikTok: legenda curta (1 a 3 linhas), direta, até 5 hashtags.' : '\n- Instagram: primeira linha que segura antes do "mais", parágrafos curtos, UMA chamada pra ação só no fim, 3 hashtags no fim.'}
+- O limite de 250 palavras não vale pro texto final.
+- Sem introdução ("Aqui está sua legenda"): comece direto no texto. Não ofereça versões alternativas a não ser que ela peça.
+- Pedido de ajuste ("mais curta", "mais vendedora", "sem hashtag") vale sobre o ÚLTIMO texto da conversa: reescreva ele inteiro com o ajuste.
+- Depois do texto, numa linha separada, escreva "O que conferi:" e em uma frase o que você checou (ex: sem as palavras proibidas do brandbook, uma ação só no fim, 3 hashtags).
+- "ideias" fica vazio.`
+            maxTokens = 1600
+          } else if (modo === 'linkedin') {
+            const tipo = String(data.tipo_linkedin ?? 'post').toLowerCase()
+            const porTipo: Record<string, string> = {
+              post: 'POST DE TEXTO: abertura de 2 linhas (até uns 200 caracteres, é só o que aparece antes do "ver mais"), depois história real em parágrafos de 1 a 2 frases, a lição em uma frase e uma pergunta no fim.',
+              carrossel: 'CARROSSEL PDF: 6 a 8 páginas, uma ideia por página. Escreva "Página 1:", "Página 2:"... com o texto exato de cada uma (página 1 é a promessa, a última chama pra comentar). Depois, a legenda curta do post que acompanha o PDF.',
+              case: 'CASE DE CLIENTE: abertura com o resultado ou a virada, depois o problema do cliente, o que foi feito (passos concretos), o resultado com número (se não tiver número real, deixe [número] entre colchetes) e a lição. Pergunta no fim.',
+              comentario: 'COMENTÁRIO em post de outra pessoa: 2 a 4 frases que somam (uma experiência ou um dado), sem se vender, sem link, sem "ótimo post".',
+            }
+            operationPrompt += `\n\nMODO LINKEDIN (a pessoa escolheu este modo; o texto é dela, no perfil pessoal):
+${MODO_LINKEDIN}
+- Formato pedido: ${porTipo[tipo] ?? porTipo.post}
+- Voz de profissional ou dono de negócio, primeira pessoa, bastidor e número real do dossiê. O tom do brandbook vale, sem as gírias de Instagram.
+- Nunca ponha link no texto: se houver link, diga que vai no 1º comentário.
+- O limite de 250 palavras não vale pro texto final.
+- Sem introdução: comece direto na abertura. Ajuste pedido ("abertura mais forte", "mais curto") vale sobre o ÚLTIMO texto da conversa: reescreva ele inteiro.
+- Pode usar uma tendência do LinkedIn da lista acima se casar com o pedido.
+- Depois do texto, numa linha separada, escreva "O que conferi:" e em uma frase o que você checou (abertura cabe antes do "ver mais", parágrafos curtos, história, lição e pergunta, sem link no texto).
+- "ideias" fica vazio.`
+            maxTokens = 1800
+          }
+        }
         break
       case 'repurpose-content':
         operationPrompt = `Você é um especialista em repurposing de conteúdo para redes sociais brasileiras.

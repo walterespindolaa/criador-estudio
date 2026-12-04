@@ -142,12 +142,12 @@ export default function Tendencias() {
     if (!lista.length) return;
     registrarUsoTendencias(lista, "tendencias-ideia");
     const nomes = lista.map((t) => `"${t.titulo}"${t.rede !== "instagram" ? ` (${NOME_REDE[t.rede]})` : ""}${t.descricao ? `: ${t.descricao}` : ""}`).join("; ");
-    openCria(`Quero ideias de conteúdo pra minha marca usando ${lista.length > 1 ? "estas tendências" : "esta tendência"}: ${nomes}. Me dá 3 ideias prontas (gancho + formato), no meu tom e nicho, com uma legenda curta em cada.`);
+    openCria(`Quero ideias de conteúdo pra minha marca usando ${lista.length > 1 ? "estas tendências" : "esta tendência"}: ${nomes}. Me dá 3 ideias prontas (gancho + formato), no meu tom e nicho, com uma legenda curta em cada.`, "criativa");
   };
-  /* LinkedIn: o botão escreve o post direto (o modo LinkedIn da Cria IA vem depois). */
+  /* LinkedIn: o botão abre a Cria IA no modo LinkedIn e escreve o post. */
   const escreverLinkedIn = (t: Tendencia) => {
     registrarUsoTendencias([t], "tendencias-linkedin");
-    openCria(`Escreve um post de LinkedIn pra mim usando a tendência "${t.titulo}"${t.descricao ? ` (${t.descricao})` : ""}.${t.ganchos[0] ? ` Abertura de partida: "${t.ganchos[0]}".` : ""} Estrutura do LinkedIn: abertura nas 2 primeiras linhas (antes do "ver mais"), parágrafos de 1 a 2 frases, uma história real minha, a lição e uma pergunta no fim. Sem link no texto e sem emoji em lista. Deixa entre colchetes o que eu preciso completar.`);
+    openCria(`Escreve um post de LinkedIn pra mim usando a tendência "${t.titulo}"${t.descricao ? ` (${t.descricao})` : ""}.${t.ganchos[0] ? ` Abertura de partida: "${t.ganchos[0]}".` : ""} Estrutura do LinkedIn: abertura nas 2 primeiras linhas (antes do "ver mais"), parágrafos de 1 a 2 frases, uma história real minha, a lição e uma pergunta no fim. Sem link no texto e sem emoji em lista. Deixa entre colchetes o que eu preciso completar.`, "linkedin");
   };
   const salvarIdeia = (t: Tendencia) => {
     registrarUsoTendencias([t], "tendencias-salvar-ideia");
