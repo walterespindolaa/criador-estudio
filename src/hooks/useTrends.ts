@@ -9,6 +9,10 @@ const sbFrom = supabase.from.bind(supabase) as unknown as AnyTable;
 
 export type TrendKind = "formato" | "tema" | "gancho" | "data";
 
+export type RedeTendencia = "instagram" | "tiktok" | "linkedin";
+
+/* 04/12/2026 (Walter, mockup aprovado): o robô pesquisa por rede e cada
+   tendência vem "mastigada". Os campos novos podem vir nulos nas levas antigas. */
 export type Trend = {
   id: string;
   kind: TrendKind;
@@ -16,6 +20,16 @@ export type Trend = {
   description: string | null;
   niche: string | null;
   created_at: string;
+  platform: RedeTendencia | null;
+  forca: "subindo" | "pico" | "saindo" | null;
+  por_que: string | null;
+  passos: string[] | null;
+  ganchos: string[] | null;
+  roteiro: string | null;
+  esforco: "baixo" | "medio" | "alto" | null;
+  esforco_tempo: string | null;
+  vale_ate: string | null;
+  serve_pra: string | null;
 };
 
 export function useTrends() {
@@ -24,7 +38,7 @@ export function useTrends() {
     staleTime: 1000 * 60 * 5,
     queryFn: async () => {
       const { data, error } = await sbFrom("content_trends")
-        .select("id,kind,title,description,niche,created_at")
+        .select("id,kind,title,description,niche,created_at,platform,forca,por_que,passos,ganchos,roteiro,esforco,esforco_tempo,vale_ate,serve_pra")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as Trend[];
@@ -46,6 +60,7 @@ export function useRefreshTrends() {
     },
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["content-trends"] });
+      qc.invalidateQueries({ queryKey: ["trend-resumos"] });
       toast.success(`Banco atualizado, ${res?.count ?? 0} tendências.`);
     },
     onError: (e) => {

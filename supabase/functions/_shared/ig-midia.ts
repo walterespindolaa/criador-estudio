@@ -117,6 +117,41 @@ async function codecDoMp4(url: string, bytes: number): Promise<string | null> {
   return null;
 }
 
+// VÍDEO CORTADO NO MEIO (Gabriela, 03/12/2026: vídeo de quase 2 minutos saiu
+// com 40 segundos no perfil do cliente). Um MP4 com o índice no começo toca
+// mesmo faltando o fim do arquivo, e o Bunny ainda mostra a duração cheia:
+// ninguém percebe até publicar. Aqui a conta é feita no próprio arquivo: cada
+// bloco do MP4 diz o seu tamanho, e se a soma passa do que existe, falta pedaço.
+// true = cortado · false = inteiro · null = não deu pra saber (não bloqueia).
+async function mp4Cortado(url: string): Promise<boolean | null> {
+  try {
+    let pos = 0;
+    for (let i = 0; i < 40; i++) {
+      const r = await fetch(url, { headers: { Range: `bytes=${pos}-${pos + 15}` } });
+      const total = Number((r.headers.get('content-range') ?? '').split('/')[1] ?? 0);
+      if (r.status !== 206 || !total) { await r.body?.cancel(); return null; }
+      const b = new Uint8Array(await r.arrayBuffer());
+      if (b.length < 8) return null;
+      const v = new DataView(b.buffer);
+      const tipo = new TextDecoder('latin1').decode(b.subarray(4, 8));
+      // O primeiro bloco diz se é mesmo MP4/MOV; outro formato não se mede assim.
+      if (i === 0 && !['ftyp', 'wide', 'mdat', 'moov', 'free', 'skip'].includes(tipo)) return null;
+      let tam = v.getUint32(0);
+      if (tam === 0) return false; // "vai até o fim do arquivo"
+      if (tam === 1) { if (b.length < 16) return null; tam = Number(v.getBigUint64(8)); }
+      if (tam < 8) return null;
+      pos += tam;
+      if (pos > total) return true;
+      if (total - pos < 16) return false;
+    }
+    return null;
+  } catch { return null; }
+}
+
+async function apagarDoBunny(lib: { id: string; key: string }, guid: string) {
+  await fetch(`https://video.bunnycdn.com/library/${lib.id}/videos/${guid}`, { method: 'DELETE', headers: { AccessKey: lib.key } }).catch(() => null);
+}
+
 // MP4 direto do vídeo (o "MP4 fallback" da biblioteca). Tenta do maior pro menor.
 async function mp4DoBunny(guid: string, cdn: string): Promise<string | null> {
   for (const res of ['1080p', '720p', '480p', '360p']) {
@@ -250,6 +285,18 @@ async function prepararUma(admin: SupabaseClient, dono: string, postId: string, 
       if (info.status === 5 || info.status === 6) throw new Error('O Bunny não conseguiu processar este vídeo. Suba de novo (MP4 ou MOV).');
       if (info.status !== 4) return { ...base, tipo: 'VIDEO', estado: 'processando', erro: 'Vídeo ainda processando. Tente de novo em alguns minutos.' };
 
+      if (await mp4Cortado(`https://${info.lib.cdn}/${guid}/original`)) {
+        // Cópia nossa do Drive: joga fora e copia de novo na próxima passada,
+        // a não ser que o arquivo do Drive já esteja incompleto.
+        if (!ref.bunny_video_id && DRIVE.has(prov) && ref.external_file_id) {
+          if (await mp4Cortado(urlDownloadDrive(ref.external_file_id))) throw new Error('O arquivo deste vídeo no Drive está incompleto. Suba o vídeo de novo.');
+          await apagarDoBunny(info.lib, guid);
+          await gravar(admin, ref.id, { ig_bunny_guid: null });
+          return { ...base, tipo: 'VIDEO', estado: 'processando', erro: 'A cópia do vídeo veio incompleta e está sendo refeita. Tente de novo em alguns minutos.' };
+        }
+        throw new Error('Este vídeo chegou incompleto no Cria e sairia cortado. Suba o vídeo de novo no post.');
+      }
+
       const mp4 = (await originalDoBunny(guid, info.lib.cdn, info.length, info.width)) ?? (await mp4DoBunny(guid, info.lib.cdn));
       if (!mp4) throw new Error('O vídeo está no Bunny mas sem o MP4 direto. Na biblioteca do Bunny, ative "MP4 Fallback" e reprocesse o vídeo.');
       const campos = { ig_url: mp4, ig_tipo: 'VIDEO', ig_largura: info.width || null, ig_altura: info.height || null,
@@ -308,14 +355,27 @@ async function copiarDriveParaBunny(fileId: string, titulo: string): Promise<str
   });
   const v = await criado.json().catch(() => ({}));
   if (!criado.ok || !v.guid) throw new Error('Não consegui preparar o vídeo do Drive (Bunny recusou).');
-  const drive = await baixarDrive(fileId);
-  const up = await fetch(`https://video.bunnycdn.com/library/${lib.id}/videos/${v.guid}`, {
-    method: 'PUT', headers: { AccessKey: lib.key, 'Content-Type': 'application/octet-stream' },
-    body: drive.body, // stream
-    // deno-lint-ignore no-explicit-any
-    ...({ duplex: 'half' } as any),
-  });
-  if (!up.ok) throw new Error('Falha ao copiar o vídeo do Drive pro Bunny. Tente de novo.');
+  // Conta o que passou: conexão que cai no meio pode terminar como se fosse o
+  // fim do arquivo, e o vídeo saía cortado (Gabriela, 03/12/2026).
+  try {
+    const drive = await baixarDrive(fileId);
+    const esperado = Number(drive.headers.get('content-length') ?? 0);
+    let passou = 0;
+    const contador = new TransformStream<Uint8Array, Uint8Array>({
+      transform(pedaco, saida) { passou += pedaco.byteLength; saida.enqueue(pedaco); },
+    });
+    const up = await fetch(`https://video.bunnycdn.com/library/${lib.id}/videos/${v.guid}`, {
+      method: 'PUT', headers: { AccessKey: lib.key, 'Content-Type': 'application/octet-stream' },
+      body: drive.body!.pipeThrough(contador), // stream
+      // deno-lint-ignore no-explicit-any
+      ...({ duplex: 'half' } as any),
+    });
+    if (!up.ok) throw new Error('Falha ao copiar o vídeo do Drive pro Bunny. Tente de novo.');
+    if (esperado && passou !== esperado) throw new Error('A cópia do vídeo do Drive veio incompleta. Tente de novo.');
+  } catch (e) {
+    await apagarDoBunny(lib, v.guid); // não deixa vídeo pela metade na biblioteca
+    throw e;
+  }
   return v.guid as string;
 }
 
@@ -367,7 +427,7 @@ function validar(formato: string, itens: ItemPreparado[]): string[] {
   }
   if (f === 'foto' || f === 'carrossel') {
     prontos.filter(proporcaoRuim).forEach((i) => {
-      erros.push(`A imagem da posição ${i.posicao + 1} está em ${i.largura}x${i.altura}. O Instagram aceita de 4:5 (vertical) até 1.91:1 (horizontal).`);
+      erros.push(`A imagem da posição ${i.posicao + 1} está em ${i.largura}x${i.altura}. A publicação automática do Instagram aceita de 4:5 (1080x1350) até 1.91:1 (horizontal). Exporte em 1080x1350 ou poste pelo celular.`);
     });
   }
   itens.filter((i) => i.estado === 'erro' && i.erro).forEach((i) => erros.push(`Mídia ${i.posicao + 1}: ${i.erro}`));

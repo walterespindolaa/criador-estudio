@@ -72,8 +72,8 @@ export async function montarDossie(
       .eq("user_id", contaId).order("created_at", { ascending: false }).limit(120),
     leve ? Promise.resolve({ data: [] }) : sb.from("user_library_usage").select("item_type, item_id, vezes")
       .eq("user_id", contaId).order("vezes", { ascending: false }).limit(20),
-    leve ? Promise.resolve({ data: [] }) : sb.from("content_trends").select("kind, title, description, niche")
-      .order("created_at", { ascending: false }).limit(80),
+    leve ? Promise.resolve({ data: [] }) : sb.from("content_trends").select("kind, title, description, niche, platform")
+      .order("created_at", { ascending: false }).limit(120),
   ]);
 
   const p = perfil.data ?? {};
@@ -192,13 +192,17 @@ export async function montarDossie(
     if (bib.length) blocos.push(`BIBLIOTECA DO CRIA:\n- ${bib.join("\n- ")}`);
 
     // ── TENDÊNCIAS DO NICHO ──────────────────────────────────────────────
-    const tr = ((tendencias.data ?? []) as { kind: string; title: string; description: string | null; niche: string | null }[]);
+    /* 04/12/2026: o banco agora tem Instagram, TikTok e LinkedIn. Pedido de
+       LinkedIn usa só as do LinkedIn; o resto não recebe as do LinkedIn. */
+    const pedeLinkedIn = /linkedin/i.test(`${opts.formato ?? ""} ${opts.pedido ?? ""}`);
+    const tr = ((tendencias.data ?? []) as { kind: string; title: string; description: string | null; niche: string | null; platform?: string | null }[])
+      .filter((t) => ((t.platform ?? "instagram") === "linkedin") === pedeLinkedIn);
     const doNicho = tr.filter((t) => nichos.some((n) => nichosDe(t.niche).includes(n)));
     const gerais = tr.filter((t) => !t.niche || nichosDe(t.niche).includes("geral"));
     const escolhidas = [...doNicho.slice(0, 6), ...gerais.slice(0, Math.max(2, 8 - doNicho.length))].slice(0, 8);
     if (escolhidas.length) {
       blocos.push(`TENDÊNCIAS DESTA SEMANA (${doNicho.length ? "do nicho dela e gerais" : "gerais"}; use só se casar de verdade com o pedido e com a persona):\n` +
-        escolhidas.map((t) => `- [${t.kind}${t.niche && !nichosDe(t.niche).includes("geral") ? `, ${t.niche}` : ""}] ${t.title}${t.description ? `: ${corta(t.description, 160)}` : ""}`).join("\n"));
+        escolhidas.map((t) => `- [${t.platform && t.platform !== "instagram" ? `${t.platform} · ` : ""}${t.kind}${t.niche && !nichosDe(t.niche).includes("geral") ? `, ${t.niche}` : ""}] ${t.title}${t.description ? `: ${corta(t.description, 160)}` : ""}`).join("\n"));
     }
   }
 

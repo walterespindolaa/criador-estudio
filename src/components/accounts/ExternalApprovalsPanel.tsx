@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useExternalClients, useAllExternalPosts, type ExternalClient, type ExternalPostWithClient } from "@/hooks/useCriaPost";
 import { ExternalClientDialog } from "@/components/accounts/ExternalClientDialog";
+import { useClientesInativos } from "@/hooks/useClientesInativos";
 import { useDragScroll } from "@/hooks/useDragScroll";
 // Ordem padrão (mais recentes) x ordem por data de publicação. Só exibição.
 import { OrdemDataToggle } from "@/components/shared/OrdemDataToggle";
@@ -53,11 +54,21 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
 }) {
   const navigate = useNavigate();
   const { clients } = useExternalClients();
-  const { data: posts = [], isLoading } = useAllExternalPosts();
+  const { data: todosPosts = [], isLoading } = useAllExternalPosts();
+  // Cliente inativo não entra no quadro; o botão no fim mostra (Gabriela, 03/12/2026).
+  const inativos = useClientesInativos();
+  const [verInativos, setVerInativos] = useState(false);
+  const qtdInativos = todosPosts.filter((p) => inativos.has(p.external_client_id)).length;
+  const posts = useMemo(
+    () => (verInativos ? todosPosts : todosPosts.filter((p) => !inativos.has(p.external_client_id))),
+    [todosPosts, inativos, verInativos],
+  );
   const [clientId, setClientId] = useState<string>("");
   const [fixing, setFixing] = useState<ExternalClient | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [busca, setBusca] = useState("");
+  // Colunas de histórico (aprovado/postado) que a pessoa abriu inteiras.
+  const [abertas, setAbertas] = useState<Set<StatusKey>>(new Set());
   const boardRef = useDragScroll<HTMLDivElement>();
 
   const byId = useMemo(() => {
@@ -117,10 +128,10 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
   const allApproved = shown.length > 0 && shown.every((p) => (p.approval_status ?? "pendente") === "aprovado");
   const celebName = clientId ? byId[clientId]?.name ?? null : null;
 
-  const openClient = (ext: ExternalClient | undefined) => {
+  const openClient = (ext: ExternalClient | undefined, postId?: string) => {
     if (!ext) return;
     if (ext.crm_client_id) {
-      navigate(`/socialmidia/clientes/${ext.crm_client_id}/posts`);
+      navigate(`/socialmidia/clientes/${ext.crm_client_id}/posts${postId ? `?post=${postId}` : ""}`);
     } else {
       // Cliente antigo sem vínculo com o cadastro central: pede o vínculo aqui mesmo.
       toast.message("Vincule este cliente ao cadastro central pra abrir a página dele.");
@@ -133,9 +144,9 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
   }
 
   // No modo compacto (página Aprovações), some junto com o título quando não há nada.
-  if (compact && posts.length === 0) return null;
+  if (compact && todosPosts.length === 0) return null;
 
-  if (!compact && posts.length === 0) {
+  if (!compact && todosPosts.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border p-10 text-center">
         <div className="w-12 h-12 rounded-2xl bg-primary/10 grid place-items-center mx-auto mb-3"><Send className="h-5 w-5 text-primary" /></div>
@@ -151,7 +162,7 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
     const wait = daysWaiting(p);
     const dt = dateBR(p.scheduled_date);
     return (
-      <button key={p.id} onClick={() => openClient(c)}
+      <button key={p.id} onClick={() => openClient(c, p.id)}
         className="w-full min-w-0 max-w-full overflow-hidden text-left bg-card border border-border rounded-xl px-3 py-2.5 hover:border-primary/40 hover:shadow-sm transition-all flex items-center gap-2.5">
         <span className="relative w-8 h-8 rounded-lg grid place-items-center text-white text-xs font-display font-bold shrink-0 overflow-hidden"
           style={{ background: c?.color || "#EA4918" }}>
@@ -359,7 +370,7 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
       <div ref={boardRef} className={sections.length > 1 ? "flex gap-3 overflow-x-auto pb-4 -mx-1 px-1 kanban-scroll items-start" : "space-y-2 min-w-0"}>
         {sections.map((s) => {
           const all = ordenarColuna(shown.filter((p) => (p.approval_status ?? "pendente") === s.key));
-          const limited = HISTORY_KEYS.includes(s.key);
+          const limited = HISTORY_KEYS.includes(s.key) && !abertas.has(s.key);
           const list = limited ? all.slice(0, HISTORY_LIMIT) : all;
           const Icon = s.icon;
           return (
@@ -371,12 +382,23 @@ export function ExternalApprovalsPanel({ statusFilter = null, compact = false, t
               <div className="space-y-2">
                 {list.map(card)}
                 {all.length === 0 && <p className="text-center py-8 text-muted-foreground/40 text-[0.6875rem] font-body">vazio</p>}
-                {all.length > list.length && <p className="text-center py-1 text-[0.6875rem] text-muted-foreground font-body">e mais {all.length - list.length}, veja no cliente</p>}
+                {all.length > list.length && (
+                  <button type="button" onClick={() => setAbertas((a) => new Set(a).add(s.key))}
+                    className="w-full text-center py-2 text-[0.6875rem] text-muted-foreground hover:text-foreground font-body underline underline-offset-2">
+                    Ver mais {all.length - list.length}
+                  </button>
+                )}
               </div>
             </div>
           );
         })}
       </div>
+      {!compact && qtdInativos > 0 && (
+        <button type="button" onClick={() => setVerInativos((v) => !v)}
+          className="text-xs font-body text-muted-foreground hover:text-foreground underline underline-offset-2">
+          {verInativos ? "Esconder clientes inativos" : `${qtdInativos} ${qtdInativos === 1 ? "post" : "posts"} de clientes inativos fora do quadro · ver`}
+        </button>
+      )}
       <ExternalClientDialog open={!!fixing} onOpenChange={(o) => { if (!o) setFixing(null); }} client={fixing} />
     </div>
   );

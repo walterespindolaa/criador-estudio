@@ -22,6 +22,12 @@ const POR_ANUNCIO: Record<string, Promessa> = {
   // Cria Post, Radar) ainda não têm destino próprio e caem no Início.
   "cr5-tendencias": "tendencias",
   "sm3-quanto-sobra": "conta",
+  // Vídeos pra quem quer criar e trava (Walter, 03/12/2026: "Sim, sobe").
+  // Os três prometem ideias da semana, que moram nas Tendências. O do roteiro
+  // (in2) e o das Referências (in4) ainda não têm destino e caem no Início.
+  "in1-o-que-postar": "tendencias",
+  "in3-ideia-genial": "tendencias",
+  "in5-constancia": "tendencias",
 };
 
 /** Só vale no começo: depois de 7 dias (o teste) a pessoa já conhece o app, e

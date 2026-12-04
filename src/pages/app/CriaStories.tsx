@@ -212,12 +212,13 @@ export default function CriaStories() {
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-28 md:pb-0 flex flex-col gap-3.5">
       <div className="flex flex-wrap items-end justify-between gap-3" data-tour="stories-abas">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-pink-400 flex items-center justify-center shadow-sm shrink-0">
+          {/* Walter, 04/12/2026: no computador o nome da tela já está na barra de cima; aqui só no celular. */}
+          <div className="md:hidden w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-pink-400 flex items-center justify-center shadow-sm shrink-0">
             <Clapperboard className="h-5 w-5 text-white" strokeWidth={1.75} />
           </div>
           <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Cria Stories</h1>
-            <p className="text-muted-foreground font-body text-sm mt-0.5">Semana de {dm(de)} a {dm(ate)}</p>
+            <h1 className="md:hidden text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Cria Stories</h1>
+            <p className="text-muted-foreground font-body text-sm mt-0.5 md:mt-0 md:font-bold md:text-foreground">Semana de {dm(de)} a {dm(ate)}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -249,6 +250,17 @@ export default function CriaStories() {
           <Button size="sm" variant="outline" className="rounded-full h-8" onClick={() => { setAvisoOk(true); try { localStorage.setItem(AVISO_KEY, "1"); } catch { /* ok */ } }}>Entendi</Button>
         </div>
       )}
+
+      {/* Walter, 04/12/2026: "tinha que ter um atalho la na aba cria stories das
+          tendencias de stories pra ser mais facil". As 3 que estão subindo, cada
+          uma abre o Novo story já com a tendência; "Ver todas" leva pra aba
+          Stories das Tendências. */}
+      <AtalhoTendenciasStories
+        onUsar={(t) => {
+          registrarUsoTendencias([t], "stories-atalho-tendencia");
+          setEditor({ mode: "create", date: dias.includes(diaSel) ? diaSel : hoje, tipo: tipoDoFormato(t.formatoStory), base: { chave: t.chave, titulo: t.titulo, exemplo: t.exemplo ?? undefined } });
+        }}
+        onVerTodas={() => navigate("/app/tendencias?rede=stories")} />
 
       {painel && <MontarSemana key={de} dias={dias} hoje={hoje} nicho={contaAtiva?.niche ?? undefined} chavesIniciais={chavesVindas} onFechar={() => setPainel(false)}
         onSalvo={(dia) => { setSemana(segundaDe(new Date(dia + "T00:00:00"))); setDiaSel(dia); }} />}
@@ -607,5 +619,35 @@ function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode
       <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1.5">{rotulo}</p>
       {children}
     </div>
+  );
+}
+
+/** Faixa "Em alta nos stories" (04/12/2026): atalho pras tendências de stories. */
+function AtalhoTendenciasStories({ onUsar, onVerTodas }: { onUsar: (t: Tendencia) => void; onVerTodas: () => void }) {
+  const { data: todas } = useTendencias();
+  const top = useMemo(() => todas.filter((t) => t.fonte === "story" && t.forca !== "saindo")
+    .sort((a, b) => (a.forca === "subindo" ? 0 : 1) - (b.forca === "subindo" ? 0 : 1)).slice(0, 3), [todas]);
+  if (!top.length) return null;
+  return (
+    <section aria-label="Tendências de stories" className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[0.75rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">Em alta nos stories esta semana</h2>
+        <button type="button" onClick={onVerTodas} className="h-9 px-1 text-[0.8125rem] font-body font-bold text-primary">Ver todas</button>
+      </div>
+      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-1">
+        {top.map((t) => (
+          <button key={t.chave} type="button" onClick={() => onUsar(t)}
+            className="shrink-0 w-[230px] md:w-auto md:flex-1 text-left rounded-[18px] bg-card border border-border hover:border-primary/50 p-3 flex flex-col gap-1.5 transition-colors">
+            <span className="flex flex-wrap gap-1">
+              <span className="text-[0.65625rem] font-body font-bold rounded-full px-2 py-px bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200">{NOME_TIPO[tipoDoFormato(t.formatoStory)]}</span>
+              {t.forca === "subindo" && <span className="text-[0.65625rem] font-body font-bold rounded-full px-2 py-px bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Subindo</span>}
+              {t.forca === "pico" && <span className="text-[0.65625rem] font-body font-bold rounded-full px-2 py-px bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200">No pico</span>}
+            </span>
+            <b className="font-display font-bold text-[0.9375rem] leading-snug text-foreground line-clamp-2">{t.titulo}</b>
+            <span className="text-[0.75rem] font-body font-bold text-primary mt-auto">Criar este story</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
