@@ -128,8 +128,9 @@ export default function Lixeira() {
       <div data-tour="lixeira-header" className="flex items-center gap-3 sm:gap-4 mb-4">
         <Cesto className="w-14 h-12 sm:w-[86px] sm:h-[72px] shrink-0" />
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight leading-none">Lixeira</h1>
-          <p className="text-muted-foreground font-body text-[0.8125rem] mt-1.5">
+          {/* Walter, 04/12/2026: no computador o nome da tela já está na barra de cima; aqui só no celular. */}
+          <h1 className="md:hidden text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight leading-none">Lixeira</h1>
+          <p className="text-muted-foreground font-body text-[0.8125rem] mt-1.5 md:mt-0">
             {todos.length === 0 ? `O que você excluir fica aqui por ${DIAS} dias.` : (
               <>
                 {todos.length} {todos.length === 1 ? "item" : "itens"}

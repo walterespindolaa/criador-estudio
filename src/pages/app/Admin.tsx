@@ -393,11 +393,12 @@ const AdminInner = () => {
             título ficava com largura zero: "Painel Admin" saía uma letra por
             linha. Agora a linha quebra: título em cima, botões embaixo. */}
         <div className="flex flex-wrap items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-orange-500 flex items-center justify-center shadow-sm shrink-0">
+          {/* Walter, 04/12/2026: no computador o nome da tela já está na barra de cima; aqui só no celular. */}
+          <div className="md:hidden w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-orange-500 flex items-center justify-center shadow-sm shrink-0">
             <Shield className="h-5 w-5 text-white" strokeWidth={1.75} />
           </div>
           <div className="min-w-0 flex-1 basis-[200px]">
-            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">
+            <h1 className="md:hidden text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">
               Painel Admin
             </h1>
             <p className="text-sm text-muted-foreground font-body mt-0.5">
