@@ -141,6 +141,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    /* App de loja (04/12/2026): solta o aparelho do push antes de sair, enquanto a
+       sessão ainda vale. Espera no máximo 3 s pra não travar o botão de sair. */
+    if (ehAppNativo()) {
+      await Promise.race([
+        import("@/lib/pushApp").then((m) => m.soltarAparelho()).catch(() => {}),
+        new Promise((r) => setTimeout(r, 3000)),
+      ]);
+    }
     await supabase.auth.signOut();
     try { localStorage.removeItem("cf_active_account"); } catch { /* ignore */ }
     queryClient.clear();

@@ -6,6 +6,7 @@ import { useActiveAccount } from "@/contexts/AccountContext";
 import { ehAppNativo } from "@/lib/nativo";
 import { hojeBR } from "@/lib/date-br";
 import { calcularSequencia } from "@/lib/sequencia";
+import { prepararPushApp, registrarSeLiberado } from "@/lib/pushApp";
 import { contarParaIcone, definirContador, marcarAvisos, type PostParaAviso } from "@/lib/avisosNativos";
 import { inicioDaSemana, montarDadosWidget, salvarDadosWidget, type PostDaSemana } from "@/lib/widgetNativo";
 import { buscarPapeis, buscarPrestador, buscarSocial, contadorDoPapel, papelDaRota, type Papel } from "@/lib/widgetPapeis";
@@ -99,6 +100,9 @@ export function AvisosDoDia() {
       } catch { /* sem plugin */ }
     };
     void atualizar();
+    /* Push do app (04/12/2026): o mesmo aviso do sino que o PWA recebe. Registra
+       o aparelho de novo a cada abertura, porque a Apple pode trocar o token. */
+    void prepararPushApp((rota) => navigate(rota)).then(registrarSeLiberado).catch(() => {});
 
     const tirar: (() => void)[] = [];
     import("@capacitor/app").then(({ App }) => {

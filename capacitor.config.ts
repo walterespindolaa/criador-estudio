@@ -13,6 +13,13 @@ const config: CapacitorConfig = {
     backgroundColor: "#FFFFFF",
     contentInset: "never",
   },
+  plugins: {
+    // Push do app (04/12/2026): com o app aberto, o aviso aparece como banner e
+    // fica na central, igual ao que acontece com ele fechado.
+    PushNotifications: {
+      presentationOptions: ["badge", "sound", "banner", "list"],
+    },
+  },
 };
 
 export default config;
