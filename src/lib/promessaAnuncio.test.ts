@@ -15,6 +15,10 @@ describe("promessa do anúncio", () => {
     expect(promessaDoAnuncio("sm3-quanto-sobra")).toBe("conta");
     expect(promessaDoAnuncio("cr5-tendencias")).toBe("tendencias");
     expect(promessaDoAnuncio("sm5-cria-radar")).toBeNull();
+    expect(promessaDoAnuncio("in1-o-que-postar")).toBe("tendencias");
+    expect(promessaDoAnuncio("in3-ideia-genial")).toBe("tendencias");
+    expect(promessaDoAnuncio("in5-constancia")).toBe("tendencias");
+    expect(promessaDoAnuncio("in2-o-que-falar")).toBeNull();
   });
 
   it("anúncio sem promessa, sem código ou valor estranho não vira nada", () => {
