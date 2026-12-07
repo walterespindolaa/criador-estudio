@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { apnsConfigurado, enviarApns, type AparelhoApple } from "../_shared/apns.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -47,6 +48,11 @@ serve(async (req) => {
     const priv = Deno.env.get("VAPID_PRIVATE_KEY");
     if (!pub || !priv) return json({ error: "vapid_not_configured" }, 500);
     webpush.setVapidDetails("mailto:contato@criasocialclub.com.br", pub, priv);
+    const aud = audience ?? "todos";
+
+    /* App de loja (Walter, 04/12/2026): o mesmo aviso vai pelo APNs pros iPhones
+       com o app. Roda junto com o PWA e não atrasa nem derruba o envio da web. */
+    const apple = enviarProApp(svc, { user_id, aud, title: title || "Cria", body: message, url: url || "/app" });
 
     let q = svc.from("push_subscriptions").select("endpoint, p256dh, auth, user_id, profiles!inner(account_type)");
     if (user_id) q = q.eq("user_id", user_id);
@@ -58,7 +64,6 @@ serve(async (req) => {
       return json({ error: "query_failed", detalhe: erroSubs.message }, 500);
     }
 
-    const aud = audience ?? "todos";
     const filtered = (subs ?? []).filter((s: { profiles?: { account_type?: string | null } }) => {
       if (user_id) return true; // alvo específico: manda pra todos os aparelhos dele
       const at = s.profiles?.account_type ?? null;
@@ -96,14 +101,64 @@ serve(async (req) => {
     if (stale.length) await svc.from("push_subscriptions").delete().in("endpoint", stale);
     /* Devolve o diagnóstico junto: quem chamou consegue mostrar na tela o
        motivo real em vez de um "não foi possível" que não ajuda ninguém. */
+    const app = await apple;
     return json({
       ok: true, sent,
       aparelhos: list.length,
       removidos: stale.length,
       falhas: falhas.slice(0, 5),
+      app,
     });
   } catch (e) {
     console.error("[send-push] error:", e);
     return json({ error: "internal_error" }, 500);
   }
 });
+
+// O cliente do serviço já tipado como "any" no createClient sem tipos do banco.
+// deno-lint-ignore no-explicit-any
+type Svc = any;
+
+/* Envio pro app de loja. Sem a chave da Apple nos segredos, não faz nada. Mesmo
+   filtro de público do PWA: alvo específico manda pra todos os aparelhos dele;
+   aviso geral respeita social mídia ou criadora pelo account_type. */
+async function enviarProApp(
+  svc: Svc,
+  a: { user_id?: string; aud: string; title: string; body: string; url: string },
+): Promise<{ ligado: boolean; sent?: number; aparelhos?: number; removidos?: number; falhas?: { status: number; motivo?: string }[] }> {
+  if (!apnsConfigurado()) return { ligado: false };
+  try {
+    let q = svc.from("push_aparelhos").select("token, ambiente, user_id").eq("plataforma", "ios");
+    if (a.user_id) q = q.eq("user_id", a.user_id);
+    const { data, error } = await q;
+    if (error) { console.error("[send-push] aparelhos do app:", error); return { ligado: true, sent: 0, falhas: [{ status: 0, motivo: error.message }] }; }
+    let lista = (data ?? []) as (AparelhoApple & { user_id: string })[];
+    if (!a.user_id && a.aud !== "todos" && lista.length) {
+      const ids = [...new Set(lista.map((x) => x.user_id))];
+      const { data: perfis } = await svc.from("profiles").select("id, account_type").in("id", ids);
+      const tipo = new Map(((perfis ?? []) as { id: string; account_type: string | null }[]).map((p) => [p.id, p.account_type]));
+      lista = lista.filter((x) => (a.aud === "social" ? tipo.get(x.user_id) === "manager" : tipo.get(x.user_id) !== "manager"));
+    }
+    let sent = 0;
+    const mortos: string[] = [];
+    const trocar: { token: string; ambiente: string }[] = [];
+    const falhas: { status: number; motivo?: string }[] = [];
+    for (let i = 0; i < lista.length; i += 50) {
+      const lote = lista.slice(i, i + 50);
+      const res = await Promise.all(lote.map((x) => enviarApns(x, { title: a.title, body: a.body, url: a.url })));
+      res.forEach((r, j) => {
+        if (r.ok && r.ambiente !== lote[j].ambiente) trocar.push({ token: lote[j].token, ambiente: r.ambiente });
+        if (r.ok) { sent++; return; }
+        if (r.morto) { mortos.push(lote[j].token); return; }
+        console.error(`[send-push] APNs falhou ${r.status}:`, r.motivo);
+        falhas.push({ status: r.status, motivo: r.motivo });
+      });
+    }
+    if (mortos.length) await svc.from("push_aparelhos").delete().in("token", mortos);
+    for (const t of trocar) await svc.from("push_aparelhos").update({ ambiente: t.ambiente }).eq("token", t.token);
+    return { ligado: true, sent, aparelhos: lista.length, removidos: mortos.length, falhas: falhas.slice(0, 5) };
+  } catch (e) {
+    console.error("[send-push] app:", e);
+    return { ligado: true, sent: 0, falhas: [{ status: 0, motivo: String((e as Error)?.message ?? e).slice(0, 200) }] };
+  }
+}
