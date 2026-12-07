@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Flag, Loader2, Star, Trash2 } from "lucide-react";
+import { ArrowRight, Flag, Loader2, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { confirmar } from "@/components/shared/Confirm";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import {
 import { PRECO_DESTAQUE, PRECO_DESTAQUE_PIX, nomeFuncao, quandoFoi, type PaginaCriakutDados } from "@/lib/criakut";
 import { Avatar, DenunciarDialog, SeloDestaque } from "./Pecas";
 import { CapaComunidade } from "./CapaComunidade";
+import { cn } from "@/lib/utils";
 
 /* BLOCOS DA PÁGINA (Fase 3, mockup aprovado em 14/10/2026):
    Recados (centro), Quem visitou, Comunidades e o cartão do Destaque
@@ -83,31 +84,70 @@ export function Recados({ dados, modoDono, embutido = false }: { dados: PaginaCr
   );
 }
 
-export function QuemVisitou({ dados }: { dados: PaginaCriakutDados }) {
+/* ATIVIDADE (Walter, 07/12/2026, mockup aprovado): na minha página, "Quem
+   visitou", "Quem segue" e "Comunidades" eram três blocos quase sempre vazios.
+   Viraram um só: três números em cima e, embaixo, só o que existe. */
+export function AtividadeMinha({ dados }: { dados: PaginaCriakutDados }) {
   const navigate = useNavigate();
   const base = useBaseCriakut();
   const q = useMinhasVisitas(true);
   const salvar = useSalvarPerfilCriakut();
   const v = q.data;
   const mostrar = v?.mostrar ?? dados.mostrar_visitas ?? true;
+  const visitas = mostrar ? (v?.lista ?? []) : [];
+  const coms = dados.comunidades ?? [];
+  const numeros: [number | string, string][] = [
+    [mostrar ? (v?.total_mes ?? "…") : "–", "visitas no mês"],
+    [dados.seguidores, "seguem"],
+    [coms.length, coms.length === 1 ? "comunidade" : "comunidades"],
+  ];
+  const linhaAvatares = (rotulo: string, gente: { slug: string; nome: string; foto_url: string | null }[]) => gente.length > 0 && (
+    <div className="mt-3">
+      <p className="mb-1.5 text-[0.6875rem] font-semibold text-muted-foreground">{rotulo}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {gente.slice(0, 10).map((p) => (
+          <button key={p.slug} type="button" title={p.nome} onClick={() => navigate(`${base}/${p.slug}`)}>
+            <Avatar nome={p.nome} foto={p.foto_url} className="h-8 w-8 rounded-xl text-[0.625rem]" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
   return (
     <div className={card}>
-      <p className={titulo}>Quem visitou {v && <span className="normal-case tracking-normal font-semibold text-muted-foreground">{v.total_mes} no mês</span>}</p>
-      {q.isLoading ? <Loader2 className="mx-auto my-3 h-4 w-4 animate-spin text-muted-foreground" />
-        : !mostrar ? <p className="text-[0.75rem] text-muted-foreground">Desligado.</p>
-        : (v?.lista.length ?? 0) === 0 ? <p className="text-[0.75rem] text-muted-foreground">Ninguém nos últimos 30 dias.</p>
-        : <div className="flex flex-wrap gap-1.5">
-            {v!.lista.slice(0, 12).map((p) => (
-              <button key={p.slug} type="button" title={`${p.nome} · ${quandoFoi(p.ultima)}`} onClick={() => navigate(`${base}/${p.slug}`)}>
-                <Avatar nome={p.nome} foto={p.foto_url} className="h-9 w-9 rounded-xl text-[0.6875rem]" />
-              </button>
-            ))}
-          </div>}
-      <label className="mt-2.5 flex items-center gap-2 text-[0.71875rem] text-muted-foreground"
-        title="Se desligar, você some da lista dos outros e também não vê quem visitou a sua.">
-        <Switch checked={mostrar} disabled={salvar.isPending} className="scale-90" onCheckedChange={(on) => salvar.mutate({ mostrar_visitas: on }, { onSuccess: () => void q.refetch() })} />
-        <span>Mostrar visitas (vale nos dois sentidos)</span>
-      </label>
+      <p className={cn(titulo, "text-muted-foreground")}>Atividade · 30 dias</p>
+      <div className="grid grid-cols-3 text-center">
+        {numeros.map(([n, l]) => (
+          <div key={l} className="text-[0.6875rem] leading-tight text-muted-foreground">
+            <b className="block font-display text-[1.25rem] font-extrabold text-foreground">{n}</b>{l}
+          </div>
+        ))}
+      </div>
+      {linhaAvatares("Visitaram", visitas.map((p) => ({ ...p, nome: `${p.nome} · ${quandoFoi(p.ultima)}` })))}
+      {linhaAvatares("Seguem", dados.quem_segue)}
+      {coms.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {coms.slice(0, 6).map((c) => (
+            <button key={c.slug} type="button" onClick={() => navigate(`${base}?aba=comunidades&c=${c.slug}`)}
+              className="rounded-full bg-muted px-2.5 py-1 text-[0.71875rem] font-semibold hover:bg-muted/70">{c.nome}</button>
+          ))}
+        </div>
+      )}
+      <div className="mt-3 border-t border-border pt-2.5 text-[0.75rem] text-muted-foreground">
+        {!dados.publicado && visitas.length === 0
+          ? <>Apareça na busca pra começar a receber visitas. </>
+          : null}
+        {coms.length === 0 && (
+          <button type="button" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400" onClick={() => navigate(`${base}?aba=comunidades`)}>
+            Ver comunidades <ArrowRight className="inline h-3 w-3" />
+          </button>
+        )}
+        <label className="mt-2 flex items-center gap-2 text-[0.71875rem]"
+          title="Se desligar, você some da lista dos outros e também não vê quem visitou a sua.">
+          <Switch checked={mostrar} disabled={salvar.isPending} className="scale-90" onCheckedChange={(on) => salvar.mutate({ mostrar_visitas: on }, { onSuccess: () => void q.refetch() })} />
+          <span>Mostrar visitas (vale nos dois sentidos)</span>
+        </label>
+      </div>
     </div>
   );
 }
@@ -137,6 +177,11 @@ export function ComunidadesDaPagina({ dados }: { dados: PaginaCriakutDados }) {
 export function CartaoDestaque() {
   const q = useMeuDestaque();
   const stripe = useDestaqueStripe();
+  /* DESTAQUE DISCRETO (Walter, 07/12/2026, mockup aprovado): o cartão laranja
+     era a coisa mais chamativa da página e vinha antes de completar o perfil.
+     Agora é uma linha embaixo da Atividade, só com a página no ar, e o cartão
+     completo abre no "Ver". */
+  const [aberto, setAberto] = useState(false);
   const d = q.data;
   if (!d) return null;
   if (d.ativo) {
@@ -163,7 +208,20 @@ export function CartaoDestaque() {
       </div>
     );
   }
-  if (!d.a_venda || d.motivo === "criadora") return null;
+  if (!d.a_venda || d.motivo) return null;
+  if (!aberto) {
+    return (
+      <button type="button" onClick={() => setAberto(true)}
+        className="flex w-full items-center gap-3 rounded-[18px] border border-primary/25 bg-primary/5 p-3.5 text-left hover:border-primary/50">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><Star className="h-4 w-4 fill-current" /></span>
+        <span className="min-w-0 flex-1 leading-snug">
+          <b className="block text-[0.875rem]">Apareça primeiro</b>
+          <span className="text-[0.75rem] text-muted-foreground">Topo da busca · <span className="whitespace-nowrap">{PRECO_DESTAQUE}/mês</span></span>
+        </span>
+        <span className="shrink-0 text-[0.78125rem] font-bold text-primary">Ver <ArrowRight className="inline h-3 w-3" /></span>
+      </button>
+    );
+  }
   return (
     <div className="rounded-[22px] bg-gradient-to-br from-primary to-[#c2390f] p-[18px] text-primary-foreground">
       <span className="inline-flex items-center gap-0.5 rounded-full bg-card px-2 py-0.5 text-[0.625rem] font-bold text-primary"><Star className="h-2.5 w-2.5 fill-current" /> DESTAQUE</span>
@@ -174,7 +232,6 @@ export function CartaoDestaque() {
         <li>Visitas e pedidos do mês aqui no cartão</li>
       </ul>
       <p className="font-display text-[1.625rem] font-extrabold">{PRECO_DESTAQUE}<small className="text-[0.8125rem] font-medium"> /mês</small></p>
-      {d.motivo === "escondida" && <p className="mt-1 text-[0.71875rem] opacity-90">Deixe sua página visível na busca pra poder ativar.</p>}
       <Button size="sm" className="mt-2.5 w-full rounded-xl bg-card text-primary hover:bg-white/90" disabled={!d.pode_comprar || stripe.isPending}
         onClick={() => stripe.mutate("comprar")}>
         {stripe.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Quero destaque no cartão
