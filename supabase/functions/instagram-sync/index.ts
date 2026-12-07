@@ -622,6 +622,13 @@ Deno.serve(async (req) => {
       .select('id,access_token,external_account_id,crm_client_id')
       .eq('user_id', userId).eq('provider', 'instagram');
     if (outraConta) consulta = consulta.is('crm_client_id', null);
+    /* SÓ O CLIENTE DA TELA (Walter, 07/12/2026). O "Atualizar" do painel de um
+       cliente rodava TODAS as conexões da social mídia em fila (7 contas, até 150
+       posts cada) e a função estourava os 150 s antes de chegar na conta pedida:
+       a @nutriannaspanholi ficava com "Atualizado às 02:20" mesmo depois do clique.
+       Com `crm_client_id`, sincroniza só aquela conexão. Sem ele, segue como antes. */
+    const soCliente = !outraConta && typeof corpo?.crm_client_id === 'string' ? corpo.crm_client_id : null;
+    if (soCliente) consulta = consulta.eq('crm_client_id', soCliente);
     const { data: conns } = await consulta;
     const list = (conns ?? []) as unknown as Conn[];
     if (!list.length) return json({ error: 'not_connected' }, 400);
