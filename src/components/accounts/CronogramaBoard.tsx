@@ -392,7 +392,8 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
         // O primeiro vai pro reference_url e os demais entram no roteiro pra não sumirem.
         const refs = parseRefLinks(it.ref_url);
         const extrasRef = refs.slice(1);
-        const roteiro = [it.description || "", extrasRef.length ? `Referências extras:\n${extrasRef.join("\n")}` : ""]
+        // Observações do post = descrição do item (objetivo, público, pilar) + links extras.
+        const notas = [it.description || "", extrasRef.length ? `Referências extras:\n${extrasRef.join("\n")}` : ""]
           .filter(Boolean).join("\n\n") || null;
         // Nasce EM PRODUCAO (mesma coluna/estado de um post novo do board). "pendente"
         // mandaria pro cliente um post ainda sem midia; a social midia libera pro cliente
@@ -406,10 +407,13 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
           title: it.title || nomeCurtoDaCopy(it.copy) || "Sem nome",
           platform: "instagram",
           format: tipoParaFormato(it.type),
-          // No cronograma "copy" e a LEGENDA e "description" e o ROTEIRO/ideia. Cada um vai
-          // pro campo certo do post (antes a legenda ia pro caption errado e a copy sumia).
-          caption: it.copy || null,
-          script: roteiro,
+          // Gabriela, 07/12/2026: no cronograma o campo "copy" é o ROTEIRO / copy do
+          // conteúdo (texto dos slides, roteiro do reels), não a legenda. Vai pro
+          // Roteiro / copy do post, que não tem limite; a legenda nasce vazia. A
+          // descrição (objetivo, público, pilar) vai pras Observações de quem produz.
+          caption: null,
+          script: it.copy || null,
+          notes: notas,
           // A linha editorial acompanha o item na conversão: a etiqueta segue
           // o post até publicar, como o Walter pediu.
           editorial_line_id: it.editorial_line_id ?? null,
@@ -638,7 +642,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
                             {/* Copy em caixinha própria (separada do nome) */}
                             {it.copy && (
                               <div className="mt-1.5 rounded-xl bg-primary/[0.04] border border-primary/15 px-3 py-2">
-                                <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-primary/70 mb-0.5">Copy</p>
+                                <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-primary/70 mb-0.5">Roteiro / copy</p>
                                 <p className="text-[0.78125rem] font-body text-foreground leading-relaxed whitespace-pre-wrap line-clamp-6">{it.copy}</p>
                               </div>
                             )}
@@ -722,7 +726,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
             <div className="flex items-center gap-3 text-left" style={formatColorVars(formatoPraCor(f.type))}>
               <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl", FORMAT_CHIP_SOLID_CLASS)}><IconeTipo className="h-5 w-5" /></span>
               <div className="min-w-0">
-                <DialogTitle className="font-display text-xl font-extrabold">{copyFull ? "Copy do post" : editing ? "Editar item" : "Novo item"}</DialogTitle>
+                <DialogTitle className="font-display text-xl font-extrabold">{copyFull ? "Roteiro / copy" : editing ? "Editar item" : "Novo item"}</DialogTitle>
                 <p className="text-xs font-body text-muted-foreground">{rotuloDoTipo(f.type ?? "Reels")}{f.date ? ` · dia ${f.date.slice(8, 10)}/${f.date.slice(5, 7)}` : " · sem data ainda"}</p>
               </div>
             </div>
@@ -736,7 +740,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
             <div className="py-2 flex flex-col min-h-[60vh]">
               <ContadorCopy texto={f.copy ?? ""} />
               <Textarea autoFocus value={f.copy ?? ""} onChange={(e) => setF((p) => ({ ...p, copy: e.target.value }))}
-                placeholder="A legenda/copy do post" className="rounded-xl resize-none flex-1 mt-1 text-[0.9375rem] leading-relaxed" />
+                placeholder="Texto dos slides, roteiro do reels, falas…" className="rounded-xl resize-none flex-1 mt-1 text-[0.9375rem] leading-relaxed" />
             </div>
           ) : (
           <div className="grid gap-x-6 gap-y-3 py-2 md:grid-cols-[1.35fr_1fr]">
@@ -747,16 +751,16 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
                   formulário e é onde a pessoa passa mais tempo. */}
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <Label className="text-xs">Copy</Label>
+                  <Label className="text-xs">Roteiro / copy</Label>
                   <button type="button" onClick={() => setCopyFull(true)}
                     className="inline-flex items-center gap-1 text-[0.6875rem] font-body text-muted-foreground hover:text-foreground transition-colors">
                     <Maximize2 className="h-3 w-3" /> Tela cheia
                   </button>
                 </div>
-                <Textarea value={f.copy ?? ""} onChange={(e) => setF((p) => ({ ...p, copy: e.target.value }))} rows={12} placeholder="A legenda/copy do post" className="rounded-xl resize-y min-h-[180px] mt-1" />
+                <Textarea value={f.copy ?? ""} onChange={(e) => setF((p) => ({ ...p, copy: e.target.value }))} rows={12} placeholder="Texto dos slides, roteiro do reels, falas…" className="rounded-xl resize-y min-h-[180px] mt-1" />
                 <ContadorCopy texto={f.copy ?? ""} />
               </div>
-              <div><Label className="text-xs">Descrição</Label><Textarea value={f.description ?? ""} onChange={(e) => setF((p) => ({ ...p, description: e.target.value }))} rows={5} placeholder="Roteiro, ideia, o que gravar…" className="rounded-xl resize-y min-h-[96px] mt-1" /></div>
+              <div><Label className="text-xs">Descrição</Label><Textarea value={f.description ?? ""} onChange={(e) => setF((p) => ({ ...p, description: e.target.value }))} rows={5} placeholder="Objetivo, público, pilar, o que quem produz precisa saber…" className="rounded-xl resize-y min-h-[96px] mt-1" /></div>
             </div>
 
             {/* ── Coluna das escolhas ── */}
@@ -845,27 +849,14 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
   );
 }
 
-/* CONTADOR DA COPY (Walter, 23/09/2026). Dois números que mudam a escrita
-   enquanto ela acontece, não depois: o Instagram dobra a legenda com "...mais"
-   a partir de ~125 caracteres (então o que prende o leitor precisa caber antes
-   disso) e corta de vez em 2.200. Só avisa, nunca bloqueia: às vezes a legenda
-   longa é proposital. */
-const LIMITE_IG = 2200;
-const DOBRA_IG = 125;
+/* CONTADOR DO ROTEIRO / COPY. Era o contador de legenda do Instagram (Walter,
+   23/09/2026), com aviso de dobra em 125 e limite de 2.200. Gabriela, 07/12/2026:
+   este campo é o roteiro (texto dos slides), não a legenda, e não tem limite.
+   Fica só a contagem, sem aviso vermelho. */
 function ContadorCopy({ texto }: { texto: string }) {
   const n = texto.length;
   if (n === 0) return null;
-  const estourou = n > LIMITE_IG;
-  return (
-    <p className={`text-[0.6875rem] font-body mt-1 ${estourou ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
-      {n.toLocaleString("pt-BR")} caracteres
-      {estourou
-        ? ` · passou do limite do Instagram (${LIMITE_IG.toLocaleString("pt-BR")})`
-        : n > DOBRA_IG
-          ? ` · o Instagram dobra em ${DOBRA_IG}, prenda o leitor antes disso`
-          : ""}
-    </p>
-  );
+  return <p className="text-[0.6875rem] font-body mt-1 text-muted-foreground">{n.toLocaleString("pt-BR")} caracteres</p>;
 }
 
 /* NOME CURTO A PARTIR DA COPY (Gabriela, 23/09/2026)
