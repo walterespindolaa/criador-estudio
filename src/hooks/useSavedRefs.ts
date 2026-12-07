@@ -65,6 +65,9 @@ async function fetchPreview(url: string): Promise<Partial<SavedRef>> {
 function detectPlatform(url: string): string {
   if (/tiktok\.com/i.test(url)) return "tiktok";
   if (/instagram\.com/i.test(url)) return "instagram";
+  // 07/12/2026: links do LinkedIn e do YouTube compartilhados pro Cria.
+  if (/linkedin\.com\/|\/\/lnkd\.in\//i.test(url)) return "linkedin";
+  if (/youtube\.com\/|\/\/youtu\.be\//i.test(url)) return "youtube";
   return "outro";
 }
 

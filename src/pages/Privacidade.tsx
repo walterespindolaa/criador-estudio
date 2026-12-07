@@ -20,7 +20,7 @@ export default function Privacidade() {
           Política de Privacidade
         </h1>
         <p className="text-muted-foreground text-sm mb-12">
-          Última atualização: 27 de novembro de 2026 · Versão 1.4
+          Última atualização: 7 de dezembro de 2026 · Versão 1.5
         </p>
 
         <section className="prose prose-sm max-w-none space-y-8 text-foreground">
@@ -53,9 +53,38 @@ export default function Privacidade() {
             </p>
             <p className="text-muted-foreground leading-relaxed mb-2">
               <strong className="text-foreground">Dados de pagamento:</strong>{" "}
-              processados exclusivamente pela Stripe, não armazenamos números
-              de cartão. Recebemos apenas identificadores não-sensíveis
-              (stripe_customer_id, stripe_subscription_id).
+              no site, processados pela Stripe; no app do iPhone, pela Apple
+              (compra pela App Store). Não armazenamos números de cartão.
+              Recebemos apenas identificadores não-sensíveis (da Stripe, os ids
+              de cliente e assinatura; da Apple, o recibo assinado da compra,
+              que diz o plano e a validade).
+            </p>
+            {/* Versão 1.5 (Walter, 07/12/2026, pendência da ficha da App
+                Store): entram telefone, Pix, cidade, entrar com Apple e
+                Google, notificação no aparelho e Face ID. */}
+            <p className="text-muted-foreground leading-relaxed mb-2">
+              <strong className="text-foreground">Dados opcionais de perfil:</strong>{" "}
+              número de WhatsApp (no cadastro ou no perfil de prestador; só
+              entra na comunidade do Cria no WhatsApp se você aceitar), cidade
+              que você digita no perfil (não usamos GPS) e chave Pix, se você
+              participa do programa de indicação e quer receber a comissão.
+            </p>
+            <p className="text-muted-foreground leading-relaxed mb-2">
+              <strong className="text-foreground">Entrar com Google ou com a Apple:</strong>{" "}
+              recebemos o nome e o e-mail que o Google ou a Apple liberam. Com a
+              Apple você pode esconder seu e-mail; aí recebemos um endereço de
+              encaminhamento da própria Apple.
+            </p>
+            <p className="text-muted-foreground leading-relaxed mb-2">
+              <strong className="text-foreground">Notificações no aparelho:</strong>{" "}
+              se você permitir os avisos no app, guardamos o código de
+              notificação do seu aparelho (token) pra mandar os lembretes. Ele é
+              apagado quando você sai da conta.
+            </p>
+            <p className="text-muted-foreground leading-relaxed mb-2">
+              <strong className="text-foreground">Face ID e Touch ID:</strong>{" "}
+              a trava do app usa a biometria do próprio iPhone. Ela fica no
+              aparelho; o Cria nunca recebe nem guarda seu rosto ou digital.
             </p>
             <p className="text-muted-foreground leading-relaxed mb-2">
               <strong className="text-foreground">Dados técnicos:</strong>{" "}
@@ -128,7 +157,20 @@ export default function Privacidade() {
               </li>
               <li>
                 <strong className="text-foreground">Stripe:</strong> processamento
-                de pagamentos (dados de cobrança)
+                de pagamentos no site (dados de cobrança)
+              </li>
+              <li>
+                <strong className="text-foreground">Apple:</strong> assinatura
+                pela App Store, Entrar com a Apple e entrega das notificações no
+                iPhone
+              </li>
+              <li>
+                <strong className="text-foreground">Google:</strong> Entrar com o
+                Google
+              </li>
+              <li>
+                <strong className="text-foreground">WhatsApp (Meta):</strong>{" "}
+                comunidade do Cria, só se você entrar
               </li>
               <li>
                 <strong className="text-foreground">Google Gemini:</strong>{" "}

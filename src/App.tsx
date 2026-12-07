@@ -48,6 +48,7 @@ const IndicacaoParceira = lazy(() => import("./pages/IndicacaoParceira"));
 const EmailPronto = lazy(() => import("./pages/EmailPronto"));
 const ConfirmarEmail = lazy(() => import("./pages/ConfirmarEmail"));
 const Privacidade = lazy(() => import("./pages/Privacidade"));
+const Suporte = lazy(() => import("./pages/Suporte"));
 const ExcluirDados = lazy(() => import("./pages/ExcluirDados"));
 import { UpdatePrompt } from "@/components/UpdatePrompt";
 import { ConfirmHost } from "@/components/shared/Confirm";
@@ -346,6 +347,7 @@ const App = () => (
               <Route path="/email/confirmar" element={<ConfirmarEmail />} />
               <Route path="/termos" element={<Termos />} />
               <Route path="/privacidade" element={<Privacidade />} />
+              <Route path="/suporte" element={<Suporte />} />
               <Route path="/excluir-dados" element={<ExcluirDados />} />
               <Route path="/onboarding" element={
                 <AuthOnlyRoute><Onboarding /></AuthOnlyRoute>
