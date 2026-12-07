@@ -57,6 +57,10 @@ export function AdminCriakut() {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-border bg-card p-4 text-[0.8125rem]">
+        {/* PAUSA PELO PAINEL (07/12/2026): antes só saía por SQL. Pausado vale pra todos, inclusive admin. */}
+        <label className="flex items-center gap-2"><Switch checked={!!p.pausado} disabled={acao.isPending}
+          onCheckedChange={async (v) => { if (await confirmar({ titulo: v ? "Pausar o Criakut pra todo mundo?" : "Tirar a pausa do Criakut?", descricao: v ? "Some o menu e a página pra todos, inclusive você. Nada é apagado." : undefined, acao: v ? "Pausar" : "Tirar a pausa", destrutivo: v })) acao.mutate({ tipo: "config", chave: "pausado", ligar: v }); }} />
+          <span><b>Pausado</b><span className="block text-[0.71875rem] text-muted-foreground">{p.pausado ? "ninguém entra (nem admin)" : `no ar${p.vencidas ? ` · ${p.vencidas} vitrines vencidas` : ""}`}</span></span></label>
         <label className="flex items-center gap-2"><Switch checked={p.aberto} disabled={acao.isPending}
           onCheckedChange={async (v) => { if (await confirmar({ titulo: v ? "Abrir o Criakut pra todo mundo?" : "Voltar a ser só pra convidados?", acao: v ? "Abrir" : "Voltar", destrutivo: false })) acao.mutate({ tipo: "config", chave: "aberto", ligar: v }); }} />
           <span><b>Criakut aberto pra todos</b><span className="block text-[0.71875rem] text-muted-foreground">{p.aberto ? "qualquer conta entra" : `só admin e ${p.convidados} convidados`}</span></span></label>

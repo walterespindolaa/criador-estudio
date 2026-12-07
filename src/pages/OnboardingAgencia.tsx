@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarClock, Check, FolderOpen, Loader2, Send, Upload } from "lucide-react";
+import { CalendarClock, Check, FolderOpen, Loader2, Send, Store, Upload } from "lucide-react";
+import { useAcessoCriakut } from "@/hooks/useCriakut";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -69,6 +70,7 @@ export default function OnboardingAgencia() {
   const [clienteId, setClienteId] = useState<string | null>(searchParams.get("cliente"));
   const [salvando, setSalvando] = useState(false);
   const [acao, setAcao] = useState(0);
+  const { temAcesso: criakutAberto } = useAcessoCriakut();
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -215,6 +217,10 @@ export default function OnboardingAgencia() {
     { titulo: "Mandar um post pra aprovar", desc: "O cliente recebe um link, abre no celular e aprova. Sem print no WhatsApp.", modulo: "Cria Post", cor: COR.verde, Icone: Send, cta: "Montar o primeiro post", destino: clienteId ? `/socialmidia/clientes/${clienteId}/posts` : "/socialmidia/clientes" },
     { titulo: "Agendar uma captação", desc: "Dia, hora e a lista de roteiros pra gravar, tudo numa folha.", modulo: "Cria Captação", cor: COR.rosa, Icone: CalendarClock, cta: "Agendar a captação", destino: clienteId ? `/socialmidia/clientes/${clienteId}/captacao` : "/socialmidia/captacao" },
     { titulo: "Completar a ficha do cliente", desc: "Contrato, mensalidade, contatos e o Instagram dele num lugar só.", modulo: "Grátis", cor: COR.azul, Icone: FolderOpen, cta: "Abrir a ficha", destino: clienteId ? `/socialmidia/clientes/${clienteId}` : "/socialmidia/clientes" },
+    /* CRIAKUT COMO ISCA (Walter, 07/12/2026: "um passo ali no onboarding ou logo
+       após pra eles divulgarem seu trabalho no criakut"). Só aparece com o
+       Criakut aberto; a vitrine fica 30 dias no ar e renova com 1 clique. */
+    ...(criakutAberto ? [{ titulo: "Divulgar meu trabalho no Criakut", desc: "Sua vitrine pra criadora e marca te acharem. Fica 30 dias no ar e renova com um clique.", modulo: "Grátis", cor: COR.amarelo, Icone: Store, cta: "Criar minha vitrine", destino: "/socialmidia/criakut" }] : []),
   ];
 
   const slide = {

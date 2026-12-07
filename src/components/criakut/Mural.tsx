@@ -19,6 +19,7 @@ import {
   type FuncaoCriakut, type PedidoMural, type Unidade,
 } from "@/lib/criakut";
 import { cn } from "@/lib/utils";
+import { hojeBR } from "@/lib/date-br";
 
 /* MURAL DE TRABALHOS. Quem precisa de alguém pendura o trabalho; quem faz
    manda proposta. Cada proposta vira uma conversa (aba Propostas). O mural
@@ -219,7 +220,8 @@ function MandarProposta({ pedido, onClose }: { pedido: PedidoMural | null; onClo
   useEffect(() => {
     if (pedido) { setEscopo(""); setValor(""); setUnidade(pedido.unidade); setPrazo(""); }
   }, [pedido]);
-  const hoje = new Date().toISOString().slice(0, 10);
+  /* Dia de Brasília (07/12/2026): em UTC, depois das 21h o "hoje" já era amanhã e o prazo de hoje dava "já passou". */
+  const hoje = hojeBR();
   const naoPublicada = !!meu.data && !meu.data.publicado;
 
   const mandar = async () => {

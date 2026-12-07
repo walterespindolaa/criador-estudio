@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bookmark, Plus, Loader2, Search, Play, MoreVertical, Trash2, FolderInput, ExternalLink, PenLine, ScanSearch, Instagram, Music2, ImageOff, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
+import { Bookmark, Plus, Loader2, Search, Play, MoreVertical, Trash2, FolderInput, ExternalLink, PenLine, ScanSearch, Instagram, Music2, Linkedin, Youtube, Link2, ImageOff, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -10,6 +10,8 @@ import { useSavedRefs, useSavedFolders, useAddSavedRef, useUpdateSavedRef, useDe
 import { usePosts } from "@/hooks/usePosts";
 import { confirmar, perguntar } from "@/components/shared/Confirm";
 import { AnaliseLink } from "@/components/ideas/AnaliseLink";
+import { formatoPelaRede } from "@/lib/volta";
+import { ComoCompartilhar } from "@/components/ideas/ComoCompartilhar";
 
 // Sentinelas do seletor de pasta (não colidem com nomes reais de pasta).
 const FOLDER_NONE = "__none__";
@@ -89,8 +91,11 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
       const title = (r.caption?.split("\n")[0] || `Post inspirado em @${r.author || "referência"}`).slice(0, 120);
       const post = await createPost.mutateAsync({
         title,
-        platform: r.platform === "tiktok" ? "tiktok" : "instagram",
-        format: r.media_type === "video" ? "reels" : r.media_type === "carousel" ? "carrossel" : "foto",
+        // 07/12/2026: salvo do TikTok, LinkedIn e YouTube vira post na rede certa.
+        platform: formatoPelaRede(r.platform).platform,
+        format: r.platform === "instagram" || !["tiktok", "linkedin", "youtube"].includes(r.platform)
+          ? (r.media_type === "video" ? "reels" : r.media_type === "carousel" ? "carrossel" : "foto")
+          : formatoPelaRede(r.platform).format,
         status: "ideia",
         notes: `Referência salva: ${r.url}${r.caption ? `\n\nLegenda original:\n${r.caption.slice(0, 500)}` : ""}`,
       } as never);
@@ -110,7 +115,7 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
           <p className="text-sm font-display font-bold text-foreground">Salvar um link</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
-          <Input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }} placeholder="Cole o link do Instagram ou TikTok…" className="flex-1" />
+          <Input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }} placeholder="Cole o link do Instagram, TikTok ou LinkedIn…" className="flex-1" />
           <Button onClick={save} disabled={add.isPending || !url.trim()} className="shrink-0">
             {add.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
             Salvar
@@ -136,6 +141,7 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
           )}
         </div>
         <p className="text-[0.6875rem] font-body text-muted-foreground">Puxa a capa e a legenda do post automaticamente. Toque em Analisar pra ver o gancho, o formato e a sua versão.</p>
+        <ComoCompartilhar />
       </div>
 
       {/* Busca + pastas */}
@@ -183,7 +189,7 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
         <div className="border border-dashed border-border rounded-2xl py-14 text-center">
           <Bookmark className="h-7 w-7 text-muted-foreground/40 mx-auto mb-2" strokeWidth={1.5} />
           <p className="text-sm font-body text-foreground font-medium">{refs.length === 0 ? "Nenhum salvo ainda" : "Nada nesse filtro"}</p>
-          <p className="text-xs font-body text-muted-foreground mt-1">{refs.length === 0 ? "Cole um link do Instagram/TikTok acima." : "Tenta outra pasta ou busca."}</p>
+          <p className="text-xs font-body text-muted-foreground mt-1">{refs.length === 0 ? "Cole um link do Instagram, TikTok ou LinkedIn acima." : "Tenta outra pasta ou busca."}</p>
         </div>
       ) : (
         <>
@@ -224,7 +230,7 @@ function SavedCard({ r, open, onToggleMenu, onOpen, onCriar, onAnalisar, onMove,
   const [imgFailed, setImgFailed] = useState(false);
   const startPress = () => { pressTimer.current = window.setTimeout(() => onToggleMenu(), 500); };
   const cancelPress = () => { if (pressTimer.current) { clearTimeout(pressTimer.current); pressTimer.current = null; } };
-  const PlatIcon = r.platform === "tiktok" ? Music2 : Instagram;
+  const PlatIcon = r.platform === "tiktok" ? Music2 : r.platform === "linkedin" ? Linkedin : r.platform === "youtube" ? Youtube : r.platform === "instagram" ? Instagram : Link2;
   // Sem capa OU capa quebrou (URL de CDN expirada): mostra placeholder decente.
   const showPlaceholder = !r.thumbnail_url || imgFailed;
   return (

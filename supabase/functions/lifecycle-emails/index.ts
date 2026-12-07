@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { enviarEmail, REMETENTE_PESSOAL, RESPOSTAS_PARA } from "../_shared/enviar-email.ts";
+import { enviarEmail, REMETENTE_PESSOAL, RESPOSTAS_PARA, type EmailCria } from "../_shared/enviar-email.ts";
+import { emailCriakutVence, emailCriakutVenceu, emailCriakutVolta, type VitrineCriakut } from "../_shared/emails-criakut.ts";
 import { registrarErro, mensagemDe } from "../_shared/log.ts";
 import Stripe from "npm:stripe@14";
 import { emailTesteD5, emailTesteD6, PRECO_TABELA } from "../_shared/emails-assinatura.ts";
@@ -608,8 +609,69 @@ Deno.serve(async (req) => {
       }
     }
 
-    await svc.from("cron_runs").upsert({ job: "lifecycle-emails", last_run_at: new Date().toISOString(), ok: true, detail: JSON.stringify({ ...enviados, inventario_vencendo: inventario, ...re }) }, { onConflict: "job" });
-    return json({ ok: true, enviados, re });
+    // ── 7. CRIAKUT: VITRINE DE 30 DIAS (Walter, 07/12/2026) ──
+    /* Aviso 5 dias antes de sair da busca, aviso no dia em que saiu e, pra quem
+       deixou vencer, a volta periódica. Os textos moram em _shared/emails-criakut.ts.
+       A volta só liga quando existir criakut_config.reengajamento_dias (lista de
+       dias depois do vencimento, ex.: [7, 21, 45]); sem ela, não sai nenhuma.
+       A volta respeita o "Descadastre aqui" (prefs.reengajamento) e a trava de
+       um e-mail de reengajamento por semana. Com o Criakut pausado, a base vem vazia. */
+    const kut = { criakut_vence: 0, criakut_venceu: 0, re_criakut: 0 };
+    {
+      const { data: kBase, error: kErr } = await svc.rpc("criakut_emails_base");
+      if (kErr) throw new Error("criakut_emails_base: " + kErr.message);
+      type K = { user_id: string; nome: string; funcao: string; publicado: boolean; publicado_ate: string | null;
+        vencida_em: string | null; base: string; destaque: boolean; visitas_30d: number; pedidos_abertos: number };
+      const linhas = (kBase ?? []) as K[];
+      if (linhas.length) {
+        const { data: cfg } = await svc.from("criakut_config").select("valor").eq("chave", "reengajamento_dias").maybeSingle();
+        const bruto = (cfg as { valor: unknown } | null)?.valor;
+        const voltaDias = (Array.isArray(bruto) ? bruto : []).map(Number).filter((n) => Number.isFinite(n) && n >= 3).sort((a, b) => a - b);
+        const ids = linhas.map((l) => l.user_id);
+        const emails = await emailsDe(ids);
+        const { data: prefs } = await svc.from("profiles").select("id, notification_prefs").in("id", ids);
+        const naoQuer = new Set(((prefs ?? []) as { id: string; notification_prefs: { reengajamento?: boolean } | null }[])
+          .filter((p) => p.notification_prefs?.reengajamento === false).map((p) => p.id));
+        const { data: reSemana } = await svc.from("emails_ciclo").select("user_id").like("tipo", "re_%").in("user_id", ids).gte("sent_at", iso(now - 7 * dayMs));
+        const reRecente = new Set(((reSemana ?? []) as { user_id: string }[]).map((r) => r.user_id));
+        const { data: jaKut } = await svc.from("emails_ciclo").select("user_id, tipo, ref").in("user_id", ids).in("tipo", ["criakut_vence", "criakut_venceu", "re_criakut"]);
+        const jaK = new Set(((jaKut ?? []) as { user_id: string; tipo: string; ref: string | null }[]).map((r) => `${r.user_id}:${r.tipo}:${r.ref ?? ""}`));
+        const SUPA = Deno.env.get("SUPABASE_URL")!;
+
+        for (const l of linhas) {
+          const para = emails.get(l.user_id)?.email;
+          if (!para) continue;
+          const v: VitrineCriakut = { nome: l.nome, funcao: l.funcao, base: l.base, publicado_ate: l.publicado_ate, visitas_30d: l.visitas_30d, pedidos_abertos: l.pedidos_abertos };
+          let tipo: keyof typeof kut | null = null; let ref = ""; let email: Omit<EmailCria, "para"> | null = null;
+          if (l.publicado && l.publicado_ate && !l.destaque) {
+            tipo = "criakut_vence"; ref = l.publicado_ate.slice(0, 10); email = emailCriakutVence(v, APP);
+          } else if (!l.publicado && l.vencida_em) {
+            const desde = (now - Date.parse(l.vencida_em)) / dayMs;
+            const dVenc = l.vencida_em.slice(0, 10);
+            if (desde < 1.5) {
+              tipo = "criakut_venceu"; ref = dVenc; email = emailCriakutVenceu(v, APP);
+            } else if (voltaDias.length && !naoQuer.has(l.user_id) && !reRecente.has(l.user_id)) {
+              // A maior etapa já alcançada, se nenhuma etapa igual ou maior já saiu (uma por rodada, sem repetir).
+              const etapa = [...voltaDias].reverse().find((d) => desde >= d);
+              const jaSaiu = etapa != null && voltaDias.some((d) => d >= etapa && jaK.has(`${l.user_id}:re_criakut:${dVenc}:${d}`));
+              if (etapa != null && !jaSaiu) {
+                tipo = "re_criakut"; ref = `${dVenc}:${etapa}`;
+                const { data: lk } = await svc.from("email_links").insert({ user_id: l.user_id, tipo: "sair_da_lista" }).select("token").single();
+                const t = (lk as { token: string } | null)?.token;
+                email = { ...emailCriakutVolta(v, APP), de: REMETENTE_PESSOAL(), responderPara: RESPOSTAS_PARA(),
+                  assinatura: "Um abraço,\nGabi e Walter, do Cria", sairUrl: t ? `${SUPA}/functions/v1/email-link?a=s&t=${t}` : null };
+              }
+            }
+          }
+          if (!tipo || !email || jaK.has(`${l.user_id}:${tipo}:${ref}`)) continue;
+          const ok = await enviarEmail(svc, { para, ...email });
+          if (ok) { kut[tipo] += 1; jaK.add(`${l.user_id}:${tipo}:${ref}`); await marcar(l.user_id, tipo, ref); }
+        }
+      }
+    }
+
+    await svc.from("cron_runs").upsert({ job: "lifecycle-emails", last_run_at: new Date().toISOString(), ok: true, detail: JSON.stringify({ ...enviados, inventario_vencendo: inventario, ...re, ...kut }) }, { onConflict: "job" });
+    return json({ ok: true, enviados, re, kut });
   } catch (e) {
     const svcLog = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     await registrarErro(svcLog, "lifecycle-emails", mensagemDe(e));

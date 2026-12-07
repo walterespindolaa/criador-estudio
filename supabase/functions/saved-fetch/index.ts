@@ -30,6 +30,9 @@ function platformOf(url: string): string {
   if (/pinterest\.[a-z.]+\//i.test(url) || /\/\/pin\.it\//i.test(url)) return "pinterest";
   if (/tiktok\.com/i.test(url)) return "tiktok";
   if (/instagram\.com/i.test(url)) return "instagram";
+  // Walter, 07/12/2026: compartilhar do LinkedIn e do YouTube pro Cria também.
+  if (/(^|\/\/|\.)linkedin\.com\//i.test(url) || /\/\/lnkd\.in\//i.test(url)) return "linkedin";
+  if (/(^|\/\/|\.)youtube\.com\//i.test(url) || /\/\/youtu\.be\//i.test(url)) return "youtube";
   return "outro";
 }
 
@@ -134,6 +137,77 @@ Deno.serve(async (req) => {
         return responder({ ok: true, platform, thumbnail, caption: d.title ? String(d.title).slice(0, 800) : null, author: d.author_name ?? null, media_type: null });
       } catch (e) {
         console.error("[saved-fetch] pinterest", e instanceof Error ? e.message : String(e));
+        return responder({ ok: true, platform, thumbnail: null, caption: null, author: null, media_type: null });
+      }
+    }
+
+    /* YOUTUBE (Walter, 07/12/2026: links compartilhados pro Cria). oEmbed público
+       e gratuito (sem Apify): capa, título e canal. */
+    if (platform === "youtube") {
+      try {
+        // O link do YouTube guarda o vídeo no "?v=", que a linha de cima corta.
+        const comV = String(body?.url ?? "").trim();
+        const o = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(/[?&]v=/.test(comV) ? comV : url), { signal: AbortSignal.timeout(10000) });
+        if (!o.ok) return responder({ ok: true, platform, thumbnail: null, caption: null, author: null, media_type: null, note: `oembed ${o.status}` });
+        const d = await o.json() as { thumbnail_url?: string; title?: string; author_name?: string };
+        const thumbnail = await persistCover(svc, user.id, d.thumbnail_url ?? null);
+        return responder({ ok: true, platform, thumbnail, caption: d.title ? String(d.title).slice(0, 800) : null, author: d.author_name ?? null, media_type: "video" });
+      } catch (e) {
+        console.error("[saved-fetch] youtube", e instanceof Error ? e.message : String(e));
+        return responder({ ok: true, platform, thumbnail: null, caption: null, author: null, media_type: null });
+      }
+    }
+
+    /* TIKTOK E LINKEDIN (07/12/2026). O oEmbed do TikTok parou de mandar a capa
+       (testado em 07/12/2026: só devolve o player) e o LinkedIn não tem oEmbed.
+       Os dois mandam as etiquetas og: (capa, título e texto) na página pública,
+       que é o que o WhatsApp usa pra montar a prévia. Só visita o próprio site
+       da rede: link curto (vm.tiktok.com, lnkd.in) é seguido e o destino final
+       precisa ser da rede, senão quem colou o link escolheria o endereço. */
+    if (platform === "tiktok" || platform === "linkedin") {
+      try {
+        const dominio = platform === "tiktok" ? "tiktok.com" : "linkedin.com";
+        const daRede = (u: string) => {
+          try { const h = new URL(u).hostname.toLowerCase(); return h === dominio || h.endsWith("." + dominio) || (platform === "linkedin" && h === "lnkd.in"); }
+          catch { return false; }
+        };
+        if (!daRede(url)) return responder({ ok: true, platform, thumbnail: null, caption: null, author: null, media_type: null });
+        const r = await fetch(url, {
+          redirect: "follow",
+          signal: AbortSignal.timeout(12000),
+          headers: { "User-Agent": "facebookexternalhit/1.1", "Accept-Language": "pt-BR,pt;q=0.9" },
+        });
+        const destino = r.url || url;
+        let hostFinal = "";
+        try { hostFinal = new URL(destino).hostname.toLowerCase(); } catch { /* segue */ }
+        if (!r.ok || !(hostFinal === dominio || hostFinal.endsWith("." + dominio))) {
+          await r.body?.cancel();
+          return responder({ ok: true, platform, thumbnail: null, caption: null, author: null, media_type: null, note: `${platform} ${r.status}` });
+        }
+        const html = (await r.text()).slice(0, 600_000);
+        const des = (t: string) => t.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+        const meta = (prop: string) => {
+          const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]*content=["']([^"']*)["']`, "i"))
+            ?? html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${prop}["']`, "i"));
+          return m ? des(m[1]) : null;
+        };
+        const titulo = meta("og:title");
+        const texto = meta("og:description");
+        const thumbnail = await persistCover(svc, user.id, meta("og:image"));
+        let autor: string | null = null;
+        if (titulo && platform === "tiktok") {
+          // "... TikTok · Nome" ou "Nome (@perfil) | TikTok"
+          if (titulo.includes("·")) autor = titulo.split("·").pop()!.trim() || null;
+          else if (titulo.includes(" | ")) autor = titulo.split(" | ")[0].trim() || null;
+        } else if (titulo) {
+          // Post: "Nome no LinkedIn: texto..." (ou "on LinkedIn"). Perfil: "Nome - Empresa | LinkedIn".
+          const m = titulo.match(/^(.+?) (?:no|on|en) LinkedIn:/i);
+          autor = m ? m[1].trim() : null;
+        }
+        const caption = (texto || titulo || "").slice(0, 800) || null;
+        return responder({ ok: true, platform, thumbnail, caption, author: autor, media_type: platform === "tiktok" ? "video" : null });
+      } catch (e) {
+        console.error(`[saved-fetch] ${platform}`, e instanceof Error ? e.message : String(e));
         return responder({ ok: true, platform, thumbnail: null, caption: null, author: null, media_type: null });
       }
     }

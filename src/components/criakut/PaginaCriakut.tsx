@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Camera, Copy, Eye, EyeOff, Instagram, Loader2, Palette, Pencil, Play, Plus, Send, Star, UserCheck, UserPlus, X } from "lucide-react";
+import { Camera, Check, Copy, Eye, EyeOff, Instagram, Loader2, Palette, Pencil, Play, Plus, Send, Sparkles, Star, UserCheck, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ImageCropModal } from "@/components/shared/ImageCropModal";
@@ -9,14 +9,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { compressImage } from "@/lib/image-compress";
 import {
-  registrarVisitaCriakut, subirImagemCriakut, useAdicionarPortfolio, useBaseCriakut, useRecados, useRemoverPortfolio, useSalvarPerfilCriakut, useSeguir,
+  registrarVisitaCriakut, subirImagemCriakut, useAdicionarPortfolio, useBaseCriakut, useRecados, useRemoverPortfolio, useRenovarCriakut, useSalvarPerfilCriakut, useSeguir,
 } from "@/hooks/useCriakut";
 import { ehContratante, faixaTexto, iniciais, nomeFuncao, nomesFuncoes, numeroCurto, precoTexto, type PaginaCriakutDados } from "@/lib/criakut";
 import { CapaCriakut } from "./CapaCriakut";
 import { EscolherCapa } from "./EscolherCapa";
 import { EditarPerfil } from "./EditarPerfil";
 import { PedirOrcamento } from "./PedirOrcamento";
-import { CartaoDestaque, ComunidadesDaPagina, QuemVisitou, Recados } from "./BlocosPagina";
+import { AtividadeMinha, CartaoDestaque, ComunidadesDaPagina, Recados } from "./BlocosPagina";
 import { Avatar, SeloDestaque } from "./Pecas";
 import { PecasDoCriaDialog } from "./PecasDoCriaDialog";
 import { usePortfolioPublico } from "@/hooks/usePortfolioCria";
@@ -75,7 +75,7 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
   const abaInicial: Aba = contratante
     ? (dados.eh_meu ? (busco.length === 0 ? "busco" : posts.length ? "instagram" : "recados") : (temBusca ? "busco" : posts.length ? "instagram" : "recados"))
     : dados.eh_meu
-      ? (dados.servicos.length === 0 ? "servicos" : totalPortfolio < 3 ? "portfolio" : "recados")
+      ? (dados.servicos.length === 0 ? "servicos" : "portfolio")
       : (dados.servicos.length ? "servicos" : totalPortfolio ? "portfolio" : "recados");
   const [aba, setAba] = useState<Aba>(abaInicial);
   const [sobreAberto, setSobreAberto] = useState(false);
@@ -143,6 +143,33 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
     else setEditando(true);
   };
   const sobreLongo = (dados.sobre ?? "").length > 220;
+  const renovar = useRenovarCriakut();
+
+  /* CHECKLIST EM LISTA (Walter, 07/12/2026, mockup aprovado): o que já está
+     feito fica riscado de verde e cada item que falta tem o seu botão. */
+  const checklist = (
+    <div className={card}>
+      <p className={cn(titulo, "text-emerald-700 dark:text-emerald-400")}>Sua página está {pct}% pronta</p>
+      <div className="mb-1.5 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${pct}%` }} /></div>
+      <ul>
+        {pronto.map((x) => (
+          <li key={x.txt} className="flex items-center gap-2.5 border-t border-border py-2 first:border-0">
+            {x.ok
+              ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-white"><Check className="h-3 w-3" /></span>
+              : <span className="h-5 w-5 shrink-0 rounded-full border-2 border-border" />}
+            <span className={cn("text-[0.8125rem]", x.ok ? "text-muted-foreground" : "font-bold")}>{x.txt}</span>
+            {!x.ok && (
+              <button type="button" disabled={x.txt === "Mostrar na busca" && renovar.isPending}
+                onClick={() => (x.txt === "Mostrar na busca" ? renovar.mutate() : abrirPendente(x.txt))}
+                className="ml-auto text-[0.75rem] font-bold text-primary hover:underline">
+                {x.txt === "Mostrar na busca" ? "Ligar" : "Fazer"}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 
   const abas: { k: Aba; nome: string; n: number }[] = contratante ? [
     { k: "busco", nome: "O que procuro", n: pedidosAbertos.length },
@@ -157,7 +184,7 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
     { k: "recados", nome: "Recados", n: totalRecados },
     { k: "depoimentos", nome: "Depoimentos", n: totalDep },
   ];
-  const numeros: [string | number, string][] = contratante ? [
+  const numerosTodos: [string | number, string][] = contratante ? [
     [dados.instagram_seguidores != null ? numeroCurto(dados.instagram_seguidores) : "–", "seguidores no Instagram"],
     [dados.contratacoes ?? 0, "trabalhos contratados"],
     [dados.seguidores, "seguem no Criakut"],
@@ -168,19 +195,22 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
     [dados.seguidores, "seguidores"],
     [totalPortfolio, "no portfólio"],
   ];
+  /* SEM ZEROS (Walter, 07/12/2026, mockup aprovado): página nova com "0
+     trabalhos, 0 seguem, novo" parecia abandonada. Some o que é zero ou ainda
+     não existe; sem nota, entra o selo "Novo no Criakut". */
+  const numeros = numerosTodos.filter(([n]) => n !== 0 && n !== "novo" && n !== "–");
+  const semNota = contratante ? dados.reputacao?.nota_contratante == null : dados.reputacao?.nota == null;
 
   return (
     <div className="pb-10" data-tour="kut-pagina">
+      {meu && <FaixaEstado dados={dados} />}
       {/* CAPA: faixa baixa (o desenho 4 por 1 é cortado mostrando a parte de cima),
           com status e botões por cima, pra não gastar uma linha só com eles. */}
       <div className="relative">
         <CapaCriakut tipo={dados.capa_tipo} url={dados.capa_url} topo className="aspect-auto h-[104px] sm:h-[130px] lg:h-[140px]" />
         {dados.eh_meu && (
           <div className="absolute inset-x-3 top-3 flex flex-wrap items-start gap-1.5">
-            <span className={cn("rounded-full px-2.5 py-1 text-[0.71875rem] font-bold shadow-sm", dados.publicado ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900")}>
-              {dados.publicado ? "Aparece na busca" : "Escondida: só você vê"}
-            </span>
-            <span className="ml-auto flex flex-wrap justify-end gap-1.5">
+            <span className="flex flex-wrap gap-1.5">
               <button type="button" onClick={() => setComoOutros((v) => !v)}
                 className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[0.71875rem] font-bold text-foreground shadow-sm">
                 {comoOutros ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -259,6 +289,8 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
             </div>
           )}
         </aside>
+        {/* No celular o checklist vem logo depois do perfil (no computador fica na direita). */}
+        {meu && pendentes.length > 0 && <div className="md:hidden">{checklist}</div>}
 
         {/* CENTRO: quem eu sou + o que eu ofereço (abas) */}
         <div className="min-w-0 space-y-3.5 md:row-span-2 lg:row-span-1">
@@ -280,13 +312,20 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
                 <span className="font-display italic">{dados.recado_do_dia}</span>
               </p>
             )}
-            <div className="mt-3 grid grid-cols-4 gap-2 border-t border-dashed border-border pt-3">
-              {numeros.map(([n, l]) => (
-                <div key={String(l)} className="min-w-0 text-[0.6875rem] leading-tight text-muted-foreground">
-                  <b className="block font-display text-[1.1875rem] font-extrabold text-foreground">{n}</b>{l}
-                </div>
-              ))}
-            </div>
+            {(numeros.length > 0 || semNota) && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t border-dashed border-border pt-3">
+                {numeros.map(([n, l]) => (
+                  <div key={String(l)} className="min-w-0 text-[0.6875rem] leading-tight text-muted-foreground">
+                    <b className="block font-display text-[1.1875rem] font-extrabold text-foreground">{n}</b>{l}
+                  </div>
+                ))}
+                {semNota && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[0.75rem] font-bold text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+                    <Sparkles className="h-3.5 w-3.5" /> Novo no Criakut
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           <div className={cn(card, "p-0")}>
@@ -315,10 +354,13 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
             <input ref={portInput} type="file" accept="image/*" multiple className="hidden"
               onChange={(e) => { void aoEscolherPortfolio(e.target.files); e.target.value = ""; }} />
             {/* Altura limitada no computador: a página cabe na tela e a aba rola por dentro. */}
-            <div className={cn("p-4", aba !== "instagram" && "lg:max-h-[264px] lg:overflow-y-auto")}>
+            <div className={cn("p-4", aba !== "instagram" && aba !== "portfolio" && "lg:max-h-[264px] lg:overflow-y-auto")}>
               {aba === "servicos" && (
                 dados.servicos.length === 0
-                  ? <p className="text-[0.8125rem] text-muted-foreground">{meu ? "Adicione o que você faz e quanto cobra." : "Sem serviços cadastrados."}</p>
+                  ? (meu
+                      ? <Vazio titulo="Diga o que você faz e quanto cobra" texto="Quem procura compara preço antes de pedir orçamento."
+                          exemplos={["Carrossel", "Edição de Reels", "Diária de captação"]} botao="Adicionar serviços" onClick={() => setEditando(true)} />
+                      : <p className="text-[0.8125rem] text-muted-foreground">Sem serviços cadastrados.</p>)
                   : <table className="w-full border-collapse text-[0.875rem]">
                       <tbody>
                         {dados.servicos.map((s, i) => (
@@ -332,8 +374,11 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
               )}
               {aba === "portfolio" && (
                 totalPortfolio === 0
-                  ? <p className="text-[0.8125rem] text-muted-foreground">{meu ? "Suba as peças que mais representam seu trabalho (até 12 por vez), ou escolha em \"peças do Cria\" as que você entregou por aqui." : "Sem peças ainda."}</p>
-                  : <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5 lg:grid-cols-6">
+                  ? (meu
+                      ? <Vazio titulo="Mostre o seu trabalho" texto="Suba as peças que mais te representam (até 12 por vez) ou escolha as que você entregou pelo Cria."
+                          botao="Subir peças" onClick={() => portInput.current?.click()} />
+                      : <p className="text-[0.8125rem] text-muted-foreground">Sem peças ainda.</p>)
+                  : <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                       {pecasCria.map((p) => (
                         <div key={p.post_id} className="relative aspect-[4/5] overflow-hidden rounded-xl bg-muted" title={p.rotulo}>
                           <img src={p.capa} alt={p.rotulo} loading="lazy" className="h-full w-full object-cover" />
@@ -351,6 +396,12 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
                           )}
                         </div>
                       ))}
+                      {meu && (
+                        <button type="button" onClick={() => portInput.current?.click()} disabled={subindo}
+                          className="grid aspect-[4/5] place-items-center rounded-xl border-2 border-dashed border-border text-[0.75rem] font-bold text-muted-foreground hover:border-primary hover:text-primary">
+                          {subindo ? <Loader2 className="h-4 w-4 animate-spin" /> : "+ Peça"}
+                        </button>
+                      )}
                     </div>
               )}
               {aba === "instagram" && (
@@ -392,7 +443,10 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
               {aba === "busco" && (
                 <div className="space-y-3">
                   {busco.length === 0 && !dados.busco_texto && pedidosAbertos.length === 0 && (
-                    <p className="text-[0.8125rem] text-muted-foreground">{meu ? "Diga quem você procura (designer, editor, social mídia...) em Editar minha página. É o que aparece pra quem presta serviço." : "Ainda não disse o que procura. Deixe um recado!"}</p>
+                    meu
+                      ? <Vazio titulo="Conte quem você procura" texto="É o que designer, editor e social mídia leem antes de te mandar proposta."
+                          exemplos={["Editor de Reels", "Designer pra carrossel", "Social mídia"]} botao="Contar o que eu procuro" onClick={() => setEditando(true)} />
+                      : <p className="text-[0.8125rem] text-muted-foreground">Ainda não disse o que procura. Deixe um recado!</p>
                   )}
                   {busco.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">{busco.map((b) => <span key={b} className="rounded-full bg-primary/10 px-3 py-1 text-[0.78125rem] font-semibold text-primary">{nomeFuncao(b)}</span>)}</div>
@@ -449,24 +503,11 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
           </div>
         </div>
 
-        {/* DIREITA: blocos compactos (no iPad desce pra baixo da coluna da foto) */}
-        <aside data-tour="kut-lateral" className="space-y-3.5 md:col-start-1 md:row-start-2 lg:col-start-3 lg:row-start-1">
-          {meu && <CartaoDestaque />}
-          {meu && pendentes.length > 0 && (
-            <div className={card}>
-              <p className={titulo}>Sua página está {pct}% pronta</p>
-              <div className="mb-2.5 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${pct}%` }} /></div>
-              <div className="flex flex-wrap gap-1.5">
-                {pendentes.map((x) => (
-                  <button key={x.txt} type="button" onClick={() => abrirPendente(x.txt)}
-                    className="rounded-full border border-dashed border-border px-2.5 py-1 text-[0.71875rem] font-semibold text-muted-foreground hover:border-primary hover:text-primary">
-                    + {x.txt}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {meu && <QuemVisitou dados={dados} />}
+        {/* DIREITA: checklist, atividade e Destaque (mockup aprovado em 07/12/2026).
+            No computador começa abaixo da capa, pra não cobrir o desenho dela. */}
+        <aside data-tour="kut-lateral" className="space-y-3.5 md:col-start-1 md:row-start-2 lg:col-start-3 lg:row-start-1 lg:mt-12">
+          {meu && pendentes.length > 0 && <div className="max-md:hidden">{checklist}</div>}
+          {meu ? <AtividadeMinha dados={dados} /> : <>
           <div className={card}>
             <p className={titulo}>Quem segue <span className="font-semibold normal-case tracking-normal text-muted-foreground">{dados.seguidores}</span></p>
             {dados.quem_segue.length === 0
@@ -480,6 +521,8 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
                 </div>}
           </div>
           <ComunidadesDaPagina dados={dados} />
+          </>}
+          {meu && <CartaoDestaque />}
         </aside>
       </div>
 
@@ -496,6 +539,68 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/* VITRINE DE 30 DIAS (Walter, 07/12/2026; faixa do mockup aprovado no mesmo
+   dia). Na minha página, uma faixa no topo diz o estado da vitrine: escondida
+   ou vencida (preta, com o botão pra voltar pra busca) ou no ar (verde, com a
+   data). Faltando 7 dias ou menos, ganha o botão de renovar (1 clique, mais 30
+   dias a partir de hoje). Com Destaque a vitrine renova sozinha. */
+function FaixaEstado({ dados }: { dados: PaginaCriakutDados }) {
+  const renovar = useRenovarCriakut();
+  const ate = dados.publicado_ate ? new Date(dados.publicado_ate) : null;
+  const dia = (d: Date) => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  const faltam = ate ? Math.ceil((ate.getTime() - Date.now()) / 86400000) : null;
+  const vencida = !dados.publicado && !!dados.vencida_em;
+  const pertoDeVencer = dados.publicado && faltam != null && faltam <= 7 && !dados.destaque;
+
+  let tituloTxt: string, texto: string, botao: string | null;
+  if (!dados.publicado) {
+    tituloTxt = vencida ? `Sua vitrine saiu da busca em ${dia(new Date(dados.vencida_em!))}` : "Sua página está escondida";
+    texto = vencida ? "Nada foi apagado. Renove e ela volta pra busca por mais 30 dias." : "Só você vê. Ninguém te acha na busca do Criakut ainda.";
+    botao = vencida ? "Renovar 30 dias" : "Aparecer na busca";
+  } else {
+    tituloTxt = dados.destaque || !ate ? "Você está na busca" : `Você está na busca até ${dia(ate)}`;
+    texto = dados.destaque ? "Com Destaque, a sua vitrine renova sozinha."
+      : pertoDeVencer ? (faltam! <= 0 ? "Vence hoje. Renove pra continuar aparecendo pra quem contrata." : `Falta${faltam === 1 ? "" : "m"} ${faltam} dia${faltam === 1 ? "" : "s"}. Renove pra continuar aparecendo pra quem contrata.`)
+      : "Fica 30 dias no ar. A gente avisa por e-mail 5 dias antes de vencer.";
+    botao = pertoDeVencer ? "Renovar 30 dias" : null;
+  }
+  const escura = !dados.publicado;
+  return (
+    <div className={cn("mb-3 flex items-center gap-3 rounded-[18px] p-3.5 max-sm:flex-wrap",
+      escura ? "bg-foreground text-background" : "border border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200")}>
+      <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl", escura ? "bg-background/10" : "bg-card")}>
+        {escura ? <EyeOff className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+      </span>
+      <span className="min-w-0 flex-1 leading-snug">
+        <b className="block text-[0.9375rem]">{tituloTxt}</b>
+        <span className="text-[0.78125rem] opacity-80">{texto}</span>
+      </span>
+      {botao && (
+        <Button size="sm" disabled={renovar.isPending} onClick={() => renovar.mutate()}
+          className={cn("h-9 rounded-xl px-4 font-bold max-sm:w-full", !escura && "bg-emerald-800 text-white hover:bg-emerald-900")}>
+          {renovar.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} {botao}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/* Aba vazia na minha página: um próximo passo em vez de um texto de instrução. */
+function Vazio({ titulo: t, texto, exemplos = [], botao, onClick }: { titulo: string; texto: string; exemplos?: string[]; botao: string; onClick: () => void }) {
+  return (
+    <div className="rounded-2xl border-2 border-dashed border-border px-4 py-5 text-center">
+      <b className="block text-[0.9375rem]">{t}</b>
+      <p className="mx-auto mt-1 max-w-[340px] text-[0.78125rem] text-muted-foreground">{texto}</p>
+      {exemplos.length > 0 && (
+        <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+          {exemplos.map((e) => <span key={e} className="rounded-full border border-border px-2.5 py-0.5 text-[0.71875rem] text-muted-foreground">{e}</span>)}
+        </div>
+      )}
+      <Button size="sm" className="mt-3.5 h-9 rounded-xl px-4 font-bold" onClick={onClick}>{botao}</Button>
     </div>
   );
 }
