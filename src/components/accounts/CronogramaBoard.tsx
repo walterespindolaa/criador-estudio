@@ -761,6 +761,15 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
                 <ContadorCopy texto={f.copy ?? ""} />
               </div>
               <div><Label className="text-xs">Descrição</Label><Textarea value={f.description ?? ""} onChange={(e) => setF((p) => ({ ...p, description: e.target.value }))} rows={5} placeholder="Objetivo, público, pilar, o que quem produz precisa saber…" className="rounded-xl resize-y min-h-[96px] mt-1" /></div>
+              {/* Referência: aceita mais de um link. O "+" ao lado abre outra linha.
+                  Gabriela, 07/12/2026: fica embaixo da Descrição, junto do que se
+                  escreve, e não perdida no fim da coluna do calendário. */}
+              <div>
+                <Label className="text-xs">Referência (link de inspiração)</Label>
+                <MultiLinkInput value={refLinks} onChange={setRefLinks} className="mt-1"
+                  placeholder="Cole um link de referência (Drive, post, Pinterest...)" />
+                <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">Toque no + pra adicionar mais de uma referência.</p>
+              </div>
             </div>
 
             {/* ── Coluna das escolhas ── */}
@@ -814,13 +823,6 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
                   </div>
                 </div>
               )}
-              {/* Referência: aceita mais de um link. O "+" ao lado abre outra linha. */}
-              <div>
-                <Label className="text-xs">Referência (link de inspiração)</Label>
-                <MultiLinkInput value={refLinks} onChange={setRefLinks} className="mt-1"
-                  placeholder="Cole um link de referência (Drive, post, Pinterest...)" />
-                <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">Toque no + pra adicionar mais de uma referência.</p>
-              </div>
             </div>
           </div>
           )}
