@@ -94,10 +94,28 @@ async function rodarApify(token: string, ator: string, input: unknown, limite: n
     const r2 = await fetch(`https://api.apify.com/v2/actor-runs/${run.id}?token=${token}&waitForFinish=45`, { signal: AbortSignal.timeout(55000) });
     run = (await r2.json())?.data ?? run;
   }
+  if (run?.id && (run.status === "RUNNING" || run.status === "READY")) throw new ApifyRodando(run.id);
   if (run?.status !== "SUCCEEDED") throw new Error(`apify run ${run?.status ?? "?"}`);
+  return await itensDoRun(token, run, limite);
+}
+
+/* PERFIL GRANDE DEMORA MAIS QUE A ESPERA (Walter, 07/12/2026, print da loja
+   com @tokstok deu "A busca falhou agora"): o Apify passava de 105 s, a função
+   desistia, devolvia o crédito e a busca seguia rodando e sendo cobrada lá.
+   Agora quem passou da espera guarda o id da busca; a tela já pergunta de novo
+   a cada 8 s e a próxima pergunta só lê o resultado, sem pagar outra vez. */
+class ApifyRodando extends Error {
+  constructor(public runId: string) { super("apify_rodando"); }
+}
+async function itensDoRun(token: string, run: any, limite: number): Promise<{ itens: any[]; custo: number | null }> {
   const ds = await fetch(`https://api.apify.com/v2/datasets/${run.defaultDatasetId}/items?token=${token}&clean=true&limit=${limite}`);
   const itens = await ds.json().catch(() => []);
   return { itens: Array.isArray(itens) ? itens : [], custo: typeof run.usageTotalUsd === "number" ? run.usageTotalUsd : null };
+}
+async function estadoDoRun(token: string, runId: string): Promise<any> {
+  const r = await fetch(`https://api.apify.com/v2/actor-runs/${runId}?token=${token}`, { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`apify ${r.status}`);
+  return (await r.json())?.data ?? null;
 }
 
 /* Capa do Instagram vem de CDN que expira em dias. O cache vale 7 dias e é
@@ -276,6 +294,9 @@ async function buscarPerfilInstagram(ctx: Ctx, handle: string) {
   const { itens, custo } = await rodarApify(ctx.apify, "apify~instagram-scraper", {
     directUrls: [`https://www.instagram.com/${handle}/`], resultsType: "posts", resultsLimit: 12, addParentData: false,
   }, 12);
+  return await perfilInstagramDosItens(ctx, handle, itens, custo);
+}
+async function perfilInstagramDosItens(ctx: Ctx, handle: string, itens: any[], custo: number | null) {
   const brutos = itens.filter((x) => x && (x.likesCount != null || x.commentsCount != null || viewsIG(x) != null));
   const posts: PostPerfil[] = await Promise.all(brutos.slice(0, 12).map(async (x) => {
     const sc = String(x.shortCode ?? x.id ?? crypto.randomUUID());
@@ -336,7 +357,61 @@ async function bombou(ctx: Ctx, body: Record<string, unknown>) {
     });
   };
 
+  const gravarLeitura = async (r: { posts: PostPerfil[]; nome: string | null; avatar: string | null; seguidores: number | null; custo: number | null }, c: any) => {
+    if (!r.posts.length) throw new Error("sem_posts");
+    const m = calcularMedia(r.posts);
+    const antes = Number(c?.cost_usd ?? 0);
+    await ctx.svc.from("ref_profile_cache").update({
+      display_name: r.nome ?? c?.display_name ?? null,
+      avatar_url: r.avatar ?? c?.avatar_url ?? null,
+      followers: r.seguidores ?? c?.followers ?? null,
+      metrica: m.metrica, media: m.media, posts: m.posts,
+      fetched_at: new Date().toISOString(), fetching_since: null, error: null,
+      apify_run_id: null, apify_conta: null,
+      cost_usd: antes + (r.custo ?? 0),
+    }).eq("network", network).eq("handle", handle);
+    await registrarCusto(ctx, network === "instagram" ? "bombou_ig" : "bombou_yt", `${network}:${handle}`, r.custo);
+    return montar("ok", await ler(), { buscou_agora: true });
+  };
+  const falhou = async (e: unknown, contaQuePagou: string | null, c: any) => {
+    const msg = (e as Error).message;
+    console.error("[referencias] bombou", network, handle, msg);
+    await devolver(ctx.svc, contaQuePagou, "bombou");
+    await ctx.svc.from("ref_profile_cache").update({ fetching_since: null, apify_run_id: null, apify_conta: null, error: msg.slice(0, 200) })
+      .eq("network", network).eq("handle", handle);
+    const message = msg === "sem_posts" || msg === "canal_nao_achado"
+      ? "Não achei posts públicos desse perfil. Ele pode ser privado ou o @ mudou."
+      : msg === "sem_chave_youtube" ? "A leitura do YouTube ainda não foi ligada." : "A busca falhou agora. Não contou no seu mês; tente de novo daqui a pouco.";
+    return montar("erro", c, { message });
+  };
+
   const cache = await ler();
+
+  // Busca do Apify que passou da espera: confere se acabou, sem pagar de novo.
+  if (cache?.apify_run_id && ctx.apify) {
+    const runId = String(cache.apify_run_id);
+    const contaQuePagou = (cache.apify_conta as string | null) ?? null;
+    try {
+      const run = await estadoDoRun(ctx.apify, runId);
+      const rodando = run?.status === "RUNNING" || run?.status === "READY";
+      const desde = new Date(cache.fetching_since ?? 0).getTime();
+      if (rodando && Date.now() - desde < 8 * 60_000) return montar("buscando", cache);
+      // Só um pega o resultado, mesmo com duas telas perguntando juntas.
+      const { data: pegou } = await ctx.svc.from("ref_profile_cache").update({ apify_run_id: null })
+        .eq("network", network).eq("handle", handle).eq("apify_run_id", runId).select("network");
+      if (!pegou?.length) return montar("buscando", await ler());
+      if (rodando) {
+        await fetch(`https://api.apify.com/v2/actor-runs/${runId}/abort?token=${ctx.apify}`, { method: "POST" }).catch(() => {});
+        throw new Error("apify demorou demais");
+      }
+      if (run?.status !== "SUCCEEDED") throw new Error(`apify run ${run?.status ?? "?"}`);
+      const { itens, custo } = await itensDoRun(ctx.apify, run, 12);
+      return await gravarLeitura(await perfilInstagramDosItens(ctx, handle, itens, custo), cache);
+    } catch (e) {
+      return await falhou(e, contaQuePagou, cache);
+    }
+  }
+
   // Só busca no toque ("Ler" ou "Atualizar"); abrir o perfil só lê o que já tem.
   const decisao = decidirBusca({ fetchedAt: cache?.fetched_at, fetchingSince: cache?.fetching_since, usadosNoMes: await usadosNoMes(ctx, "bombou"), forcar: body.forcar === true });
   if (decisao === "sem_leitura") return montar("sem_leitura", cache);
@@ -360,28 +435,16 @@ async function bombou(ctx: Ctx, body: Record<string, unknown>) {
   }
   try {
     const r = network === "instagram" ? await buscarPerfilInstagram(ctx, handle) : await buscarPerfilYouTube(handle);
-    if (!r.posts.length) throw new Error("sem_posts");
-    const m = calcularMedia(r.posts);
-    const antes = Number(cache?.cost_usd ?? 0);
-    await ctx.svc.from("ref_profile_cache").update({
-      display_name: r.nome ?? cache?.display_name ?? null,
-      avatar_url: r.avatar ?? cache?.avatar_url ?? null,
-      followers: r.seguidores ?? cache?.followers ?? null,
-      metrica: m.metrica, media: m.media, posts: m.posts,
-      fetched_at: new Date().toISOString(), fetching_since: null, error: null,
-      cost_usd: antes + (r.custo ?? 0),
-    }).eq("network", network).eq("handle", handle);
-    await registrarCusto(ctx, network === "instagram" ? "bombou_ig" : "bombou_yt", `${network}:${handle}`, r.custo);
-    return montar("ok", await ler(), { buscou_agora: true });
+    return await gravarLeitura(r, cache);
   } catch (e) {
-    const msg = (e as Error).message;
-    console.error("[referencias] bombou", network, handle, msg);
-    await devolver(ctx.svc, ctx.conta, "bombou");
-    await ctx.svc.from("ref_profile_cache").update({ fetching_since: null, error: msg.slice(0, 200) }).eq("network", network).eq("handle", handle);
-    const message = msg === "sem_posts" || msg === "canal_nao_achado"
-      ? "Não achei posts públicos desse perfil. Ele pode ser privado ou o @ mudou."
-      : msg === "sem_chave_youtube" ? "A leitura do YouTube ainda não foi ligada." : "A busca falhou agora. Não contou no seu mês; tente de novo daqui a pouco.";
-    return montar("erro", cache, { message });
+    if (e instanceof ApifyRodando) {
+      // Passou da espera: guarda a busca e segura a trava; o crédito fica
+      // debitado até ela acabar (se falhar lá, devolve pra quem pagou).
+      await ctx.svc.from("ref_profile_cache").update({ apify_run_id: e.runId, apify_conta: ctx.conta, fetching_since: new Date().toISOString(), error: null })
+        .eq("network", network).eq("handle", handle);
+      return montar("buscando", cache);
+    }
+    return await falhou(e, ctx.conta, cache);
   }
 }
 

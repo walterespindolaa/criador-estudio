@@ -336,7 +336,7 @@ function Topico({ id, onVoltar }: { id: string; onVoltar: () => void }) {
   const { profile } = useProfile();
   const souAdmin = profile?.role === "admin";
   const [texto, setTexto] = useState("");
-  const [denuncia, setDenuncia] = useState<{ tipo: "topico" | "resposta"; id: string } | null>(null);
+  const [denuncia, setDenuncia] = useState<{ tipo: "topico" | "resposta"; id: string; autor?: { nome?: string | null; slug?: string | null } | null } | null>(null);
   if (q.isLoading) return <Loader2 className="mx-auto my-16 h-5 w-5 animate-spin text-muted-foreground" />;
   const t = q.data;
   if (!t) return <div className="py-16 text-center text-muted-foreground">Tópico não encontrado. <button type="button" className="underline" onClick={onVoltar}>voltar</button></div>;
@@ -356,7 +356,7 @@ function Topico({ id, onVoltar }: { id: string; onVoltar: () => void }) {
             {t.texto && <p className="mt-1 whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed">{t.texto}</p>}
             <div className="mt-1.5 flex gap-3 text-[0.71875rem] text-muted-foreground">
               {(t.meu || souAdmin) && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={async () => { if (await confirmar({ titulo: "Apagar esse tópico e as respostas dele?", acao: "Apagar" })) acao.mutate({ tipo: "apagar", alvo: "topico", id: t.id }, { onSuccess: onVoltar }); }}><Trash2 className="h-3 w-3" /> apagar</button>}
-              {!t.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "topico", id: t.id })}><Flag className="h-3 w-3" /> denunciar</button>}
+              {!t.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "topico", id: t.id, autor: t.autor })}><Flag className="h-3 w-3" /> denunciar</button>}
               {souAdmin && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => admin.mutate({ tipo: "fixar", topico: t.id, fixo: !t.fixo })}><Pin className="h-3 w-3" /> {t.fixo ? "desafixar" : "fixar"}</button>}
               {souAdmin && t.oculto && <button type="button" className="text-red-600" onClick={() => admin.mutate({ tipo: "moderar", qual: "topico", alvo: t.id, ocultar: false })}>reexibir</button>}
             </div>
@@ -374,7 +374,7 @@ function Topico({ id, onVoltar }: { id: string; onVoltar: () => void }) {
               <p className="mt-0.5 whitespace-pre-wrap break-words text-[0.84375rem] leading-relaxed">{r.texto}</p>
               <div className="mt-1 flex gap-3 text-[0.71875rem] text-muted-foreground">
                 {(r.meu || souAdmin) && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={async () => { if (await confirmar({ titulo: "Apagar essa resposta?", acao: "Apagar" })) acao.mutate({ tipo: "apagar", alvo: "resposta", id: r.id }); }}><Trash2 className="h-3 w-3" /> apagar</button>}
-                {!r.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "resposta", id: r.id })}><Flag className="h-3 w-3" /> denunciar</button>}
+                {!r.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "resposta", id: r.id, autor: r.autor })}><Flag className="h-3 w-3" /> denunciar</button>}
                 {souAdmin && r.oculto && <button type="button" className="text-red-600" onClick={() => admin.mutate({ tipo: "moderar", qual: "resposta", alvo: r.id, ocultar: false })}>reexibir</button>}
               </div>
             </div>

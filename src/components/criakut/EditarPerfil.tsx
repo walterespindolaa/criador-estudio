@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { useSalvarPerfilCriakut, useSalvarServicos } from "@/hooks/useCriakut";
+import { useBloqueados, useBloquear, useSalvarPerfilCriakut, useSalvarServicos } from "@/hooks/useCriakut";
 import { CidadeInput } from "./CidadeInput";
 import { EscolherFuncoes } from "./EscolherFuncoes";
 import {
@@ -250,6 +250,8 @@ export function EditarPerfil({ open, onOpenChange, perfil, servicos }: {
             </Bloco>
           )}
 
+          <Bloqueados ligado={open} />
+
           <Bloco titulo="Visibilidade">
             <Linha titulo="Mostrar minha página na busca" texto="Ligada, fica 30 dias na busca e a gente avisa por e-mail 5 dias antes de vencer. Desligada, só você vê." checked={f.publicado} onChange={(v) => set("publicado", v)} />
           </Bloco>
@@ -263,5 +265,27 @@ export function EditarPerfil({ open, onOpenChange, perfil, servicos }: {
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/* Quem eu bloqueei, com desbloquear (Walter, 07/12/2026, regra 1.2 da Apple).
+   Some quando a lista está vazia. */
+function Bloqueados({ ligado }: { ligado: boolean }) {
+  const q = useBloqueados(ligado);
+  const bloquear = useBloquear();
+  const lista = q.data ?? [];
+  if (!lista.length) return null;
+  return (
+    <Bloco titulo="Pessoas bloqueadas">
+      <ul className="space-y-2">
+        {lista.map((p) => (
+          <li key={p.slug} className="flex items-center justify-between gap-3">
+            <span className="min-w-0 truncate text-[0.875rem]">{p.nome}</span>
+            <Button type="button" size="sm" variant="outline" className="shrink-0 rounded-xl" disabled={bloquear.isPending}
+              onClick={() => bloquear.mutate({ slug: p.slug, bloquear: false })}>Desbloquear</Button>
+          </li>
+        ))}
+      </ul>
+    </Bloco>
   );
 }

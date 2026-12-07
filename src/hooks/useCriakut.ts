@@ -404,6 +404,30 @@ export function useDenunciar() {
   });
 }
 
+/* BLOQUEAR (Walter, 07/12/2026, regra 1.2 da Apple pra conteúdo de usuário):
+   some pra mim o que a pessoa escreve e ela não me alcança mais. Pelo slug da
+   página, que é o que a tela já tem do autor. */
+export type PessoaBloqueada = { nome: string; slug: string; foto_url: string | null };
+export function useBloqueados(ligado = true) {
+  return useQuery<PessoaBloqueada[]>({
+    queryKey: ["criakut-bloqueados"],
+    enabled: ligado,
+    queryFn: async () => (await rpc<PessoaBloqueada[] | null>("criakut_bloqueados")) ?? [],
+  });
+}
+export function useBloquear() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (d: { slug: string; bloquear: boolean }) => rpc<void>("criakut_bloquear", { _slug: d.slug, _bloquear: d.bloquear }),
+    onSuccess: (_r, d) => {
+      toast.success(d.bloquear ? "Pessoa bloqueada. Você não vê mais o que ela escreve." : "Pessoa desbloqueada.");
+      invalidarFase3(qc);
+      void qc.invalidateQueries({ queryKey: ["criakut-bloqueados"] });
+    },
+    onError: (e) => toast.error(msgErro(e, "Não consegui agora.")),
+  });
+}
+
 /** Marca a visita na página de outra pessoa (uma vez por abertura). */
 export async function registrarVisitaCriakut(slug: string) {
   await sbRpc("criakut_registrar_visita", { _slug: slug });

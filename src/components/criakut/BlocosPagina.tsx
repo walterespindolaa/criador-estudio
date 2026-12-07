@@ -32,7 +32,7 @@ export function Recados({ dados, modoDono, embutido = false }: { dados: PaginaCr
   const escrever = useEscreverRecado();
   const apagar = useApagarRecado();
   const [texto, setTexto] = useState("");
-  const [denuncia, setDenuncia] = useState<{ tipo: "recado"; id: string } | null>(null);
+  const [denuncia, setDenuncia] = useState<{ tipo: "recado"; id: string; autor?: { nome?: string | null; slug?: string | null } | null } | null>(null);
   const primeiro = dados.nome.trim().split(/\s+/)[0];
   const total = q.data?.total ?? 0;
 
@@ -73,7 +73,7 @@ export function Recados({ dados, modoDono, embutido = false }: { dados: PaginaCr
                       <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" disabled={apagar.isPending}
                         onClick={async () => { if (await confirmar({ titulo: "Apagar esse recado?", acao: "Apagar" })) apagar.mutate(r.id); }}><Trash2 className="h-3 w-3" /> apagar</button>
                     )}
-                    {!r.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "recado", id: r.id })}><Flag className="h-3 w-3" /> denunciar</button>}
+                    {!r.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "recado", id: r.id, autor: r.autor })}><Flag className="h-3 w-3" /> denunciar</button>}
                   </div>
                 </div>
               </div>
