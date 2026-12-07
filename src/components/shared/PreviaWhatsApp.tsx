@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, Loader2, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -35,13 +35,18 @@ async function carregar(url: string): Promise<Resultado | null> {
   return { url, previa, imagem: `${ORIGEM_OG}/api/og?${params.toString()}`, invalido };
 }
 
-export function PreviaWhatsApp({ url, obterUrl, className, rotulo = "Ver prévia" }: {
+export function PreviaWhatsApp({ url, obterUrl, className, rotulo = "Ver prévia", semBotao, abrirSinal }: {
   /** Link pronto. */
   url?: string | null;
   /** Ou: função que gera/busca o link na hora de abrir (ex.: link de aprovação). */
   obterUrl?: () => Promise<string | undefined | null>;
   className?: string;
   rotulo?: string;
+  /* Aberta por fora, de um item de menu (Captação, Gabriela, 07/12/2026): o
+     menu fecha ao clicar e levaria o botão junto, então quem abre é o sinal. */
+  semBotao?: boolean;
+  /** Cada vez que muda (e é maior que zero), abre a prévia. */
+  abrirSinal?: number;
 }) {
   const [aberto, setAberto] = useState(false);
   const [carregando, setCarregando] = useState(false);
@@ -58,17 +63,23 @@ export function PreviaWhatsApp({ url, obterUrl, className, rotulo = "Ver prévia
     } catch { setErro(true); } finally { setCarregando(false); }
   };
 
+  useEffect(() => {
+    if (abrirSinal && abrirSinal > 0) void abrir();
+    // abrir lê só props do momento; o gatilho é o sinal.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abrirSinal]);
+
   const desabilitado = !url && !obterUrl;
   let dominio = "";
   try { dominio = res ? new URL(res.url).host : ""; } catch { /* ignore */ }
 
   return (
     <>
-      <button type="button" onClick={() => void abrir()} disabled={desabilitado}
+      {!semBotao && <button type="button" onClick={() => void abrir()} disabled={desabilitado}
         className={cn("inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 h-8 text-[0.75rem] font-body font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-50", className)}
         title="Ver como o link chega no WhatsApp">
         <Eye className="h-3.5 w-3.5" /> {rotulo}
-      </button>
+      </button>}
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent className="max-w-md rounded-3xl p-5">
           <DialogHeader>

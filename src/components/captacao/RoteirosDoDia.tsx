@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
-import { GripVertical, Plus, Trash2, Play, Copy, Pencil, FileText, Check, Loader2, CalendarArrowUp } from "lucide-react";
+import { GripVertical, Plus, Trash2, Play, Copy, Pencil, Check, Loader2, CalendarArrowUp, CalendarPlus, MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -27,7 +27,7 @@ import { ListaReferencias } from "@/components/captacao/Referencias";
 
 export function RoteirosDoDia({
   roteiros, onAdicionar, onEditar, onExcluir, onToggleGravado, onReordenar, onTeleprompter, salvando, acaoExtra,
-  destinos, onMover, onMoverParaNovaData,
+  destinos, onMover, onMoverParaNovaData, infoBarra, itensMenuDia, tourMenuDia,
 }: {
   roteiros: CaptureScript[];
   onAdicionar: () => void;
@@ -53,7 +53,15 @@ export function RoteirosDoDia({
      escolher um dia novo: nasce uma gravação desse cliente nesse dia e os
      roteiros vão pra ela. */
   onMoverParaNovaData?: (ids: string[], data: string, hora: string | null) => Promise<void> | void;
+  /** Texto curto à esquerda da barra do dia (cliente, cidade, horário). */
+  infoBarra?: ReactNode;
+  /** Itens do menu "•••" do dia (concluída, virar post), além do "Levar não gravados". */
+  itensMenuDia?: ReactNode;
+  /** data-tour do menu do dia (o tour aponta pra concluída e virar post ali). */
+  tourMenuDia?: string;
 }) {
+  const [abertoId, setAbertoId] = useState<string | null>(null);
+  const copiar = (s: CaptureScript) => { void navigator.clipboard.writeText(s.content || ""); toast.success("Roteiro copiado."); };
   const [novaData, setNovaData] = useState<{ ids: string[]; data: string; hora: string } | null>(null);
   const [movendo, setMovendo] = useState(false);
   const arrastou = (r: DropResult) => {
@@ -70,145 +78,166 @@ export function RoteirosDoDia({
   const podeMover = temDestinos || !!onMoverParaNovaData;
   const proxima = destinos?.[0];
 
+  /* LINHAS COMPACTAS (Gabriela, 07/12/2026: "muito confuso, uma caixa em
+     cima da outra"; mockup aprovado pelo Walter no mesmo dia). Antes eram três
+     caixas (o dia, o cliente, "Roteiros desta gravação") e um cartão por
+     roteiro com o texto aberto e quatro botões. Agora a barra do dia junta as
+     ações desta gravação, e cada roteiro é uma linha: check, título, uma ou
+     duas linhas do texto, Teleprompter à mão e o resto no menu. Tocar abre o
+     texto inteiro. Nenhuma ação saiu: Copiar, Editar, Mover e Excluir moram no
+     "•••". */
   return (
-    <div data-tour="cap-roteiro" className="mt-3 rounded-xl border border-border bg-muted/20 p-3">
-      <div className="flex items-center gap-2 flex-wrap">
-        <FileText className="h-3.5 w-3.5 text-primary shrink-0" />
-        <span className="text-xs font-body font-semibold text-foreground">
-          Roteiros desta gravação {roteiros.length > 0 && <span className="text-muted-foreground">({gravados}/{roteiros.length} gravados)</span>}
+    <div data-tour="cap-roteiro">
+      <div className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-muted/20 border-b border-border">
+        <span className="min-w-0 flex-1 truncate text-[0.75rem] font-body text-muted-foreground">
+          {roteiros.length > 0 && <span className="font-semibold text-foreground">{gravados}/{roteiros.length} gravados</span>}
+          {roteiros.length > 0 && infoBarra ? <span className="hidden sm:inline"> · </span> : null}
+          {infoBarra && <span className={cn(roteiros.length > 0 && "hidden sm:inline")}>{infoBarra}</span>}
         </span>
-        <div className="ml-auto flex items-center gap-2 flex-wrap justify-end">
-          {temDestinos && pendentes.length > 0 && proxima && (
-            <Button size="sm" variant="outline" className="rounded-xl h-8"
-              title="Leva os roteiros que ainda não foram gravados pra próxima gravação deste cliente"
-              onClick={async () => {
-                const ok = await confirmar({
-                  titulo: `Levar ${pendentes.length === 1 ? "o roteiro não gravado" : `os ${pendentes.length} roteiros não gravados`} pra ${proxima.rotulo}?`,
-                  descricao: "Eles saem deste dia e entram no fim da lista da próxima gravação, com cenas, referência e aprovação do cliente. Os já gravados ficam aqui.",
-                  acao: "Levar",
-                });
-                if (ok) onMover!(pendentes.map((x) => x.id), proxima.id);
-              }}>
-              <CalendarArrowUp className="h-3.5 w-3.5 mr-1" /> Levar não gravados pra {proxima.rotulo}
-            </Button>
-          )}
-          {acaoExtra}
-          <Button size="sm" variant="outline" onClick={onAdicionar} disabled={salvando}
-            className="rounded-xl h-8" title="Adiciona mais um vídeo pra gravar neste dia">
-            {salvando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Plus className="h-3.5 w-3.5 mr-1" /> Adicionar roteiro</>}
-          </Button>
-        </div>
+        {acaoExtra}
+        <Button size="sm" variant="outline" onClick={onAdicionar} disabled={salvando}
+          className="rounded-xl h-8 hidden sm:inline-flex" title="Adiciona mais um vídeo pra gravar neste dia">
+          {salvando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Plus className="h-3.5 w-3.5 mr-1" /> Roteiro</>}
+        </Button>
+        {(itensMenuDia || (temDestinos && pendentes.length > 0 && proxima)) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" data-tour={tourMenuDia} aria-label="Mais ações desta gravação"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              {itensMenuDia}
+              {temDestinos && pendentes.length > 0 && proxima && (
+                <DropdownMenuItem onClick={async () => {
+                  const ok = await confirmar({
+                    titulo: `Levar ${pendentes.length === 1 ? "o roteiro não gravado" : `os ${pendentes.length} roteiros não gravados`} pra ${proxima.rotulo}?`,
+                    descricao: "Eles saem deste dia e entram no fim da lista da próxima gravação, com cenas, referência e aprovação do cliente. Os já gravados ficam aqui.",
+                    acao: "Levar",
+                  });
+                  if (ok) onMover!(pendentes.map((x) => x.id), proxima.id);
+                }}>
+                  <CalendarArrowUp className="h-3.5 w-3.5 mr-2" /> Levar não gravados pra {proxima.rotulo}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
 
       {roteiros.length === 0 ? (
-        <p className="mt-2 text-[0.75rem] font-body text-muted-foreground">
+        <p className="px-3 sm:px-4 py-3 text-[0.75rem] font-body text-muted-foreground">
           Nenhum roteiro neste dia ainda. Adicione um por vídeo que vai ser gravado: cada um com cenas, direção e referência.
         </p>
       ) : (
         <DragDropContext onDragEnd={arrastou}>
           <Droppable droppableId="roteiros-do-dia">
             {(drop) => (
-              <div ref={drop.innerRef} {...drop.droppableProps} className="mt-2.5 space-y-2">
+              <div ref={drop.innerRef} {...drop.droppableProps} className="divide-y divide-border/60">
                 {roteiros.map((s, i) => {
                   const cenas = cenasDe(s);
                   const previa = (cenas[0]?.fala || s.content || "").replace(/\s+/g, " ").trim();
+                  const inteiro = (s.content || "").trim();
+                  const aberto = abertoId === s.id;
+                  const formato = s.format ? s.format.charAt(0).toUpperCase() + s.format.slice(1) : null;
+                  const detalhe = [formato, cenas.length > 0 ? `${cenas.length} ${cenas.length === 1 ? "cena" : "cenas"}` : null].filter(Boolean).join(" · ");
                   return (
                     <Draggable key={s.id} draggableId={s.id} index={i}>
                       {(drag, snap) => (
                         <div ref={drag.innerRef} {...drag.draggableProps}
-                          className={cn("rounded-xl border border-border bg-card p-2.5", snap.isDragging && "shadow-lg ring-2 ring-primary/40")}>
-                          <div className="flex items-start gap-2">
-                            <span {...drag.dragHandleProps}
-                              className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground/50 hover:text-foreground cursor-grab active:cursor-grabbing"
-                              aria-label="Mudar a ordem de gravação">
-                              <GripVertical className="h-4 w-4" />
-                            </span>
+                          className={cn("flex items-start gap-1.5 sm:gap-2 px-2 sm:px-4 py-2.5 bg-card",
+                            aberto && "bg-muted/30", snap.isDragging && "shadow-lg ring-2 ring-primary/40 rounded-xl")}>
+                          <span {...drag.dragHandleProps}
+                            className="mt-1 grid h-7 w-5 sm:w-6 shrink-0 place-items-center text-muted-foreground/40 hover:text-foreground cursor-grab active:cursor-grabbing"
+                            aria-label="Mudar a ordem de gravação">
+                            <GripVertical className="h-4 w-4" />
+                          </span>
+                          <button type="button" onClick={() => onToggleGravado(s)}
+                            aria-label={s.done ? "Marcar como não gravado" : "Marcar como gravado"}
+                            title={s.done ? "Gravado. Toque pra desmarcar." : "Marcar como gravado"}
+                            className={cn("mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 transition-colors",
+                              s.done ? "bg-[hsl(var(--cria-verde))] border-[hsl(var(--cria-verde))] text-white" : "border-border text-transparent hover:border-[hsl(var(--cria-verde))] hover:text-[hsl(var(--cria-verde))]")}>
+                            <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                          </button>
 
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[0.6875rem] font-display font-extrabold text-primary">{i + 1}</span>
-                                <span className={cn("text-[0.8125rem] font-display font-bold truncate", s.done ? "text-muted-foreground line-through" : "text-foreground")}>
+                          <div className="min-w-0 flex-1">
+                            <button type="button" onClick={() => setAbertoId(aberto ? null : s.id)} aria-expanded={aberto}
+                              className="block w-full text-left py-0.5">
+                              <span className="flex items-center gap-1.5 min-w-0">
+                                <span className="text-[0.75rem] font-display font-extrabold text-primary tabular-nums shrink-0">{i + 1}</span>
+                                <span className={cn("text-[0.84375rem] font-display font-bold truncate", s.done ? "text-muted-foreground line-through" : "text-foreground")}>
                                   {s.title?.trim() || `Vídeo ${i + 1}`}
                                 </span>
-                                {cenas.length > 0 && (
-                                  <span className="shrink-0 text-[0.6875rem] font-body font-semibold px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">
-                                    {cenas.length} {cenas.length === 1 ? "cena" : "cenas"}
-                                  </span>
-                                )}
-                                {s.format && (
-                                  <span className="shrink-0 text-[0.6875rem] font-body font-semibold px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground capitalize">{s.format}</span>
-                                )}
-                                <ListaReferencias valor={s.reference_url} compacto />
-                              </div>
-                              {previa && <p className="mt-1 text-[0.75rem] font-body text-muted-foreground line-clamp-2 leading-relaxed">{previa}</p>}
-                              <ListaReferencias valor={s.reference_url} className="mt-2" />
-
-                              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                <Button size="sm" data-tour="cap-teleprompter" onClick={() => onTeleprompter(s)} className="rounded-lg h-8"
-                                  title="Abre este roteiro no teleprompter">
-                                  <Play className="h-3 w-3 mr-1" /> Teleprompter
-                                </Button>
-                                <Button size="sm" variant="outline" className="rounded-lg h-8"
-                                  onClick={() => { void navigator.clipboard.writeText(s.content || ""); toast.success("Roteiro copiado."); }}>
-                                  <Copy className="h-3 w-3 mr-1" /> Copiar
-                                </Button>
-                                <Button size="sm" variant="ghost" className="rounded-lg h-8" onClick={() => onEditar(s)}>
-                                  <Pencil className="h-3 w-3 mr-1" /> Editar
-                                </Button>
-                                {podeMover && (
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                      <Button size="sm" variant="ghost" className="rounded-lg h-8" title="Mover este roteiro pra outra gravação">
-                                        <CalendarArrowUp className="h-3 w-3 mr-1" /> Mover
-                                      </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="start">
-                                      {temDestinos && (
-                                        <>
-                                          <DropdownMenuLabel className="text-xs">Mover pra gravação de</DropdownMenuLabel>
-                                          {destinos!.map((d) => (
-                                            <DropdownMenuItem key={d.id} onClick={() => onMover!([s.id], d.id)}>{d.rotulo}</DropdownMenuItem>
-                                          ))}
-                                        </>
-                                      )}
-                                      {onMoverParaNovaData && (
-                                        <>
-                                          {temDestinos && <DropdownMenuSeparator />}
-                                          <DropdownMenuItem onClick={() => setNovaData({ ids: [s.id], data: "", hora: "" })}>
-                                            Outra data...
-                                          </DropdownMenuItem>
-                                        </>
-                                      )}
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Check de gravado + excluir: as duas ações que sumiram no
-                                modelo antigo e obrigavam a caçar dentro de um modal. */}
-                            <div className="flex flex-col items-center gap-1 shrink-0">
-                              <button type="button" onClick={() => onToggleGravado(s)}
-                                aria-label={s.done ? "Marcar como não gravado" : "Marcar como gravado"}
-                                title={s.done ? "Gravado. Clique pra desmarcar." : "Marcar como gravado"}
-                                className={cn("grid h-7 w-7 place-items-center rounded-lg border transition-colors",
-                                  s.done ? "bg-emerald-500 border-emerald-500 text-white" : "border-border text-muted-foreground/60 hover:border-emerald-500 hover:text-emerald-600")}>
-                                <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                              </button>
-                              <button type="button" title="Excluir roteiro"
-                                onClick={async () => {
-                                  const ok = await confirmar({
-                                    titulo: "Excluir este roteiro?",
-                                    descricao: `"${s.title?.trim() || "Roteiro"}" sai deste dia de gravação. Não dá pra desfazer.`,
-                                    acao: "Excluir",
-                                  });
-                                  if (ok) onExcluir(s);
-                                }}
-                                className="grid h-7 w-7 place-items-center rounded-lg text-muted-foreground/50 hover:text-destructive hover:bg-destructive/5 transition-colors">
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
+                                {detalhe && <span className="hidden sm:inline shrink-0 text-[0.6875rem] font-body font-semibold text-muted-foreground">· {detalhe}</span>}
+                              </span>
+                              {(aberto ? inteiro : previa) && (
+                                <span className={cn("mt-0.5 block text-[0.75rem] font-body text-muted-foreground leading-relaxed", aberto ? "whitespace-pre-wrap break-words" : "line-clamp-2")}>
+                                  {aberto ? inteiro : previa}
+                                </span>
+                              )}
+                            </button>
+                            {aberto && (
+                              <>
+                                {detalhe && <p className="sm:hidden mt-1 text-[0.6875rem] font-body font-semibold text-muted-foreground">{detalhe}</p>}
+                                <ListaReferencias valor={s.reference_url} className="mt-2" />
+                                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                  <Button size="sm" variant="outline" className="rounded-lg h-8" onClick={() => copiar(s)}>
+                                    <Copy className="h-3 w-3 mr-1" /> Copiar
+                                  </Button>
+                                  <Button size="sm" variant="outline" className="rounded-lg h-8" onClick={() => onEditar(s)}>
+                                    <Pencil className="h-3 w-3 mr-1" /> Editar
+                                  </Button>
+                                </div>
+                              </>
+                            )}
+                            {!aberto && <ListaReferencias valor={s.reference_url} compacto className="mt-1" />}
                           </div>
+
+                          <Button size="sm" data-tour={i === 0 ? "cap-teleprompter" : undefined} onClick={() => onTeleprompter(s)}
+                            className="rounded-full sm:rounded-lg h-8 w-8 sm:w-auto p-0 sm:px-3 shrink-0"
+                            aria-label="Teleprompter" title="Abre este roteiro no teleprompter">
+                            <Play className="h-3.5 w-3.5 sm:mr-1" /><span className="hidden sm:inline">Teleprompter</span>
+                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button type="button" aria-label="Mais ações do roteiro"
+                                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-56">
+                              <DropdownMenuItem onClick={() => copiar(s)}><Copy className="h-3.5 w-3.5 mr-2" /> Copiar texto</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => onEditar(s)}><Pencil className="h-3.5 w-3.5 mr-2" /> Editar</DropdownMenuItem>
+                              {podeMover && <DropdownMenuSeparator />}
+                              {temDestinos && (
+                                <>
+                                  <DropdownMenuLabel className="text-xs">Mover pra gravação de</DropdownMenuLabel>
+                                  {destinos!.map((d) => (
+                                    <DropdownMenuItem key={d.id} onClick={() => onMover!([s.id], d.id)}>
+                                      <CalendarArrowUp className="h-3.5 w-3.5 mr-2" /> {d.rotulo}
+                                    </DropdownMenuItem>
+                                  ))}
+                                </>
+                              )}
+                              {onMoverParaNovaData && (
+                                <DropdownMenuItem onClick={() => setNovaData({ ids: [s.id], data: "", hora: "" })}>
+                                  <CalendarPlus className="h-3.5 w-3.5 mr-2" /> {temDestinos ? "Outra data..." : "Mover pra outra data..."}
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={async () => {
+                                const ok = await confirmar({
+                                  titulo: "Excluir este roteiro?",
+                                  descricao: `"${s.title?.trim() || "Roteiro"}" sai deste dia de gravação. Não dá pra desfazer.`,
+                                  acao: "Excluir",
+                                });
+                                if (ok) onExcluir(s);
+                              }}>
+                                <Trash2 className="h-3.5 w-3.5 mr-2" /> Excluir
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       )}
                     </Draggable>
@@ -220,6 +249,11 @@ export function RoteirosDoDia({
           </Droppable>
         </DragDropContext>
       )}
+      {/* No celular o "+ Roteiro" da barra não cabe: vira a última linha da lista. */}
+      <button type="button" onClick={onAdicionar} disabled={salvando}
+        className="sm:hidden w-full border-t border-border/60 px-4 py-3 text-left text-[0.8125rem] font-body font-bold text-primary inline-flex items-center gap-1.5">
+        <Plus className="h-3.5 w-3.5" /> Roteiro neste dia
+      </button>
 
       <Dialog open={!!novaData} onOpenChange={(o) => { if (!o && !movendo) setNovaData(null); }}>
         <DialogContent className="max-w-sm">

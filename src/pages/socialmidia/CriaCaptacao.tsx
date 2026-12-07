@@ -3,16 +3,17 @@ import { useNavigate } from "react-router-dom";
 import { flushSync } from "react-dom";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Cell, LabelList } from "recharts";
 import {
-  Video, ChevronLeft, ChevronRight, Copy, Check, MapPin, Building2, Loader2,
+  Video, ChevronLeft, ChevronRight, Copy, Check, MapPin, Loader2,
   Plus, X, CheckCircle2, Clock, Pencil, CalendarRange, MapPinned, Camera,
   Play, FileText, Download, Repeat, ListChecks, Square, CheckSquare, ChevronDown,
   Sparkles, Route, Send, Settings, Clapperboard,
-  ArrowLeft, UserPlus, Trash2, Film, CalendarPlus, GripVertical, Link2, FileDown, CalendarClock,
+  ArrowLeft, UserPlus, Trash2, Film, CalendarPlus, GripVertical, Link2, FileDown, CalendarClock, MoreHorizontal, Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -1438,43 +1439,38 @@ function CaptureRow({ cap, nome, cidade, onToggle, shotList, onSaveShotList, def
   };
 
 
-  return (
-    <div className="p-4">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-body font-semibold text-foreground truncate">{nome}</span>
-            <span className="inline-flex items-center gap-1 text-[12px] font-body text-muted-foreground">
-              <Building2 className="h-3 w-3" />{cidade}
-            </span>
-            {cap.capture_time && <span className="inline-flex items-center gap-1 text-[12px] font-body text-muted-foreground"><Clock className="h-3 w-3" />{cap.capture_time.slice(0, 5)}</span>}
-            {recurring && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-1.5 py-0.5 text-[11px] font-body font-bold uppercase tracking-wide"
-                title={`Repete todo mês, dia ${recurrenceDay ?? capDay}.`}>
-                <Repeat className="h-2.5 w-2.5" /> Recorrente
-              </span>
-            )}
-          </div>
-        </div>
-        {/* Status: toca pra alternar pendente <-> concluída */}
-        <button type="button" data-tour="cap-status" onClick={onToggle}
-          className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-body font-bold transition-colors",
-            done
-              ? "bg-[hsl(var(--cria-verde)/0.12)] text-[hsl(var(--cria-verde))]"
-              : "bg-[hsl(var(--cria-amarelo)/0.15)] text-amber-700 dark:text-amber-400")}>
-          {done ? <><CheckCircle2 className="h-3.5 w-3.5" /> Concluída</> : <><Clock className="h-3.5 w-3.5" /> Pendente</>}
-        </button>
-      </div>
+  /* O DIA SEM CAIXA DENTRO DE CAIXA (Gabriela, 07/12/2026; mockup aprovado
+     pelo Walter no mesmo dia). O cartão do cliente e a caixa "Roteiros desta
+     gravação" saíram: nome, cidade e horário viram a linha da barra do dia;
+     Pendente/Concluída e Virar post foram pro menu "•••" do dia; Tomadas e
+     Repetir todo mês viram pílulas no rodapé, fechadas até alguém precisar. */
+  const infoBarra = (
+    <>
+      {[nome, cidade].filter(Boolean).join(" · ")}
+      {recurring && <span className="ml-1.5 text-primary font-semibold" title={`Repete todo mês, dia ${recurrenceDay ?? capDay}.`}>· todo mês</span>}
+      {done && <span className="ml-1.5 text-[hsl(var(--cria-verde))] font-bold">· concluída</span>}
+    </>
+  );
+  const itensMenuDia = (
+    <>
+      <DropdownMenuItem onClick={onToggle}>
+        {done
+          ? <><Clock className="h-3.5 w-3.5 mr-2" /> Voltar pra pendente</>
+          : <><CheckCircle2 className="h-3.5 w-3.5 mr-2" /> Marcar gravação como concluída</>}
+      </DropdownMenuItem>
+      {convertedPostId ? (
+        <DropdownMenuItem onClick={onVerPost}><Check className="h-3.5 w-3.5 mr-2" /> Virou post · ver no Cria Post</DropdownMenuItem>
+      ) : (
+        <DropdownMenuItem onClick={onVirarPost} disabled={converting}
+          title="Cria um rascunho no Cria Post deste cliente com o roteiro e a nota desta captação.">
+          {converting ? <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" /> : <Send className="h-3.5 w-3.5 mr-2" />} Virar post
+        </DropdownMenuItem>
+      )}
+    </>
+  );
 
-      {/* ROTEIROS DA GRAVAÇÃO.
-          Um dia rende vários vídeos: aqui é uma LISTA (com +, ordem, check e
-          lixeira), não mais um campo de texto único. O modo antigo continua
-          disponível como reserva pra telas que ainda não passam as ações. */}
-      {/* ROTEIROS DESTA GRAVAÇÃO.
-          Um dia rende vários vídeos: é uma LISTA (com +, ordem, check e
-          lixeira). O campo de texto único que existia embaixo desta lista saiu
-          no circuito 7 (15/09/2026): eram dois roteiros no mesmo card, e quem
-          escrevia num via o contador do topo contar o outro. */}
+  return (
+    <div>
       <RoteirosDoDia
         roteiros={roteirosDoDia ?? []}
         onAdicionar={acoesRoteiro.adicionar}
@@ -1487,11 +1483,11 @@ function CaptureRow({ cap, nome, cidade, onToggle, shotList, onSaveShotList, def
         destinos={destinosMover}
         onMover={onMoverRoteiros}
         onMoverParaNovaData={onMoverParaNovaData}
-        /* MANDAR SÓ ESTA GRAVAÇÃO PRO CLIENTE (Gabriela, 23/09/2026).
-           O envio só existia na pasta, e de lá vai o mês inteiro. Quem grava
-           amanhã precisa mandar os roteiros DE AMANHÃ. Fica no cabeçalho da
-           lista, junto do "Adicionar roteiro": são as duas ações desta lista.
-           O `month` sai da data desta captação, não do mês aberto na tela,
+        infoBarra={infoBarra}
+        itensMenuDia={itensMenuDia}
+        tourMenuDia="cap-status"
+        /* MANDAR SÓ ESTA GRAVAÇÃO PRO CLIENTE (Gabriela, 23/09/2026). O
+           `month` sai da data desta captação, não do mês aberto na tela,
            porque um dia de dezembro aberto pela busca não pode gravar o envio
            em novembro. */
         acaoExtra={(roteirosDoDia?.length ?? 0) > 0 ? (
@@ -1507,108 +1503,77 @@ function CaptureRow({ cap, nome, cidade, onToggle, shotList, onSaveShotList, def
         ) : undefined}
       />
 
-      {/* Tomadas: o que precisa sair dessa gravação (mini-acordeão + contador). */}
-      <div data-tour="cap-tomadas" className="mt-3 rounded-xl border border-border overflow-hidden">
-        <button type="button" onClick={() => setShotsOpen((o) => !o)}
-          className="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-muted/30 transition-colors">
-          <ListChecks className="h-4 w-4 text-primary shrink-0" />
-          <div className="min-w-0 flex-1">
-            <span className="text-xs font-body font-semibold text-foreground">Tomadas (o que precisa gravar)</span>
-            <p className="text-[11px] font-body text-muted-foreground leading-snug">
-              A lista do que tem que sair dessa gravação: reels, fotos, stories. Marque conforme grava, pra não faltar nada.
-            </p>
-          </div>
+      {/* Rodapé do dia: tomadas e recorrência. */}
+      <div className="flex items-center gap-2 flex-wrap px-3 sm:px-4 py-2.5 border-t border-border">
+        <button type="button" data-tour="cap-tomadas" onClick={() => setShotsOpen((o) => !o)} aria-expanded={shotsOpen}
+          title="A lista do que tem que sair dessa gravação: reels, fotos, stories. Marque conforme grava, pra não faltar nada."
+          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[0.75rem] font-body font-bold text-foreground hover:bg-muted/40 transition-colors">
+          <ListChecks className="h-3.5 w-3.5 text-primary" /> Tomadas
           {shotList.length > 0 && (
-            <span className={cn("shrink-0 text-[12px] font-body font-bold tabular-nums rounded-full px-1.5 py-0.5",
-              feitas === shotList.length
-                ? "bg-[hsl(var(--cria-verde)/0.12)] text-[hsl(var(--cria-verde))]"
-                : "bg-muted text-muted-foreground")}>
-              {feitas}/{shotList.length}
-            </span>
+            <span className={cn("tabular-nums", feitas === shotList.length ? "text-[hsl(var(--cria-verde))]" : "text-muted-foreground")}>{feitas}/{shotList.length}</span>
           )}
-          <ChevronDown className={cn("h-4 w-4 text-muted-foreground shrink-0 transition-transform", shotsOpen && "rotate-180")} />
+          <ChevronDown className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform", shotsOpen && "rotate-180")} />
         </button>
-        {shotsOpen && (
-          <div className="px-3 pb-3 pt-0.5 space-y-1.5 border-t border-border">
-            {shotList.length === 0 ? (
-              <div className="pt-2 flex flex-col items-start gap-2">
-                <p className="text-[12px] font-body text-muted-foreground">Nenhuma tomada ainda. Liste o que precisa sair da gravação.</p>
-                <Button variant="outline" size="sm" onClick={usarPadrao} className="rounded-lg h-8">
-                  <Plus className="h-3.5 w-3.5 mr-1.5" /> Usar tomadas padrão
-                </Button>
-              </div>
-            ) : (
-              shotList.map((s) => (
-                <div key={s.id} className="flex items-center gap-2">
-                  {/* Área de toque generosa no mobile (p-1.5 -m-1 ~ 36px). */}
-                  <button type="button" onClick={() => toggleShot(s.id)}
-                    className="shrink-0 p-1.5 -m-1 text-muted-foreground hover:text-foreground transition-colors"
-                    aria-label={s.feito ? `Desmarcar ${s.texto}` : `Marcar ${s.texto} como feito`}>
-                    {s.feito
-                      ? <CheckSquare className="h-4 w-4 text-[hsl(var(--cria-verde))]" />
-                      : <Square className="h-4 w-4" />}
-                  </button>
-                  <span className={cn("flex-1 min-w-0 text-[13px] font-body break-words",
-                    s.feito ? "line-through text-muted-foreground" : "text-foreground")}>{s.texto}</span>
-                  <button type="button" onClick={() => removeShot(s.id)}
-                    className="shrink-0 grid h-6 w-6 place-items-center rounded-full text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors"
-                    aria-label={`Remover ${s.texto}`}>
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))
-            )}
-            <div className="flex gap-2 pt-1">
-              <Input value={novaTomada} onChange={(e) => setNovaTomada(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addShot(); } }}
-                placeholder="Ex.: 1 Reels" className="h-8 rounded-lg text-sm" />
-              <Button size="sm" onClick={addShot} disabled={!novaTomada.trim()} className="h-8 rounded-lg shrink-0" aria-label="Adicionar tomada">
-                <Plus className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Recorrência: repetir todo mês no mesmo dia (o app materializa as próximas). */}
-      <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-dashed border-border px-3 py-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <Repeat className="h-3.5 w-3.5 text-primary shrink-0" />
-          <span className="text-xs font-body text-foreground">Repetir todo mês</span>
+        <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card pl-3 pr-1.5 py-1 text-[0.75rem] font-body font-bold text-foreground">
+          <Repeat className="h-3.5 w-3.5 text-primary" /> Repetir todo mês
           {recurring && (
-            <span className="inline-flex items-center gap-1 text-[12px] font-body text-muted-foreground whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 font-semibold text-muted-foreground whitespace-nowrap">
               · dia
               <input type="number" inputMode="numeric" min={1} max={31} value={dayDraft}
                 onChange={(e) => changeDay(Number(e.target.value))}
-                className="w-14 h-9 rounded-lg border border-border bg-card px-1.5 text-center text-sm font-body text-foreground outline-none focus:border-primary/50" />
+                aria-label="Dia do mês da recorrência"
+                className="w-12 h-7 rounded-lg border border-border bg-card px-1 text-center text-sm font-body text-foreground outline-none focus:border-primary/50" />
             </span>
           )}
-        </div>
-        <Switch checked={recurring} disabled={recBusy} onCheckedChange={toggleRecorrencia} aria-label="Repetir captação todo mês" />
+          <Switch checked={recurring} disabled={recBusy} onCheckedChange={toggleRecorrencia} aria-label="Repetir captação todo mês" />
+        </span>
       </div>
+
+      {shotsOpen && (
+        <div className="px-3 sm:px-4 pb-3 space-y-1.5">
+          {shotList.length === 0 ? (
+            <div className="flex flex-col items-start gap-2">
+              <p className="text-[12px] font-body text-muted-foreground">Nenhuma tomada ainda. Liste o que precisa sair da gravação: reels, fotos, stories.</p>
+              <Button variant="outline" size="sm" onClick={usarPadrao} className="rounded-lg h-8">
+                <Plus className="h-3.5 w-3.5 mr-1.5" /> Usar tomadas padrão
+              </Button>
+            </div>
+          ) : (
+            shotList.map((s) => (
+              <div key={s.id} className="flex items-center gap-2">
+                {/* Área de toque generosa no mobile (p-1.5 -m-1 ~ 36px). */}
+                <button type="button" onClick={() => toggleShot(s.id)}
+                  className="shrink-0 p-1.5 -m-1 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={s.feito ? `Desmarcar ${s.texto}` : `Marcar ${s.texto} como feito`}>
+                  {s.feito
+                    ? <CheckSquare className="h-4 w-4 text-[hsl(var(--cria-verde))]" />
+                    : <Square className="h-4 w-4" />}
+                </button>
+                <span className={cn("flex-1 min-w-0 text-[13px] font-body break-words",
+                  s.feito ? "line-through text-muted-foreground" : "text-foreground")}>{s.texto}</span>
+                <button type="button" onClick={() => removeShot(s.id)}
+                  className="shrink-0 grid h-6 w-6 place-items-center rounded-full text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors"
+                  aria-label={`Remover ${s.texto}`}>
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))
+          )}
+          <div className="flex gap-2 pt-1">
+            <Input value={novaTomada} onChange={(e) => setNovaTomada(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addShot(); } }}
+              placeholder="Ex.: 1 Reels" className="h-8 rounded-lg text-sm" />
+            <Button size="sm" onClick={addShot} disabled={!novaTomada.trim()} className="h-8 rounded-lg shrink-0" aria-label="Adicionar tomada">
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Nota livre da captação (se houver), pra contexto */}
       {cap.note && cap.note.trim() && (
-        <p className="mt-2 text-[12px] font-body text-muted-foreground/80 italic break-words">{cap.note}</p>
+        <p className="px-3 sm:px-4 pb-3 text-[12px] font-body text-muted-foreground/80 italic break-words">{cap.note}</p>
       )}
-
-      {/* Virar post: manda o roteiro/nota desta captação pro Cria Post do cliente como
-          rascunho. Já virou (convertedPostId) = vira atalho pro post, sem duplicar. */}
-      <div data-tour="cap-virarpost" className="mt-3 pt-3 border-t border-border/60">
-        {convertedPostId ? (
-          <button type="button" onClick={onVerPost}
-            className="inline-flex items-center gap-1.5 text-[12px] font-body font-semibold text-primary">
-            <Check className="h-3.5 w-3.5" /> Virou post · ver no Cria Post
-          </button>
-        ) : (
-          <Button size="sm" variant="outline" onClick={onVirarPost} disabled={converting}
-            className="h-8 rounded-xl w-full sm:w-auto"
-            title="Cria um rascunho no Cria Post deste cliente com o roteiro e a nota desta captação.">
-            {converting ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Send className="h-3.5 w-3.5 mr-1.5" />}
-            Virar post
-          </Button>
-        )}
-      </div>
     </div>
   );
 }
@@ -1785,6 +1750,8 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
   // Envios de todos os meses deste cliente: o histórico do resumo precisa deles.
   const { data: enviosTodos = [] } = useScriptApprovalsTodos({ crmClientId: pasta.crmId ?? undefined });
   const [tomadasOpen, setTomadasOpen] = useState(false);
+  // Abre a prévia do link de agendamento a partir do menu "Mais".
+  const [previaSinal, setPreviaSinal] = useState(0);
 
   const salvarRoteiro = async (v: RoteiroFormValor) => {
     /* O desvio "roteiro que vive dentro da captação continua sendo texto
@@ -1928,6 +1895,39 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
 
   const gravados = scripts.filter((s) => s.done).length;
 
+  /* DESTINO DA IMPORTAÇÃO (Gabriela, 07/12/2026). Gravações deste cliente de
+     hoje em diante (todos os meses: a próxima pode cair no mês que vem). */
+  const gravacoesFuturas = [...todasCaps]
+    .filter((c) => c.status !== "cancelada" && c.status !== "concluida" && c.capture_date >= hojeBR())
+    .sort((a, b) => `${a.capture_date} ${a.capture_time ?? ""}`.localeCompare(`${b.capture_date} ${b.capture_time ?? ""}`))
+    .map((c) => ({ id: c.id, rotulo: `${diaMes(c.capture_date)}${c.capture_time ? ` às ${c.capture_time.slice(0, 5)}` : ""}` }));
+  /* Importar vários seguidos: a lista de roteiros só atualiza depois do
+     refetch, então a posição e a gravação recém-criada ficam guardadas aqui
+     pra não repetir posição nem criar a mesma data duas vezes. */
+  const posImport = useRef<Map<string, number>>(new Map());
+  const novasImport = useRef<Map<string, Capture>>(new Map());
+  const proximaPosicao = (capId: string) => {
+    const n = posImport.current.get(capId) ?? scripts.filter((x) => x.capture_id === capId).length;
+    posImport.current.set(capId, n + 1);
+    return n;
+  };
+  const capDoDestino = async (d: DestinoImport): Promise<Capture | null> => {
+    if (d.tipo === "nenhum") return null;
+    if (d.tipo === "cap") return todasCaps.find((c) => c.id === d.id) ?? null;
+    const chave = `${d.data}|${d.hora ?? ""}`;
+    const guardada = novasImport.current.get(chave);
+    if (guardada) return guardada;
+    // Já existe gravação deste cliente nesse dia: usa ela em vez de duplicar.
+    const existente = capturaNaData(d.data);
+    if (existente) { novasImport.current.set(chave, existente); return existente; }
+    const id = await addCapture({ capture_date: d.data, capture_time: d.hora, location: null, crm_client_id: pasta.crmId, client_name: pasta.crmId ? null : pasta.nome });
+    if (typeof id !== "string") { toast.error("A gravação nova não voltou. Recarregue e importe de novo."); return null; }
+    const nova = { id, capture_date: d.data, capture_time: d.hora, location: null } as unknown as Capture;
+    novasImport.current.set(chave, nova);
+    posImport.current.set(id, 0);
+    return nova;
+  };
+
   return (
     <div className="space-y-4">
       {/* Cabeçalho da pasta */}
@@ -1957,40 +1957,61 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
             </button>
           )}
         </div>
+        {/* TOPO DA PASTA ENXUTO (Gabriela, 07/12/2026; mockup aprovado). À
+            vista ficam as ações do dia a dia; Link de agendamento, prévia e o
+            guia em PDF foram pro "Mais". No celular o Marcar captação também. */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button size="sm" onClick={() => { setEditando(null); setEditorOpen(true); }} className="rounded-xl h-9">
             <Plus className="h-3.5 w-3.5 mr-1.5" /> Novo roteiro
           </Button>
           {ext && (
-            <Button size="sm" variant="outline" onClick={() => setImportOpen(true)} className="rounded-xl h-9"
+            <Button size="sm" variant="outline" onClick={() => { posImport.current.clear(); novasImport.current.clear(); setImportOpen(true); }} className="rounded-xl h-9"
               title="Importa os roteiros dos reels que o cliente aprovou no Cronograma.">
-              <Film className="h-3.5 w-3.5 mr-1.5" /> Puxar reels do cronograma
+              <Film className="h-3.5 w-3.5 mr-1.5" />
+              <span className="sm:hidden">Puxar reels</span><span className="hidden sm:inline">Puxar reels do cronograma</span>
             </Button>
           )}
-          <Button size="sm" variant="outline" onClick={() => setMarcarOpen(true)} className="rounded-xl h-9">
+          <Button size="sm" variant="outline" onClick={() => setMarcarOpen(true)} className="rounded-xl h-9 hidden sm:inline-flex">
             <CalendarPlus className="h-3.5 w-3.5 mr-1.5" /> Marcar captação
-          </Button>
-          {pasta.crmId && (
-            <Button size="sm" variant="outline" onClick={() => void copiarLinkDoCliente(pasta.crmId!, pasta.nome)} className="rounded-xl h-9"
-              title="Copia o link em que o cliente escolhe o dia da captação, entre os horários que você liberou.">
-              <CalendarClock className="h-3.5 w-3.5 mr-1.5" /> Link de agendamento
-            </Button>
-          )}
-          {pasta.crmId && <PreviaWhatsApp obterUrl={() => linkDoCliente(pasta.crmId!)} />}
-          {/* O GUIA: é o documento que ela leva pro dia da gravação e manda pro
-              cliente. Sem ele, o módulo só guardava texto. */}
-          <Button size="sm" variant="outline" onClick={() => void baixarGuia()} disabled={gerandoGuia || roteirosDoGuia.length === 0}
-            className="rounded-xl h-9"
-            title={roteirosDoGuia.length === 0
-              ? "Escreva pelo menos um roteiro deste mês pra gerar o guia."
-              : `Baixa o guia em PDF com ${roteirosDoGuia.length} ${roteirosDoGuia.length === 1 ? "vídeo" : "vídeos"}: um por página, com cenas e direção.`}>
-            {gerandoGuia ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <FileDown className="h-3.5 w-3.5 mr-1.5" />}
-            Guia de gravação (PDF)
           </Button>
           {/* O cliente revisa ANTES da gravação. Fora do sistema isso vira áudio
               de WhatsApp e a social mídia reescreve tudo na mão. */}
           <BotaoEnviarEscolhendo month={month} mesLabel={monthLabel(month)} crmClientId={pasta.crmId}
             clientName={pasta.nome} roteiros={roteirosDoGuia} caps={caps} />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="outline" className="rounded-xl h-9" aria-label="Mais ações da pasta">
+                <MoreHorizontal className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Mais</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuItem className="sm:hidden" onClick={() => setMarcarOpen(true)}>
+                <CalendarPlus className="h-3.5 w-3.5 mr-2" /> Marcar captação
+              </DropdownMenuItem>
+              {pasta.crmId && (
+                <DropdownMenuItem onClick={() => void copiarLinkDoCliente(pasta.crmId!, pasta.nome)}
+                  title="Copia o link em que o cliente escolhe o dia da captação, entre os horários que você liberou.">
+                  <CalendarClock className="h-3.5 w-3.5 mr-2" /> Link de agendamento
+                </DropdownMenuItem>
+              )}
+              {pasta.crmId && (
+                <DropdownMenuItem onClick={() => setPreviaSinal((n) => n + 1)}>
+                  <Eye className="h-3.5 w-3.5 mr-2" /> Ver prévia do link
+                </DropdownMenuItem>
+              )}
+              {/* O GUIA: é o documento que ela leva pro dia da gravação e manda pro
+                  cliente. Sem ele, o módulo só guardava texto. */}
+              <DropdownMenuSeparator className="sm:hidden" />
+              <DropdownMenuItem onClick={() => void baixarGuia()} disabled={gerandoGuia || roteirosDoGuia.length === 0}
+                title={roteirosDoGuia.length === 0
+                  ? "Escreva pelo menos um roteiro deste mês pra gerar o guia."
+                  : `Baixa o guia em PDF com ${roteirosDoGuia.length} ${roteirosDoGuia.length === 1 ? "vídeo" : "vídeos"}: um por página, com cenas e direção.`}>
+                {gerandoGuia ? <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" /> : <FileDown className="h-3.5 w-3.5 mr-2" />}
+                Guia de gravação (PDF)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {pasta.crmId && <PreviaWhatsApp semBotao abrirSinal={previaSinal} obterUrl={() => linkDoCliente(pasta.crmId!)} />}
         </div>
       </div>
 
@@ -2063,12 +2084,12 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
                   <DndRoteiros onBeforeCapture={() => flushSync(() => setArrastandoRoteiro(true))} onDragEnd={aoArrastarRoteiro}>
                     <DropRoteiros droppableId="roteiros">
                       {(drop) => (
-                        <div ref={drop.innerRef} {...drop.droppableProps} className="space-y-2">
+                        <div ref={drop.innerRef} {...drop.droppableProps} className="rounded-xl border border-border/70 divide-y divide-border/60 overflow-hidden">
                           {soltos.map((s, i) => (
                             <DragRoteiro key={s.id} draggableId={s.id} index={i}>
                               {(drag, snap) => (
                                 <div ref={drag.innerRef} {...drag.draggableProps}
-                                  className={cn("rounded-2xl border border-border bg-card", snap.isDragging && "shadow-lg ring-2 ring-primary/40")}>
+                                  className={cn("bg-card", snap.isDragging && "shadow-lg ring-2 ring-primary/40 rounded-xl")}>
                                   <RoteiroLinha script={s} indice={i} onOpen={() => setVerId(s.id)}
                                     onExcluir={() => delScript.mutate(s.id, { onSuccess: () => toast.success("Roteiro excluído.") })}
                                     handleProps={drag.dragHandleProps ?? undefined} />
@@ -2120,20 +2141,37 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
             const aberta = c.status !== "concluida" && c.status !== "cancelada" && c.capture_date >= hojeIso;
             const [, mm, dd] = c.capture_date.split("-");
             const mesCurto = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(mm) - 1] ?? "";
+            /* STATUS DO DIA NUMA LINHA (Gabriela, 07/12/2026): dia da semana,
+               horário e "hoje/amanhã" em cima; o degrau e o que falta embaixo;
+               a barra de gravados à direita. Antes o degrau aparecia duas vezes
+               e o "Pendente" do cartão de dentro dizia uma terceira coisa. */
+            const gravadosDia = doDia.filter((s) => s.done).length;
+            const diasAte = Math.round((parseDateOnly(c.capture_date).getTime() - parseDateOnly(hojeIso).getTime()) / 86_400_000);
+            const quando = diasAte === 0 ? "hoje" : diasAte === 1 ? "amanhã" : diasAte === -1 ? "ontem" : null;
+            const semana = parseDateOnly(c.capture_date).toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "");
+            const tituloDia = [semana.charAt(0).toUpperCase() + semana.slice(1), c.capture_time ? c.capture_time.slice(0, 5) : null, quando, c.location].filter(Boolean).join(" · ");
             return (
               <details key={c.id} open={aberta} className="group/bloco">
-                <summary className="flex items-center gap-3 px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-muted/30 transition-colors">
+                <summary className="flex items-center gap-3 px-3 sm:px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-muted/30 transition-colors">
                   <Selo topo={dd} base={mesCurto} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-body font-bold text-foreground truncate">
-                      {[c.capture_time ? c.capture_time.slice(0, 5) : null, c.location].filter(Boolean).join(" · ") || "Dia de gravação"}
+                    <span className="block text-sm font-display font-bold text-foreground truncate">{tituloDia}</span>
+                    <span className="mt-0.5 flex items-center gap-1.5 min-w-0">
+                      <SeloProntidao p={p} className="shrink-0" />
+                      <LinhaProntidao p={p} />
                     </span>
-                    <LinhaProntidao p={p} className="block" />
                   </span>
-                  <SeloProntidao p={p} className="hidden sm:inline-flex shrink-0" />
-                  <Alternar n={doDia.length} />
+                  {doDia.length > 0 && (
+                    <span className="hidden sm:block w-28 shrink-0">
+                      <span className="block h-1.5 rounded-full bg-muted overflow-hidden">
+                        <span className="block h-full rounded-full bg-[hsl(var(--cria-verde))] transition-all" style={{ width: `${(gravadosDia / doDia.length) * 100}%` }} />
+                      </span>
+                      <span className="mt-1 block text-[0.6875rem] font-body font-semibold text-muted-foreground">{gravadosDia} de {doDia.length} gravados</span>
+                    </span>
+                  )}
+                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open/bloco:rotate-180" aria-label="Abrir ou fechar o dia" />
                 </summary>
-                <div className="border-t border-border/60">{renderCapture(c, {
+                <div className="border-t border-border">{renderCapture(c, {
                   roteiros: doDia,
                   acoes: {
                     adicionar: () => { setEditando(null); setCapturaAlvo(c); setEditorOpen(true); },
@@ -2196,16 +2234,22 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
           externalClientId={ext.id}
           jaImportados={new Set(scripts.map((s) => s.source_post_id).filter(Boolean) as string[])}
           titulosImportados={new Set(scripts.map((s) => (s.title ?? "").trim().toLowerCase()).filter(Boolean))}
-          onImportar={async (r) => {
+          gravacoes={gravacoesFuturas}
+          onImportar={async (r, destino) => {
+            const cap = await capDoDestino(destino);
+            if (destino.tipo !== "nenhum" && !cap) return;
+            const pos = cap ? proximaPosicao(cap.id) : scripts.length;
             await addScript.mutateAsync({
               crm_client_id: pasta.crmId, client_name: pasta.crmId ? null : pasta.nome,
-              month, title: r.title || "Reels", content: r.script,
+              month: cap ? cap.capture_date.slice(0, 7) : month, title: r.title || "Reels", content: r.script,
               source: "reel", source_post_id: r.postId,
               // A referência do item/post vem junto: é a mesma coisa que a
               // social mídia colaria de novo aqui na mão.
               reference_url: r.reference_url,
               format: "reels",
               scenes: r.scenes,
+              // Com destino, o roteiro já nasce dentro do dia (data e local da gravação).
+              ...(cap ? { capture_id: cap.id, record_date: cap.capture_date, location: cap.location ?? null, position: pos } : { position: pos }),
             });
           }} />
       )}
@@ -2470,6 +2514,10 @@ type ItemCronoReels = {
   cronogramas: { title: string | null; status: string | null } | null;
 };
 export type ReelParaImportar = { postId: string | null; title: string; script: string; reference_url: string | null; scenes: CaptureScene[] };
+/* PRA ONDE VAI O ROTEIRO IMPORTADO (Gabriela, 07/12/2026: importava tudo sem
+   data e depois tinha que abrir roteiro por roteiro pra escolher o dia). Uma
+   gravação que já existe, uma data nova (nasce a gravação) ou sem data. */
+export type DestinoImport = { tipo: "cap"; id: string } | { tipo: "nova"; data: string; hora: string | null } | { tipo: "nenhum" };
 
 /* Copy do cronograma vira CENAS do roteiro estruturado: quebra em "Cena N",
    rótulos soltos ("Gancho", "CTA") saem, e a descrição vira a direção da
@@ -2498,16 +2546,31 @@ function roteiroFalado(fala: string | null, direcao: string | null): string {
   return [dir, corpo].filter(Boolean).join("\n\n");
 }
 
-function ImportarReelsDialog({ open, onOpenChange, externalClientId, jaImportados, titulosImportados, onImportar }: {
+function ImportarReelsDialog({ open, onOpenChange, externalClientId, jaImportados, titulosImportados, onImportar, gravacoes }: {
   open: boolean; onOpenChange: (o: boolean) => void;
   externalClientId: string;
   jaImportados: Set<string>;
   /** Item do cronograma que ainda não virou post não tem id de post: confere pelo título. */
   titulosImportados: Set<string>;
-  onImportar: (r: ReelParaImportar) => Promise<unknown>;
+  onImportar: (r: ReelParaImportar, destino: DestinoImport) => Promise<unknown>;
+  /** Gravações marcadas deste cliente, de hoje em diante, da mais perto pra mais longe. */
+  gravacoes: { id: string; rotulo: string }[];
 }) {
   const { posts } = useExternalPosts(externalClientId);
   const [busy, setBusy] = useState<string | null>(null);
+  // Já importados nesta abertura: o botão vira "Importado" na hora, sem esperar o refetch.
+  const [feitosAgora, setFeitosAgora] = useState<Set<string>>(new Set());
+  /* Destino padrão = a próxima gravação marcada, que é onde quase sempre os
+     reels aprovados vão parar. Sem gravação marcada, começa em "data nova". */
+  const [destTipo, setDestTipo] = useState<string>(() => (gravacoes[0] ? "cap:" + gravacoes[0].id : "nova"));
+  const [novaData, setNovaData] = useState("");
+  const [novaHora, setNovaHora] = useState("");
+  const destino: DestinoImport | null = destTipo === "nenhum" ? { tipo: "nenhum" }
+    : destTipo === "nova" ? (novaData ? { tipo: "nova", data: novaData, hora: novaHora || null } : null)
+    : { tipo: "cap", id: destTipo.slice(4) };
+  const rotuloDestino = destTipo === "nenhum" ? "sem data"
+    : destTipo === "nova" ? (novaData ? `a gravação de ${diaMes(novaData)}` : "")
+    : `a gravação de ${gravacoes.find((g) => "cap:" + g.id === destTipo)?.rotulo ?? ""}`;
   const { data: itens = [], isLoading } = useQuery<ItemCronoReels[]>({
     queryKey: ["captacao-reels-cronograma", externalClientId],
     enabled: open && !!externalClientId,
@@ -2555,12 +2618,29 @@ function ImportarReelsDialog({ open, onOpenChange, externalClientId, jaImportado
     return { prontos: linhas.filter((l) => l.texto.trim()), semRoteiro: linhas.filter((l) => !l.texto.trim()) };
   }, [itens, posts, postPorId]);
 
+  const jaFeito = (l: Linha) => feitosAgora.has(l.key) || (!!l.postId && jaImportados.has(l.postId)) || titulosImportados.has(l.titulo.trim().toLowerCase());
+  const importarUm = async (l: Linha) => {
+    if (!destino) { toast.error("Escolha o dia da data nova."); return false; }
+    await onImportar({ postId: l.postId, title: l.titulo, script: l.cenas.length ? cenasParaTexto(l.cenas) : l.texto, reference_url: l.ref, scenes: l.cenas }, destino);
+    setFeitosAgora((f) => new Set(f).add(l.key));
+    return true;
+  };
   const importar = async (l: Linha) => {
     setBusy(l.key);
     try {
-      await onImportar({ postId: l.postId, title: l.titulo, script: l.cenas.length ? cenasParaTexto(l.cenas) : l.texto, reference_url: l.ref, scenes: l.cenas });
-      toast.success("Roteiro importado pra pasta.");
+      if (await importarUm(l)) toast.success(destino?.tipo === "nenhum" ? "Roteiro importado pra pasta, sem data." : `Roteiro importado pra ${rotuloDestino}.`);
     } finally { setBusy(null); }
+  };
+  const faltam = prontos.filter((l) => !jaFeito(l));
+  // Todos de uma vez, em ordem, pro mesmo destino (um por vez: a data nova nasce uma vez só).
+  const importarTodos = async () => {
+    if (!destino) { toast.error("Escolha o dia da data nova."); return; }
+    setBusy("todos");
+    let n = 0;
+    try {
+      for (const l of faltam) { if (await importarUm(l)) n++; }
+    } finally { setBusy(null); }
+    if (n > 0) toast.success(`${n} ${n === 1 ? "roteiro importado" : "roteiros importados"} pra ${rotuloDestino}.`);
   };
   const grupos = useMemo(() => {
     const m = new Map<string, Linha[]>();
@@ -2573,7 +2653,7 @@ function ImportarReelsDialog({ open, onOpenChange, externalClientId, jaImportado
       <DialogContent className="sm:max-w-lg sm:max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle className="font-display">Puxar reels do cronograma</DialogTitle></DialogHeader>
         <p className="text-xs text-muted-foreground font-body -mt-1">
-          Os reels que o cliente aprovou no Cronograma. Importar traz o roteiro pra pasta, pronto pro teleprompter; a descrição entra como orientação de gravação, que aparece mas não é lida.
+          Os reels que o cliente aprovou no Cronograma. Importar traz o roteiro pronto pro teleprompter, já no dia da gravação; a descrição entra como orientação de gravação, que aparece mas não é lida.
         </p>
         {isLoading ? (
           <div className="py-6 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
@@ -2581,16 +2661,46 @@ function ImportarReelsDialog({ open, onOpenChange, externalClientId, jaImportado
           <p className="text-sm font-body text-foreground py-6 text-center">Nenhum reels aprovado no cronograma deste cliente ainda.</p>
         ) : (
           <div className="space-y-4">
+            {/* PRA QUAL GRAVAÇÃO (Gabriela, 07/12/2026). Vale pro "Importar
+                todos" e pro "Importar" de cada linha: trocar o destino entre um
+                e outro é como se escolhe roteiro por roteiro. */}
+            <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 space-y-2">
+              <label className="block text-[12px] font-body font-bold text-foreground" htmlFor="destino-import">Mandar pra</label>
+              <select id="destino-import" value={destTipo} onChange={(e) => setDestTipo(e.target.value)}
+                className="w-full h-10 rounded-xl border border-border bg-card px-3 text-sm font-body text-foreground outline-none focus:border-primary/50">
+                {gravacoes.map((g, i) => (
+                  <option key={g.id} value={"cap:" + g.id}>Gravação de {g.rotulo}{i === 0 ? " (a próxima)" : ""}</option>
+                ))}
+                <option value="nova">Uma data nova...</option>
+                <option value="nenhum">Sem data (escolho depois)</option>
+              </select>
+              {destTipo === "nova" && (
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-[11.5px] font-body text-muted-foreground">Dia
+                    <Input type="date" min={hojeBR()} value={novaData} onChange={(e) => setNovaData(e.target.value)} className="mt-1 h-10 rounded-xl" />
+                  </label>
+                  <label className="text-[11.5px] font-body text-muted-foreground">Horário (opcional)
+                    <Input type="time" value={novaHora} onChange={(e) => setNovaHora(e.target.value)} className="mt-1 h-10 rounded-xl" />
+                  </label>
+                  <p className="col-span-2 text-[11.5px] font-body text-muted-foreground">Nasce uma gravação deste cliente nesse dia, uma vez só, e os roteiros entram nela.</p>
+                </div>
+              )}
+              {faltam.length > 1 && (
+                <Button size="sm" onClick={() => void importarTodos()} disabled={!destino || !!busy} className="w-full rounded-xl h-9">
+                  {busy === "todos" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Download className="h-3.5 w-3.5 mr-1.5" /> Importar os {faltam.length}</>}
+                </Button>
+              )}
+            </div>
             {grupos.map(([origem, linhas]) => (
               <div key={origem} className="space-y-2">
                 <p className="text-[11px] font-body font-bold uppercase tracking-wide text-muted-foreground">{origem}</p>
                 {linhas.map((l) => {
-                  const feito = (l.postId && jaImportados.has(l.postId)) || titulosImportados.has(l.titulo.trim().toLowerCase());
+                  const feito = jaFeito(l);
                   return (
                     <div key={l.key} className="rounded-xl border border-border p-3">
                       <div className="flex items-center gap-2">
                         <p className="min-w-0 flex-1 text-[13px] font-body font-semibold text-foreground truncate">{l.titulo}</p>
-                        <Button size="sm" variant={feito ? "ghost" : "outline"} disabled={!!feito || busy === l.key}
+                        <Button size="sm" variant={feito ? "ghost" : "outline"} disabled={!!feito || !!busy || !destino}
                           onClick={() => importar(l)} className="rounded-lg h-8 shrink-0">
                           {feito ? <><Check className="h-3.5 w-3.5 mr-1" /> Importado</>
                             : busy === l.key ? <Loader2 className="h-3.5 w-3.5 animate-spin" />

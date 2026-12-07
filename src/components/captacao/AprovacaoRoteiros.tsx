@@ -76,7 +76,10 @@ export function BotaoEnviarAprovacao({
       {criar.isPending ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Send className="h-3.5 w-3.5 mr-1.5" />}
       {/* O rótulo diz o recorte: era "Enviar pro cliente" nos dois, e a pessoa
           não tinha como saber o que ia junto. */}
-      {doDia ? `Enviar esta gravação (${roteiros.length})` : `Enviar o mês (${roteiros.length})`}
+      {/* Em 390px a barra do dia não cabe o rótulo inteiro (Gabriela, 07/12/2026). */}
+      {doDia
+        ? <><span className="sm:hidden">Enviar ({roteiros.length})</span><span className="hidden sm:inline">Enviar esta gravação ({roteiros.length})</span></>
+        : `Enviar o mês (${roteiros.length})`}
     </Button>
   );
 }
