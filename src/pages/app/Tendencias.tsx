@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { TrendingUp, Loader2, Check, ChevronLeft, Copy } from "lucide-react";
+import { TrendingUp, Loader2, Check, ChevronLeft, Copy, ExternalLink } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useIdeas } from "@/hooks/useIdeas";
@@ -531,6 +531,18 @@ export function TendenciaAberta({ t, nicho, marcada, salvando, onVoltar, onIdeia
             </Bloco>
           )}
           {t.roteiro && <Bloco rotulo={li ? "Estrutura do post" : "Roteiro"}><p className="text-[0.9375rem] font-body leading-relaxed whitespace-pre-line">{t.roteiro}</p></Bloco>}
+          {/* Walter, 07/12/2026: pauta de LinkedIn sai de notícia; a fonte fica à
+              mão pra pessoa conferir o número antes de postar e linkar no 1º comentário. */}
+          {t.fontes.length > 0 && (
+            <Bloco rotulo={li ? "Notícia de onde saiu" : "De onde saiu"}>
+              {t.fontes.map((u) => (
+                <a key={u} href={u} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[0.875rem] font-body font-semibold text-primary hover:underline break-all">
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />{dominio(u)}
+                </a>
+              ))}
+            </Bloco>
+          )}
 
           {semMiolo && (
             <section className="rounded-[20px] border-[1.5px] border-dashed border-primary/30 bg-primary/[0.04] p-4 flex flex-col gap-2.5">
@@ -569,6 +581,10 @@ export function TendenciaAberta({ t, nicho, marcada, salvando, onVoltar, onIdeia
       </div>
     </motion.div>
   );
+}
+
+function dominio(u: string): string {
+  try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; }
 }
 
 function Info({ rotulo, valor, sub }: { rotulo: string; valor: string; sub: string | null }) {

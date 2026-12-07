@@ -30,6 +30,8 @@ export type Trend = {
   esforco_tempo: string | null;
   vale_ate: string | null;
   serve_pra: string | null;
+  /** Links das matérias que sustentam a tendência (Walter, 07/12/2026). */
+  fontes: string[] | null;
 };
 
 export function useTrends() {
@@ -38,7 +40,7 @@ export function useTrends() {
     staleTime: 1000 * 60 * 5,
     queryFn: async () => {
       const { data, error } = await sbFrom("content_trends")
-        .select("id,kind,title,description,niche,created_at,platform,forca,por_que,passos,ganchos,roteiro,esforco,esforco_tempo,vale_ate,serve_pra")
+        .select("id,kind,title,description,niche,created_at,platform,forca,por_que,passos,ganchos,roteiro,esforco,esforco_tempo,vale_ate,serve_pra,fontes")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as Trend[];

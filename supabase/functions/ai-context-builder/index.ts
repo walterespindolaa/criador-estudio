@@ -118,7 +118,8 @@ async function perplexity(init: RequestInit): Promise<Response> {
    Antes era uma pesquisa só, genérica ("Instagram, TikTok, Reels"), e cada
    tendência tinha título e uma frase. Agora:
    - uma pesquisa por rede (Instagram, TikTok, LinkedIn), só da última semana,
-     com as fontes guardadas (não aparecem na tela, servem pra conferir);
+     com as fontes guardadas (desde 07/12/2026 aparecem na tendência aberta,
+     em "De onde saiu", pra conferir o número antes de postar);
    - cada tendência vem pronta pra usar: o que é, por que agora, 3 passos no
      nicho, 3 ganchos, roteiro curto, esforço, até quando vale e pra quem serve;
    - a leva anterior da mesma rede vai junto pro modelo, que marca a força
@@ -146,7 +147,13 @@ const PESQUISA_REDE: Record<Rede, { nome: string; foco: string; tipos: string; r
     nome: 'LinkedIn',
     foco: 'posts de LinkedIn de perfil pessoal de profissional ou dono de negócio: aberturas que seguram antes do "ver mais", pautas que estão gerando conversa, formatos (texto, carrossel PDF, enquete, vídeo curto, case), eventos e datas do mercado',
     tipos: '"gancho" (ABERTURA: as 2 primeiras linhas antes do "ver mais"), "tema" (PAUTA que está gerando conversa), "formato" (texto, carrossel PDF, enquete, case, vídeo), "data" (evento ou data do mercado nas próximas 6 semanas)',
-    regras: 'Os ganchos são aberturas de LinkedIn (até 200 caracteres, primeira pessoa, sem emoji). O roteiro é a estrutura do post: abertura, história, lição e pergunta no fim, com o link no 1º comentário. Nada de gíria de Instagram.',
+    regras: [
+      'Pelo menos metade das tendências são "tema" (PAUTA) ancoradas numa notícia REAL da seção NOTÍCIAS DA SEMANA: o "description" conta o fato com o número e quem anunciou, e "fontes" aponta a fonte. Proibido pauta genérica sem fato por trás ("previsões macroeconômicas", "checklist de fim de ano").',
+      'No LinkedIn o "niche" é o PROFISSIONAL daquele setor (dona de clínica de estética, produtor musical, lojista de moda), não o consumidor. A pauta mostra como a notícia mexe com o trabalho ou o negócio dele.',
+      'Os 3 ganchos são aberturas de LinkedIn (as 2 linhas antes do "ver mais", até 200 caracteres, sem emoji), com 3 ângulos diferentes: 1) opinião forte (concordo ou discordo da notícia e por quê), 2) o dado da notícia + a pergunta que ele levanta, 3) experiência pessoal com [colchetes] pra pessoa completar.',
+      'O "roteiro" é a estrutura DESTA pauta, não um modelo genérico: em 4 linhas, o que escrever em cada parte (abertura, o fato com o número, a leitura da pessoa sobre o fato no setor dela, a pergunta final que puxa comentário). Diga o formato que mais combina (texto, carrossel PDF de 5 a 7 páginas, enquete). Link da notícia no 1º comentário.',
+      'Nada de gíria de Instagram nem de "dancinha".',
+    ].join(' '),
   },
 }
 
@@ -240,6 +247,27 @@ async function refreshRede(admin: any, chaveGemini: string, rede: Rede, nichosAl
     `Hoje é ${hoje}. Pesquise o que está EM ALTA NESTA SEMANA em ${cfg.foco}, no Brasil. Quero: (1) formatos em alta e por que estão funcionando, (2) assuntos e pautas quentes, (3) ganchos e aberturas que estão segurando, (4) datas e eventos das próximas 6 semanas, (5) o que está esfriando.${nichos.length ? ` Separe por nicho, com pelo menos 2 achados pra cada um destes: ${nichos.join(', ')}. Mais 6 achados gerais.` : ''} Pra cada achado, dê um exemplo real que você encontrou. Nada genérico.`,
     nichos.length ? 2500 : 1400,
   )
+  if (!web.texto) console.warn(`[trend-refresh] ${rede}: a pesquisa na web voltou vazia`)
+
+  /* Walter, 07/12/2026: no LinkedIn as pautas que mais rodam são as notícias
+     da semana (a caixa "LinkedIn Notícias", feita pelos editores do LinkedIn
+     pro Brasil). Não dá pra ler aquela caixa direto (sem API, e copiar a página
+     quebra os termos), então uma segunda pesquisa acha esses assuntos na web,
+     com o fato, o número e a fonte. A leva anterior saiu sem nenhuma fonte e
+     com pauta genérica; ancorar em notícia real resolve as duas coisas. */
+  if (rede === 'linkedin') {
+    const noticias = await pesquisarWeb(
+      'Você é editor de pautas de LinkedIn no Brasil. Responda em português, só com fatos desta semana, cada um com número, nome e fonte. Cite as fontes.',
+      `Hoje é ${hoje}. Liste os 12 assuntos mais lidos e comentados desta semana entre profissionais no Brasil: os destaques do "LinkedIn Notícias" (Assuntos em alta) do Brasil, e notícias de carreira, mercado de trabalho, salários, empreendedorismo, economia (juros, inflação, consumo), varejo e IA no trabalho. Pra cada um: o fato em 1 frase, o número principal, quem anunciou e por que está gerando conversa entre profissionais.${nichos.length ? ` Se houver, inclua notícias que mexem com estes setores: ${nichos.join(', ')}.` : ''}`,
+      1800,
+    )
+    if (noticias.texto) {
+      // Renumera as citações da 2ª pesquisa pra seguir depois das fontes da 1ª.
+      const off = web.fontes.length
+      web.texto += `\n\nNOTÍCIAS DA SEMANA PRA PAUTA (LinkedIn Notícias e imprensa):\n${noticias.texto.replace(/\[(\d+)\]/g, (_m, n) => `[${Number(n) + off}]`)}`
+      web.fontes = [...web.fontes, ...noticias.fontes]
+    } else console.warn('[trend-refresh] linkedin: a pesquisa de notícias voltou vazia')
+  }
 
   // 2) Transforma a pesquisa em tendências mastigadas.
   const sys = `Você é estrategista de conteúdo do ${cfg.nome} pra criadores, social medias e donos de negócio no Brasil. Hoje é ${hoje} (${hojeIso}). Responda SOMENTE em JSON válido, sem markdown.`
@@ -255,6 +283,7 @@ REGRAS:
 - "fontes": números das FONTES DA PESQUISA que sustentam a tendência (pode ser vazio).
 - ${cfg.regras}
 - Escreva pra um leigo executar sem dúvida: diga O QUÊ gravar ou escrever, com que TEXTO. Proibido frase vaga tipo "compartilhe bastidores".
+- Gancho em primeira pessoa NUNCA inventa número, valor, resultado ou fato da vida de quem vai postar: o que só a pessoa sabe vai entre colchetes pra ela completar (ex.: "Em [ano] eu perdi [cliente/valor] e aprendi..."). Número só se for da pesquisa, e aí é o fato da notícia, não da pessoa.
 - Português do Brasil. Nunca use travessão.`
 
   /* Walter, 04/12/2026 ("rodei e não puxou de tiktok"): o modelo devolvia JSON

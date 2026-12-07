@@ -43,6 +43,8 @@ export type Tendencia = {
   esforcoTempo: string | null;
   valeAte: string | null;
   servePra: string | null;
+  /** Matérias de onde a tendência saiu (o robô grava; stories não têm). */
+  fontes: string[];
 };
 
 export const NOME_REDE: Record<AbaRede, string> = { instagram: "Instagram", tiktok: "TikTok", linkedin: "LinkedIn", stories: "Stories" };
@@ -83,12 +85,13 @@ export function useTendencias() {
       descricao: t.description, exemplo: null, porque: t.por_que, formatoStory: null, nicho: t.niche, criadaEm: t.created_at,
       rede: t.platform ?? "instagram", forca: t.forca, passos: t.passos ?? [], ganchos: t.ganchos ?? [], roteiro: t.roteiro,
       esforco: t.esforco, esforcoTempo: t.esforco_tempo, valeAte: t.vale_ate, servePra: t.serve_pra,
+      fontes: Array.isArray(t.fontes) ? t.fontes.filter((u) => /^https?:\/\//i.test(u)) : [],
     }));
     const b: Tendencia[] = (stories.data ?? []).map((t) => ({
       chave: `story:${t.id}`, id: t.id, fonte: "story", tipo: "story", titulo: t.title,
       descricao: t.description, exemplo: t.example, porque: t.why_trending, formatoStory: t.format, nicho: null, criadaEm: t.created_at,
       rede: "stories", forca: t.forca, passos: [], ganchos: [], roteiro: null,
-      esforco: t.esforco, esforcoTempo: t.esforco_tempo, valeAte: null, servePra: null,
+      esforco: t.esforco, esforcoTempo: t.esforco_tempo, valeAte: null, servePra: null, fontes: [],
     }));
     return [...a, ...b];
   }, [conteudo.data, stories.data]);
