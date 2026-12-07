@@ -75,6 +75,10 @@ export type PerfilCriakut = {
   busco_texto?: string | null;
   /** Além da principal (até 3). Criadora não tem. */
   outras_funcoes?: FuncaoCriakut[];
+  /* Vitrine de 30 dias (Walter, 07/12/2026): até quando aparece na busca e
+     quando saiu por ter vencido. Quem grava é o banco (publicar e renovar). */
+  publicado_ate?: string | null;
+  vencida_em?: string | null;
 };
 
 /** O que a função criakut_perfil devolve: o perfil + listas + números. */
@@ -185,10 +189,13 @@ export function precoTexto(centavos: number | null | undefined, unidade: Unidade
 }
 
 /** "Luana Moraes" -> "luana-moraes" (endereço da página). */
+/* Até 36 letras (Walter, 07/12/2026): a página nova ganha "-xyz" no fim e o
+   banco aceita 40. Nome curto ou só com emoji vira "cria-..." (o banco recusa
+   endereço começando com hífen). */
 export function slugDe(texto: string): string {
   const s = texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
-  return s.length >= 3 ? s : (s + "-cria").slice(0, 40);
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 36).replace(/-+$/, "");
+  return s.length >= 3 ? s : ("cria-" + s).replace(/-+$/, "");
 }
 export const slugValido = (s: string) => /^[a-z0-9][a-z0-9-]{2,39}$/.test(s);
 
@@ -247,7 +254,7 @@ export type DenunciaAdmin = {
   motivos: string[] | null; texto: string | null; oculto: boolean | null; autor: AutorMini;
 };
 export type PainelAdminCriakut = {
-  aberto: boolean; destaque_ativo: boolean; convidados: number; paginas: number; paginas_total: number;
+  aberto: boolean; pausado?: boolean; vencidas?: number; destaque_ativo: boolean; convidados: number; paginas: number; paginas_total: number;
   propostas_mes: number; fechadas_mes: number; concluidas_mes: number; paradas: number; destaques: number;
   pontes: Record<string, number> | null; denuncias: DenunciaAdmin[];
   comunidades_pendentes?: { id: string; nome: string; descricao: string | null; emoji: string; publico: PublicoComunidade; criado_em: string; autor: AutorMini }[];

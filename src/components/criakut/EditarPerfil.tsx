@@ -251,7 +251,7 @@ export function EditarPerfil({ open, onOpenChange, perfil, servicos }: {
           )}
 
           <Bloco titulo="Visibilidade">
-            <Linha titulo="Mostrar minha página na busca" texto="Desligado, só você vê. Dá pra esconder de novo quando quiser." checked={f.publicado} onChange={(v) => set("publicado", v)} />
+            <Linha titulo="Mostrar minha página na busca" texto="Ligada, fica 30 dias na busca e a gente avisa por e-mail 5 dias antes de vencer. Desligada, só você vê." checked={f.publicado} onChange={(v) => set("publicado", v)} />
           </Bloco>
         </div>
 

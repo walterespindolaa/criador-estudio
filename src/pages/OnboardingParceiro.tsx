@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Camera, Check, Copy as CopyIcon, Loader2 } from "lucide-react";
+import { Camera, Check, Copy as CopyIcon, Loader2, Store } from "lucide-react";
+import { useAcessoCriakut } from "@/hooks/useCriakut";
+import { nomeFuncao } from "@/lib/criakut";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -233,6 +235,19 @@ const OnboardingParceiro = () => {
     navigate("/socialmidia/demandas", { replace: true });
   };
 
+  /* CRIAKUT COMO ISCA (Walter, 07/12/2026: "um passo ali no onboarding ou logo
+     após pra eles divulgarem seu trabalho no criakut"). Na última tela: quem
+     ainda não tem agência tem o Criakut como botão principal (é onde o cliente
+     chega); quem já tem vê o convite num cartão, sem tirar o foco da fila.
+     Tráfego não tem função no Criakut, então não recebe o convite. */
+  const { temAcesso: criakutAberto } = useAcessoCriakut();
+  const convidaCriakut = criakutAberto && papel !== "trafego";
+  const criakutPrimeiro = convidaCriakut && modo === 2;
+  const abrirCriakut = () => {
+    try { localStorage.removeItem(chave); } catch { /* ok */ }
+    navigate("/socialmidia/criakut", { replace: true });
+  };
+
   const variantes = {
     enter: (d: 1 | -1) => ({ opacity: 0, x: d * 32 }),
     center: { opacity: 1, x: 0 },
@@ -245,7 +260,9 @@ const OnboardingParceiro = () => {
       case 1: return (<><BotaoOnb onClick={() => void confirmarPapel()} disabled={salvando}>{salvando ? <Loader2 className="h-5 w-5 animate-spin" /> : p.cta}</BotaoOnb><MicroOnb>Sem mensalidade. Quem paga o Cria é a agência.</MicroOnb></>);
       case 2: return (<><BotaoOnb onClick={() => void salvarPerfil()} disabled={salvando || !nome.trim()}>{salvando ? <Loader2 className="h-5 w-5 animate-spin" /> : "Continuar"}</BotaoOnb><MicroOnb>Nome e função já vêm do cadastro. Dá pra mudar depois.</MicroOnb></>);
       case 3: return (<><BotaoOnb onClick={() => ir(4)}>{modo === 2 ? "Continuar sem agência" : "Continuar"}</BotaoOnb><MicroOnb>Pode atender mais de uma agência na mesma conta.</MicroOnb></>);
-      case 4: return (<><BotaoOnb onClick={abrirDemandas}>Abrir minhas demandas</BotaoOnb><MicroOnb>Demanda nova chega com aviso no seu celular.</MicroOnb></>);
+      case 4: return criakutPrimeiro
+        ? (<><BotaoOnb onClick={abrirCriakut}>Criar minha vitrine no Criakut</BotaoOnb><MicroOnb><button type="button" className="underline underline-offset-2" onClick={abrirDemandas}>Ir pras minhas demandas</button></MicroOnb></>)
+        : (<><BotaoOnb onClick={abrirDemandas}>Abrir minhas demandas</BotaoOnb><MicroOnb>Demanda nova chega com aviso no seu celular.</MicroOnb></>);
       default: return null;
     }
   })();
@@ -433,6 +450,23 @@ const OnboardingParceiro = () => {
                 </li>
               ))}
             </ol>
+            {convidaCriakut && !criakutPrimeiro && (
+              <button type="button" onClick={abrirCriakut}
+                className="mt-3 flex w-full items-center gap-3 rounded-[18px] border-2 py-2.5 pl-2.5 pr-3.5 text-left" style={{ background: COR.amarelo, borderColor: COR.tinta }}>
+                <span aria-hidden="true" className="grid h-[38px] w-10 shrink-0 place-items-center" style={{ background: COR.papel, borderRadius: FORMAS[1] }}>
+                  <Store className="h-5 w-5" style={{ color: COR.tinta }} />
+                </span>
+                <span className="flex-1">
+                  <span className="block font-display text-[0.9375rem] font-bold leading-tight">Divulgue seu trabalho no Criakut</span>
+                  <span className="mt-0.5 block text-[0.78125rem] leading-snug" style={{ color: COR.tinta }}>Vitrine grátis pra agência e criadora te acharem. Fica 30 dias no ar.</span>
+                </span>
+              </button>
+            )}
+            {criakutPrimeiro && (
+              <p className="m-0 mt-3 rounded-[18px] border-2 p-3 text-[0.8125rem] leading-snug" style={{ background: COR.amarelo, borderColor: COR.tinta }}>
+                <b className="font-display">Sem agência ainda?</b> Monte sua vitrine no Criakut: é onde social mídia e criadora procuram {nomeFuncao(papel).toLowerCase() || "quem faz o que você faz"}. Fica 30 dias no ar, grátis.
+              </p>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

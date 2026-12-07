@@ -161,13 +161,30 @@ export function useBaseCriakut() {
   return pathname.startsWith("/app") ? "/app/criakut" : "/socialmidia/criakut";
 }
 
+/** Renova a vitrine por mais 30 dias a partir de agora (Walter, 07/12/2026).
+ *  Também republica a página que venceu. Devolve a nova data. */
+export function useRenovarCriakut() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => rpc<{ publicado_ate: string }>("criakut_renovar"),
+    onSuccess: (r) => {
+      invalidar(qc);
+      const ate = r?.publicado_ate ? new Date(r.publicado_ate).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : null;
+      toast.success(ate ? `Vitrine no ar até ${ate}. A gente avisa antes de vencer.` : "Vitrine renovada.");
+    },
+    onError: (e) => toast.error(msgErro(e, "Não consegui renovar. Tente de novo.")),
+  });
+}
+
 /** Pode entrar? (admin, convidado ou Criakut aberto). Decide se o menu aparece. */
 export function useAcessoCriakut() {
   const { user } = useAuth();
   const q = useQuery({
     queryKey: ["criakut-acesso", user?.id],
     enabled: !!user?.id,
-    staleTime: 10 * 60 * 1000,
+    /* 1 min (Walter, 07/12/2026): com 10 min, quem estava com o app aberto na
+       volta do Criakut ficava sem o menu até recarregar. */
+    staleTime: 60 * 1000,
     queryFn: async () => {
       const { data, error } = await sbRpc("criakut_tem_acesso");
       if (error) throw error;
@@ -517,7 +534,7 @@ export function useAcaoAdminCriakut() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (a:
-      | { tipo: "config"; chave: "aberto" | "destaque_ativo"; ligar: boolean }
+      | { tipo: "config"; chave: "aberto" | "destaque_ativo" | "pausado"; ligar: boolean }
       | { tipo: "convidar"; email: string }
       | { tipo: "moderar"; alvo: string; qual: string; ocultar: boolean }
       | { tipo: "comunidade"; id: string | null; slug: string; nome: string; descricao: string; emoji: string; cor: string; ativa: boolean; ordem: number; publico: string }

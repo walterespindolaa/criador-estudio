@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/contexts/AuthContext";
-import { useAcessoCriakut, useBaseCriakut, useDestaquesIds, useMeuPerfilCriakut, useMinhasPropostas, usePaginaCriakut, useSalvarPerfilCriakut } from "@/hooks/useCriakut";
+import { useAcessoCriakut, useBaseCriakut, useDestaquesIds, useMeuPerfilCriakut, useMinhasPropostas, usePaginaCriakut, useRenovarCriakut, useSalvarPerfilCriakut } from "@/hooks/useCriakut";
 import { Comunidades } from "@/components/criakut/Comunidades";
 import { SeloDestaque } from "@/components/criakut/Pecas";
 import { Mural } from "@/components/criakut/Mural";
@@ -48,6 +48,9 @@ const ITENS_ABAS: [string, string][] = [["minha", "Minha página"], ["buscar", "
 
 function Abas({ aba, onTroca, naFaixa = false }: { aba: string; onTroca: (a: string) => void; naFaixa?: boolean }) {
   const propostas = useMinhasPropostas();
+  /* No /app a vaga do topo fica na barra clara (BarraSuperior), não na faixa
+     laranja: lá o botão branco translúcido some (validação de 07/12/2026). */
+  const noApp = useBaseCriakut() === "/app/criakut";
   const vez = (propostas.data ?? []).filter((p) => p.minha_vez || (p.status === "concluida" && !p.ja_avaliei)).length;
   if (naFaixa) {
     return (
@@ -55,7 +58,8 @@ function Abas({ aba, onTroca, naFaixa = false }: { aba: string; onTroca: (a: str
         {ITENS_ABAS.map(([k, n]) => (
           <button key={k} type="button" onClick={() => onTroca(k)}
             className={cn("rounded-full px-3.5 py-1.5 text-[0.8125rem] font-semibold transition-colors",
-              aba === k ? "bg-card text-foreground shadow-sm" : "bg-white/15 text-white backdrop-blur hover:bg-white/25")}>
+              aba === k ? (noApp ? "bg-foreground text-background" : "bg-card text-foreground shadow-sm")
+                : noApp ? "bg-muted text-muted-foreground hover:text-foreground" : "bg-white/15 text-white backdrop-blur hover:bg-white/25")}>
             {n}{k === "propostas" && vez > 0 && <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[0.65625rem] text-primary-foreground">{vez}</span>}
           </button>
         ))}
@@ -87,17 +91,21 @@ function CriarPagina() {
   useEffect(() => { if (profile?.name) setNome((n) => n || profile.name || ""); }, [profile?.name]);
   /* Começa marcado pelo tipo de conta (teste de 14/10: criadora vinha como social mídia). */
   const base = useBaseCriakut();
-  const [funcao, setFuncao] = useState<FuncaoCriakut>(base === "/app/criakut" ? "criadora" : profile?.account_type === "manager" ? "social_media" : "designer");
+  /* Prestador já chega com a função do cadastro (designer, editor, filmmaker, copy). */
+  const papelCadastro = (profile as { parceiro_role?: string | null } | null)?.parceiro_role;
+  const doPapel = FUNCOES.some((f) => f.valor === papelCadastro && f.valor !== "criadora") ? (papelCadastro as FuncaoCriakut) : null;
+  const [funcao, setFuncao] = useState<FuncaoCriakut>(base === "/app/criakut" ? "criadora" : profile?.account_type === "manager" ? "social_media" : doPapel ?? "designer");
   const [outras, setOutras] = useState<FuncaoCriakut[]>([]);
   useEffect(() => {
     if (base !== "/app/criakut" && profile?.account_type === "manager") setFuncao((f) => (f === "designer" ? "social_media" : f));
-  }, [base, profile?.account_type]);
+    else if (base !== "/app/criakut" && doPapel) setFuncao((f) => (f === "designer" ? doPapel : f));
+  }, [base, profile?.account_type, doPapel]);
   return (
     <div className="mx-auto max-w-xl">
       <CapaCriakut tipo="cria-1" />
       <div className="-mt-8 relative rounded-[22px] border border-border bg-card p-6">
         <h1 className="font-display text-[1.75rem] font-extrabold leading-tight">Crie sua página no Criakut</h1>
-        <p className="mt-1.5 text-[0.875rem] text-muted-foreground">É onde quem procura designer, editor, filmmaker ou social mídia vai te achar. Ela nasce escondida: só aparece na busca quando você quiser.</p>
+        <p className="mt-1.5 text-[0.875rem] text-muted-foreground">É onde quem procura designer, editor, filmmaker ou social mídia vai te achar. Ela nasce escondida. Quando você publicar, fica 30 dias na busca e a gente avisa antes de vencer.</p>
         <label className="mt-4 block text-[0.8125rem] font-semibold">Seu nome</label>
         <Input className="mt-1" value={nome} maxLength={80} onChange={(e) => setNome(e.target.value)} />
         <label className="mt-4 block text-[0.8125rem] font-semibold">Sua cidade <span className="font-normal text-muted-foreground">(pra te acharem por perto; dá pra esconder depois)</span></label>
@@ -188,7 +196,7 @@ function Buscar() {
 
       {q.isLoading ? <div className="py-16 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /></div>
         : (q.data ?? []).length === 0 && destaques.length === 0
-          ? <p className="py-14 text-center text-[0.875rem] text-muted-foreground">Ninguém com esse filtro ainda. Por enquanto só os convidados aparecem.</p>
+          ? <p className="py-14 text-center text-[0.875rem] text-muted-foreground">Ninguém com esse filtro ainda. Tente tirar algum filtro.</p>
           : <div className="mt-5 grid gap-3">
               {destaques.length > 0 && <Separador texto="Em destaque" />}
               {[...destaques.map((p) => ({ ...p, _dest: true })), ...resto.map((p) => ({ ...p, _dest: false }))].map((p, i) => (
@@ -281,19 +289,31 @@ export default function Criakut() {
     if (!voltaStripe) return;
     if (voltaStripe === "ok") toast.success("Pagamento recebido! Seu Destaque liga em instantes.");
     if (voltaStripe === "pix") toast.success("Assim que o Pix cair, seu Destaque liga sozinho. Costuma ser em segundos.");
+    if (voltaStripe === "cancelado") toast("Pagamento não concluído. Nada foi cobrado.");
     navigate(base, { replace: true });
     /* Sem limpar o timer: o navigate acima tira o parâmetro e reexecuta o
        efeito, e limpar aqui cancelaria a conferida. */
     setTimeout(() => { void qc.invalidateQueries({ queryKey: ["criakut-meu-destaque"] }); void qc.invalidateQueries({ queryKey: ["criakut-pagina"] }); }, 4000);
   }, [voltaStripe, base, navigate, qc]);
 
+  /* RENOVAR COM 1 CLIQUE (Walter, 07/12/2026): o botão do e-mail de
+     vencimento abre {base}?renovar=1. Logado e com página, renova na hora. */
+  const renovar = useRenovarCriakut();
+  const querRenovar = params.get("renovar") === "1";
+  useEffect(() => {
+    if (!querRenovar || !temAcesso || meu.isLoading || renovar.isPending) return;
+    navigate(base, { replace: true });
+    if (meu.data) renovar.mutate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [querRenovar, temAcesso, meu.isLoading, meu.data, base]);
+
   if (carregando) return <div className="py-24 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /></div>;
   if (!temAcesso) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
         <Lock className="mx-auto h-8 w-8 text-muted-foreground" />
-        <h1 className="mt-3 font-display text-[1.625rem] font-extrabold">O Criakut ainda é só pra convidados</h1>
-        <p className="mt-2 text-[0.875rem] text-muted-foreground">É a comunidade do Cria pra achar social mídia, designer, editor e filmmaker. Logo abre pra todo mundo.</p>
+        <h1 className="mt-3 font-display text-[1.625rem] font-extrabold">O Criakut está fechado agora</h1>
+        <p className="mt-2 text-[0.875rem] text-muted-foreground">É a comunidade do Cria pra achar social mídia, designer, editor e filmmaker. Volta logo.</p>
       </div>
     );
   }

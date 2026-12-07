@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { compressImage } from "@/lib/image-compress";
 import {
-  registrarVisitaCriakut, subirImagemCriakut, useAdicionarPortfolio, useBaseCriakut, useRecados, useRemoverPortfolio, useSalvarPerfilCriakut, useSeguir,
+  registrarVisitaCriakut, subirImagemCriakut, useAdicionarPortfolio, useBaseCriakut, useRecados, useRemoverPortfolio, useRenovarCriakut, useSalvarPerfilCriakut, useSeguir,
 } from "@/hooks/useCriakut";
 import { ehContratante, faixaTexto, iniciais, nomeFuncao, nomesFuncoes, numeroCurto, precoTexto, type PaginaCriakutDados } from "@/lib/criakut";
 import { CapaCriakut } from "./CapaCriakut";
@@ -177,9 +177,7 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
         <CapaCriakut tipo={dados.capa_tipo} url={dados.capa_url} topo className="aspect-auto h-[104px] sm:h-[130px] lg:h-[140px]" />
         {dados.eh_meu && (
           <div className="absolute inset-x-3 top-3 flex flex-wrap items-start gap-1.5">
-            <span className={cn("rounded-full px-2.5 py-1 text-[0.71875rem] font-bold shadow-sm", dados.publicado ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900")}>
-              {dados.publicado ? "Aparece na busca" : "Escondida: só você vê"}
-            </span>
+            <SeloValidade dados={dados} />
             <span className="ml-auto flex flex-wrap justify-end gap-1.5">
               <button type="button" onClick={() => setComoOutros((v) => !v)}
                 className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[0.71875rem] font-bold text-foreground shadow-sm">
@@ -497,5 +495,33 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
         </>
       )}
     </div>
+  );
+}
+
+/* VITRINE DE 30 DIAS (Walter, 07/12/2026). Na minha página, o selo diz até
+   quando ela aparece na busca. Faltando 7 dias ou menos, ou já vencida, vira
+   botão de renovar (1 clique, mais 30 dias a partir de hoje). */
+function SeloValidade({ dados }: { dados: PaginaCriakutDados }) {
+  const renovar = useRenovarCriakut();
+  const ate = dados.publicado_ate ? new Date(dados.publicado_ate) : null;
+  const dia = (d: Date) => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  const faltam = ate ? Math.ceil((ate.getTime() - Date.now()) / 86400000) : null;
+  const vencida = !dados.publicado && !!dados.vencida_em;
+  const pertoDeVencer = dados.publicado && faltam != null && faltam <= 7 && !dados.destaque;
+  const base = "rounded-full px-2.5 py-1 text-[0.71875rem] font-bold shadow-sm";
+  if (vencida || pertoDeVencer) {
+    return (
+      <button type="button" disabled={renovar.isPending} onClick={() => renovar.mutate()}
+        className={cn(base, "inline-flex items-center gap-1.5", vencida ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800")}>
+        {renovar.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
+        {vencida ? "Vencida: fora da busca" : `Na busca até ${dia(ate!)}`}
+        <span className="rounded-full bg-foreground px-2 py-0.5 text-background">Renovar 30 dias</span>
+      </button>
+    );
+  }
+  return (
+    <span className={cn(base, dados.publicado ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900")}>
+      {!dados.publicado ? "Escondida: só você vê" : dados.destaque || !ate ? "Aparece na busca" : `Na busca até ${dia(ate)}`}
+    </span>
   );
 }

@@ -54,6 +54,9 @@ serve(async (req) => {
     // Confere no banco: venda ligada, página publicada, não é criadora, sem destaque ativo.
     const { data: cfg } = await svc.from("criakut_config").select("valor").eq("chave", "destaque_ativo").maybeSingle();
     if ((cfg as { valor: unknown } | null)?.valor !== true) return json({ error: "desligado" }, 403);
+    // Criakut pausado não vende Destaque (validação de 07/12/2026: o front escondia o botão, a função não conferia).
+    const { data: pausa } = await svc.from("criakut_config").select("valor").eq("chave", "pausado").maybeSingle();
+    if ((pausa as { valor: unknown } | null)?.valor === true) return json({ error: "desligado" }, 403);
     const { data: perfil } = await svc.from("criakut_perfis").select("publicado, funcao").eq("user_id", user.id).maybeSingle();
     const p = perfil as { publicado: boolean; funcao: string } | null;
     if (!p || !p.publicado) return json({ error: "pagina_escondida" }, 403);

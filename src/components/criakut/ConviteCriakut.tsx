@@ -145,7 +145,7 @@ export function ConviteCriakut({ variante, nicho, temTom, nomeFallback, fotoFall
           <div className="mt-2 flex flex-wrap gap-1.5 text-[0.71875rem]">
             {variante === "criador" && c.seguidores != null && <span className="rounded-full border border-border px-2 py-0.5">{c.seguidores.toLocaleString("pt-BR")} seguidores</span>}
             {variante === "prestador" && c.entregas_no_cria > 0 && <span className="rounded-full border border-border px-2 py-0.5">{c.entregas_no_cria} peças entregues</span>}
-            {variante === "prestador" && <span className="rounded-full border border-border px-2 py-0.5">{c.preco_min_centavos ? `a partir de ${(c.preco_min_centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 })}` : "a partir de R$ —"}</span>}
+            {variante === "prestador" && <span className="rounded-full border border-border px-2 py-0.5">{c.preco_min_centavos ? `a partir de ${(c.preco_min_centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 })}` : "defina seu preço"}</span>}
           </div>
         </div>
       </div>

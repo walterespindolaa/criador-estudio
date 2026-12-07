@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { useBaseCriakut, useMeuPerfilCriakut, usePedirOrcamento } from "@/hooks/useCriakut";
 import { UNIDADES, precoTexto, reaisParaCentavos, type Servico, type Unidade } from "@/lib/criakut";
 import { cn } from "@/lib/utils";
+import { hojeBR } from "@/lib/date-br";
 
 /* PEDIR ORÇAMENTO direto na página da pessoa. Vira uma PROPOSTA com conversa
    (aba Propostas dos dois). Dá pra partir de um serviço da tabela dela. */
@@ -40,7 +41,8 @@ export function PedirOrcamento({ open, onOpenChange, contratadoId, nome, servico
     setRecorrente(s.unidade === "mes");
   };
 
-  const hoje = new Date().toISOString().slice(0, 10);
+  /* Dia de Brasília (07/12/2026): em UTC, depois das 21h o "hoje" já era amanhã e o prazo de hoje dava "já passou". */
+  const hoje = hojeBR();
   const mandar = async () => {
     if (titulo.trim().length < 2) { toast.error("Diga o que você precisa."); return; }
     if (prazo && prazo < hoje) { toast.error("O prazo já passou."); return; }

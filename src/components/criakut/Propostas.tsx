@@ -18,6 +18,7 @@ import {
   type Conversa, type ResumoProposta, type Unidade,
 } from "@/lib/criakut";
 import { cn } from "@/lib/utils";
+import { hojeBR } from "@/lib/date-br";
 
 /* PROPOSTAS. Lista de todas as negociações (as que eu pedi e as que me
    pediram) e a conversa de cada uma. O que cada um pode fazer depende do
@@ -281,7 +282,8 @@ function Contraproposta({ open, onOpenChange, c }: { open: boolean; onOpenChange
       setUnidade(c.proposta.unidade); setPrazo(c.proposta.prazo ?? ""); setEscopo("");
     }
   }, [open, c.proposta]);
-  const hoje = new Date().toISOString().slice(0, 10);
+  /* Dia de Brasília (07/12/2026): em UTC, depois das 21h o "hoje" já era amanhã e o prazo de hoje dava "já passou". */
+  const hoje = hojeBR();
   const gravar = () => {
     if (prazo && prazo < hoje) { toast.error("O prazo já passou."); return; }
     acao.mutate({ tipo: "contrapropor", id: c.proposta.id, valor_centavos: reaisParaCentavos(valor), unidade, prazo: prazo || null, escopo: escopo.trim() || null },
