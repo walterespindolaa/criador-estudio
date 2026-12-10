@@ -230,7 +230,13 @@ export function useCriaPostMedia(postId: string | null) {
         p_file_name: name, p_file_type: full.type, p_file_size: full.size,
         p_view_url: publicUrl, p_thumbnail_url: thumbUrl, p_download_url: publicUrl, p_bunny_video_id: null,
       });
-      if (addErr) throw new Error(addErr.message);
+      if (addErr) {
+        // Walter, 10/12/2026: aqui o erro cru do banco ("modulo_inativo") ia direto pra tela.
+        const m = addErr.message || "";
+        if (m.includes("modulo_inativo")) throw new Error("O Cria Post não está ativo nesta conta.");
+        if (m.includes("sem_permissao")) throw new Error("Você não tem permissão pra editar este post.");
+        throw new Error(m || "Não consegui salvar a imagem.");
+      }
     },
     onError: (_e, _f, ctx) => {
       if (ctx?.prev) qc.setQueryData(key, ctx.prev);
