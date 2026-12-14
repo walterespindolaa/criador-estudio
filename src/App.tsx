@@ -100,6 +100,7 @@ const Assinar = lazy(() => import("./pages/app/Assinar"));
 const BioPage = lazy(() => import("./pages/BioPage"));
 const Ativar = lazy(() => import("./pages/Ativar"));
 const AprovarPortal = lazy(() => import("./pages/AprovarPortal"));
+const StoriesPortal = lazy(() => import("./pages/StoriesPortal"));
 const MateriaisPortal = lazy(() => import("./pages/MateriaisPortal"));
 const PropostaPublica = lazy(() => import("./pages/PropostaPublica"));
 const MediaKitPublico = lazy(() => import("./pages/MediaKitPublico"));
@@ -325,6 +326,8 @@ const App = () => (
               <Route path="/bio/:slug/p/:itemSlug" element={<ErrorBoundary fallback={<BioQuebrou />}><BioPage /></ErrorBoundary>} />
               <Route path="/bio/:slug/blog/:itemSlug" element={<ErrorBoundary fallback={<BioQuebrou />}><BioPage /></ErrorBoundary>} />
               <Route path="/aprovar/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><AprovarPortal /></ErrorBoundary>} />
+              {/* Link SÓ dos stories, com token próprio (Walter, 14/12/2026). */}
+              <Route path="/stories/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><StoriesPortal /></ErrorBoundary>} />
               {/* Link SO de pedidos de material: mesmo token do de aprovacao. */}
               <Route path="/materiais/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><MateriaisPortal /></ErrorBoundary>} />
               <Route path="/proposta/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><PropostaPublica /></ErrorBoundary>} />

@@ -9,6 +9,7 @@
 // prefix = início do caminho; hasParam = o token vem como segmento (/aprovar/<token>).
 const TOKEN_ROUTES: { prefix: string; hasParam: boolean }[] = [
   { prefix: "/aprovar", hasParam: true },
+  { prefix: "/stories", hasParam: true },
   { prefix: "/proposta", hasParam: true },
   { prefix: "/cronograma", hasParam: true },
   /* Rotas que nasceram depois da lista e ficaram vazando (pente fino 23/09/2026):

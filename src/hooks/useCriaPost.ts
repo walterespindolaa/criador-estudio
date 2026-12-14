@@ -251,33 +251,37 @@ export function useExternalClients() {
   // Com período = gera um link novo que só mostra os posts daquele intervalo.
   // Retorna a URL pra quem quiser abrir o portal em nova aba além de copiar.
   /* `destino`: "aprovar" e o portal completo; "materiais" e a pagina so de
-     pedidos de material (mesmo token, rota diferente). */
+     pedidos de material (mesmo token, rota diferente). "stories" tem link
+     PRÓPRIO, de outro escopo: "não misturar o link do Stories com o link de
+     publicação" (Walter, 14/12/2026). Por isso toda busca aqui filtra o escopo,
+     senão um link reaproveitaria o token do outro. */
   /* Gera ou reaproveita o link SEM copiar (o "Ver prévia" do WhatsApp usa isto). */
-  const resolverLink = async (clientId: string, period?: { start: string; end: string } | null, destino: "aprovar" | "materiais" = "aprovar"): Promise<string | undefined> => {
+  const resolverLink = async (clientId: string, period?: { start: string; end: string } | null, destino: "aprovar" | "materiais" | "stories" = "aprovar"): Promise<string | undefined> => {
+    const escopo = destino === "stories" ? "stories" : "posts";
     let token: string | undefined;
     if (period?.start && period?.end) {
       // Mandar a mesma semana duas vezes reaproveita o link ligado daquele
       // período: o cliente fica com um só, e a lista de links não enche (14/12/2026).
       const { data: igual } = await sbFrom("approval_tokens")
-        .select("token").eq("external_client_id", clientId).eq("active", true).is("expires_at", null)
+        .select("token").eq("external_client_id", clientId).eq("escopo", escopo).eq("active", true).is("expires_at", null)
         .eq("period_start", period.start).eq("period_end", period.end)
         .order("created_at", { ascending: false }).limit(1);
       token = (igual as { token: string }[] | null)?.[0]?.token;
       if (!token) {
         const { data: created, error } = await sbFrom("approval_tokens")
-          .insert({ manager_id: agencyOwnerId!, external_client_id: clientId, period_start: period.start, period_end: period.end })
+          .insert({ manager_id: agencyOwnerId!, external_client_id: clientId, period_start: period.start, period_end: period.end, escopo })
           .select("token").single();
         if (error || !created) { toast.error("Erro ao gerar o link do período."); return; }
         token = (created as { token: string }).token;
       }
     } else {
       const { data: existing, error: e1 } = await sbFrom("approval_tokens")
-        .select("token").eq("external_client_id", clientId).eq("active", true)
+        .select("token").eq("external_client_id", clientId).eq("escopo", escopo).eq("active", true)
         .is("period_start", null).order("created_at", { ascending: false }).limit(1);
       if (e1) { toast.error("Erro ao gerar link."); return; }
       token = (existing as { token: string }[] | null)?.[0]?.token;
       if (!token) {
-        const { data: created, error: e2 } = await sbFrom("approval_tokens").insert({ manager_id: agencyOwnerId!, external_client_id: clientId }).select("token").single();
+        const { data: created, error: e2 } = await sbFrom("approval_tokens").insert({ manager_id: agencyOwnerId!, external_client_id: clientId, escopo }).select("token").single();
         if (e2 || !created) { toast.error("Erro ao gerar link."); return; }
         token = (created as { token: string }).token;
       }
@@ -735,6 +739,9 @@ export function usePortalActivity(clientId: string | null) {
       const { data, error } = await sbFrom("approval_tokens")
         .select("last_viewed_at")
         .eq("external_client_id", clientId!)
+        // Só o link de posts: um de stories recém-gerado e ainda fechado
+        // apagava o "visto" daqui.
+        .eq("escopo", "posts")
         .eq("active", true)
         .order("created_at", { ascending: false })
         .limit(1);

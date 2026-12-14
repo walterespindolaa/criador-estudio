@@ -109,7 +109,7 @@ export function EnviarStoriesDialog({ aberto, onFechar, semana, selecao, stories
             {link ? "Pronto, é só mandar o link" : selecao ? `Mandar ${selecao.length} ${selecao.length === 1 ? "story" : "stories"} pra aprovação` : "Enviar pro cliente aprovar"}
           </DialogTitle>
           <DialogDescription>
-            {link ? `O cliente vê de ${ddmm(ini)} a ${ddmm(fim)}, dia por dia, aprova e comenta.`
+            {link ? `Este link é só dos stories, de ${ddmm(ini)} a ${ddmm(fim)}. O cliente vê dia por dia, aprova e comenta.`
               : ehCria ? `${selecao ? "Os marcados" : "Os rascunhos do período"} entram na fila de aprovação do Cria do cliente.`
               : selecao ? "Só os que você marcou. No fim sai o link pra mandar pro cliente."
               : "Escolha o período. O cliente vê os dias em colunas, como você vê aqui."}

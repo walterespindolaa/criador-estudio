@@ -1153,9 +1153,8 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                 toast.success(`${n} ${n === 1 ? "story foi" : "stories foram"} pra "${ROTULO_APROVACAO.pendente}" no kanban.`);
               }
               if (!permPost.podeTotal) return null;
-              const url = await resolverLink(client.id, { start: inicio, end: fim });
-              // ver=agenda: o link já abre nas colunas por dia, que é como ela monta.
-              return url ? `${url}?ver=agenda` : null;
+              // Link só dos stories, separado do de posts (Walter, 14/12/2026).
+              return (await resolverLink(client.id, { start: inicio, end: fim }, "stories")) ?? null;
             }}
           />
           )}

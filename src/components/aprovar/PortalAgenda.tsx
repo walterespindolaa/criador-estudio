@@ -15,6 +15,8 @@ import type { PortalPost } from "@/pages/AprovarPortal";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    AGENDA DO CLIENTE (Gabriela, 14/12/2026)
+   Só no link de stories (/stories/<token>). No link de posts não entra: "não
+   misturar o link do Stories com o link de publicação" (Walter, 14/12/2026).
 
    "O cliente precisa ver os stories nesse formato", "não só a semana: o mês todo
    se eu escolher o intervalo", "também precisa de visualização em agenda", "pode
@@ -92,7 +94,7 @@ function Peca({ item, brand, onAbrir }: { item: ItemAgenda; brand: string; onAbr
     : <div className="min-w-0">{conteudo}</div>;
 }
 
-export function PortalAgenda({ token, itens, posts, brand, periodo, desenhar, ocupado, onAprovar, onAjustar, onAbrirNaLista, motivoErro, coresDaMarca }: {
+export function PortalAgenda({ token, itens, posts, brand, periodo, desenhar, ocupado, onAprovar, onAjustar, motivoErro, coresDaMarca }: {
   token: string;
   itens: ItemAgenda[];
   posts: PortalPost[];
@@ -103,7 +105,6 @@ export function PortalAgenda({ token, itens, posts, brand, periodo, desenhar, oc
   ocupado: boolean;
   onAprovar: (id: string) => Promise<unknown>;
   onAjustar: (id: string, texto: string) => Promise<unknown>;
-  onAbrirNaLista: (id: string) => void;
   motivoErro: (e: unknown, acao: string) => string;
   /** O popup abre fora da página (portal do Radix) e perdia a cor do cliente. */
   coresDaMarca: CSSProperties;
@@ -224,7 +225,7 @@ export function PortalAgenda({ token, itens, posts, brand, periodo, desenhar, oc
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-3xl border border-border bg-card px-4 py-3.5">
           <div className="min-w-0 flex-1 basis-48">
             <p className="font-display text-[0.9375rem] font-extrabold text-foreground">{pendentes.length} pra aprovar{inteiro ? `, de ${ddmm(ini)} a ${ddmm(fim)}` : ""}</p>
-            <p className="text-[0.8125rem] font-body text-muted-foreground">Toque numa peça pra ver grande, aprovar ou pedir mudança.</p>
+            <p className="text-[0.8125rem] font-body text-muted-foreground">Toque num story pra ver grande, aprovar ou pedir mudança.</p>
           </div>
           <div className="flex w-full gap-2 sm:w-auto">
             <Button variant="outline" className="h-11 flex-1 rounded-full" onClick={() => setAbertoId(pendentes[0].post_id)} disabled={aprovandoTodos}>Ver uma a uma</Button>
@@ -238,7 +239,7 @@ export function PortalAgenda({ token, itens, posts, brand, periodo, desenhar, oc
           </div>
         </div>
       ) : visiveis.length === 0 ? (
-        <p className="mb-5 rounded-3xl border border-dashed border-border bg-card px-4 py-8 text-center text-sm font-body text-muted-foreground">Nenhum conteúdo marcado neste período.</p>
+        <p className="mb-5 rounded-3xl border border-dashed border-border bg-card px-4 py-8 text-center text-sm font-body text-muted-foreground">Nenhum story marcado neste período.</p>
       ) : null}
 
       {/* Computador: uma faixa de sete colunas por semana. */}
@@ -294,9 +295,6 @@ export function PortalAgenda({ token, itens, posts, brand, periodo, desenhar, oc
                 <div key={aberto.post_id} className="min-w-0 flex-1" style={{ maxWidth: "min(270px, calc((100dvh - 330px) * 0.5625))", minWidth: 150 }}>{desenhar(aberto)}</div>
                 <button type="button" disabled={pos < 0 || pos >= fila.length - 1} onClick={() => setAbertoId(fila[pos + 1].post_id)} aria-label="Próxima" className="grid h-11 w-9 shrink-0 place-items-center rounded-full hover:bg-muted disabled:opacity-25"><ChevronRight className="h-5 w-5" /></button>
               </div>
-              {aberto.caption && (aberto.format || "").toLowerCase() !== "story" && (
-                <p className="max-h-32 overflow-y-auto whitespace-pre-wrap text-[0.8125rem] font-body leading-snug text-foreground">{aberto.caption}</p>
-              )}
               {aberto.approval_status === "ajuste_solicitado" && aberto.last_comment && aberto.last_comment_role === "cliente_externo" && (
                 <p className="whitespace-pre-wrap rounded-2xl bg-orange-50 px-3.5 py-2.5 text-[0.8125rem] font-body text-orange-900"><b>Você pediu:</b> {aberto.last_comment}</p>
               )}
@@ -320,8 +318,6 @@ export function PortalAgenda({ token, itens, posts, brand, periodo, desenhar, oc
                   </Button>
                 </div>
               )}
-              <button type="button" onClick={() => { const id = aberto.post_id; setAbertoId(null); onAbrirNaLista(id); }}
-                className="mx-auto min-h-[36px] text-[0.8125rem] font-body font-semibold text-muted-foreground underline underline-offset-2">Ver todos os detalhes</button>
             </>
           )}
         </DialogContent>

@@ -10,7 +10,7 @@ import { lerRotaBio, montarPreviaBio, arteDaBio, fontesDaArte, previaNeutra, typ
 
 export const config = { runtime: "edge" };
 
-const TIPOS: TipoLink[] = ["aprovar", "materiais", "roteiros", "cronograma", "proposta", "agendar",
+const TIPOS: TipoLink[] = ["aprovar", "stories", "materiais", "roteiros", "cronograma", "proposta", "agendar",
   "cadastro", "acessos", "conectar", "signup", "indicacao"];
 
 async function buscarDados(tipo: TipoLink, token: string | null): Promise<DadosPrevia> {
