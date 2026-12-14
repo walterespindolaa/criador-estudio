@@ -42,11 +42,14 @@ function Grade({ podeEditar }: { podeEditar: boolean }) {
         podeEditar={podeEditar}
         onNovo={(dia) => { setPost(null); setDataNova(dia); setAberto(true); }}
         onAbrir={(p) => { setPost(posts.find((x) => x.id === p.id) ?? null); setDataNova(undefined); setAberto(true); }}
-        onEnviarSemana={async (ids) => {
-          try {
-            for (const id of ids) await updatePost.mutateAsync({ id, updates: { status: "editando" } });
-            toast.success(`${ids.length} ${ids.length === 1 ? "story foi" : "stories foram"} pra coluna Pronto, na fila de aprovação do cliente.`);
-          } catch { toast.error("Não consegui mover todos. Tente de novo."); }
+        onMover={(id, dia) => updatePost.mutate({ id, updates: { scheduled_date: dia } }, { onError: () => toast.error("Não consegui mudar a data.") })}
+        onMarcarSaiu={(id) => updatePost.mutate({ id, updates: { status: "publicado" } }, {
+          onSuccess: () => toast.success("Marcado como publicado."), onError: () => toast.error("Não consegui marcar. Tente de novo."),
+        })}
+        onEnviar={async (ids) => {
+          for (const id of ids) await updatePost.mutateAsync({ id, updates: { status: "editando" } });
+          toast.success(`${ids.length} ${ids.length === 1 ? "story foi" : "stories foram"} pra coluna Pronto, na fila de aprovação do cliente.`);
+          return null;
         }}
       />
       <PostEditor

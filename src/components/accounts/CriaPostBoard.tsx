@@ -44,6 +44,7 @@ import { FORMATS_BY_PLATFORM, FORMAT_LABELS, normalizarFormato } from "@/lib/con
 import { SeloPublicacaoIg } from "@/components/shared/PublicarNoInstagram";
 import { StoriesDoClienteCria } from "@/components/accounts/StoriesDoClienteCria";
 import { StoriesDoCliente } from "@/components/accounts/StoriesDoCliente";
+import { useRecadosDia } from "@/hooks/useRecadosDia";
 import { ConviteInstagramCliente } from "@/components/accounts/ConviteInstagramCliente";
 // Cor por formato (fonte única): a pessoa bate o olho e sabe o que é.
 import { formatColorVars, FORMAT_TEXT_CLASS, FORMAT_BORDER_CLASS, FORMAT_DOT_CLASS } from "@/lib/format-colors";
@@ -325,7 +326,7 @@ function TagDots({ ids, catalog }: { ids: string[] | undefined; catalog: PostTag
 }
 
 export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange }: { client: ExternalClient; onBack?: () => void; embedded?: boolean; activeTab?: string; onTabChange?: (t: string) => void }) {
-  const { posts, isLoading, create, createDraft, update, remove, moveStatus, setDate, reorderExternalPosts } = useExternalPosts(client.id);
+  const { posts, isLoading, create, createDraft, update, remove, moveStatus, setDate, enviarVarios, reorderExternalPosts } = useExternalPosts(client.id);
   const qc = useQueryClient();
   const { agencyOwnerId } = useActiveAccount();
   // Etiquetas INTERNAS: catálogo da agência + o que cada post tem marcado.
@@ -412,6 +413,10 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
     try { localStorage.setItem("criapost_view", v); } catch { /* segue */ }
   };
   const { copyLink, resolverLink } = useExternalClients();
+  const recadosDia = useRecadosDia(activeTab === "stories" ? client.id : null);
+  // O aviso do sino abre a aba Stories já no dia do recado (?dia=AAAA-MM-DD).
+  const [paramsUrl] = useSearchParams();
+  const diaDoAviso = /^\d{4}-\d{2}-\d{2}$/.test(paramsUrl.get("dia") ?? "") ? paramsUrl.get("dia") : null;
   // Nível da colaboradora no Cria Post (19/10/2026). Dona e fora do modo equipe = total.
   const permPost = usePermissaoModulo("cria_post");
   const { profile } = useProfile();
@@ -1134,12 +1139,20 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
             podeEditar={permPost.podeEditar}
             onNovo={(dia) => void openNew(dia, "story")}
             onAbrir={openEdit}
-            onEnviarSemana={async (ids) => {
-              try {
-                for (const id of ids) await moveStatus.mutateAsync({ id, approval_status: "pendente" });
-                toast.success(`${ids.length} ${ids.length === 1 ? "story foi" : "stories foram"} pro cliente aprovar. Mande o link.`);
-                if (permPost.podeTotal) setLinkOpen(true);
-              } catch { toast.error("Não consegui enviar todos. Tente de novo."); }
+            onMover={(id, dia) => setDate.mutate({ id, scheduled_date: dia })}
+            onMarcarSaiu={(id) => moveStatus.mutate({ id, approval_status: "postado" }, { onSuccess: () => toast.success("Marcado como postado.") })}
+            podeLink={permPost.podeTotal}
+            recados={recadosDia}
+            diaInicial={diaDoAviso}
+            onEnviar={async (ids, inicio, fim) => {
+              if (ids.length) {
+                const n = await enviarVarios.mutateAsync(ids);
+                toast.success(`${n} ${n === 1 ? "story foi" : "stories foram"} pro cliente aprovar.`);
+              }
+              if (!permPost.podeTotal) return null;
+              const url = await resolverLink(client.id, { start: inicio, end: fim });
+              // ver=agenda: o link já abre nas colunas por dia, que é como ela monta.
+              return url ? `${url}?ver=agenda` : null;
             }}
           />
           )}

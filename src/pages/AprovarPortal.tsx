@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { FigurinhasStory } from "@/hooks/usePublicarInstagram";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { PedidosPortfolio } from "@/components/portal/PedidosPortfolio";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Check, RotateCcw, Loader2, ImageOff, Heart, MessageCircle, Send, Bookmark, Zap, ListChecks, ChevronDown, Clapperboard, CalendarDays, BarChart3, CheckSquare, AlertTriangle, Package, Plus, FolderOpen, History, MapPin, LayoutGrid, List } from "lucide-react";
+import { Check, RotateCcw, Loader2, ImageOff, Heart, MessageCircle, Send, Bookmark, Zap, ListChecks, ChevronDown, Clapperboard, CalendarDays, BarChart3, CheckSquare, AlertTriangle, Package, Plus, FolderOpen, History, MapPin, LayoutGrid, List, Columns3 } from "lucide-react";
 import { hexToHsl } from "@/lib/applyTheme";
 import { PostMediaCarousel } from "@/components/shared/PostMediaCarousel";
 import { useMidiaComTipoDrive } from "@/hooks/useMidiaComTipoDrive";
@@ -18,6 +18,7 @@ import { MolduraLinkedIn } from "@/components/shared/MolduraLinkedIn";
 import { postAspect } from "@/lib/post-aspect";
 import { EtapasChecklist, type Stage } from "@/components/aprovar/EtapasChecklist";
 import { PortalFeed, PortalMes, type DiaEmProducao } from "@/components/aprovar/PortalVisoes";
+import { PortalAgenda, useAgendaDoToken } from "@/components/aprovar/PortalAgenda";
 import { CapaSobreVideo } from "@/components/accounts/CapaDoReels";
 import { getDisplayImageUrl, isVideoMedia } from "@/lib/driveMedia";
 import { PortalRelatorio } from "@/components/aprovar/PortalRelatorio";
@@ -610,6 +611,7 @@ export default function AprovarPortal() {
     qc.invalidateQueries({ queryKey: ["portal-posts", token] });
     // O histórico de ajustes muda junto (o pedido recém-enviado entra nele).
     qc.invalidateQueries({ queryKey: ["portal-comments", token] });
+    qc.invalidateQueries({ queryKey: ["portal-agenda", token] });
   };
   // Página pública: força tema claro (o cliente pode estar no dark do sistema).
   useForceLightTheme();
@@ -776,7 +778,11 @@ export default function AprovarPortal() {
   const [tab, setTab] = useState<PortalTab>("aprovacoes");
   /* LISTA, FEED OU CALENDÁRIO (Walter, 28/09/2026): o cliente enxerga o mês,
      não só a fila. Aprovar continua na lista; as outras duas levam até ela. */
-  const [visao, setVisao] = useState<"lista" | "feed" | "calendario">("lista");
+  /* AGENDA (Gabriela, 14/12/2026): as colunas por dia, do jeito que ela monta.
+     O link que sai da aba Stories já vem com ver=agenda e abre nela. */
+  const [params] = useSearchParams();
+  const [visao, setVisao] = useState<"lista" | "agenda" | "feed" | "calendario">(params.get("ver") === "agenda" ? "agenda" : "lista");
+  const agendaQ = useAgendaDoToken(token, !!clientQ.data);
 
   // Registra que o cliente abriu o portal (fire and forget, não bloqueia nada).
   useEffect(() => {
@@ -798,7 +804,9 @@ export default function AprovarPortal() {
   }
 
   const c: ClientHeader = { ...clientQ.data, instagram_handle: handleQ.data ?? null };
-  const posts = postsQ.data ?? [];
+  // list_posts_by_token não devolve o horário; a agenda devolve (14/12/2026).
+  const horaDe = new Map((agendaQ.data ?? []).map((i) => [i.post_id, i.scheduled_time]));
+  const posts = (postsQ.data ?? []).map((p) => ({ ...p, scheduled_time: p.scheduled_time ?? horaDe.get(p.post_id) ?? null }));
   // Ordem do feed: pendentes primeiro, depois em ajuste; aprovados ficam num grupo colapsado.
   const pendentes = posts.filter((p) => p.approval_status === "pendente");
   const storiesPendentes = pendentes.filter((p) => (p.format || "").toLowerCase() === "story");
@@ -941,16 +949,17 @@ export default function AprovarPortal() {
                 <div className="text-center mb-6 lg:mb-10">
                   <h1 className="font-display font-extrabold text-foreground text-xl lg:text-2xl">Aprove seus posts</h1>
                   <p className="text-sm text-muted-foreground font-body mt-1">Revise o conteúdo e aprove ou peça ajustes.</p>
-                  {(total > 0 || producao.length > 0) && (
-                    <div role="tablist" aria-label="Como ver os posts" className="inline-flex mt-4 bg-white border border-border rounded-2xl p-1 shadow-[0_4px_20px_rgba(27,26,24,0.05)]">
+                  {(total > 0 || producao.length > 0 || visao === "agenda") && (
+                    <div role="tablist" aria-label="Como ver os posts" className="inline-flex max-w-full mt-4 bg-white border border-border rounded-2xl p-1 shadow-[0_4px_20px_rgba(27,26,24,0.05)]">
                       {([
                         ["lista", List, "Lista"],
+                        ...(temData || visao === "agenda" ? [["agenda", Columns3, "Agenda"]] : []),
                         ["feed", LayoutGrid, "Feed"],
                         ...(temData ? [["calendario", CalendarDays, "Calendário"]] : []),
                       ] as [typeof visao, typeof List, string][]).map(([v, Icone, rotulo]) => (
                         <button key={v} type="button" role="tab" aria-selected={visao === v} onClick={() => setVisao(v)}
-                          className={`flex items-center gap-1.5 px-4 min-h-[40px] rounded-xl text-[0.8125rem] font-body font-extrabold transition-colors ${visao === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-                          <Icone className="h-4 w-4" /> {rotulo}
+                          className={`flex items-center gap-1.5 px-2.5 sm:px-4 min-h-[40px] rounded-xl text-[0.8125rem] font-body font-extrabold transition-colors ${visao === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                          <Icone className="hidden h-4 w-4 min-[420px]:block" /> {rotulo}
                         </button>
                       ))}
                     </div>
@@ -968,6 +977,25 @@ export default function AprovarPortal() {
                       {postsQ.isFetching ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RotateCcw className="h-4 w-4 mr-2" />} Tentar de novo
                     </Button>
                   </div>
+                ) : visao === "agenda" && token ? (
+                  agendaQ.isLoading ? (
+                    <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+                  ) : agendaQ.isError ? (
+                    <div className="py-12 text-center">
+                      <p className="mb-4 text-sm font-body text-muted-foreground">Não consegui carregar a agenda.</p>
+                      <Button onClick={() => void agendaQ.refetch()}><RotateCcw className="mr-2 h-4 w-4" /> Tentar de novo</Button>
+                    </div>
+                  ) : (
+                    <FigurinhasCtx.Provider value={figurinhasQ.data ?? {}}>
+                      <PortalAgenda token={token} itens={agendaQ.data ?? []} posts={posts} brand={brand}
+                        periodo={periodQ.data?.period_start && periodQ.data?.period_end ? { inicio: periodQ.data.period_start, fim: periodQ.data.period_end } : null}
+                        desenhar={(p) => <CardIG client={c} post={p} capa={capas[p.post_id] ?? null} />}
+                        ocupado={approveFast.isPending || adjustFast.isPending}
+                        onAprovar={(id) => approveFast.mutateAsync({ id })}
+                        onAjustar={(id, texto) => adjustFast.mutateAsync({ id, comment: texto })}
+                        onAbrirNaLista={abrirNaLista} motivoErro={motivoErro} coresDaMarca={brandVars} />
+                    </FigurinhasCtx.Provider>
+                  )
                 ) : total > 0 && visao === "feed" ? (
                   <PortalFeed posts={posts} capas={capas} brand={brand} aoAbrir={abrirNaLista} />
                 ) : (total > 0 || producao.length > 0) && visao === "calendario" ? (

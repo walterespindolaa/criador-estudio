@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type DragEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Film, Image as ImageIcon, Plus, Send, Smartphone } from "lucide-react";
+import { toast } from "sonner";
+import { Check, ChevronLeft, ChevronRight, Film, Image as ImageIcon, MessageCircle, Plus, Send, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,6 +9,11 @@ import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { getThumbnailUrl, isVideoMedia, type MediaLike } from "@/lib/driveMedia";
 import { resumoFigurinhas, type OpcoesIg } from "@/hooks/usePublicarInstagram";
 import type { ExternalPost } from "@/hooks/useCriaPost";
+import type { useRecadosDia } from "@/hooks/useRecadosDia";
+import { AlcaMover, useMoverPorToque } from "@/components/shared/MoverPorToque";
+import { EnviarStoriesDialog } from "@/components/accounts/EnviarStoriesDialog";
+import { RecadosDoDiaDialog } from "@/components/accounts/RecadosDoDiaDialog";
+import { DIAS_SEMANA as DIAS, ddmm as fmtDia, jaPublicado, motivoNaoMover, naoSaiu, segundaDe, somaDias } from "@/lib/agendaCliente";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    STORIES DO CLIENTE (Walter, 29/10/2026; mockup aprovado)
@@ -18,11 +24,6 @@ import type { ExternalPost } from "@/hooks/useCriaPost";
    organiza, mostra o estado de cada um e manda a semana pro cliente de uma vez.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
-const pad = (n: number) => String(n).padStart(2, "0");
-const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const somaDias = (iso: string, n: number) => { const d = parseDateOnly(iso); d.setDate(d.getDate() + n); return ymd(d); };
-const segundaDe = (iso: string) => { const d = parseDateOnly(iso); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return ymd(d); };
 const ehStory = (f: string | null | undefined) => /^stor(y|ies)$/i.test(String(f ?? ""));
 
 type PostStory = ExternalPost & { scheduled_time?: string | null; ig_opcoes?: OpcoesIg | null; status?: string | null };
@@ -59,21 +60,37 @@ function estadoDo(p: PostStory): Estado {
   return { txt: "Rascunho", cls: "bg-muted text-muted-foreground" };
 }
 
-export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onEnviarSemana, modo = "aprovacao" }: {
+export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, onMarcarSaiu, onEnviar, podeLink = false, recados, diaInicial, modo = "aprovacao" }: {
   posts: ExternalPost[];
   /** "cria": stories do Cria do próprio cliente (estado pela coluna e pela publicação). */
   modo?: "aprovacao" | "cria";
   podeEditar: boolean;
   onNovo: (dia: string) => void;
   onAbrir: (p: ExternalPost) => void;
-  /** Rascunhos da semana viram "com o cliente"; quem chama abre o link de aprovação. */
-  onEnviarSemana: (ids: string[], inicio: string, fim: string) => void;
+  /** Muda só o dia; o horário fica (Gabriela, 14/12/2026). */
+  onMover: (id: string, dia: string) => void;
+  /** "Já saiu": publicado na mão, fora do Cria. */
+  onMarcarSaiu: (id: string) => void;
+  /** Rascunhos do período viram "com o cliente"; devolve o link da agenda. */
+  onEnviar: (ids: string[], inicio: string, fim: string) => Promise<string | null>;
+  podeLink?: boolean;
+  /** Comentários e pedidos do cliente por dia (só no link de aprovação). */
+  recados?: ReturnType<typeof useRecadosDia>;
+  /** Dia que veio no aviso do sino. */
+  diaInicial?: string | null;
 }) {
   const hoje = hojeBR();
-  const [inicio, setInicio] = useState(() => segundaDe(hoje));
+  const [inicio, setInicio] = useState(() => segundaDe(diaInicial ?? hoje));
   const fim = somaDias(inicio, 6);
   const dias = useMemo(() => Array.from({ length: 7 }, (_, i) => somaDias(inicio, i)), [inicio]);
-  const [diaCel, setDiaCel] = useState(() => (hoje >= inicio && hoje <= fim ? hoje : inicio));
+  const [diaCel, setDiaCel] = useState(() => diaInicial ?? hoje);
+  const [enviarAberto, setEnviarAberto] = useState(false);
+  const [recadosDe, setRecadosDe] = useState<string | null>(diaInicial ?? null);
+  // Chegou por outro aviso com a tela já aberta: vai pro dia dele.
+  useEffect(() => {
+    if (!diaInicial) return;
+    setInicio(segundaDe(diaInicial)); setDiaCel(diaInicial); setRecadosDe(diaInicial);
+  }, [diaInicial]);
 
   const stories = useMemo(() => (posts as PostStory[])
     // Arquivado (27/11/2026) fica só na coluna Arquivados do quadro.
@@ -112,42 +129,108 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onEnviarS
     `${stories.length} ${stories.length === 1 ? "story" : "stories"} na semana`,
     n((p) => estadoDoCria(p).txt === "Agendado") ? `${n((p) => estadoDoCria(p).txt === "Agendado")} agendados` : null,
     n((p) => p.status === "editando") ? `${n((p) => p.status === "editando")} prontos pra aprovar` : null,
-    rascunhos.length ? `${rascunhos.length} rascunhos` : null,
+    rascunhos.length ? `${rascunhos.length} ${rascunhos.length === 1 ? "rascunho" : "rascunhos"}` : null,
   ].filter(Boolean).join(" · ") : [
     `${stories.length} ${stories.length === 1 ? "story" : "stories"} na semana`,
-    n((p) => p.approval_status === "aprovado") ? `${n((p) => p.approval_status === "aprovado")} aprovados` : null,
+    n((p) => p.approval_status === "aprovado") ? `${n((p) => p.approval_status === "aprovado")} ${n((p) => p.approval_status === "aprovado") === 1 ? "aprovado" : "aprovados"}` : null,
     n((p) => p.approval_status === "pendente") ? `${n((p) => p.approval_status === "pendente")} com o cliente` : null,
-    rascunhos.length ? `${rascunhos.length} rascunhos` : null,
+    rascunhos.length ? `${rascunhos.length} ${rascunhos.length === 1 ? "rascunho" : "rascunhos"}` : null,
     n((p) => !!p.ig_opcoes?.pelo_celular || !!p.ig_opcoes?.musica_celular) ? `${n((p) => !!p.ig_opcoes?.pelo_celular || !!p.ig_opcoes?.musica_celular)} pelo celular` : null,
   ].filter(Boolean).join(" · ");
 
-  const fmtDia = (iso: string) => { const d = parseDateOnly(iso); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
   const titulo = `${fmtDia(inicio)} a ${fmtDia(fim)}`;
 
-  const Card = ({ p }: { p: PostStory }) => {
-    const st = estado(p);
+  /* O QUE NÃO SAIU (Gabriela, 14/12/2026: "também ver sobre posts que não
+     saíram"). Últimos 30 dias: mais velho que isso é arquivo, não pendência. */
+  const atrasados = (posts as PostStory[])
+    .filter((p) => ehStory(p.format) && naoSaiu(p, hoje) && p.scheduled_date! >= somaDias(hoje, -30))
+    .sort((a, b) => b.scheduled_date!.localeCompare(a.scheduled_date!));
+
+  /* ARRASTAR PRA MUDAR O DIA (Gabriela, 14/12/2026). Arraste nativo no
+     computador (decisão de 02/12: grade não usa @hello-pangea/dnd, que mira pelo
+     meio do card) e a alça do MoverPorToque no celular. Card e coluna são
+     funções, não componentes: componente criado dentro do render remonta a cada
+     estado novo e o navegador cancelava o arraste no meio. */
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  const [sobre, setSobre] = useState<string | null>(null);
+  const moverPara = (id: string, dia: string) => {
+    const p = (posts as PostStory[]).find((x) => x.id === id);
+    if (!p || p.scheduled_date === dia) return;
+    const motivo = motivoNaoMover(p, dia);
+    if (motivo) { toast.error(motivo); return; }
+    const antes = p.scheduled_date;
+    onMover(id, dia);
+    toast.success(`${p.title || "Story"} foi pra ${fmtDia(dia)}${p.scheduled_time ? `, ${p.scheduled_time.slice(0, 5)}` : ""}.`,
+      antes && !motivoNaoMover(p, antes) ? { action: { label: "Desfazer", onClick: () => onMover(id, antes) } } : undefined);
+  };
+  const toque = useMoverPorToque(podeEditar ? moverPara : undefined);
+  const alvo = (dia: string) => (podeEditar ? {
+    "data-mover-destino": dia,
+    onDragEnter: (e: DragEvent) => { if (!arrastando) return; e.preventDefault(); setSobre(dia); },
+    onDragOver: (e: DragEvent) => { if (!arrastando) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (sobre !== dia) setSobre(dia); },
+    onDragLeave: (e: DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSobre((o) => (o === dia ? null : o)); },
+    onDrop: (e: DragEvent) => { e.preventDefault(); if (arrastando) moverPara(arrastando, dia); setArrastando(null); setSobre(null); },
+  } : {});
+  const aceso = (dia: string) => sobre === dia || toque.sobre === dia;
+  const arraste = (p: PostStory) => (podeEditar && !jaPublicado(p) ? {
+    draggable: true,
+    onDragStart: (e: DragEvent) => { e.dataTransfer.setData("text/plain", p.id); e.dataTransfer.effectAllowed = "move"; setArrastando(p.id); },
+    onDragEnd: () => { setArrastando(null); setSobre(null); },
+  } : {});
+
+  const recadosDo = (dia: string) => (recados?.recados ?? []).filter((r) => r.dia === dia);
+  const botaoRecados = (dia: string) => {
+    const lista = recadosDo(dia);
+    if (!lista.length) return null;
+    const abertos = lista.filter((r) => r.autor === "cliente" && !r.resolvido_em);
+    const ultimo = abertos[abertos.length - 1];
+    return (
+      <button type="button" onClick={() => setRecadosDe(dia)}
+        className={cn("w-full rounded-xl px-2 py-1.5 text-left text-[0.6875rem] font-body", ultimo ? "bg-amber-100 text-amber-900" : "bg-muted text-muted-foreground")}>
+        <span className="flex items-center gap-1 font-bold"><MessageCircle className="h-3 w-3 shrink-0" />
+          {ultimo ? `${abertos.length} ${abertos.length === 1 ? "recado novo" : "recados novos"}` : "Recados resolvidos"}</span>
+        {ultimo && <span className="line-clamp-2 break-words">{ultimo.texto}</span>}
+      </button>
+    );
+  };
+
+  const card = (p: PostStory) => {
+    const atrasado = naoSaiu(p, hoje);
+    const st = atrasado ? { txt: "Não saiu", cls: "bg-red-100 text-red-800" } : estado(p);
     const capa = capas[p.id];
     const fig = resumoFigurinhas(p.ig_opcoes?.figurinhas);
     return (
-      <button type="button" onClick={() => onAbrir(p)} className="w-full text-left rounded-xl bg-card p-1.5 shadow-sm border border-border/60 hover:border-primary/40 transition-colors">
+      <div key={p.id} className="relative w-full min-w-0">
+      {podeEditar && !jaPublicado(p) && <AlcaMover mover={toque} id={p.id} className="absolute right-0 top-8 z-10 h-11 w-11 shadow-sm" />}
+      <button type="button" {...arraste(p)} onClick={() => onAbrir(p)}
+        className={cn("w-full text-left rounded-xl bg-card p-1.5 shadow-sm border border-border/60 hover:border-primary/40 transition-colors",
+          podeEditar && !jaPublicado(p) && "cursor-grab active:cursor-grabbing",
+          (arrastando === p.id || toque.arraste?.id === p.id) && "opacity-50", toque.movendo === p.id && "ring-2 ring-primary")}>
         <div className="relative aspect-[9/16] rounded-lg overflow-hidden bg-muted grid place-items-center">
-          {capa?.url ? <img src={capa.url} alt="" loading="lazy" className="w-full h-full object-cover" />
+          {capa?.url ? <img src={capa.url} alt="" loading="lazy" draggable={false} className="w-full h-full object-cover" />
             : <ImageIcon className="h-5 w-5 text-muted-foreground/60" />}
-          {p.scheduled_time && <span className="absolute left-1 top-1 rounded bg-black/65 px-1 text-[0.625rem] font-bold text-white">{p.scheduled_time.slice(0, 5)}</span>}
-          {capa && <span className="absolute right-1 top-1 rounded bg-white/90 px-1 text-[0.625rem] font-bold text-foreground flex items-center gap-0.5">{capa.video ? <><Film className="h-2.5 w-2.5" />Vídeo</> : "Foto"}</span>}
+          {/* flex-wrap: na coluna estreita o horário e o formato se atropelavam
+              (print da Gabriela, 14/12/2026). Agora o segundo desce. */}
+          <span className="absolute inset-x-1 top-1 flex flex-wrap items-start justify-between gap-0.5">
+          {p.scheduled_time && <span className="rounded bg-black/65 px-1 text-[0.625rem] font-bold text-white">{p.scheduled_time.slice(0, 5)}</span>}
+          {capa && <span className="ml-auto rounded bg-white/90 px-1 text-[0.625rem] font-bold text-neutral-900 flex items-center gap-0.5">{capa.video ? <><Film className="h-2.5 w-2.5" />Vídeo</> : "Foto"}</span>}
+          </span>
           {fig && <span className="absolute inset-x-1 bottom-1 rounded bg-white/90 px-1 py-0.5 text-[0.59375rem] font-bold text-violet-800 truncate flex items-center gap-1"><Smartphone className="h-2.5 w-2.5 shrink-0" />{fig}</span>}
         </div>
         <p className="mt-1 px-0.5 text-[0.71875rem] font-body font-semibold leading-tight line-clamp-2 text-foreground">{p.title || "Story"}</p>
         <span className={cn("mt-1 inline-block rounded-full px-1.5 py-0.5 text-[0.625rem] font-body font-bold", st.cls)}>{st.txt}</span>
       </button>
+      </div>
     );
   };
 
-  const Coluna = ({ dia, i }: { dia: string; i: number }) => {
+  const coluna = (dia: string, i: number) => {
     const doDia = stories.filter((p) => p.scheduled_date === dia);
     const d = parseDateOnly(dia);
     return (
-      <div className={cn("rounded-2xl bg-muted/40 p-2 min-h-[260px] flex flex-col gap-2", dia === hoje && "ring-2 ring-primary/40")}>
+      <div key={dia} {...alvo(dia)} onClick={() => { toque.soltarEm(dia); }}
+        className={cn("min-w-0 rounded-2xl bg-muted/40 p-2 min-h-[260px] flex flex-col gap-2 transition-colors", dia === hoje && "ring-2 ring-primary/40",
+          toque.movendo && "cursor-pointer", aceso(dia) && "bg-primary/10 ring-2 ring-primary")}>
         <div className="flex items-center justify-between px-0.5">
           <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">{DIAS[i]} {d.getDate()}</span>
           {podeEditar && (
@@ -155,9 +238,10 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onEnviarS
               className="h-7 w-7 grid place-items-center rounded-lg text-primary hover:bg-primary/10"><Plus className="h-4 w-4" /></button>
           )}
         </div>
-        {doDia.map((p) => <Card key={p.id} p={p} />)}
+        {botaoRecados(dia)}
+        {doDia.map(card)}
         {doDia.length === 0 && (
-          <button type="button" disabled={!podeEditar} onClick={() => onNovo(dia)}
+          <button type="button" disabled={!podeEditar} onClick={() => { if (!toque.movendo) onNovo(dia); }}
             className="rounded-xl border-2 border-dashed border-border px-2 py-5 text-center text-[0.6875rem] font-body text-muted-foreground hover:border-primary/40 disabled:hover:border-border">
             Nada ainda.{podeEditar && <><br />Toque pra criar.</>}
           </button>
@@ -178,37 +262,66 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onEnviarS
           <span className="hidden sm:inline mr-1">Próxima</span><ChevronRight className="h-4 w-4" />
         </Button>
         {podeEditar && (
-          <Button type="button" size="sm" className="rounded-full" disabled={rascunhos.length === 0}
-            title={rascunhos.length
-              ? (ehCria ? "Os rascunhos da semana vão pra coluna Pronto e entram na fila de aprovação do Cria do cliente" : "Os rascunhos da semana vão pro cliente aprovar pelo link")
-              : "Nenhum rascunho nesta semana"}
-            onClick={() => onEnviarSemana(rascunhos.map((p) => p.id), inicio, fim)}>
-            <Send className="h-3.5 w-3.5 mr-1.5" /> {ehCria ? "Mandar a semana pra aprovação" : "Enviar a semana pra aprovar"}{rascunhos.length ? ` (${rascunhos.length})` : ""}
+          /* Gabriela, 14/12/2026: o botão agora abre a escolha do período (semana,
+             mês ou datas) e sai com o link da agenda pronto. */
+          <Button type="button" size="sm" className="w-full rounded-full sm:w-auto" onClick={() => setEnviarAberto(true)}>
+            <Send className="h-3.5 w-3.5 mr-1.5" /> {ehCria ? "Mandar pra aprovação" : "Enviar pro cliente aprovar"}{rascunhos.length ? ` (${rascunhos.length})` : ""}
           </Button>
         )}
       </div>
       <p className="text-[0.8125rem] font-body text-muted-foreground">{resumo}</p>
 
+      {atrasados.length > 0 && (
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/40">
+          <p className="mb-2 text-[0.8125rem] font-body text-red-900 dark:text-red-100">
+            <b>{atrasados.length === 1 ? "1 story não saiu na data" : `${atrasados.length} stories não saíram na data`}.</b>
+            {podeEditar && " Arraste pro dia novo, ou marque que já saiu."}
+          </p>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {atrasados.map((p) => (
+              <div key={p.id} {...arraste(p)} className={cn("flex shrink-0 items-center gap-1 rounded-xl border border-border bg-card py-1 pl-3 pr-1", podeEditar && "cursor-grab active:cursor-grabbing", arrastando === p.id && "opacity-50")}>
+                <button type="button" onClick={() => onAbrir(p)} className="min-h-[40px] max-w-[170px] text-left">
+                  <span className="block truncate text-[0.75rem] font-body font-semibold text-foreground">{p.title || "Story"}</span>
+                  <span className="block text-[0.6875rem] font-body text-muted-foreground">era {fmtDia(p.scheduled_date!)}{p.scheduled_time ? `, ${p.scheduled_time.slice(0, 5)}` : ""}</span>
+                </button>
+                {podeEditar && (
+                  <>
+                    <AlcaMover mover={toque} id={p.id} className="h-10 w-10" />
+                    <button type="button" onClick={() => onMarcarSaiu(p.id)} className="inline-flex min-h-[40px] items-center gap-1 rounded-lg px-2 text-[0.75rem] font-body font-bold text-green-800 hover:bg-green-50 dark:text-green-300">
+                      <Check className="h-3.5 w-3.5" /> Já saiu
+                    </button>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {toque.banner}
+
       {/* Computador: as 7 colunas. Celular: escolhe o dia e vê a lista. */}
       <div className="hidden md:grid grid-cols-7 gap-2">
-        {dias.map((dia, i) => <Coluna key={dia} dia={dia} i={i} />)}
+        {dias.map((dia, i) => coluna(dia, i))}
       </div>
       <div className="md:hidden space-y-2">
         <div className="flex gap-1.5 overflow-x-auto pb-1">
           {dias.map((dia, i) => {
             const qtd = stories.filter((p) => p.scheduled_date === dia).length;
             return (
-              <button key={dia} type="button" onClick={() => setDiaCel(dia)}
-                className={cn("shrink-0 rounded-xl px-3 py-2 text-center min-w-[52px]", diaCel === dia ? "bg-foreground text-background" : "bg-muted text-foreground")}>
+              <button key={dia} type="button" {...alvo(dia)} onClick={() => { if (!toque.soltarEm(dia)) setDiaCel(dia); }}
+                className={cn("relative shrink-0 rounded-xl px-3 py-2 text-center min-w-[52px]", aceso(dia) && "ring-2 ring-primary ring-inset", diaCel === dia ? "bg-foreground text-background" : "bg-muted text-foreground")}>
                 <span className="block text-[0.625rem] font-bold uppercase">{DIAS[i]}</span>
                 <span className="block text-[0.9375rem] font-display font-bold leading-tight">{parseDateOnly(dia).getDate()}</span>
                 <span className={cn("block text-[0.625rem]", diaCel === dia ? "opacity-80" : "text-muted-foreground")}>{qtd || "·"}</span>
+                {recadosDo(dia).some((r) => r.autor === "cliente" && !r.resolvido_em) && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500" aria-label="Recado do cliente" />}
               </button>
             );
           })}
         </div>
+        {botaoRecados(diaCel)}
         <div className="grid grid-cols-2 gap-2">
-          {stories.filter((p) => p.scheduled_date === diaCel).map((p) => <Card key={p.id} p={p} />)}
+          {stories.filter((p) => p.scheduled_date === diaCel).map(card)}
           {podeEditar && (
             <button type="button" onClick={() => onNovo(diaCel)}
               className="aspect-[9/16] rounded-xl border-2 border-dashed border-border grid place-items-center text-[0.75rem] font-body text-muted-foreground">
@@ -220,14 +333,27 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onEnviarS
 
       {semData.length > 0 && (
         <div className="rounded-2xl border border-dashed border-border p-3">
-          <p className="text-[0.75rem] font-body font-bold text-muted-foreground mb-2">Stories sem data ({semData.length}): abra e escolha o dia pra entrarem na semana.</p>
+          <p className="text-[0.75rem] font-body font-bold text-muted-foreground mb-2">Stories sem data ({semData.length}): {podeEditar ? "arraste pro dia, ou abra e escolha." : "ainda sem dia marcado."}</p>
           <div className="flex gap-2 overflow-x-auto">
             {semData.map((p) => (
-              <button key={p.id} type="button" onClick={() => onAbrir(p)} className="shrink-0 rounded-xl bg-card border border-border px-3 py-2 text-[0.75rem] font-body font-semibold max-w-[200px] truncate">{p.title || "Story"}</button>
+              <span key={p.id} className="flex shrink-0 items-center gap-1">
+                <button type="button" {...arraste(p)} onClick={() => onAbrir(p)} className={cn("min-h-[40px] max-w-[200px] truncate rounded-xl border border-border bg-card px-3 py-2 text-[0.75rem] font-body font-semibold", podeEditar && "cursor-grab active:cursor-grabbing", arrastando === p.id && "opacity-50")}>{p.title || "Story"}</button>
+                {podeEditar && <AlcaMover mover={toque} id={p.id} className="h-10 w-10" />}
+              </span>
             ))}
           </div>
         </div>
       )}
+
+      <EnviarStoriesDialog aberto={enviarAberto} onFechar={() => setEnviarAberto(false)} semana={inicio} ehCria={ehCria} podeLink={podeLink}
+        stories={(posts as PostStory[]).filter((p) => ehStory(p.format) && p.approval_status !== "arquivado")}
+        ehRascunho={(id) => {
+          const p = (posts as PostStory[]).find((x) => x.id === id);
+          if (!p || jaPublicado(p)) return false;
+          return ehCria ? RASCUNHO_CRIA.includes(p.status ?? "ideia") : !p.approval_status || p.approval_status === "em_producao";
+        }}
+        onEnviar={onEnviar} />
+      {recados && <RecadosDoDiaDialog dia={recadosDe} onFechar={() => setRecadosDe(null)} dados={recados} podeEditar={podeEditar} />}
     </div>
   );
 }

@@ -21,7 +21,8 @@ const ultimoReenvio = new Map<string, number>();
 
 // Abas extras do portal do cliente. O portal já sabe renderizar as duas;
 // isto aqui é o interruptor que a gestora liga por cliente.
-export type PortalSettings = { show_calendar?: boolean; show_report?: boolean };
+// show_missed (Gabriela, 14/12/2026): a agenda do link marca o que não saiu na data.
+export type PortalSettings = { show_calendar?: boolean; show_report?: boolean; show_missed?: boolean };
 
 export type ExternalClient = {
   id: string; manager_id: string; name: string; logo_url: string | null;
@@ -251,11 +252,20 @@ export function useExternalClients() {
   const resolverLink = async (clientId: string, period?: { start: string; end: string } | null, destino: "aprovar" | "materiais" = "aprovar"): Promise<string | undefined> => {
     let token: string | undefined;
     if (period?.start && period?.end) {
-      const { data: created, error } = await sbFrom("approval_tokens")
-        .insert({ manager_id: agencyOwnerId!, external_client_id: clientId, period_start: period.start, period_end: period.end })
-        .select("token").single();
-      if (error || !created) { toast.error("Erro ao gerar o link do período."); return; }
-      token = (created as { token: string }).token;
+      // Mandar a mesma semana duas vezes reaproveita o link ligado daquele
+      // período: o cliente fica com um só, e a lista de links não enche (14/12/2026).
+      const { data: igual } = await sbFrom("approval_tokens")
+        .select("token").eq("external_client_id", clientId).eq("active", true).is("expires_at", null)
+        .eq("period_start", period.start).eq("period_end", period.end)
+        .order("created_at", { ascending: false }).limit(1);
+      token = (igual as { token: string }[] | null)?.[0]?.token;
+      if (!token) {
+        const { data: created, error } = await sbFrom("approval_tokens")
+          .insert({ manager_id: agencyOwnerId!, external_client_id: clientId, period_start: period.start, period_end: period.end })
+          .select("token").single();
+        if (error || !created) { toast.error("Erro ao gerar o link do período."); return; }
+        token = (created as { token: string }).token;
+      }
     } else {
       const { data: existing, error: e1 } = await sbFrom("approval_tokens")
         .select("token").eq("external_client_id", clientId).eq("active", true)
@@ -448,6 +458,20 @@ export function useExternalPosts(clientId: string | null) {
     },
   });
 
+  /* Manda vários rascunhos pro cliente numa gravação só (Gabriela, 14/12/2026:
+     a semana ou o mês inteiro de stories). Um por um, um mês de 40 stories eram
+     40 idas ao banco. O filtro de status protege quem o cliente já respondeu. */
+  const enviarVarios = useMutation({
+    mutationFn: async (ids: string[]): Promise<number> => {
+      const { data, error } = await sbFrom("posts")
+        .update({ approval_status: "pendente", approval_updated_at: new Date().toISOString() })
+        .in("id", ids).or("approval_status.is.null,approval_status.eq.em_producao").select("id");
+      if (error) throw error;
+      return (data as unknown[] | null)?.length ?? 0;
+    },
+    onSettled: () => invalidatePostsEverywhere(qc, agencyOwnerId, clientId),
+  });
+
   // Muda a DATA do post (arrastar no calendário / escolher no card). Otimista pra ser instantâneo.
   const setDate = useMutation({
     networkMode: "always",
@@ -511,7 +535,7 @@ export function useExternalPosts(clientId: string | null) {
     return true;
   };
 
-  return { posts: postsQ.data ?? [], isLoading: postsQ.isLoading, create, createDraft, update, remove, moveStatus, setDate, reorderExternalPosts };
+  return { posts: postsQ.data ?? [], isLoading: postsQ.isLoading, create, createDraft, update, remove, moveStatus, setDate, enviarVarios, reorderExternalPosts };
 }
 
 // Todos os posts de aprovação por link, de todos os clientes externos, num query só.
