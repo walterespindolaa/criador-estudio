@@ -326,7 +326,7 @@ function TagDots({ ids, catalog }: { ids: string[] | undefined; catalog: PostTag
 }
 
 export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange }: { client: ExternalClient; onBack?: () => void; embedded?: boolean; activeTab?: string; onTabChange?: (t: string) => void }) {
-  const { posts, isLoading, create, createDraft, update, remove, moveStatus, setDate, enviarVarios, reorderExternalPosts } = useExternalPosts(client.id);
+  const { posts, isLoading, create, createDraft, update, remove, moveStatus, setDate, enviarVarios, criarStoryComArquivo, reorderExternalPosts } = useExternalPosts(client.id);
   const qc = useQueryClient();
   const { agencyOwnerId } = useActiveAccount();
   // Etiquetas INTERNAS: catálogo da agência + o que cada post tem marcado.
@@ -1138,6 +1138,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
             posts={posts}
             podeEditar={permPost.podeEditar}
             onNovo={(dia) => void openNew(dia, "story")}
+            onSubirArquivo={criarStoryComArquivo}
             onAbrir={openEdit}
             onMover={(id, dia) => setDate.mutate({ id, scheduled_date: dia })}
             onMarcarSaiu={(id) => moveStatus.mutate({ id, approval_status: "postado" }, { onSuccess: () => toast.success("Marcado como postado.") })}

@@ -33,6 +33,10 @@ export function semanasQueCobrem(datas: (string | null)[]): [string, string] | n
   return d.length ? [segundaDe(d[0]), somaDias(segundaDe(d[d.length - 1]), 6)] : null;
 }
 
+// Pela extensão também: HEIC e MOV chegam sem tipo em parte dos navegadores.
+export const ehVideoArquivo = (f: { type: string; name: string }) => f.type.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(f.name);
+export const ehImagemArquivo = (f: { type: string; name: string }) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name);
+
 /** Hora de agora em Brasília (HH:MM), no mesmo relógio do banco. */
 export const horaBR = (d: Date = new Date()) =>
   d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hour12: false });

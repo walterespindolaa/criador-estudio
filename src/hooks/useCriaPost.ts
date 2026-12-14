@@ -7,6 +7,10 @@ function postNaTela(qc: QueryClient, id: string) {
 }
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveAccount } from "@/contexts/AccountContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { anexarImagemNoPost, subirImagem } from "@/hooks/useCriaPostMedia";
+import { uploadVideoFileToBunny } from "@/lib/bunny-upload";
+import { ehVideoArquivo } from "@/lib/agendaCliente";
 import { toast } from "sonner";
 import { hojeBR, parseDateOnly, toISODateBR } from "@/lib/date-br";
 
@@ -296,7 +300,8 @@ export function useExternalClients() {
 }
 
 export function useExternalPosts(clientId: string | null) {
-  const { agencyOwnerId, actingAsTeam } = useActiveAccount();
+  const { agencyOwnerId, actingAsTeam, activeAccountId } = useActiveAccount();
+  const { user } = useAuth();
   const qc = useQueryClient();
   const key = ["cria-posts", clientId];
 
@@ -473,6 +478,30 @@ export function useExternalPosts(clientId: string | null) {
     onSettled: () => invalidatePostsEverywhere(qc, agencyOwnerId, clientId),
   });
 
+  /* UM ARQUIVO = UM STORY (Walter, 14/12/2026: "se eu conseguir selecionar no dia
+     mais de uma, duas ou três fotos, ele já criar separado também"). Nasce em
+     produção, com a arte dentro. A imagem sobe antes de o post existir; se a arte
+     não entrar, o post sai, pra não sobrar story vazio na grade. */
+  const criarStoryComArquivo = async (dia: string, arquivo: File, titulo: string): Promise<string> => {
+    const owner = activeAccountId || user?.id;
+    if (!owner || !agencyOwnerId || !clientId) throw new Error("Sessão expirada. Entre de novo.");
+    const video = ehVideoArquivo(arquivo);
+    const img = video ? null : await subirImagem(arquivo, owner);
+    const { data, error } = await sbFrom("posts").insert({
+      user_id: agencyOwnerId, external_client_id: clientId, status: "editando", approval_status: "em_producao",
+      approval_mode: "fast", title: titulo, platform: "instagram", format: "story", scheduled_date: dia,
+    }).select("id").single();
+    if (error) throw error;
+    const id = (data as unknown as { id: string }).id;
+    try {
+      if (img) await anexarImagemNoPost(id, img); else await uploadVideoFileToBunny(arquivo, id);
+    } catch (e) {
+      await sbFrom("posts").delete().eq("id", id);
+      throw e;
+    } finally { invalidatePostsEverywhere(qc, agencyOwnerId, clientId); }
+    return id;
+  };
+
   // Muda a DATA do post (arrastar no calendário / escolher no card). Otimista pra ser instantâneo.
   const setDate = useMutation({
     networkMode: "always",
@@ -536,7 +565,7 @@ export function useExternalPosts(clientId: string | null) {
     return true;
   };
 
-  return { posts: postsQ.data ?? [], isLoading: postsQ.isLoading, create, createDraft, update, remove, moveStatus, setDate, enviarVarios, reorderExternalPosts };
+  return { posts: postsQ.data ?? [], isLoading: postsQ.isLoading, create, createDraft, update, remove, moveStatus, setDate, enviarVarios, criarStoryComArquivo, reorderExternalPosts };
 }
 
 // Todos os posts de aprovação por link, de todos os clientes externos, num query só.

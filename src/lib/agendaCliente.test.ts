@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { motivoNaoMover, naoSaiu, segundaDe, semanasDoIntervalo, semanasQueCobrem, somaDias, ultimoDoMes } from "./agendaCliente";
+import { ehImagemArquivo, ehVideoArquivo, motivoNaoMover, naoSaiu, segundaDe, semanasDoIntervalo, semanasQueCobrem, somaDias, ultimoDoMes } from "./agendaCliente";
 
 const base = { scheduled_date: "2026-12-10", scheduled_time: "11:30" };
 
@@ -19,6 +19,11 @@ describe("agenda do cliente", () => {
   it("o link dos marcados cobre as semanas inteiras deles", () => {
     expect(semanasQueCobrem(["2026-12-24", null, "2026-12-16"])).toEqual(["2026-12-14", "2026-12-27"]);
     expect(semanasQueCobrem([null])).toBeNull();
+  });
+  it("reconhece foto e vídeo do celular mesmo sem tipo", () => {
+    expect(ehImagemArquivo({ type: "", name: "IMG_1.HEIC" })).toBe(true);
+    expect(ehVideoArquivo({ type: "", name: "IMG_2.MOV" })).toBe(true);
+    expect(ehImagemArquivo({ type: "application/pdf", name: "a.pdf" })).toBe(false);
   });
   it("só conta como não saiu o que passou e não foi publicado", () => {
     expect(naoSaiu({ ...base, approval_status: "aprovado" }, "2026-12-14")).toBe(true);

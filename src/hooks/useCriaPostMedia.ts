@@ -109,6 +109,66 @@ export async function removerMidiasDoPost(ids: string[]): Promise<void> {
   if (anyFail) throw new Error("Não consegui remover algumas mídias. Tente salvar de novo.");
 }
 
+export type ImagemNoStorage = { path: string; name: string; type: string; size: number; url: string; thumb: string };
+
+/* Saíram de dentro do uploadImage (Walter, 14/12/2026) pra subir várias fotos de
+   uma vez no dia: ali o post só nasce DEPOIS que a imagem subiu, senão uma
+   falha de rede deixava story vazio na grade. */
+export async function subirImagem(file: File, owner: string): Promise<ImagemNoStorage> {
+  let blob: Blob = file, name = file.name, type = file.type || "image/jpeg";
+  if (isHeic(file)) {
+    // Import dinâmico: o heic2any é pesado (~350 kB gzip). Só baixa quando
+    // a pessoa realmente sobe um HEIC, em vez de pesar toda abertura de post.
+    const heic2any = (await import("heic2any")).default;
+    const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.85 });
+    blob = Array.isArray(out) ? out[0] : out;
+    name = name.replace(/\.(heic|heif)$/i, ".jpg"); type = "image/jpeg";
+  }
+  // Sobe DIRETO pro Storage (os bytes nunca tocam uma edge function; antes
+  // viravam base64 e estouravam WORKER_RESOURCE_LIMIT em foto grande).
+  // DECISÃO DE PRODUTO: guardar o ORIGINAL em QUALIDADE CHEIA (a social mídia
+  // baixa e posta), + uma MINIATURA leve pra listar rápido. O custo é
+  // controlado pela retenção configurável (storage_retention_days).
+  const source = blob instanceof File ? blob : new File([blob], name, { type });
+  // Original cheio: só um teto de segurança (>4096px vira 4096 q~0.92); senão sobe intacto.
+  const full = await capFullImage(source);
+  // Miniatura: máx 640px, q~0.7 (~30-80KB), placeholder do preview progressivo.
+  const thumb = await makeThumbnail(source);
+  const safe = sanitizeStoragePath(full.name || name);
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const fullPath = `${owner}/${stamp}-${safe}`;
+  const { error: upErr } = await supabase.storage.from("media").upload(fullPath, full, {
+    upsert: true, contentType: full.type,
+  });
+  if (upErr) throw new Error(upErr.message || "Não consegui subir a imagem.");
+  const publicUrl = supabase.storage.from("media").getPublicUrl(fullPath).data.publicUrl;
+  // Miniatura em caminho separado (sufixo -thumb). Se falhar, cai pra imagem cheia
+  // como thumbnail (não trava o upload por causa da prévia).
+  let thumbUrl = publicUrl;
+  const thumbPath = `${owner}/${stamp}-thumb-${safe}`;
+  const { error: thumbErr } = await supabase.storage.from("media").upload(thumbPath, thumb, {
+    upsert: true, contentType: thumb.type,
+  });
+  if (!thumbErr) thumbUrl = supabase.storage.from("media").getPublicUrl(thumbPath).data.publicUrl;
+  return { path: fullPath, name, type: full.type, size: full.size, url: publicUrl, thumb: thumbUrl };
+}
+
+export async function anexarImagemNoPost(postId: string, img: ImagemNoStorage): Promise<void> {
+  const { error: addErr } = await sbRpc("criapost_add_media", {
+    // view_url + download_url = ORIGINAL cheio (download/post). thumbnail_url = MINIATURA.
+    p_post_id: postId, p_provider: "device", p_external_file_id: img.path,
+    p_file_name: img.name, p_file_type: img.type, p_file_size: img.size,
+    p_view_url: img.url, p_thumbnail_url: img.thumb, p_download_url: img.url, p_bunny_video_id: null,
+  });
+  if (addErr) {
+    // Walter, 10/12/2026: aqui o erro cru do banco ("modulo_inativo") ia direto pra tela.
+    const m = addErr.message || "";
+    if (m.includes("modulo_inativo")) throw new Error("O Cria Post não está ativo nesta conta.");
+    if (m.includes("sem_permissao")) throw new Error("Você não tem permissão pra editar este post.");
+    throw new Error(m || "Não consegui salvar a imagem.");
+  }
+}
+
 export function useCriaPostMedia(postId: string | null) {
   const qc = useQueryClient();
   const { user } = useAuth();
@@ -187,56 +247,10 @@ export function useCriaPostMedia(postId: string | null) {
       return { prev, objectUrl };
     },
     mutationFn: async (file: File) => {
-      let blob: Blob = file, name = file.name, type = file.type || "image/jpeg";
-      if (isHeic(file)) {
-        // Import dinâmico: o heic2any é pesado (~350 kB gzip). Só baixa quando
-        // a pessoa realmente sobe um HEIC, em vez de pesar toda abertura de post.
-        const heic2any = (await import("heic2any")).default;
-        const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.85 });
-        blob = Array.isArray(out) ? out[0] : out;
-        name = name.replace(/\.(heic|heif)$/i, ".jpg"); type = "image/jpeg";
-      }
-      // Sobe DIRETO pro Storage (os bytes nunca tocam uma edge function; antes
-      // viravam base64 e estouravam WORKER_RESOURCE_LIMIT em foto grande).
-      // DECISÃO DE PRODUTO: guardar o ORIGINAL em QUALIDADE CHEIA (a social mídia
-      // baixa e posta), + uma MINIATURA leve pra listar rápido. O custo é
-      // controlado pela retenção configurável (storage_retention_days).
-      const source = blob instanceof File ? blob : new File([blob], name, { type });
-      // Original cheio: só um teto de segurança (>4096px vira 4096 q~0.92); senão sobe intacto.
-      const full = await capFullImage(source);
-      // Miniatura: máx 640px, q~0.7 (~30-80KB), placeholder do preview progressivo.
-      const thumb = await makeThumbnail(source);
       const owner = activeAccountId || user?.id;
       if (!owner) throw new Error("Sessão expirada. Entre de novo.");
-      const safe = sanitizeStoragePath(full.name || name);
-      const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const fullPath = `${owner}/${stamp}-${safe}`;
-      const { error: upErr } = await supabase.storage.from("media").upload(fullPath, full, {
-        upsert: true, contentType: full.type,
-      });
-      if (upErr) throw new Error(upErr.message || "Não consegui subir a imagem.");
-      const publicUrl = supabase.storage.from("media").getPublicUrl(fullPath).data.publicUrl;
-      // Miniatura em caminho separado (sufixo -thumb). Se falhar, cai pra imagem cheia
-      // como thumbnail (não trava o upload por causa da prévia).
-      let thumbUrl = publicUrl;
-      const thumbPath = `${owner}/${stamp}-thumb-${safe}`;
-      const { error: thumbErr } = await supabase.storage.from("media").upload(thumbPath, thumb, {
-        upsert: true, contentType: thumb.type,
-      });
-      if (!thumbErr) thumbUrl = supabase.storage.from("media").getPublicUrl(thumbPath).data.publicUrl;
-      const { error: addErr } = await sbRpc("criapost_add_media", {
-        // view_url + download_url = ORIGINAL cheio (download/post). thumbnail_url = MINIATURA.
-        p_post_id: postId, p_provider: "device", p_external_file_id: fullPath,
-        p_file_name: name, p_file_type: full.type, p_file_size: full.size,
-        p_view_url: publicUrl, p_thumbnail_url: thumbUrl, p_download_url: publicUrl, p_bunny_video_id: null,
-      });
-      if (addErr) {
-        // Walter, 10/12/2026: aqui o erro cru do banco ("modulo_inativo") ia direto pra tela.
-        const m = addErr.message || "";
-        if (m.includes("modulo_inativo")) throw new Error("O Cria Post não está ativo nesta conta.");
-        if (m.includes("sem_permissao")) throw new Error("Você não tem permissão pra editar este post.");
-        throw new Error(m || "Não consegui salvar a imagem.");
-      }
+      if (!postId) throw new Error("O post ainda não foi criado. Feche e abra de novo.");
+      await anexarImagemNoPost(postId, await subirImagem(file, owner));
     },
     onError: (_e, _f, ctx) => {
       if (ctx?.prev) qc.setQueryData(key, ctx.prev);

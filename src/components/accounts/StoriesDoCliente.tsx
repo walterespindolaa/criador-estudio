@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { createPortal } from "react-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, ChevronLeft, ChevronRight, Film, Image as ImageIcon, ListChecks, MessageCircle, Plus, Send, Smartphone, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Film, Image as ImageIcon, Images, ListChecks, Loader2, MessageCircle, Plus, Send, Smartphone, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,7 +14,7 @@ import type { useRecadosDia } from "@/hooks/useRecadosDia";
 import { AlcaMover, useMoverPorToque } from "@/components/shared/MoverPorToque";
 import { EnviarStoriesDialog } from "@/components/accounts/EnviarStoriesDialog";
 import { RecadosDoDiaDialog } from "@/components/accounts/RecadosDoDiaDialog";
-import { DIAS_SEMANA as DIAS, ddmm as fmtDia, jaPublicado, motivoNaoMover, naoSaiu, segundaDe, somaDias } from "@/lib/agendaCliente";
+import { DIAS_SEMANA as DIAS, ddmm as fmtDia, ehImagemArquivo, ehVideoArquivo, jaPublicado, motivoNaoMover, naoSaiu, segundaDe, somaDias } from "@/lib/agendaCliente";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    STORIES DO CLIENTE (Walter, 29/10/2026; mockup aprovado)
@@ -61,12 +61,14 @@ function estadoDo(p: PostStory): Estado {
   return { txt: "Rascunho", cls: "bg-muted text-muted-foreground" };
 }
 
-export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, onMarcarSaiu, onEnviar, podeLink = false, recados, diaInicial, modo = "aprovacao" }: {
+export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, onAbrir, onMover, onMarcarSaiu, onEnviar, podeLink = false, recados, diaInicial, modo = "aprovacao" }: {
   posts: ExternalPost[];
   /** "cria": stories do Cria do próprio cliente (estado pela coluna e pela publicação). */
   modo?: "aprovacao" | "cria";
   podeEditar: boolean;
   onNovo: (dia: string) => void;
+  /** Cria um story com este arquivo dentro e devolve o id. */
+  onSubirArquivo: (dia: string, arquivo: File, titulo: string) => Promise<string>;
   onAbrir: (p: ExternalPost) => void;
   /** Muda só o dia; o horário fica (Gabriela, 14/12/2026). */
   onMover: (id: string, dia: string) => void;
@@ -97,7 +99,9 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
     // Arquivado (27/11/2026) fica só na coluna Arquivados do quadro.
     .filter((p) => ehStory(p.format) && p.scheduled_date && p.scheduled_date >= inicio && p.scheduled_date <= fim
       && (p as { approval_status?: string | null }).approval_status !== "arquivado")
-    .sort((a, b) => (a.scheduled_date! + (a.scheduled_time ?? "99")).localeCompare(b.scheduled_date! + (b.scheduled_time ?? "99"))), [posts, inicio, fim]);
+    .sort((a, b) => (a.scheduled_date! + (a.scheduled_time ?? "99")).localeCompare(b.scheduled_date! + (b.scheduled_time ?? "99"))
+      // Sem horário: ordem em que subiram, igual à agenda do cliente.
+      || (a.created_at ?? "").localeCompare(b.created_at ?? "")), [posts, inicio, fim]);
   const ehCria = modo === "cria";
   const estado = ehCria ? estadoDoCria : estadoDo;
   const semData = (posts as PostStory[]).filter((p) => ehStory(p.format) && !p.scheduled_date
@@ -168,6 +172,53 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
   ].filter(Boolean).join(" · ");
 
   const titulo = `${fmtDia(inicio)} a ${fmtDia(fim)}`;
+
+  /* VÁRIAS FOTOS NO DIA, UM STORY PRA CADA (Walter, 14/12/2026). Uma de cada
+     vez: mantém a ordem da escolha e não engasga o 4G. */
+  const qc = useQueryClient();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const diaDoUpload = useRef(hoje);
+  const [subindo, setSubindo] = useState<{ dia: string; feitos: number; total: number } | null>(null);
+  const escolherFotos = (dia: string) => { diaDoUpload.current = dia; inputRef.current?.click(); };
+  const subirFotos = async (e: ChangeEvent<HTMLInputElement>) => {
+    const todos = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    const dia = diaDoUpload.current;
+    const arquivos = todos.filter((f) => ehImagemArquivo(f) || (!ehCria && ehVideoArquivo(f)));
+    if (arquivos.length < todos.length) toast.error(ehCria ? "Aqui só entram fotos. Vídeo, abra o story e suba nele." : "Só entram fotos e vídeos. O resto ficou de fora.");
+    if (!arquivos.length) return;
+    const jaTem = (posts as PostStory[]).filter((p) => ehStory(p.format) && p.scheduled_date === dia).length;
+    const criados: string[] = [];
+    const falhas: string[] = [];
+    let motivo = "";
+    for (const [i, f] of arquivos.entries()) {
+      setSubindo({ dia, feitos: i, total: arquivos.length });
+      try { criados.push(await onSubirArquivo(dia, f, `Story ${jaTem + criados.length + 1}`)); }
+      catch (err) { falhas.push(f.name); motivo = err instanceof Error ? err.message : ""; }
+      // O card aparece antes da arte; sem isto a miniatura ficava vazia.
+      void qc.invalidateQueries({ queryKey: ["stories-capas"] });
+    }
+    setSubindo(null);
+    void qc.invalidateQueries({ queryKey: ["midia-da-entrega"] });
+    if (falhas.length) toast.error(`Não subiu: ${falhas.join(", ")}.${motivo ? ` ${motivo}` : ""}`, { duration: 10000 });
+    if (criados.length) {
+      toast.success(`${criados.length} ${criados.length === 1 ? "story criado" : "stories criados"} em ${fmtDia(dia)}.`, {
+        duration: 10000,
+        action: { label: "Mandar pra aprovação", onClick: () => { setSelecao(criados); setEnviarAberto(true); } },
+      });
+    }
+  };
+  const botaoSubir = (dia: string) => {
+    const aqui = subindo?.dia === dia ? subindo : null;
+    return (
+      <button type="button" disabled={!!subindo} onClick={(e) => { e.stopPropagation(); escolherFotos(dia); }}
+        aria-label={`Subir ${ehCria ? "fotos" : "fotos ou vídeos"} em ${fmtDia(dia)}, um story pra cada`}
+        className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-2 py-1.5 text-center text-[0.71875rem] font-body font-bold text-foreground hover:border-primary/40 disabled:opacity-60">
+        {aqui ? <><Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" /> Subindo {aqui.feitos + 1} de {aqui.total}</>
+          : <><Images className="h-3.5 w-3.5 shrink-0" /> Subir fotos</>}
+      </button>
+    );
+  };
 
   /* O QUE NÃO SAIU (Gabriela, 14/12/2026: "também ver sobre posts que não
      saíram"). Últimos 30 dias: mais velho que isso é arquivo, não pendência. */
@@ -286,6 +337,7 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
             Nada ainda.{podeEditar && <><br />Toque pra criar.</>}
           </button>
         )}
+        {podeEditar && !marcando && botaoSubir(dia)}
       </div>
     );
   };
@@ -375,6 +427,7 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
             );
           })}
         </div>
+        {podeEditar && !marcando && botaoSubir(diaCel)}
         {marcando && <div className="grid">{botaoMarcar(idsMarcaveis(diaCel), "Marcar o dia todo")}</div>}
         {botaoRecados(diaCel)}
         <div className="grid grid-cols-2 gap-2">
@@ -414,6 +467,8 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
             <Send className="mr-1.5 h-3.5 w-3.5" /> Mandar pra aprovação
           </Button>
         </div>, document.body)}
+
+      <input ref={inputRef} type="file" multiple hidden accept={ehCria ? "image/*,.heic,.heif" : "image/*,video/*,.heic,.heif"} onChange={(e) => void subirFotos(e)} />
 
       <EnviarStoriesDialog aberto={enviarAberto} onFechar={() => setEnviarAberto(false)} semana={inicio} selecao={selecao} ehCria={ehCria} podeLink={podeLink}
         stories={(posts as PostStory[]).filter((p) => ehStory(p.format) && p.approval_status !== "arquivado")}
