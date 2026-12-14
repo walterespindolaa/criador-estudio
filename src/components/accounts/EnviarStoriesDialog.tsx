@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
-import { ddmm, primeiroDoMes, somaDias, ultimoDoMes } from "@/lib/agendaCliente";
+import { ddmm, primeiroDoMes, semanasQueCobrem, somaDias, ultimoDoMes } from "@/lib/agendaCliente";
+import { ROTULO_APROVACAO } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 /* MANDAR A SEMANA OU O MÊS (Gabriela, 14/12/2026): "enviar a semana pro cliente
@@ -18,10 +19,12 @@ import { cn } from "@/lib/utils";
 type StoryPraEnviar = { id: string; scheduled_date: string | null };
 type Escolha = "semana" | "mes" | "datas";
 
-export function EnviarStoriesDialog({ aberto, onFechar, semana, stories, ehRascunho, ehCria, podeLink, onEnviar }: {
+export function EnviarStoriesDialog({ aberto, onFechar, semana, selecao, stories, ehRascunho, ehCria, podeLink, onEnviar }: {
   aberto: boolean; onFechar: () => void;
   /** Segunda-feira da semana que está na tela. */
   semana: string;
+  /** Só estes, marcados um a um na grade. null = escolhe pelo período. */
+  selecao: string[] | null;
   stories: StoryPraEnviar[];
   ehRascunho: (id: string) => boolean;
   ehCria: boolean;
@@ -51,8 +54,9 @@ export function EnviarStoriesDialog({ aberto, onFechar, semana, stories, ehRascu
   };
   const valido = !!ini && !!fim && ini <= fim;
   const noPeriodo = useMemo(
-    () => (valido ? stories.filter((s) => s.scheduled_date && s.scheduled_date >= ini && s.scheduled_date <= fim) : []),
-    [stories, ini, fim, valido],
+    () => (selecao ? stories.filter((s) => selecao.includes(s.id))
+      : valido ? stories.filter((s) => s.scheduled_date && s.scheduled_date >= ini && s.scheduled_date <= fim) : []),
+    [stories, ini, fim, valido, selecao],
   );
   const rascunhos = noPeriodo.filter((s) => ehRascunho(s.id));
   const ids = rascunhos.map((s) => s.id);
@@ -78,7 +82,10 @@ export function EnviarStoriesDialog({ aberto, onFechar, semana, stories, ehRascu
   const enviar = async () => {
     setEnviando(true);
     try {
-      const url = await onEnviar(vao, ini, fim);
+      // Marcados: o link cobre as semanas inteiras deles, que é como o cliente lê.
+      const [de, ate] = (selecao && semanasQueCobrem(noPeriodo.map((s) => s.scheduled_date))) || [ini, fim];
+      const url = await onEnviar(vao, de, ate);
+      setIni(de); setFim(ate);
       if (url) setLink(url); else if (!podeLink || ehCria) onFechar();
     } catch { toast.error("Não consegui enviar todos. Tente de novo."); }
     finally { setEnviando(false); }
@@ -98,10 +105,13 @@ export function EnviarStoriesDialog({ aberto, onFechar, semana, stories, ehRascu
     <Dialog open={aberto} onOpenChange={(o) => { if (!o) onFechar(); }}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display">{link ? "Pronto, é só mandar o link" : "Enviar pro cliente aprovar"}</DialogTitle>
+          <DialogTitle className="font-display">
+            {link ? "Pronto, é só mandar o link" : selecao ? `Mandar ${selecao.length} ${selecao.length === 1 ? "story" : "stories"} pra aprovação` : "Enviar pro cliente aprovar"}
+          </DialogTitle>
           <DialogDescription>
             {link ? `O cliente vê de ${ddmm(ini)} a ${ddmm(fim)}, dia por dia, aprova e comenta.`
-              : ehCria ? "Os rascunhos do período entram na fila de aprovação do Cria do cliente."
+              : ehCria ? `${selecao ? "Os marcados" : "Os rascunhos do período"} entram na fila de aprovação do Cria do cliente.`
+              : selecao ? "Só os que você marcou. No fim sai o link pra mandar pro cliente."
               : "Escolha o período. O cliente vê os dias em colunas, como você vê aqui."}
           </DialogDescription>
         </DialogHeader>
@@ -116,14 +126,14 @@ export function EnviarStoriesDialog({ aberto, onFechar, semana, stories, ehRascu
           </div>
         ) : (
           <div className="space-y-4">
-            <div role="radiogroup" aria-label="Período" className="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1">
+            {!selecao && <div role="radiogroup" aria-label="Período" className="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1">
               {([["semana", "Esta semana"], ["mes", "Mês todo"], ["datas", "Escolher"]] as [Escolha, string][]).map(([v, nome]) => (
                 <button key={v} type="button" role="radio" aria-checked={escolha === v} onClick={() => escolher(v)}
                   className={cn("min-h-[44px] rounded-xl px-2 text-[0.8125rem] font-body font-bold transition-colors",
                     escolha === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>{nome}</button>
               ))}
-            </div>
-            {escolha === "datas" && (
+            </div>}
+            {!selecao && escolha === "datas" && (
               <div className="flex gap-2">
                 <div className="min-w-0 flex-1 space-y-1">
                   <Label htmlFor="stories-de" className="text-xs font-body">De</Label>
@@ -135,7 +145,7 @@ export function EnviarStoriesDialog({ aberto, onFechar, semana, stories, ehRascu
                 </div>
               </div>
             )}
-            <div className="text-sm font-body text-foreground">
+            {!selecao && <div className="text-sm font-body text-foreground">
               {!valido ? <p className="text-red-700">O fim precisa ser depois do início.</p> : (
                 <>
                   <p className="font-display text-base font-bold">{ddmm(ini)} a {ddmm(fim)}</p>
@@ -145,7 +155,7 @@ export function EnviarStoriesDialog({ aberto, onFechar, semana, stories, ehRascu
                   </p>
                 </>
               )}
-            </div>
+            </div>}
             {semArte.length > 0 && (
               <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-amber-50 px-3.5 py-3 text-[0.8125rem] font-body text-amber-900">
                 <input type="checkbox" checked={semArteTambem} onChange={(e) => setSemArteTambem(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-current" />
@@ -154,6 +164,13 @@ export function EnviarStoriesDialog({ aberto, onFechar, semana, stories, ehRascu
                   Ficam de fora. Marque pra mandar mesmo assim.
                 </span>
               </label>
+            )}
+            {/* Gabriela, 14/12/2026: "e não ter que jogar manual pro kanban de em
+                aprovação". O envio já mudava a coluna; faltava a tela dizer. */}
+            {vao.length > 0 && (
+              <p className="text-[0.8125rem] font-body text-muted-foreground">
+                No kanban, {vao.length === 1 ? "ele vai sozinho" : "eles vão sozinhos"} pra coluna <b className="text-foreground">{ehCria ? "Pronto" : ROTULO_APROVACAO.pendente}</b>. Não precisa mover card.
+              </p>
             )}
             <Button className="w-full" disabled={!valido || enviando || carregando || noPeriodo.length === 0 || (vao.length === 0 && !geraLink)} onClick={() => void enviar()}>
               {enviando || carregando ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : vao.length > 0 ? <Send className="mr-1.5 h-4 w-4" /> : <Check className="mr-1.5 h-4 w-4" />}

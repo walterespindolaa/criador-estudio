@@ -460,12 +460,13 @@ export function useExternalPosts(clientId: string | null) {
 
   /* Manda vários rascunhos pro cliente numa gravação só (Gabriela, 14/12/2026:
      a semana ou o mês inteiro de stories). Um por um, um mês de 40 stories eram
-     40 idas ao banco. O filtro de status protege quem o cliente já respondeu. */
+     40 idas ao banco. O filtro de status protege quem o cliente já respondeu;
+     "reenviar" abre pra ajuste pedido, quando ela marcou o card na mão. */
   const enviarVarios = useMutation({
-    mutationFn: async (ids: string[]): Promise<number> => {
+    mutationFn: async ({ ids, reenviar }: { ids: string[]; reenviar: boolean }): Promise<number> => {
       const { data, error } = await sbFrom("posts")
         .update({ approval_status: "pendente", approval_updated_at: new Date().toISOString() })
-        .in("id", ids).or("approval_status.is.null,approval_status.eq.em_producao").select("id");
+        .in("id", ids).or(`approval_status.is.null,approval_status.in.(em_producao${reenviar ? ",ajuste_solicitado" : ""})`).select("id");
       if (error) throw error;
       return (data as unknown[] | null)?.length ?? 0;
     },

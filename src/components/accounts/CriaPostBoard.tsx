@@ -1146,8 +1146,10 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
             diaInicial={diaDoAviso}
             onEnviar={async (ids, inicio, fim) => {
               if (ids.length) {
-                const n = await enviarVarios.mutateAsync(ids);
-                toast.success(`${n} ${n === 1 ? "story foi" : "stories foram"} pro cliente aprovar.`);
+                // Só chega ajuste aqui quando ela marcou o card: o envio por período não leva.
+                const reenviar = posts.some((p) => ids.includes(p.id) && p.approval_status === "ajuste_solicitado");
+                const n = await enviarVarios.mutateAsync({ ids, reenviar });
+                toast.success(`${n} ${n === 1 ? "story foi" : "stories foram"} pra "${ROTULO_APROVACAO.pendente}" no kanban.`);
               }
               if (!permPost.podeTotal) return null;
               const url = await resolverLink(client.id, { start: inicio, end: fim });

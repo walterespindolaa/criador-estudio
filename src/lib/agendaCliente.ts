@@ -27,6 +27,12 @@ export function semanasDoIntervalo(inicio: string, fim: string): string[][] {
   return out;
 }
 
+/** Da segunda da primeira data ao domingo da última. null se não há data. */
+export function semanasQueCobrem(datas: (string | null)[]): [string, string] | null {
+  const d = datas.filter((x): x is string => !!x).sort();
+  return d.length ? [segundaDe(d[0]), somaDias(segundaDe(d[d.length - 1]), 6)] : null;
+}
+
 /** Hora de agora em Brasília (HH:MM), no mesmo relógio do banco. */
 export const horaBR = (d: Date = new Date()) =>
   d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hour12: false });

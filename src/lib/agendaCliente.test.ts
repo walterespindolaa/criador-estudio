@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { motivoNaoMover, naoSaiu, segundaDe, semanasDoIntervalo, somaDias, ultimoDoMes } from "./agendaCliente";
+import { motivoNaoMover, naoSaiu, segundaDe, semanasDoIntervalo, semanasQueCobrem, somaDias, ultimoDoMes } from "./agendaCliente";
 
 const base = { scheduled_date: "2026-12-10", scheduled_time: "11:30" };
 
@@ -15,6 +15,10 @@ describe("agenda do cliente", () => {
     expect(s).toHaveLength(5);
     expect(s[0][0]).toBe("2026-11-30");
     expect(s[4][6]).toBe("2027-01-03");
+  });
+  it("o link dos marcados cobre as semanas inteiras deles", () => {
+    expect(semanasQueCobrem(["2026-12-24", null, "2026-12-16"])).toEqual(["2026-12-14", "2026-12-27"]);
+    expect(semanasQueCobrem([null])).toBeNull();
   });
   it("só conta como não saiu o que passou e não foi publicado", () => {
     expect(naoSaiu({ ...base, approval_status: "aprovado" }, "2026-12-14")).toBe(true);

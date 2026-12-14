@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type DragEvent } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, ChevronLeft, ChevronRight, Film, Image as ImageIcon, MessageCircle, Plus, Send, Smartphone } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Film, Image as ImageIcon, ListChecks, MessageCircle, Plus, Send, Smartphone, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -125,6 +126,34 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
     ? stories.filter((p) => RASCUNHO_CRIA.includes(p.status ?? "ideia"))
     : stories.filter((p) => !p.approval_status || p.approval_status === "em_producao");
   const n = (f: (p: PostStory) => boolean) => stories.filter(f).length;
+
+  /* MARCAR VÁRIOS (Gabriela, 14/12/2026: "eu queria conseguir colocar stories em
+     lote também pra aprovação"). Marca card por card, o dia ou a semana, e manda
+     só esses. A marca atravessa as semanas. Ajuste pedido também entra: é como
+     ela devolve os corrigidos de uma vez; no envio por período ele fica de fora,
+     pra não voltar pro cliente sem ela ter mexido. */
+  const [marcando, setMarcando] = useState(false);
+  const [marcados, setMarcados] = useState<string[]>([]);
+  // null = envio por período; lista = só os marcados (fica parada enquanto o popup está aberto).
+  const [selecao, setSelecao] = useState<string[] | null>(null);
+  const podeMarcar = (p: PostStory) => !jaPublicado(p) && !!p.scheduled_date && p.approval_status !== "arquivado"
+    && (ehCria ? RASCUNHO_CRIA.includes(p.status ?? "ideia") : !p.approval_status || ["em_producao", "ajuste_solicitado"].includes(p.approval_status));
+  const marcadosValidos = marcados.filter((id) => (posts as PostStory[]).some((p) => p.id === id && podeMarcar(p)));
+  const pararDeMarcar = () => { setMarcando(false); setMarcados([]); };
+  // Tudo marcado: desmarca. Senão, completa o que falta.
+  const alternar = (ids: string[]) => setMarcados((m) => (ids.every((id) => m.includes(id)) ? m.filter((id) => !ids.includes(id)) : [...new Set([...m, ...ids])]));
+  const idsMarcaveis = (dia?: string) => stories.filter((p) => (!dia || p.scheduled_date === dia) && podeMarcar(p)).map((p) => p.id);
+  const botaoMarcar = (ids: string[], nome: string) => {
+    if (!ids.length) return null;
+    const todos = ids.every((id) => marcados.includes(id));
+    return (
+      <button type="button" aria-pressed={todos} onClick={(e) => { e.stopPropagation(); alternar(ids); }}
+        className={cn("inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-[0.75rem] font-body font-bold",
+          todos ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/40")}>
+        <Check className="h-3.5 w-3.5" /> {nome}
+      </button>
+    );
+  };
   const resumo = ehCria ? [
     `${stories.length} ${stories.length === 1 ? "story" : "stories"} na semana`,
     n((p) => estadoDoCria(p).txt === "Agendado") ? `${n((p) => estadoDoCria(p).txt === "Agendado")} agendados` : null,
@@ -172,7 +201,7 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
     onDrop: (e: DragEvent) => { e.preventDefault(); if (arrastando) moverPara(arrastando, dia); setArrastando(null); setSobre(null); },
   } : {});
   const aceso = (dia: string) => sobre === dia || toque.sobre === dia;
-  const arraste = (p: PostStory) => (podeEditar && !jaPublicado(p) ? {
+  const arraste = (p: PostStory) => (podeEditar && !marcando && !jaPublicado(p) ? {
     draggable: true,
     onDragStart: (e: DragEvent) => { e.dataTransfer.setData("text/plain", p.id); e.dataTransfer.effectAllowed = "move"; setArrastando(p.id); },
     onDragEnd: () => { setArrastando(null); setSobre(null); },
@@ -199,12 +228,16 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
     const st = atrasado ? { txt: "Não saiu", cls: "bg-red-100 text-red-800" } : estado(p);
     const capa = capas[p.id];
     const fig = resumoFigurinhas(p.ig_opcoes?.figurinhas);
+    const marcavel = marcando && podeMarcar(p);
+    const marcado = marcavel && marcados.includes(p.id);
     return (
       <div key={p.id} className="relative w-full min-w-0">
-      {podeEditar && !jaPublicado(p) && <AlcaMover mover={toque} id={p.id} className="absolute right-0 top-8 z-10 h-11 w-11 shadow-sm" />}
-      <button type="button" {...arraste(p)} onClick={() => onAbrir(p)}
+      {podeEditar && !marcando && !jaPublicado(p) && <AlcaMover mover={toque} id={p.id} className="absolute right-0 top-8 z-10 h-11 w-11 shadow-sm" />}
+      <button type="button" {...arraste(p)} onClick={() => (marcando ? alternar([p.id]) : onAbrir(p))}
+        disabled={marcando && !marcavel} aria-pressed={marcavel ? marcado : undefined}
         className={cn("w-full text-left rounded-xl bg-card p-1.5 shadow-sm border border-border/60 hover:border-primary/40 transition-colors",
-          podeEditar && !jaPublicado(p) && "cursor-grab active:cursor-grabbing",
+          podeEditar && !marcando && !jaPublicado(p) && "cursor-grab active:cursor-grabbing",
+          marcando && !marcavel && "opacity-40", marcado && "border-primary ring-2 ring-primary",
           (arrastando === p.id || toque.arraste?.id === p.id) && "opacity-50", toque.movendo === p.id && "ring-2 ring-primary")}>
         <div className="relative aspect-[9/16] rounded-lg overflow-hidden bg-muted grid place-items-center">
           {capa?.url ? <img src={capa.url} alt="" loading="lazy" draggable={false} className="w-full h-full object-cover" />
@@ -215,6 +248,12 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
           {p.scheduled_time && <span className="rounded bg-black/65 px-1 text-[0.625rem] font-bold text-white">{p.scheduled_time.slice(0, 5)}</span>}
           {capa && <span className="ml-auto rounded bg-white/90 px-1 text-[0.625rem] font-bold text-neutral-900 flex items-center gap-0.5">{capa.video ? <><Film className="h-2.5 w-2.5" />Vídeo</> : "Foto"}</span>}
           </span>
+          {marcavel && (
+            <span aria-hidden className={cn("absolute right-1.5 top-7 grid h-7 w-7 place-items-center rounded-full border-2 shadow-sm",
+              marcado ? "border-primary bg-primary text-primary-foreground" : "border-white bg-black/35 text-transparent")}>
+              <Check className="h-4 w-4" strokeWidth={3} />
+            </span>
+          )}
           {fig && <span className="absolute inset-x-1 bottom-1 rounded bg-white/90 px-1 py-0.5 text-[0.59375rem] font-bold text-violet-800 truncate flex items-center gap-1"><Smartphone className="h-2.5 w-2.5 shrink-0" />{fig}</span>}
         </div>
         <p className="mt-1 px-0.5 text-[0.71875rem] font-body font-semibold leading-tight line-clamp-2 text-foreground">{p.title || "Story"}</p>
@@ -238,6 +277,7 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
               className="h-7 w-7 grid place-items-center rounded-lg text-primary hover:bg-primary/10"><Plus className="h-4 w-4" /></button>
           )}
         </div>
+        {marcando && botaoMarcar(idsMarcaveis(dia), "Dia todo")}
         {botaoRecados(dia)}
         {doDia.map(card)}
         {doDia.length === 0 && (
@@ -264,12 +304,26 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
         {podeEditar && (
           /* Gabriela, 14/12/2026: o botão agora abre a escolha do período (semana,
              mês ou datas) e sai com o link da agenda pronto. */
-          <Button type="button" size="sm" className="w-full rounded-full sm:w-auto" onClick={() => setEnviarAberto(true)}>
-            <Send className="h-3.5 w-3.5 mr-1.5" /> {ehCria ? "Mandar pra aprovação" : "Enviar pro cliente aprovar"}{rascunhos.length ? ` (${rascunhos.length})` : ""}
-          </Button>
+          <div className="flex w-full gap-2 sm:w-auto">
+            <Button type="button" variant="outline" size="sm" aria-pressed={marcando} className={cn("rounded-full", marcando && "flex-1")} onClick={() => (marcando ? pararDeMarcar() : setMarcando(true))}>
+              {marcando ? <><X className="h-3.5 w-3.5 mr-1.5" /> Cancelar seleção</> : <><ListChecks className="h-3.5 w-3.5 mr-1.5" /> Selecionar</>}
+            </Button>
+            {!marcando && (
+              <Button type="button" size="sm" className="min-w-0 flex-1 rounded-full" onClick={() => { setSelecao(null); setEnviarAberto(true); }}>
+                <Send className="h-3.5 w-3.5 mr-1.5 shrink-0" /> {ehCria ? "Mandar pra aprovação" : "Enviar pro cliente aprovar"}{rascunhos.length ? ` (${rascunhos.length})` : ""}
+              </Button>
+            )}
+          </div>
         )}
       </div>
-      <p className="text-[0.8125rem] font-body text-muted-foreground">{resumo}</p>
+      {marcando ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="mr-auto text-[0.8125rem] font-body text-muted-foreground">
+            {idsMarcaveis().length ? "Toque nos stories que vão pra aprovação." : "Nenhum story desta semana pra mandar."}
+          </p>
+          {botaoMarcar(idsMarcaveis(), "Semana toda")}
+        </div>
+      ) : <p className="text-[0.8125rem] font-body text-muted-foreground">{resumo}</p>}
 
       {atrasados.length > 0 && (
         <div className="rounded-2xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/40">
@@ -313,16 +367,19 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
                 className={cn("relative shrink-0 rounded-xl px-3 py-2 text-center min-w-[52px]", aceso(dia) && "ring-2 ring-primary ring-inset", diaCel === dia ? "bg-foreground text-background" : "bg-muted text-foreground")}>
                 <span className="block text-[0.625rem] font-bold uppercase">{DIAS[i]}</span>
                 <span className="block text-[0.9375rem] font-display font-bold leading-tight">{parseDateOnly(dia).getDate()}</span>
-                <span className={cn("block text-[0.625rem]", diaCel === dia ? "opacity-80" : "text-muted-foreground")}>{qtd || "·"}</span>
+                <span className={cn("block text-[0.625rem]", diaCel === dia ? "opacity-80" : "text-muted-foreground")}>
+                  {marcando && qtd ? `${stories.filter((p) => p.scheduled_date === dia && marcadosValidos.includes(p.id)).length}/${qtd}` : qtd || "·"}
+                </span>
                 {recadosDo(dia).some((r) => r.autor === "cliente" && !r.resolvido_em) && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500" aria-label="Recado do cliente" />}
               </button>
             );
           })}
         </div>
+        {marcando && <div className="grid">{botaoMarcar(idsMarcaveis(diaCel), "Marcar o dia todo")}</div>}
         {botaoRecados(diaCel)}
         <div className="grid grid-cols-2 gap-2">
           {stories.filter((p) => p.scheduled_date === diaCel).map(card)}
-          {podeEditar && (
+          {podeEditar && !marcando && (
             <button type="button" onClick={() => onNovo(diaCel)}
               className="aspect-[9/16] rounded-xl border-2 border-dashed border-border grid place-items-center text-[0.75rem] font-body text-muted-foreground">
               <span><Plus className="h-5 w-5 mx-auto mb-1" />Novo story</span>
@@ -345,14 +402,32 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onAbrir, onMover, 
         </div>
       )}
 
-      <EnviarStoriesDialog aberto={enviarAberto} onFechar={() => setEnviarAberto(false)} semana={inicio} ehCria={ehCria} podeLink={podeLink}
+      {/* Reserva o espaço da barra: sem isso ela cobria a última linha de cards. */}
+      {marcando && <div aria-hidden className="h-16" />}
+      {marcando && createPortal(
+        <div className="fixed inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 rounded-2xl bg-foreground px-4 py-3 text-background shadow-2xl md:inset-x-auto md:bottom-5 md:left-1/2 md:w-[min(520px,calc(100vw-8rem))] md:-translate-x-1/2">
+          <p aria-live="polite" className="min-w-0 flex-1 text-[0.8125rem] font-body font-extrabold">
+            {marcadosValidos.length === 0 ? "Nenhum marcado" : `${marcadosValidos.length} ${marcadosValidos.length === 1 ? "marcado" : "marcados"}`}
+          </p>
+          <Button type="button" size="sm" className="min-h-[40px] shrink-0 rounded-full" disabled={!marcadosValidos.length}
+            onClick={() => { setSelecao(marcadosValidos); setEnviarAberto(true); }}>
+            <Send className="mr-1.5 h-3.5 w-3.5" /> Mandar pra aprovação
+          </Button>
+        </div>, document.body)}
+
+      <EnviarStoriesDialog aberto={enviarAberto} onFechar={() => setEnviarAberto(false)} semana={inicio} selecao={selecao} ehCria={ehCria} podeLink={podeLink}
         stories={(posts as PostStory[]).filter((p) => ehStory(p.format) && p.approval_status !== "arquivado")}
         ehRascunho={(id) => {
           const p = (posts as PostStory[]).find((x) => x.id === id);
           if (!p || jaPublicado(p)) return false;
+          if (selecao) return podeMarcar(p);
           return ehCria ? RASCUNHO_CRIA.includes(p.status ?? "ideia") : !p.approval_status || p.approval_status === "em_producao";
         }}
-        onEnviar={onEnviar} />
+        onEnviar={async (ids, de, ate) => {
+          const url = await onEnviar(ids, de, ate);
+          if (selecao) pararDeMarcar();
+          return url;
+        }} />
       {recados && <RecadosDoDiaDialog dia={recadosDe} onFechar={() => setRecadosDe(null)} dados={recados} podeEditar={podeEditar} />}
     </div>
   );
