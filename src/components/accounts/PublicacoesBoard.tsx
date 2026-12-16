@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { hojeBR } from "@/lib/date-br";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useExternalClients, type ExternalClient } from "@/hooks/useCriaPost";
-import { useDesfazerConferencia, usePublicarAgora, ehStory, saindoAgora, horaBrCurta, type OpcoesIg } from "@/hooks/usePublicarInstagram";
+import { useDesfazerConferencia, usePublicarAgora, ehStory, saindoAgora, textoProcessando, type OpcoesIg } from "@/hooks/usePublicarInstagram";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ConferenciaPublicacao } from "@/components/shared/ConferenciaPublicacao";
@@ -469,7 +469,7 @@ function CardPublicacao({ previa, p, s, cli, st, numeros, onConferir, onAbrir, o
           <p className="text-[0.71875rem] text-violet-800 flex items-start gap-1">
             <Loader2 className="h-3 w-3 animate-spin shrink-0 mt-0.5" />
             {saindoAgora(p) === "processando"
-              ? `O Instagram está processando o vídeo. O Cria tenta de novo sozinho às ${horaBrCurta(p.publicar_em)}.`
+              ? `${textoProcessando(p).quem} O Cria tenta de novo sozinho ${textoProcessando(p).quando}.`
               : "Na fila pra sair. O horário chegou e este post sai em instantes."}
           </p>
         )}

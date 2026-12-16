@@ -283,7 +283,17 @@ async function prepararUma(admin: SupabaseClient, dono: string, postId: string, 
       const info = await infoBunny(guid);
       if (!info) throw new Error('O vídeo não foi encontrado no Bunny. Suba o vídeo de novo no post.');
       if (info.status === 5 || info.status === 6) throw new Error('O Bunny não conseguiu processar este vídeo. Suba de novo (MP4 ou MOV).');
-      if (info.status !== 4) return { ...base, tipo: 'VIDEO', estado: 'processando', erro: 'Vídeo ainda processando. Tente de novo em alguns minutos.' };
+      // Walter, 16/12/2026 (Gabi: "ta um parto pra postar video, nenhum ta dando"): vídeo que
+      // acabou de chegar no Bunny (do Drive ou subido na hora) esperava a conversão INTEIRA
+      // (status 4) antes de sair, e um 4K de 285 MB levou uns 20 min, de 5 em 5 min. Só que o
+      // que vai pro Instagram é o ORIGINAL, que existe assim que o envio termina. Agora: envio
+      // não terminou (0 e 1), espera; convertendo (2 e 3), sai já se o original passa na regra
+      // do Reels (originalDoBunny confere tamanho, taxa e codec). Fora da regra, aí sim espera
+      // a conversão pro MP4 do Bunny, pra não mandar uma resolução baixa pela metade.
+      const processando = { ...base, tipo: 'VIDEO' as const, estado: 'processando' as const, erro: 'Vídeo ainda processando. Tente de novo em alguns minutos.' };
+      if (info.status === 0 || info.status === 1) return processando;
+      const originalJa = info.status === 4 ? null : await originalDoBunny(guid, info.lib.cdn, info.length, info.width);
+      if (info.status !== 4 && !originalJa) return processando;
 
       if (await mp4Cortado(`https://${info.lib.cdn}/${guid}/original`)) {
         // Cópia nossa do Drive: joga fora e copia de novo na próxima passada,
@@ -297,7 +307,7 @@ async function prepararUma(admin: SupabaseClient, dono: string, postId: string, 
         throw new Error('Este vídeo chegou incompleto no Cria e sairia cortado. Suba o vídeo de novo no post.');
       }
 
-      const mp4 = (await originalDoBunny(guid, info.lib.cdn, info.length, info.width)) ?? (await mp4DoBunny(guid, info.lib.cdn));
+      const mp4 = originalJa ?? (await originalDoBunny(guid, info.lib.cdn, info.length, info.width)) ?? (await mp4DoBunny(guid, info.lib.cdn));
       if (!mp4) throw new Error('O vídeo está no Bunny mas sem o MP4 direto. Na biblioteca do Bunny, ative "MP4 Fallback" e reprocesse o vídeo.');
       const campos = { ig_url: mp4, ig_tipo: 'VIDEO', ig_largura: info.width || null, ig_altura: info.height || null,
         ig_duracao: info.length || null, ig_preparado_em: new Date().toISOString(), ig_erro: null };

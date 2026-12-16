@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   useChecarMidia, useConexaoDoPost, useDesfazerConferencia, usePublicacaoDoPost, useRepublicar,
-  saindoAgora, horaBrCurta,
+  saindoAgora, horaBrCurta, textoProcessando,
   type ConexaoDoPost, type EstadoPublicacao, type ResultadoChecagem,
 } from "@/hooks/usePublicarInstagram";
 import { ConferenciaPublicacao } from "@/components/shared/ConferenciaPublicacao";
@@ -191,7 +191,7 @@ export function PublicarNoInstagramView({
             </div>
             <p className="text-[0.6875rem] font-body text-muted-foreground truncate" title={bloqueio ?? (cx?.username ? `@${cx.username}` : undefined)}>
               {estado !== "publicado" && bloqueio ? bloqueio
-                : saindo === "processando" ? `Instagram processando o vídeo · tenta de novo ${horaBrCurta(est.publicar_em)}`
+                : saindo === "processando" ? `${textoProcessando(est).quem.replace(/\.$/, "")} · tenta de novo ${textoProcessando(est).quando}`
                 : saindo === "fila" ? "Na fila pra sair · sai em instantes"
                 : estado === "agendado" && est.publicar_em ? `Sai sozinho ${dataHoraBr(est.publicar_em)}${cx?.username ? ` · @${cx.username}` : ""}`
                 : cx?.username ? `${estado === "publicado" ? "saiu em" : "em"} @${cx.username}` : ""}
@@ -262,7 +262,7 @@ export function PublicarNoInstagramView({
             <p className="text-[0.8125rem] font-body text-violet-900 flex items-start gap-2">
               <Loader2 className="h-4 w-4 text-violet-600 animate-spin shrink-0 mt-0.5" />
               {saindo === "processando"
-                ? <span><b>O Instagram está processando o vídeo.</b> O Cria tenta de novo sozinho às {horaBrCurta(est.publicar_em)}. Não precisa fazer nada.</span>
+                ? <span><b>{textoProcessando(est).quem}</b> O Cria tenta de novo sozinho {textoProcessando(est).quando}. Não precisa fazer nada.</span>
                 : <span><b>Na fila pra sair.</b> O horário das {horaBrCurta(est.publicar_em)} chegou e este post sai em instantes. Não precisa fazer nada.</span>}
             </p>
           </div>

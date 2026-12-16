@@ -38,6 +38,22 @@ export function horaBrCurta(iso: string | null | undefined): string {
   return new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 }
 
+/* Texto do "processando" (Walter, 16/12/2026). A tela dizia sempre "O Instagram
+   está processando o vídeo... tenta às 12:00", mesmo quando quem processava era
+   o Cria/Bunny (vídeo recém chegado do Drive) e mesmo depois das 12:00. Agora diz
+   quem está processando e, com a hora vencida, "em instantes". */
+export function textoProcessando(
+  p: { publish_error?: string | null; publicar_em?: string | null },
+  agora: number = Date.now(),
+): { quem: string; quando: string } {
+  const doInstagram = /instagram/i.test(p.publish_error ?? "");
+  const vencido = !p.publicar_em || new Date(p.publicar_em).getTime() <= agora;
+  return {
+    quem: doInstagram ? "O Instagram está processando o vídeo." : "O Cria está preparando o vídeo pra enviar.",
+    quando: vencido ? "em instantes" : `às ${horaBrCurta(p.publicar_em)}`,
+  };
+}
+
 export type EstadoPublicacao = {
   id: string;
   auto_publish: boolean;
