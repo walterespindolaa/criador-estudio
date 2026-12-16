@@ -15,6 +15,9 @@ const ESPEC: Record<string, string> = {
   "Nunito": "Nunito:wght@400;500;600;700",
   "Sora": "Sora:wght@400;500;600;700;800",
   "Inter": "Inter:wght@400;500;600;700",
+  // Foto com frase (16/12/2026): manchete e faixa (Anton) e editorial (Playfair).
+  "Anton": "Anton",
+  "Playfair Display": "Playfair+Display:wght@600",
 };
 
 /** Pares (títulos, texto) de cada tema de Ajustes que não é o padrão. */

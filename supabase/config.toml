@@ -164,6 +164,8 @@ project_id = "ecbzfjzoqidowrsfsfih"
     verify_jwt = true
   [functions.video-analyze]
     verify_jwt = true
+  [functions.capas-em-alta]
+    verify_jwt = false
   [functions.referencias]
     verify_jwt = true
   [functions.email-link]

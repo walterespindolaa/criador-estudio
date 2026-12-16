@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { DragDropContext, Droppable, Draggable, type DragUpdate, type DropResult, type DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { useCriaPostMedia, type CriaMedia } from "@/hooks/useCriaPostMedia";
+import { FotoComFrase } from "@/components/accounts/FotoComFrase";
 import { useGoogleDrive, tokenDriveEmCache } from "@/hooks/useGoogleDrive";
 import { levarVideoDoDriveProBunny } from "@/lib/bunny-ingestao";
 import { PostMediaCarousel, useProporcaoDaArte } from "@/components/shared/PostMediaCarousel";
@@ -20,7 +21,7 @@ import { driveJaRespondeu, useMidiaComTipoDrive } from "@/hooks/useMidiaComTipoD
 import { parseRefLinks, refLinkHref } from "@/lib/refLinks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ImagePlus, Video, FileImage, Link2, Loader2, Heart, MessageCircle, Send, Bookmark, GripVertical, X, Play, Download, ExternalLink, Paperclip, ChevronDown, Trash2, Undo2, History, AlertCircle } from "lucide-react";
+import { ImagePlus, Video, Type, FileImage, Link2, Loader2, Heart, MessageCircle, Send, Bookmark, GripVertical, X, Play, Download, ExternalLink, Paperclip, ChevronDown, Trash2, Undo2, History, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { confirmar } from "@/components/shared/Confirm";
 import { supabase, SUPABASE_FUNCTIONS_URL, SUPABASE_ANON_KEY } from "@/integrations/supabase/client";
@@ -130,6 +131,8 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
   const driveLinkRef = useRef<HTMLInputElement>(null);
   const [driveUrl, setDriveUrl] = useState("");
   const [showDrive, setShowDrive] = useState(false);
+  // Foto com frase (Walter, 16/12/2026): arte com frase em alta, sai como imagem do post.
+  const [fraseOpen, setFraseOpen] = useState(false);
   // "Anexos e links" colapsável: começa fechada, mas lembra a escolha por device.
   const [attOpen, setAttOpen] = useState<boolean>(() => { try { return localStorage.getItem(ATT_OPEN_KEY) === "1"; } catch { return false; } });
   const toggleAtt = () => setAttOpen((o) => { const n = !o; try { localStorage.setItem(ATT_OPEN_KEY, n ? "1" : "0"); } catch { /* segue */ } return n; });
@@ -435,6 +438,14 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
         <input ref={vidRef} type="file" accept="video/*" multiple hidden onChange={(e) => onPick(e, "video")} />
         <Button type="button" size="sm" variant="outline" disabled={busy || full} onClick={() => imgRef.current?.click()}><ImagePlus className="h-4 w-4 mr-1.5" /> Imagem</Button>
         <Button type="button" size="sm" variant="outline" disabled={busy || full} onClick={() => vidRef.current?.click()}><Video className="h-4 w-4 mr-1.5" /> Vídeo</Button>
+        <Button type="button" size="sm" variant="outline" disabled={busy || full} onClick={() => setFraseOpen(true)}><Type className="h-4 w-4 mr-1.5" /> Foto com frase</Button>
+        {fraseOpen && (
+          <FotoComFrase open={fraseOpen} onOpenChange={setFraseOpen}
+            fotos={visiveis.filter((m) => (m.file_type ?? "").startsWith("image") && !!m.view_url && m.view_url.includes("/storage/v1/object/public/"))
+              .map((m) => ({ id: m.id, url: m.view_url as string, thumb: m.thumbnail_url || (m.view_url as string) }))}
+            assunto={[title, caption].filter(Boolean).join(". ").slice(0, 500)} arroba={handle}
+            onUsar={async (f) => { await uploadImage.mutateAsync(f); }} />
+        )}
         <Button type="button" size="sm" variant="outline" disabled={busy || full || picking} onClick={onDrivePicker}>{picking ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <FileImage className="h-4 w-4 mr-1.5" />} Selecionar do Drive</Button>
         <Button type="button" size="sm" variant="outline" disabled={busy || full} onClick={() => setShowDrive((s) => !s)}><Link2 className="h-4 w-4 mr-1.5" /> Link Drive</Button>
         {busy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
