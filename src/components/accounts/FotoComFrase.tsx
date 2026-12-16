@@ -19,7 +19,7 @@ import { useBrandItems } from "@/hooks/useBrandItems";
 import { carregarFontes } from "@/lib/fontesSobDemanda";
 import { salvarArquivo } from "@/lib/salvarArquivo";
 import {
-  FAMILIAS, LAYOUTS, LARGURA, alturaDe, carregarFoto, desenhar, gerarArquivo, ordemAutomatica, prepararFontes,
+  FAMILIAS, LAYOUTS, LARGURA, TEXTO_FIXO, limitarPos, alturaDe, carregarFoto, desenhar, gerarArquivo, ordemAutomatica, prepararFontes,
   type Familia, type LayoutId, type Proporcao,
 } from "@/lib/texto-na-foto";
 
@@ -84,6 +84,12 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
   const [corTexto, setCorTexto] = useState("");
   // Transparência das caixas e faixas, em % (0 = sólido).
   const [transp, setTransp] = useState(0);
+  // Walter, 16/12/2026: "ajustar onde é para aparecer o texto e pela propria foto".
+  // Arrastar na prévia move o texto ou a foto, conforme o alvo escolhido.
+  const [alvo, setAlvo] = useState<"texto" | "foto">("texto");
+  const [posTexto, setPosTexto] = useState({ x: 0, y: 0 });
+  const [enquadre, setEnquadre] = useState({ zoom: 1, x: 0, y: 0 });
+  const arraste = useRef<{ px: number; py: number; pos: { x: number; y: number }; enq: { zoom: number; x: number; y: number } } | null>(null);
 
   // O que está em alta: layouts mais vistos e frases-modelo das últimas 8 semanas.
   const { data: alta } = useQuery({
@@ -132,8 +138,8 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
     if (!c) return;
     c.width = LARGURA; c.height = alturaDe(proporcao);
     const ctx = c.getContext("2d");
-    if (ctx) desenhar(ctx, { layout, proporcao, frase, foto, cor: corFinal, corTexto: corTexto || undefined, transparencia: transp / 100, nome, arroba, escurecer: escurecer ? 0.3 : 0 });
-  }, [layout, proporcao, frase, foto, corFinal, corTexto, transp, nome, arroba, escurecer, fontesOk, open]);
+    if (ctx) desenhar(ctx, { layout, proporcao, frase, foto, cor: corFinal, corTexto: corTexto || undefined, transparencia: transp / 100, nome, arroba, escurecer: escurecer ? 0.3 : 0, posTexto, enquadre });
+  }, [layout, proporcao, frase, foto, corFinal, corTexto, transp, posTexto, enquadre, nome, arroba, escurecer, fontesOk, open]);
 
   async function escolherFoto(origem: File | string, id: string) {
     setAbrindoFoto(true);
@@ -159,7 +165,7 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
 
   async function arquivo() {
     if (!frase.trim()) { toast.error("Escreve a frase ou toca em Sugerir frase."); return null; }
-    return gerarArquivo({ layout, proporcao, frase, foto, cor: corFinal, corTexto: corTexto || undefined, transparencia: transp / 100, nome, arroba, escurecer: escurecer ? 0.3 : 0 });
+    return gerarArquivo({ layout, proporcao, frase, foto, cor: corFinal, corTexto: corTexto || undefined, transparencia: transp / 100, nome, arroba, escurecer: escurecer ? 0.3 : 0, posTexto, enquadre });
   }
 
   async function baixar() {
@@ -184,13 +190,70 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
   const chip = (ativo: boolean) =>
     `shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${ativo ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted"}`;
 
+  // Layout novo começa com o texto no lugar padrão dele; foto nova, centralizada.
+  useEffect(() => { setPosTexto({ x: 0, y: 0 }); }, [layout, proporcao]);
+  useEffect(() => { setEnquadre({ zoom: 1, x: 0, y: 0 }); }, [foto]);
+
+  const textoFixo = TEXTO_FIXO.has(layout);
+  const podeArrastar = alvo === "foto" ? !!foto : !textoFixo;
+  const aoApertar = (ev: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!podeArrastar) return;
+    ev.currentTarget.setPointerCapture(ev.pointerId);
+    arraste.current = { px: ev.clientX, py: ev.clientY, pos: posTexto, enq: enquadre };
+  };
+  const aoMover = (ev: React.PointerEvent<HTMLCanvasElement>) => {
+    const a = arraste.current; if (!a) return;
+    const r = ev.currentTarget.getBoundingClientRect();
+    const fx = (ev.clientX - a.px) / r.width, fy = (ev.clientY - a.py) / r.height;
+    if (alvo === "texto") setPosTexto(limitarPos({ x: a.pos.x + fx, y: a.pos.y + fy }));
+    else {
+      // A foto acompanha o dedo: converte o arraste em fração da sobra da foto
+      // (o que passa da moldura). Sem sobra naquele eixo, não mexe.
+      if (!foto) return;
+      const W = ev.currentTarget.width, H = ev.currentTarget.height;
+      const esc = Math.max(W / foto.naturalWidth, H / foto.naturalHeight) * a.enq.zoom;
+      const sobraX = foto.naturalWidth * esc - W, sobraY = foto.naturalHeight * esc - H;
+      const lim = (v: number) => Math.max(-1, Math.min(1, v));
+      setEnquadre({
+        ...a.enq,
+        x: sobraX > 1 ? lim(a.enq.x - (2 * fx * W) / sobraX) : 0,
+        y: sobraY > 1 ? lim(a.enq.y - (2 * fy * H) / sobraY) : 0,
+      });
+    }
+  };
+  const aoSoltar = () => { arraste.current = null; };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-4 gap-3 max-h-[92dvh] overflow-y-auto">
         <DialogHeader><DialogTitle>Foto com frase</DialogTitle></DialogHeader>
 
         <div className="mx-auto w-full" style={{ maxWidth: proporcao === "9:16" ? 210 : 280 }}>
-          <canvas ref={canvasRef} className="w-full h-auto rounded-xl border shadow-sm bg-muted" aria-label="Prévia da imagem" />
+          <canvas ref={canvasRef} aria-label="Prévia da imagem. Arraste para mudar a posição"
+            className={`w-full h-auto rounded-xl border shadow-sm bg-muted touch-none select-none ${podeArrastar ? "cursor-move" : ""}`}
+            onPointerDown={aoApertar} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar} />
+        </div>
+
+        {/* Posição: o que o arraste move */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-center gap-1.5">
+            <span className="text-xs text-muted-foreground mr-1">Arrastar move</span>
+            <button type="button" className={chip(alvo === "texto")} onClick={() => setAlvo("texto")}>Texto</button>
+            <button type="button" className={chip(alvo === "foto")} disabled={!foto} onClick={() => setAlvo("foto")}>Foto</button>
+            <button type="button" className="text-xs underline text-muted-foreground ml-1"
+              onClick={() => { setPosTexto({ x: 0, y: 0 }); setEnquadre({ zoom: 1, x: 0, y: 0 }); }}>Voltar ao padrão</button>
+          </div>
+          {alvo === "texto" && textoFixo && (
+            <p className="text-[11px] text-center text-muted-foreground">Neste layout o texto fica preso na faixa. Dá pra ajustar a foto.</p>
+          )}
+          {alvo === "foto" && foto && (
+            <label className="flex items-center justify-center gap-2 text-xs">
+              Zoom
+              <input type="range" min={100} max={300} step={5} value={Math.round(enquadre.zoom * 100)}
+                onChange={(e) => setEnquadre((q) => ({ ...q, zoom: Number(e.target.value) / 100 }))}
+                className="w-36 accent-foreground" aria-label="Zoom da foto" />
+            </label>
+          )}
         </div>
 
         <div className="flex items-center justify-center gap-2">

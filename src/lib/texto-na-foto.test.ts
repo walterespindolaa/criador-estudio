@@ -72,3 +72,11 @@ describe("pontuação colada no destaque", () => {
     expect(l[0].find((p) => p.texto === ".")?.colado ?? l[0].find((p) => p.texto.startsWith("."))?.colado).toBe(true);
   });
 });
+
+describe("posição do texto", () => {
+  it("não deixa o texto sair da imagem", async () => {
+    const { limitarPos } = await import("./texto-na-foto");
+    expect(limitarPos({ x: 2, y: -3 })).toEqual({ x: 0.45, y: -0.8 });
+    expect(limitarPos({ x: 0.1, y: 0.2 })).toEqual({ x: 0.1, y: 0.2 });
+  });
+});

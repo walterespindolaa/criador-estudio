@@ -176,7 +176,37 @@ export type Entrada = {
   transparencia?: number;
   /** 0 a 0.7: quanto escurecer a foto. */
   escurecer?: number;
+  /** POSIÇÃO (Walter, 16/12/2026: "ajustar onde é para aparecer o texto e
+   *  pela propria foto"). Deslocamento do texto em fração da largura/altura,
+   *  a partir do lugar padrão do layout. */
+  posTexto?: { x: number; y: number };
+  /** Enquadramento da foto: zoom (1 a 3) e x/y de -1 a 1 (quanto da sobra
+   *  da foto aparece de cada lado; 0 = centro). */
+  enquadre?: { zoom: number; x: number; y: number };
 };
+
+/** Layouts em que o texto mora numa faixa ou moldura fixa: o texto não se
+ *  move sozinho (ficaria fora da faixa). A foto continua ajustável. */
+export const TEXTO_FIXO = new Set<LayoutId>(["respiro", "bloco", "polaroid"]);
+
+export const limitarPos = (p: { x: number; y: number }) => ({
+  x: Math.max(-0.45, Math.min(0.45, p.x)),
+  y: Math.max(-0.8, Math.min(0.8, p.y)),
+});
+
+// Deslocamento do desenho em andamento. desenhar() é síncrono, então guardar
+// aqui é seguro e evita passar dx/dy por todas as funções de fundo.
+let deslocamento = { dx: 0, dy: 0 };
+let enquadreAtual: Entrada["enquadre"];
+
+/** Desenha a foto cobrindo o retângulo, respeitando zoom e enquadramento. */
+function cobrir(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const q = enquadreAtual ?? { zoom: 1, x: 0, y: 0 };
+  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight) * Math.max(1, Math.min(3, q.zoom || 1));
+  const iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+  const sobraX = iw - w, sobraY = ih - h;
+  ctx.drawImage(img, x - sobraX / 2 - (q.x || 0) * sobraX / 2, y - sobraY / 2 - (q.y || 0) * sobraY / 2, iw, ih);
+}
 
 const FONTES = {
   app: "Roboto, Arial, sans-serif",
@@ -204,22 +234,22 @@ function luz(hex: string) {
 const textoSobre = (hex: string) => (luz(hex) > 0.5 ? "#0A0A0A" : "#FFFFFF");
 
 function fundo(ctx: CanvasRenderingContext2D, W: number, H: number, e: Entrada) {
-  if (e.foto && e.foto.naturalWidth) {
-    const img = e.foto;
-    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-    const w = img.naturalWidth * s, h = img.naturalHeight * s;
-    ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
-  } else {
-    ctx.fillStyle = e.cor; ctx.fillRect(0, 0, W, H);
-  }
+  // A foto não anda junto com o texto: desfaz o deslocamento só aqui.
+  ctx.save(); ctx.translate(-deslocamento.dx, -deslocamento.dy);
+  if (e.foto && e.foto.naturalWidth) cobrir(ctx, e.foto, 0, 0, W, H);
+  else { ctx.fillStyle = e.cor; ctx.fillRect(0, 0, W, H); }
   const esc = e.escurecer ?? 0;
   if (esc > 0) { ctx.fillStyle = `rgba(10,10,10,${esc})`; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
 }
 
 function degradeEmbaixo(ctx: CanvasRenderingContext2D, W: number, H: number, ate = 0.55, forca = 0.75) {
-  const g = ctx.createLinearGradient(0, H * (1 - ate), 0, H);
-  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, `rgba(0,0,0,${forca})`);
-  ctx.fillStyle = g; ctx.fillRect(0, H * (1 - ate), W, H * ate);
+  // Faixa que escurece até a borda e clareia de novo abaixo dela. Parado, só a
+  // metade de cima aparece (igual antes). Com o texto arrastado pra cima, a faixa
+  // sobe junto e a parte de baixo da foto volta ao normal, em vez de ficar toda escura.
+  const g = ctx.createLinearGradient(0, H * (1 - ate), 0, H * (1 + ate * 0.6));
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.62, `rgba(0,0,0,${forca})`); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, H * (1 - ate), W, H * ate * 1.6);
 }
 
 /** Acha o maior tamanho (de `max` pra baixo) em que o texto cabe em `maxLinhas`. */
@@ -272,6 +302,10 @@ export function desenhar(ctx: CanvasRenderingContext2D, e: Entrada) {
   const comAlfa = (pintar: () => void) => { const a = ctx.globalAlpha; ctx.globalAlpha = a * opaco; pintar(); ctx.globalAlpha = a; };
   // Área segura do 9:16: o Instagram cobre o topo (nome) e a base (legenda/botões).
   const topo = e.proporcao === "9:16" ? H * 0.16 : H * 0.1;
+  const pos = TEXTO_FIXO.has(e.layout) ? { x: 0, y: 0 } : limitarPos(e.posTexto ?? { x: 0, y: 0 });
+  deslocamento = { dx: pos.x * W, dy: pos.y * H };
+  enquadreAtual = e.enquadre;
+  ctx.translate(deslocamento.dx, deslocamento.dy);
 
   switch (e.layout) {
     case "legenda":
@@ -434,10 +468,7 @@ export function desenhar(ctx: CanvasRenderingContext2D, e: Entrada) {
       const faixaH = H * (e.proporcao === "9:16" ? 0.3 : 0.32);
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, opaco < 1 ? H : H - faixaH); ctx.clip();
       if (e.foto && e.foto.naturalWidth) {
-        const alvoH = opaco < 1 ? H : H - faixaH;
-        const s2 = Math.max(W / e.foto.naturalWidth, alvoH / e.foto.naturalHeight);
-        const w = e.foto.naturalWidth * s2, h = e.foto.naturalHeight * s2;
-        ctx.drawImage(e.foto, (W - w) / 2, (alvoH - h) / 2, w, h);
+        cobrir(ctx, e.foto, 0, 0, W, opaco < 1 ? H : H - faixaH);
       } else { ctx.fillStyle = "#D9D4C3"; ctx.fillRect(0, 0, W, H); }
       ctx.restore();
       ctx.fillStyle = cor; comAlfa(() => ctx.fillRect(0, H - faixaH, W, faixaH));
@@ -458,8 +489,7 @@ export function desenhar(ctx: CanvasRenderingContext2D, e: Entrada) {
       ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
       ctx.save(); ctx.beginPath(); ctx.rect(m, fy, fw, fh); ctx.clip();
       if (e.foto && e.foto.naturalWidth) {
-        const s2 = Math.max(fw / e.foto.naturalWidth, fh / e.foto.naturalHeight);
-        ctx.drawImage(e.foto, m + (fw - e.foto.naturalWidth * s2) / 2, fy + (fh - e.foto.naturalHeight * s2) / 2, e.foto.naturalWidth * s2, e.foto.naturalHeight * s2);
+        cobrir(ctx, e.foto, m, fy, fw, fh);
       } else { ctx.fillStyle = cor; ctx.fillRect(m, fy, fw, fh); }
       ctx.restore();
       const ped = separarDestaque(frase);
@@ -534,7 +564,7 @@ export function desenhar(ctx: CanvasRenderingContext2D, e: Entrada) {
       fundo(ctx, W, H, e);
       const g = ctx.createLinearGradient(0, 0, 0, H * 0.5);
       g.addColorStop(0, "rgba(0,0,0,.6)"); g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.5);
+      ctx.fillStyle = g; ctx.fillRect(0, -H, W, H * 1.5);
       ctx.fillStyle = tx; ctx.font = `700 26px ${FONTES.app}`; ctx.textAlign = "left";
       const selo = (e.arroba ? `@${e.arroba.replace(/^@/, "")}` : "edição da semana").toUpperCase();
       ctx.fillText(selo.split("").join(String.fromCharCode(8202)), W * 0.08, topo);
@@ -587,6 +617,8 @@ export function desenhar(ctx: CanvasRenderingContext2D, e: Entrada) {
     }
   }
   ctx.restore();
+  deslocamento = { dx: 0, dy: 0 };
+  enquadreAtual = undefined;
 }
 
 /** Desenha num canvas novo do tamanho final e devolve o JPEG (o Instagram só
