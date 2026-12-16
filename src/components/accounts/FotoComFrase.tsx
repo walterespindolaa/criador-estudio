@@ -9,7 +9,8 @@
    O desenho é o de src/lib/texto-na-foto.ts. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download, ImagePlus, Loader2, RefreshCw, Sparkles, Wand2 } from "lucide-react";
+import { Download, ImagePlus, Loader2, RefreshCw, Sparkles, Type, Wand2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import { carregarFontes } from "@/lib/fontesSobDemanda";
 import { salvarArquivo } from "@/lib/salvarArquivo";
 import {
   FAMILIAS, LAYOUTS, LARGURA, TEXTO_FIXO, limitarPos, alturaDe, carregarFoto, desenhar, gerarArquivo, ordemAutomatica, prepararFontes,
-  type Familia, type LayoutId, type Proporcao,
+  type Entrada, type Familia, type LayoutId, type Proporcao,
 } from "@/lib/texto-na-foto";
 
 // escritas_alta ainda não está no types.ts travado: mesmo cast dos outros hooks.
@@ -228,182 +229,307 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
   };
   const aoSoltar = () => { arraste.current = null; };
 
-  const previa = (
-    <>
-        <div className="mx-auto w-full" style={{ maxWidth: proporcao === "9:16" ? 210 : 280 }}>
-          <canvas ref={canvasRef} aria-label="Prévia da imagem. Arraste para mudar a posição"
-            className={`w-full h-auto rounded-2xl border border-border shadow-sm bg-muted touch-none select-none ${podeArrastar ? "cursor-move" : ""}`}
-            onPointerDown={aoApertar} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar} />
-        </div>
+  // Tudo que a arte precisa, menos o layout: serve pra prévia grande e pras miniaturas.
+  const base: Omit<Entrada, "layout"> = {
+    proporcao, frase, foto, cor: corFinal, corTexto: corTexto || undefined, transparencia: transp / 100,
+    nome, arroba, escurecer: escurecer ? 0.3 : 0, posTexto: { x: 0, y: 0 }, enquadre,
+  };
 
-        {/* Posição: o que o arraste move */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-center gap-1.5">
-            <span className="text-xs text-muted-foreground mr-1">Arrastar move</span>
-            <button type="button" className={chip(alvo === "texto")} onClick={() => setAlvo("texto")}>Texto</button>
-            <button type="button" className={chip(alvo === "foto")} disabled={!foto} onClick={() => setAlvo("foto")}>Foto</button>
-            <button type="button" className="text-xs underline text-muted-foreground ml-1"
-              onClick={() => { setPosTexto({ x: 0, y: 0 }); setEnquadre({ zoom: 1, x: 0, y: 0 }); }}>Voltar ao padrão</button>
-          </div>
-          {alvo === "texto" && textoFixo && (
-            <p className="text-[11px] text-center text-muted-foreground">Neste layout o texto fica preso na faixa. Dá pra ajustar a foto.</p>
-          )}
-          {alvo === "foto" && foto && (
-            <label className="flex items-center justify-center gap-2 text-xs">
-              Zoom
-              <input type="range" min={100} max={300} step={5} value={Math.round(enquadre.zoom * 100)}
-                onChange={(e) => setEnquadre((q) => ({ ...q, zoom: Number(e.target.value) / 100 }))}
-                className="w-36 accent-primary" aria-label="Zoom da foto" />
-            </label>
-          )}
-        </div>
+  /* PRIMEIRA TELA (Walter, 16/12/2026: "a entrega inicial ta bem fora do padrao do cria").
+     Na página solta, antes de escolher a foto ou a frase, mostra o começo no padrão
+     do Cria Stories em vez do editor vazio. Dentro do post não precisa: já tem contexto. */
+  const [comecou, setComecou] = useState(false);
+  const [aba, setAba] = useState<"frase" | "estilo" | "cores">("frase");
+  const emInicio = inline && !comecou && !foto && !frase.trim();
 
-        <div className="flex items-center justify-center gap-2">
-          <span className="text-xs text-muted-foreground">{LAYOUTS.find((l) => l.id === layout)?.nome}{modo === "auto" ? " (automático)" : ""}</span>
-          {modo === "auto" && ordem.length > 1 && (
-            <Button type="button" size="sm" variant="ghost" className="h-7 px-2" onClick={() => setPasso((p) => p + 1)}>
-              <RefreshCw className="h-3.5 w-3.5 mr-1" /> Outro
-            </Button>
-          )}
-        </div>
+  const segmento = (ativo: boolean) => cn("flex-1 px-3 py-2 text-[0.8125rem] font-body font-bold transition-colors disabled:opacity-40",
+    ativo ? "bg-foreground text-background" : "bg-card text-foreground");
 
-    </>
+  const inputFoto = (
+    <input ref={celRef} type="file" accept="image/*,.heic,.heif" hidden
+      onChange={(e) => { const f = e.target.files?.[0]; if (f) { setComecou(true); void escolherFoto(f, "celular"); } e.target.value = ""; }} />
   );
-  const controles = (
-    <>
-        {/* Foto */}
-        <div className="space-y-1.5">
-          <p className={rotulo}>Foto</p>
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            <input ref={celRef} type="file" accept="image/*,.heic,.heif" hidden
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) void escolherFoto(f, "celular"); e.target.value = ""; }} />
-            <button type="button" onClick={() => celRef.current?.click()}
-              className={`shrink-0 h-16 w-14 rounded-xl border-[1.5px] bg-card flex flex-col items-center justify-center text-[10px] gap-1 ${fotoSel === "celular" ? "ring-2 ring-primary" : ""}`}>
-              {abrindoFoto ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}Celular
-            </button>
-            {fotos.map((f) => (
-              <button key={f.id} type="button" onClick={() => void escolherFoto(f.url, f.id)}
-                className={`shrink-0 h-16 w-14 rounded-xl overflow-hidden border-[1.5px] ${fotoSel === f.id ? "ring-2 ring-primary" : ""}`}>
-                <img src={f.thumb} alt="" className="h-full w-full object-cover" />
-              </button>
-            ))}
-            <button type="button" onClick={() => { setFoto(null); setFotoSel("nenhuma"); }}
-              className={`shrink-0 h-16 w-14 rounded-xl border-[1.5px] bg-card text-[10px] ${fotoSel === "nenhuma" ? "ring-2 ring-primary" : ""}`}>Sem foto</button>
-          </div>
-        </div>
 
-        {/* Frase */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <p className={rotulo}>Frase</p>
-            <Button type="button" size="sm" variant="ghost" className="h-7 px-2" disabled={adaptando} onClick={sugerir}>
-              {adaptando ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Wand2 className="h-3.5 w-3.5 mr-1" />} Sugerir frase
-            </Button>
-          </div>
-          <Textarea value={frase} onChange={(e) => { setFrase(e.target.value); setPasso(0); }} rows={3}
-            placeholder="Escreve aqui, ou toca em Sugerir frase. *Asterisco* destaca uma palavra." />
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-muted-foreground"><Sparkles className="h-3 w-3" /> Em alta:</span>
-            {modelos.slice(0, 8).map((m) => (
-              <button key={m} type="button" disabled={adaptando} onClick={() => void adaptar(m)} className={`${chip(false)} max-w-[220px] truncate`}>{m}</button>
-            ))}
-          </div>
-        </div>
+  const canvas = (
+    <div className="mx-auto w-full" style={{ maxWidth: proporcao === "9:16" ? 230 : 300 }}>
+      <canvas ref={canvasRef} aria-label="Prévia da imagem. Arraste para mudar a posição"
+        className={cn("w-full h-auto rounded-2xl border border-border shadow-sm bg-muted touch-none select-none", podeArrastar && "cursor-move")}
+        onPointerDown={aoApertar} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar} />
+    </div>
+  );
 
-        {/* Layout */}
-        <div className="space-y-1.5">
-          <p className={rotulo}>Estilo</p>
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            <button type="button" className={chip(familia === null)} onClick={() => { setFamilia(null); setModo("auto"); setPasso(0); }}>Todos</button>
-            {FAMILIAS.map((f) => (
-              <button key={f.id} type="button" className={chip(familia === f.id)} onClick={() => { setFamilia(f.id); setModo("auto"); setPasso(0); }}>{f.nome}</button>
-            ))}
-          </div>
-          <p className={`${rotulo} pt-1`}>Layout</p>
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            <button type="button" className={chip(modo === "auto")} onClick={() => { setModo("auto"); setPasso(0); }}>Automático</button>
-            {LAYOUTS.filter((l) => !familia || l.familia === familia).map((l) => (
-              <button key={l.id} type="button" title={l.dica} className={chip(modo === l.id)} onClick={() => setModo(l.id)}>{l.nome}</button>
-            ))}
-          </div>
+  const posicao = (
+    <div className="flex flex-col items-center gap-2">
+      <div className="flex items-center gap-2 w-full max-w-[300px]">
+        <div className="flex flex-1 rounded-xl border-[1.5px] border-border overflow-hidden" role="group" aria-label="O que o arraste move">
+          <button type="button" className={segmento(alvo === "texto")} aria-pressed={alvo === "texto"} onClick={() => setAlvo("texto")}>Mover texto</button>
+          <button type="button" className={segmento(alvo === "foto")} aria-pressed={alvo === "foto"} disabled={!foto} onClick={() => setAlvo("foto")}>Mover foto</button>
         </div>
+        <button type="button" title="Voltar ao padrão" aria-label="Voltar ao padrão"
+          className="grid place-items-center h-10 w-10 rounded-xl border-[1.5px] border-border bg-card text-muted-foreground hover:text-foreground shrink-0"
+          onClick={() => { setPosTexto({ x: 0, y: 0 }); setEnquadre({ zoom: 1, x: 0, y: 0 }); }}><RefreshCw className="h-4 w-4" /></button>
+      </div>
+      {alvo === "texto" && textoFixo && (
+        <p className="text-[0.75rem] font-body text-center text-muted-foreground">Neste layout o texto fica preso na faixa. Dá pra mover a foto.</p>
+      )}
+      {alvo === "foto" && foto && (
+        <label className="flex items-center gap-2 text-[0.8125rem] font-body font-semibold">
+          Zoom
+          <input type="range" min={100} max={300} step={5} value={Math.round(enquadre.zoom * 100)}
+            onChange={(e) => setEnquadre((q) => ({ ...q, zoom: Number(e.target.value) / 100 }))}
+            className="w-40 accent-primary" aria-label="Zoom da foto" />
+        </label>
+      )}
+      <p className="text-[0.75rem] font-body text-muted-foreground">
+        {LAYOUTS.find((l) => l.id === layout)?.nome}{modo === "auto" ? " · escolhido pela Cria" : ""}
+        {modo === "auto" && ordem.length > 1 && (
+          <button type="button" className="ml-2 font-bold text-primary hover:underline" onClick={() => setPasso((p) => p + 1)}>Ver outro</button>
+        )}
+      </p>
+    </div>
+  );
 
-        {/* Formato, cor, escurecer */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex gap-1.5">
-            {(["4:5", "9:16"] as Proporcao[]).map((p) => (
-              <button key={p} type="button" className={chip(proporcao === p)} onClick={() => setProporcao(p)}>{p === "4:5" ? "Feed 4:5" : "Story e reels 9:16"}</button>
-            ))}
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <p className={rotulo}>Cor de destaque</p>
-          <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Cor de destaque">
-            {coresMarca.map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={corFinal === c} aria-label={c} onClick={() => setCor(c)}
-                className={`h-7 w-7 rounded-full border ${corFinal === c ? "ring-2 ring-offset-1 ring-primary" : ""}`} style={{ background: c }} />
-            ))}
-            <label className="relative h-7 w-7 rounded-full border overflow-hidden cursor-pointer" title="Escolher outra cor"
-              style={{ background: "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)" }}>
-              <input type="color" value={corFinal} onChange={(e) => setCor(e.target.value.toUpperCase())} className="absolute inset-0 opacity-0 cursor-pointer" aria-label="Outra cor de destaque" />
-            </label>
-          </div>
-          <p className={`${rotulo} pt-1`}>Cor do texto <span className="font-normal text-muted-foreground">(nos layouts de caixa, a cor da caixa)</span></p>
-          <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Cor do texto">
-            <button type="button" className={chip(corTexto === "")} onClick={() => setCorTexto("")}>Padrão</button>
-            {Array.from(new Set(["#FFFFFF", "#0A0A0A", "#F5F3E7", ...coresMarca])).slice(0, 7).map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={corTexto === c} aria-label={c} onClick={() => setCorTexto(c)}
-                className={`h-7 w-7 rounded-full border ${corTexto === c ? "ring-2 ring-offset-1 ring-primary" : ""}`} style={{ background: c }} />
-            ))}
-            <label className="relative h-7 w-7 rounded-full border overflow-hidden cursor-pointer" title="Escolher outra cor"
-              style={{ background: "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)" }}>
-              <input type="color" value={corTexto || "#FFFFFF"} onChange={(e) => setCorTexto(e.target.value.toUpperCase())} className="absolute inset-0 opacity-0 cursor-pointer" aria-label="Outra cor de texto" />
-            </label>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <label className="flex items-center gap-2 text-xs">
-            Transparência
-            <input type="range" min={0} max={80} step={5} value={transp} onChange={(e) => setTransp(Number(e.target.value))}
-              className="w-28 accent-primary" aria-label="Transparência das caixas e faixas" />
-            <span className="tabular-nums w-8 text-muted-foreground">{transp}%</span>
-          </label>
-          {foto && (
-            <label className="flex items-center gap-1.5 text-xs">
-              <input type="checkbox" checked={escurecer} onChange={(e) => setEscurecer(e.target.checked)} /> Escurecer a foto
-            </label>
-          )}
-        </div>
+  const botoes = (
+    <div className="flex gap-2">
+      <Button type="button" size="lg" variant={onUsar ? "outline" : "default"} className="flex-1 rounded-full" disabled={!!salvando} onClick={baixar}>
+        {salvando === "baixar" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar
+      </Button>
+      {onUsar && (
+        <Button type="button" size="lg" className="flex-1 rounded-full" disabled={!!salvando} onClick={usar}>
+          {salvando === "usar" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Usar no post
+        </Button>
+      )}
+    </div>
+  );
 
-        <div className="flex gap-2 pt-1">
-          <Button type="button" variant="outline" className="flex-1" disabled={!!salvando} onClick={baixar}>
-            {salvando === "baixar" ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Download className="h-4 w-4 mr-1.5" />} Baixar
-          </Button>
-          {onUsar && (
-            <Button type="button" className="flex-1" disabled={!!salvando} onClick={usar}>
-              {salvando === "usar" ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null} Usar no post
-            </Button>
-          )}
-        </div>
-    </>
+  const secFoto = (
+    <div className="flex flex-col gap-2">
+      <p className={rotulo}>Foto</p>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        <button type="button" onClick={() => celRef.current?.click()}
+          className={cn("shrink-0 h-[72px] w-16 rounded-xl border-[1.5px] bg-card flex flex-col items-center justify-center gap-1 text-[0.6875rem] font-body font-semibold",
+            fotoSel === "celular" ? "border-primary text-primary" : "border-border")}>
+          {abrindoFoto ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}{fotoSel === "celular" ? "Trocar" : "Galeria"}
+        </button>
+        {fotos.map((f) => (
+          <button key={f.id} type="button" onClick={() => void escolherFoto(f.url, f.id)}
+            className={cn("shrink-0 h-[72px] w-16 rounded-xl overflow-hidden border-[1.5px]", fotoSel === f.id ? "border-primary ring-2 ring-primary/30" : "border-border")}>
+            <img src={f.thumb} alt="" className="h-full w-full object-cover" />
+          </button>
+        ))}
+        <button type="button" onClick={() => { setFoto(null); setFotoSel("nenhuma"); }}
+          className={cn("shrink-0 h-[72px] w-16 rounded-xl border-[1.5px] bg-card flex flex-col items-center justify-center gap-1 text-[0.6875rem] font-body font-semibold",
+            fotoSel === "nenhuma" ? "border-primary text-primary" : "border-border")}>
+          <Type className="h-4 w-4" />Só texto
+        </button>
+      </div>
+    </div>
+  );
+
+  const secFrase = (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        <p className={rotulo}>Frase</p>
+        <button type="button" disabled={adaptando} onClick={sugerir}
+          className="inline-flex items-center gap-1 text-[0.78125rem] font-body font-bold text-primary disabled:opacity-50">
+          {adaptando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />} Sugerir com a Cria IA
+        </button>
+      </div>
+      <Textarea value={frase} onChange={(e) => { setFrase(e.target.value); setPasso(0); }} rows={3} className="rounded-2xl bg-background text-[0.9375rem]"
+        placeholder="Escreva a sua frase. Coloque *asterisco* em volta da palavra que quer destacar." />
+      <p className={cn(rotulo, "pt-1 flex items-center gap-1")}><Sparkles className="h-3 w-3 text-primary" /> Em alta essa semana</p>
+      <div className="flex flex-col gap-1.5">
+        {modelos.slice(0, 5).map((m) => (
+          <button key={m} type="button" disabled={adaptando} onClick={() => void adaptar(m)}
+            className="text-left rounded-xl border-[1.5px] border-border bg-card px-3 py-2 text-[0.8125rem] font-body text-foreground hover:border-primary/40 disabled:opacity-50">
+            <Modelo texto={m} />
+          </button>
+        ))}
+      </div>
+      <p className="text-[0.71875rem] font-body text-muted-foreground">Toque numa frase e a Cria IA adapta pro assunto. O que está em rosa é o que muda.</p>
+    </div>
+  );
+
+  const secEstilo = (
+    <div className="flex flex-col gap-2.5">
+      <p className={rotulo}>Estilo</p>
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        <button type="button" className={chip(familia === null)} onClick={() => { setFamilia(null); setModo("auto"); setPasso(0); }}>Todos</button>
+        {FAMILIAS.map((f) => (
+          <button key={f.id} type="button" className={chip(familia === f.id)} onClick={() => { setFamilia(f.id); setModo("auto"); setPasso(0); }}>{f.nome}</button>
+        ))}
+      </div>
+      <p className={cn(rotulo, "pt-1")}>Layout</p>
+      <div className={cn(inline ? "grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2" : "flex gap-2 overflow-x-auto pb-1")}>
+        <button type="button" onClick={() => { setModo("auto"); setPasso(0); }}
+          className={cn("flex flex-col gap-1 text-left", !inline && "shrink-0 w-[76px]")}>
+          <span className={cn("grid place-items-center rounded-xl border-[1.5px] bg-primary/10 text-primary", proporcao === "9:16" ? "aspect-[9/16]" : "aspect-[4/5]",
+            modo === "auto" ? "border-primary ring-2 ring-primary/30" : "border-border")}>
+            <Wand2 className="h-5 w-5" />
+          </span>
+          <span className="text-[0.6875rem] font-body font-semibold leading-tight">Automático</span>
+        </button>
+        {LAYOUTS.filter((l) => (!familia || l.familia === familia) && (foto || !PRECISA_FOTO.has(l.id))).map((l) => (
+          <button key={l.id} type="button" title={l.dica} onClick={() => setModo(l.id)}
+            className={cn("flex flex-col gap-1 text-left", !inline && "shrink-0 w-[76px]")}>
+            <Miniatura layout={l.id} base={base} ativo={modo === l.id} prontas={fontesOk} />
+            <span className="text-[0.6875rem] font-body font-semibold leading-tight truncate">{l.nome}</span>
+          </button>
+        ))}
+      </div>
+      <p className={cn(rotulo, "pt-1")}>Formato</p>
+      <div className="flex rounded-xl border-[1.5px] border-border overflow-hidden max-w-[320px]" role="group" aria-label="Formato">
+        {(["4:5", "9:16"] as Proporcao[]).map((p) => (
+          <button key={p} type="button" aria-pressed={proporcao === p} className={segmento(proporcao === p)} onClick={() => setProporcao(p)}>{p === "4:5" ? "Feed 4:5" : "Story e reels 9:16"}</button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const bolinha = (c: string, ativo: boolean, onClick: () => void) => (
+    <button key={c} type="button" role="radio" aria-checked={ativo} aria-label={c} onClick={onClick}
+      className={cn("h-8 w-8 rounded-full border border-border", ativo && "ring-2 ring-offset-2 ring-primary")} style={{ background: c }} />
+  );
+  const arcoIris = (valor: string, aoMudar: (v: string) => void, rot: string) => (
+    <label className="relative h-8 w-8 rounded-full border border-border overflow-hidden cursor-pointer" title="Escolher outra cor"
+      style={{ background: "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)" }}>
+      <input type="color" value={valor} onChange={(e) => aoMudar(e.target.value.toUpperCase())} className="absolute inset-0 opacity-0 cursor-pointer" aria-label={rot} />
+    </label>
+  );
+
+  const secCores = (
+    <div className="flex flex-col gap-2.5">
+      <p className={rotulo}>Cor de destaque</p>
+      <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Cor de destaque">
+        {coresMarca.map((c) => bolinha(c, corFinal === c, () => setCor(c)))}
+        {arcoIris(corFinal, setCor, "Outra cor de destaque")}
+      </div>
+      <p className={cn(rotulo, "pt-1")}>Cor do texto</p>
+      <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Cor do texto">
+        <button type="button" className={chip(corTexto === "")} onClick={() => setCorTexto("")}>Padrão</button>
+        {Array.from(new Set(["#FFFFFF", "#0A0A0A", "#F5F3E7", ...coresMarca])).slice(0, 7).map((c) => bolinha(c, corTexto === c, () => setCorTexto(c)))}
+        {arcoIris(corTexto || "#FFFFFF", setCorTexto, "Outra cor de texto")}
+      </div>
+      <p className="text-[0.71875rem] font-body text-muted-foreground -mt-1">Nos layouts de caixa, muda a cor da caixa.</p>
+      <p className={cn(rotulo, "pt-1")}>Efeitos</p>
+      <label className="flex items-center gap-3 text-[0.8125rem] font-body font-semibold">
+        Transparência
+        <input type="range" min={0} max={80} step={5} value={transp} onChange={(e) => setTransp(Number(e.target.value))}
+          className="flex-1 max-w-[200px] accent-primary" aria-label="Transparência das caixas e faixas" />
+        <span className="tabular-nums w-9 text-muted-foreground font-normal">{transp}%</span>
+      </label>
+      {foto && (
+        <label className="flex items-center gap-2 text-[0.8125rem] font-body font-semibold">
+          <input type="checkbox" checked={escurecer} onChange={(e) => setEscurecer(e.target.checked)} className="accent-primary h-4 w-4" /> Escurecer a foto
+        </label>
+      )}
+    </div>
   );
 
   if (inline) {
+    if (emInicio) {
+      return (
+        <div className="rounded-[22px] bg-card border border-border px-4 py-8 md:py-10 text-center">
+          {inputFoto}
+          <h2 className="font-display font-extrabold text-[1.1875rem] md:text-[1.375rem] text-foreground">Sua foto com a frase que está em alta</h2>
+          <p className="text-sm font-body text-muted-foreground max-w-[460px] mx-auto mt-1.5 mb-5">
+            Escolha uma foto e a <b className="text-foreground">Cria IA</b> sugere a frase. Você escolhe o estilo e baixa pronta pra postar.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2 justify-center">
+            <Button size="lg" className="rounded-full" onClick={() => celRef.current?.click()}>
+              {abrindoFoto ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />} Escolher foto
+            </Button>
+            <Button size="lg" variant="outline" className="rounded-full" onClick={() => { setComecou(true); setFotoSel("nenhuma"); }}>
+              <Type className="h-4 w-4" /> Só com texto
+            </Button>
+          </div>
+          <div className="hidden md:flex flex-wrap justify-center gap-2.5 mt-6">
+            {[["1. A foto", "do celular ou do computador, ou sem foto"], ["2. A frase", "sua ou uma das que estão em alta, adaptada pela Cria IA"], ["3. O estilo", "layout, cores e posição do texto do seu jeito"]].map(([t, d]) => (
+              <div key={t} className="w-[200px] rounded-2xl bg-muted/60 px-3 py-2.5 text-left text-[0.78125rem] font-body text-muted-foreground">
+                <b className="block text-[0.8125rem] text-foreground">{t}</b>{d}
+              </div>
+            ))}
+          </div>
+          <div className="max-w-[520px] mx-auto mt-7 text-left">
+            <p className={cn(rotulo, "flex items-center gap-1 mb-2")}><Sparkles className="h-3 w-3 text-primary" /> Frases em alta essa semana</p>
+            <div className="flex flex-col gap-1.5">
+              {modelos.slice(0, 4).map((m) => (
+                <button key={m} type="button" disabled={adaptando} onClick={() => { setComecou(true); setFotoSel("nenhuma"); void adaptar(m); }}
+                  className="text-left rounded-xl border-[1.5px] border-border bg-background px-3 py-2.5 text-[0.84375rem] font-body text-foreground hover:border-primary/40 disabled:opacity-50">
+                  <Modelo texto={m} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:items-start">
-        <section className="rounded-[20px] bg-card border border-border p-4 flex flex-col gap-3 min-w-0 md:sticky md:top-20">{previa}</section>
-        <section className="rounded-[20px] bg-card border border-border p-4 flex flex-col gap-3 min-w-0">{controles}</section>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)] md:items-start">
+        {inputFoto}
+        <section className="rounded-[22px] bg-card border border-border p-4 flex flex-col gap-3.5 min-w-0 md:sticky md:top-20">
+          {canvas}
+          {posicao}
+          {botoes}
+        </section>
+        <section className="rounded-[22px] bg-card border border-border p-4 md:p-5 flex flex-col gap-4 min-w-0">
+          <div className="flex rounded-xl border-[1.5px] border-border overflow-hidden" role="tablist" aria-label="Ajustes">
+            {([["frase", "Foto e frase"], ["estilo", "Estilo"], ["cores", "Cores"]] as const).map(([k, t]) => (
+              <button key={k} type="button" role="tab" aria-selected={aba === k} className={segmento(aba === k)} onClick={() => setAba(k)}>{t}</button>
+            ))}
+          </div>
+          {aba === "frase" && <>{secFoto}{secFrase}</>}
+          {aba === "estilo" && secEstilo}
+          {aba === "cores" && secCores}
+        </section>
       </div>
     );
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-4 gap-3 max-h-[92dvh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Foto com frase</DialogTitle></DialogHeader>
-        {previa}
-        {controles}
+      <DialogContent className="max-w-md p-4 gap-4 max-h-[92dvh] overflow-y-auto rounded-[22px]">
+        <DialogHeader><DialogTitle className="font-display font-extrabold">Foto com frase</DialogTitle></DialogHeader>
+        {inputFoto}
+        {canvas}
+        {posicao}
+        {secFoto}
+        {secFrase}
+        {secEstilo}
+        {secCores}
+        {botoes}
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Layouts que só fazem sentido com foto (os mesmos que o Automático pula sem foto).
+const PRECISA_FOTO = new Set<LayoutId>(["polaroid", "respiro", "manuscrita", "canto", "vidro"]);
+
+/** Frase-modelo com o [que muda] em rosa, sem os colchetes. */
+function Modelo({ texto }: { texto: string }) {
+  const partes = texto.split(/\[([^\]]+)\]/);
+  return <>{partes.map((p, i) => (i % 2 ? <span key={i} className="text-primary font-semibold">{p}</span> : <span key={i}>{p}</span>))}</>;
+}
+
+/** Miniatura do layout com a foto e a frase de agora. Redesenha com um respiro
+    pra não travar enquanto a pessoa digita. */
+function Miniatura({ layout, base, ativo, prontas }: { layout: LayoutId; base: Omit<Entrada, "layout">; ativo: boolean; prontas: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { proporcao, frase, foto, cor, corTexto, transparencia, nome, arroba, escurecer, enquadre } = base;
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const c = ref.current; if (!c) return;
+      const esc = 0.15;
+      c.width = Math.round(LARGURA * esc); c.height = Math.round(alturaDe(proporcao) * esc);
+      const ctx = c.getContext("2d"); if (!ctx) return;
+      ctx.setTransform(esc, 0, 0, esc, 0, 0);
+      desenhar(ctx, { layout, proporcao, frase, foto, cor, corTexto, transparencia, nome, arroba, escurecer, enquadre, posTexto: { x: 0, y: 0 } });
+    }, 250);
+    return () => clearTimeout(t);
+  }, [layout, proporcao, frase, foto, cor, corTexto, transparencia, nome, arroba, escurecer, enquadre, prontas]);
+  return (
+    <canvas ref={ref} aria-hidden
+      className={cn("w-full h-auto rounded-xl border-[1.5px] bg-muted", ativo ? "border-primary ring-2 ring-primary/30" : "border-border")} />
   );
 }
