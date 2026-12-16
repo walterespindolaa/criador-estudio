@@ -6,6 +6,7 @@ import {
   Link2, Sparkles, BadgeDollarSign, BarChart3, Archive, GraduationCap,
   PlayCircle, Settings, LogOut, Instagram, ShieldCheck, ChevronDown, ChevronsLeft,
   ChevronsRight, Wand2, IdCard, TrendingUp, Clapperboard, Trash2, Gem, Video, Globe, UsersRound, Briefcase, type LucideIcon,
+  Type,
 } from "lucide-react";
 import { useAcessoCriakut } from "@/hooks/useCriakut";
 import { useSouParceiro } from "@/hooks/useParceiro";
@@ -43,6 +44,7 @@ const TOP: NavNode[] = [
     { label: "nav.criaStories", icon: Clapperboard, to: "/app/stories" },
     { label: "nav.trends", icon: TrendingUp, to: "/app/tendencias" },
     { label: "nav.criaPrompter", icon: Video, to: "/app/prompter" },
+    { label: "nav.fotoFrase", icon: Type, to: "/app/foto-com-frase" },
   ]},
   { id: "planejar", label: "nav.plan", icon: CalendarRange, children: [
     { label: "nav.myFeed", icon: Grid3X3, to: "/app/feed" },

@@ -15,7 +15,7 @@ import {
   Lightbulb, Plus, Home, ChevronRight, CheckCircle2, LayoutGrid, ListChecks, Kanban, Target,
   FolderOpen, BookOpen, BookMarked, Link2, Handshake, BarChart3, FileBarChart, History, GraduationCap,
   PlayCircle, Settings, Gem, IdCard, Trash2, CalendarRange, Mic, Clapperboard, TrendingUp, Users, Shield, Sparkles,
-  type LucideIcon,
+  Type, type LucideIcon,
 } from "lucide-react";
 import { useProfile } from "@/hooks/useProfile";
 import { useSouParceiro } from "@/hooks/useParceiro";
@@ -89,6 +89,7 @@ const PAGINAS: Record<string, InfoPagina> = {
   prompter: { titulo: "Cria Prompter", frase: "grave com o roteiro rolando na tela", icone: Mic },
   stories: { titulo: "Cria Stories", frase: "a semana de stories com roteiro", icone: Clapperboard },
   tendencias: { titulo: "Tendências", frase: "o que está em alta no seu nicho", icone: TrendingUp },
+  "foto-com-frase": { titulo: "Foto com frase", frase: "sua foto com frase em alta, pronta pra postar", icone: Type },
   criakut: { titulo: "Criakut", icone: Users },
   "cf-admin-panel": { titulo: "Admin", icone: Shield },
 };

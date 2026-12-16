@@ -21,6 +21,7 @@ import {
   Play, Video, ExternalLink,
   Send,
 } from "lucide-react";
+import { FotoComFrase } from "@/components/accounts/FotoComFrase";
 import { useTour } from "@/components/tour/TourProvider";
 import { cn } from "@/lib/utils";
 import { validateUpload } from "@/lib/upload-validation";
@@ -474,6 +475,8 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
     profile?.tiktok_handle ?? null,
   );
   const { brandContext } = useBrandContext();
+  // Foto com frase no criador (Walter, 16/12/2026): era pra estar aqui também, não só no Cria Post.
+  const [fraseOpen, setFraseOpen] = useState(false);
   const pdfRef = useRef<HTMLDivElement>(null);
   const { exportPdf, exportPdfBlob } = usePdfExport();
   const [gerandoPdf, setGerandoPdf] = useState(false);
@@ -1702,6 +1705,10 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                         className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 h-7 text-[0.6875rem] font-body text-muted-foreground hover:text-foreground hover:border-primary/40 disabled:opacity-50">
                         <ImageIcon className="h-3.5 w-3.5" /> {uploadingLocal ? "Enviando..." : "Galeria / PC"}
                       </button>
+                      <button type="button" onClick={() => setFraseOpen(true)} disabled={uploadingLocal}
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 h-7 text-[0.6875rem] font-body text-muted-foreground hover:text-foreground hover:border-primary/40 disabled:opacity-50">
+                        <Type className="h-3.5 w-3.5" /> Foto com frase
+                      </button>
                       <button type="button" onClick={() => setLinkAberto((v) => !v)}
                         title="Link do arquivo final (Drive/Canva)" aria-label="Link do arquivo final"
                         className={cn("grid place-items-center rounded-full border h-7 w-7 hover:border-primary/40",
@@ -1881,6 +1888,15 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                             <ImageIcon className="h-4 w-4" />
                             {uploadingLocal ? "Enviando..." : "Galeria / PC"}
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => setFraseOpen(true)}
+                            disabled={uploadingLocal}
+                            className="flex items-center gap-1.5 rounded-xl border border-border bg-card hover:border-primary/40 transition-all px-3 h-9 text-xs font-body text-muted-foreground disabled:opacity-50"
+                          >
+                            <Type className="h-4 w-4" />
+                            Foto com frase
+                          </button>
                           <span className="text-[0.625rem] text-muted-foreground/60 font-body">
                             Prefira o Drive; upload direto dura 30 dias.
                           </span>
@@ -1915,6 +1931,15 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                       >
                         <ImageIcon className="h-4 w-4 text-primary" />
                         {uploadingLocal ? "Enviando..." : "Galeria / PC"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFraseOpen(true)}
+                        disabled={uploadingLocal}
+                        className="flex items-center gap-1.5 rounded-xl border border-border bg-background hover:border-primary/40 hover:bg-muted/40 transition-all px-3 py-2 text-xs font-body font-semibold text-foreground disabled:opacity-50"
+                      >
+                        <Type className="h-4 w-4 text-primary" />
+                        Foto com frase
                       </button>
                       {(uploadingLocal || activeUpload) && (
                         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
@@ -2297,6 +2322,19 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
         subtitle="Mais uma da ideia ao post."
         onDone={() => setShowPublishCeleb(false)}
       />
+
+      {fraseOpen && (
+        <FotoComFrase open={fraseOpen} onOpenChange={setFraseOpen}
+          /* Só foto do nosso storage público: imagem do Drive bloqueia o canvas (CORS). */
+          fotos={mediaList.filter((m) => (m.file_type ?? "").startsWith("image") && !!m.view_url && m.view_url.includes("/storage/v1/object/public/"))
+            .map((m) => ({ id: m.id, url: m.view_url as string, thumb: m.thumbnail_url || (m.view_url as string) }))}
+          assunto={[title, caption].filter(Boolean).join(". ").slice(0, 500)}
+          nome={profile?.name ?? undefined} arroba={previewIdentity.handle ?? undefined}
+          /* Reaproveita o mesmo envio da galeria, que já trata post novo e post salvo. */
+          onUsar={async (f) => {
+            await handleLocalUpload({ target: { files: [f], value: "" } } as unknown as React.ChangeEvent<HTMLInputElement>);
+          }} />
+      )}
 
       <Dialog
         open={open}

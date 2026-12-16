@@ -27,6 +27,7 @@ import {
   Instagram,
   Briefcase,
   PlayCircle,
+  Type,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NavLink } from "@/components/NavLink";
@@ -78,6 +79,7 @@ const groups = [
       { title: "Cria Stories", url: "/app/stories", icon: Clapperboard, feature: "stories" },
       { title: "Tendências", url: "/app/tendencias", icon: TrendingUp, feature: "tendencias" },
       { title: "Cria Prompter", url: "/app/prompter", icon: Video, feature: "prompter" },
+      { title: "Foto com frase", url: "/app/foto-com-frase", icon: Type },
     ],
   },
   {
