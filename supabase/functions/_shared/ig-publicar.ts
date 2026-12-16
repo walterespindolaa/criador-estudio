@@ -370,7 +370,8 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
       if (prep.pendentes > 0 && prep.erros.length === 0) {
         await admin.from('posts').update({ publish_status: esperaNaFila ? 'na_fila' : 'erro',
           publish_error: 'Vídeo ainda processando no Cria. Tente de novo em alguns minutos.',
-          ...(esperaNaFila ? { publicar_em: new Date(Date.now() + 5 * 60_000).toISOString() } : {}) } as never).eq('id', postId);
+          // 2 min (era 5): com o original aceito na hora, a espera é curta (Walter, 16/12/2026).
+          ...(esperaNaFila ? { publicar_em: new Date(Date.now() + 2 * 60_000).toISOString() } : {}) } as never).eq('id', postId);
         return { estado: 'aguardando', mensagem: 'Vídeo ainda processando. Tente de novo em alguns minutos.' };
       }
       if (!prep.ok) {
