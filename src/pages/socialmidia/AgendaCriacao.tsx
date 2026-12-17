@@ -364,7 +364,10 @@ export default function AgendaCriacao() {
     if (id === null) return new Set();
     const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n;
   });
-  // Etapas marcadas no filtro (vazio = todas). Não persiste: é filtro de momento.
+  /* Etapa e Formato começam com TODOS marcados e a pessoa vai tirando
+     (Walter, 17/12/2026: "deixar selecionado todos como padrão e a pessoa vai
+     tirando conforme ela quer, mais fácil"). Por isso os dois Sets guardam o
+     que foi DESMARCADO: vazio = tudo aparece. Não persiste: é filtro de momento. */
   const [etapas, setEtapas] = useState<Set<string>>(new Set());
   const [formatos, setFormatos] = useState<Set<string>>(new Set());
   const toggleFormato = (k: string | null) => setFormatos((prev) => {
@@ -834,8 +837,8 @@ export default function AgendaCriacao() {
       // cronograma). Quem marcou a data quer ver o post naquele dia. Só os posts SEM data
       // ficam exclusivamente na faixa "Em produção" do topo (ver producaoPosts).
       if (postClients.size > 0 && !postClients.has(p.external_client_id)) continue;
-      if (etapas.size > 0 && !etapas.has(p.approval_status ?? "em_producao")) continue;
-      if (formatos.size > 0 && !formatos.has(grupoDoFormato(p.format))) continue;
+      if (etapas.has(p.approval_status ?? "em_producao")) continue;
+      if (formatos.has(grupoDoFormato(p.format))) continue;
       (m.get(p.scheduled_date) ?? m.set(p.scheduled_date, []).get(p.scheduled_date)!).push(p);
     }
     return m;
@@ -861,8 +864,8 @@ export default function AgendaCriacao() {
     for (const p of clientCriaPosts) {
       if (!p.scheduled_date || p.scheduled_date < from || p.scheduled_date > to) continue;
       if (!clientMatches(p.crm_client_id, p.client_name)) continue;
-      if (etapas.size > 0 && !etapas.has(etapaDoCriaPost(p.status))) continue;
-      if (formatos.size > 0 && !formatos.has(grupoDoFormato(p.format))) continue;
+      if (etapas.has(etapaDoCriaPost(p.status))) continue;
+      if (formatos.has(grupoDoFormato(p.format))) continue;
       (m.get(p.scheduled_date) ?? m.set(p.scheduled_date, []).get(p.scheduled_date)!).push(p);
     }
     for (const arr of m.values()) arr.sort((a, b) => (a.scheduled_time ?? "99:99").localeCompare(b.scheduled_time ?? "99:99"));
@@ -880,8 +883,8 @@ export default function AgendaCriacao() {
     return allPosts.filter((p) =>
       !p.scheduled_date
       && (postClients.size === 0 || postClients.has(p.external_client_id))
-      && (etapas.size === 0 || etapas.has(p.approval_status ?? "em_producao"))
-      && (formatos.size === 0 || formatos.has(grupoDoFormato(p.format))));
+      && !etapas.has(p.approval_status ?? "em_producao")
+      && !formatos.has(grupoDoFormato(p.format)));
   }, [allPosts, filters.post, postClients, etapas, formatos]);
 
   // Rolagem horizontal da semana no mobile: abre ancorado na coluna de HOJE.
@@ -1611,14 +1614,14 @@ export default function AgendaCriacao() {
             {ETAPAS_FILTRO.map(([k, label, cor]) => (
               <button key={k} type="button" onClick={() => toggleEtapa(k)}
                 className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6875rem] font-body font-semibold transition-colors",
-                  etapas.has(k) ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
+                  !etapas.has(k) ? "bg-card border-border text-foreground" : "bg-transparent border-dashed border-border text-muted-foreground/60 line-through opacity-60 hover:opacity-100")} aria-pressed={!etapas.has(k)}>
                 <span className="h-2 w-2 rounded-full" style={{ background: cor }} />{label}
               </button>
             ))}
             {etapas.size > 0 && (
               <>
                 <button type="button" onClick={() => toggleEtapa(null)}
-                  className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground">Limpar</button>
+                  className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground">Marcar todos</button>
                 <span className="shrink-0 text-[0.65625rem] font-body text-muted-foreground">mostrando só posts</span>
               </>
             )}
@@ -1630,14 +1633,14 @@ export default function AgendaCriacao() {
             {FORMATOS_FILTRO.map(([k, label]) => (
               <button key={k} type="button" onClick={() => toggleFormato(k)} style={formatColorVars(k)}
                 className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6875rem] font-body font-semibold transition-colors",
-                  formatos.has(k) ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
+                  !formatos.has(k) ? "bg-card border-border text-foreground" : "bg-transparent border-dashed border-border text-muted-foreground/60 line-through opacity-60 hover:opacity-100")} aria-pressed={!formatos.has(k)}>
                 <span className={cn("h-2 w-2 rounded-full", FORMAT_DOT_CLASS)} />{label}
               </button>
             ))}
             {formatos.size > 0 && (
               <>
                 <button type="button" onClick={() => toggleFormato(null)}
-                  className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground">Limpar</button>
+                  className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground">Marcar todos</button>
                 <span className="shrink-0 text-[0.65625rem] font-body text-muted-foreground">mostrando só posts</span>
               </>
             )}
