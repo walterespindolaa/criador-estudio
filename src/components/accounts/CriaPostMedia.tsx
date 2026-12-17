@@ -11,6 +11,7 @@ import { PostMediaCarousel, useProporcaoDaArte } from "@/components/shared/PostM
 import { StoryPreview } from "@/components/accounts/StoryPreview";
 import { CriaPostPublishButton } from "@/components/accounts/CriaPostPublishButton";
 import { SalvarNoCelular } from "@/components/accounts/SalvarNoCelular";
+import { juntarCapa } from "@/lib/salvarNoCelular";
 import { PublicarNoInstagram } from "@/components/shared/PublicarNoInstagram";
 import { RedesSoMaster } from "@/components/shared/RedesSoMaster";
 import { MolduraLinkedIn } from "@/components/shared/MolduraLinkedIn";
@@ -431,7 +432,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
       )}
 
       {/* Celular: todas as mídias pra Galeria de uma vez (no computador não aparece). */}
-      <SalvarNoCelular midias={visiveis} titulo={title} />
+      <SalvarNoCelular midias={juntarCapa(visiveis, comCapa ? capa : null)} titulo={title} />
 
       <div className="flex items-center gap-2 flex-wrap">
         <input ref={imgRef} type="file" accept="image/*,.heic,.heif" multiple hidden onChange={(e) => onPick(e, "image")} />

@@ -1691,11 +1691,11 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                   {/* BAIXAR NA LINHA DA MÍDIA (Walter, 21/10/2026): antes ficava no
                       topo do editor, longe das mídias. */}
                   {!telaLarga && post?.id && driveMedia.length > 0 && (
-                    <span className="ml-auto"><BaixarMidiasDoPost chip postId={post.id} midias={driveMedia} titulo={title} /></span>
+                    <span className="ml-auto"><BaixarMidiasDoPost chip postId={post.id} midias={driveMedia} titulo={title} capa={comCapa ? capaDoPost : null} /></span>
                   )}
                   {telaLarga && (
                     <div className="ml-auto flex items-center gap-1.5 shrink-0">
-                      {post?.id && driveMedia.length > 0 && <BaixarMidiasDoPost chip postId={post.id} midias={driveMedia} titulo={title} />}
+                      {post?.id && driveMedia.length > 0 && <BaixarMidiasDoPost chip postId={post.id} midias={driveMedia} titulo={title} capa={comCapa ? capaDoPost : null} />}
                       {(uploadingLocal || activeUpload) && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
                       <button type="button" onClick={handleDrivePick} disabled={picking}
                         className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 h-7 text-[0.6875rem] font-body text-muted-foreground hover:text-foreground hover:border-primary/40 disabled:opacity-50">

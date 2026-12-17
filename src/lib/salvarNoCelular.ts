@@ -104,3 +104,15 @@ export async function emLotes<T>(itens: T[], limite: number, fazer: (item: T) =>
   };
   await Promise.all(Array.from({ length: Math.min(limite, itens.length) }, trabalhador));
 }
+
+/* CAPA DO REELS JUNTO NO "SALVAR" (Gabriela, 16/12/2026: "não consigo salvar
+   uma capa porque eu anexei lá, então eu perco essa capa"). A capa mora em
+   posts.cover_url, fora das mídias do post, então não entrava no salvar nem
+   no zip. Aqui ela vira mais um item da lista, no fim. */
+export function juntarCapa<T extends MediaLike & { id: string; file_name: string }>(midias: T[], capa: string | null | undefined): Array<T | (MediaLike & { id: string; file_name: string })> {
+  if (!capa) return midias;
+  return [...midias, {
+    id: "capa-do-reels", file_name: "capa.jpg", provider: "storage",
+    view_url: capa, download_url: capa, thumbnail_url: capa, file_type: "image/jpeg",
+  }];
+}
