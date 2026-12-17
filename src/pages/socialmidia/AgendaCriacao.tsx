@@ -47,6 +47,9 @@ import { useAgendaDatas, type AgendaData } from "@/hooks/useAgendaDatas";
 import { confirmar } from "@/components/shared/Confirm";
 // Escalar parceiro no dia de gravação (circuito 11): mesma lista do "Enviar para".
 import { useMeusParceiros, ROTULO_PAPEL } from "@/hooks/useParceiro";
+import { PublicarNoInstagram } from "@/components/shared/PublicarNoInstagram";
+import { useConexaoDoPost, usePublicacaoDoPost } from "@/hooks/usePublicarInstagram";
+import { supabase } from "@/integrations/supabase/client";
 import { nomeExibidoCliente } from "@/lib/cliente-nome";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { parseRefLinks, refLinkHref } from "@/lib/refLinks";
@@ -55,6 +58,8 @@ import { FAIXAS, FAIXA_LABEL, FAIXA_HINT, faixaDoItem, type Faixa } from "@/lib/
 // Regra de cor compartilhada com a aba Tarefas do Cria Gestão (era daqui, virou util).
 import { corDoItem, corDaTarefa as corDaTarefaCompartilhada } from "@/lib/cores-agenda";
 import { ROTULO_ETAPA } from "@/lib/labels";
+import { normalizarFormato } from "@/lib/constants";
+import { FORMAT_DOT_CLASS, formatColorVars } from "@/lib/format-colors";
 
 // Status dos posts na agenda (mesmas cores do kanban de 5 status).
 const POST_STATUS: Record<string, { label: string; cls: string }> = {
@@ -95,6 +100,17 @@ const ETAPAS_FILTRO = [
   ["aprovado", "Aprovado", "#16A34A"],
   ["postado", "Postado", "#64748B"],
 ] as const;
+/* FILTRO POR FORMATO (Gabriela, 17/12/2026: "aqui eu preciso ter o filtro de
+   ver somente story, reels etc"). Soma com o de etapa e o de cliente. Vídeo e
+   Shorts contam como Reels; post sem formato só aparece sem filtro. */
+const FORMATOS_FILTRO: Array<[string, string]> = [
+  ["reels", "Reels"], ["carrossel", "Carrossel"], ["foto", "Estático"], ["story", "Story"],
+];
+const grupoDoFormato = (f: string | null | undefined) => {
+  const n = normalizarFormato(f);
+  return n === "video" || n === "shorts" || n === "reel" ? "reels" : n === "stories" ? "story" : n;
+};
+
 /* O post do Cria DO CLIENTE tem outras etapas (ideia, roteiro, gravando...).
    Pro filtro elas viram a etapa equivalente da agência. */
 const etapaDoCriaPost = (s: string | null | undefined) =>
@@ -350,6 +366,11 @@ export default function AgendaCriacao() {
   });
   // Etapas marcadas no filtro (vazio = todas). Não persiste: é filtro de momento.
   const [etapas, setEtapas] = useState<Set<string>>(new Set());
+  const [formatos, setFormatos] = useState<Set<string>>(new Set());
+  const toggleFormato = (k: string | null) => setFormatos((prev) => {
+    if (k === null) return new Set();
+    const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n;
+  });
   const toggleEtapa = (k: string | null) => setEtapas((prev) => {
     if (k === null) return new Set();
     const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n;
@@ -794,14 +815,14 @@ export default function AgendaCriacao() {
 
   const byDay = useMemo(() => {
     const m = new Map<string, typeof creations>();
-    if (!filters.criacao || etapas.size > 0) return m;
+    if (!filters.criacao || etapas.size > 0 || formatos.size > 0) return m;
     for (const c of creations) {
       if (!clientMatches(c.crm_client_id, c.client_name)) continue;
       (m.get(c.day) ?? m.set(c.day, []).get(c.day)!).push(c);
     }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [creations, filters.criacao, etapas, postClients, selectedCrmIds, selectedNames]);
+  }, [creations, filters.criacao, etapas, formatos, postClients, selectedCrmIds, selectedNames]);
 
   // Posts (Cria Post) com data no período, por dia. Multi-cliente aplicado aqui.
   const postsByDay = useMemo(() => {
@@ -814,10 +835,11 @@ export default function AgendaCriacao() {
       // ficam exclusivamente na faixa "Em produção" do topo (ver producaoPosts).
       if (postClients.size > 0 && !postClients.has(p.external_client_id)) continue;
       if (etapas.size > 0 && !etapas.has(p.approval_status ?? "em_producao")) continue;
+      if (formatos.size > 0 && !formatos.has(grupoDoFormato(p.format))) continue;
       (m.get(p.scheduled_date) ?? m.set(p.scheduled_date, []).get(p.scheduled_date)!).push(p);
     }
     return m;
-  }, [allPosts, from, to, filters.post, postClients, etapas]);
+  }, [allPosts, from, to, filters.post, postClients, etapas, formatos]);
 
   // TAREFA B Posts do Cria do CLIENTE (o kanban pessoal dele), já "prontos" em diante
   // e com data. A social mídia vê pra se organizar, sem precisar entrar no Cria de cada um.
@@ -840,12 +862,13 @@ export default function AgendaCriacao() {
       if (!p.scheduled_date || p.scheduled_date < from || p.scheduled_date > to) continue;
       if (!clientMatches(p.crm_client_id, p.client_name)) continue;
       if (etapas.size > 0 && !etapas.has(etapaDoCriaPost(p.status))) continue;
+      if (formatos.size > 0 && !formatos.has(grupoDoFormato(p.format))) continue;
       (m.get(p.scheduled_date) ?? m.set(p.scheduled_date, []).get(p.scheduled_date)!).push(p);
     }
     for (const arr of m.values()) arr.sort((a, b) => (a.scheduled_time ?? "99:99").localeCompare(b.scheduled_time ?? "99:99"));
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientCriaPosts, from, to, filters.criapost, etapas, postClients, selectedCrmIds, selectedNames]);
+  }, [clientCriaPosts, from, to, filters.criapost, etapas, formatos, postClients, selectedCrmIds, selectedNames]);
 
   // Faixa fixa do topo "Em produção": NUNCA some, independente do período/semana/mês.
   // Agrupa os posts SEM data (em produção ou não): sem dia, não teriam onde aparecer na
@@ -857,8 +880,9 @@ export default function AgendaCriacao() {
     return allPosts.filter((p) =>
       !p.scheduled_date
       && (postClients.size === 0 || postClients.has(p.external_client_id))
-      && (etapas.size === 0 || etapas.has(p.approval_status ?? "em_producao")));
-  }, [allPosts, filters.post, postClients, etapas]);
+      && (etapas.size === 0 || etapas.has(p.approval_status ?? "em_producao"))
+      && (formatos.size === 0 || formatos.has(grupoDoFormato(p.format))));
+  }, [allPosts, filters.post, postClients, etapas, formatos]);
 
   // Rolagem horizontal da semana no mobile: abre ancorado na coluna de HOJE.
   // A coluna é achada por data-dia (não por ref) de propósito: com "Períodos" ligado a
@@ -891,7 +915,7 @@ export default function AgendaCriacao() {
   // Captações da semana exibida, indexadas por dia (YYYY-MM-DD), para aparecerem na grade.
   const capturesByDay = useMemo(() => {
     const m = new Map<string, Capture[]>();
-    if (!filters.capta || etapas.size > 0) return m;
+    if (!filters.capta || etapas.size > 0 || formatos.size > 0) return m;
     for (const c of captures) {
       if (c.status === "cancelada") continue;
       if (c.capture_date < from || c.capture_date > to) continue;
@@ -901,7 +925,7 @@ export default function AgendaCriacao() {
     for (const arr of m.values()) arr.sort((a, b) => (a.capture_time ?? "99:99").localeCompare(b.capture_time ?? "99:99"));
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [captures, from, to, filters.capta, etapas, postClients, selectedCrmIds, selectedNames]);
+  }, [captures, from, to, filters.capta, etapas, formatos, postClients, selectedCrmIds, selectedNames]);
 
   const nameOf = (crmId: string | null, fallback: string | null) =>
     (crmId ? clients.find((c) => c.id === crmId)?.name : null) || fallback || "Cliente";
@@ -914,7 +938,7 @@ export default function AgendaCriacao() {
   // Concluídas ficam de fora: a grade é sobre o que ainda precisa acontecer.
   const tasksByDay = useMemo(() => {
     const m = new Map<string, CrmTask[]>();
-    if (!filters.tarefa || etapas.size > 0) return m;
+    if (!filters.tarefa || etapas.size > 0 || formatos.size > 0) return m;
     const prioOrder: Record<string, number> = { urgente: 0, alta: 1, media: 2, baixa: 3 };
     for (const t of crmTasks) {
       // Concluídas continuam aparecendo (riscadas), pra a social mídia ver o que fechou no dia.
@@ -928,7 +952,7 @@ export default function AgendaCriacao() {
     for (const arr of m.values()) arr.sort((a, b) => (prioOrder[a.priority] ?? 9) - (prioOrder[b.priority] ?? 9));
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [crmTasks, from, to, filters.tarefa, etapas, postClients, selectedCrmIds, selectedNames]);
+  }, [crmTasks, from, to, filters.tarefa, etapas, formatos, postClients, selectedCrmIds, selectedNames]);
 
   // MATERIAIS com prazo no período, por dia (due_date). Material FINALIZADO continua
   // aparecendo, RISCADO, exatamente como a agenda já trata tarefa concluída e captação
@@ -936,7 +960,7 @@ export default function AgendaCriacao() {
   // não quer ver nada de material desliga o chip "Materiais".
   const materialsByDay = useMemo(() => {
     const m = new Map<string, AgendaMaterial[]>();
-    if (!filters.material || etapas.size > 0) return m;
+    if (!filters.material || etapas.size > 0 || formatos.size > 0) return m;
     for (const mat of allMaterials) {
       if (!mat.due_date) continue;
       if (mat.due_date < from || mat.due_date > to) continue;
@@ -947,7 +971,7 @@ export default function AgendaCriacao() {
     for (const arr of m.values()) arr.sort((a, b) => Number(a.status === "finalizado") - Number(b.status === "finalizado"));
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allMaterials, from, to, filters.material, etapas, postClients, selectedCrmIds, selectedNames]);
+  }, [allMaterials, from, to, filters.material, etapas, formatos, postClients, selectedCrmIds, selectedNames]);
 
   // ── ANIVERSÁRIO DO CLIENTE (7º tipo: LEMBRETE, não trabalho) ──────────────────
   // O cadastro guarda dia e mês (crm_clients.birthday grava o ano 2000 só pra caber
@@ -962,7 +986,7 @@ export default function AgendaCriacao() {
   // sumiria três anos seguidos. Em ano bissexto cai no 29 mesmo, e o 28 não repete.
   const birthdaysByDay = useMemo(() => {
     const m = new Map<string, { clientId: string; nome: string; cor: string | null }[]>();
-    if (!filters.aniversario || etapas.size > 0) return m;
+    if (!filters.aniversario || etapas.size > 0 || formatos.size > 0) return m;
     // clienteInativo: encerramento agendado pro futuro ainda conta como ativo.
     const comAniversario = clients.filter((c) => !!c.birthday && !clienteInativo(c));
     if (comAniversario.length === 0) return m;
@@ -981,7 +1005,7 @@ export default function AgendaCriacao() {
     }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clients, days, filters.aniversario, etapas, postClients, selectedCrmIds, selectedNames]);
+  }, [clients, days, filters.aniversario, etapas, formatos, postClients, selectedCrmIds, selectedNames]);
 
   /* DATAS COMEMORATIVAS DOS CLIENTES.
      A informação já existia dentro do cronograma: a social mídia monta a lista,
@@ -995,7 +1019,7 @@ export default function AgendaCriacao() {
      na virada de janeiro. */
   const comemorativasByDay = useMemo(() => {
     const m = new Map<string, ComemorativaDoDia[]>();
-    if (!filters.comemorativa || etapas.size > 0 || datasComemorativas.length === 0) return m;
+    if (!filters.comemorativa || etapas.size > 0 || formatos.size > 0 || datasComemorativas.length === 0) return m;
 
     for (const d of days) {
       const iso = ymd(d);
@@ -1074,7 +1098,7 @@ export default function AgendaCriacao() {
     }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [datasComemorativas, agendaDatas, days, filters.comemorativa, etapas, postClients, selectedCrmIds, selectedNames]);
+  }, [datasComemorativas, agendaDatas, days, filters.comemorativa, etapas, formatos, postClients, selectedCrmIds, selectedNames]);
 
   // Cor do material: a do cliente dono; sem cor, o dourado padrão do tipo. Mesmo helper
   // corDoItem da captação (material não tem cor própria).
@@ -1594,6 +1618,25 @@ export default function AgendaCriacao() {
             {etapas.size > 0 && (
               <>
                 <button type="button" onClick={() => toggleEtapa(null)}
+                  className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground">Limpar</button>
+                <span className="shrink-0 text-[0.65625rem] font-body text-muted-foreground">mostrando só posts</span>
+              </>
+            )}
+          </div>
+        )}
+        {(filters.post || filters.criapost) && (
+          <div data-tour="ag-formato" className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <span className="shrink-0 mr-1 text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Formato</span>
+            {FORMATOS_FILTRO.map(([k, label]) => (
+              <button key={k} type="button" onClick={() => toggleFormato(k)} style={formatColorVars(k)}
+                className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6875rem] font-body font-semibold transition-colors",
+                  formatos.has(k) ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
+                <span className={cn("h-2 w-2 rounded-full", FORMAT_DOT_CLASS)} />{label}
+              </button>
+            ))}
+            {formatos.size > 0 && (
+              <>
+                <button type="button" onClick={() => toggleFormato(null)}
                   className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground">Limpar</button>
                 <span className="shrink-0 text-[0.65625rem] font-body text-muted-foreground">mostrando só posts</span>
               </>
@@ -3519,6 +3562,21 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
   const [caption, setCaption] = useState("");
   const [status, setStatus] = useState<string>("em_producao");
   const [seeded, setSeeded] = useState("");
+  /* AGENDAR PELA AGENDA (Gabriela, 17/12/2026: "queria conseguir agendar posts
+     pela agenda e não só por dentro do cliente. Não aparecer direto ali, mas um
+     botão que eu aperto e aparece as infos pra agendar"). Fechado por padrão; o
+     botão abre o mesmo painel de publicar do Cria Post. Antes de agir, grava a
+     data, a hora e a legenda que estão no popup, pra agendar o que ela vê. */
+  const [agendando, setAgendando] = useState(false);
+  const { data: conexaoIg } = useConexaoDoPost(open ? post?.id : null);
+  const { data: publicacao } = usePublicacaoDoPost(open ? post?.id : null);
+  const podeAgendar = !!conexaoIg?.pode_publicar || !!publicacao?.publish_status;
+  const salvarAntesDeAgendar = async () => {
+    if (!post) return;
+    const { error } = await (supabase as unknown as { from: (t: string) => { update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: Error | null }> } } })
+      .from("posts").update({ title: title.trim() || "Post", scheduled_date: date || null, scheduled_time: time || null, caption: caption.trim() || null }).eq("id", post.id);
+    if (error) { toast.error("Não consegui salvar a data antes de agendar."); throw error; }
+  };
   // Mídias do post só carregam quando o popup está aberto (postId null = query desabilitada).
   // Como só existe 1 PostEditDialog por vez, a query fica naturalmente escopada ao post aberto.
   const { list: media } = useCriaPostMedia(post?.id ?? null);
@@ -3555,6 +3613,7 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
     setTime(((post as { scheduled_time?: string | null }).scheduled_time ?? "")?.slice(0, 5) ?? "");
     setCaption(post.caption ?? "");
     setStatus(post.approval_status ?? "em_producao");
+    setAgendando(false);
   }
   if (!open && seeded) setSeeded("");
   return (
@@ -3663,6 +3722,21 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
               </button>
             )}
           </div>
+
+          {post && podeAgendar && (agendando ? (
+            <div className="rounded-2xl border border-border bg-card p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Agendar no Instagram</p>
+                <button type="button" onClick={() => setAgendando(false)} className="h-9 px-2 rounded-lg text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground">Fechar</button>
+              </div>
+              <PublicarNoInstagram postId={post.id} formato={post.format} aoVivo={{ data: date || null, hora: time || null }} antesDeAgir={salvarAntesDeAgendar} />
+            </div>
+          ) : (
+            <button type="button" onClick={() => setAgendando(true)}
+              className="w-full inline-flex items-center justify-center gap-1.5 h-11 rounded-xl border border-primary/40 text-[0.8125rem] font-body font-semibold text-primary hover:bg-primary/[0.06] transition-colors">
+              <Send className="h-4 w-4" /> {publicacao?.publish_status ? "Ver agendamento no Instagram" : "Agendar no Instagram"}
+            </button>
+          ))}
 
           <button type="button" onClick={onOpenClient} className="inline-flex items-center gap-1 text-[0.6875rem] font-body text-muted-foreground hover:text-primary transition-colors">
             <ExternalLink className="h-3 w-3" /> Abrir no cliente pra editar mídia e roteiro
