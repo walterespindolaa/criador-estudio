@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MoneyInput } from "@/components/shared/MoneyInput";
-import { useAprovarEntrega, useAtualizarCache, useMidiaDaEntrega, usePedidosDoCliente, usePedirAjuste, useProporPrazo, type PedidoDoCliente } from "@/hooks/useParceiro";
-import { hojeBR } from "@/lib/date-br";
+import { useAprovarEntrega, useAtualizarCache, useMidiaDaEntrega, usePedidosDoCliente, usePedirAjuste, type PedidoDoCliente } from "@/hooks/useParceiro";
+import { NovoPrazoAjuste } from "@/components/parceiro/NovoPrazoAjuste";
 import { brlReais } from "@/lib/money";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -53,7 +53,8 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, grande 
   const ajuste = usePedirAjuste();
   const [pedindo, setPedindo] = useState(false);
   const [motivo, setMotivo] = useState("");
-  useEffect(() => { setPedindo(false); setMotivo(""); }, [postId]);
+  const [novaData, setNovaData] = useState("");
+  useEffect(() => { setPedindo(false); setMotivo(""); setNovaData(""); }, [postId]);
   const abrirPedido = () => {
     // Pedido do cliente já entra como motivo: ela só edita se quiser.
     if (pedidoCliente && !motivo.trim()) setMotivo(`O cliente pediu: "${pedidoCliente.texto}"`);
@@ -75,12 +76,13 @@ export function AcoesDeRevisao({ postId, nomeParceiro, compacto = false, grande 
         <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} autoFocus
           placeholder={`O que ${quem} precisa mudar? Junte tudo num texto só.`}
           className="resize-none text-[0.8125rem] bg-card" />
+        <NovoPrazoAjuste id={`prazo-ajuste-${postId}`} valor={novaData} onChange={setNovaData} quem={quem} />
         <div className="flex items-center gap-2 justify-end">
-          <Button size="sm" variant="ghost" className={cn("rounded-xl", alt)} disabled={ocupado} onClick={() => { setPedindo(false); setMotivo(""); }}>
+          <Button size="sm" variant="ghost" className={cn("rounded-xl", alt)} disabled={ocupado} onClick={() => { setPedindo(false); setMotivo(""); setNovaData(""); }}>
             Cancelar
           </Button>
           <Button size="sm" className={cn("rounded-xl", alt, "bg-violet-600 hover:bg-violet-700 text-white")} disabled={ocupado || !motivo.trim()}
-            onClick={() => ajuste.mutate({ postId, motivo }, { onSuccess: () => { setPedindo(false); setMotivo(""); } })}>
+            onClick={() => ajuste.mutate({ postId, motivo, prazo: novaData || null }, { onSuccess: () => { setPedindo(false); setMotivo(""); setNovaData(""); } })}>
             {ajuste.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><RotateCcw className="h-3.5 w-3.5 mr-1" /> Mandar pro {quem}</>}
           </Button>
         </div>
@@ -263,7 +265,6 @@ function AjusteForaDoCria({ postId, aprovacao, nomeParceiro }: {
   postId: string; aprovacao: string | null | undefined; nomeParceiro?: string | null;
 }) {
   const ajuste = usePedirAjuste();
-  const proporPrazo = useProporPrazo();
   const [pedindo, setPedindo] = useState(false);
   const [motivo, setMotivo] = useState("");
   /* NOVA DATA JUNTO DO AJUSTE (Walter, 14/10/2026). Ajuste pedido depois do
@@ -273,15 +274,11 @@ function AjusteForaDoCria({ postId, aprovacao, nomeParceiro }: {
   const [novaData, setNovaData] = useState("");
   const limpar = () => { setPedindo(false); setMotivo(""); setNovaData(""); };
   useEffect(() => { limpar(); }, [postId]);
-  const ocupado = ajuste.isPending || proporPrazo.isPending;
+  const ocupado = ajuste.isPending;
+  // Uma gravação só: a data vai junto do ajuste (16/12/2026), assim o banco não
+  // propõe o prazo automático por cima da data escolhida.
   const mandar = () => {
-    const data = novaData;
-    ajuste.mutate({ postId, motivo: `O cliente pediu: ${motivo.trim()}` }, {
-      onSuccess: () => {
-        if (data) proporPrazo.mutate({ postId, data }, { onSettled: limpar });
-        else limpar();
-      },
-    });
+    ajuste.mutate({ postId, motivo: `O cliente pediu: ${motivo.trim()}`, prazo: novaData || null }, { onSuccess: limpar });
   };
   const quem = nomeParceiro?.split(" ")[0] ?? "o parceiro";
   const aprovado = aprovacao === "aprovado";
@@ -303,17 +300,7 @@ function AjusteForaDoCria({ postId, aprovacao, nomeParceiro }: {
       <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} autoFocus
         placeholder={`O que o cliente pediu? Junte tudo num texto só pra ${quem}.`}
         className="resize-none text-[0.8125rem] bg-card" />
-      <div className="flex items-center gap-2 flex-wrap">
-        <label htmlFor={`nova-data-${postId}`} className="text-[0.75rem] font-body font-semibold text-violet-900">
-          Nova data de entrega
-        </label>
-        <input id={`nova-data-${postId}`} type="date" value={novaData} min={hojeBR()}
-          onChange={(e) => setNovaData(e.target.value)}
-          className="h-8 rounded-lg border border-violet-200 bg-card px-2 text-[0.78125rem] font-body text-foreground" />
-        <span className="text-[0.6875rem] font-body text-muted-foreground">
-          {novaData ? `${quem} topa ou sugere outra.` : "Opcional. Vazio, o prazo fica como está."}
-        </span>
-      </div>
+      <NovoPrazoAjuste id={`nova-data-${postId}`} valor={novaData} onChange={setNovaData} quem={quem} />
       <p className="text-[0.6875rem] font-body text-muted-foreground leading-snug">
         {aprovado ? "A aprovação do cliente é desfeita" : "A peça sai de \"Aguardando cliente\""}: quando {quem} entregar de novo, volta pra você revisar e depois vai pro cliente.
       </p>

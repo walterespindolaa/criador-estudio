@@ -1254,7 +1254,7 @@ export function useResolverPrazoSugerido() {
 export function usePedirAjuste() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { postId: string; motivo: string }) => {
+    mutationFn: async (v: { postId: string; motivo: string; prazo?: string | null }) => {
       const motivo = v.motivo.trim();
       if (!motivo) throw new Error("Escreva o que precisa mudar, consolidado num texto só.");
 
@@ -1278,6 +1278,17 @@ export function usePedirAjuste() {
       const { data: atual } = await sbFrom("posts").select("approval_status").eq("id", v.postId).maybeSingle();
       const reabrir = ["pendente", "aprovado"].includes((atual as { approval_status?: string | null } | null)?.approval_status ?? "");
       const patch: Record<string, unknown> = { producao_status: "ajuste" };
+      /* PRAZO DO AJUSTE (Walter, 16/12/2026: "quem define é a designer ou
+         social media o prazo de ajuste"). A social mídia pode escolher a nova
+         data junto do motivo; vai como proposta e a designer topa ou sugere
+         outra, no mesmo fluxo do prazo da 1ª entrega. Sem data, o banco
+         (ajuste_abre_prazo_novo) propõe hoje + 2 dias quando o prazo antigo
+         já venceu, pra não ficar "atrasou" em quem entregou em dia. */
+      if (v.prazo) {
+        patch.prazo_producao = v.prazo;
+        patch.prazo_status = "proposto";
+        patch.prazo_sugerido = null;
+      }
       if (reabrir) {
         patch.approval_status = "ajuste_solicitado";
         patch.approval_updated_at = new Date().toISOString();
@@ -1287,6 +1298,10 @@ export function usePedirAjuste() {
         .eq("id", v.postId).select("id").maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("Não consegui pedir o ajuste. Recarregue e tente de novo.");
+      if (v.prazo) {
+        const [a, m, d] = v.prazo.split("-");
+        await inserirNaConversaDoParceiro({ post_id: v.postId, author_role: "social_media", content: `Prazo do ajuste: propôs ${d}/${m}/${a}` });
+      }
     },
     onSuccess: () => {
       invalidarQuadrosDePost(qc);

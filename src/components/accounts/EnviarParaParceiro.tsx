@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AlertCircle, Check, Loader2, MessageCircle, RotateCcw, Send, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PedidoPortfolioDoCard } from "./PedidoPortfolioDoCard";
+import { NovoPrazoAjuste } from "@/components/parceiro/NovoPrazoAjuste";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,6 +74,7 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
   useEffect(() => { if (!adiado && urgenteSalvo !== undefined) setEhUrgente(urgenteSalvo); }, [adiado, urgenteSalvo]);
   const [pedindoAjuste, setPedindoAjuste] = useState(false);
   const [motivoAjuste, setMotivoAjuste] = useState("");
+  const [prazoAjuste, setPrazoAjuste] = useState("");
   const [mensagem, setMensagem] = useState("");
   // Observação = posts.notes (o que o card do parceiro mostra). Só aparece com
   // alguém escolhido; no post novo do board ela já tem o campo Observações.
@@ -266,11 +268,12 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
               <Textarea value={motivoAjuste} onChange={(e) => setMotivoAjuste(e.target.value)} rows={3}
                 placeholder="Ex.: trocar a foto do slide 2, aumentar o logo e ajustar a cor do fundo pro tom do brandbook"
                 className="rounded-lg resize-none text-[0.78125rem] bg-background" />
+              <NovoPrazoAjuste id={`prazo-ajuste-enviar-${postId}`} valor={prazoAjuste} onChange={setPrazoAjuste} quem="o parceiro" />
               <Button size="sm" className="w-full rounded-xl bg-orange-600 hover:bg-orange-700"
                 disabled={!motivoAjuste.trim() || pedirAjuste.isPending}
                 onClick={async () => {
-                  await pedirAjuste.mutateAsync({ postId, motivo: motivoAjuste });
-                  setMotivoAjuste(""); setPedindoAjuste(false); setAberto(false);
+                  await pedirAjuste.mutateAsync({ postId, motivo: motivoAjuste, prazo: prazoAjuste || null });
+                  setMotivoAjuste(""); setPrazoAjuste(""); setPedindoAjuste(false); setAberto(false);
                 }}>
                 {pedirAjuste.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Devolver pro parceiro com o motivo"}
               </Button>
