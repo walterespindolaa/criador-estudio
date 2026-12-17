@@ -25,12 +25,12 @@ import {
   type Entrada, type Familia, type LayoutId, type Proporcao,
 } from "@/lib/texto-na-foto";
 
-// escritas_alta ainda não está no types.ts travado: mesmo cast dos outros hooks.
+// escritas_alta e frases_em_alta ainda não estão no types.ts travado: mesmo cast dos outros hooks.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sbFrom = (t: string) => (supabase as any).from(t);
 
-/* Antes do robô rodar a primeira vez: estruturas que mais apareceram no
-   levantamento de 16/12/2026, já em forma de modelo (nada copiado de ninguém). */
+/* Reserva: estruturas comuns de gancho, escritas do zero (nada copiado de ninguém).
+   Completam a lista enquanto a curadoria semanal tem poucas fórmulas. */
 const MODELOS_RESERVA = [
   "POV: você [situação que seu público vive]",
   "Ninguém fala sobre [o lado difícil do seu trabalho]",
@@ -100,29 +100,34 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
   const [enquadre, setEnquadre] = useState({ zoom: 1, x: 0, y: 0 });
   const arraste = useRef<{ px: number; py: number; pos: { x: number; y: number }; enq: { zoom: number; x: number; y: number } } | null>(null);
 
-  // O que está em alta: layouts mais vistos e frases-modelo das últimas 8 semanas.
+  /* O que está em alta (Walter, 16/12/2026: a Gabriela viu frases dela aqui).
+     Layouts: os mais vistos nas capas de hashtag das últimas 8 semanas (a RLS só
+     libera origem 'hashtag'). Frases: só da curadoria (frases_em_alta), que guarda
+     a estrutura usada por 3 contas ou mais, nunca a frase de alguém. */
   const { data: alta } = useQuery({
     queryKey: ["escritas-alta"],
     enabled: open,
     staleTime: 60 * 60 * 1000,
     queryFn: async () => {
       const desde = new Date(Date.now() - 56 * 864e5).toISOString();
-      const { data, error } = await sbFrom("escritas_alta").select("layout, modelo, multiplo")
-        .gte("analisado_em", desde).eq("tem_texto", true).limit(500);
-      if (error) return { ranking: [] as string[], modelos: [] as string[] };
+      const [capas, curadas] = await Promise.all([
+        sbFrom("escritas_alta").select("layout").gte("analisado_em", desde).eq("tem_texto", true).limit(500),
+        sbFrom("frases_em_alta").select("formula").order("contas", { ascending: false })
+          .order("curtidas", { ascending: false }).limit(12),
+      ]);
       const conta: Record<string, number> = {};
-      (data ?? []).forEach((r: { layout: string | null }) => { if (r.layout) conta[r.layout] = (conta[r.layout] ?? 0) + 1; });
+      ((capas.data ?? []) as { layout: string | null }[]).forEach((r) => { if (r.layout) conta[r.layout] = (conta[r.layout] ?? 0) + 1; });
       const ranking = Object.entries(conta).sort((a, b) => b[1] - a[1]).map(([k]) => k);
-      const modelos = Array.from(new Set(((data ?? []) as { modelo: string | null; multiplo: number | null }[])
-        // Serve de modelo: curta e com pouco [colchete]. Manchete de notícia e
-        // catálogo de produto viram um monte de colchetes e ficam de fora.
-        .filter((r) => r.modelo && r.modelo.length <= 110 && (r.modelo.match(/\[/g) ?? []).length <= 3)
-        .sort((a, b) => (b.multiplo ?? 0) - (a.multiplo ?? 0))
-        .map((r) => (r.modelo as string).replace(/\s*\u2014\s*/g, ", ")))).slice(0, 12);
+      const modelos = ((curadas.data ?? []) as { formula: string }[]).map((r) => r.formula.replace(/\s*\u2014\s*/g, ", "));
       return { ranking, modelos };
     },
   });
-  const modelos = alta?.modelos?.length ? alta.modelos : MODELOS_RESERVA;
+  // Nas primeiras semanas a curadoria publica poucas estruturas: completa com as
+  // reservas pra lista não ficar curta (Walter, 16/12/2026).
+  const modelos = useMemo(() => {
+    const curadas = alta?.modelos ?? [];
+    return curadas.length >= 8 ? curadas : Array.from(new Set([...curadas, ...MODELOS_RESERVA])).slice(0, 12);
+  }, [alta?.modelos]);
 
   const ordem = useMemo(() => ordemAutomatica(frase, !!foto, alta?.ranking ?? [], familia), [frase, foto, alta?.ranking, familia]);
   const layout: LayoutId = modo === "auto" ? ordem[passo % ordem.length] : modo;
