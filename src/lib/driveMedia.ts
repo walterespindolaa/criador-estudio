@@ -418,3 +418,16 @@ export async function downloadMediaFile(m: MediaLike, fileName: string): Promise
     return "opened";
   }
 }
+
+/* MINIATURA LEVE DO STORAGE (Walter, 17/12/2026, aprovado o custo do Supabase:
+   US$ 5 a cada 1.000 fotos diferentes por mês, 100 inclusas no Pro). A foto
+   subida pelo celular tem uns 2 MB; o popup da agenda baixava 5 delas inteiras
+   só pra mostrar quadrinhos, e no 4G da Gabriela ficavam em branco. Troca o
+   endereço público do storage pelo de redimensionar (~25 KB). Qualquer outro
+   endereço passa como está. Usar só onde a imagem é pequena na tela. */
+export function miniaturaLeve(url: string | null | undefined, largura = 360): string | null {
+  if (!url) return null;
+  const m = url.match(/^(https:\/\/[^/]+\.supabase\.co)\/storage\/v1\/object\/public\/(.+?)(\?.*)?$/);
+  if (!m || !/\.(jpe?g|png|webp)$/i.test(m[2])) return url;
+  return `${m[1]}/storage/v1/render/image/public/${m[2]}?width=${largura}&quality=70`;
+}

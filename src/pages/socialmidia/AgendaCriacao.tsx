@@ -38,7 +38,7 @@ import { useManagerMaterialsWithDue, useUpdateAgendaMaterial, type AgendaMateria
 // Relatório de produtividade da OPERAÇÃO (semana/mês): quantos posts, captações,
 // tarefas... É daqui da Agenda que a produção é tocada, então o botão mora aqui.
 import { RelatorioProdutividadeDialog } from "@/components/accounts/RelatorioProdutividadeDialog";
-import { isDriveMedia, isDriveUrl, isVideoMedia, getThumbnailUrl, getDriveImageFallbackUrl, downloadMediaFile, mediaDownloadName } from "@/lib/driveMedia";
+import { isDriveMedia, isDriveUrl, isVideoMedia, getThumbnailUrl, getDriveImageFallbackUrl, downloadMediaFile, mediaDownloadName, miniaturaLeve } from "@/lib/driveMedia";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { clienteInativo, clientesParaEscolher } from "@/lib/cliente-status";
 // Data comemorativa cadastrada UMA vez aqui na agenda e espalhada pros clientes
@@ -3528,9 +3528,12 @@ async function copiarLegenda(texto: string) {
 // Vídeo: mostra o frame/ícone de play por cima.
 function AgendaMediaThumb({ m }: { m: CriaMedia }) {
   const video = isVideoMedia(m);
-  const src = getThumbnailUrl(m, 480) || "";
+  const original = getThumbnailUrl(m, 480) || "";
+  // Versão pequena do storage (17/12/2026); se ela falhar, cai na original.
+  const src = video ? original : (miniaturaLeve(original) ?? original);
   const onImgError = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
+    if (src !== original && !img.dataset.orig) { img.dataset.orig = "1"; img.src = original; return; }
     const fb = getDriveImageFallbackUrl(m, 800);
     if (fb && !img.dataset.fb) { img.dataset.fb = "1"; img.src = fb; return; }
     img.style.display = "none";
