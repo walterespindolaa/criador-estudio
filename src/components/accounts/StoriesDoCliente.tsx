@@ -2,12 +2,17 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent 
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, ChevronLeft, ChevronRight, Film, Image as ImageIcon, Images, ListChecks, Loader2, MessageCircle, Plus, Send, Smartphone, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Download, Film, Image as ImageIcon, Images, ListChecks, Loader2, MessageCircle, Plus, Send, Smartphone, StickyNote, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { getThumbnailUrl, isVideoMedia, type MediaLike } from "@/lib/driveMedia";
+import { emLotes, podeSalvarNoCelular, prepararMidia } from "@/lib/salvarNoCelular";
+import { tokenDriveEmCache } from "@/hooks/useGoogleDrive";
+import { SalvarNoCelular } from "@/components/accounts/SalvarNoCelular";
+import { LinksDoClienteStories, useLinksDoCliente } from "@/components/accounts/LinksDoClienteStories";
+import { NotaDoStoryDialog } from "@/components/accounts/NotaDoStoryDialog";
 import { resumoFigurinhas, type OpcoesIg } from "@/hooks/usePublicarInstagram";
 import type { ExternalPost } from "@/hooks/useCriaPost";
 import type { useRecadosDia } from "@/hooks/useRecadosDia";
@@ -27,7 +32,8 @@ import { DIAS_SEMANA as DIAS, ddmm as fmtDia, ehImagemArquivo, ehVideoArquivo, j
 
 const ehStory = (f: string | null | undefined) => /^stor(y|ies)$/i.test(String(f ?? ""));
 
-type PostStory = ExternalPost & { scheduled_time?: string | null; ig_opcoes?: OpcoesIg | null; status?: string | null };
+type PostStory = ExternalPost & { scheduled_time?: string | null; ig_opcoes?: OpcoesIg | null; status?: string | null; notes?: string | null };
+type MidiaStory = MediaLike & { id: string; file_name: string; post_id: string };
 
 /* CLIENTE QUE TEM O CRIA (08/11/2026). Os stories dele moram no Cria dele (a
    mesma base do Kanban do cliente), não nos posts de aprovação por link. Lá o
@@ -61,7 +67,7 @@ function estadoDo(p: PostStory): Estado {
   return { txt: "Rascunho", cls: "bg-muted text-muted-foreground" };
 }
 
-export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, onAbrir, onMover, onMarcarSaiu, onEnviar, podeLink = false, recados, diaInicial, modo = "aprovacao" }: {
+export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, onAbrir, onMover, onMarcarSaiu, onEnviar, onNota, clienteId, podeLink = false, recados, diaInicial, modo = "aprovacao" }: {
   posts: ExternalPost[];
   /** "cria": stories do Cria do próprio cliente (estado pela coluna e pela publicação). */
   modo?: "aprovacao" | "cria";
@@ -81,6 +87,10 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, on
   recados?: ReturnType<typeof useRecadosDia>;
   /** Dia que veio no aviso do sino. */
   diaInicial?: string | null;
+  /** Grava a nota do story (posts.notes, as Observações internas do editor). */
+  onNota?: (id: string, texto: string) => Promise<void>;
+  /** Cliente externo: liga a faixa de links (iFood, WhatsApp...) no topo. */
+  clienteId?: string | null;
 }) {
   const hoje = hojeBR();
   const [inicio, setInicio] = useState(() => segundaDe(diaInicial ?? hoje));
@@ -109,22 +119,28 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, on
 
   // Miniatura: a primeira mídia de cada story da semana.
   const ids = stories.map((p) => p.id).join(",");
-  const { data: capas = {} } = useQuery({
+  // As mídias inteiras vêm junto: o "Salvar" da seleção usa (16/12/2026).
+  const { data: midiasDaSemana } = useQuery({
     queryKey: ["stories-capas", ids],
     enabled: stories.length > 0,
     staleTime: 60_000,
     queryFn: async () => {
       const { data } = await (supabase.from as unknown as (t: string) => ReturnType<typeof supabase.from>)("external_media_refs")
-        .select("post_id, provider, external_file_id, view_url, thumbnail_url, download_url, file_type, file_name, bunny_video_id, position, substituida")
+        .select("id, post_id, provider, external_file_id, view_url, thumbnail_url, download_url, file_type, file_name, bunny_video_id, position, substituida")
         .in("post_id", stories.map((p) => p.id));
-      const mapa: Record<string, { url: string | null; video: boolean }> = {};
-      const linhas = ((data ?? []) as Array<MediaLike & { post_id: string; position: number | null; substituida?: boolean }>)
+      const capas: Record<string, { url: string | null; video: boolean }> = {};
+      const porPost: Record<string, MidiaStory[]> = {};
+      const linhas = ((data ?? []) as Array<MidiaStory & { position: number | null; substituida?: boolean }>)
         .filter((m) => !m.substituida)
         .sort((a, b) => (a.position ?? 999) - (b.position ?? 999));
-      for (const m of linhas) if (!mapa[m.post_id]) mapa[m.post_id] = { url: getThumbnailUrl(m, 360), video: isVideoMedia(m) };
-      return mapa;
+      for (const m of linhas) {
+        if (!capas[m.post_id]) capas[m.post_id] = { url: getThumbnailUrl(m, 360), video: isVideoMedia(m) };
+        (porPost[m.post_id] ??= []).push(m);
+      }
+      return { capas, porPost };
     },
   });
+  const capas = midiasDaSemana?.capas ?? {};
 
   const rascunhos = ehCria
     ? stories.filter((p) => RASCUNHO_CRIA.includes(p.status ?? "ideia"))
@@ -142,11 +158,46 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, on
   const [selecao, setSelecao] = useState<string[] | null>(null);
   const podeMarcar = (p: PostStory) => !jaPublicado(p) && !!p.scheduled_date && p.approval_status !== "arquivado"
     && (ehCria ? RASCUNHO_CRIA.includes(p.status ?? "ideia") : !p.approval_status || ["em_producao", "ajuste_solicitado"].includes(p.approval_status));
+  /* SALVAR OS MARCADOS (Gabriela, 16/12/2026: "consegui selecionar, mas salvar a
+     mídia quando estou visualizando naquela parte dos stories precisa
+     revisar"). A seleção só servia pra mandar pra aprovação, então o story já
+     aprovado nem marcava. Agora marca qualquer story com mídia: "Mandar" leva
+     só os que podem ir pro cliente, "Salvar" baixa as mídias de todos. */
+  const temMidia = (p: PostStory) => !!midiasDaSemana?.porPost[p.id]?.length;
+  const podeSelecionar = (p: PostStory) => podeMarcar(p) || (!!p.scheduled_date && temMidia(p));
   const marcadosValidos = marcados.filter((id) => (posts as PostStory[]).some((p) => p.id === id && podeMarcar(p)));
+  const midiasMarcadas = useMemo(() => {
+    const ordem = stories.filter((p) => marcados.includes(p.id));
+    return ordem.flatMap((p) => midiasDaSemana?.porPost[p.id] ?? []);
+  }, [stories, marcados, midiasDaSemana]);
+  const [celular] = useState(podeSalvarNoCelular);
+  const [baixando, setBaixando] = useState<{ feitos: number; total: number } | null>(null);
+  // Computador: baixa arquivo por arquivo pelo mesmo proxy do celular (tem CORS
+  // e acerta o tipo). O navegador pergunta uma vez se libera vários downloads.
+  const baixarNoComputador = async () => {
+    const lista = midiasMarcadas;
+    if (!lista.length) return;
+    const token = tokenDriveEmCache();
+    let feitos = 0; let falhas = 0;
+    setBaixando({ feitos: 0, total: lista.length });
+    await emLotes(lista, 2, async (m) => {
+      try {
+        const f = await prepararMidia(m, `stories ${titulo}`, lista.indexOf(m), token);
+        const url = URL.createObjectURL(f);
+        const a = document.createElement("a"); a.href = url; a.download = f.name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      } catch { falhas += 1; }
+      feitos += 1; setBaixando({ feitos, total: lista.length });
+    });
+    setBaixando(null);
+    if (falhas) toast.error(`${falhas} ${falhas === 1 ? "mídia não baixou" : "mídias não baixaram"}. Abra o story e baixe por lá.`);
+    else toast.success(lista.length === 1 ? "Mídia baixada." : `${lista.length} mídias baixadas.`);
+  };
   const pararDeMarcar = () => { setMarcando(false); setMarcados([]); };
   // Tudo marcado: desmarca. Senão, completa o que falta.
   const alternar = (ids: string[]) => setMarcados((m) => (ids.every((id) => m.includes(id)) ? m.filter((id) => !ids.includes(id)) : [...new Set([...m, ...ids])]));
-  const idsMarcaveis = (dia?: string) => stories.filter((p) => (!dia || p.scheduled_date === dia) && podeMarcar(p)).map((p) => p.id);
+  const idsMarcaveis = (dia?: string) => stories.filter((p) => (!dia || p.scheduled_date === dia) && podeSelecionar(p)).map((p) => p.id);
   const botaoMarcar = (ids: string[], nome: string) => {
     if (!ids.length) return null;
     const todos = ids.every((id) => marcados.includes(id));
@@ -274,12 +325,15 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, on
     );
   };
 
+  const [notaDe, setNotaDe] = useState<PostStory | null>(null);
+  const { data: linksCliente = [] } = useLinksDoCliente(clienteId);
+
   const card = (p: PostStory) => {
     const atrasado = naoSaiu(p, hoje);
     const st = atrasado ? { txt: "Não saiu", cls: "bg-red-100 text-red-800" } : estado(p);
     const capa = capas[p.id];
     const fig = resumoFigurinhas(p.ig_opcoes?.figurinhas);
-    const marcavel = marcando && podeMarcar(p);
+    const marcavel = marcando && podeSelecionar(p);
     const marcado = marcavel && marcados.includes(p.id);
     return (
       <div key={p.id} className="relative w-full min-w-0">
@@ -310,6 +364,20 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, on
         <p className="mt-1 px-0.5 text-[0.71875rem] font-body font-semibold leading-tight line-clamp-2 text-foreground">{p.title || "Story"}</p>
         <span className={cn("mt-1 inline-block rounded-full px-1.5 py-0.5 text-[0.625rem] font-body font-bold", st.cls)}>{st.txt}</span>
       </button>
+      {/* NOTA DO STORY (Gabriela, 16/12/2026: "uma observação tipo como se fosse
+          uma nota ali no Stories, ou 'aqui vai o link do iFood'"). É o mesmo
+          campo das Observações do editor: o cliente não vê. */}
+      {!marcando && (p.notes?.trim() ? (
+        <button type="button" disabled={!onNota || !podeEditar} onClick={() => setNotaDe(p)}
+          className="mt-1 flex w-full items-start gap-1 rounded-lg bg-amber-100 px-1.5 py-1 text-left text-[0.6875rem] font-body font-semibold leading-snug text-amber-950 hover:bg-amber-200/70 disabled:hover:bg-amber-100">
+          <StickyNote className="mt-0.5 h-3 w-3 shrink-0" /><span className="line-clamp-3 break-words">{p.notes}</span>
+        </button>
+      ) : onNota && podeEditar && (
+        <button type="button" onClick={() => setNotaDe(p)}
+          className="mt-0.5 flex min-h-[32px] w-full items-center gap-1 rounded-lg px-1.5 text-[0.6875rem] font-body font-bold text-muted-foreground hover:bg-muted hover:text-foreground">
+          <StickyNote className="h-3 w-3 shrink-0" /> Nota
+        </button>
+      ))}
       </div>
     );
   };
@@ -368,10 +436,11 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, on
           </div>
         )}
       </div>
+      {clienteId && <LinksDoClienteStories clientId={clienteId} podeEditar={podeEditar} />}
       {marcando ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="mr-auto text-[0.8125rem] font-body text-muted-foreground">
-            {idsMarcaveis().length ? "Toque nos stories que vão pra aprovação." : "Nenhum story desta semana pra mandar."}
+            {idsMarcaveis().length ? "Toque nos stories pra mandar pra aprovação ou salvar as mídias." : "Nenhum story desta semana pra marcar."}
           </p>
           {botaoMarcar(idsMarcaveis(), "Semana toda")}
         </div>
@@ -420,7 +489,7 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, on
                 <span className="block text-[0.625rem] font-bold uppercase">{DIAS[i]}</span>
                 <span className="block text-[0.9375rem] font-display font-bold leading-tight">{parseDateOnly(dia).getDate()}</span>
                 <span className={cn("block text-[0.625rem]", diaCel === dia ? "opacity-80" : "text-muted-foreground")}>
-                  {marcando && qtd ? `${stories.filter((p) => p.scheduled_date === dia && marcadosValidos.includes(p.id)).length}/${qtd}` : qtd || "·"}
+                  {marcando && qtd ? `${stories.filter((p) => p.scheduled_date === dia && marcados.includes(p.id)).length}/${qtd}` : qtd || "·"}
                 </span>
                 {recadosDo(dia).some((r) => r.autor === "cliente" && !r.resolvido_em) && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500" aria-label="Recado do cliente" />}
               </button>
@@ -460,12 +529,28 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, on
       {marcando && createPortal(
         <div className="fixed inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 rounded-2xl bg-foreground px-4 py-3 text-background shadow-2xl md:inset-x-auto md:bottom-5 md:left-1/2 md:w-[min(520px,calc(100vw-8rem))] md:-translate-x-1/2">
           <p aria-live="polite" className="min-w-0 flex-1 text-[0.8125rem] font-body font-extrabold">
-            {marcadosValidos.length === 0 ? "Nenhum marcado" : `${marcadosValidos.length} ${marcadosValidos.length === 1 ? "marcado" : "marcados"}`}
+            {marcados.length === 0 ? "Nenhum marcado" : `${marcados.length} ${marcados.length === 1 ? "marcado" : "marcados"}`}
           </p>
-          <Button type="button" size="sm" className="min-h-[40px] shrink-0 rounded-full" disabled={!marcadosValidos.length}
-            onClick={() => { setSelecao(marcadosValidos); setEnviarAberto(true); }}>
-            <Send className="mr-1.5 h-3.5 w-3.5" /> Mandar pra aprovação
-          </Button>
+          {/* Salvar: celular manda pra Galeria; computador baixa os arquivos. */}
+          {celular ? (
+            <SalvarNoCelular midias={midiasMarcadas} titulo={`stories ${titulo}`} gatilho={(abrir) => (
+              <Button type="button" size="sm" className="min-h-[40px] shrink-0 rounded-full bg-background text-foreground hover:bg-background/90" onClick={abrir}>
+                <Download className="mr-1.5 h-3.5 w-3.5" /> Salvar
+              </Button>
+            )} />
+          ) : (
+            <Button type="button" size="sm" className="min-h-[40px] shrink-0 rounded-full bg-background text-foreground hover:bg-background/90" disabled={!midiasMarcadas.length || !!baixando}
+              onClick={() => void baixarNoComputador()}>
+              {baixando ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {baixando.feitos} de {baixando.total}</>
+                : <><Download className="mr-1.5 h-3.5 w-3.5" /> Salvar{midiasMarcadas.length ? ` (${midiasMarcadas.length})` : ""}</>}
+            </Button>
+          )}
+          {podeEditar && (
+            <Button type="button" size="sm" className="min-h-[40px] shrink-0 rounded-full" disabled={!marcadosValidos.length}
+              onClick={() => { setSelecao(marcadosValidos); setEnviarAberto(true); }}>
+              <Send className="mr-1.5 h-3.5 w-3.5" /> Mandar{marcadosValidos.length && marcadosValidos.length !== marcados.length ? ` (${marcadosValidos.length})` : ""}
+            </Button>
+          )}
         </div>, document.body)}
 
       <input ref={inputRef} type="file" multiple hidden accept={ehCria ? "image/*,.heic,.heif" : "image/*,video/*,.heic,.heif"} onChange={(e) => void subirFotos(e)} />
@@ -483,6 +568,7 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, on
           if (selecao) pararDeMarcar();
           return url;
         }} />
+      {onNota && <NotaDoStoryDialog story={notaDe} links={linksCliente} onFechar={() => setNotaDe(null)} onSalvar={onNota} />}
       {recados && <RecadosDoDiaDialog dia={recadosDe} onFechar={() => setRecadosDe(null)} dados={recados} podeEditar={podeEditar} />}
     </div>
   );

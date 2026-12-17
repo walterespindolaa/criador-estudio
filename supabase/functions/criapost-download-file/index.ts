@@ -142,7 +142,16 @@ Deno.serve(async (req) => {
       const src = ref.download_url || ref.view_url;
       if (!src) return json({ error: "Arquivo indisponível." }, 404);
       if (!fetchHostAllowed(src)) return json({ error: "Origem do arquivo não permitida." }, 400);
-      upstream = await fetch(src);
+      /* FOTO COLADA DO DRIVE (Gabriela, 16/12/2026: "não consigo salvar os
+         stories"). O link guardado é o /view, que devolve a PÁGINA do Drive,
+         não a foto; o celular recusava como "não é foto nem vídeo". Com o id
+         do arquivo, baixa o original pelo mesmo caminho do vídeo. */
+      const driveId = driveIdDe(src);
+      upstream = driveId ? await baixarDoDrive(driveId, typeof drive_token === "string" ? drive_token : null) : await fetch(src);
+      if (driveId && (upstream.headers.get("content-type") ?? "").includes("text/html")) {
+        try { await upstream.body?.cancel(); } catch { /* ignore */ }
+        return json({ error: "O Drive não liberou esse arquivo. Ele precisa estar como \"qualquer pessoa com o link\"." }, 422);
+      }
       if (!upstream.ok || !upstream.body) return json({ error: `Falha ao buscar arquivo (${upstream.status}).` }, 502);
     }
 

@@ -1132,7 +1132,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
         <TabsContent value="stories">
           {/* Cliente com Cria: os stories moram no Cria dele (08/11/2026). */}
           {criaOwnerId ? (
-            <StoriesDoClienteCria criaOwnerId={criaOwnerId} podeEditar={permPost.podeEditar} />
+            <StoriesDoClienteCria criaOwnerId={criaOwnerId} podeEditar={permPost.podeEditar} clienteId={client.id} />
           ) : (
           <StoriesDoCliente
             posts={posts}
@@ -1140,6 +1140,13 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
             onNovo={(dia) => void openNew(dia, "story")}
             onSubirArquivo={criarStoryComArquivo}
             onAbrir={openEdit}
+            clienteId={client.id}
+            onNota={async (id, texto) => {
+              // Nota do story = Observações internas do post (Gabriela, 16/12/2026). Só esta coluna.
+              const { error } = await supabase.from("posts").update({ notes: texto || null } as never).eq("id", id);
+              if (error) throw error;
+              invalidatePostsEverywhere(qc, agencyOwnerId, client.id);
+            }}
             onMover={(id, dia) => setDate.mutate({ id, scheduled_date: dia })}
             onMarcarSaiu={(id) => moveStatus.mutate({ id, approval_status: "postado" }, { onSuccess: () => toast.success("Marcado como postado.") })}
             podeLink={permPost.podeTotal}

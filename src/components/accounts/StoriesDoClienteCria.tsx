@@ -18,17 +18,17 @@ import type { ExternalPost } from "@/hooks/useCriaPost";
    Cria do cliente, com o mesmo editor do Kanban do cliente, escopado pela conta
    dele (ScopedAccountProvider, acesso pelo RLS is_account_member).
    ═══════════════════════════════════════════════════════════════════════════ */
-export function StoriesDoClienteCria({ criaOwnerId, podeEditar }: { criaOwnerId: string; podeEditar: boolean }) {
+export function StoriesDoClienteCria({ criaOwnerId, podeEditar, clienteId }: { criaOwnerId: string; podeEditar: boolean; clienteId?: string | null }) {
   return (
     <ScopedAccountProvider ownerId={criaOwnerId}>
       <UploadProgressProvider>
-        <Grade podeEditar={podeEditar} />
+        <Grade podeEditar={podeEditar} clienteId={clienteId} />
       </UploadProgressProvider>
     </ScopedAccountProvider>
   );
 }
 
-function Grade({ podeEditar }: { podeEditar: boolean }) {
+function Grade({ podeEditar, clienteId }: { podeEditar: boolean; clienteId?: string | null }) {
   const { activeAccountId } = useActiveAccount();
   const { posts, createPost, updatePost, deletePost } = usePosts();
   const { pillars } = usePillars();
@@ -61,6 +61,8 @@ function Grade({ podeEditar }: { podeEditar: boolean }) {
         onNovo={(dia) => { setPost(null); setDataNova(dia); setAberto(true); }}
         onAbrir={(p) => { setPost(posts.find((x) => x.id === p.id) ?? null); setDataNova(undefined); setAberto(true); }}
         onMover={(id, dia) => updatePost.mutate({ id, updates: { scheduled_date: dia } }, { onError: () => toast.error("Não consegui mudar a data.") })}
+        clienteId={clienteId}
+        onNota={async (id, texto) => { await updatePost.mutateAsync({ id, updates: { notes: texto || null } }); }}
         onMarcarSaiu={(id) => updatePost.mutate({ id, updates: { status: "publicado" } }, {
           onSuccess: () => toast.success("Marcado como publicado."), onError: () => toast.error("Não consegui marcar. Tente de novo."),
         })}
