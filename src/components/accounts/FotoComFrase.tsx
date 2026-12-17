@@ -9,10 +9,11 @@
    O desenho é o de src/lib/texto-na-foto.ts. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download, ImagePlus, Loader2, RefreshCw, Sparkles, Type, Wand2 } from "lucide-react";
+import { Download, ImagePlus, Loader2, RefreshCw, Sparkles, Type, Wand2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,6 +61,10 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
   inline?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // A prévia nasce depois da tela inicial (e muda de lugar no celular): guardar o
+  // elemento em estado faz o desenho rodar de novo quando ele aparece.
+  const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
+  const prenderCanvas = (el: HTMLCanvasElement | null) => { canvasRef.current = el; setCanvasEl(el); };
   const celRef = useRef<HTMLInputElement>(null);
   const [foto, setFoto] = useState<HTMLImageElement | null>(null);
   const [fotoSel, setFotoSel] = useState<string | null>(null);
@@ -143,7 +148,7 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
     c.width = LARGURA; c.height = alturaDe(proporcao);
     const ctx = c.getContext("2d");
     if (ctx) desenhar(ctx, { layout, proporcao, frase, foto, cor: corFinal, corTexto: corTexto || undefined, transparencia: transp / 100, nome, arroba, escurecer: escurecer ? 0.3 : 0, posTexto, enquadre });
-  }, [layout, proporcao, frase, foto, corFinal, corTexto, transp, posTexto, enquadre, nome, arroba, escurecer, fontesOk, open]);
+  }, [layout, proporcao, frase, foto, corFinal, corTexto, transp, posTexto, enquadre, nome, arroba, escurecer, fontesOk, open, canvasEl]);
 
   async function escolherFoto(origem: File | string, id: string) {
     setAbrindoFoto(true);
@@ -250,9 +255,15 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
       onChange={(e) => { const f = e.target.files?.[0]; if (f) { setComecou(true); void escolherFoto(f, "celular"); } e.target.value = ""; }} />
   );
 
+  /* CELULAR (Walter, 16/12/2026: "esta otimizado para o mobile?"): a prévia fica
+     pequena e grudada no topo, com os ajustes rolando embaixo. Assim a pessoa troca
+     cor ou layout e vê na hora, sem rolar de volta. No computador ela fica do lado. */
+  const celular = useIsMobile();
+  const compacta = !inline || celular;
   const canvas = (
-    <div className="mx-auto w-full" style={{ maxWidth: proporcao === "9:16" ? 230 : 300 }}>
-      <canvas ref={canvasRef} aria-label="Prévia da imagem. Arraste para mudar a posição"
+    <div className={compacta ? "shrink-0" : "mx-auto w-full"}
+      style={compacta ? { width: proporcao === "9:16" ? 104 : 140 } : { maxWidth: proporcao === "9:16" ? 230 : 300 }}>
+      <canvas ref={prenderCanvas} aria-label="Prévia da imagem. Arraste para mudar a posição"
         className={cn("w-full h-auto rounded-2xl border border-border shadow-sm bg-muted touch-none select-none", podeArrastar && "cursor-move")}
         onPointerDown={aoApertar} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar} />
     </div>
@@ -286,6 +297,56 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
           <button type="button" className="ml-2 font-bold text-primary hover:underline" onClick={() => setPasso((p) => p + 1)}>Ver outro</button>
         )}
       </p>
+    </div>
+  );
+
+  const previaCompacta = (
+    <div className="flex gap-3 items-start">
+      {canvas}
+      <div className="flex-1 min-w-0 flex flex-col gap-2">
+        <div className="flex gap-1.5">
+          <div className="flex flex-1 rounded-xl border-[1.5px] border-border overflow-hidden" role="group" aria-label="O que o arraste move">
+            <button type="button" className={cn(segmento(alvo === "texto"), "px-1 py-1.5 text-[0.75rem]")} aria-pressed={alvo === "texto"} onClick={() => setAlvo("texto")}>Texto</button>
+            <button type="button" className={cn(segmento(alvo === "foto"), "px-1 py-1.5 text-[0.75rem]")} aria-pressed={alvo === "foto"} disabled={!foto} onClick={() => setAlvo("foto")}>Foto</button>
+          </div>
+          <button type="button" title="Voltar ao padrão" aria-label="Voltar ao padrão"
+            className="grid place-items-center h-[34px] w-[34px] rounded-xl border-[1.5px] border-border bg-card text-muted-foreground shrink-0"
+            onClick={() => { setPosTexto({ x: 0, y: 0 }); setEnquadre({ zoom: 1, x: 0, y: 0 }); }}><RefreshCw className="h-3.5 w-3.5" /></button>
+        </div>
+        {alvo === "foto" && foto ? (
+          <input type="range" min={100} max={300} step={5} value={Math.round(enquadre.zoom * 100)}
+            onChange={(e) => setEnquadre((q) => ({ ...q, zoom: Number(e.target.value) / 100 }))}
+            className="w-full accent-primary" aria-label="Zoom da foto" />
+        ) : (
+          <p className="text-[0.71875rem] font-body text-muted-foreground leading-snug">
+            {alvo === "texto" && textoFixo ? "Texto preso neste layout. Dá pra mover a foto." : "Arraste na prévia pra mudar de lugar."}
+          </p>
+        )}
+        <p className="text-[0.71875rem] font-body text-muted-foreground truncate">
+          {LAYOUTS.find((l) => l.id === layout)?.nome}
+          {modo === "auto" && ordem.length > 1 && (
+            <button type="button" className="ml-1.5 font-bold text-primary" onClick={() => setPasso((p) => p + 1)}>Ver outro</button>
+          )}
+        </p>
+        <div className="flex flex-col gap-1.5">
+          {onUsar && (
+            <Button type="button" size="sm" className="rounded-full h-9" disabled={!!salvando} onClick={usar}>
+              {salvando === "usar" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Usar no post
+            </Button>
+          )}
+          <Button type="button" size="sm" variant={onUsar ? "outline" : "default"} className="rounded-full h-9" disabled={!!salvando} onClick={baixar}>
+            {salvando === "baixar" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const abas = (
+    <div className="flex rounded-xl border-[1.5px] border-border overflow-hidden" role="tablist" aria-label="Ajustes">
+      {([["frase", "Foto e frase"], ["estilo", "Estilo"], ["cores", "Cores"]] as const).map(([k, t]) => (
+        <button key={k} type="button" role="tab" aria-selected={aba === k} className={segmento(aba === k)} onClick={() => setAba(k)}>{t}</button>
+      ))}
     </div>
   );
 
@@ -360,9 +421,9 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
         ))}
       </div>
       <p className={cn(rotulo, "pt-1")}>Layout</p>
-      <div className={cn(inline ? "grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2" : "flex gap-2 overflow-x-auto pb-1")}>
+      <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
         <button type="button" onClick={() => { setModo("auto"); setPasso(0); }}
-          className={cn("flex flex-col gap-1 text-left", !inline && "shrink-0 w-[76px]")}>
+          className="flex flex-col gap-1 text-left min-w-0">
           <span className={cn("grid place-items-center rounded-xl border-[1.5px] bg-primary/10 text-primary", proporcao === "9:16" ? "aspect-[9/16]" : "aspect-[4/5]",
             modo === "auto" ? "border-primary ring-2 ring-primary/30" : "border-border")}>
             <Wand2 className="h-5 w-5" />
@@ -371,7 +432,7 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
         </button>
         {LAYOUTS.filter((l) => (!familia || l.familia === familia) && (foto || !PRECISA_FOTO.has(l.id))).map((l) => (
           <button key={l.id} type="button" title={l.dica} onClick={() => setModo(l.id)}
-            className={cn("flex flex-col gap-1 text-left", !inline && "shrink-0 w-[76px]")}>
+            className="flex flex-col gap-1 text-left min-w-0">
             <Miniatura layout={l.id} base={base} ativo={modo === l.id} prontas={fontesOk} />
             <span className="text-[0.6875rem] font-body font-semibold leading-tight truncate">{l.nome}</span>
           </button>
@@ -426,6 +487,8 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
     </div>
   );
 
+  const conteudoAba = aba === "frase" ? <>{secFoto}{secFrase}</> : aba === "estilo" ? secEstilo : secCores;
+
   if (inline) {
     if (emInicio) {
       return (
@@ -464,6 +527,16 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
         </div>
       );
     }
+    if (celular) {
+      return (
+        <div className="flex flex-col gap-3">
+          {inputFoto}
+          {/* Gruda logo abaixo do topo do app (56px + a área segura do celular). */}
+          <section className="sticky top-[calc(var(--topo-app)+57px)] z-30 rounded-[22px] bg-card border border-border p-3 shadow-sm">{previaCompacta}</section>
+          <section className="rounded-[22px] bg-card border border-border p-4 flex flex-col gap-4 min-w-0">{abas}{conteudoAba}</section>
+        </div>
+      );
+    }
     return (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)] md:items-start">
         {inputFoto}
@@ -472,32 +545,25 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
           {posicao}
           {botoes}
         </section>
-        <section className="rounded-[22px] bg-card border border-border p-4 md:p-5 flex flex-col gap-4 min-w-0">
-          <div className="flex rounded-xl border-[1.5px] border-border overflow-hidden" role="tablist" aria-label="Ajustes">
-            {([["frase", "Foto e frase"], ["estilo", "Estilo"], ["cores", "Cores"]] as const).map(([k, t]) => (
-              <button key={k} type="button" role="tab" aria-selected={aba === k} className={segmento(aba === k)} onClick={() => setAba(k)}>{t}</button>
-            ))}
-          </div>
-          {aba === "frase" && <>{secFoto}{secFrase}</>}
-          {aba === "estilo" && secEstilo}
-          {aba === "cores" && secCores}
-        </section>
+        <section className="rounded-[22px] bg-card border border-border p-4 md:p-5 flex flex-col gap-4 min-w-0">{abas}{conteudoAba}</section>
       </div>
     );
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-4 gap-4 max-h-[92dvh] overflow-y-auto rounded-[22px]">
-        <DialogHeader><DialogTitle className="font-display font-extrabold">Foto com frase</DialogTitle></DialogHeader>
+      <DialogContent className="max-w-md p-0 gap-0 max-h-[92dvh] overflow-y-auto rounded-[22px]">
         {inputFoto}
-        {canvas}
-        {posicao}
-        {secFoto}
-        {secFrase}
-        {secEstilo}
-        {secCores}
-        {botoes}
+        {/* Dentro do post: mesma ideia do celular, prévia grudada em cima e abas embaixo. */}
+        <div className="sticky top-0 z-10 bg-background border-b border-border p-4 pb-3 flex flex-col gap-3">
+          {/* O X padrão da janela fica embaixo do cabeçalho grudado: este acompanha a rolagem. */}
+          <div className="flex items-center justify-between gap-2">
+            <DialogHeader><DialogTitle className="font-display font-extrabold text-left">Foto com frase</DialogTitle></DialogHeader>
+            <DialogClose className="grid h-9 w-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Fechar"><X className="h-4 w-4" /></DialogClose>
+          </div>
+          {previaCompacta}
+        </div>
+        <div className="p-4 flex flex-col gap-4">{abas}{conteudoAba}</div>
       </DialogContent>
     </Dialog>
   );
