@@ -400,10 +400,11 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
   const nPrivados = ordered.filter((m) => privados.has(m.id) && !sai.has(m.id)).length;
   const aspect = postAspect(platform, format);
   const vertical = aspect === "9 / 16";
-  // Arte 3:4 (1080x1440): o app do Instagram aceita, a publicação automática não
-  // (documentação da Meta, conferida em 03/12/2026). Avisa antes do dia de sair.
+  // Arte 3:4 (1080x1440): desde 21/12/2026 a publicação automática completa as
+  // laterais até 4:5 sozinha (ig-midia.ts, completarPara45). Só avisa quando a
+  // arte é mais alta que 3:4, que a API do Instagram não aceita de jeito nenhum.
   const proporcaoDaArte = useProporcaoDaArte(visiveis[0], aspect === "4 / 5" && !redeDeFora);
-  const arteAltaDemais = proporcaoDaArte !== null && proporcaoDaArte < 0.79;
+  const arteAltaDemais = proporcaoDaArte !== null && proporcaoDaArte < 0.74;
   const isStory = (format || "").toLowerCase() === "story";
   const h = handle ? (handle.startsWith("@") ? handle : "@" + handle) : "@cliente";
   // Normaliza a legenda pra prévia: tira espaços no fim de cada linha, colapsa
@@ -688,7 +689,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
 
       {arteAltaDemais && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[0.75rem] font-body text-amber-900">
-          Arte mais alta que 4:5. Pelo celular o Instagram aceita 3:4, mas a publicação automática do Cria não passa. Pra agendar por aqui, exporte em 1080x1350.
+          Arte mais alta que 3:4. A publicação automática do Instagram não aceita esse formato no feed. Pra agendar por aqui, exporte em 1080x1440 (3:4) ou 1080x1350 (4:5).
         </p>
       )}
 
