@@ -1,11 +1,12 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HardDrive, ImagePlus, Loader2, Play, Trash2 } from "lucide-react";
+import { Download, HardDrive, ImagePlus, Loader2, Play, Trash2 } from "lucide-react";
 import { useGoogleDrive } from "@/hooks/useGoogleDrive";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { confirmar } from "@/components/shared/Confirm";
+import { salvarArquivo } from "@/lib/salvarArquivo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CAPA DO REELS (Walter, 28/09/2026)
@@ -75,6 +76,48 @@ export async function subirImagemDeCapa(arquivo: File, prefixo: string): Promise
   if (upErr) throw new Error(upErr.message);
   const { data: pub } = supabase.storage.from("media").getPublicUrl(caminho);
   return pub.publicUrl;
+}
+
+/* BAIXAR A CAPA (Walter, 21/12/2026: "não consigo ainda baixar a capa do
+   reels"). O card tinha trocar, Drive e lixeira, mas nenhum jeito de pegar a
+   imagem de volta. A capa já fica baixada em memória assim que aparece: o
+   celular só abre o menu de compartilhar logo depois do toque, e esperar o
+   download no meio fazia o "Salvar imagem" do iPhone não abrir.
+   No celular vai pro menu de compartilhar (Salvar imagem, direto na Galeria);
+   no app de loja e no computador, salvarArquivo resolve. */
+function useBaixarCapa(capa: string | null | undefined) {
+  const pronta = useRef<{ url: string; blob: Blob } | null>(null);
+  const [baixando, setBaixando] = useState(false);
+  useEffect(() => {
+    if (!capa) return;
+    let vivo = true;
+    fetch(capa).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (vivo && b) pronta.current = { url: capa, blob: b }; }).catch(() => {});
+    return () => { vivo = false; };
+  }, [capa]);
+  const baixar = async () => {
+    if (!capa) return;
+    setBaixando(true);
+    try {
+      let blob = pronta.current?.url === capa ? pronta.current.blob : null;
+      if (!blob) {
+        const r = await fetch(capa);
+        if (!r.ok) throw new Error();
+        blob = await r.blob();
+      }
+      const arquivo = new File([blob], "capa-do-reels.jpg", { type: "image/jpeg" });
+      const toque = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+      if (toque && navigator.canShare?.({ files: [arquivo] })) {
+        try { await navigator.share({ files: [arquivo], title: "Capa do Reels" }); return; }
+        catch (e) { if ((e as { name?: string })?.name === "AbortError") return; }
+      }
+      await salvarArquivo(blob, "capa-do-reels.jpg", "Capa do Reels");
+    } catch {
+      toast.error("Não consegui baixar a capa.");
+    } finally {
+      setBaixando(false);
+    }
+  };
+  return { baixar, baixando };
 }
 
 export function useCapaDoPost(postId: string | null) {
@@ -160,6 +203,7 @@ export function EditorDeCapa({ postId, compacto, pendente }: {
   const { pickOneImage, picking } = useGoogleDrive();
   const doDrive = async () => { const f = await pickOneImage(); if (f) subir.mutate(f); };
   const ocupado = subir.isPending || salvar.isPending || picking;
+  const { baixar, baixando } = useBaixarCapa(capa);
   const remover = async () => { if (await confirmar({ titulo: "Remover a capa?", descricao: "A prévia volta a mostrar o primeiro frame do vídeo.", acao: "Remover" })) salvar.mutate(null); };
 
   /* COMPACTO (editor do criador no computador, 20/10/2026): a versão cheia
@@ -190,6 +234,12 @@ export function EditorDeCapa({ postId, compacto, pendente }: {
           {picking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <HardDrive className="h-3.5 w-3.5" />}
         </button>
         {capa && (
+          <button type="button" onClick={baixar} disabled={baixando} title="Baixar a capa" aria-label="Baixar a capa"
+            className="grid place-items-center rounded-full border border-border bg-card h-7 w-7 text-muted-foreground hover:text-foreground hover:border-primary/40 disabled:opacity-50 shrink-0">
+            {baixando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+          </button>
+        )}
+        {capa && (
           <button type="button" onClick={remover} disabled={ocupado} aria-label="Remover capa"
             className="grid place-items-center rounded-full h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0">
             <Trash2 className="h-3.5 w-3.5" />
@@ -200,7 +250,9 @@ export function EditorDeCapa({ postId, compacto, pendente }: {
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-2.5">
+    /* flex-wrap + min-w no texto: com o botão de baixar, em 390px os botões
+       espremiam o texto em 70px. Agora eles descem pra linha de baixo. */
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-2.5">
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden
         onChange={(e) => { const f = e.target.files?.[0]; if (f) subir.mutate(f); e.target.value = ""; }} />
       <button type="button" onClick={() => input.current?.click()} disabled={ocupado}
@@ -210,13 +262,13 @@ export function EditorDeCapa({ postId, compacto, pendente }: {
           : capa ? <img src={capa} alt="Capa do Reels" className="absolute inset-0 w-full h-full object-cover" />
           : <ImagePlus className="h-4 w-4 text-muted-foreground" />}
       </button>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[9rem] flex-1">
         <p className="text-[0.78125rem] font-body font-bold text-foreground">Capa do Reels</p>
         <p className="text-[0.6875rem] font-body text-muted-foreground leading-snug">
           {capa ? "Aparece na prévia, no link do cliente e no grid do perfil." : "Opcional. 1080x1920, do computador ou do Drive. Sem capa, vale o primeiro frame do vídeo."}
         </p>
       </div>
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-1 shrink-0 ml-auto">
         <Button type="button" size="sm" variant="outline" className="h-8" disabled={ocupado} onClick={() => input.current?.click()}>
           {capa ? "Trocar" : "Escolher"}
         </Button>
@@ -225,6 +277,12 @@ export function EditorDeCapa({ postId, compacto, pendente }: {
           {picking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <HardDrive className="h-3.5 w-3.5" />}
           <span className="hidden sm:inline ml-1">Drive</span>
         </Button>
+        {capa && (
+          <Button type="button" size="sm" variant="outline" className="h-8 px-2.5" disabled={baixando} onClick={baixar}
+            title="Baixar a capa" aria-label="Baixar a capa">
+            {baixando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+          </Button>
+        )}
         {capa && (
           <button type="button" aria-label="Remover capa" disabled={ocupado}
             onClick={remover}
