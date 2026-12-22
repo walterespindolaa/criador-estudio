@@ -754,6 +754,39 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
       <Textarea value={f.script ?? ""} onChange={(e) => setF((p) => ({ ...p, script: e.target.value }))} rows={6} placeholder="Copy do carrossel slide a slide, ou o roteiro do reels..." className="rounded-xl" />
     </div>
   );
+  // Recado do cliente (ajuste pedido ou aprovação com comentário). Walter,
+  // 22/12/2026: "quando o cliente solicita ajuste no post, ele nao aparece no
+  // post na versao mobile". No celular a Mídia sobe pro topo (order-first) e o
+  // aviso ficava depois da prévia inteira, ninguém via. Agora é um bloco só,
+  // mostrado no topo da coluna da mídia no celular e na coluna dos campos no md+.
+  const blocoRecadoCliente = (
+    <>
+      {/* Ajuste do cliente: fica AQUI, no editor, com espaço pra ler tudo
+          (no card do kanban aparece só a prévia). */}
+      {editing?.approval_status === "ajuste_solicitado" && editing?.last_comment && (
+        <div className="rounded-xl border border-orange-200 bg-orange-50 p-3">
+          <div className="flex items-center gap-1.5 mb-1">
+            <RotateCcw className="h-3.5 w-3.5 text-orange-700" />
+            <p className="text-xs font-body font-bold text-orange-800">O cliente pediu um ajuste</p>
+          </div>
+          <p className="text-[0.8125rem] font-body text-orange-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
+        </div>
+      )}
+      {/* O RECADO DE QUEM APROVOU. Elogio enterrado num histórico fechado
+          é elogio que ninguém lê: aqui ele tem o mesmo peso visual do
+          pedido de ajuste, só que verde. Vale mais que parece: é o que a
+          social mídia leva pra reunião de renovação. */}
+      {editing?.approval_status === "aprovado" && editing?.last_comment && editing?.last_comment_role === "cliente_externo_aprovacao" && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+          <div className="flex items-center gap-1.5 mb-1">
+            <Check className="h-3.5 w-3.5 text-emerald-700" />
+            <p className="text-xs font-body font-bold text-emerald-800">O cliente aprovou e deixou um recado</p>
+          </div>
+          <p className="text-[0.8125rem] font-body text-emerald-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
+        </div>
+      )}
+    </>
+  );
   /* Cronograma (data + hora) usado em dois lugares do editor: em cima da
      mídia no celular e logo depois do título no computador. */
   const blocoCronograma = (
@@ -1381,30 +1414,8 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
 
             {/* Coluna esquerda: os campos */}
             <div className="md:w-[54%] space-y-4">
-              {/* Ajuste do cliente: fica AQUI, no editor, com espaço pra ler tudo
-                  (no card do kanban aparece só a prévia). */}
-              {editing?.approval_status === "ajuste_solicitado" && editing?.last_comment && (
-                <div className="rounded-xl border border-orange-200 bg-orange-50 p-3">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <RotateCcw className="h-3.5 w-3.5 text-orange-700" />
-                    <p className="text-xs font-body font-bold text-orange-800">O cliente pediu um ajuste</p>
-                  </div>
-                  <p className="text-[0.8125rem] font-body text-orange-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
-                </div>
-              )}
-              {/* O RECADO DE QUEM APROVOU. Elogio enterrado num histórico fechado
-                  é elogio que ninguém lê: aqui ele tem o mesmo peso visual do
-                  pedido de ajuste, só que verde. Vale mais que parece: é o que a
-                  social mídia leva pra reunião de renovação. */}
-              {editing?.approval_status === "aprovado" && editing?.last_comment && editing?.last_comment_role === "cliente_externo_aprovacao" && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <Check className="h-3.5 w-3.5 text-emerald-700" />
-                    <p className="text-xs font-body font-bold text-emerald-800">O cliente aprovou e deixou um recado</p>
-                  </div>
-                  <p className="text-[0.8125rem] font-body text-emerald-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
-                </div>
-              )}
+              {/* Recado do cliente: no computador fica aqui, no topo dos campos. */}
+              <div className="hidden md:block space-y-4 empty:hidden">{blocoRecadoCliente}</div>
               {/* Histórico completo da aprovação (só ao editar um post já existente, não
                   no rascunho/novo). Guarda TODO o vai e volta pra a gestora não perder o
                   que o cliente pediu, mesmo depois de "Salvar e reenviar". */}
@@ -1538,6 +1549,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                não pro fim da rolagem (pedido do Walter, 31/08); no md+ volta
                pra direita como sempre. */}
             <div className="md:w-[46%] md:sticky md:top-0 order-first md:order-none">
+              <div className="md:hidden mb-4 space-y-3 empty:hidden">{blocoRecadoCliente}</div>
               <div className="md:hidden mb-4">{blocoCronograma}</div>
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label className="text-xs font-semibold">Mídia</label>
