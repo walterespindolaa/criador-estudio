@@ -113,7 +113,7 @@ const Configuracoes = () => {
   useEffect(() => {
     const existe: Record<string, boolean> = {
       resumo: true, perfil: verPerfil, pilares: true, visual: !isManaging || ehMeuPerfil, assinatura: !isManaging,
-      conexoes: !isManaging, notificacoes: !isManaging, equipe: !isManaging, conta: !isManaging,
+      conexoes: !isManaging, ia: !isManaging, notificacoes: !isManaging, equipe: !isManaging, conta: !isManaging,
     };
     if (!existe[aba]) setAba("resumo");
     // eslint-disable-next-line react-hooks/exhaustive-deps

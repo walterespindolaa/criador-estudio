@@ -253,7 +253,7 @@ export const pt = {
   },
   nav: {
     home: "Início", criaAi: "Cria IA", create: "Criar", ideas: "Ideias",
-    inProduction: "Em produção", criaPlan: "Cria Plano", criaStories: "Cria Stories", criaPrompter: "Cria Prompter", fotoFrase: "Cria Frase", figurinhas: "Cria Figurinhas",
+    inProduction: "Em produção", criaPlan: "Cria Plano", criaStories: "Cria Stories", criaPrompter: "Cria Prompter", fotoFrase: "Cria Frase", figurinhas: "Cria Figurinhas", criaIA: "Cria na sua IA",
     trends: "Tendências", approvals: "Aprovações", myFeed: "Meu Feed",
     world: "Mundo CRIA",
     plan: "Planejar", calendarGoals: "Calendário & Metas", tasks: "Tarefas", files: "Arquivos",
