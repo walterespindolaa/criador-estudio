@@ -20,7 +20,7 @@ export default function Privacidade() {
           Política de Privacidade
         </h1>
         <p className="text-muted-foreground text-sm mb-12">
-          Última atualização: 7 de dezembro de 2026 · Versão 1.5
+          Última atualização: 24 de dezembro de 2026 · Versão 1.6
         </p>
 
         <section className="prose prose-sm max-w-none space-y-8 text-foreground">
@@ -28,7 +28,7 @@ export default function Privacidade() {
             <h2 className="text-xl font-display font-semibold mb-3">1. Quem somos</h2>
             <p className="text-muted-foreground leading-relaxed">
               O Cria Social Club é uma plataforma operada por{" "}
-              <strong className="text-foreground">WG Business &amp; Branding Ltda. - EPP</strong>,
+              <strong className="text-foreground">CRIA TECNOLOGIA &amp; MIDIAS LTDA</strong>,
               inscrita no CNPJ sob o nº <strong className="text-foreground">59.816.277/0001-30</strong>,
               com sede em <strong className="text-foreground">Itajaí/SC</strong>, que é a
               controladora dos seus dados pessoais. Esta Política de Privacidade
