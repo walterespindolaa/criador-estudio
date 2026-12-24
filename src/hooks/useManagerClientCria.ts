@@ -155,14 +155,16 @@ export function useLinkManagedMedia(crmClientId: string | null | undefined) {
   });
 }
 
-// Dispara o sync das conexões da social mídia (a edge roda TODAS: a própria e as
-// dos clientes) e recarrega o painel do cliente gerenciado.
+// Dispara o sync do Instagram DESTE cliente e recarrega o painel dele.
+// Walter, 07/12/2026: antes a edge rodava todas as conexões da social mídia em
+// fila e estourava o tempo antes de chegar no cliente da tela. Agora manda o
+// crm_client_id e a edge sincroniza só ele.
 export function useSyncManagedInstagram(crmClientId: string | null | undefined) {
   const { agencyOwnerId } = useActiveAccount();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("instagram-sync");
+      const { data, error } = await supabase.functions.invoke("instagram-sync", crmClientId ? { body: { crm_client_id: crmClientId } } : undefined);
       if (error) throw error;
       return data as { reconnect?: boolean } | null;
     },

@@ -5,8 +5,8 @@ import { useTravarRolagem } from "@/hooks/useTravarRolagem";
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Home, Lightbulb, Kanban, CalendarDays,
-  BookOpen, Archive, GraduationCap, FolderOpen, ListTodo, BookMarked, Settings, Menu, Search, LogOut, Grid3X3, Link2, ClipboardCheck, Handshake, Maximize2, Minimize2, Instagram, BarChart3, ShieldCheck, PlayCircle, Clapperboard, Wand2, TrendingUp, IdCard, Trash2, Gem, Video, Globe, MessageSquarePlus, UsersRound, Briefcase
-} from "lucide-react";
+  BookOpen, Archive, GraduationCap, FolderOpen, ListTodo, BookMarked, Settings, Menu, Search, LogOut, Grid3X3, Link2, ClipboardCheck, Handshake, Maximize2, Minimize2, Instagram, BarChart3, ShieldCheck, PlayCircle, Clapperboard, Wand2, TrendingUp, IdCard, Trash2, Gem, Video, Globe, MessageSquarePlus, UsersRound, Briefcase,
+  Type, Sticker } from "lucide-react";
 import { useAcessoCriakut } from "@/hooks/useCriakut";
 import { useSouParceiro } from "@/hooks/useParceiro";
 import { useActiveAccount } from "@/contexts/AccountContext";
@@ -43,6 +43,9 @@ const MORE_SECTIONS: { title: string; items: MoreItem[] }[] = [
     { title: "Cria Stories", url: "/app/stories", icon: Clapperboard, desc: "Plano de stories da semana" },
     { title: "Tendências", url: "/app/tendencias", icon: TrendingUp, hot: true, desc: "O que tá bombando no nicho" },
     { title: "Cria Prompter", url: "/app/prompter", icon: Video, hot: true, desc: "Teleprompter com comando de voz" },
+    { title: "Foto com frase", url: "/app/foto-com-frase", icon: Type, desc: "Sua foto com frase em alta" },
+    // Walter, 24/12/2026: figurinhas à mão no dia a dia, não só dentro dos stories.
+    { title: "Figurinhas", url: "/app/figurinhas", icon: Sticker, hot: true, desc: "Copia e cola no story" },
   ]},
   { title: "Planejar", items: [
     { title: "Meu Feed", url: "/app/feed", icon: Grid3X3, desc: "Prévia do seu feed" },

@@ -3,7 +3,7 @@ import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SalvarNoCelular } from "@/components/accounts/SalvarNoCelular";
-import { podeSalvarNoCelular } from "@/lib/salvarNoCelular";
+import { juntarCapa, podeSalvarNoCelular } from "@/lib/salvarNoCelular";
 import { supabase, SUPABASE_FUNCTIONS_URL, SUPABASE_ANON_KEY } from "@/integrations/supabase/client";
 import type { MediaLike } from "@/lib/driveMedia";
 
@@ -24,9 +24,12 @@ type Midia = MediaLike & { id: string; file_name: string };
  *  do card da designer (Gabriela, 16/10/2026).
  *  `chip`: pílula na cor da conta, na linha "Mídia" do editor (Walter, 21/10/2026:
  *  o botão do topo ficava longe da mídia). */
-export function BaixarMidiasDoPost({ postId, midias, titulo, rotulo: rotuloFixo, link, chip }: {
+export function BaixarMidiasDoPost({ postId, midias: soMidias, titulo, rotulo: rotuloFixo, link, chip, capa }: {
   postId: string; midias: Midia[]; titulo?: string; rotulo?: string; link?: boolean; chip?: boolean;
+  /** Capa do Reels (posts.cover_url): entra no fim da lista e no zip (16/12/2026). */
+  capa?: string | null;
 }) {
+  const midias = juntarCapa(soMidias, capa);
   const [celular] = useState(podeSalvarNoCelular);
   const [zipando, setZipando] = useState(false);
   if (midias.length === 0) return null;

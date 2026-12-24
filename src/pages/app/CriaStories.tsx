@@ -18,6 +18,7 @@ import { useTendencias, tendenciasParaIA, registrarUsoTendencias, type Tendencia
 import { useSendPostToPrompter } from "@/hooks/usePrompterScripts";
 import { ConferenciaPublicacao } from "@/components/shared/ConferenciaPublicacao";
 import { CrIA } from "@/components/brand/CrIA";
+import { BotaoFigurinhas } from "@/components/stories/FigurinhasParaColar";
 import { falaDoStory, NOME_TIPO, tipoDoFormato, type TipoStory } from "@/lib/storyRoteiro";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -225,6 +226,8 @@ export default function CriaStories() {
           <Button variant="outline" size="sm" className="rounded-full w-9 px-0" aria-label="Semana anterior" onClick={() => setSemana((w) => { const d = new Date(w); d.setDate(d.getDate() - 7); return d; })}>←</Button>
           <Button variant="outline" size="sm" className="rounded-full" onClick={() => { setSemana(segundaDe(new Date())); setDiaSel(hoje); }}>Hoje</Button>
           <Button variant="outline" size="sm" className="rounded-full w-9 px-0" aria-label="Próxima semana" onClick={() => setSemana((w) => { const d = new Date(w); d.setDate(d.getDate() + 7); return d; })}>→</Button>
+          {/* Walter, 24/12/2026: figurinhas pra copiar e colar no story, à mão de quem está postando. */}
+          <BotaoFigurinhas />
           {!vazia && (
             <Button size="sm" className="rounded-full hidden md:inline-flex" data-tour="stories-config" onClick={() => setPainel((v) => !v)}>
               <span aria-hidden>✦</span> Refazer com a <CrIA sobreLaranja />

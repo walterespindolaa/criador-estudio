@@ -113,12 +113,19 @@ describe("robôs e rotas", () => {
   it("gente passa direto (inclusive navegador do Instagram/Facebook/LinkedIn)", () => gente.forEach((u) => expect(ehRoboDePrevia(u)).toBe(false)));
   it("rotas", () => {
     expect(lerRota("/aprovar/abc123")).toEqual({ tipo: "aprovar", token: "abc123" });
+    expect(lerRota("/stories/abc123")).toEqual({ tipo: "stories", token: "abc123" });
     expect(lerRota("/agendar/k2m9x/")).toEqual({ tipo: "agendar", token: "k2m9x" });
     expect(lerRota("/p/GABRIELA")).toEqual({ tipo: "indicacao", token: "GABRIELA" });
     expect(lerRota("/signup")).toEqual({ tipo: "signup", token: null });
     expect(lerRota("/app")).toBeNull();
     expect(lerRota("/aprovar/a/b")).toBeNull();
     expect(lerRota("/aprovar/%E0%A4%A")).toBeNull();
+  });
+  it("stories têm prévia própria, sem falar de posts", () => {
+    const p = montarPrevia("stories", { conta_nome: "Gabriela", cliente: "Padaria", periodo_inicio: "2026-12-14", periodo_fim: "2026-12-20", contagem: 1 });
+    expect(p.titulo).toBe("Padaria, seus stories de dezembro estão prontos");
+    expect(p.arte.linha).toBe("Padaria · 1 story esperando seu ok");
+    expect(JSON.stringify(p)).not.toMatch(/post/i);
   });
   it("escapa HTML", () => expect(escaparHtml(`<b a="1">'&`)).toBe("&lt;b a=&quot;1&quot;&gt;&#39;&amp;"));
 });

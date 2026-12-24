@@ -4,12 +4,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { DragDropContext, Droppable, Draggable, type DragUpdate, type DropResult, type DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { useCriaPostMedia, type CriaMedia } from "@/hooks/useCriaPostMedia";
+import { FotoComFrase } from "@/components/accounts/FotoComFrase";
 import { useGoogleDrive, tokenDriveEmCache } from "@/hooks/useGoogleDrive";
 import { levarVideoDoDriveProBunny } from "@/lib/bunny-ingestao";
 import { PostMediaCarousel, useProporcaoDaArte } from "@/components/shared/PostMediaCarousel";
 import { StoryPreview } from "@/components/accounts/StoryPreview";
 import { CriaPostPublishButton } from "@/components/accounts/CriaPostPublishButton";
 import { SalvarNoCelular } from "@/components/accounts/SalvarNoCelular";
+import { juntarCapa } from "@/lib/salvarNoCelular";
 import { PublicarNoInstagram } from "@/components/shared/PublicarNoInstagram";
 import { RedesSoMaster } from "@/components/shared/RedesSoMaster";
 import { MolduraLinkedIn } from "@/components/shared/MolduraLinkedIn";
@@ -20,7 +22,7 @@ import { driveJaRespondeu, useMidiaComTipoDrive } from "@/hooks/useMidiaComTipoD
 import { parseRefLinks, refLinkHref } from "@/lib/refLinks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ImagePlus, Video, FileImage, Link2, Loader2, Heart, MessageCircle, Send, Bookmark, GripVertical, X, Play, Download, ExternalLink, Paperclip, ChevronDown, Trash2, Undo2, History, AlertCircle } from "lucide-react";
+import { ImagePlus, Video, Type, FileImage, Link2, Loader2, Heart, MessageCircle, Send, Bookmark, GripVertical, X, Play, Download, ExternalLink, Paperclip, ChevronDown, Trash2, Undo2, History, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { confirmar } from "@/components/shared/Confirm";
 import { supabase, SUPABASE_FUNCTIONS_URL, SUPABASE_ANON_KEY } from "@/integrations/supabase/client";
@@ -130,6 +132,8 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
   const driveLinkRef = useRef<HTMLInputElement>(null);
   const [driveUrl, setDriveUrl] = useState("");
   const [showDrive, setShowDrive] = useState(false);
+  // Foto com frase (Walter, 16/12/2026): arte com frase em alta, sai como imagem do post.
+  const [fraseOpen, setFraseOpen] = useState(false);
   // "Anexos e links" colapsável: começa fechada, mas lembra a escolha por device.
   const [attOpen, setAttOpen] = useState<boolean>(() => { try { return localStorage.getItem(ATT_OPEN_KEY) === "1"; } catch { return false; } });
   const toggleAtt = () => setAttOpen((o) => { const n = !o; try { localStorage.setItem(ATT_OPEN_KEY, n ? "1" : "0"); } catch { /* segue */ } return n; });
@@ -396,10 +400,11 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
   const nPrivados = ordered.filter((m) => privados.has(m.id) && !sai.has(m.id)).length;
   const aspect = postAspect(platform, format);
   const vertical = aspect === "9 / 16";
-  // Arte 3:4 (1080x1440): o app do Instagram aceita, a publicação automática não
-  // (documentação da Meta, conferida em 03/12/2026). Avisa antes do dia de sair.
+  // Arte 3:4 (1080x1440): desde 21/12/2026 a publicação automática completa as
+  // laterais até 4:5 sozinha (ig-midia.ts, completarPara45). Só avisa quando a
+  // arte é mais alta que 3:4, que a API do Instagram não aceita de jeito nenhum.
   const proporcaoDaArte = useProporcaoDaArte(visiveis[0], aspect === "4 / 5" && !redeDeFora);
-  const arteAltaDemais = proporcaoDaArte !== null && proporcaoDaArte < 0.79;
+  const arteAltaDemais = proporcaoDaArte !== null && proporcaoDaArte < 0.74;
   const isStory = (format || "").toLowerCase() === "story";
   const h = handle ? (handle.startsWith("@") ? handle : "@" + handle) : "@cliente";
   // Normaliza a legenda pra prévia: tira espaços no fim de cada linha, colapsa
@@ -415,7 +420,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
       {/* Publicar direto pelo Cria (ciclo 5). Só aparece pra conta que pode;
           antes da aprovação do cliente mostra que libera depois. */}
       {!redeDeFora && <PublicarNoInstagram postId={postId} formato={format} aoVivo={aoVivo} antesDeAgir={antesDeAgir} />}
-      {/* Outras redes: LinkedIn e YouTube pra todos, TikTok só master (29/11/2026). */}
+      {/* Outras redes: LinkedIn, YouTube e TikTok pra todos (TikTok desde 24/12/2026). */}
       <RedesSoMaster postId={postId} legenda={caption} titulo={title} plataforma={platform} aoVivo={aoVivo} antesDeAgir={antesDeAgir} />
       {approved && (
         <div className="rounded-2xl border border-green-200 bg-green-50 p-3 space-y-2">
@@ -428,13 +433,21 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
       )}
 
       {/* Celular: todas as mídias pra Galeria de uma vez (no computador não aparece). */}
-      <SalvarNoCelular midias={visiveis} titulo={title} />
+      <SalvarNoCelular midias={juntarCapa(visiveis, comCapa ? capa : null)} titulo={title} />
 
       <div className="flex items-center gap-2 flex-wrap">
         <input ref={imgRef} type="file" accept="image/*,.heic,.heif" multiple hidden onChange={(e) => onPick(e, "image")} />
         <input ref={vidRef} type="file" accept="video/*" multiple hidden onChange={(e) => onPick(e, "video")} />
         <Button type="button" size="sm" variant="outline" disabled={busy || full} onClick={() => imgRef.current?.click()}><ImagePlus className="h-4 w-4 mr-1.5" /> Imagem</Button>
         <Button type="button" size="sm" variant="outline" disabled={busy || full} onClick={() => vidRef.current?.click()}><Video className="h-4 w-4 mr-1.5" /> Vídeo</Button>
+        <Button type="button" size="sm" variant="outline" disabled={busy || full} onClick={() => setFraseOpen(true)}><Type className="h-4 w-4 mr-1.5" /> Foto com frase</Button>
+        {fraseOpen && (
+          <FotoComFrase open={fraseOpen} onOpenChange={setFraseOpen}
+            fotos={visiveis.filter((m) => (m.file_type ?? "").startsWith("image") && !!m.view_url && m.view_url.includes("/storage/v1/object/public/"))
+              .map((m) => ({ id: m.id, url: m.view_url as string, thumb: m.thumbnail_url || (m.view_url as string) }))}
+            assunto={[title, caption].filter(Boolean).join(". ").slice(0, 500)} arroba={handle}
+            onUsar={async (f) => { await uploadImage.mutateAsync(f); }} />
+        )}
         <Button type="button" size="sm" variant="outline" disabled={busy || full || picking} onClick={onDrivePicker}>{picking ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <FileImage className="h-4 w-4 mr-1.5" />} Selecionar do Drive</Button>
         <Button type="button" size="sm" variant="outline" disabled={busy || full} onClick={() => setShowDrive((s) => !s)}><Link2 className="h-4 w-4 mr-1.5" /> Link Drive</Button>
         {busy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
@@ -676,7 +689,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
 
       {arteAltaDemais && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[0.75rem] font-body text-amber-900">
-          Arte mais alta que 4:5. Pelo celular o Instagram aceita 3:4, mas a publicação automática do Cria não passa. Pra agendar por aqui, exporte em 1080x1350.
+          Arte mais alta que 3:4. A publicação automática do Instagram não aceita esse formato no feed. Pra agendar por aqui, exporte em 1080x1440 (3:4) ou 1080x1350 (4:5).
         </p>
       )}
 

@@ -12,7 +12,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export type TipoLink =
-  | "aprovar" | "materiais" | "roteiros" | "cronograma" | "proposta"
+  | "aprovar" | "stories" | "materiais" | "roteiros" | "cronograma" | "proposta"
   | "agendar" | "cadastro" | "acessos" | "conectar" | "signup" | "indicacao";
 
 /** O que a RPC link_previa devolve (null = link inválido, vencido ou revogado). */
@@ -170,6 +170,18 @@ export function montarPrevia(tipo: TipoLink, d: DadosPrevia): Previa {
           linha: juntar(cliente, contagemPosts(d.contagem)), selo: "pra você aprovar" },
       };
     }
+    // Link próprio dos stories (Walter, 14/12/2026): o cliente já sabe pelo
+    // WhatsApp que este não é o link dos posts.
+    case "stories": {
+      const mes = textoDosMeses(mesesDoPeriodo(d.periodo_inicio, d.periodo_fim));
+      const n = typeof d.contagem === "number" && d.contagem > 0 ? Math.floor(d.contagem) : 0;
+      return {
+        titulo: `${cliente ? `${cliente}, seus` : "Seus"} stories ${mes ? `${mes} ` : ""}estão prontos`,
+        descricao: `Veja dia por dia, comente e aprove pelo celular. ${por}`,
+        arte: { ...base, tema: "lilas", frase: `Seus stories ${mes ? `${mes} ` : ""}chegaram.`, destaque: "stories",
+          linha: juntar(cliente, n ? `${n} ${n === 1 ? "story" : "stories"} esperando seu ok` : null), selo: "pra você aprovar" },
+      };
+    }
     case "materiais":
       return {
         titulo: `${cliente ? `${cliente}, seus` : "Seus"} materiais estão aqui`,
@@ -251,7 +263,7 @@ export function ehRoboDePrevia(ua: string | null | undefined): boolean {
 export function lerRota(pathname: string): { tipo: TipoLink; token: string | null } | null {
   const p = pathname.replace(/\/+$/, "") || "/";
   if (p === "/signup") return { tipo: "signup", token: null };
-  const m = /^\/(aprovar|materiais|roteiros|cronograma|proposta|agendar|cadastro|acessos|conectar|p)\/([^/?#]{4,200})$/.exec(p);
+  const m = /^\/(aprovar|stories|materiais|roteiros|cronograma|proposta|agendar|cadastro|acessos|conectar|p)\/([^/?#]{4,200})$/.exec(p);
   if (!m) return null;
   let token = m[2];
   try { token = decodeURIComponent(token); } catch { return null; }

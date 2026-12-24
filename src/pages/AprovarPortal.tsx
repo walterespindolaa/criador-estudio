@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { FigurinhasStory } from "@/hooks/usePublicarInstagram";
-import { useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { PedidosPortfolio } from "@/components/portal/PedidosPortfolio";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -778,12 +778,20 @@ export default function AprovarPortal() {
      não só a fila. Aprovar continua na lista; as outras duas levam até ela. */
   const [visao, setVisao] = useState<"lista" | "feed" | "calendario">("lista");
 
+  // Link de stories aberto no endereço dos posts: vai pra página dele. Os dois
+  // não se misturam (Walter, 14/12/2026). Sem a função no banco, segue normal.
+  const escopoQ = useQuery({
+    queryKey: ["portal-escopo", token], enabled: !!token, staleTime: Infinity,
+    queryFn: async () => { const { data } = await sbRpc("escopo_by_token", { _token: token }); return typeof data === "string" ? data : null; },
+  });
+
   // Registra que o cliente abriu o portal (fire and forget, não bloqueia nada).
   useEffect(() => {
     if (!token) return;
     sbRpc("portal_mark_viewed", { _token: token }).then(() => undefined, () => undefined);
   }, [token]);
 
+  if (escopoQ.data === "stories") return <Navigate to={`/stories/${token}`} replace />;
   if (clientQ.isLoading) return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   if (clientQ.isError || !clientQ.data) {
     return (

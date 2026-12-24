@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Eye, EyeOff, Image as ImageIcon, Loader2, Link2, ExternalLink, Check, CalendarDays, BarChart3 } from "lucide-react";
+import { Eye, EyeOff, Image as ImageIcon, Loader2, Link2, ExternalLink, Check, CalendarDays, CalendarX2, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 import { useExternalClients, type ExternalClient, type ExternalClientInput, type PortalSettings } from "@/hooks/useCriaPost";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
@@ -215,6 +215,11 @@ export function ClientePortalTab({ client, onCopyLink, onOpenPortal, copying }: 
             <Toggle on={!!ps.show_report} onClick={() => setPs({ show_report: !ps.show_report })}
               icon={BarChart3} title="Relatório"
               desc="Resumo do que foi entregue no período, com a marca dele. Vira prova de trabalho." />
+            {/* Gabriela, 14/12/2026: "também ver sobre posts que não saíram". Desligado
+                de fábrica: post publicado na mão e não marcado pareceria atraso. */}
+            <Toggle on={!!ps.show_missed} onClick={() => setPs({ show_missed: !ps.show_missed })}
+              icon={CalendarX2} title="Mostrar o que não saiu"
+              desc="Na agenda, o que passou da data sem ser publicado ganha a etiqueta “Não saiu”. Marque como postado o que você publica na mão." />
             {(ps.show_calendar || ps.show_report) && (
               <p className="text-[0.71875rem] font-body text-muted-foreground">
                 Com isso o link deixa de ser “aprove os posts” e vira a <strong>área do cliente</strong>.

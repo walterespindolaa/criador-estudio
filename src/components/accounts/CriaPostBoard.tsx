@@ -44,6 +44,7 @@ import { FORMATS_BY_PLATFORM, FORMAT_LABELS, normalizarFormato } from "@/lib/con
 import { SeloPublicacaoIg } from "@/components/shared/PublicarNoInstagram";
 import { StoriesDoClienteCria } from "@/components/accounts/StoriesDoClienteCria";
 import { StoriesDoCliente } from "@/components/accounts/StoriesDoCliente";
+import { useRecadosDia } from "@/hooks/useRecadosDia";
 import { ConviteInstagramCliente } from "@/components/accounts/ConviteInstagramCliente";
 // Cor por formato (fonte única): a pessoa bate o olho e sabe o que é.
 import { formatColorVars, FORMAT_TEXT_CLASS, FORMAT_BORDER_CLASS, FORMAT_DOT_CLASS } from "@/lib/format-colors";
@@ -325,7 +326,7 @@ function TagDots({ ids, catalog }: { ids: string[] | undefined; catalog: PostTag
 }
 
 export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange }: { client: ExternalClient; onBack?: () => void; embedded?: boolean; activeTab?: string; onTabChange?: (t: string) => void }) {
-  const { posts, isLoading, create, createDraft, update, remove, moveStatus, setDate, reorderExternalPosts } = useExternalPosts(client.id);
+  const { posts, isLoading, create, createDraft, update, remove, moveStatus, setDate, enviarVarios, criarStoryComArquivo, reorderExternalPosts } = useExternalPosts(client.id);
   const qc = useQueryClient();
   const { agencyOwnerId } = useActiveAccount();
   // Etiquetas INTERNAS: catálogo da agência + o que cada post tem marcado.
@@ -412,6 +413,10 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
     try { localStorage.setItem("criapost_view", v); } catch { /* segue */ }
   };
   const { copyLink, resolverLink } = useExternalClients();
+  const recadosDia = useRecadosDia(activeTab === "stories" ? client.id : null);
+  // O aviso do sino abre a aba Stories já no dia do recado (?dia=AAAA-MM-DD).
+  const [paramsUrl] = useSearchParams();
+  const diaDoAviso = /^\d{4}-\d{2}-\d{2}$/.test(paramsUrl.get("dia") ?? "") ? paramsUrl.get("dia") : null;
   // Nível da colaboradora no Cria Post (19/10/2026). Dona e fora do modo equipe = total.
   const permPost = usePermissaoModulo("cria_post");
   const { profile } = useProfile();
@@ -748,6 +753,39 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
       )}
       <Textarea value={f.script ?? ""} onChange={(e) => setF((p) => ({ ...p, script: e.target.value }))} rows={6} placeholder="Copy do carrossel slide a slide, ou o roteiro do reels..." className="rounded-xl" />
     </div>
+  );
+  // Recado do cliente (ajuste pedido ou aprovação com comentário). Walter,
+  // 22/12/2026: "quando o cliente solicita ajuste no post, ele nao aparece no
+  // post na versao mobile". No celular a Mídia sobe pro topo (order-first) e o
+  // aviso ficava depois da prévia inteira, ninguém via. Agora é um bloco só,
+  // mostrado no topo da coluna da mídia no celular e na coluna dos campos no md+.
+  const blocoRecadoCliente = (
+    <>
+      {/* Ajuste do cliente: fica AQUI, no editor, com espaço pra ler tudo
+          (no card do kanban aparece só a prévia). */}
+      {editing?.approval_status === "ajuste_solicitado" && editing?.last_comment && (
+        <div className="rounded-xl border border-orange-200 bg-orange-50 p-3">
+          <div className="flex items-center gap-1.5 mb-1">
+            <RotateCcw className="h-3.5 w-3.5 text-orange-700" />
+            <p className="text-xs font-body font-bold text-orange-800">O cliente pediu um ajuste</p>
+          </div>
+          <p className="text-[0.8125rem] font-body text-orange-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
+        </div>
+      )}
+      {/* O RECADO DE QUEM APROVOU. Elogio enterrado num histórico fechado
+          é elogio que ninguém lê: aqui ele tem o mesmo peso visual do
+          pedido de ajuste, só que verde. Vale mais que parece: é o que a
+          social mídia leva pra reunião de renovação. */}
+      {editing?.approval_status === "aprovado" && editing?.last_comment && editing?.last_comment_role === "cliente_externo_aprovacao" && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+          <div className="flex items-center gap-1.5 mb-1">
+            <Check className="h-3.5 w-3.5 text-emerald-700" />
+            <p className="text-xs font-body font-bold text-emerald-800">O cliente aprovou e deixou um recado</p>
+          </div>
+          <p className="text-[0.8125rem] font-body text-emerald-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
+        </div>
+      )}
+    </>
   );
   /* Cronograma (data + hora) usado em dois lugares do editor: em cima da
      mídia no celular e logo depois do título no computador. */
@@ -1127,19 +1165,36 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
         <TabsContent value="stories">
           {/* Cliente com Cria: os stories moram no Cria dele (08/11/2026). */}
           {criaOwnerId ? (
-            <StoriesDoClienteCria criaOwnerId={criaOwnerId} podeEditar={permPost.podeEditar} />
+            <StoriesDoClienteCria criaOwnerId={criaOwnerId} podeEditar={permPost.podeEditar} clienteId={client.id} />
           ) : (
           <StoriesDoCliente
             posts={posts}
             podeEditar={permPost.podeEditar}
             onNovo={(dia) => void openNew(dia, "story")}
+            onSubirArquivo={criarStoryComArquivo}
             onAbrir={openEdit}
-            onEnviarSemana={async (ids) => {
-              try {
-                for (const id of ids) await moveStatus.mutateAsync({ id, approval_status: "pendente" });
-                toast.success(`${ids.length} ${ids.length === 1 ? "story foi" : "stories foram"} pro cliente aprovar. Mande o link.`);
-                if (permPost.podeTotal) setLinkOpen(true);
-              } catch { toast.error("Não consegui enviar todos. Tente de novo."); }
+            clienteId={client.id}
+            onNota={async (id, texto) => {
+              // Nota do story = Observações internas do post (Gabriela, 16/12/2026). Só esta coluna.
+              const { error } = await supabase.from("posts").update({ notes: texto || null } as never).eq("id", id);
+              if (error) throw error;
+              invalidatePostsEverywhere(qc, agencyOwnerId, client.id);
+            }}
+            onMover={(id, dia) => setDate.mutate({ id, scheduled_date: dia })}
+            onMarcarSaiu={(id) => moveStatus.mutate({ id, approval_status: "postado" }, { onSuccess: () => toast.success("Marcado como postado.") })}
+            podeLink={permPost.podeTotal}
+            recados={recadosDia}
+            diaInicial={diaDoAviso}
+            onEnviar={async (ids, inicio, fim) => {
+              if (ids.length) {
+                // Só chega ajuste aqui quando ela marcou o card: o envio por período não leva.
+                const reenviar = posts.some((p) => ids.includes(p.id) && p.approval_status === "ajuste_solicitado");
+                const n = await enviarVarios.mutateAsync({ ids, reenviar });
+                toast.success(`${n} ${n === 1 ? "story foi" : "stories foram"} pra "${ROTULO_APROVACAO.pendente}" no kanban.`);
+              }
+              if (!permPost.podeTotal) return null;
+              // Link só dos stories, separado do de posts (Walter, 14/12/2026).
+              return (await resolverLink(client.id, { start: inicio, end: fim }, "stories")) ?? null;
             }}
           />
           )}
@@ -1359,30 +1414,8 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
 
             {/* Coluna esquerda: os campos */}
             <div className="md:w-[54%] space-y-4">
-              {/* Ajuste do cliente: fica AQUI, no editor, com espaço pra ler tudo
-                  (no card do kanban aparece só a prévia). */}
-              {editing?.approval_status === "ajuste_solicitado" && editing?.last_comment && (
-                <div className="rounded-xl border border-orange-200 bg-orange-50 p-3">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <RotateCcw className="h-3.5 w-3.5 text-orange-700" />
-                    <p className="text-xs font-body font-bold text-orange-800">O cliente pediu um ajuste</p>
-                  </div>
-                  <p className="text-[0.8125rem] font-body text-orange-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
-                </div>
-              )}
-              {/* O RECADO DE QUEM APROVOU. Elogio enterrado num histórico fechado
-                  é elogio que ninguém lê: aqui ele tem o mesmo peso visual do
-                  pedido de ajuste, só que verde. Vale mais que parece: é o que a
-                  social mídia leva pra reunião de renovação. */}
-              {editing?.approval_status === "aprovado" && editing?.last_comment && editing?.last_comment_role === "cliente_externo_aprovacao" && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <Check className="h-3.5 w-3.5 text-emerald-700" />
-                    <p className="text-xs font-body font-bold text-emerald-800">O cliente aprovou e deixou um recado</p>
-                  </div>
-                  <p className="text-[0.8125rem] font-body text-emerald-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
-                </div>
-              )}
+              {/* Recado do cliente: no computador fica aqui, no topo dos campos. */}
+              <div className="hidden md:block space-y-4 empty:hidden">{blocoRecadoCliente}</div>
               {/* Histórico completo da aprovação (só ao editar um post já existente, não
                   no rascunho/novo). Guarda TODO o vai e volta pra a gestora não perder o
                   que o cliente pediu, mesmo depois de "Salvar e reenviar". */}
@@ -1516,6 +1549,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                não pro fim da rolagem (pedido do Walter, 31/08); no md+ volta
                pra direita como sempre. */}
             <div className="md:w-[46%] md:sticky md:top-0 order-first md:order-none">
+              <div className="md:hidden mb-4 space-y-3 empty:hidden">{blocoRecadoCliente}</div>
               <div className="md:hidden mb-4">{blocoCronograma}</div>
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label className="text-xs font-semibold">Mídia</label>

@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
     const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     const { data: post } = await svc.from("posts")
-      .select("user_id, agencia_id, title, caption").eq("id", post_id).maybeSingle();
+      .select("user_id, agencia_id, title, caption, cover_url").eq("id", post_id).maybeSingle();
     if (!post) return json({ error: "Post não encontrado" }, 404);
     // Dono do post OU parceiro com o card (Gabriela, 16/10/2026: a designer e a
     // social mídia baixam tudo pelo card). parceiro_tem_o_card roda como o
@@ -213,6 +213,24 @@ Deno.serve(async (req) => {
         zip.file(`${base}-${n}.${ext}`, buf, { compression: "STORE" });
       } catch (e) {
         skipped.push(`${m.file_name || "mídia"} (${e instanceof Error ? e.message : "falha"})`);
+      }
+    }
+
+    /* CAPA DO REELS NO ZIP (Gabriela, 16/12/2026: "não consigo salvar uma capa
+       porque eu anexei lá"). Ela mora em posts.cover_url, fora das mídias. */
+    const capa = String((post as { cover_url?: string | null }).cover_url ?? "").trim();
+    if (capa) {
+      try {
+        if (!fetchHostAllowed(capa)) throw new Error("origem não permitida");
+        const resp = await fetch(capa);
+        if (!resp.ok) throw new Error(`erro ${resp.status}`);
+        const buf = await pullCapped(resp, Math.min(MAX_FILE_BYTES, MAX_TOTAL_BYTES - total));
+        if (buf === null) throw new Error("arquivo grande");
+        total += buf.byteLength;
+        const ext = extFrom(resp.headers.get("content-type"), capa.split("?")[0], "jpg");
+        zip.file(`capa.${ext}`, buf, { compression: "STORE" });
+      } catch (e) {
+        skipped.push(`capa do Reels (${e instanceof Error ? e.message : "falha"})`);
       }
     }
 

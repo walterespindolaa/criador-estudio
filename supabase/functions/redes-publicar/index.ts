@@ -54,8 +54,8 @@ Deno.serve(async (req) => {
     const { data: u } = await admin.auth.getUser(jwt);
     const actor = u?.user?.id;
     if (!actor) return json({ error: 'unauthorized' }, 401);
-    // Quem pode usar cada rede: LinkedIn pra todos desde 25/11/2026; YouTube e
-    // TikTok só o master. O banco confere de novo na trava e na validação.
+    // Quem pode usar cada rede: LinkedIn pra todos desde 25/11/2026, YouTube desde
+    // 29/11 e TikTok desde 24/12/2026. O banco confere de novo na validação.
     if (body.acao === 'criador') {
       if (!(await podeUsarRede(admin, actor, 'tiktok'))) return json({ error: 'sem permissão' }, 403);
       const postId = String(body.post_id ?? '');

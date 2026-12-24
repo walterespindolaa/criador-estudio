@@ -94,12 +94,15 @@ const MediaKit = lazy(() => import("./pages/app/MediaKit"));
 const Tendencias = lazy(() => import("./pages/app/Tendencias"));
 const CriaStories = lazy(() => import("./pages/app/CriaStories"));
 const CriaPrompter = lazy(() => import("./pages/app/CriaPrompter"));
+const FotoComFrasePage = lazy(() => import("./pages/app/FotoComFrasePage"));
+const FigurinhasPage = lazy(() => import("./pages/app/FigurinhasPage"));
 const PrompterGravar = lazy(() => import("./pages/app/PrompterGravar"));
 const TrocarSenha = lazy(() => import("./pages/app/TrocarSenha"));
 const Assinar = lazy(() => import("./pages/app/Assinar"));
 const BioPage = lazy(() => import("./pages/BioPage"));
 const Ativar = lazy(() => import("./pages/Ativar"));
 const AprovarPortal = lazy(() => import("./pages/AprovarPortal"));
+const StoriesPortal = lazy(() => import("./pages/StoriesPortal"));
 const MateriaisPortal = lazy(() => import("./pages/MateriaisPortal"));
 const PropostaPublica = lazy(() => import("./pages/PropostaPublica"));
 const MediaKitPublico = lazy(() => import("./pages/MediaKitPublico"));
@@ -343,6 +346,8 @@ const App = () => (
               <Route path="/bio/:slug/p/:itemSlug" element={<ErrorBoundary fallback={<BioQuebrou />}><BioPage /></ErrorBoundary>} />
               <Route path="/bio/:slug/blog/:itemSlug" element={<ErrorBoundary fallback={<BioQuebrou />}><BioPage /></ErrorBoundary>} />
               <Route path="/aprovar/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><AprovarPortal /></ErrorBoundary>} />
+              {/* Link SÓ dos stories, com token próprio (Walter, 14/12/2026). */}
+              <Route path="/stories/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><StoriesPortal /></ErrorBoundary>} />
               {/* Link SO de pedidos de material: mesmo token do de aprovacao. */}
               <Route path="/materiais/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><MateriaisPortal /></ErrorBoundary>} />
               <Route path="/proposta/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><PropostaPublica /></ErrorBoundary>} />
@@ -404,6 +409,8 @@ const App = () => (
                 <Route path="tendencias" element={<ErrorBoundary><UpgradeGate feature="tendencias"><Tendencias /></UpgradeGate></ErrorBoundary>} />
                 <Route path="stories" element={<ErrorBoundary><UpgradeGate feature="stories"><CriaStories /></UpgradeGate></ErrorBoundary>} />
                 <Route path="stories/semanastories" element={<ErrorBoundary><UpgradeGate feature="stories"><CriaStories /></UpgradeGate></ErrorBoundary>} />
+                <Route path="foto-com-frase" element={<ErrorBoundary><FotoComFrasePage /></ErrorBoundary>} />
+                <Route path="figurinhas" element={<ErrorBoundary><FigurinhasPage /></ErrorBoundary>} />
                 <Route path="prompter" element={<ErrorBoundary><UpgradeGate feature="prompter"><CriaPrompter /></UpgradeGate></ErrorBoundary>} />
                 <Route path="prompter/gravar/:id" element={<ErrorBoundary><UpgradeGate feature="prompter"><PrompterGravar /></UpgradeGate></ErrorBoundary>} />
                 <Route path="aprovacao" element={<ErrorBoundary><Aprovacao /></ErrorBoundary>} />

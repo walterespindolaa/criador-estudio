@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
     if (!userId) return json({ error: 'unauthorized' }, 401);
     const b = await req.json().catch(() => ({})) as Record<string, unknown>;
     if (!ehRede(b.rede)) return json({ error: 'rede inválida' }, 400);
-    // LinkedIn pra todos desde 25/11/2026; YouTube e TikTok só o master.
+    // LinkedIn pra todos desde 25/11/2026, YouTube desde 29/11 e TikTok desde 24/12/2026.
     if (!(await podeUsarRede(admin, userId, b.rede))) return json({ error: 'sem permissão' }, 403);
     const crmClientId = typeof b.crm_client_id === 'string' ? b.crm_client_id : null;
     const returnTo = typeof b.return_to === 'string' && /^\/(?!\/)[^\s]{0,300}$/.test(b.return_to) ? b.return_to : null;

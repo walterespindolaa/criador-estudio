@@ -44,8 +44,9 @@ export async function ehMaster(admin: SupabaseClient, userId: string): Promise<b
     Google e o TikTok aprovarem os apps. Mesma regra do app (redeLiberada) e do
     banco (validar_publicacao_rede, migration 20261125000005). */
 // YouTube pra todos desde 29/11/2026 (Walter: "ajuste todo fluxo pra liberar para alem do master";
-// app verificado pelo Google). TikTok segue só master até o TikTok aprovar.
-export const REDES_PRA_TODOS: RedeNova[] = ['linkedin', 'youtube'];
+// app verificado pelo Google).
+// TikTok pra todos desde 24/12/2026 (Walter: "Libera pra todos"; app Live no TikTok).
+export const REDES_PRA_TODOS: RedeNova[] = ['linkedin', 'youtube', 'tiktok'];
 export async function podeUsarRede(admin: SupabaseClient, userId: string, rede: RedeNova): Promise<boolean> {
   return REDES_PRA_TODOS.includes(rede) || await ehMaster(admin, userId);
 }

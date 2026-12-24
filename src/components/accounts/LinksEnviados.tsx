@@ -24,12 +24,12 @@ type AnyTable = (table: string) => ReturnType<typeof supabase.from>;
 const sbFrom = supabase.from.bind(supabase) as unknown as AnyTable;
 const ORIGEM = ((import.meta.env as Record<string, string | undefined>).VITE_CRIAPOST_ORIGIN) ?? origemPublica();
 
-type Tipo = "aprovacao" | "cronograma" | "roteiros" | "captacao";
+type Tipo = "aprovacao" | "stories" | "cronograma" | "roteiros" | "captacao";
 type Linha = {
   chave: string; tipo: Tipo; id: string; titulo: string; cliente: string; url: string;
   criado: string | null; aberto: string | null; ligado: boolean; podeDesligar: boolean;
 };
-const NOME_TIPO: Record<Tipo, string> = { aprovacao: "Aprovação", cronograma: "Cronograma", roteiros: "Roteiros", captacao: "Captação" };
+const NOME_TIPO: Record<Tipo, string> = { aprovacao: "Aprovação", stories: "Stories", cronograma: "Cronograma", roteiros: "Roteiros", captacao: "Captação" };
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const dia = (iso: string | null) => { if (!iso) return ""; const d = new Date(iso); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`; };
 const diaCurto = (ymd: string) => { const [, m, d] = ymd.split("-").map(Number); return `${d} ${MES[m - 1]}`; };
@@ -52,14 +52,14 @@ export function LinksEnviados() {
     staleTime: 30_000,
     queryFn: async () => {
       const [ap, cr, ro, ca] = await Promise.all([
-        sbFrom("approval_tokens").select("id, token, active, created_at, last_viewed_at, period_start, period_end, external_client_id").eq("manager_id", agencyOwnerId!).order("created_at", { ascending: false }).limit(300),
+        sbFrom("approval_tokens").select("id, token, active, created_at, last_viewed_at, period_start, period_end, external_client_id, escopo").eq("manager_id", agencyOwnerId!).order("created_at", { ascending: false }).limit(300),
         sbFrom("cronogramas").select("id, token, title, client_label, status, enviado_em, ultimo_visto_em, created_at").eq("manager_id", agencyOwnerId!).eq("status", "enviado").order("created_at", { ascending: false }).limit(200),
         sbFrom("script_approvals").select("id, token, title, client_name, month, status, created_at").eq("manager_id", agencyOwnerId!).in("status", ["aberto", "enviado"]).order("created_at", { ascending: false }).limit(200),
         sbFrom("captacao_links").select("id, token, ativo, crm_client_id, created_at").eq("manager_id", agencyOwnerId!).order("created_at", { ascending: false }).limit(200),
       ]);
       // Um tipo que falhe (permissão do módulo, por exemplo) não derruba os outros.
       return {
-        ap: (ap.error ? [] : ap.data ?? []) as { id: string; token: string; active: boolean; created_at: string | null; last_viewed_at: string | null; period_start: string | null; period_end: string | null; external_client_id: string | null }[],
+        ap: (ap.error ? [] : ap.data ?? []) as { id: string; token: string; active: boolean; created_at: string | null; last_viewed_at: string | null; period_start: string | null; period_end: string | null; external_client_id: string | null; escopo: string }[],
         cr: (cr.error ? [] : cr.data ?? []) as { id: string; token: string | null; title: string | null; client_label: string | null; enviado_em: string | null; ultimo_visto_em: string | null; created_at: string | null }[],
         ro: (ro.error ? [] : ro.data ?? []) as { id: string; token: string | null; title: string | null; client_name: string | null; month: string | null; created_at: string | null }[],
         ca: (ca.error ? [] : ca.data ?? []) as { id: string; token: string; ativo: boolean; crm_client_id: string | null; created_at: string | null }[],
@@ -73,9 +73,11 @@ export function LinksEnviados() {
     const crm = new Map(crmClients.map((c) => [c.id, nomeExibidoCliente(c)]));
     const out: Linha[] = [];
     for (const a of bruto.ap) out.push({
-      chave: `ap:${a.id}`, tipo: "aprovacao", id: a.id,
-      titulo: a.period_start && a.period_end ? `Aprovação de ${diaCurto(a.period_start)} a ${diaCurto(a.period_end)}` : "Aprovação de todos os posts",
-      cliente: (a.external_client_id && ext.get(a.external_client_id)) || "Cliente", url: `${ORIGEM}/aprovar/${a.token}`,
+      // Link de stories é outro link, com página própria (Walter, 14/12/2026).
+      chave: `ap:${a.id}`, tipo: a.escopo === "stories" ? "stories" : "aprovacao", id: a.id,
+      titulo: a.period_start && a.period_end ? `${a.escopo === "stories" ? "Stories" : "Aprovação"} de ${diaCurto(a.period_start)} a ${diaCurto(a.period_end)}`
+        : a.escopo === "stories" ? "Todos os stories" : "Aprovação de todos os posts",
+      cliente: (a.external_client_id && ext.get(a.external_client_id)) || "Cliente", url: `${ORIGEM}/${a.escopo === "stories" ? "stories" : "aprovar"}/${a.token}`,
       criado: a.created_at, aberto: a.last_viewed_at, ligado: !!a.active, podeDesligar: true,
     });
     for (const c of bruto.cr) if (c.token) out.push({
@@ -124,7 +126,7 @@ export function LinksEnviados() {
       </p>
       {/* Filtros: no celular rolam de lado numa linha só (29/11/2026). */}
       <div className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:px-0">
-        {(["todos", "aprovacao", "cronograma", "roteiros", "captacao"] as const).map((t) => (
+        {(["todos", "aprovacao", "stories", "cronograma", "roteiros", "captacao"] as const).map((t) => (
           <button key={t} type="button" onClick={() => setFiltro(t)} aria-pressed={filtro === t}
             className={cn("h-9 shrink-0 rounded-full border px-3 text-xs font-body font-semibold transition-colors sm:h-8",
               filtro === t ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
@@ -151,7 +153,7 @@ export function LinksEnviados() {
                 </p>
                 <p className="text-[0.78125rem] font-body text-muted-foreground">
                   {NOME_TIPO[l.tipo]}{l.criado ? ` · criado em ${dia(l.criado)}` : ""}
-                  {l.tipo === "aprovacao" || l.tipo === "cronograma" ? ` · ${haQuanto(l.aberto)}` : ""}
+                  {l.tipo === "aprovacao" || l.tipo === "stories" || l.tipo === "cronograma" ? ` · ${haQuanto(l.aberto)}` : ""}
                   {!l.ligado ? " · desligado" : ""}
                 </p>
               </div>
@@ -176,7 +178,7 @@ export function LinksEnviados() {
       )}
       {temSemChave && !isLoading && (
         <p className="mt-3 px-1 text-[0.75rem] font-body text-muted-foreground">
-          Por enquanto só o link de aprovação pode ser desligado por aqui. Cronograma, roteiros e captação entram na próxima etapa.
+          Por enquanto só os links de aprovação e de stories podem ser desligados por aqui. Cronograma, roteiros e captação entram na próxima etapa.
         </p>
       )}
     </div>

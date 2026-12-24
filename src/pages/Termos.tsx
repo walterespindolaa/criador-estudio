@@ -20,7 +20,7 @@ export default function Termos() {
           Termos de Uso
         </h1>
         <p className="text-muted-foreground text-sm mb-12">
-          Última atualização: 30 de novembro de 2026 · Versão 1.4
+          Última atualização: 24 de dezembro de 2026 · Versão 1.5
         </p>
 
         <section className="prose prose-sm max-w-none space-y-8 text-foreground">
@@ -33,9 +33,11 @@ export default function Termos() {
               utilize a plataforma.
             </p>
             {/* IDENTIFICAÇÃO DO PRESTADOR (LGPD/CDC, 23/09/2026). Termo sem razão
-                social e CNPJ não vale como contrato de consumo. */}
+                social e CNPJ não vale como contrato de consumo.
+                Walter, 24/12/2026: razão social nova, igual ao cartão CNPJ (mesmo
+                número). Tem que bater com o D-U-N-S e com o vendedor nas lojas. */}
             <p className="text-muted-foreground leading-relaxed mt-2">
-              O serviço é prestado por <strong className="text-foreground">WG Business &amp; Branding Ltda. - EPP</strong>,
+              O serviço é prestado por <strong className="text-foreground">CRIA TECNOLOGIA &amp; MIDIAS LTDA</strong>,
               inscrita no CNPJ sob o nº <strong className="text-foreground">59.816.277/0001-30</strong>,
               com sede em <strong className="text-foreground">Itajaí/SC</strong>, doravante "Cria Social Club".
               Contato: <a href="mailto:contato@criasocialclub.com.br" className="text-primary underline">contato@criasocialclub.com.br</a>.
@@ -174,7 +176,7 @@ export default function Termos() {
             <p className="text-muted-foreground leading-relaxed">
               O software, o código, o banco de dados, os textos, os prompts, os
               modelos, o método, o layout, os fluxos, as marcas e a identidade
-              visual do Cria Social Club pertencem à WG Business &amp; Branding e são
+              visual do Cria Social Club pertencem à CRIA TECNOLOGIA &amp; MIDIAS LTDA e são
               protegidos pela Lei de Software (Lei nº 9.609/1998), pela Lei de
               Direitos Autorais (Lei nº 9.610/1998) e pela Lei de Propriedade
               Industrial (Lei nº 9.279/1996). A assinatura dá a você uma licença

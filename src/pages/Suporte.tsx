@@ -77,7 +77,7 @@ export default function Suporte() {
         </section>
 
         <p className="text-sm text-muted-foreground mt-12">
-          Cria Social Club, operado por WG Business &amp; Branding Ltda. - EPP, CNPJ 59.816.277/0001-30, Itajaí/SC.{" "}
+          Cria Social Club, operado por CRIA TECNOLOGIA &amp; MIDIAS LTDA, CNPJ 59.816.277/0001-30, Itajaí/SC.{" "}
           <Link to="/privacidade" className="text-primary hover:underline">Política de Privacidade</Link>
           {" · "}
           <Link to="/termos" className="text-primary hover:underline">Termos de Uso</Link>

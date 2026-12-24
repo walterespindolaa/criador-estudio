@@ -19,7 +19,7 @@ import { lerRotaBio, montarPreviaBio, type DadosBio } from "./src/lib/previa-bio
 
 export const config = {
   matcher: [
-    "/aprovar/:token", "/materiais/:token", "/roteiros/:token", "/cronograma/:token",
+    "/aprovar/:token", "/stories/:token", "/materiais/:token", "/roteiros/:token", "/cronograma/:token",
     "/proposta/:token", "/agendar/:token", "/cadastro/:token", "/acessos/:token",
     "/conectar/:token", "/p/:codigo", "/signup",
     // Link na bio (Walter, 21/10): criaclub.bio/nome e /bio/nome.

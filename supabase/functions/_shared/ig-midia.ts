@@ -229,6 +229,48 @@ async function paraJpeg(bytes: Uint8Array): Promise<{ jpeg: Uint8Array; w: numbe
   return { jpeg, w: img.width, h: img.height };
 }
 
+/* ARTE 3:4 NO FEED (Gabriela, 21/12/2026: "tem que ajustar isso, não tem por que
+   não sair nesse formato"). O app do Instagram aceita 3:4 (1080x1440), mas a API de
+   publicação ainda só aceita de 4:5 a 1.91:1 (documentação da Meta conferida em
+   21/12/2026). Em vez de barrar, o Cria completa as LATERAIS até 4:5 com a cor da
+   borda da própria arte (1080x1440 vira 1152x1440, 36 px de cada lado, repetindo a borda linha a linha). Nada da arte
+   é cortado, e a grade do perfil, que agora recorta em 3:4 no centro, mostra a arte
+   exatamente como foi feita. Vale só pro feed (Estático e Carrossel), nunca Story.
+   Mais alta que 3:4 (ex.: 9:16 no feed) segue barrada: a faixa ficaria grande. */
+const RAZAO_45 = 4 / 5;
+export function encaixaEm45(w: number | null | undefined, h: number | null | undefined): boolean {
+  if (!w || !h) return false;
+  const r = w / h;
+  return r < 0.79 && r >= 0.74;
+}
+
+export async function completarPara45(bytes: Uint8Array): Promise<{ jpeg: Uint8Array; w: number; h: number }> {
+  let img: Image;
+  try {
+    const d = await decode(bytes);
+    img = (Array.isArray(d) ? d[0] : d) as Image;
+  } catch {
+    throw new Error('Não consegui ajustar esta arte pra 4:5. Exporte em 1080x1350 e troque a mídia.');
+  }
+  // Largura final no teto do Instagram: reduz antes de completar.
+  const alturaMax = Math.round(LARGURA_MAX / RAZAO_45);
+  if (img.height > alturaMax) img = img.resize(Image.RESIZE_AUTO, alturaMax);
+  const W = Math.round(img.height * RAZAO_45);
+  const sobra = W - img.width;
+  const esq = Math.floor(sobra / 2);
+  const tela = new Image(W, img.height);
+  // Cada linha da lateral repete o pixel da borda daquela linha: em fundo liso ou
+  // degradê vertical a emenda some (a média da coluna inteira deixava faixa visível).
+  const dir = sobra - esq;
+  for (let y = 1; y <= img.height; y++) {
+    if (esq > 0) tela.drawBox(1, y, esq, 1, img.getPixelAt(1, y));
+    if (dir > 0) tela.drawBox(esq + img.width + 1, y, dir, 1, img.getPixelAt(img.width, y));
+  }
+  tela.composite(img, esq, 0);
+  const jpeg = await tela.encodeJPEG(90);
+  return { jpeg, w: tela.width, h: tela.height };
+}
+
 // ── Guarda o resultado na linha da mídia ──
 async function gravar(admin: SupabaseClient, refId: string, campos: Record<string, unknown>) {
   await admin.from('external_media_refs').update(campos as never).eq('id', refId);
@@ -245,7 +287,7 @@ async function subirJpeg(admin: SupabaseClient, caminho: string, jpeg: Uint8Arra
 }
 
 // ── Uma mídia ──
-async function prepararUma(admin: SupabaseClient, dono: string, postId: string, ref: Ref): Promise<ItemPreparado> {
+async function prepararUma(admin: SupabaseClient, dono: string, postId: string, ref: Ref, feed = false): Promise<ItemPreparado> {
   const base: ItemPreparado = {
     ref_id: ref.id, posicao: ref.position ?? 0, tipo: null, url: null,
     largura: null, altura: null, duracao: null, estado: 'erro', erro: null,
@@ -260,7 +302,9 @@ async function prepararUma(admin: SupabaseClient, dono: string, postId: string, 
   // (original fora da regra ou recusado pelo Instagram) e fica.
   const preparoAntigo = /\/play_\d+p\.mp4$/.test(ref.ig_url ?? '')
     && Date.parse(ref.ig_preparado_em ?? '') < Date.parse('2026-11-04T21:40:00Z');
-  if (ref.ig_url && ref.ig_preparado_em && !ref.ig_erro && !preparoAntigo) {
+  // Imagem 3:4 preparada antes do ajuste automático (21/12/2026): refaz, pra completar até 4:5.
+  const tresPorQuatro = feed && ref.ig_tipo === 'IMAGE' && encaixaEm45(ref.ig_largura, ref.ig_altura);
+  if (ref.ig_url && ref.ig_preparado_em && !ref.ig_erro && !preparoAntigo && !tresPorQuatro) {
     return { ...base, tipo: ref.ig_tipo as 'IMAGE' | 'VIDEO', url: ref.ig_url, largura: ref.ig_largura,
       altura: ref.ig_altura, duracao: ref.ig_duracao, estado: 'pronto' };
   }
@@ -283,7 +327,17 @@ async function prepararUma(admin: SupabaseClient, dono: string, postId: string, 
       const info = await infoBunny(guid);
       if (!info) throw new Error('O vídeo não foi encontrado no Bunny. Suba o vídeo de novo no post.');
       if (info.status === 5 || info.status === 6) throw new Error('O Bunny não conseguiu processar este vídeo. Suba de novo (MP4 ou MOV).');
-      if (info.status !== 4) return { ...base, tipo: 'VIDEO', estado: 'processando', erro: 'Vídeo ainda processando. Tente de novo em alguns minutos.' };
+      // Walter, 16/12/2026 (Gabi: "ta um parto pra postar video, nenhum ta dando"): vídeo que
+      // acabou de chegar no Bunny (do Drive ou subido na hora) esperava a conversão INTEIRA
+      // (status 4) antes de sair, e um 4K de 285 MB levou uns 20 min, de 5 em 5 min. Só que o
+      // que vai pro Instagram é o ORIGINAL, que existe assim que o envio termina. Agora: envio
+      // não terminou (0 e 1), espera; convertendo (2 e 3), sai já se o original passa na regra
+      // do Reels (originalDoBunny confere tamanho, taxa e codec). Fora da regra, aí sim espera
+      // a conversão pro MP4 do Bunny, pra não mandar uma resolução baixa pela metade.
+      const processando = { ...base, tipo: 'VIDEO' as const, estado: 'processando' as const, erro: 'Vídeo ainda processando. Tente de novo em alguns minutos.' };
+      if (info.status === 0 || info.status === 1) return processando;
+      const originalJa = info.status === 4 ? null : await originalDoBunny(guid, info.lib.cdn, info.length, info.width);
+      if (info.status !== 4 && !originalJa) return processando;
 
       if (await mp4Cortado(`https://${info.lib.cdn}/${guid}/original`)) {
         // Cópia nossa do Drive: joga fora e copia de novo na próxima passada,
@@ -297,7 +351,7 @@ async function prepararUma(admin: SupabaseClient, dono: string, postId: string, 
         throw new Error('Este vídeo chegou incompleto no Cria e sairia cortado. Suba o vídeo de novo no post.');
       }
 
-      const mp4 = (await originalDoBunny(guid, info.lib.cdn, info.length, info.width)) ?? (await mp4DoBunny(guid, info.lib.cdn));
+      const mp4 = originalJa ?? (await originalDoBunny(guid, info.lib.cdn, info.length, info.width)) ?? (await mp4DoBunny(guid, info.lib.cdn));
       if (!mp4) throw new Error('O vídeo está no Bunny mas sem o MP4 direto. Na biblioteca do Bunny, ative "MP4 Fallback" e reprocesse o vídeo.');
       const campos = { ig_url: mp4, ig_tipo: 'VIDEO', ig_largura: info.width || null, ig_altura: info.height || null,
         ig_duracao: info.length || null, ig_preparado_em: new Date().toISOString(), ig_erro: null };
@@ -324,7 +378,18 @@ async function prepararUma(admin: SupabaseClient, dono: string, postId: string, 
     const caminho = `${dono}/ig/${postId}/${ref.id}.jpg`;
     let url: string, w: number, h: number;
     const dim = t === 'jpeg' ? tamanhoJpeg(bytes) : null;
-    if (t === 'jpeg' && dim && bytes.length <= MAX_JPEG) {
+    // Dimensão de qualquer formato (JPEG lê do cabeçalho, sem decodificar).
+    const quer45 = feed && (dim ? encaixaEm45(dim.w, dim.h) : t !== 'jpeg' || !dim);
+    const ajustada = quer45 ? await (async () => {
+      if (dim) return completarPara45(bytes);
+      // PNG/WEBP/sem cabeçalho legível: converte primeiro e vê a proporção.
+      const c = await paraJpeg(bytes);
+      return encaixaEm45(c.w, c.h) ? completarPara45(c.jpeg) : c;
+    })() : null;
+    if (ajustada) {
+      w = ajustada.w; h = ajustada.h;
+      url = await subirJpeg(admin, caminho, ajustada.jpeg);
+    } else if (t === 'jpeg' && dim && bytes.length <= MAX_JPEG) {
       // JPEG bom: usa como está. Do nosso bucket público nem copia; do Drive,
       // copia pro nosso bucket (o link do Drive não serve pra API).
       w = dim.w; h = dim.h;
@@ -427,7 +492,7 @@ function validar(formato: string, itens: ItemPreparado[]): string[] {
   }
   if (f === 'foto' || f === 'carrossel') {
     prontos.filter(proporcaoRuim).forEach((i) => {
-      erros.push(`A imagem da posição ${i.posicao + 1} está em ${i.largura}x${i.altura}. A publicação automática do Instagram aceita de 4:5 (1080x1350) até 1.91:1 (horizontal). Exporte em 1080x1350 ou poste pelo celular.`);
+      erros.push(`A imagem da posição ${i.posicao + 1} está em ${i.largura}x${i.altura}. O Cria ajusta sozinho artes em 3:4 e 4:5, mas esta é mais alta que isso (o Instagram não aceita pela publicação automática). Exporte em 1080x1440 ou 1080x1350.`);
     });
   }
   itens.filter((i) => i.estado === 'erro' && i.erro).forEach((i) => erros.push(`Mídia ${i.posicao + 1}: ${i.erro}`));
@@ -456,7 +521,8 @@ export async function prepararMidiaDoPost(admin: SupabaseClient, postId: string,
       itens.push({ ref_id: lista[i].id, posicao: i, tipo: null, url: null, largura: null, altura: null, duracao: null, estado: 'processando', erro: null });
       continue;
     }
-    const item = await prepararUma(admin, dono, postId, lista[i]);
+    const f = normalizarFormato(format);
+    const item = await prepararUma(admin, dono, postId, lista[i], f === 'foto' || f === 'carrossel');
     itens.push({ ...item, posicao: i });
   }
 

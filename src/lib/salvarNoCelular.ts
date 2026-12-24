@@ -80,13 +80,22 @@ export async function tipoReal(blob: Blob): Promise<{ mime: string; ext: string 
   return null;
 }
 
+/** Id da capa do Reels quando ela entra na lista do salvar (juntarCapa). */
+export const ID_CAPA = "capa-do-reels";
+
 /** Baixa uma mídia do post e devolve um File com nome e tipo certos. */
 export async function prepararMidia(m: MediaLike & { id: string }, titulo: string | undefined, indice: number, driveToken?: string | null): Promise<File> {
   // O token do Drive desta sessão (se houver) deixa baixar o original de um
   // vídeo que a pessoa escolheu pelo seletor do Google, mesmo sem link público.
   const body = driveToken && temOrigemNoDrive(m) ? { media_id: m.id, drive_token: driveToken } : { media_id: m.id };
-  const { data, error } = await supabase.functions.invoke("criapost-download-file", { body });
-  if (error || !(data instanceof Blob) || data.size === 0) throw new Error("Não consegui baixar.");
+  /* A capa (juntarCapa) não é mídia do post: o proxy não acha o id
+     "capa-do-reels" e a capa voltava com erro no salvar (Walter, 21/12/2026:
+     "não consigo ainda baixar a capa do reels"). Ela mora no bucket público
+     `media`, então baixa direto da URL. */
+  const data: unknown = m.id === ID_CAPA
+    ? await fetch(m.download_url ?? m.view_url ?? "").then((r) => (r.ok ? r.blob() : null)).catch(() => null)
+    : await supabase.functions.invoke("criapost-download-file", { body }).then(({ data: d, error }) => (error ? null : d));
+  if (!(data instanceof Blob) || data.size === 0) throw new Error("Não consegui baixar.");
   const tipo = await tipoReal(data);
   if (!tipo) throw new Error("O arquivo não veio como foto ou vídeo.");
   const base = mediaDownloadName(titulo, indice, m).replace(/\.[a-z0-9]+$/i, "");
@@ -103,4 +112,16 @@ export async function emLotes<T>(itens: T[], limite: number, fazer: (item: T) =>
     }
   };
   await Promise.all(Array.from({ length: Math.min(limite, itens.length) }, trabalhador));
+}
+
+/* CAPA DO REELS JUNTO NO "SALVAR" (Gabriela, 16/12/2026: "não consigo salvar
+   uma capa porque eu anexei lá, então eu perco essa capa"). A capa mora em
+   posts.cover_url, fora das mídias do post, então não entrava no salvar nem
+   no zip. Aqui ela vira mais um item da lista, no fim. */
+export function juntarCapa<T extends MediaLike & { id: string; file_name: string }>(midias: T[], capa: string | null | undefined): Array<T | (MediaLike & { id: string; file_name: string })> {
+  if (!capa) return midias;
+  return [...midias, {
+    id: ID_CAPA, file_name: "capa.jpg", provider: "storage",
+    view_url: capa, download_url: capa, thumbnail_url: capa, file_type: "image/jpeg",
+  }];
 }

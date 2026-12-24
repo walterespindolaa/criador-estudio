@@ -428,16 +428,17 @@ export const TOURS_GESTOR: TourConfig[] = [
       },
       {
         skipIfMissing: true,
-        target: '[data-tour="cap-virarpost"]',
+        // Virar post e concluída moram no mesmo menu do dia desde 07/12/2026.
+        target: '[data-tour="cap-status"]',
         title: "Virar post",
-        body: "Gravou? Este botão manda o roteiro e a nota da captação direto pro Cria Post do cliente como rascunho. Assim o material gravado já cai na produção sem você recomeçar do zero.",
+        body: "Gravou? O Virar post, no menu desta gravação, manda os roteiros direto pro Cria Post do cliente como rascunho. Assim o material gravado já cai na produção sem você recomeçar do zero.",
         placement: "top",
       },
       {
         skipIfMissing: true,
         target: '[data-tour="cap-status"]',
         title: "Marcar como concluída",
-        body: "Toque aqui pra alternar a captação entre pendente e concluída. É o que atualiza o placar lá em cima e tira a gravação da sua lista de pendências do mês.",
+        body: "Neste menu você marca a gravação como concluída (ou volta pra pendente). É o que atualiza o placar lá em cima e tira a gravação da sua lista de pendências do mês.",
         placement: "left",
       },
       {

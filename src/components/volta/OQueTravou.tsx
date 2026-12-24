@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Bell, CirclePlay, Clock, HelpCircle, Lightbulb, Loader2, MoreHorizontal, Plus, RefreshCw, Sparkles, Target } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAbrirComunidade, IconeComunidade } from "@/components/ComunidadeCria";
 import { useTour } from "@/components/tour/TourProvider";
 import { useProfile } from "@/hooks/useProfile";
@@ -215,13 +215,15 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
   const cheio = "bg-[#2D4A2B] border-[#2D4A2B] text-white";
 
   return (
-    <Drawer open={aberta} onOpenChange={(o) => { if (!o) agoraNao(); }}>
-      <DrawerContent className="border-t-2 border-foreground bg-[#F4EFE3] dark:bg-card md:mx-auto md:max-w-[460px] max-h-[92dvh]">
-        <div className="overflow-y-auto px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-2">
+    // Walter, 13/12/2026: abria como gaveta grudada no rodapé e ficou feio. Agora é
+    // pop up centralizado, no padrão dos modais do Cria (DialogContent).
+    <Dialog open={aberta} onOpenChange={(o) => { if (!o) agoraNao(); }}>
+      <DialogContent className="max-w-[460px] gap-0 border-2 border-foreground bg-[#F4EFE3] p-5 sm:p-6 dark:bg-card">
+        <div className="pt-1">
           {tela === "pergunta" && (
             <>
-              <DrawerTitle className="font-display font-extrabold text-[1.4375rem] leading-tight text-foreground">Que bom te ver. O que travou nesses dias?</DrawerTitle>
-              <DrawerDescription className="mt-1.5 mb-3.5 text-[0.875rem] font-body text-muted-foreground">Um toque, e eu te ajudo com isso agora.</DrawerDescription>
+              <DialogTitle className="pr-10 font-display font-extrabold text-[1.4375rem] leading-tight text-foreground">Que bom te ver. O que travou nesses dias?</DialogTitle>
+              <DialogDescription className="mt-1.5 mb-3.5 text-[0.875rem] font-body text-muted-foreground">Um toque, e eu te ajudo com isso agora.</DialogDescription>
               <div className="flex flex-col gap-2">
                 {OPCOES.map((o) => (
                   <button key={o.motivo} type="button" onClick={() => escolher(o.motivo)}
@@ -342,16 +344,16 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
             )
           )}
         </div>
-      </DrawerContent>
-    </Drawer>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 function Cartao({ titulo, sub, children }: { titulo: string; sub?: string; children?: ReactNode }) {
   return (
     <div className="rounded-[20px] border-2 border-foreground bg-card p-3.5">
-      <DrawerTitle className="font-display font-extrabold text-[1.125rem] leading-tight text-foreground">{titulo}</DrawerTitle>
-      {sub ? <DrawerDescription className="mt-1.5 text-[0.84375rem] font-body text-muted-foreground">{sub}</DrawerDescription> : null}
+      <DialogTitle className="font-display font-extrabold text-[1.125rem] leading-tight text-foreground">{titulo}</DialogTitle>
+      {sub ? <DialogDescription className="mt-1.5 text-[0.84375rem] font-body text-muted-foreground">{sub}</DialogDescription> : null}
       {children}
     </div>
   );
