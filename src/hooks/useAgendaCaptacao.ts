@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { origemPublica } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    AGENDA DE CAPTAÇÃO (Gabriela e Walter, 19/10/2026; mockup aprovado)
@@ -129,7 +130,7 @@ export function montarMensagem(modelo: string, v: { cliente: string; dia: string
 }
 
 export function linkDoAgendamento(token: string) {
-  return `${window.location.origin}/agendar/${token}`;
+  return `${origemPublica()}/agendar/${token}`;
 }
 
 function intervaloDoMes(ym: string) {

@@ -295,13 +295,14 @@ export function BottomBar() {
             {!termo && maisUsados.length >= 2 && (
               <div className="mb-5">
                 <p className="mb-2.5 text-[0.9375rem] font-display font-extrabold text-foreground">Você mais usa</p>
+                {/* Palavra longa ("Configurações") não quebra e vazava da borda em 390px: fonte menor só nela (27/11/2026). */}
                 <div className="grid grid-cols-4 gap-[9px]">
                   {maisUsados.map(({ item, cor }) => (
                     <NavLink key={"mu" + item.url} to={item.url} onClick={() => setMoreOpen(false)}
                       className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] bg-card px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform"
                       style={{ borderColor: cor.borda }}>
                       <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: cor.borda }} />
-                      <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-bold leading-[1.15] text-foreground">{item.title}</span>
+                      <span className={`max-w-full text-center ${item.title.length > 11 ? "whitespace-nowrap text-[0.625rem] tracking-tight" : "text-[min(0.71875rem,13px)]"} font-body font-bold leading-[1.15] text-foreground`}>{item.title}</span>
                     </NavLink>
                   ))}
                 </div>
@@ -321,7 +322,7 @@ export function BottomBar() {
                         style={{ background: cor.fundo, color: cor.texto }}>
                         <span className="absolute right-1 top-1"><PlanTag to={item.url} /></span>
                         <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
-                        <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-semibold leading-[1.15]">{item.title}</span>
+                        <span className={`max-w-full text-center ${item.title.length > 11 ? "whitespace-nowrap text-[0.625rem] tracking-tight" : "text-[min(0.71875rem,13px)]"} font-body font-semibold leading-[1.15]`}>{item.title}</span>
                       </NavLink>
                     ))}
                   </div>
@@ -347,7 +348,7 @@ export function BottomBar() {
                         isActive(item.url) && "ring-[3px] ring-foreground ring-offset-2 ring-offset-card")}
                       style={{ borderColor: COR_MAIS }}>
                       <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: COR_MAIS }} />
-                      <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-bold leading-[1.15] text-foreground">{item.title}</span>
+                      <span className={`max-w-full text-center ${item.title.length > 11 ? "whitespace-nowrap text-[0.625rem] tracking-tight" : "text-[min(0.71875rem,13px)]"} font-body font-bold leading-[1.15] text-foreground`}>{item.title}</span>
                     </NavLink>
                   ))}
                   {!termo && (

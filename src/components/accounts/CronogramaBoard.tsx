@@ -32,6 +32,7 @@ import { RecadoCliente } from "@/components/cronograma/RecadoCliente";
 import { MESES_TITULO, formatoPraCor, iconeDoTipo, rotuloDoTipo, tipoParaFormato } from "@/lib/cronogramaTipos";
 import { FORMAT_CHIP_SOFT_CLASS, FORMAT_CHIP_SOLID_CLASS, formatColorVars } from "@/lib/format-colors";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
+import { origemPublica } from "@/lib/nativo";
 
 const ST_LABEL: Record<ItemStatus, string> = ROTULO_CRONOGRAMA as Record<ItemStatus, string>;
 const ST_CLASS: Record<ItemStatus, string> = {
@@ -494,7 +495,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
   };
 
   const IconeTipo = iconeDoTipo(f.type ?? "Reels");
-  const link = `${window.location.origin}/cronograma/${c.token}`;
+  const link = `${origemPublica()}/cronograma/${c.token}`;
   const sendForApproval = () => {
     // enviado_em: o banco carimba a hora certa e conta os reenvios (resumo do cronograma).
     onUpdate({ id: c.id, status: "enviado", enviado_em: new Date().toISOString() });

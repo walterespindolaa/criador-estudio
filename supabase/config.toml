@@ -70,6 +70,8 @@ project_id = "ecbzfjzoqidowrsfsfih"
     verify_jwt = false
   [functions.stripe-webhook]
     verify_jwt = false
+  [functions.apple-assinatura]
+    verify_jwt = false
   [functions.claim-purchase]
     verify_jwt = false
   [functions.manager-add-client]

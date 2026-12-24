@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowRight, Bell, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { abrirDestino } from "@/lib/abrirDestino";
 import { useSmartNotifications, type SmartNotification } from "@/hooks/useSmartNotifications";
 
 const MAX_VISIBLE = 5;
@@ -109,7 +110,7 @@ export function SmartNotificationsCard() {
                   {notif.action && (
                     <button
                       type="button"
-                      onClick={() => notif.action && navigate(notif.action.url)}
+                      onClick={() => notif.action && abrirDestino(navigate, notif.action.url)}
                       className="mt-1.5 inline-flex items-center gap-1 text-xs font-body font-semibold text-primary hover:underline"
                     >
                       {notif.action.label} <ArrowRight className="h-3 w-3" />

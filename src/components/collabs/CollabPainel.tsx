@@ -19,6 +19,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Input } from "@/components/ui/input";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
 import { Carimbo, Clipe, MAO, STATUS_PILULA, brl, dataCurta, diasAte, linhaDaProposta } from "./collabsVisual";
+import { origemPublica } from "@/lib/nativo";
 
 /* O CONTRATO DA COLLAB (Walter, 06/11/2026, mockup aprovado). Tocar na pasta
    abre isto ao lado (no celular, a folha sobe) no lugar da janela de
@@ -69,7 +70,7 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
 
   const postPorId = useMemo(() => new Map(posts.map((p) => [p.id, p])), [posts]);
   const atrasado = !!c.deadline && c.status !== "pago" && c.done < c.total && diasAte(c.deadline) < 0;
-  const proposalUrl = c.proposal_token ? `${window.location.origin}/proposta/${c.proposal_token}` : "";
+  const proposalUrl = c.proposal_token ? `${origemPublica()}/proposta/${c.proposal_token}` : "";
 
   const adicionar = () => {
     if (!novo.trim()) return;
@@ -81,7 +82,7 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
   };
   const gerar = () => generateProposal.mutate(
     { collabId: c.id, brand: c.brand, validUntil: c.proposal_valid_until, terms: c.proposal_terms },
-    { onSuccess: (token) => { navigator.clipboard?.writeText(`${window.location.origin}/proposta/${token}`).catch(() => {}); } },
+    { onSuccess: (token) => { navigator.clipboard?.writeText(`${origemPublica()}/proposta/${token}`).catch(() => {}); } },
   );
   const recebido = async () => {
     updateCollab.mutate({ id: c.id, status: "pago" });

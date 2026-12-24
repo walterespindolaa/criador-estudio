@@ -11,6 +11,7 @@ import {
   cofreRevelar, cofreErro, diasDesde, COFRE_PLATAFORMAS, COFRE_CODIGO_VIA, type CofreAcesso, type CofreLog,
 } from "@/hooks/useCofre";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
+import { origemPublica } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ABA "ACESSOS" DA FICHA DO CLIENTE (Walter, 14/10/2026)
@@ -136,7 +137,7 @@ export function ClienteAcessosTab({ crmClientId, clientName }: { crmClientId: st
   };
 
   const gerarLink = () => criarLink.mutate(undefined, {
-    onSuccess: (r) => setLink(`${window.location.origin}/acessos/${r.token}`),
+    onSuccess: (r) => setLink(`${origemPublica()}/acessos/${r.token}`),
     onError: (e) => toast.error(cofreErro(e, "Gerar o link")),
   });
 

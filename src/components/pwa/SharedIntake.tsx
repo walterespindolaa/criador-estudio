@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Share2, Loader2, X, Check } from "lucide-react";
+import { Share2, Loader2, X, Check, Bookmark } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useIdeas } from "@/hooks/useIdeas";
 import { useFiles } from "@/hooks/useFiles";
+import { useAddSavedRef } from "@/hooks/useSavedRefs";
+import { ehAppNativo } from "@/lib/nativo";
+import { primeiroLink, tirarPacote } from "@/lib/compartilhadoNativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    O QUE VOCÊ COMPARTILHOU COM O CRIA
@@ -31,6 +34,11 @@ export function SharedIntake() {
 
   const { createIdea } = useIdeas();
   const { uploadFile } = useFiles();
+  const addRef = useAddSavedRef();
+  const nativo = ehAppNativo();
+  // App de loja (26/11/2026): o link compartilhado também pode virar referência,
+  // com capa e legenda puxadas pelo saved-fetch, igual ao "Salvos".
+  const link = nativo && meta?.texto ? primeiroLink(meta.texto) : null;
 
   const veioDoShare = params.get("compartilhado") === "1";
 
@@ -39,6 +47,16 @@ export function SharedIntake() {
     let vivo = true;
 
     (async () => {
+      // No app de loja o pacote vem do aparelho (lib/compartilhadoNativo), não do
+      // Service Worker.
+      if (nativo) {
+        const pac = tirarPacote();
+        if (!pac || !vivo) return;
+        setMeta({ texto: pac.texto, arquivos: [], em: pac.em });
+        setTitulo(pac.texto.split("\n")[0].slice(0, 120));
+        setPreviews(pac.arquivos.map((a) => ({ url: URL.createObjectURL(a.blob), tipo: a.tipo, blob: a.blob })));
+        return;
+      }
       try {
         const res = await fetch("/__share/meta");
         const m = (await res.json()) as Meta;
@@ -64,7 +82,7 @@ export function SharedIntake() {
     return () => {
       vivo = false;
     };
-  }, [veioDoShare]);
+  }, [veioDoShare, nativo]);
 
   const fechar = () => {
     previews.forEach((p) => URL.revokeObjectURL(p.url));
@@ -103,6 +121,21 @@ export function SharedIntake() {
       fechar();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não consegui salvar o que você compartilhou.");
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const salvarReferencia = async () => {
+    if (!link) return;
+    setSalvando(true);
+    try {
+      const nota = titulo.trim() && titulo.trim() !== link ? titulo.trim() : null;
+      await addRef.mutateAsync({ url: link, note: nota });
+      toast.success("Salvo nas referências! A capa e a legenda chegam em instantes.");
+      fechar();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não consegui salvar a referência.");
     } finally {
       setSalvando(false);
     }
@@ -150,9 +183,15 @@ export function SharedIntake() {
         />
         <Button onClick={salvar} disabled={salvando} className="shrink-0">
           {salvando ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Check className="h-4 w-4 mr-1.5" />}
-          Salvar
+          {link ? "Virar ideia" : "Salvar"}
         </Button>
       </div>
+      {link && (
+        <Button variant="outline" onClick={salvarReferencia} disabled={salvando} className="mt-2 w-full rounded-xl">
+          <Bookmark className="h-4 w-4 mr-1.5" />
+          Salvar nas referências
+        </Button>
+      )}
     </div>
   );
 }

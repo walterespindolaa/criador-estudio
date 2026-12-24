@@ -119,6 +119,12 @@ const ManagerLayout = lazy(() => import("./components/accounts/ManagerLayout"));
    telas de operação por URL. Import direto (não lazy) porque ele é só um
    redirect e precisa decidir antes de qualquer tela carregar. */
 import { SoOperacao } from "./components/accounts/SoOperacao";
+import { ehAppNativo } from "@/lib/nativo";
+import { TravaFaceId } from "@/components/nativo/TravaFaceId";
+import { VoltaDoApp } from "@/components/nativo/VoltaDoApp";
+import { RecebeCompartilhado } from "@/components/nativo/RecebeCompartilhado";
+import { AvisosDoDia } from "@/components/nativo/AvisosDoDia";
+import { SobeFilaOffline } from "@/components/nativo/SobeFilaOffline";
 const ManagerHome = lazy(() => import("./pages/socialmidia/ManagerHome"));
 const CriaPost = lazy(() => import("./pages/socialmidia/CriaPost"));
 const CriaCrm = lazy(() => import("./pages/socialmidia/CriaCrm"));
@@ -246,7 +252,9 @@ const RootRedirect = () => {
        pela porta da frente. A EXCEÇÃO é o PWA instalado (abre em /?source=pwa
        ou em janela standalone): esse é usuário do app com sessão vencida, e
        jogar ele no site de vendas seria um tapa; segue pro login. */
-    const ehPwa =
+    /* App de loja (25/11/2026) entra na mesma exceção do PWA: sem isso o app
+       abria e jogava a pessoa no site de vendas dentro do Safari. */
+    const ehPwa = ehAppNativo() ||
       new URLSearchParams(window.location.search).get("source") === "pwa" ||
       (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches);
     if (!ehPwa) {
@@ -301,6 +309,8 @@ const App = () => (
         {/* O confirm() nativo do navegador ("app.criasocialclub.com.br diz") era a
             pior coisa na tela de um produto onde a gente cuidou de cada borda. */}
         <ConfirmHost />
+        {/* App de loja: trava com Face ID (25/11/2026). Fora do app não faz nada. */}
+        <TravaFaceId />
         {/* PWA: cache persistido (abre instantâneo), aviso de offline,
             convite de instalação + notificações, e prefetch das telas. */}
         <CachePersistence />
@@ -311,6 +321,14 @@ const App = () => (
           {/* Dentro do roteador: a versão nova entra na troca de tela. */}
           <UpdatePrompt />
           <ScrollRestore />
+          {/* App de loja: volta do Google pelo endereço do app (26/11/2026). */}
+          <VoltaDoApp />
+          {/* App de loja: o que chegou pelo Compartilhar (26/11/2026). */}
+          <RecebeCompartilhado />
+          {/* App de loja: "Seu post de hoje" e "Hora boa pra postar" (26/11/2026). */}
+          <AvisosDoDia />
+          {/* App de loja: ideias guardadas sem internet sobem depois (26/11/2026). */}
+          <SobeFilaOffline />
           <MetaPixelTracker />
           <RastroDeTelas />
           <ConsentBanner />

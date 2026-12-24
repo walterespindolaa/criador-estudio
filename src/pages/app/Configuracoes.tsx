@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { abrirPaginaDoSite } from "@/lib/oauthNativo";
+import { compraPorFora } from "@/lib/nativo";
+import { assinaturaPelaApple } from "@/lib/compraApple";
 import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -6,6 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Plus, Trash2, Camera, Eye, EyeOff, RefreshCw, Check, Lock, AlertTriangle, Shield, Paintbrush, HardDrive, ExternalLink, Unplug, User, Users, LayoutGrid, Plug, Settings, Pencil, CreditCard, Instagram, Bell } from "lucide-react";
 import { NotificationToggle } from "@/components/NotificationToggle";
+import { InterruptorFaceId } from "@/components/nativo/InterruptorFaceId";
 import { useSocialConnection, connectInstagram, useDisconnectInstagram, estadoConexaoIg } from "@/hooks/useSocialInsights";
 import { PlatformIcon } from "@/components/shared/PlatformIcon";
 import { Button } from "@/components/ui/button";
@@ -440,10 +444,12 @@ const Configuracoes = () => {
       if (!config?.client_id) { toast.error("GOOGLE_CLIENT_ID não configurado."); return; }
 
       const token: string = await new Promise((resolve, reject) => {
-        const client = (window as any).google.accounts.oauth2.initTokenClient({
+        type RespGoogle = { error?: string; access_token: string };
+        type JanelaGoogle = Window & { google: { accounts: { oauth2: { initTokenClient: (c: { client_id: string; scope: string; callback: (r: RespGoogle) => void }) => { requestAccessToken: (o: { prompt: string }) => void } } } } };
+        const client = (window as JanelaGoogle).google.accounts.oauth2.initTokenClient({
           client_id: config.client_id,
           scope: "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile",
-          callback: (resp: any) => { if (resp.error) reject(resp.error); else resolve(resp.access_token); },
+          callback: (resp: RespGoogle) => { if (resp.error) reject(resp.error); else resolve(resp.access_token); },
         });
         client.requestAccessToken({ prompt: "consent" });
       });
@@ -523,7 +529,7 @@ const Configuracoes = () => {
       { id: "assinatura", label: "Plano e espaço", grupo: "dinheiro", cor: "#EB4918", estado: nomePlano,
         palavras: ["plano", "assinatura", "cobrança", "cartão", "cria ia", "gerações", "espaço", "armazenamento", "retenção", "upgrade"], tour: "config-tab-assinatura" },
       { id: "conta", label: "Segurança", grupo: "dinheiro", cor: "#6F675C",
-        palavras: ["senha", "trocar senha", "exportar", "baixar meus dados", "excluir conta", "lgpd", "sair"], tour: "config-tab-conta" },
+        palavras: ["senha", "trocar senha", "face id", "biometria", "touch id", "exportar", "baixar meus dados", "excluir conta", "lgpd", "sair"], tour: "config-tab-conta" },
     ] as ItemConfig[] : []),
   ];
 
@@ -1050,6 +1056,7 @@ const Configuracoes = () => {
                         </p>
                       );
                     })()}
+                    {compraPorFora() && (
                     <Button
                       variant="outline"
                       onClick={openPortal}
@@ -1059,6 +1066,7 @@ const Configuracoes = () => {
                       <ExternalLink className="h-4 w-4 mr-2" />
                       {portalLoading ? "Abrindo..." : "Gerenciar assinatura"}
                     </Button>
+                    )}
                   </div>
                 )}
                 <AiUsageCard />
@@ -1191,6 +1199,8 @@ const Configuracoes = () => {
                   <h3 className="font-display font-semibold text-foreground flex items-center gap-2"><Lock className="h-5 w-5 text-primary" /> Segurança da Conta</h3>
                   <div className="space-y-4">
                     <Button variant="outline" onClick={() => setPasswordOpen(true)} className="w-full sm:w-auto"><Lock className="h-4 w-4 mr-2" /> Alterar Senha</Button>
+                    {/* Só aparece no app de loja com Face ID (25/11/2026). */}
+                    <InterruptorFaceId />
                   </div>
                 </div>
                 {/* SEUS DADOS (LGPD, portabilidade · pente fino 23/09/2026): um
@@ -1238,6 +1248,7 @@ const Configuracoes = () => {
                     sobre como tratamos seus dados, consulte nossa{" "}
                     <a
                       href="/privacidade"
+                      onClick={(e) => abrirPaginaDoSite(e, "/privacidade")}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary underline underline-offset-2"
@@ -1278,6 +1289,11 @@ const Configuracoes = () => {
               </DialogTitle>
               <DialogDescription className="font-body">
                 Esta ação <strong>não pode ser desfeita</strong>. Todos os seus dados serão apagados permanentemente.
+                {/* App do iPhone (27/11/2026): a Apple pede pra avisar que apagar a
+                    conta não cancela a assinatura feita pela App Store. */}
+                {assinaturaPelaApple() && (
+                  <><br /><br />Se você assina pela App Store, excluir a conta não cancela a cobrança da Apple. Cancele em Ajustes, no seu nome, em Assinaturas.</>
+                )}
                 <br /><br />
                 Pra confirmar, digite seu email: <strong>{user?.email}</strong>
               </DialogDescription>

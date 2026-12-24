@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { abrirPaginaDoSite } from "@/lib/oauthNativo";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -12,7 +13,8 @@ import { useT } from "@/lib/i18n";
 import { useForceLightTheme } from "@/hooks/useForceLightTheme";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { BotaoGoogle, DivisorOuEmail } from "@/components/auth/BotaoGoogle";
+import { BotaoApple, BotaoGoogle, DivisorOuEmail } from "@/components/auth/BotaoGoogle";
+import { ehAppNativo, mostrarApple, mostrarGoogle } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    LOGIN NOVO (Walter, 12/10/2026: "mais criativa, bonita, de fácil acesso",
@@ -126,8 +128,9 @@ const Login = () => {
   useForceLightTheme();
   const navigate = useNavigate();
   const t = useT();
-  const { signIn, entrarComGoogle } = useAuth();
+  const { signIn, entrarComGoogle, entrarComApple } = useAuth();
   const [abrindoGoogle, setAbrindoGoogle] = useState(false);
+  const [abrindoApple, setAbrindoApple] = useState(false);
   const [tela, setTela] = useState<Tela>("entrar");
   const [loading, setLoading] = useState(false);
   const [erroLogin, setErroLogin] = useState(false);
@@ -260,18 +263,33 @@ const Login = () => {
 
               {/* GOOGLE PRIMEIRO (Walter, 25/11/2026, mockup aprovado). Mesmo
                   e-mail cai na mesma conta: o Supabase junta sozinho. */}
+              {/* No app de loja só aparece junto com o Entrar com Apple (lib/nativo). */}
+              {mostrarGoogle() && (<>
               <BotaoGoogle texto="Continuar com o Google" carregando={abrindoGoogle} onClick={async () => {
                 setAbrindoGoogle(true);
                 const { error } = await entrarComGoogle();
+                // No app o Google abre por cima; ao voltar, a tela de volta assume.
                 if (error) { setAbrindoGoogle(false); toast.error("Não deu pra abrir o Google. Tenta de novo ou entra com e-mail."); }
+                else if (ehAppNativo()) setAbrindoGoogle(false);
               }} />
+              {/* Entrar com a Apple: só no app do iPhone (26/11/2026). */}
+              {mostrarApple() && (
+                <BotaoApple texto="Continuar com a Apple" carregando={abrindoApple} onClick={async () => {
+                  setAbrindoApple(true);
+                  const r = await entrarComApple();
+                  setAbrindoApple(false);
+                  if (r.ok) navigate("/entrar-google", { replace: true });
+                  else if (!r.cancelado) toast.error("Não deu pra entrar com a Apple. Tenta de novo ou entra com e-mail.");
+                }} />
+              )}
               {/* Quem não tem conta e entra pelo Google aqui ganha uma conta
                   nova: o aviso é o aceite dos termos dela (Walter, 26/11/2026). */}
               <p className="-mt-1 text-center text-[0.8125rem] leading-snug text-[#6A665D]">
-                Conta nova pelo Google aceita os{" "}
-                <Link to="/termos" target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>.
+                Conta nova pelo Google{mostrarApple() ? " ou pela Apple" : ""} aceita os{" "}
+                <Link to="/termos" onClick={(e) => abrirPaginaDoSite(e, "/termos")} target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>.
               </p>
               <DivisorOuEmail />
+              </>)}
 
               <div className="flex flex-col gap-1.5 lg:gap-2">
                 <label htmlFor="email" className={rotulo}>{t("auth.email")}</label>

@@ -39,6 +39,8 @@ type Props = {
   salvando?: boolean;
   /** Devolve true quando deu certo (a janela fecha). `abrir` = abrir a folha completa depois. */
   onGuardar: (dados: DadosDaFolha, opcoes: { abrir: boolean }) => Promise<boolean>;
+  /** App de loja (26/11/2026): Siri e o atalho "Ideia por voz" abrem já ouvindo. */
+  vozAoAbrir?: boolean;
 };
 
 const LIMITE_TITULO = 300;
@@ -66,7 +68,7 @@ export function NovaIdeiaFolha(props: Props) {
   useEffect(() => { if (!props.open) setFala(null); }, [props.open]);
   return (
     <BlocoDeNotas
-      acao={props.editando ? undefined : <VoiceInput comRotulo title="Falar a ideia" onTranscript={(t) => setFala({ texto: t, n: Date.now() })} />}
+      acao={props.editando ? undefined : <VoiceInput comRotulo title="Falar a ideia" autoIniciar={!!props.vozAoAbrir && props.open} onTranscript={(t) => setFala({ texto: t, n: Date.now() })} />}
       open={props.open}
       onOpenChange={props.onOpenChange}
       icone="💡"
