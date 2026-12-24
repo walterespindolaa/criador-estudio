@@ -39,9 +39,10 @@ const TOP: NavNode[] = [
   // Cria Plano e Cria Stories saíram do CRIAR pro Mundo CRIA (pedido do
   // Walter, 31/08): é o grupo das ferramentas com cara de produto.
   { id: "mundo", label: "nav.world", icon: Globe, children: [
+    // Walter, 24/12/2026: Tendências em primeiro no Mundo CRIA e nomes no padrão "Cria X".
+    { label: "nav.trends", icon: TrendingUp, to: "/app/tendencias" },
     { label: "nav.criaPlan", icon: Wand2, to: "/app/autopilot" },
     { label: "nav.criaStories", icon: Clapperboard, to: "/app/stories" },
-    { label: "nav.trends", icon: TrendingUp, to: "/app/tendencias" },
     { label: "nav.criaPrompter", icon: Video, to: "/app/prompter" },
     { label: "nav.fotoFrase", icon: Type, to: "/app/foto-com-frase" },
     { label: "nav.figurinhas", icon: Sticker, to: "/app/figurinhas" },
