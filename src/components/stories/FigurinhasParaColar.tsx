@@ -1,0 +1,179 @@
+/* FIGURINHAS PRA COLAR NOS STORIES (Walter, 24/12/2026: "a pessoa vai
+   postar um story, abre o Cria, vê uma galeria de figurinhas, toca numa e ela
+   vai pra área de transferência como imagem PNG transparente").
+
+   Por que é uma galeria própria e não as figurinhas do editor: no código não
+   há figurinha decorativa pra reaproveitar. As "figurinhas" dos stories
+   (enquete, caixinha, link) são guias do que a social mídia vai pôr no
+   Instagram, e os selos de /stickers são da marca Cria, que não vai no story
+   do cliente. As daqui são próprias, desenhadas em scripts/figurinhas/gerar.mjs
+   e servidas como PNG estático em /figurinhas: sem tabela e sem bucket.
+
+   Copiar: navigator.clipboard.write com ClipboardItem. O Instagram do iPhone
+   aceita colar imagem no story. Sem suporte (ou se o aparelho recusar), cai
+   no plano B: folha de compartilhar (tem "Copiar" e "Salvar imagem") ou
+   download, pelo salvarArquivo, que também cobre o app de loja.
+
+   Filtros (Walter, 24/12/2026): primeiro o estilo (minimalista, doutoras,
+   sério, moderno, criativo, chamativo), depois o tema (rotina, sair, setas...).
+   A célula tem fundo escuro de foto porque metade do kit é tinta branca. */
+import { useMemo, useRef, useState } from "react";
+import { Check, Sticker } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { dentroDoAppDeLoja, salvarArquivo } from "@/lib/salvarArquivo";
+import {
+  CATEGORIAS_FIGURINHA, ESTILOS_FIGURINHA, FIGURINHAS, urlFigurinha,
+  type CategoriaFigurinha, type EstiloFigurinha, type Figurinha,
+} from "@/lib/figurinhas";
+
+type Resultado = "copiada" | "compartilhada" | "baixada" | "cancelada";
+
+function baixarPng(url: string): Promise<Blob> {
+  return fetch(url).then((r) => {
+    if (!r.ok) throw new Error(`figurinha ${r.status}`);
+    return r.blob();
+  }).then((b) => (b.type === "image/png" ? b : new Blob([b], { type: "image/png" })));
+}
+
+function cancelou(e: unknown) {
+  return (e as { name?: string })?.name === "AbortError";
+}
+
+/** Copia a figurinha como PNG; sem área de transferência de imagem, compartilha ou baixa. */
+export async function copiarFigurinha(fig: Pick<Figurinha, "id" | "nome">): Promise<Resultado> {
+  const url = urlFigurinha(fig.id);
+  if (typeof navigator !== "undefined" && navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
+    try {
+      // O Safari só deixa escrever imagem se o ClipboardItem nascer no mesmo toque:
+      // por isso vai a promessa do PNG, não o PNG já baixado depois de um await.
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": baixarPng(url) })]);
+      return "copiada";
+    } catch (e) {
+      console.warn("[figurinhas] área de transferência recusou, indo pro plano B", e);
+    }
+  }
+  const blob = await baixarPng(url);
+  const nome = `figurinha-${fig.id}.png`;
+  if (dentroDoAppDeLoja()) {
+    await salvarArquivo(blob, nome, fig.nome);
+    return "compartilhada";
+  }
+  // No navegador do celular, a folha de compartilhar já tem "Copiar" e "Salvar imagem".
+  const arquivo = new File([blob], nome, { type: "image/png" });
+  if (navigator.canShare?.({ files: [arquivo] })) {
+    try { await navigator.share({ files: [arquivo], title: fig.nome }); return "compartilhada"; }
+    catch (e) { if (cancelou(e)) return "cancelada"; }
+  }
+  await salvarArquivo(blob, nome, fig.nome);
+  return "baixada";
+}
+
+export function FigurinhasParaColar({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const [estilo, setEstilo] = useState<EstiloFigurinha | "todos">("todos");
+  const [categoria, setCategoria] = useState<CategoriaFigurinha | "todas">("todas");
+  const [copiada, setCopiada] = useState<string | null>(null);
+  const timer = useRef<number>();
+
+  const grupos = useMemo(() => {
+    const porTema = CATEGORIAS_FIGURINHA
+      .filter((c) => categoria === "todas" || c.id === categoria)
+      .map((c) => ({ id: c.id as string, nome: c.nome, itens: FIGURINHAS.filter((f) => f.categoria === c.id && (estilo === "todos" || f.estilo === estilo)) }))
+      .filter((c) => c.itens.length > 0);
+    // Com um estilo escolhido o kit é pequeno: grade única (na ordem dos temas), sem título por tema.
+    if (estilo !== "todos" && categoria === "todas") return porTema.length ? [{ id: "estilo", nome: "", itens: porTema.flatMap((c) => c.itens) }] : [];
+    return porTema;
+  }, [categoria, estilo]);
+
+  const tocar = async (fig: Figurinha) => {
+    try {
+      const r = await copiarFigurinha(fig);
+      if (r === "copiada") {
+        toast.success("Copiada, cola no story", { description: "No story, toca em Aa, segura na tela e escolhe Colar." });
+      } else if (r === "baixada") {
+        toast.success("Figurinha baixada", { description: "Esse aparelho não deixa copiar imagem. Usa o arquivo no story." });
+      }
+      if (r === "copiada" || r === "compartilhada" || r === "baixada") {
+        setCopiada(fig.id);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setCopiada(null), 1600);
+      }
+    } catch (e) {
+      console.error("[figurinhas]", e);
+      toast.error("Não deu pra copiar essa figurinha. Tenta de novo.");
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* No celular a janela ocupa a tela toda: a galeria é a tarefa inteira nesse momento. */}
+      <DialogContent className="flex flex-col gap-0 p-0 max-w-lg h-[100dvh] sm:h-[85vh] w-full max-sm:rounded-none max-sm:border-0">
+        <DialogHeader className="px-4 pt-4 pb-3 text-left space-y-1 border-b">
+          <DialogTitle className="font-display text-xl">Figurinhas pra colar</DialogTitle>
+          <DialogDescription className="text-[0.8125rem]">Toca numa e ela vai copiada. No story, toca em Aa, segura e escolhe Colar.</DialogDescription>
+          <Chips<EstiloFigurinha | "todos"> rotulo="Estilo" valor={estilo} onChange={setEstilo} opcoes={[{ id: "todos" as const, nome: "Todos" }, ...ESTILOS_FIGURINHA]} forte />
+          <Chips<CategoriaFigurinha | "todas"> rotulo="Tema" valor={categoria} onChange={setCategoria} opcoes={[{ id: "todas" as const, nome: "Todos" }, ...CATEGORIAS_FIGURINHA]} />
+        </DialogHeader>
+
+        <div className="flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {grupos.length === 0 && <p className="pt-10 text-center text-sm text-muted-foreground">Nenhuma figurinha desse estilo nesse tema. Troca o tema.</p>}
+          {grupos.map((g) => (
+            <section key={g.id} className="pt-4">
+              {g.nome && categoria === "todas" && <h3 className="font-display font-bold text-[0.9375rem] mb-2">{g.nome}</h3>}
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 grid-flow-row-dense">
+                {g.itens.map((f) => (
+                  <button key={f.id} type="button" onClick={() => tocar(f)} aria-label={`Copiar figurinha ${f.nome}`}
+                    className={cn("group relative rounded-2xl p-2 flex items-center justify-center active:scale-95 transition-transform bg-gradient-to-br from-stone-500 to-stone-700",
+                      // as bem compridas (etiqueta, frase de uma linha) ocupam duas colunas pra não sumirem
+                      f.w / f.h > 2.1 ? "col-span-2 aspect-[2/1]" : "aspect-square")}>
+                    <img src={urlFigurinha(f.id)} alt={f.nome} width={f.w} height={f.h} loading="lazy" draggable={false}
+                      className="max-h-full max-w-full object-contain select-none pointer-events-none" />
+                    {copiada === f.id && (
+                      <span className="absolute inset-0 rounded-2xl bg-emerald-600/85 text-white flex flex-col items-center justify-center gap-0.5 text-[0.75rem] font-bold">
+                        <Check className="h-6 w-6" strokeWidth={3} /> Copiada
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+          <p className="pt-5 text-[0.75rem] text-muted-foreground text-center">Figurinhas desenhadas pelo Cria, livres pra usar nos seus stories e nos dos clientes.</p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Linha de filtro que rola de lado no celular. */
+function Chips<T extends string>({ rotulo, valor, onChange, opcoes, forte }: {
+  rotulo: string; valor: T; onChange: (v: T) => void; opcoes: { id: T; nome: string }[]; forte?: boolean;
+}) {
+  return (
+    <div className="-mx-4 px-4 pt-2 flex items-center gap-1.5 overflow-x-auto scrollbar-none" role="tablist" aria-label={rotulo}>
+      <span className="shrink-0 text-[0.6875rem] font-bold uppercase tracking-wide text-muted-foreground mr-0.5 w-11">{rotulo}</span>
+      {opcoes.map((o) => (
+        <button key={o.id} type="button" role="tab" aria-selected={valor === o.id} onClick={() => onChange(o.id)}
+          className={cn("shrink-0 rounded-full border px-3 text-[0.8125rem] font-bold transition-colors", forte ? "h-8" : "h-7",
+            valor === o.id ? (forte ? "bg-primary text-primary-foreground border-primary" : "bg-foreground text-background border-foreground") : "bg-card text-foreground hover:bg-muted")}>
+          {o.nome}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Botão pronto pras telas de stories: abre a galeria. */
+export function BotaoFigurinhas({ className, rotulo = "Figurinhas" }: { className?: string; rotulo?: string }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <>
+      <Button type="button" variant="outline" size="sm" className={cn("rounded-full", className)} onClick={() => setAberto(true)}>
+        <Sticker className="h-4 w-4 mr-1.5" /> {rotulo}
+      </Button>
+      <FigurinhasParaColar open={aberto} onOpenChange={setAberto} />
+    </>
+  );
+}

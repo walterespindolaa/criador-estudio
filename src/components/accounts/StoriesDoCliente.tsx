@@ -18,6 +18,7 @@ import type { ExternalPost } from "@/hooks/useCriaPost";
 import type { useRecadosDia } from "@/hooks/useRecadosDia";
 import { AlcaMover, useMoverPorToque } from "@/components/shared/MoverPorToque";
 import { EnviarStoriesDialog } from "@/components/accounts/EnviarStoriesDialog";
+import { BotaoFigurinhas } from "@/components/stories/FigurinhasParaColar";
 import { RecadosDoDiaDialog } from "@/components/accounts/RecadosDoDiaDialog";
 import { DIAS_SEMANA as DIAS, ddmm as fmtDia, ehImagemArquivo, ehVideoArquivo, jaPublicado, motivoNaoMover, naoSaiu, segundaDe, somaDias } from "@/lib/agendaCliente";
 
@@ -421,6 +422,8 @@ export function StoriesDoCliente({ posts, podeEditar, onNovo, onSubirArquivo, on
         <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => { const x = somaDias(inicio, 7); setInicio(x); setDiaCel(x); }}>
           <span className="hidden sm:inline mr-1">Próxima</span><ChevronRight className="h-4 w-4" />
         </Button>
+        {/* Walter, 24/12/2026: figurinhas pra copiar e colar no story do cliente. */}
+        <BotaoFigurinhas />
         {podeEditar && (
           /* Gabriela, 14/12/2026: o botão agora abre a escolha do período (semana,
              mês ou datas) e sai com o link da agenda pronto. */
