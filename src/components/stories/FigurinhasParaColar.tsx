@@ -26,7 +26,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { dentroDoAppDeLoja, salvarArquivo } from "@/lib/salvarArquivo";
 import {
   CATEGORIAS_FIGURINHA, ESTILOS_FIGURINHA, FIGURINHAS, urlFigurinha,
-  type CategoriaFigurinha, type EstiloFigurinha, type Figurinha,
+  type CategoriaFigurinha, type EstiloFigurinha, type Figurinha, type GeneroFigurinha,
 } from "@/lib/figurinhas";
 
 type Resultado = "copiada" | "compartilhada" | "baixada" | "cancelada";
@@ -75,18 +75,27 @@ export async function copiarFigurinha(fig: Pick<Figurinha, "id" | "nome">): Prom
 function useGaleria() {
   const [estilo, setEstilo] = useState<EstiloFigurinha | "todos">("todos");
   const [categoria, setCategoria] = useState<CategoriaFigurinha | "todas">("todas");
+  // Walter, 24/12/2026: "versao masculina e feminina... pra nao ficar com tudo pro
+  // feminino". Quem é "Ele" não vê "obrigada"; a escolha fica guardada no aparelho.
+  const [genero, setGeneroBruto] = useState<GeneroFigurinha | "todos">(() => {
+    try { const v = localStorage.getItem("cria:figurinhas:genero"); return v === "f" || v === "m" ? v : "todos"; } catch { return "todos"; }
+  });
+  const setGenero = (v: GeneroFigurinha | "todos") => {
+    setGeneroBruto(v);
+    try { localStorage.setItem("cria:figurinhas:genero", v); } catch { /* modo privado: só não lembra */ }
+  };
   const [copiada, setCopiada] = useState<string | null>(null);
   const timer = useRef<number>();
 
   const grupos = useMemo(() => {
     const porTema = CATEGORIAS_FIGURINHA
       .filter((c) => categoria === "todas" || c.id === categoria)
-      .map((c) => ({ id: c.id as string, nome: c.nome, itens: FIGURINHAS.filter((f) => f.categoria === c.id && (estilo === "todos" || f.estilo === estilo)) }))
+      .map((c) => ({ id: c.id as string, nome: c.nome, itens: FIGURINHAS.filter((f) => f.categoria === c.id && (estilo === "todos" || f.estilo === estilo) && (genero === "todos" || !f.genero || f.genero === genero)) }))
       .filter((c) => c.itens.length > 0);
     // Com um estilo escolhido o kit é pequeno: grade única (na ordem dos temas), sem título por tema.
     if (estilo !== "todos" && categoria === "todas") return porTema.length ? [{ id: "estilo", nome: "", itens: porTema.flatMap((c) => c.itens) }] : [];
     return porTema;
-  }, [categoria, estilo]);
+  }, [categoria, estilo, genero]);
 
   const tocar = async (fig: Figurinha) => {
     try {
@@ -107,16 +116,19 @@ function useGaleria() {
     }
   };
 
-  return { estilo, setEstilo, categoria, setCategoria, grupos, tocar, copiada };
+  return { estilo, setEstilo, categoria, setCategoria, genero, setGenero, grupos, tocar, copiada };
 }
 
 type Galeria = ReturnType<typeof useGaleria>;
+
+const GENEROS: { id: GeneroFigurinha | "todos"; nome: string }[] = [{ id: "todos", nome: "Todos" }, { id: "f", nome: "Ela" }, { id: "m", nome: "Ele" }];
 
 function Filtros({ g }: { g: Galeria }) {
   return (
     <>
       <Chips<EstiloFigurinha | "todos"> rotulo="Estilo" valor={g.estilo} onChange={g.setEstilo} opcoes={[{ id: "todos" as const, nome: "Todos" }, ...ESTILOS_FIGURINHA]} forte />
       <Chips<CategoriaFigurinha | "todas"> rotulo="Tema" valor={g.categoria} onChange={g.setCategoria} opcoes={[{ id: "todas" as const, nome: "Todos" }, ...CATEGORIAS_FIGURINHA]} />
+      <Chips<GeneroFigurinha | "todos"> rotulo="Para" valor={g.genero} onChange={g.setGenero} opcoes={GENEROS} />
     </>
   );
 }
