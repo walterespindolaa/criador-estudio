@@ -95,6 +95,7 @@ const Tendencias = lazy(() => import("./pages/app/Tendencias"));
 const CriaStories = lazy(() => import("./pages/app/CriaStories"));
 const CriaPrompter = lazy(() => import("./pages/app/CriaPrompter"));
 const FotoComFrasePage = lazy(() => import("./pages/app/FotoComFrasePage"));
+const FigurinhasPage = lazy(() => import("./pages/app/FigurinhasPage"));
 const PrompterGravar = lazy(() => import("./pages/app/PrompterGravar"));
 const TrocarSenha = lazy(() => import("./pages/app/TrocarSenha"));
 const Assinar = lazy(() => import("./pages/app/Assinar"));
@@ -391,6 +392,7 @@ const App = () => (
                 <Route path="stories" element={<ErrorBoundary><UpgradeGate feature="stories"><CriaStories /></UpgradeGate></ErrorBoundary>} />
                 <Route path="stories/semanastories" element={<ErrorBoundary><UpgradeGate feature="stories"><CriaStories /></UpgradeGate></ErrorBoundary>} />
                 <Route path="foto-com-frase" element={<ErrorBoundary><FotoComFrasePage /></ErrorBoundary>} />
+                <Route path="figurinhas" element={<ErrorBoundary><FigurinhasPage /></ErrorBoundary>} />
                 <Route path="prompter" element={<ErrorBoundary><UpgradeGate feature="prompter"><CriaPrompter /></UpgradeGate></ErrorBoundary>} />
                 <Route path="prompter/gravar/:id" element={<ErrorBoundary><UpgradeGate feature="prompter"><PrompterGravar /></UpgradeGate></ErrorBoundary>} />
                 <Route path="aprovacao" element={<ErrorBoundary><Aprovacao /></ErrorBoundary>} />

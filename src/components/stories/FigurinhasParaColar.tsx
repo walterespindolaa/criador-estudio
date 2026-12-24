@@ -71,7 +71,8 @@ export async function copiarFigurinha(fig: Pick<Figurinha, "id" | "nome">): Prom
   return "baixada";
 }
 
-export function FigurinhasParaColar({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+/* Estado e ação da galeria, iguais na janela (stories) e na página solta (menu e início). */
+function useGaleria() {
   const [estilo, setEstilo] = useState<EstiloFigurinha | "todos">("todos");
   const [categoria, setCategoria] = useState<CategoriaFigurinha | "todas">("todas");
   const [copiada, setCopiada] = useState<string | null>(null);
@@ -106,6 +107,52 @@ export function FigurinhasParaColar({ open, onOpenChange }: { open: boolean; onO
     }
   };
 
+  return { estilo, setEstilo, categoria, setCategoria, grupos, tocar, copiada };
+}
+
+type Galeria = ReturnType<typeof useGaleria>;
+
+function Filtros({ g }: { g: Galeria }) {
+  return (
+    <>
+      <Chips<EstiloFigurinha | "todos"> rotulo="Estilo" valor={g.estilo} onChange={g.setEstilo} opcoes={[{ id: "todos" as const, nome: "Todos" }, ...ESTILOS_FIGURINHA]} forte />
+      <Chips<CategoriaFigurinha | "todas"> rotulo="Tema" valor={g.categoria} onChange={g.setCategoria} opcoes={[{ id: "todas" as const, nome: "Todos" }, ...CATEGORIAS_FIGURINHA]} />
+    </>
+  );
+}
+
+function Grade({ g }: { g: Galeria }) {
+  return (
+    <>
+      {g.grupos.length === 0 && <p className="pt-10 text-center text-sm text-muted-foreground">Nenhuma figurinha desse estilo nesse tema. Troca o tema.</p>}
+      {g.grupos.map((grupo) => (
+        <section key={grupo.id} className="pt-4">
+          {grupo.nome && g.categoria === "todas" && <h3 className="font-display font-bold text-[0.9375rem] mb-2">{grupo.nome}</h3>}
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 grid-flow-row-dense">
+            {grupo.itens.map((f) => (
+              <button key={f.id} type="button" onClick={() => g.tocar(f)} aria-label={`Copiar figurinha ${f.nome}`}
+                className={cn("group relative rounded-2xl p-2 flex items-center justify-center active:scale-95 transition-transform bg-gradient-to-br from-stone-500 to-stone-700",
+                  // as bem compridas (etiqueta, frase de uma linha) ocupam duas colunas pra não sumirem
+                  f.w / f.h > 2.1 ? "col-span-2 aspect-[2/1]" : "aspect-square")}>
+                <img src={urlFigurinha(f.id)} alt={f.nome} width={f.w} height={f.h} loading="lazy" draggable={false}
+                  className="max-h-full max-w-full object-contain select-none pointer-events-none" />
+                {g.copiada === f.id && (
+                  <span className="absolute inset-0 rounded-2xl bg-emerald-600/85 text-white flex flex-col items-center justify-center gap-0.5 text-[0.75rem] font-bold">
+                    <Check className="h-6 w-6" strokeWidth={3} /> Copiada
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+      <p className="pt-5 text-[0.75rem] text-muted-foreground text-center">Figurinhas desenhadas pelo Cria, livres pra usar nos seus stories e nos dos clientes.</p>
+    </>
+  );
+}
+
+export function FigurinhasParaColar({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const g = useGaleria();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* No celular a janela ocupa a tela toda: a galeria é a tarefa inteira nesse momento. */}
@@ -113,37 +160,26 @@ export function FigurinhasParaColar({ open, onOpenChange }: { open: boolean; onO
         <DialogHeader className="px-4 pt-4 pb-3 text-left space-y-1 border-b">
           <DialogTitle className="font-display text-xl">Figurinhas pra colar</DialogTitle>
           <DialogDescription className="text-[0.8125rem]">Toca numa e ela vai copiada. No story, toca em Aa, segura e escolhe Colar.</DialogDescription>
-          <Chips<EstiloFigurinha | "todos"> rotulo="Estilo" valor={estilo} onChange={setEstilo} opcoes={[{ id: "todos" as const, nome: "Todos" }, ...ESTILOS_FIGURINHA]} forte />
-          <Chips<CategoriaFigurinha | "todas"> rotulo="Tema" valor={categoria} onChange={setCategoria} opcoes={[{ id: "todas" as const, nome: "Todos" }, ...CATEGORIAS_FIGURINHA]} />
+          <Filtros g={g} />
         </DialogHeader>
-
         <div className="flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {grupos.length === 0 && <p className="pt-10 text-center text-sm text-muted-foreground">Nenhuma figurinha desse estilo nesse tema. Troca o tema.</p>}
-          {grupos.map((g) => (
-            <section key={g.id} className="pt-4">
-              {g.nome && categoria === "todas" && <h3 className="font-display font-bold text-[0.9375rem] mb-2">{g.nome}</h3>}
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 grid-flow-row-dense">
-                {g.itens.map((f) => (
-                  <button key={f.id} type="button" onClick={() => tocar(f)} aria-label={`Copiar figurinha ${f.nome}`}
-                    className={cn("group relative rounded-2xl p-2 flex items-center justify-center active:scale-95 transition-transform bg-gradient-to-br from-stone-500 to-stone-700",
-                      // as bem compridas (etiqueta, frase de uma linha) ocupam duas colunas pra não sumirem
-                      f.w / f.h > 2.1 ? "col-span-2 aspect-[2/1]" : "aspect-square")}>
-                    <img src={urlFigurinha(f.id)} alt={f.nome} width={f.w} height={f.h} loading="lazy" draggable={false}
-                      className="max-h-full max-w-full object-contain select-none pointer-events-none" />
-                    {copiada === f.id && (
-                      <span className="absolute inset-0 rounded-2xl bg-emerald-600/85 text-white flex flex-col items-center justify-center gap-0.5 text-[0.75rem] font-bold">
-                        <Check className="h-6 w-6" strokeWidth={3} /> Copiada
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </section>
-          ))}
-          <p className="pt-5 text-[0.75rem] text-muted-foreground text-center">Figurinhas desenhadas pelo Cria, livres pra usar nos seus stories e nos dos clientes.</p>
+          <Grade g={g} />
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** A galeria na própria tela (página /app/figurinhas), com os filtros presos no topo ao rolar. */
+export function GaleriaFigurinhas() {
+  const g = useGaleria();
+  return (
+    <div>
+      <div className="sticky top-0 z-10 -mx-4 px-4 pb-2.5 bg-background/95 backdrop-blur border-b md:mx-0 md:px-0">
+        <Filtros g={g} />
+      </div>
+      <Grade g={g} />
+    </div>
   );
 }
 
@@ -170,8 +206,10 @@ export function BotaoFigurinhas({ className, rotulo = "Figurinhas" }: { classNam
   const [aberto, setAberto] = useState(false);
   return (
     <>
-      <Button type="button" variant="outline" size="sm" className={cn("rounded-full", className)} onClick={() => setAberto(true)}>
-        <Sticker className="h-4 w-4 mr-1.5" /> {rotulo}
+      {/* Walter, 24/12/2026: "ficou meio apagado". Agora cheio, no degradê das ferramentas do Mundo CRIA. */}
+      <Button type="button" size="sm" onClick={() => setAberto(true)}
+        className={cn("rounded-full border-0 text-white shadow-sm bg-gradient-to-r from-primary to-pink-400 hover:opacity-90", className)}>
+        <Sticker className="h-4 w-4 mr-1.5" strokeWidth={2.25} /> {rotulo}
       </Button>
       <FigurinhasParaColar open={aberto} onOpenChange={setAberto} />
     </>
