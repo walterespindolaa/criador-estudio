@@ -16,7 +16,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PLANS, PLAN_VALUE, tierRank, type PlanId, type Tier } from "@/lib/plans";
-import { assinaturaPelaApple, comprarPelaApple, produtosApple, PRODUTO_APPLE, restaurarComprasApple, type ProdutoApple } from "@/lib/compraApple";
+import { assinaturaPelaApple, comprarPelaApple, produtosApple, PRODUTO_APPLE, restaurarComprasApple } from "@/lib/compraApple";
+import { assinaturaPelaGoogle, comprarPelaGoogle, linkGerenciarGoogle, produtosGoogle, PRODUTO_GOOGLE, restaurarComprasGoogle } from "@/lib/compraGoogle";
 import { PlanComparison } from "@/components/shared/PlanComparison";
 import { BgShapes } from "@/components/BgShapes";
 import { track, newEventId } from "@/lib/metaPixel";
@@ -51,20 +52,27 @@ export default function Assinar() {
      o preço é o que a loja devolve, sem cupom e sem Stripe. Só os planos que
      têm produto na App Store aparecem. No site e no PWA nada muda. */
   const pelaApple = assinaturaPelaApple();
-  /* APP DO ANDROID SEM LOJA (29/11/2026, fase 1 do plano). O Stripe some no app
-     (compraPorFora) e a compra pelo Google Play ainda não existe: até a conta do
-     Google sair, a tela mostra os planos, avisa que a assinatura é feita no site
-     do Cria, sem link (regra do Google), e nenhum botão compra. */
-  const semLojaNoApp = ehAppNativo() && !pelaApple;
-  const [produtosLoja, setProdutosLoja] = useState<ProdutoApple[] | null>(null);
+  /* APP DO ANDROID PELA GOOGLE PLAY (Walter, 24/12/2026: "quero ja avancar no
+     google play"). Mesmo caminho do iPhone com a loja do Google (lib/compraGoogle).
+     `pelaLoja` vale pras duas lojas; o que muda é só o texto e o link de gerenciar. */
+  const pelaGoogle = assinaturaPelaGoogle();
+  const pelaLoja = pelaApple || pelaGoogle;
+  const nomeLoja = pelaApple ? "App Store" : "Google Play";
+  const PRODUTO_LOJA = pelaApple ? PRODUTO_APPLE : PRODUTO_GOOGLE;
+  /* APP DO ANDROID SEM LOJA (29/11/2026, fase 1 do plano). Só quando a chave
+     COMPRA_GOOGLE_LIGADA estiver desligada: a tela mostra os planos, avisa que a
+     assinatura é feita no site do Cria, sem link (regra do Google), e nenhum
+     botão compra. */
+  const semLojaNoApp = ehAppNativo() && !pelaLoja;
+  const [produtosLoja, setProdutosLoja] = useState<{ id: string; preco: string }[] | null>(null);
   const [restaurando, setRestaurando] = useState(false);
   useEffect(() => {
-    if (!pelaApple) return;
-    void produtosApple().then(setProdutosLoja).catch(() => setProdutosLoja([]));
-  }, [pelaApple]);
-  const planosVisiveis = pelaApple ? PLANS.filter((p) => !!PRODUTO_APPLE[p.id]) : PLANS;
+    if (!pelaLoja) return;
+    void (pelaApple ? produtosApple() : produtosGoogle()).then(setProdutosLoja).catch(() => setProdutosLoja([]));
+  }, [pelaLoja, pelaApple]);
+  const planosVisiveis = pelaLoja ? PLANS.filter((p) => !!PRODUTO_LOJA[p.id]) : PLANS;
   const precoDe = (plan: (typeof PLANS)[number]) =>
-    pelaApple ? produtosLoja?.find((x) => x.id === PRODUTO_APPLE[plan.id])?.preco ?? plan.price : plan.price;
+    pelaLoja ? produtosLoja?.find((x) => x.id === PRODUTO_LOJA[plan.id])?.preco ?? plan.price : plan.price;
   const { profile: perfilAtivo } = useActiveProfile();
   const isExpired = ehMeuPerfil
     ? !!perfilAtivo && deriveTier(perfilAtivo) === "none"
@@ -95,7 +103,7 @@ export default function Assinar() {
   const pf = profile as (typeof profile & { teste_cartao_inicio?: string | null }) | null;
   const podeTestar = !ehMeuPerfil && !isSelfSubscribeFlow && !souParceiro && !!pf
     && pf.account_type !== "manager" && !pf.trial_ends_at && !pf.teste_cartao_inicio
-    && !pf.stripe_subscription_id && !(campanhaInfo && !campanhaInfo.motivo) && !pelaApple && !semLojaNoApp;
+    && !pf.stripe_subscription_id && !(campanhaInfo && !campanhaInfo.motivo) && !pelaLoja && !semLojaNoApp;
   const dataCobranca = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" })
     .format(new Date(Date.now() + 7 * 86400000));
   /* No meio do teste sem cartão (06/11/2026): quem assina antes do fim não perde
@@ -103,11 +111,11 @@ export default function Assinar() {
      (o Stripe exige pelo menos 2 dias de folga; com menos, cobra na hora). */
   const fimTeste = pf?.trial_ends_at ? new Date(pf.trial_ends_at) : null;
   const guardaDias = !!fimTeste && !pf?.stripe_subscription_id && fimTeste.getTime() - Date.now() > 2 * 86400000
-    && !(campanhaInfo && !campanhaInfo.motivo) && !isSelfSubscribeFlow && !ehMeuPerfil && !pelaApple && !semLojaNoApp;
+    && !(campanhaInfo && !campanhaInfo.motivo) && !isSelfSubscribeFlow && !ehMeuPerfil && !pelaLoja && !semLojaNoApp;
   // iPhone: a Apple cobra no dia da compra, sem empurrar pro fim do teste do Cria.
-  const testeCorrendoApple = pelaApple && !!fimTeste && fimTeste.getTime() > Date.now() && pf?.subscription_status !== "active";
+  const testeCorrendoApple = pelaLoja && !!fimTeste && fimTeste.getTime() > Date.now() && pf?.subscription_status !== "active";
   // Assinante pelo site abrindo o app: continua com acesso e não compra de novo aqui.
-  const assinaForaDoApp = pelaApple && !!(ehMeuPerfil ? (perfilAtivo as { stripe_subscription_id?: string | null } | null)?.stripe_subscription_id : pf?.stripe_subscription_id);
+  const assinaForaDoApp = pelaLoja && !!(ehMeuPerfil ? (perfilAtivo as { stripe_subscription_id?: string | null } | null)?.stripe_subscription_id : pf?.stripe_subscription_id);
   const dataFimTeste = fimTeste ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(fimTeste) : "";
 
   /* De onde vem o código, em ordem de prioridade:
@@ -236,19 +244,19 @@ export default function Assinar() {
     }
   }, [searchParams]);
 
-  const assinarPelaApple = async (planId: PlanId) => {
+  const assinarPelaLoja = async (planId: PlanId) => {
     const conta = ehMeuPerfil ? activeAccountId : user?.id;
     if (!conta) return;
     setLoadingPlan(planId);
     try {
-      const r = await comprarPelaApple(planId, conta);
+      const r = pelaApple ? await comprarPelaApple(planId, conta) : await comprarPelaGoogle(planId, conta);
       if (r === "ok") {
         track("Purchase", { value: PLAN_VALUE[planId], currency: "BRL", content_ids: [planId] }, newEventId());
         toast.success("Assinatura ativa! Bora criar.");
         setTimeout(() => { window.location.href = "/app"; }, 700);
         return;
       }
-      if (r === "pendente") toast("A compra está esperando aprovação. Assim que a Apple confirmar, o plano libera sozinho.");
+      if (r === "pendente") toast(`A compra está esperando aprovação. Assim que ${pelaApple ? "a Apple" : "a Google"} confirmar, o plano libera sozinho.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não deu pra concluir a compra.");
     }
@@ -258,11 +266,11 @@ export default function Assinar() {
   const restaurarCompras = async () => {
     setRestaurando(true);
     try {
-      const n = await restaurarComprasApple();
+      const n = pelaApple ? await restaurarComprasApple() : await restaurarComprasGoogle();
       if (n > 0) { toast.success("Assinatura restaurada!"); setTimeout(() => { window.location.href = "/app"; }, 700); }
-      else toast("Não achamos assinatura ativa nesta Conta Apple.");
+      else toast(pelaApple ? "Não achamos assinatura ativa nesta Conta Apple." : "Não achamos assinatura ativa nesta conta Google.");
     } catch {
-      toast.error("Não deu pra falar com a App Store agora.");
+      toast.error(`Não deu pra falar com a ${nomeLoja} agora.`);
     } finally {
       setRestaurando(false);
     }
@@ -271,7 +279,7 @@ export default function Assinar() {
   const handleSubscribe = async (planId: PlanId) => {
     if (loadingPlan) return; // já tem um checkout em andamento
     if (semLojaNoApp) return; // Android sem Google Play: não compra no app
-    if (pelaApple) { if (!assinaForaDoApp) void assinarPelaApple(planId); return; }
+    if (pelaLoja) { if (!assinaForaDoApp) void assinarPelaLoja(planId); return; }
     setLoadingPlan(planId);
     // Guarda o valor pra disparar a conversão (Purchase) na página de obrigado + mede InitiateCheckout.
     // O valor sai do PLANS (fonte única): antes era um ternário que só conhecia
@@ -348,7 +356,7 @@ export default function Assinar() {
       : semLojaNoApp
         ? "Assinatura pelo site"
       : isLoading
-        ? (pelaApple ? "Abrindo a App Store..." : "Redirecionando...")
+        ? (pelaLoja ? `Abrindo a ${nomeLoja}...` : "Redirecionando...")
         : planoAtual && !abaixo
           ? `Subir pro ${curto}`
           : abaixo
@@ -532,10 +540,10 @@ export default function Assinar() {
         </div>
       )}
 
-      {/* iPhone: teste do Cria correndo e a Apple cobra no dia (proposta de 26/11/2026). */}
+      {/* App de loja: teste do Cria correndo e a loja cobra no dia (proposta de 26/11/2026). */}
       {testeCorrendoApple && !assinaForaDoApp && (
         <p className="w-full max-w-3xl mb-3 rounded-2xl border-2 bg-white px-4 py-3 text-left text-[13.5px] font-body leading-relaxed text-[#1D1B18] shadow-[2px_2px_0_#1D1B18]" style={{ borderColor: "#1D1B18" }}>
-          Seus 7 dias grátis vão até <b>{dataFimTeste}</b>. Se assinar agora pelo iPhone, a Apple cobra a partir de hoje.
+          Seus 7 dias grátis vão até <b>{dataFimTeste}</b>. Se assinar agora pelo {pelaApple ? "iPhone, a Apple" : "Android, a Google"} cobra a partir de hoje.
           Dá pra esperar o fim do teste: o Cria avisa.
         </p>
       )}
@@ -651,7 +659,7 @@ export default function Assinar() {
       <PlanComparison className="mt-12" />
 
       {/* Cupom e código de parceira são do Stripe: no iPhone a compra é da Apple. */}
-      {!pelaApple && !semLojaNoApp && <div className="w-full max-w-sm mt-8 rounded-2xl border-2 border-dashed bg-card px-4 py-3" style={{ borderColor: "#1D1B18" }}>
+      {!pelaLoja && !semLojaNoApp && <div className="w-full max-w-sm mt-8 rounded-2xl border-2 border-dashed bg-card px-4 py-3" style={{ borderColor: "#1D1B18" }}>
         <label htmlFor="partner-code" className="block text-xs font-body text-muted-foreground mb-1.5">
           🎟️ Tem um cupom ou código de parceira? (opcional)
         </label>
@@ -712,19 +720,19 @@ export default function Assinar() {
         )}
       </div>}
 
-      {pelaApple && (
+      {pelaLoja && (
         <div className="mt-8 flex flex-col items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => void restaurarCompras()} disabled={restaurando}>
             {restaurando ? "Procurando..." : "Restaurar compras"}
           </Button>
           <button type="button" className="text-xs font-body font-semibold text-muted-foreground underline underline-offset-2"
-            onClick={() => window.open("https://apps.apple.com/account/subscriptions", "_blank")}>
-            Gerenciar assinatura da App Store
+            onClick={() => window.open(pelaApple ? "https://apps.apple.com/account/subscriptions" : linkGerenciarGoogle(), "_blank")}>
+            Gerenciar assinatura da {nomeLoja}
           </button>
         </div>
       )}
 
-      {profile?.stripe_customer_id && !pelaApple && compraPorFora() && (
+      {profile?.stripe_customer_id && !pelaLoja && compraPorFora() && (
         <div className="mt-6">
           <Button
             variant="outline"
@@ -751,6 +759,14 @@ export default function Assinar() {
           <p className="text-xs text-muted-foreground font-body mt-4 leading-relaxed">
             Assinatura mensal pela App Store, renova sozinha todo mês pelo mesmo valor até você cancelar nos Ajustes do
             iPhone, pelo menos 24 horas antes da renovação. A cobrança vai na sua Conta Apple.{" "}
+            <a href="/termos" onClick={(e) => abrirPaginaDoSite(e, "/termos")} className="underline underline-offset-2">Termos de Uso</a> ·{" "}
+            <a href="/privacidade" onClick={(e) => abrirPaginaDoSite(e, "/privacidade")} className="underline underline-offset-2">Política de Privacidade</a>
+          </p>
+        ) : pelaGoogle ? (
+          /* O mesmo aviso que a Google pede: preço, renovação e onde cancelar. */
+          <p className="text-xs text-muted-foreground font-body mt-4 leading-relaxed">
+            Assinatura mensal pela Google Play, renova sozinha todo mês pelo mesmo valor até você cancelar em
+            Play Store, Pagamentos e assinaturas. A cobrança vai na sua conta Google.{" "}
             <a href="/termos" onClick={(e) => abrirPaginaDoSite(e, "/termos")} className="underline underline-offset-2">Termos de Uso</a> ·{" "}
             <a href="/privacidade" onClick={(e) => abrirPaginaDoSite(e, "/privacidade")} className="underline underline-offset-2">Política de Privacidade</a>
           </p>
