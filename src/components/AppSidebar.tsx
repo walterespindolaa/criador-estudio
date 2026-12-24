@@ -27,7 +27,7 @@ import {
   Instagram,
   Briefcase,
   PlayCircle,
-  Type, Sticker } from "lucide-react";
+  Type, Sticker, Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NavLink } from "@/components/NavLink";
 import { useNavigate, Link } from "react-router-dom";
@@ -81,6 +81,8 @@ const groups = [
       { title: "Cria Prompter", url: "/app/prompter", icon: Video, feature: "prompter" },
       { title: "Cria Frase", url: "/app/foto-com-frase", icon: Type },
       { title: "Cria Figurinhas", url: "/app/figurinhas", icon: Sticker },
+      // Walter, 24/12/2026: conector do Cria pro ChatGPT, Claude e Perplexity.
+      { title: "Cria na sua IA", url: "/app/conectar-ia", icon: Bot },
     ],
   },
   {

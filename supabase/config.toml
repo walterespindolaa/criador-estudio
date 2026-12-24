@@ -185,3 +185,6 @@ project_id = "ecbzfjzoqidowrsfsfih"
     verify_jwt = false
   [functions.redes-publicar]
     verify_jwt = false
+  # Conector do Cria (MCP): o 401 e a descoberta do OAuth respondem sem token; o JWT é conferido dentro da função.
+  [functions.cria-mcp]
+    verify_jwt = false

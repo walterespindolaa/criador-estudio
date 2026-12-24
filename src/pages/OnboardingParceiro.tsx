@@ -467,6 +467,11 @@ const OnboardingParceiro = () => {
                 <b className="font-display">Sem agência ainda?</b> Monte sua vitrine no Criakut: é onde social mídia e criadora procuram {nomeFuncao(papel).toLowerCase() || "quem faz o que você faz"}. Fica 30 dias no ar, grátis.
               </p>
             )}
+            {/* Conector do Cria (Walter, 24/12/2026): avisa que existe, sem tirar a
+                pessoa do fim do onboarding. O passo a passo fica no menu. */}
+            <p className="m-0 mt-3 rounded-[18px] border-2 p-3 text-[0.8125rem] leading-snug" style={{ background: COR.papel, borderColor: COR.borda }}>
+              <b className="font-display">Usa ChatGPT ou Claude?</b> Plugue o Cria neles e peça sua fila por prazo e o resumo de cada briefing. Fica no menu, em Cria na sua IA.
+            </p>
           </motion.div>
         )}
       </AnimatePresence>

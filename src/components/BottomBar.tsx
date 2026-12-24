@@ -6,7 +6,7 @@ import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router
 import {
   Home, Lightbulb, Kanban, CalendarDays,
   BookOpen, Archive, GraduationCap, FolderOpen, ListTodo, BookMarked, Settings, Menu, Search, LogOut, Grid3X3, Link2, ClipboardCheck, Handshake, Maximize2, Minimize2, Instagram, BarChart3, ShieldCheck, PlayCircle, Clapperboard, Wand2, TrendingUp, IdCard, Trash2, Gem, Video, Globe, MessageSquarePlus, UsersRound, Briefcase,
-  Type, Sticker } from "lucide-react";
+  Type, Sticker, Bot } from "lucide-react";
 import { useAcessoCriakut } from "@/hooks/useCriakut";
 import { useSouParceiro } from "@/hooks/useParceiro";
 import { useActiveAccount } from "@/contexts/AccountContext";
@@ -47,6 +47,8 @@ const MORE_SECTIONS: { title: string; items: MoreItem[] }[] = [
     { title: "Cria Frase", url: "/app/foto-com-frase", icon: Type, desc: "Sua foto com frase em alta" },
     // Walter, 24/12/2026: figurinhas à mão no dia a dia, não só dentro dos stories.
     { title: "Cria Figurinhas", url: "/app/figurinhas", icon: Sticker, hot: true, desc: "Copia e cola no story" },
+    // Walter, 24/12/2026: conector do Cria pro ChatGPT, Claude e Perplexity.
+    { title: "Cria na sua IA", url: "/app/conectar-ia", icon: Bot, hot: true, desc: "Seu Cria no ChatGPT e no Claude" },
   ]},
   { title: "Planejar", items: [
     { title: "Meu Feed", url: "/app/feed", icon: Grid3X3, desc: "Prévia do seu feed" },

@@ -43,6 +43,7 @@ import { AiUsageCard } from "@/components/shared/AiUsageCard";
 import { sanitizeText, sanitizeUrl } from "@/lib/sanitize";
 import { ImageCropModal } from "@/components/shared/ImageCropModal";
 import { cn } from "@/lib/utils";
+import { ConectarIA } from "@/components/conector/ConectarIA";
 import { ConfigShell, CartaoResumo, CartaoSair, Selo, Barra, haQuanto, type ItemConfig } from "@/components/settings/ConfigShell";
 import { useAiUsage } from "@/hooks/useAiUsage";
 import { THEME_PRESETS } from "@/lib/themes";
@@ -517,6 +518,9 @@ const Configuracoes = () => {
         estado: igVencido ? "reconectar" : ligadas ? `${ligadas} ${ligadas === 1 ? "ligada" : "ligadas"}` : "nenhuma",
         tom: igVencido ? "alerta" : ligadas ? "ok" : "neutro",
         palavras: ["instagram", "google drive", "drive", "youtube", "linkedin", "tiktok", "redes", "conectar", "desconectar", "reconectar"] },
+      // Walter, 24/12/2026: conector do Cria (ChatGPT, Claude, Perplexity).
+      { id: "ia", label: "Cria na sua IA", grupo: "ligacoes", cor: "#7C3AED",
+        palavras: ["chatgpt", "claude", "perplexity", "muse", "ia", "conector", "mcp", "inteligência artificial"] },
       { id: "notificacoes", label: "Notificações", grupo: "ligacoes", cor: "#FFCF03",
         estado: pushLigado === null ? undefined : pushLigado ? "ligadas" : "desligadas", tom: pushLigado ? "ok" : "neutro",
         palavras: ["aviso", "avisos", "push", "notificação", "testar aviso"] },
@@ -1010,6 +1014,12 @@ const Configuracoes = () => {
                 </div>
 
               </div>
+            </TabsContent>
+            )}
+
+            {!isManaging && (
+            <TabsContent value="ia">
+              <div className="max-w-xl"><ConectarIA /></div>
             </TabsContent>
             )}
 

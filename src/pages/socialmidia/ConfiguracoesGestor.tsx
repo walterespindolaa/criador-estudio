@@ -23,6 +23,7 @@ import { useManagerProfile } from "@/hooks/useModules";
 import { useManagerOutlet } from "@/components/accounts/managerOutlet";
 import { THEME_PRESETS } from "@/lib/themes";
 import { isPushEnabled } from "@/lib/push";
+import { ConectarIA } from "@/components/conector/ConectarIA";
 import { ConfigShell, CartaoResumo, CartaoSair, Selo, type ItemConfig } from "@/components/settings/ConfigShell";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -197,6 +198,9 @@ export default function ConfiguracoesGestor() {
       palavras: ["logo", "tema", "cor", "cores", "destaque", "fonte", "faixa do topo", "cronograma"], tour: "config-tab-visual" },
     { id: "conexoes", label: "Conexões", grupo: "ligacoes", cor: "#0061EE", estado: drive ? "Drive ligado" : "nenhuma", tom: drive ? "ok" : "neutro",
       palavras: ["google drive", "drive", "integrações", "conectar", "desconectar"] },
+    // Walter, 24/12/2026: conector do Cria (ChatGPT, Claude, Perplexity).
+    { id: "ia", label: "Cria na sua IA", grupo: "ligacoes", cor: "#7C3AED",
+        palavras: ["chatgpt", "claude", "perplexity", "muse", "ia", "conector", "mcp", "inteligência artificial"] },
     { id: "notificacoes", label: "Notificações", grupo: "ligacoes", cor: "#FFCF03",
       estado: pushLigado === null ? undefined : pushLigado ? "ligadas" : "desligadas", tom: pushLigado ? "ok" : "neutro",
       palavras: ["aviso", "avisos", "push", "notificação", "testar aviso"] },
@@ -374,6 +378,10 @@ export default function ConfiguracoesGestor() {
                 )}
               </div>
             </div>
+          </TabsContent>
+
+          <TabsContent value="ia" className="mt-0">
+            <div className="max-w-xl"><ConectarIA /></div>
           </TabsContent>
 
           <TabsContent value="notificacoes" className="mt-0">
