@@ -74,12 +74,13 @@ const groups = [
     // com cara de produto ficam na mao, antes do planejamento.
     label: "Mundo CRIA",
     items: [
+      // Walter, 24/12/2026: Tendências em primeiro no Mundo CRIA e nomes no padrão "Cria X".
+      { title: "Tendências", url: "/app/tendencias", icon: TrendingUp, feature: "tendencias" },
       { title: "Cria Plano", url: "/app/autopilot", icon: Wand2, feature: "cria-plano" },
       { title: "Cria Stories", url: "/app/stories", icon: Clapperboard, feature: "stories" },
-      { title: "Tendências", url: "/app/tendencias", icon: TrendingUp, feature: "tendencias" },
       { title: "Cria Prompter", url: "/app/prompter", icon: Video, feature: "prompter" },
-      { title: "Foto com frase", url: "/app/foto-com-frase", icon: Type },
-      { title: "Figurinhas", url: "/app/figurinhas", icon: Sticker },
+      { title: "Cria Frase", url: "/app/foto-com-frase", icon: Type },
+      { title: "Cria Figurinhas", url: "/app/figurinhas", icon: Sticker },
     ],
   },
   {

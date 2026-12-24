@@ -89,8 +89,8 @@ const PAGINAS: Record<string, InfoPagina> = {
   prompter: { titulo: "Cria Prompter", frase: "grave com o roteiro rolando na tela", icone: Mic },
   stories: { titulo: "Cria Stories", frase: "a semana de stories com roteiro", icone: Clapperboard },
   tendencias: { titulo: "Tendências", frase: "o que está em alta no seu nicho", icone: TrendingUp },
-  "foto-com-frase": { titulo: "Foto com frase", frase: "sua foto com frase em alta, pronta pra postar", icone: Type },
-  figurinhas: { titulo: "Figurinhas", frase: "toca numa e cola no story", icone: Sticker },
+  "foto-com-frase": { titulo: "Cria Frase", frase: "sua foto com frase em alta, pronta pra postar", icone: Type },
+  figurinhas: { titulo: "Cria Figurinhas", frase: "toca numa e cola no story", icone: Sticker },
   criakut: { titulo: "Criakut", icone: Users },
   "cf-admin-panel": { titulo: "Admin", icone: Shield },
 };

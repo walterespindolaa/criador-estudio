@@ -39,13 +39,14 @@ const MORE_SECTIONS: { title: string; items: MoreItem[] }[] = [
   ]},
   // Mundo CRIA acima de Planejar (Walter, 04/09), igual ao menu do desktop.
   { title: "Mundo CRIA", items: [
+    // Walter, 24/12/2026: Tendências em primeiro no Mundo CRIA e nomes no padrão "Cria X".
+    { title: "Tendências", url: "/app/tendencias", icon: TrendingUp, hot: true, desc: "O que tá bombando no nicho" },
     { title: "Cria Plano", url: "/app/autopilot", icon: Wand2, hot: true, desc: "Cronograma do mês com a Cria IA" },
     { title: "Cria Stories", url: "/app/stories", icon: Clapperboard, desc: "Plano de stories da semana" },
-    { title: "Tendências", url: "/app/tendencias", icon: TrendingUp, hot: true, desc: "O que tá bombando no nicho" },
     { title: "Cria Prompter", url: "/app/prompter", icon: Video, hot: true, desc: "Teleprompter com comando de voz" },
-    { title: "Foto com frase", url: "/app/foto-com-frase", icon: Type, desc: "Sua foto com frase em alta" },
+    { title: "Cria Frase", url: "/app/foto-com-frase", icon: Type, desc: "Sua foto com frase em alta" },
     // Walter, 24/12/2026: figurinhas à mão no dia a dia, não só dentro dos stories.
-    { title: "Figurinhas", url: "/app/figurinhas", icon: Sticker, hot: true, desc: "Copia e cola no story" },
+    { title: "Cria Figurinhas", url: "/app/figurinhas", icon: Sticker, hot: true, desc: "Copia e cola no story" },
   ]},
   { title: "Planejar", items: [
     { title: "Meu Feed", url: "/app/feed", icon: Grid3X3, desc: "Prévia do seu feed" },

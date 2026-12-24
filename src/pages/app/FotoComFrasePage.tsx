@@ -19,7 +19,7 @@ export default function FotoComFrasePage() {
           <Type className="h-5 w-5 text-white" strokeWidth={1.75} />
         </div>
         <div className="min-w-0">
-          <h1 className="md:hidden text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Foto com frase</h1>
+          <h1 className="md:hidden text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Cria Frase</h1>
           {/* No computador a frase da tela já está na barra de cima: sem repetir. */}
           <p className="md:hidden text-muted-foreground font-body text-[0.8125rem] mt-0.5">sua foto com frase em alta, pronta pra postar</p>
         </div>
