@@ -1575,7 +1575,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
   const blocoOutrasRedes = idDoPost ? (
     <>
       {/* Publicar também em outras redes: LinkedIn e YouTube pra todos,
-          TikTok só master (29/11/2026). */}
+          TikTok pra todos desde 24/12/2026. */}
       <RedesSoMaster postId={idDoPost} legenda={caption} titulo={title} plataforma={platform}
         aoVivo={{ data: scheduledDate || null, hora: scheduledTime || null }} antesDeAgir={gravarPendente}
         onAgendou={(ligado) => setStatus((s) => (ligado ? "agendado" : s === "agendado" ? "editando" : s))}

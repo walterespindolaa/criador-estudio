@@ -88,7 +88,7 @@ export function PublicarNasRedes({ postId, legenda, titulo, plataforma, aoVivo, 
 }) {
   const { profile } = useProfile();
   const master = profile?.role === "admin";
-  // LinkedIn pra todos desde 25/11/2026, YouTube desde 29/11/2026; TikTok só o master vê.
+  // LinkedIn pra todos desde 25/11/2026, YouTube desde 29/11/2026 e TikTok desde 24/12/2026.
   const redesDaPessoa = REDES_NA_TELA.filter((r) => redeLiberada(r, master));
   /* Post de TikTok ou YouTube: a caixa já abre na rede dele. Post de Instagram:
      fica fechada numa linha (é opcional, não pode pesar no editor). */

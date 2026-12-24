@@ -15,7 +15,7 @@ import {
    com linkedin etc". Ele não achava onde conectar o YouTube: só dava por
    dentro do post. Aqui ficam as contas DA conta (as dos clientes continuam na
    ficha do cliente). Desde 25/11/2026 o LinkedIn aparece pra todo mundo;
-   YouTube e TikTok só pro master (o redes-oauth barra igual).
+   YouTube desde 29/11/2026 e TikTok desde 24/12/2026 (o redes-oauth segue igual).
    Substitui o cartão ConexaoYouTubeSoMaster que entrou na main no mesmo dia:
    uma tela só de redes (mockup aprovado).
    ═══════════════════════════════════════════════════════════════════════════ */

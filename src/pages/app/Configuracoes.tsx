@@ -178,7 +178,7 @@ const Configuracoes = () => {
   const { data: igConnection } = useSocialConnection();
   const igDisconnect = useDisconnectInstagram();
   // Redes pra publicar: LinkedIn pra todos desde 25/11/2026 ("linkedin acho que
-  // ja da pra liberar pra todos"); YouTube e TikTok só o master.
+  // ja da pra liberar pra todos"); YouTube desde 29/11 e TikTok desde 24/12/2026.
   const masterRedes = perfilSessao?.role === "admin";
   const redesProprias = useConexoesProprias(user?.id).data ?? [];
 

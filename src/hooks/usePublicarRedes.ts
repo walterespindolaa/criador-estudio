@@ -27,8 +27,10 @@ export const NOME_REDE: Record<RedeNova, string> = { tiktok: "TikTok", youtube: 
 // o Google e o TikTok aprovarem os apps. A mesma regra vale no servidor
 // (podeUsarRede em _shared/redes-publicar.ts) e no banco (migration 20261125000005).
 // YouTube pra todos desde 29/11/2026 (Walter: "ajuste todo fluxo pra liberar para alem do
-// master"; o Google verificou o app). TikTok segue só master até o TikTok aprovar.
-export const REDES_PRA_TODOS: RedeNova[] = ["linkedin", "youtube"];
+// master"; o Google verificou o app).
+// TikTok pra todos desde 24/12/2026 (Walter: "Libera pra todos"; app Live no TikTok
+// desde 23/12/2026). Banco: migration 20261224000001.
+export const REDES_PRA_TODOS: RedeNova[] = ["linkedin", "youtube", "tiktok"];
 export function redeLiberada(r: RedeNova, master: boolean): boolean {
   return master || REDES_PRA_TODOS.includes(r);
 }
