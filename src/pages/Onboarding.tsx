@@ -1083,6 +1083,21 @@ const Onboarding = () => {
                 </p>
               </div>
             )}
+
+            {/* Conector do Cria (Walter, 24/12/2026): "tem que ter isso tambem no
+                onboarding". Aqui só avisa que existe; o passo a passo fica nos
+                Primeiros passos, pra não tirar a pessoa do fim do onboarding. */}
+            {setupDone && (
+              <div className="mt-2.5 flex items-center gap-3 rounded-[20px] border-2 px-3.5 py-3" style={{ background: COR.papel, borderColor: COR.borda }}>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] font-display text-[0.6875rem] font-extrabold" style={{ background: COR.azul, color: COR.papel }}>
+                  IA
+                </span>
+                <p className="m-0 text-[0.8125rem] leading-snug">
+                  <b className="font-display">Usa ChatGPT ou Claude?</b> Dá pra plugar o Cria neles e pedir posts e ideias pelo chat.
+                  <span style={{ color: COR.apagado }}> O passo a passo está nos seus Primeiros passos.</span>
+                </p>
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

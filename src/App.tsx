@@ -48,6 +48,8 @@ const IndicacaoParceira = lazy(() => import("./pages/IndicacaoParceira"));
 const EmailPronto = lazy(() => import("./pages/EmailPronto"));
 const ConfirmarEmail = lazy(() => import("./pages/ConfirmarEmail"));
 const Privacidade = lazy(() => import("./pages/Privacidade"));
+const OauthConsent = lazy(() => import("./pages/OauthConsent"));
+const ConectarIAPage = lazy(() => import("./pages/app/ConectarIAPage"));
 const Suporte = lazy(() => import("./pages/Suporte"));
 const ExcluirDados = lazy(() => import("./pages/ExcluirDados"));
 import { UpdatePrompt } from "@/components/UpdatePrompt";
@@ -253,6 +255,11 @@ const RootRedirect = () => {
     }
     return <Navigate to="/login" replace />;
   }
+  /* Conector do Cria (Walter, 24/12/2026): quem chegou pela tela de consentimento
+     deslogado volta pra ela depois do login (e-mail ou Google caem aqui na raiz).
+     A própria tela apaga a chave ao abrir logada. */
+  const voltaOauth = sessionStorage.getItem("cria_volta_oauth");
+  if (voltaOauth?.startsWith("/oauth/consent")) return <Navigate to={voltaOauth} replace />;
   return <Navigate to={souParceiro ? "/socialmidia/demandas" : "/app"} replace />;
 };
 
@@ -352,6 +359,8 @@ const App = () => (
               <Route path="/email/confirmar" element={<ConfirmarEmail />} />
               <Route path="/termos" element={<Termos />} />
               <Route path="/privacidade" element={<Privacidade />} />
+              {/* Conector do Cria (Walter, 24/12/2026): consentimento do OAuth e lista de IAs conectadas. */}
+              <Route path="/oauth/consent" element={<OauthConsent />} />
               <Route path="/suporte" element={<Suporte />} />
               <Route path="/excluir-dados" element={<ExcluirDados />} />
               <Route path="/onboarding" element={
@@ -393,6 +402,7 @@ const App = () => (
                 <Route path="stories/semanastories" element={<ErrorBoundary><UpgradeGate feature="stories"><CriaStories /></UpgradeGate></ErrorBoundary>} />
                 <Route path="foto-com-frase" element={<ErrorBoundary><FotoComFrasePage /></ErrorBoundary>} />
                 <Route path="figurinhas" element={<ErrorBoundary><FigurinhasPage /></ErrorBoundary>} />
+                <Route path="conectar-ia" element={<ErrorBoundary><ConectarIAPage /></ErrorBoundary>} />
                 <Route path="prompter" element={<ErrorBoundary><UpgradeGate feature="prompter"><CriaPrompter /></UpgradeGate></ErrorBoundary>} />
                 <Route path="prompter/gravar/:id" element={<ErrorBoundary><UpgradeGate feature="prompter"><PrompterGravar /></UpgradeGate></ErrorBoundary>} />
                 <Route path="aprovacao" element={<ErrorBoundary><Aprovacao /></ErrorBoundary>} />
@@ -445,6 +455,7 @@ const App = () => (
                 <Route path="contas" element={<ErrorBoundary><Contas /></ErrorBoundary>} />
                 {/* Configurações da social mídia: era uma janela, virou página (06/11/2026). */}
                 <Route path="configuracoes" element={<ErrorBoundary><ConfiguracoesGestor /></ErrorBoundary>} />
+                <Route path="conectar-ia" element={<ErrorBoundary><ConectarIAPage /></ErrorBoundary>} />
                 <Route path="hubcria" element={<ErrorBoundary><HubCria /></ErrorBoundary>} />
                 <Route path="clientes" element={<ErrorBoundary><Clientes /></ErrorBoundary>} />
                 <Route path="clientes/:id" element={<ErrorBoundary><ClienteHub /></ErrorBoundary>} />
