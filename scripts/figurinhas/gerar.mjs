@@ -31,6 +31,7 @@ const CATEGORIAS = [
   { id: "datas", nome: "Dias" },
   { id: "frases", nome: "Frases" },
   { id: "enfeite", nome: "Enfeites" },
+  { id: "marcacao", nome: "Marcações" }, // Walter, 24/12/2026: rótulo com seta pontilhada
 ];
 
 const ESTILOS = [
@@ -140,6 +141,36 @@ function fita(g, { w = 320, h = 64, cor, giro = -4, padrao }) {
 function cabeca(x, y, ang, s = 18) { const a1 = ang + Math.PI - 0.55, a2 = ang + Math.PI + 0.55; return "M"+(x+Math.cos(a1)*s)+" "+(y+Math.sin(a1)*s)+" L"+x+" "+y+" L"+(x+Math.cos(a2)*s)+" "+(y+Math.sin(a2)*s); }
 /* vários traços com borda de recorte: todas as bordas antes, pra uma não cobrir a cor da outra */
 function tracos(g, ds, cor, w = 11) { ds.forEach((d) => linha(g, d, "#fff", w + 14)); ds.forEach((d) => linha(g, d, cor, w)); }
+
+/* MARCAÇÃO (Walter, 24/12/2026, referência de story de clínica): seta pontilhada
+   fina com bolinha na ponta. Com borda, ganha recorte branco (estilos coloridos). */
+function pontilhado(g, d, cor = B, w = 3, borda = 0) {
+  if (borda) linha(g, d, "#fff", w + borda * 2);
+  const e = linha(g, d, cor, w); e.setAttribute("stroke-dasharray", "0.01 " + (w * 2.6)); return e;
+}
+/* rótulo de 1 ou 2 linhas com a seta saindo do lado: lado "dir" ou "esq";
+   curva "baixo", "cima", "reta", "sobe" (sai do topo) ou "tripla" (três setas pra baixo) */
+function marca(g, linhas, { lado = "dir", curva = "baixo", cor = B, ponta, tam = 24, fonte = F.sora, peso = 700, espaco = 1.5, corTexto, borda = 0, w = 3 } = {}) {
+  const lh = tam * 1.2, H = lh * linhas.length, sx = lado === "dir" ? 1 : -1;
+  const ct = corTexto || cor;
+  linhas.forEach((s, i) => t(g, s, { fonte, peso, tam, espaco, cor: ct, ancora: lado === "dir" ? "end" : "start", x: lado === "dir" ? -espaco : 0, y: -H / 2 + lh / 2 + i * lh, borda }));
+  const pc = ponta || cor;
+  const bola = (x, y) => el("circle", { cx: x, cy: y, r: w + 2.5, fill: pc, ...(borda ? { stroke:"#fff", "stroke-width": borda } : {}) }, g);
+  const seta = (d, ex, ey, ang) => { pontilhado(g, d, cor, w, borda); if (borda) linha(g, cabeca(ex, ey, ang, 16), "#fff", w + borda * 2); linha(g, cabeca(ex, ey, ang, 16), cor, w); };
+  if (curva === "sobe" || curva === "tripla") {
+    const m = Math.max(...linhas.map((s) => medida(s, fonte, peso, tam, espaco).width));
+    const cx = lado === "dir" ? -m / 2 : m / 2;
+    if (curva === "sobe") { const y0 = -H / 2 - 14; bola(cx, y0); seta("M"+cx+" "+y0+" L"+cx+" "+(y0-110), cx, y0 - 110, -Math.PI / 2); }
+    else { const y0 = H / 2 + 16; [-18, 0, 18].forEach((dx) => { bola(cx + dx, y0); seta("M"+(cx+dx)+" "+y0+" L"+(cx+dx)+" "+(y0+120), cx + dx, y0 + 120, Math.PI / 2); }); }
+    return;
+  }
+  const x0 = sx * 16, y0 = 0;
+  bola(x0, y0);
+  if (curva === "reta") { seta("M"+x0+" 0 L"+(x0+sx*150)+" 0", x0 + sx * 150, 0, sx > 0 ? 0 : Math.PI); return; }
+  const dy = curva === "baixo" ? 1 : -1;
+  const ex = x0 + sx * 120, ey = dy * 96;
+  seta("M"+x0+" 0 C "+(x0+sx*70)+" 0, "+(x0+sx*118)+" "+(dy*30)+", "+ex+" "+ey, ex, ey, Math.atan2(ey - dy * 30, ex - (x0 + sx * 118)));
+}
 
 const DESENHOS = {
   /* MINIMALISTA: branco, traço fino, cursiva leve */
@@ -335,6 +366,51 @@ const DESENHOS = {
   "cham-raio": (g) => { const d = "M30 -110 L-50 15 L-2 15 L-30 110 L55 -25 L8 -25 L40 -110 Z"; forma(g, "path", { d }, C.amarelo, 8); el("path", { d, fill:"none", stroke:C.tinta, "stroke-width":5, "stroke-linejoin":"round" }, g); },
   "cham-estrela": (g) => { forma(g, "path", { d: estrelaPath(0, 0, 5, 92, 40) }, C.rosa, 8); brilho(g, 92, -76, 20, C.amarelo, 6); },
   "cham-coracao": (g) => { coracao(g, 0, 0, 80, C.vermelho, 8); linha(g, "M-54 -12 C -56 -30, -46 -40, -32 -42", "#fff", 9); },
+
+  /* ===== MARCAÇÕES (Walter, 24/12/2026): rótulo + seta pontilhada, pra apontar parte da foto ===== */
+  /* sem texto: a pessoa escreve com o Aa do Instagram */
+  "mar-min-curva": (g) => { el("circle", { cx:0, cy:0, r:5.5, fill:B }, g); pontilhado(g, "M0 0 C 80 -10, 150 40, 160 130"); linha(g, cabeca(160, 130, Math.atan2(90, 10), 18)); },
+  "mar-min-reta": (g) => { el("circle", { cx:0, cy:0, r:5.5, fill:B }, g); pontilhado(g, "M0 0 L220 0"); linha(g, cabeca(220, 0, 0, 18)); },
+  "mar-min-converge": (g) => { pontilhado(g, "M-200 0 L-30 0"); linha(g, cabeca(-30, 0, 0, 16)); pontilhado(g, "M200 0 L30 0"); linha(g, cabeca(30, 0, Math.PI, 16)); el("circle", { cx:-206, cy:0, r:5.5, fill:"#E048B8" }, g); el("circle", { cx:206, cy:0, r:5.5, fill:"#C8E03A" }, g); },
+  "mar-min-tripla": (g) => { [-22, 0, 22].forEach((x) => { el("circle", { cx:x, cy:0, r:5.5, fill:B }, g); pontilhado(g, "M"+x+" 0 L"+x+" 150"); linha(g, cabeca(x, 150, Math.PI / 2, 14)); }); },
+  "mar-min-arco": (g) => { pontilhado(g, "M-150 -110 C -150 40, -60 110, -14 112"); linha(g, cabeca(-14, 112, 0.05, 16)); pontilhado(g, "M150 -110 C 150 40, 60 110, 14 112"); linha(g, cabeca(14, 112, Math.PI - 0.05, 16)); },
+  "mar-min-olho": (g) => { pontilhado(g, "M-120 0 C -70 50, 70 50, 120 0", "#3FC1E6", 3.5); linha(g, cabeca(120, 0, -0.75, 16), "#3FC1E6", 3.5); pontilhado(g, "M-100 18 C -40 100, 60 96, 110 70", "#3D5BD9", 3); el("circle", { cx:112, cy:70, r:6, fill:"#3D5BD9" }, g); },
+
+  /* SAÚDE: estética, odonto, nutri (texto branco caixa alta, ponta colorida) */
+  "mar-dra-expressao": (g) => marca(g, ["LINHAS DE", "EXPRESSÃO"], { curva:"reta", ponta:"#E048B8" }),
+  "mar-dra-glabela": (g) => marca(g, ["RUGAS DA", "GLABELA"], { curva:"sobe", ponta:"#F3D23C" }),
+  "mar-dra-olheira": (g) => marca(g, ["OLHEIRA"], { lado:"esq", curva:"cima", ponta:"#3FC1E6" }),
+  "mar-dra-bigode": (g) => marca(g, ["BIGODE", "CHINÊS"], { lado:"dir", curva:"baixo" }),
+  "mar-dra-mandibula": (g) => marca(g, ["CONTORNO", "MANDIBULAR"], { lado:"esq", curva:"cima" }),
+  "mar-dra-sustentacao": (g) => marca(g, ["PERDA DE", "SUSTENTAÇÃO"], { curva:"tripla" }),
+  "mar-dra-area": (g) => marca(g, ["ÁREA", "TRATADA"], { curva:"baixo", ponta:"#F3D23C" }),
+  "mar-dra-sorriso": (g) => marca(g, ["SORRISO", "GENGIVAL"], { lado:"esq", curva:"reta", ponta:C.rosaAntigo }),
+  "mar-dra-proteina": (g) => marca(g, ["PROTEÍNA", "MAGRA"], { curva:"baixo", ponta:"#8BD17C" }),
+  "mar-dra-fibras": (g) => marca(g, ["FIBRAS"], { lado:"esq", curva:"baixo", ponta:"#8BD17C" }),
+
+  /* SÉRIO: imóveis, negócios (caixa alta espaçada, traço fino) */
+  "mar-ser-vista": (g) => marca(g, ["VISTA LIVRE"], { curva:"reta", tam:22, peso:500, espaco:5, w:2.5 }),
+  "mar-ser-suite": (g) => marca(g, ["SUÍTE", "MASTER"], { lado:"esq", tam:22, peso:500, espaco:5, w:2.5 }),
+  "mar-ser-varanda": (g) => marca(g, ["VARANDA", "GOURMET"], { curva:"cima", tam:22, peso:500, espaco:5, w:2.5 }),
+  "mar-ser-detalhe": (g) => marca(g, ["DETALHE", "QUE IMPORTA"], { lado:"esq", curva:"reta", tam:22, peso:500, espaco:5, w:2.5, ponta:C.vermelho }),
+
+  /* MODERNO: moda, fitness, comida (ponta rosa) */
+  "mar-mod-peca": (g) => marca(g, ["PEÇA-CHAVE"], { curva:"baixo", ponta:C.rosaClaro, w:3.5 }),
+  "mar-mod-achadinho": (g) => marca(g, ["ACHADINHO"], { lado:"esq", curva:"reta", ponta:C.rosaClaro, w:3.5 }),
+  "mar-mod-tecido": (g) => marca(g, ["TECIDO", "LEVE"], { curva:"cima", ponta:C.rosaClaro, w:3.5 }),
+  "mar-mod-gluteo": (g) => marca(g, ["ATIVA", "GLÚTEO"], { lado:"esq", curva:"baixo", ponta:C.rosaClaro, w:3.5 }),
+  "mar-mod-postura": (g) => marca(g, ["POSTURA", "CERTA"], { curva:"tripla", ponta:C.rosaClaro, w:3.5 }),
+  "mar-mod-crocante": (g) => marca(g, ["CROCANTE", "POR FORA"], { curva:"reta", ponta:C.rosaClaro, w:3.5 }),
+
+  /* CRIATIVO: pastel com recorte branco */
+  "mar-cri-detalhe": (g) => marca(g, ["amei esse", "detalhe"], { fonte:F.mao, peso:700, tam:46, espaco:0, cor:C.rosaPo, corTexto:C.terracota, borda:7, w:5 }),
+  "mar-cri-favorito": (g) => marca(g, ["meu favorito"], { lado:"esq", curva:"cima", fonte:F.mao, peso:700, tam:48, espaco:0, cor:C.salvia, corTexto:C.terracota, borda:7, w:5 }),
+  "mar-cri-seta": (g) => { pontilhado(g, "M0 0 C 70 -40, 150 0, 160 90", C.rosaPo, 6, 7); linha(g, cabeca(160, 90, Math.atan2(90, 10), 22), "#fff", 20); linha(g, cabeca(160, 90, Math.atan2(90, 10), 22), C.rosaPo, 6); coracao(g, -10, 0, 16, C.terracota, 5); },
+
+  /* CHAMATIVO: etiqueta forte + seta pontilhada grossa */
+  "mar-cham-detalhe": (g) => { etiqueta(g, "olha o detalhe", { fundo:C.amarelo, cor:C.tinta, fonte:F.baloo, peso:800, tam:52, px:30, py:10, borda:7 }); pontilhado(g, "M0 50 C 0 100, 40 130, 80 150", C.laranja, 8, 7); linha(g, cabeca(80, 150, Math.atan2(20, 40), 26), "#fff", 22); linha(g, cabeca(80, 150, Math.atan2(20, 40), 26), C.laranja, 8); },
+  "mar-cham-novidade": (g) => { etiqueta(g, "NOVIDADE", { fundo:C.rosa, cor:"#fff", fonte:F.baloo, peso:800, tam:56, px:30, py:10, borda:7 }); pontilhado(g, "M0 -50 C 0 -100, -40 -130, -90 -140", C.rosa, 8, 7); linha(g, cabeca(-90, -140, Math.atan2(-10, -50), 26), "#fff", 22); linha(g, cabeca(-90, -140, Math.atan2(-10, -50), 26), C.rosa, 8); },
+  "mar-cham-seta": (g) => { el("circle", { cx:0, cy:0, r:13, fill:C.azul, stroke:"#fff", "stroke-width":7 }, g); pontilhado(g, "M0 0 C 90 -20, 170 30, 180 130", C.azul, 9, 7); linha(g, cabeca(180, 130, Math.atan2(100, 10), 30), "#fff", 23); linha(g, cabeca(180, 130, Math.atan2(100, 10), 30), C.azul, 9); },
 };
 `;
 
@@ -368,6 +444,12 @@ const FIGURINHAS = [
   ["min-coracao", "Coração de linha", "enfeite", "minimalista"],
   ["min-brilhos", "Brilhos de linha", "enfeite", "minimalista"],
   ["min-estrelas", "Estrelas de linha", "enfeite", "minimalista"],
+  ["mar-min-curva", "Seta pontilhada curva", "marcacao", "minimalista"],
+  ["mar-min-reta", "Seta pontilhada reta", "marcacao", "minimalista"],
+  ["mar-min-converge", "Duas setas pro centro", "marcacao", "minimalista"],
+  ["mar-min-tripla", "Três setas pra baixo", "marcacao", "minimalista"],
+  ["mar-min-arco", "Arco de contorno", "marcacao", "minimalista"],
+  ["mar-min-olho", "Marcação de olheira", "marcacao", "minimalista"],
 
   ["dra-seta-coracao", "Seta com coração", "setas", "doutoras"],
   ["dra-aqui", "Aqui", "setas", "doutoras"],
@@ -396,6 +478,16 @@ const FIGURINHAS = [
   ["dra-folhas", "Raminho de folhas", "enfeite", "doutoras"],
   ["dra-coracoes", "Corações finos", "enfeite", "doutoras"],
   ["dra-moldura", "Moldura em arco", "enfeite", "doutoras"],
+  ["mar-dra-expressao", "Linhas de expressão", "marcacao", "doutoras"],
+  ["mar-dra-glabela", "Rugas da glabela", "marcacao", "doutoras"],
+  ["mar-dra-olheira", "Olheira", "marcacao", "doutoras"],
+  ["mar-dra-bigode", "Bigode chinês", "marcacao", "doutoras"],
+  ["mar-dra-mandibula", "Contorno mandibular", "marcacao", "doutoras"],
+  ["mar-dra-sustentacao", "Perda de sustentação", "marcacao", "doutoras"],
+  ["mar-dra-area", "Área tratada", "marcacao", "doutoras"],
+  ["mar-dra-sorriso", "Sorriso gengival", "marcacao", "doutoras"],
+  ["mar-dra-proteina", "Proteína magra", "marcacao", "doutoras"],
+  ["mar-dra-fibras", "Fibras", "marcacao", "doutoras"],
 
   ["serio-seta", "Seta reta", "setas", "serio"],
   ["serio-seta-baixo", "Seta reta pra baixo", "setas", "serio"],
@@ -422,6 +514,10 @@ const FIGURINHAS = [
   ["serio-cantos", "Cantos de foco", "enfeite", "serio"],
   ["serio-separador", "Separador", "enfeite", "serio"],
   ["serio-rec", "REC", "enfeite", "serio"],
+  ["mar-ser-vista", "Vista livre", "marcacao", "serio"],
+  ["mar-ser-suite", "Suíte master", "marcacao", "serio"],
+  ["mar-ser-varanda", "Varanda gourmet", "marcacao", "serio"],
+  ["mar-ser-detalhe", "Detalhe que importa", "marcacao", "serio"],
 
   ["mod-seta-rabisco", "Seta grossa", "setas", "moderno"],
   ["mod-olha-aqui", "Olha aqui", "setas", "moderno"],
@@ -450,6 +546,12 @@ const FIGURINHAS = [
   ["mod-carimbo", "Carimbo feito com amor", "enfeite", "moderno"],
   ["mod-coracoes", "Corações", "enfeite", "moderno"],
   ["mod-brilhos", "Brilhos", "enfeite", "moderno"],
+  ["mar-mod-peca", "Peça-chave", "marcacao", "moderno"],
+  ["mar-mod-achadinho", "Achadinho", "marcacao", "moderno"],
+  ["mar-mod-tecido", "Tecido leve", "marcacao", "moderno"],
+  ["mar-mod-gluteo", "Ativa glúteo", "marcacao", "moderno"],
+  ["mar-mod-postura", "Postura certa", "marcacao", "moderno"],
+  ["mar-mod-crocante", "Crocante por fora", "marcacao", "moderno"],
 
   ["cri-seta-rosa", "Seta rosa", "setas", "criativo"],
   ["cri-seta-salvia", "Seta verde com bolinhas", "setas", "criativo"],
@@ -478,6 +580,9 @@ const FIGURINHAS = [
   ["cri-fita-listras", "Fita listrada", "enfeite", "criativo"],
   ["cri-flores", "Florzinhas", "enfeite", "criativo"],
   ["cri-coracao", "Coração costurado", "enfeite", "criativo"],
+  ["mar-cri-detalhe", "Amei esse detalhe", "marcacao", "criativo"],
+  ["mar-cri-favorito", "Meu favorito", "marcacao", "criativo"],
+  ["mar-cri-seta", "Seta pontilhada com coração", "marcacao", "criativo"],
 
   ["seta-dupla", "Seta dupla", "setas", "chamativo"],
   ["cham-seta-curva", "Seta curva rosa", "setas", "chamativo"],
@@ -505,6 +610,9 @@ const FIGURINHAS = [
   ["cham-raio", "Raio", "enfeite", "chamativo"],
   ["cham-estrela", "Estrela", "enfeite", "chamativo"],
   ["cham-coracao", "Coração", "enfeite", "chamativo"],
+  ["mar-cham-detalhe", "Olha o detalhe", "marcacao", "chamativo"],
+  ["mar-cham-novidade", "Novidade", "marcacao", "chamativo"],
+  ["mar-cham-seta", "Seta pontilhada azul", "marcacao", "chamativo"],
 ];
 
 /* Fontes locais do app (public/fonts) entram como data URL: a página do

@@ -13,12 +13,13 @@ import { uploadVideoFileToBunny } from "@/lib/bunny-upload";
 import { ehVideoArquivo } from "@/lib/agendaCliente";
 import { toast } from "sonner";
 import { hojeBR, parseDateOnly, toISODateBR } from "@/lib/date-br";
+import { origemPublica } from "@/lib/nativo";
 
 type AnyTable = (table: string) => ReturnType<typeof supabase.from>;
 const sbFrom = supabase.from.bind(supabase) as unknown as AnyTable;
 
 const PORTAL_ORIGIN =
-  ((import.meta.env as Record<string, string | undefined>).VITE_CRIAPOST_ORIGIN) ?? window.location.origin;
+  ((import.meta.env as Record<string, string | undefined>).VITE_CRIAPOST_ORIGIN) ?? origemPublica();
 
 // Último reenvio gravado por post nesta aba (evita o aviso triplicado).
 const ultimoReenvio = new Map<string, number>();

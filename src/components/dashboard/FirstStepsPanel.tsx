@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Rocket, X, Check, ArrowRight, Loader2, Clapperboard,
-  Lightbulb, Instagram, Palette, Send, Link as LinkIcon, Target,
+  Lightbulb, Instagram, Palette, Send, Link as LinkIcon, Target, Bot,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,18 @@ export function FirstStepsPanel() {
   const { links: bioLinks } = useBioLinks();
   const { structuredGoals } = useGoals();
   const { ideas: ideias, promoteToPost } = useIdeas({ limit: 8 });
+  /* Conector do Cria (Walter, 24/12/2026): "tem que ter isso tambem no
+     onboarding". Risca quando existe ao menos uma IA autorizada e ativa. */
+  const { data: temIA } = useQuery({
+    queryKey: ["mcp-autorizacoes-ativas", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const sbFrom = supabase.from.bind(supabase) as unknown as (t: string) => ReturnType<typeof supabase.from>;
+      const { count } = await sbFrom("mcp_autorizacoes").select("id", { count: "exact", head: true }).is("revogado_em", null);
+      return (count ?? 0) > 0;
+    },
+    staleTime: 60_000,
+  });
 
   /* FECHOU 3 VEZES, SUMIU (Walter, 26/11/2026). O X guardava "fechado" só no
      navegador e lia a chave antes do usuário carregar (caía na chave sem id),
@@ -88,6 +101,7 @@ export function FirstStepsPanel() {
        primeira ideia. Ele aparece aqui já ganho, pra lista começar andando. */
     { id: "ideia", label: "Guardar minha 1ª ideia", icon: Lightbulb, to: "/app/ideias", done: ideias.some(ehIdeiaPropria), selo: "001" },
     { id: "instagram", label: "Conectar meu Instagram", note: "conta profissional, pra ver seus números", icon: Instagram, to: "/app/insights", done: !!conexaoInstagram },
+    { id: "ia", label: "Plugar o Cria na minha IA", note: "ChatGPT, Claude ou Perplexity com seus posts e ideias", icon: Bot, to: "/app/conectar-ia", done: !!temIA },
     { id: "post", label: "Criar meu 1º post", note: "a partir de uma das suas ideias", icon: Lightbulb, to: "/app/ideias", done: posts.length > 0 },
     { id: "moodboard", label: "Completar meu Brandbook", note: `${respondidas} de ${TOTAL_PERGUNTAS} respondidas · a Cria IA escreve com a sua cara`, icon: Palette, to: "/app/brandbook", done: brandbookFeito },
     { id: "publicado", label: "Publicar meu 1º post", icon: Send, to: "/app/criando", done: hasPublished, selo: "002" },

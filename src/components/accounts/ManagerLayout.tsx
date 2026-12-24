@@ -10,8 +10,7 @@ import { NotificationNudge } from "@/components/NotificationNudge";
 import { FeedbackButton, FeedbackDialog } from "@/components/FeedbackButton";
 import {
   Home, Boxes, Briefcase, Handshake, DollarSign, Users, Layers, ListChecks, Menu, ChevronRight, Gift, PackageCheck, CalendarCheck, FileText,
-  Settings as SettingsIcon, LogOut, Send, Users2, Wallet, Lock, Contact, Sparkles, CalendarDays, Camera, Trash2, UserPlus, Search, MessageSquarePlus, BarChart3, PlayCircle, type LucideIcon, UsersRound, Maximize2, Minimize2,
-} from "lucide-react";
+  Settings as SettingsIcon, LogOut, Send, Users2, Wallet, Lock, Contact, Sparkles, CalendarDays, Camera, Trash2, UserPlus, Search, MessageSquarePlus, BarChart3, PlayCircle, type LucideIcon, UsersRound, Maximize2, Minimize2, Bot } from "lucide-react";
 import { useCriandoNaTela } from "@/lib/criandoNaTela";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
@@ -107,6 +106,7 @@ const HERO_TITLES: Record<string, string> = {
   "/socialmidia/equipe": "Equipe",
   "/socialmidia/lixeira": "Lixeira",
   "/socialmidia/tutoriais": "Tutoriais",
+  "/socialmidia/conectar-ia": "Cria na sua IA",
   "/socialmidia/configuracoes": "Configurações",
 };
 
@@ -606,6 +606,8 @@ export default function ManagerLayout() {
         <div className="flex w-full flex-col items-stretch gap-1">
           {/* COMUNIDADE fixa no rodapé do menu (mockup aprovado 19/11/2026). */}
           {comunidade.url && railNode(IconeComunidade as unknown as LucideIcon, "Comunidade", { onClick: comunidade.abrir, verde: true })}
+          {/* Conector do Cria (Walter, 24/12/2026): vale pra dona, equipe e parceiro. */}
+          {railNode(Bot, "Cria na sua IA", { active: isActive("/socialmidia/conectar-ia"), onClick: () => navigate("/socialmidia/conectar-ia"), tom: "lilas" })}
           {railNode(PlayCircle, "Tutoriais", { active: isActive("/socialmidia/tutoriais"), onClick: () => navigate("/socialmidia/tutoriais") })}
           {railNode(Trash2, "Lixeira", { active: isActive("/socialmidia/lixeira"), onClick: () => navigate("/socialmidia/lixeira") })}
           {railNode(SettingsIcon, "Configurações", { active: isActive("/socialmidia/configuracoes"), onClick: abrirConfiguracoes, dataTour: "nav-config" })}
@@ -820,6 +822,7 @@ export default function ManagerLayout() {
             title: "Sistema",
             items: [
               ...(comunidade.url ? [{ label: "Comunidade do Cria", desc: "Dicas e cupons no WhatsApp", icon: IconeComunidade as unknown as LucideIcon, onClick: comunidade.abrir }] : []),
+              { label: "Cria na sua IA", desc: "Seu Cria no ChatGPT e no Claude", icon: Bot as LucideIcon, tom: "lilas" as Tom, onClick: () => navigate("/socialmidia/conectar-ia") },
               { label: "Tutoriais", desc: "Vídeos curtos de cada tela", icon: PlayCircle as LucideIcon, onClick: () => navigate("/socialmidia/tutoriais") },
               { label: "Enviar feedback", desc: "Uma ideia ou um problema no app", icon: MessageSquarePlus as LucideIcon, onClick: () => setFeedbackOpen(true) },
               { label: "Lixeira", desc: "Recuperar o que você excluiu", icon: Trash2 as LucideIcon, onClick: () => navigate("/socialmidia/lixeira") },

@@ -563,7 +563,7 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
         <div className="sticky top-0 z-10 bg-background border-b border-border p-4 pb-3 flex flex-col gap-3">
           {/* O X padrão da janela fica embaixo do cabeçalho grudado: este acompanha a rolagem. */}
           <div className="flex items-center justify-between gap-2">
-            <DialogHeader><DialogTitle className="font-display font-extrabold text-left">Foto com frase</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle className="font-display font-extrabold text-left">Cria Frase</DialogTitle></DialogHeader>
             <DialogClose className="grid h-9 w-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Fechar"><X className="h-4 w-4" /></DialogClose>
           </div>
           {previaCompacta}

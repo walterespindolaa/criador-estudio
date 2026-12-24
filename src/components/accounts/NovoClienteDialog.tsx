@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
+import { origemPublica } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    NOVO CLIENTE (Walter, 19/10/2026, mockup aprovado)
@@ -177,7 +178,7 @@ export function NovoClienteDialog({ open, onOpenChange }: { open: boolean; onOpe
     if (atalhos.has("link")) {
       try {
         const i = await criarLink.mutateAsync({ crmClientId: c.id });
-        link = `${window.location.origin}/cadastro/${i.token}`;
+        link = `${origemPublica()}/cadastro/${i.token}`;
         try { await navigator.clipboard.writeText(link); } catch { /* sem permissão: tem o botão Copiar */ }
       } catch { /* o hook já avisa; o cliente foi criado mesmo assim */ }
     }

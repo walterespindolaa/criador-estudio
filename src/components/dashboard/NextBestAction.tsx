@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { abrirDestino } from "@/lib/abrirDestino";
 import { Zap, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useSmartNotifications } from "@/hooks/useSmartNotifications";
 
@@ -48,7 +49,7 @@ export function NextBestAction({ comAvisos = false }: { comAvisos?: boolean } = 
         <p className="line-clamp-2 text-sm text-muted-foreground">{top.message}</p>
       </div>
       {top.action && (
-        <button onClick={() => navigate(top.action!.url)} className="ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:opacity-90">
+        <button onClick={() => abrirDestino(navigate, top.action!.url)} className="ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:opacity-90">
           {top.action.label} <ArrowRight className="h-4 w-4" />
         </button>
       )}
@@ -61,7 +62,7 @@ export function NextBestAction({ comAvisos = false }: { comAvisos?: boolean } = 
             <b className="font-semibold">{n.title}</b>
             <span className="min-w-0 flex-1 truncate text-muted-foreground max-sm:basis-full">{n.message}</span>
             {n.action && (
-              <button type="button" onClick={() => navigate(n.action!.url)} className="shrink-0 font-bold text-primary hover:underline">
+              <button type="button" onClick={() => abrirDestino(navigate, n.action!.url)} className="shrink-0 font-bold text-primary hover:underline">
                 {n.action.label} →
               </button>
             )}

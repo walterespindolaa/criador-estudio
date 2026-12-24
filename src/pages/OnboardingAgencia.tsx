@@ -424,6 +424,11 @@ export default function OnboardingAgencia() {
                 );
               })}
             </div>
+            {/* Conector do Cria (Walter, 24/12/2026): avisa que existe, sem tirar a
+                pessoa do fim do onboarding. O passo a passo fica no menu. */}
+            <p className="m-0 mt-3 rounded-[18px] border-2 p-3 text-[0.8125rem] leading-snug" style={{ background: COR.papel, borderColor: COR.borda }}>
+              <b className="font-display">Usa ChatGPT ou Claude?</b> Plugue o Cria neles e pergunte pelos posts e ajustes de cada cliente pelo chat. Fica no menu, em Cria na sua IA.
+            </p>
           </motion.div>
         )}
       </AnimatePresence>

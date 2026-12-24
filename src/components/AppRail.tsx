@@ -6,7 +6,7 @@ import {
   Link2, Sparkles, BadgeDollarSign, BarChart3, Archive, GraduationCap,
   PlayCircle, Settings, LogOut, Instagram, ShieldCheck, ChevronDown, ChevronsLeft,
   ChevronsRight, Wand2, IdCard, TrendingUp, Clapperboard, Trash2, Gem, Video, Globe, UsersRound, Briefcase, type LucideIcon,
-  Type, Sticker } from "lucide-react";
+  Type, Sticker, Bot } from "lucide-react";
 import { useAcessoCriakut } from "@/hooks/useCriakut";
 import { useSouParceiro } from "@/hooks/useParceiro";
 import { useActiveAccount } from "@/contexts/AccountContext";
@@ -39,12 +39,15 @@ const TOP: NavNode[] = [
   // Cria Plano e Cria Stories saíram do CRIAR pro Mundo CRIA (pedido do
   // Walter, 31/08): é o grupo das ferramentas com cara de produto.
   { id: "mundo", label: "nav.world", icon: Globe, children: [
+    // Walter, 24/12/2026: Tendências em primeiro no Mundo CRIA e nomes no padrão "Cria X".
+    { label: "nav.trends", icon: TrendingUp, to: "/app/tendencias" },
     { label: "nav.criaPlan", icon: Wand2, to: "/app/autopilot" },
     { label: "nav.criaStories", icon: Clapperboard, to: "/app/stories" },
-    { label: "nav.trends", icon: TrendingUp, to: "/app/tendencias" },
     { label: "nav.criaPrompter", icon: Video, to: "/app/prompter" },
     { label: "nav.fotoFrase", icon: Type, to: "/app/foto-com-frase" },
     { label: "nav.figurinhas", icon: Sticker, to: "/app/figurinhas" },
+    // Walter, 24/12/2026: conector do Cria pro ChatGPT, Claude e Perplexity.
+    { label: "nav.criaIA", icon: Bot, to: "/app/conectar-ia" },
   ]},
   { id: "planejar", label: "nav.plan", icon: CalendarRange, children: [
     { label: "nav.myFeed", icon: Grid3X3, to: "/app/feed" },

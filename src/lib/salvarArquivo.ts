@@ -66,7 +66,8 @@ export async function salvarArquivo(blob: Blob, nome: string, titulo?: string): 
     if (Filesystem?.writeFile && Share?.share) {
       try {
         const { uri } = await Filesystem.writeFile({ path: nome, data: await emBase64(blob), directory: "CACHE" });
-        await Share.share({ title: titulo ?? nome, files: [uri], url: uri, dialogTitle: titulo ?? "Salvar ou enviar" });
+        // Só "files": com "url" junto o iPhone mostrava "2 Documentos" (o mesmo PDF duas vezes).
+        await Share.share({ title: titulo ?? nome, files: [uri], dialogTitle: titulo ?? "Salvar ou enviar" });
         return;
       } catch (e) {
         if (cancelou(e)) return;

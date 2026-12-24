@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { compraPorFora } from "@/lib/nativo";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Flag, Loader2, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -195,7 +196,7 @@ export function CartaoDestaque() {
           <span><b className="block font-display text-[1.125rem]">{d.visitas_30d}</b>visitas em 30 dias</span>
           <span><b className="block font-display text-[1.125rem]">{d.pedidos_30d}</b>pedidos em 30 dias</span>
         </div>
-        {pix ? (
+        {!compraPorFora() ? null : pix ? (
           /* Pix não renova sozinho: dá pra somar mais 3 meses antes de acabar. */
           <Button size="sm" variant="secondary" className="w-full rounded-xl" disabled={stripe.isPending} onClick={() => stripe.mutate("pix")}>
             {stripe.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Somar mais 3 meses no Pix ({PRECO_DESTAQUE_PIX})
@@ -208,7 +209,8 @@ export function CartaoDestaque() {
       </div>
     );
   }
-  if (!d.a_venda || d.motivo) return null;
+  // No app de loja o Destaque não é vendido (ver compraPorFora).
+  if (!d.a_venda || d.motivo || !compraPorFora()) return null;
   if (!aberto) {
     return (
       <button type="button" onClick={() => setAberto(true)}

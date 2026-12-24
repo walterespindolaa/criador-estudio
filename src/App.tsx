@@ -48,6 +48,8 @@ const IndicacaoParceira = lazy(() => import("./pages/IndicacaoParceira"));
 const EmailPronto = lazy(() => import("./pages/EmailPronto"));
 const ConfirmarEmail = lazy(() => import("./pages/ConfirmarEmail"));
 const Privacidade = lazy(() => import("./pages/Privacidade"));
+const OauthConsent = lazy(() => import("./pages/OauthConsent"));
+const ConectarIAPage = lazy(() => import("./pages/app/ConectarIAPage"));
 const Suporte = lazy(() => import("./pages/Suporte"));
 const ExcluirDados = lazy(() => import("./pages/ExcluirDados"));
 import { UpdatePrompt } from "@/components/UpdatePrompt";
@@ -117,6 +119,12 @@ const ManagerLayout = lazy(() => import("./components/accounts/ManagerLayout"));
    telas de operação por URL. Import direto (não lazy) porque ele é só um
    redirect e precisa decidir antes de qualquer tela carregar. */
 import { SoOperacao } from "./components/accounts/SoOperacao";
+import { ehAppNativo } from "@/lib/nativo";
+import { TravaFaceId } from "@/components/nativo/TravaFaceId";
+import { VoltaDoApp } from "@/components/nativo/VoltaDoApp";
+import { RecebeCompartilhado } from "@/components/nativo/RecebeCompartilhado";
+import { AvisosDoDia } from "@/components/nativo/AvisosDoDia";
+import { SobeFilaOffline } from "@/components/nativo/SobeFilaOffline";
 const ManagerHome = lazy(() => import("./pages/socialmidia/ManagerHome"));
 const CriaPost = lazy(() => import("./pages/socialmidia/CriaPost"));
 const CriaCrm = lazy(() => import("./pages/socialmidia/CriaCrm"));
@@ -244,7 +252,9 @@ const RootRedirect = () => {
        pela porta da frente. A EXCEÇÃO é o PWA instalado (abre em /?source=pwa
        ou em janela standalone): esse é usuário do app com sessão vencida, e
        jogar ele no site de vendas seria um tapa; segue pro login. */
-    const ehPwa =
+    /* App de loja (25/11/2026) entra na mesma exceção do PWA: sem isso o app
+       abria e jogava a pessoa no site de vendas dentro do Safari. */
+    const ehPwa = ehAppNativo() ||
       new URLSearchParams(window.location.search).get("source") === "pwa" ||
       (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches);
     if (!ehPwa) {
@@ -253,6 +263,11 @@ const RootRedirect = () => {
     }
     return <Navigate to="/login" replace />;
   }
+  /* Conector do Cria (Walter, 24/12/2026): quem chegou pela tela de consentimento
+     deslogado volta pra ela depois do login (e-mail ou Google caem aqui na raiz).
+     A própria tela apaga a chave ao abrir logada. */
+  const voltaOauth = sessionStorage.getItem("cria_volta_oauth");
+  if (voltaOauth?.startsWith("/oauth/consent")) return <Navigate to={voltaOauth} replace />;
   return <Navigate to={souParceiro ? "/socialmidia/demandas" : "/app"} replace />;
 };
 
@@ -294,6 +309,8 @@ const App = () => (
         {/* O confirm() nativo do navegador ("app.criasocialclub.com.br diz") era a
             pior coisa na tela de um produto onde a gente cuidou de cada borda. */}
         <ConfirmHost />
+        {/* App de loja: trava com Face ID (25/11/2026). Fora do app não faz nada. */}
+        <TravaFaceId />
         {/* PWA: cache persistido (abre instantâneo), aviso de offline,
             convite de instalação + notificações, e prefetch das telas. */}
         <CachePersistence />
@@ -304,6 +321,14 @@ const App = () => (
           {/* Dentro do roteador: a versão nova entra na troca de tela. */}
           <UpdatePrompt />
           <ScrollRestore />
+          {/* App de loja: volta do Google pelo endereço do app (26/11/2026). */}
+          <VoltaDoApp />
+          {/* App de loja: o que chegou pelo Compartilhar (26/11/2026). */}
+          <RecebeCompartilhado />
+          {/* App de loja: "Seu post de hoje" e "Hora boa pra postar" (26/11/2026). */}
+          <AvisosDoDia />
+          {/* App de loja: ideias guardadas sem internet sobem depois (26/11/2026). */}
+          <SobeFilaOffline />
           <MetaPixelTracker />
           <RastroDeTelas />
           <ConsentBanner />
@@ -352,6 +377,8 @@ const App = () => (
               <Route path="/email/confirmar" element={<ConfirmarEmail />} />
               <Route path="/termos" element={<Termos />} />
               <Route path="/privacidade" element={<Privacidade />} />
+              {/* Conector do Cria (Walter, 24/12/2026): consentimento do OAuth e lista de IAs conectadas. */}
+              <Route path="/oauth/consent" element={<OauthConsent />} />
               <Route path="/suporte" element={<Suporte />} />
               <Route path="/excluir-dados" element={<ExcluirDados />} />
               <Route path="/onboarding" element={
@@ -393,6 +420,7 @@ const App = () => (
                 <Route path="stories/semanastories" element={<ErrorBoundary><UpgradeGate feature="stories"><CriaStories /></UpgradeGate></ErrorBoundary>} />
                 <Route path="foto-com-frase" element={<ErrorBoundary><FotoComFrasePage /></ErrorBoundary>} />
                 <Route path="figurinhas" element={<ErrorBoundary><FigurinhasPage /></ErrorBoundary>} />
+                <Route path="conectar-ia" element={<ErrorBoundary><ConectarIAPage /></ErrorBoundary>} />
                 <Route path="prompter" element={<ErrorBoundary><UpgradeGate feature="prompter"><CriaPrompter /></UpgradeGate></ErrorBoundary>} />
                 <Route path="prompter/gravar/:id" element={<ErrorBoundary><UpgradeGate feature="prompter"><PrompterGravar /></UpgradeGate></ErrorBoundary>} />
                 <Route path="aprovacao" element={<ErrorBoundary><Aprovacao /></ErrorBoundary>} />
@@ -445,6 +473,7 @@ const App = () => (
                 <Route path="contas" element={<ErrorBoundary><Contas /></ErrorBoundary>} />
                 {/* Configurações da social mídia: era uma janela, virou página (06/11/2026). */}
                 <Route path="configuracoes" element={<ErrorBoundary><ConfiguracoesGestor /></ErrorBoundary>} />
+                <Route path="conectar-ia" element={<ErrorBoundary><ConectarIAPage /></ErrorBoundary>} />
                 <Route path="hubcria" element={<ErrorBoundary><HubCria /></ErrorBoundary>} />
                 <Route path="clientes" element={<ErrorBoundary><Clientes /></ErrorBoundary>} />
                 <Route path="clientes/:id" element={<ErrorBoundary><ClienteHub /></ErrorBoundary>} />

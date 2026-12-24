@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { connectInstagram } from "@/hooks/useSocialInsights";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
+import { origemPublica } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CONECTAR O INSTAGRAM DA CLIENTE (28/09/2026)
@@ -28,7 +29,7 @@ type Convite = {
   situacao: "pendente" | "usado" | "cancelado" | "vencido";
 };
 
-const APP = typeof window !== "undefined" ? window.location.origin : "https://app.criasocialclub.com.br";
+const APP = typeof window !== "undefined" ? origemPublica() : "https://app.criasocialclub.com.br";
 const linkDo = (token: string) => `${APP}/conectar/${token}`;
 const dataBr = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 

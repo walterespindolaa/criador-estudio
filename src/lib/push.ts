@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { ehAppNativo } from "@/lib/nativo";
 
 // Chave pública VAPID (a privada fica como secret na edge function).
 export const VAPID_PUBLIC_KEY = "BCG_t2F6bgQ-oi9xg1kjfYrE4xxZVyMg721K55_gSiI-uXQhlXPcjT8WPmSi6kWzmyJZCr52ZLSm_9l8RYYBkzQ";
@@ -24,6 +25,13 @@ export async function registerSW(): Promise<ServiceWorkerRegistration | null> {
 }
 
 export async function isPushEnabled(): Promise<boolean> {
+  // App de loja (27/11/2026): lá os avisos saem do aparelho; "ligado" é a permissão do sistema.
+  if (ehAppNativo()) {
+    try {
+      const { LocalNotifications } = await import("@capacitor/local-notifications");
+      return (await LocalNotifications.checkPermissions()).display === "granted";
+    } catch { return false; }
+  }
   if (!pushSupported()) return false;
   try {
     const reg = await navigator.serviceWorker.getRegistration();

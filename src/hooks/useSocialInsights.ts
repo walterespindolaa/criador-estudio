@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { irParaConexao } from "@/lib/oauthNativo";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveAccount } from "@/contexts/AccountContext";
@@ -400,7 +401,7 @@ export async function connectInstagram(clientId?: string | null, returnTo?: stri
     // Barra no fim + #weblink: no iPhone, sem isso o link abria o app do
     // Instagram e dava "Ocorreu um erro" (ver ig-convite-iniciar, 04/11/2026).
     const url = `https://www.instagram.com/oauth/authorize/?client_id=${encodeURIComponent(cfg.client_id)}&redirect_uri=${encodeURIComponent(cfg.redirect_uri)}&response_type=code&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(cfg.state)}#weblink`;
-    window.location.href = url;
+    await irParaConexao(url);
   } catch {
     toast.error("Integração ainda não configurada.");
   }

@@ -14,7 +14,7 @@ export default function FigurinhasPage() {
           <Sticker className="h-5 w-5 text-white" strokeWidth={1.75} />
         </div>
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Figurinhas</h1>
+          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Cria Figurinhas</h1>
           <p className="text-muted-foreground font-body text-[0.8125rem] mt-0.5">toca numa, ela vai copiada. No story: Aa, segura e Colar.</p>
         </div>
       </div>

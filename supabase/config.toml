@@ -70,6 +70,8 @@ project_id = "ecbzfjzoqidowrsfsfih"
     verify_jwt = false
   [functions.stripe-webhook]
     verify_jwt = false
+  [functions.apple-assinatura]
+    verify_jwt = false
   [functions.claim-purchase]
     verify_jwt = false
   [functions.manager-add-client]
@@ -182,4 +184,7 @@ project_id = "ecbzfjzoqidowrsfsfih"
   [functions.redes-oauth]
     verify_jwt = false
   [functions.redes-publicar]
+    verify_jwt = false
+  # Conector do Cria (MCP): o 401 e a descoberta do OAuth respondem sem token; o JWT é conferido dentro da função.
+  [functions.cria-mcp]
     verify_jwt = false

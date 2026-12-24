@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { rotuloDoTipo } from "@/lib/cronogramaTipos";
 import { Button } from "@/components/ui/button";
 import type { Cronograma, CronogramaData, CronogramaItem } from "@/hooks/useCronograma";
+import { origemPublica } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    RESUMO DO CRONOGRAMA (Gabriela, 16/10/2026: "ver a data que gerei, a data que
@@ -153,7 +154,7 @@ export function ResumoCronograma({ c, items, datas, link }: {
   const baixarPdf = async () => {
     if (gerandoPdf) return;
     const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch] as string));
-    const origem = window.location.origin;
+    const origem = origemPublica();
     const linhaItem = (l: Linha, extra: string) => `<tr><td class="n">#${l.n}</td><td><b>${esc(l.nome)}</b><span class="tp">${esc(rotuloDoTipo(l.it.type ?? "Post"))} · ${dataItem(l.it.date)}</span>${l.it.client_comment ? `<div class="com">"${esc(resumir(l.it.client_comment))}"${l.it.client_comment.length > LIMITE_COMENTARIO ? `<i>O comentário inteiro está no card do post.</i>` : ""}</div>` : ""}</td><td class="r">${extra}</td></tr>`;
     const bloco = (t: string, cor: string, ls: Linha[], extra: (l: Linha) => string) =>
       ls.length ? `<h2><span class="dot" style="background:${cor}"></span>${t} <small>${ls.length}</small></h2><table>${ls.map((l) => linhaItem(l, extra(l))).join("")}</table>` : "";

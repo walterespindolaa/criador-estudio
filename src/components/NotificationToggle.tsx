@@ -8,6 +8,8 @@ import { pushSupported, isPushEnabled, enablePush, disablePush } from "@/lib/pus
 import { estaInstalado, ehIOS } from "@/lib/pwa";
 import { Switch } from "@/components/ui/switch";
 import { useProfile } from "@/hooks/useProfile";
+import { ehAppNativo } from "@/lib/nativo";
+import { AvisosDoApp } from "@/components/nativo/AvisosDoApp";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    LIGAR E TESTAR AS NOTIFICAÇÕES
@@ -38,6 +40,9 @@ export function NotificationToggle() {
      a pessoa testa no Safari em aba, onde nunca vai chegar. Dizer isso antes
      evita a pessoa concluir que o produto é quebrado. */
   const iphoneNaAba = ehIOS() && !estaInstalado();
+
+  // App de loja: avisos pelo próprio aparelho, não pelo push da web.
+  if (ehAppNativo()) return <AvisosDoApp />;
 
   if (iphoneNaAba) {
     return (

@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, R
 import { User, Session, AuthError } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { ehAppNativo, origemPublica, VOLTA_GOOGLE_NO_APP } from "@/lib/nativo";
+import { abrirNoNavegadorDoAparelho } from "@/lib/oauthNativo";
+import type { ResultadoApple } from "@/lib/appleNativo";
 
 interface AuthContextType {
   user: User | null;
@@ -18,6 +21,9 @@ interface AuthContextType {
   /** Entrar ou criar conta pelo Google. No cadastro, `meta` leva as escolhas da
    *  tela (tipo de conta, plano, origem), aplicadas na volta em /entrar-google. */
   entrarComGoogle: (meta?: Record<string, string>) => Promise<{ error: AuthError | null }>;
+  /** Entrar ou criar conta com a Apple (só no app do iPhone). Com ok, a tela
+   *  segue pra /entrar-google, que aplica as escolhas do cadastro igual ao Google. */
+  entrarComApple: (meta?: Record<string, string>) => Promise<ResultadoApple>;
   signOut: () => Promise<void>;
 }
 
@@ -73,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
       options: {
         data: { name, ...(meta ?? {}) },
-        emailRedirectTo: `${window.location.origin}${destino}`,
+        emailRedirectTo: `${origemPublica()}${destino}`,
       },
     });
     // Sem sessão de volta = o projeto exige confirmação por e-mail. Com sessão, a
@@ -102,6 +108,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Igual ao login por senha: entrar de novo sempre abre na própria conta.
       localStorage.removeItem("cf_active_account");
     } catch { /* modo privado: a conta nasce como criador, que é o padrão */ }
+    /* No app de loja o Google abre no navegador do aparelho e volta pelo
+       endereço do app (ver lib/oauthNativo). No site, igual a antes. */
+    if (ehAppNativo()) {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: VOLTA_GOOGLE_NO_APP, skipBrowserRedirect: true },
+      });
+      if (error || !data?.url) return { error };
+      try { await abrirNoNavegadorDoAparelho(data.url); }
+      catch (e) { return { error: e as AuthError }; }
+      return { error: null };
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/entrar-google` },
@@ -109,7 +127,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error };
   }, []);
 
+  /* ENTRAR COM A APPLE (Walter, 26/11/2026: "Sim, faz o Apple"). Só no app do
+     iPhone, exigido pela Apple por existir o Google. Mesmo caminho do Google:
+     escolhas do cadastro guardadas no aparelho, aplicadas em /entrar-google. */
+  const entrarComApple = useCallback(async (meta?: Record<string, string>) => {
+    try {
+      if (meta) localStorage.setItem(CHAVE_CADASTRO_GOOGLE, JSON.stringify({ meta, em: Date.now() }));
+      else localStorage.removeItem(CHAVE_CADASTRO_GOOGLE);
+      localStorage.removeItem("cf_active_account");
+    } catch { /* modo privado: a conta nasce como criador */ }
+    const { entrarComAppleNoApp } = await import("@/lib/appleNativo");
+    return entrarComAppleNoApp();
+  }, []);
+
   const signOut = useCallback(async () => {
+    /* App de loja (04/12/2026): solta o aparelho do push antes de sair, enquanto a
+       sessão ainda vale. Espera no máximo 3 s pra não travar o botão de sair. */
+    if (ehAppNativo()) {
+      await Promise.race([
+        import("@/lib/pushApp").then((m) => m.soltarAparelho()).catch(() => {}),
+        new Promise((r) => setTimeout(r, 3000)),
+      ]);
+    }
     await supabase.auth.signOut();
     try { localStorage.removeItem("cf_active_account"); } catch { /* ignore */ }
     queryClient.clear();
@@ -117,7 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Valor memoizado: sem isto o Provider criava um objeto novo a cada render
   // e todo consumidor re-renderizava junto, mesmo sem nada ter mudado.
-  const value = useMemo(() => ({ user, session, loading, signUp, signIn, entrarComGoogle, signOut }), [user, session, loading, signUp, signIn, entrarComGoogle, signOut]);
+  const value = useMemo(() => ({ user, session, loading, signUp, signIn, entrarComGoogle, entrarComApple, signOut }), [user, session, loading, signUp, signIn, entrarComGoogle, entrarComApple, signOut]);
 
   return (
     <AuthContext.Provider value={value}>

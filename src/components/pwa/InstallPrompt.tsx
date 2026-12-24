@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ehAppNativo } from "@/lib/nativo";
 import { createPortal } from "react-dom";
 import { X, Download, Bell, Zap, WifiOff, Share, PlusSquare, Loader2, CheckCircle2, MoreVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -103,6 +104,9 @@ export function InstallPrompt() {
   // do iPhone que instalou e nunca ligou o aviso.
   useEffect(() => {
     if (!user || !checou) return;
+    // App de loja (25/11/2026): já está instalado, e a notificação dele vem da
+    // Apple, não do navegador. O convite mandaria "instalar o app" dentro do app.
+    if (ehAppNativo()) return;
     if (ehPaginaPublica(window.location.pathname)) return;
     const sessao = contarSessao();
     if (sessao < SESSAO_MINIMA) return;

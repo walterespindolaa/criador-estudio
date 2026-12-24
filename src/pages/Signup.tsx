@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { abrirPaginaDoSite } from "@/lib/oauthNativo";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,7 +14,8 @@ import { Logo } from "@/components/shared/Logo";
 import { useT } from "@/lib/i18n";
 import { useForceLightTheme } from "@/hooks/useForceLightTheme";
 import { cn } from "@/lib/utils";
-import { BotaoGoogle, DivisorOuEmail } from "@/components/auth/BotaoGoogle";
+import { BotaoApple, BotaoGoogle, DivisorOuEmail } from "@/components/auth/BotaoGoogle";
+import { ehAppNativo, mostrarApple, mostrarGoogle } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CADASTRO NA LINGUAGEM DO LOGIN NOVO (Walter, 12/10/2026: "essa página de
@@ -58,8 +60,9 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
   useForceLightTheme();
   const navigate = useNavigate();
   const t = useT();
-  const { signUp, entrarComGoogle } = useAuth();
+  const { signUp, entrarComGoogle, entrarComApple } = useAuth();
   const [abrindoGoogle, setAbrindoGoogle] = useState(false);
+  const [abrindoApple, setAbrindoApple] = useState(false);
   /* ?tipo=parceiro ou ?tipo=manager já abre no tipo certo (LP, seção "Produz pra
      social mídia? sua conta é de graça", 15/10/2026). */
   const [accountType, setAccountType] = useState<Tipo>(() => {
@@ -423,18 +426,32 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
                 Vem depois do "Você é" pra levar o tipo de conta junto. Quem vai
                 pelo Google aceita os termos pelo aviso embaixo do botão; a
                 caixinha continua valendo pro cadastro por e-mail. */}
+            {/* No app de loja só aparece junto com o Entrar com Apple (lib/nativo). */}
+            {mostrarGoogle() && (<>
             <div className="flex flex-col gap-2.5">
               <BotaoGoogle texto="Criar conta com o Google" carregando={abrindoGoogle} onClick={async () => {
                 setAbrindoGoogle(true);
                 const { error } = await entrarComGoogle(escolhasDaTela());
                 if (error) { setAbrindoGoogle(false); toast.error("Não deu pra abrir o Google. Tenta de novo ou cria com e-mail."); }
+                else if (ehAppNativo()) setAbrindoGoogle(false);
               }} />
+              {/* Entrar com a Apple: só no app do iPhone (26/11/2026). */}
+              {mostrarApple() && (
+                <BotaoApple texto="Continuar com a Apple" carregando={abrindoApple} onClick={async () => {
+                  setAbrindoApple(true);
+                  const r = await entrarComApple(escolhasDaTela());
+                  setAbrindoApple(false);
+                  if (r.ok) navigate("/entrar-google", { replace: true });
+                  else if (!r.cancelado) toast.error("Não deu pra entrar com a Apple. Tenta de novo ou cria com e-mail.");
+                }} />
+              )}
               <p className="text-center text-[0.8125rem] leading-snug text-[#6A665D]">
                 Ao continuar, você aceita os{" "}
-                <Link to="/termos" target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>.
+                <Link to="/termos" onClick={(e) => abrirPaginaDoSite(e, "/termos")} target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>.
               </p>
             </div>
             <DivisorOuEmail />
+            </>)}
 
             {/* Duas colunas no computador, uma no celular. */}
             <div className="grid grid-cols-1 gap-x-3 gap-y-3.5 lg:grid-cols-2">
@@ -504,9 +521,9 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
                   className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-[#0A0A0A]/30 accent-[#EA4918]" />
                 <span className="text-[0.84375rem] leading-snug text-[#3D3A33]">
                   Li e aceito os{" "}
-                  <Link to="/termos" target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>
+                  <Link to="/termos" onClick={(e) => abrirPaginaDoSite(e, "/termos")} target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>
                   {" "}e a{" "}
-                  <Link to="/privacidade" target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Política de Privacidade</Link>.
+                  <Link to="/privacidade" onClick={(e) => abrirPaginaDoSite(e, "/privacidade")} target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Política de Privacidade</Link>.
                 </span>
               </label>
               {erroTermos && <p className={cn(erroTxt, "mt-1.5")}>Pra criar a conta, precisa aceitar os termos.</p>}

@@ -2,7 +2,7 @@
    Figurinhas próprias do Cria (desenhadas em SVG no gerador), servidas como
    PNG transparente em /figurinhas/<id>.png. Walter, 24/12/2026. */
 
-export type CategoriaFigurinha = "setas" | "acao" | "enquete" | "rotina" | "sair" | "datas" | "frases" | "enfeite";
+export type CategoriaFigurinha = "setas" | "acao" | "enquete" | "rotina" | "sair" | "datas" | "frases" | "enfeite" | "marcacao";
 
 export type EstiloFigurinha = "minimalista" | "doutoras" | "serio" | "moderno" | "criativo" | "chamativo";
 
@@ -19,6 +19,7 @@ export const CATEGORIAS_FIGURINHA: { id: CategoriaFigurinha; nome: string }[] = 
   {id: "datas", nome: "Dias"},
   {id: "frases", nome: "Frases"},
   {id: "enfeite", nome: "Enfeites"},
+  {id: "marcacao", nome: "Marcações"},
 ];
 
 export const ESTILOS_FIGURINHA: { id: EstiloFigurinha; nome: string }[] = [
@@ -56,6 +57,12 @@ export const FIGURINHAS: Figurinha[] = [
   {id: "min-coracao", nome: "Coração de linha", categoria: "enfeite", estilo: "minimalista", w: 400, h: 338},
   {id: "min-brilhos", nome: "Brilhos de linha", categoria: "enfeite", estilo: "minimalista", w: 400, h: 380},
   {id: "min-estrelas", nome: "Estrelas de linha", categoria: "enfeite", estilo: "minimalista", w: 400, h: 344},
+  {id: "mar-min-curva", nome: "Seta pontilhada curva", categoria: "marcacao", estilo: "minimalista", w: 400, h: 342},
+  {id: "mar-min-reta", nome: "Seta pontilhada reta", categoria: "marcacao", estilo: "minimalista", w: 400, h: 147},
+  {id: "mar-min-converge", nome: "Duas setas pro centro", categoria: "marcacao", estilo: "minimalista", w: 400, h: 117},
+  {id: "mar-min-tripla", nome: "Três setas pra baixo", categoria: "marcacao", estilo: "minimalista", w: 238, h: 400},
+  {id: "mar-min-arco", nome: "Arco de contorno", categoria: "marcacao", estilo: "minimalista", w: 400, h: 333},
+  {id: "mar-min-olho", nome: "Marcação de olheira", categoria: "marcacao", estilo: "minimalista", w: 400, h: 222},
   {id: "dra-seta-coracao", nome: "Seta com coração", categoria: "setas", estilo: "doutoras", w: 400, h: 170},
   {id: "dra-aqui", nome: "Aqui", categoria: "setas", estilo: "doutoras", w: 400, h: 356},
   {id: "dra-veja-abaixo", nome: "Veja abaixo", categoria: "setas", estilo: "doutoras", w: 400, h: 298},
@@ -83,6 +90,16 @@ export const FIGURINHAS: Figurinha[] = [
   {id: "dra-folhas", nome: "Raminho de folhas", categoria: "enfeite", estilo: "doutoras", w: 219, h: 400},
   {id: "dra-coracoes", nome: "Corações finos", categoria: "enfeite", estilo: "doutoras", w: 400, h: 324},
   {id: "dra-moldura", nome: "Moldura em arco", categoria: "enfeite", estilo: "doutoras", w: 319, h: 400},
+  {id: "mar-dra-expressao", nome: "Linhas de expressão", categoria: "marcacao", estilo: "doutoras", w: 400, h: 163},
+  {id: "mar-dra-glabela", nome: "Rugas da glabela", categoria: "marcacao", estilo: "doutoras", w: 344, h: 400},
+  {id: "mar-dra-olheira", nome: "Olheira", categoria: "marcacao", estilo: "doutoras", w: 400, h: 236},
+  {id: "mar-dra-bigode", nome: "Bigode chinês", categoria: "marcacao", estilo: "doutoras", w: 400, h: 259},
+  {id: "mar-dra-mandibula", nome: "Contorno mandibular", categoria: "marcacao", estilo: "doutoras", w: 400, h: 220},
+  {id: "mar-dra-sustentacao", nome: "Perda de sustentação", categoria: "marcacao", estilo: "doutoras", w: 400, h: 385},
+  {id: "mar-dra-area", nome: "Área tratada", categoria: "marcacao", estilo: "doutoras", w: 400, h: 247},
+  {id: "mar-dra-sorriso", nome: "Sorriso gengival", categoria: "marcacao", estilo: "doutoras", w: 400, h: 168},
+  {id: "mar-dra-proteina", nome: "Proteína magra", categoria: "marcacao", estilo: "doutoras", w: 400, h: 240},
+  {id: "mar-dra-fibras", nome: "Fibras", categoria: "marcacao", estilo: "doutoras", w: 400, h: 249},
   {id: "serio-seta", nome: "Seta reta", categoria: "setas", estilo: "serio", w: 400, h: 209},
   {id: "serio-seta-baixo", nome: "Seta reta pra baixo", categoria: "setas", estilo: "serio", w: 221, h: 400},
   {id: "serio-seta-diagonal", nome: "Seta diagonal", categoria: "setas", estilo: "serio", w: 400, h: 400},
@@ -108,6 +125,10 @@ export const FIGURINHAS: Figurinha[] = [
   {id: "serio-cantos", nome: "Cantos de foco", categoria: "enfeite", estilo: "serio", w: 400, h: 400},
   {id: "serio-separador", nome: "Separador", categoria: "enfeite", estilo: "serio", w: 400, h: 118},
   {id: "serio-rec", nome: "REC", categoria: "enfeite", estilo: "serio", w: 400, h: 240},
+  {id: "mar-ser-vista", nome: "Vista livre", categoria: "marcacao", estilo: "serio", w: 400, h: 131},
+  {id: "mar-ser-suite", nome: "Suíte master", categoria: "marcacao", estilo: "serio", w: 400, h: 247},
+  {id: "mar-ser-varanda", nome: "Varanda gourmet", categoria: "marcacao", estilo: "serio", w: 400, h: 231},
+  {id: "mar-ser-detalhe", nome: "Detalhe que importa", categoria: "marcacao", estilo: "serio", w: 400, h: 149},
   {id: "mod-seta-rabisco", nome: "Seta grossa", categoria: "setas", estilo: "moderno", w: 400, h: 229},
   {id: "mod-olha-aqui", nome: "Olha aqui", categoria: "setas", estilo: "moderno", w: 400, h: 339},
   {id: "mod-seta-loop", nome: "Seta com volta", categoria: "setas", estilo: "moderno", w: 400, h: 211},
@@ -135,6 +156,12 @@ export const FIGURINHAS: Figurinha[] = [
   {id: "mod-carimbo", nome: "Carimbo feito com amor", categoria: "enfeite", estilo: "moderno", w: 400, h: 400},
   {id: "mod-coracoes", nome: "Corações", categoria: "enfeite", estilo: "moderno", w: 400, h: 359},
   {id: "mod-brilhos", nome: "Brilhos", categoria: "enfeite", estilo: "moderno", w: 400, h: 368},
+  {id: "mar-mod-peca", nome: "Peça-chave", categoria: "marcacao", estilo: "moderno", w: 400, h: 209},
+  {id: "mar-mod-achadinho", nome: "Achadinho", categoria: "marcacao", estilo: "moderno", w: 400, h: 136},
+  {id: "mar-mod-tecido", nome: "Tecido leve", categoria: "marcacao", estilo: "moderno", w: 400, h: 261},
+  {id: "mar-mod-gluteo", nome: "Ativa glúteo", categoria: "marcacao", estilo: "moderno", w: 400, h: 258},
+  {id: "mar-mod-postura", nome: "Postura certa", categoria: "marcacao", estilo: "moderno", w: 314, h: 400},
+  {id: "mar-mod-crocante", nome: "Crocante por fora", categoria: "marcacao", estilo: "moderno", w: 400, h: 164},
   {id: "cri-seta-rosa", nome: "Seta rosa", categoria: "setas", estilo: "criativo", w: 400, h: 240},
   {id: "cri-seta-salvia", nome: "Seta verde com bolinhas", categoria: "setas", estilo: "criativo", w: 317, h: 400},
   {id: "cri-seta-onda", nome: "Seta em onda", categoria: "setas", estilo: "criativo", w: 400, h: 181},
@@ -162,6 +189,9 @@ export const FIGURINHAS: Figurinha[] = [
   {id: "cri-fita-listras", nome: "Fita listrada", categoria: "enfeite", estilo: "criativo", w: 400, h: 157},
   {id: "cri-flores", nome: "Florzinhas", categoria: "enfeite", estilo: "criativo", w: 400, h: 357},
   {id: "cri-coracao", nome: "Coração costurado", categoria: "enfeite", estilo: "criativo", w: 400, h: 339},
+  {id: "mar-cri-detalhe", nome: "Amei esse detalhe", categoria: "marcacao", estilo: "criativo", w: 400, h: 266},
+  {id: "mar-cri-favorito", nome: "Meu favorito", categoria: "marcacao", estilo: "criativo", w: 400, h: 215},
+  {id: "mar-cri-seta", nome: "Seta pontilhada com coração", categoria: "marcacao", estilo: "criativo", w: 400, h: 277},
   {id: "seta-dupla", nome: "Seta dupla", categoria: "setas", estilo: "chamativo", w: 400, h: 365},
   {id: "cham-seta-curva", nome: "Seta curva rosa", categoria: "setas", estilo: "chamativo", w: 400, h: 248},
   {id: "cham-seta-baixo", nome: "Seta azul pra baixo", categoria: "setas", estilo: "chamativo", w: 214, h: 400},
@@ -188,6 +218,9 @@ export const FIGURINHAS: Figurinha[] = [
   {id: "cham-raio", nome: "Raio", categoria: "enfeite", estilo: "chamativo", w: 256, h: 400},
   {id: "cham-estrela", nome: "Estrela", categoria: "enfeite", estilo: "chamativo", w: 400, h: 360},
   {id: "cham-coracao", nome: "Coração", categoria: "enfeite", estilo: "chamativo", w: 400, h: 338},
+  {id: "mar-cham-detalhe", nome: "Olha o detalhe", categoria: "marcacao", estilo: "chamativo", w: 400, h: 248},
+  {id: "mar-cham-novidade", nome: "Novidade", categoria: "marcacao", estilo: "chamativo", w: 400, h: 283},
+  {id: "mar-cham-seta", nome: "Seta pontilhada azul", categoria: "marcacao", estilo: "chamativo", w: 400, h: 317},
 ];
 
 export const urlFigurinha = (id: string) => `/figurinhas/${id}.png`;

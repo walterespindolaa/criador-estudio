@@ -6,7 +6,7 @@ import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router
 import {
   Home, Lightbulb, Kanban, CalendarDays,
   BookOpen, Archive, GraduationCap, FolderOpen, ListTodo, BookMarked, Settings, Menu, Search, LogOut, Grid3X3, Link2, ClipboardCheck, Handshake, Maximize2, Minimize2, Instagram, BarChart3, ShieldCheck, PlayCircle, Clapperboard, Wand2, TrendingUp, IdCard, Trash2, Gem, Video, Globe, MessageSquarePlus, UsersRound, Briefcase,
-  Type, Sticker } from "lucide-react";
+  Type, Sticker, Bot } from "lucide-react";
 import { useAcessoCriakut } from "@/hooks/useCriakut";
 import { useSouParceiro } from "@/hooks/useParceiro";
 import { useActiveAccount } from "@/contexts/AccountContext";
@@ -39,13 +39,16 @@ const MORE_SECTIONS: { title: string; items: MoreItem[] }[] = [
   ]},
   // Mundo CRIA acima de Planejar (Walter, 04/09), igual ao menu do desktop.
   { title: "Mundo CRIA", items: [
+    // Walter, 24/12/2026: Tendências em primeiro no Mundo CRIA e nomes no padrão "Cria X".
+    { title: "Tendências", url: "/app/tendencias", icon: TrendingUp, hot: true, desc: "O que tá bombando no nicho" },
     { title: "Cria Plano", url: "/app/autopilot", icon: Wand2, hot: true, desc: "Cronograma do mês com a Cria IA" },
     { title: "Cria Stories", url: "/app/stories", icon: Clapperboard, desc: "Plano de stories da semana" },
-    { title: "Tendências", url: "/app/tendencias", icon: TrendingUp, hot: true, desc: "O que tá bombando no nicho" },
     { title: "Cria Prompter", url: "/app/prompter", icon: Video, hot: true, desc: "Teleprompter com comando de voz" },
-    { title: "Foto com frase", url: "/app/foto-com-frase", icon: Type, desc: "Sua foto com frase em alta" },
+    { title: "Cria Frase", url: "/app/foto-com-frase", icon: Type, desc: "Sua foto com frase em alta" },
     // Walter, 24/12/2026: figurinhas à mão no dia a dia, não só dentro dos stories.
-    { title: "Figurinhas", url: "/app/figurinhas", icon: Sticker, hot: true, desc: "Copia e cola no story" },
+    { title: "Cria Figurinhas", url: "/app/figurinhas", icon: Sticker, hot: true, desc: "Copia e cola no story" },
+    // Walter, 24/12/2026: conector do Cria pro ChatGPT, Claude e Perplexity.
+    { title: "Cria na sua IA", url: "/app/conectar-ia", icon: Bot, hot: true, desc: "Seu Cria no ChatGPT e no Claude" },
   ]},
   { title: "Planejar", items: [
     { title: "Meu Feed", url: "/app/feed", icon: Grid3X3, desc: "Prévia do seu feed" },
@@ -292,13 +295,14 @@ export function BottomBar() {
             {!termo && maisUsados.length >= 2 && (
               <div className="mb-5">
                 <p className="mb-2.5 text-[0.9375rem] font-display font-extrabold text-foreground">Você mais usa</p>
+                {/* Palavra longa ("Configurações") não quebra e vazava da borda em 390px: fonte menor só nela (27/11/2026). */}
                 <div className="grid grid-cols-4 gap-[9px]">
                   {maisUsados.map(({ item, cor }) => (
                     <NavLink key={"mu" + item.url} to={item.url} onClick={() => setMoreOpen(false)}
                       className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] bg-card px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform"
                       style={{ borderColor: cor.borda }}>
                       <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: cor.borda }} />
-                      <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-bold leading-[1.15] text-foreground">{item.title}</span>
+                      <span className={`max-w-full text-center ${item.title.length > 11 ? "whitespace-nowrap text-[0.625rem] tracking-tight" : "text-[min(0.71875rem,13px)]"} font-body font-bold leading-[1.15] text-foreground`}>{item.title}</span>
                     </NavLink>
                   ))}
                 </div>
@@ -318,7 +322,7 @@ export function BottomBar() {
                         style={{ background: cor.fundo, color: cor.texto }}>
                         <span className="absolute right-1 top-1"><PlanTag to={item.url} /></span>
                         <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
-                        <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-semibold leading-[1.15]">{item.title}</span>
+                        <span className={`max-w-full text-center ${item.title.length > 11 ? "whitespace-nowrap text-[0.625rem] tracking-tight" : "text-[min(0.71875rem,13px)]"} font-body font-semibold leading-[1.15]`}>{item.title}</span>
                       </NavLink>
                     ))}
                   </div>
@@ -344,7 +348,7 @@ export function BottomBar() {
                         isActive(item.url) && "ring-[3px] ring-foreground ring-offset-2 ring-offset-card")}
                       style={{ borderColor: COR_MAIS }}>
                       <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: COR_MAIS }} />
-                      <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-bold leading-[1.15] text-foreground">{item.title}</span>
+                      <span className={`max-w-full text-center ${item.title.length > 11 ? "whitespace-nowrap text-[0.625rem] tracking-tight" : "text-[min(0.71875rem,13px)]"} font-body font-bold leading-[1.15] text-foreground`}>{item.title}</span>
                     </NavLink>
                   ))}
                   {!termo && (

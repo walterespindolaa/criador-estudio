@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cria</string>
+    <string name="title_activity_main">Cria</string>
+    <string name="package_name">br.com.criasocialclub.app</string>
+    <string name="custom_url_scheme">br.com.criasocialclub.app</string>
+    <string name="atalho_nova_ideia">Nova ideia</string>
+    <string name="atalho_ideia_por_voz">Ideia por voz</string>
+    <string name="atalho_prompter">Gravar com o Prompter</string>
+    <string name="atalho_post_de_hoje">Post de hoje</string>
+    <string name="widget_desc_voz">Um toque e o Cria abre ouvindo. A ideia vai pras suas Ideias.</string>
+    <string name="widget_desc_post">O post marcado pra hoje.</string>
+    <string name="widget_desc_post_laranja">O post de hoje com a cara do Cria.</string>
+    <string name="widget_desc_hoje_meta">O post de hoje e a meta da semana.</string>
+    <string name="widget_desc_meta">Quantos posts você publicou nesta semana, da sua meta.</string>
+    <string name="widget_desc_semana">Os 7 dias: verde no dia postado, laranja no de hoje.</string>
+    <string name="widget_nome_voz">Falar uma ideia</string>
+    <string name="widget_nome_post">Post de hoje</string>
+    <string name="widget_nome_post_laranja">Post de hoje laranja</string>
+    <string name="widget_nome_hoje_meta">Hoje e meta</string>
+    <string name="widget_nome_meta">Meta da semana</string>
+    <string name="widget_nome_semana">Sua semana</string>
+    <string name="widget_nome_hoje_papel">Hoje no Cria</string>
+    <string name="widget_desc_hoje_papel">O seu dia no papel do último login: criador, social mídia ou prestador.</string>
+    <string name="widget_nome_sequencia">Sequência de semanas</string>
+    <string name="widget_desc_sequencia">Quantas semanas seguidas você bateu a meta de posts.</string>
+    <string name="widget_nome_aprovacoes">Aprovações</string>
+    <string name="widget_desc_aprovacoes">Quantos posts esperam o cliente aprovar, de todos os clientes.</string>
+    <string name="widget_nome_captacao">Próxima captação</string>
+    <string name="widget_desc_captacao">A próxima gravação marcada, com o cliente e o lugar.</string>
+    <string name="widget_nome_proxima_entrega">Próxima entrega</string>
+    <string name="widget_desc_proxima_entrega">A próxima peça a entregar, com o prazo e o cliente.</string>
+    <string name="widget_nome_receber">A receber</string>
+    <string name="widget_desc_receber">O cachê das peças aprovadas que ainda vai cair.</string>
+</resources>
