@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { abrirPaginaDoSite } from "@/lib/oauthNativo";
 import { compraPorFora } from "@/lib/nativo";
 import { assinaturaPelaApple } from "@/lib/compraApple";
+import { assinaturaPelaGoogle } from "@/lib/compraGoogle";
 import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1293,6 +1294,10 @@ const Configuracoes = () => {
                     conta não cancela a assinatura feita pela App Store. */}
                 {assinaturaPelaApple() && (
                   <><br /><br />Se você assina pela App Store, excluir a conta não cancela a cobrança da Apple. Cancele em Ajustes, no seu nome, em Assinaturas.</>
+                )}
+                {/* Android (24/12/2026): mesmo aviso pra quem assina pela Google Play. */}
+                {assinaturaPelaGoogle() && (
+                  <><br /><br />Se você assina pela Google Play, excluir a conta não cancela a cobrança do Google. Cancele na Play Store, em Pagamentos e assinaturas.</>
                 )}
                 <br /><br />
                 Pra confirmar, digite seu email: <strong>{user?.email}</strong>

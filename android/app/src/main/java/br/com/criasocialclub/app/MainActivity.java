@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(CompartilhadoPlugin.class);
         registerPlugin(DadosWidgetPlugin.class);
+        registerPlugin(CompraGooglePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
