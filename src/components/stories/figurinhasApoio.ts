@@ -1,0 +1,101 @@
+/* Apoio das figurinhas no Cria: copiar imagem (com plano B), contar cópias e
+   guardar a logo e a cor da marca no aparelho. O desenho fica no núcleo
+   portátil (src/modules/figurinhas/nucleo); aqui é o que só o Cria tem. */
+import { supabase } from "@/integrations/supabase/client";
+import { dentroDoAppDeLoja, salvarArquivo } from "@/lib/salvarArquivo";
+
+// Tabela nova fora do types.ts travado: mesmo cast do useParceiro.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const sbFrom = (t: string) => (supabase as any).from(t);
+
+export type Resultado = "copiada" | "compartilhada" | "baixada" | "cancelada";
+
+function cancelou(e: unknown) {
+  return (e as { name?: string })?.name === "AbortError";
+}
+
+/** Copia um PNG; sem área de transferência de imagem, compartilha ou baixa.
+    `gerar` precisa ser chamado dentro do toque: o Safari só aceita o ClipboardItem
+    criado no mesmo gesto, por isso vai a promessa do PNG e não o PNG pronto. */
+export async function copiarImagem(gerar: () => Promise<Blob>, nome: string, titulo: string): Promise<Resultado> {
+  let promessa: Promise<Blob> | null = null;
+  const pegar = () => (promessa ??= gerar());
+  if (typeof navigator !== "undefined" && navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": pegar() })]);
+      return "copiada";
+    } catch (e) {
+      console.warn("[figurinhas] área de transferência recusou, indo pro plano B", e);
+    }
+  }
+  return entregarImagem(await pegar(), nome, titulo);
+}
+
+/** Plano B (e o "salvar story pronto"): app de loja salva, celular abre a folha de compartilhar, computador baixa. */
+export async function entregarImagem(blob: Blob, nome: string, titulo: string): Promise<Resultado> {
+  if (dentroDoAppDeLoja()) {
+    await salvarArquivo(blob, nome, titulo);
+    return "compartilhada";
+  }
+  // No navegador do celular, a folha de compartilhar já tem "Copiar" e "Salvar imagem".
+  const arquivo = new File([blob], nome, { type: "image/png" });
+  if (navigator.canShare?.({ files: [arquivo] })) {
+    try { await navigator.share({ files: [arquivo], title: titulo }); return "compartilhada"; }
+    catch (e) { if (cancelou(e)) return "cancelada"; }
+  }
+  await salvarArquivo(blob, nome, titulo);
+  return "baixada";
+}
+
+/** Walter, 26/12/2026: conta o que é copiado de verdade (tabela figurinha_copias).
+    Silencioso: se falhar (sem login, sem rede), a cópia segue normal. */
+export function registrarCopia(figurinhaId: string, editada = false) {
+  void sbFrom("figurinha_copias").insert({ figurinha_id: figurinhaId.slice(0, 80), editada })
+    .then(({ error }: { error: unknown }) => { if (error) console.warn("[figurinhas] contador", error); });
+}
+
+/* ── Logo e cor da marca, guardadas no aparelho ─────────────────────────────
+   Walter, 26/12/2026: "a pessoa poder deixar a logo dela ali transparente e
+   escolher se quer incluir a logo ou nao". Fica no localStorage (já reduzida),
+   sem tabela nem bucket: é preferência do aparelho, não dado da conta. */
+const K_LOGO = "cria:figurinhas:logo", K_USAR = "cria:figurinhas:usarLogo", K_COR = "cria:figurinhas:cor";
+
+const ler = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const gravar = (k: string, v: string | null) => {
+  try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* modo privado ou cheio */ }
+};
+
+export const lerLogo = () => ler(K_LOGO);
+export const lerUsarLogo = () => ler(K_USAR) === "1";
+export const gravarUsarLogo = (v: boolean) => gravar(K_USAR, v ? "1" : "0");
+export const lerCorMarca = () => ler(K_COR) ?? "#EA4918";
+export const gravarCorMarca = (hex: string) => gravar(K_COR, hex);
+export const apagarLogo = () => { gravar(K_LOGO, null); gravar(K_USAR, "0"); };
+
+/** Reduz a logo pra no máximo 600 px (mantém a transparência do PNG) e guarda. */
+export async function guardarLogo(arquivo: File): Promise<string> {
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const img = await carregarImagem(url);
+    const k = Math.min(1, 600 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    const dado = c.toDataURL("image/png");
+    gravar(K_LOGO, dado);
+    gravar(K_USAR, "1");
+    return dado;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export function carregarImagem(src: string): Promise<HTMLImageElement> {
+  return new Promise((ok, erro) => {
+    const i = new Image();
+    i.decoding = "async";
+    i.onload = () => ok(i);
+    i.onerror = () => erro(new Error("imagem não carregou"));
+    i.src = src;
+  });
+}

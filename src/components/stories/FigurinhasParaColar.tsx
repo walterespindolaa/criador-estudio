@@ -23,52 +23,24 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { dentroDoAppDeLoja, salvarArquivo } from "@/lib/salvarArquivo";
+import { copiarImagem, registrarCopia, type Resultado } from "./figurinhasApoio";
+import { EditorFigurinha, GradeEditaveis } from "./FigurinhaEditavel";
+import { MontarStory } from "./MontarStory";
+import { FAMILIAS, type Familia, type Modelo } from "@/modules/figurinhas/nucleo";
 import {
   CATEGORIAS_FIGURINHA, ESTILOS_FIGURINHA, FIGURINHAS, urlFigurinha,
   type CategoriaFigurinha, type EstiloFigurinha, type Figurinha, type GeneroFigurinha,
 } from "@/lib/figurinhas";
 
-type Resultado = "copiada" | "compartilhada" | "baixada" | "cancelada";
-
-function baixarPng(url: string): Promise<Blob> {
-  return fetch(url).then((r) => {
-    if (!r.ok) throw new Error(`figurinha ${r.status}`);
-    return r.blob();
-  }).then((b) => (b.type === "image/png" ? b : new Blob([b], { type: "image/png" })));
-}
-
-function cancelou(e: unknown) {
-  return (e as { name?: string })?.name === "AbortError";
-}
-
-/** Copia a figurinha como PNG; sem área de transferência de imagem, compartilha ou baixa. */
+/** Copia a figurinha pronta como PNG; sem área de transferência de imagem, compartilha ou baixa. */
 export async function copiarFigurinha(fig: Pick<Figurinha, "id" | "nome">): Promise<Resultado> {
   const url = urlFigurinha(fig.id);
-  if (typeof navigator !== "undefined" && navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
-    try {
-      // O Safari só deixa escrever imagem se o ClipboardItem nascer no mesmo toque:
-      // por isso vai a promessa do PNG, não o PNG já baixado depois de um await.
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": baixarPng(url) })]);
-      return "copiada";
-    } catch (e) {
-      console.warn("[figurinhas] área de transferência recusou, indo pro plano B", e);
-    }
-  }
-  const blob = await baixarPng(url);
-  const nome = `figurinha-${fig.id}.png`;
-  if (dentroDoAppDeLoja()) {
-    await salvarArquivo(blob, nome, fig.nome);
-    return "compartilhada";
-  }
-  // No navegador do celular, a folha de compartilhar já tem "Copiar" e "Salvar imagem".
-  const arquivo = new File([blob], nome, { type: "image/png" });
-  if (navigator.canShare?.({ files: [arquivo] })) {
-    try { await navigator.share({ files: [arquivo], title: fig.nome }); return "compartilhada"; }
-    catch (e) { if (cancelou(e)) return "cancelada"; }
-  }
-  await salvarArquivo(blob, nome, fig.nome);
-  return "baixada";
+  const r = await copiarImagem(() => fetch(url).then((resp) => {
+    if (!resp.ok) throw new Error(`figurinha ${resp.status}`);
+    return resp.blob();
+  }).then((bl) => (bl.type === "image/png" ? bl : new Blob([bl], { type: "image/png" }))), `figurinha-${fig.id}.png`, fig.nome);
+  if (r !== "cancelada") registrarCopia(fig.id);
+  return r;
 }
 
 /* Estado e ação da galeria, iguais na janela (stories) e na página solta (menu e início). */
@@ -84,6 +56,10 @@ function useGaleria() {
     setGeneroBruto(v);
     try { localStorage.setItem("cria:figurinhas:genero", v); } catch { /* modo privado: só não lembra */ }
   };
+  // Walter, 26/12/2026: além das prontas, figurinhas com o texto da pessoa e o montador de story.
+  const [kit, setKit] = useState<"prontas" | "texto" | "montar">("prontas");
+  const [familia, setFamilia] = useState<Familia | "todas">("todas");
+  const [modelo, setModelo] = useState<Modelo | null>(null);
   const [copiada, setCopiada] = useState<string | null>(null);
   const timer = useRef<number>();
 
@@ -116,17 +92,27 @@ function useGaleria() {
     }
   };
 
-  return { estilo, setEstilo, categoria, setCategoria, genero, setGenero, grupos, tocar, copiada };
+  return { estilo, setEstilo, categoria, setCategoria, genero, setGenero, grupos, tocar, copiada, kit, setKit, familia, setFamilia, modelo, setModelo };
 }
 
 type Galeria = ReturnType<typeof useGaleria>;
 
 const GENEROS: { id: GeneroFigurinha | "todos"; nome: string }[] = [{ id: "todos", nome: "Todos" }, { id: "f", nome: "Ela" }, { id: "m", nome: "Ele" }];
 
+const KITS: { id: Galeria["kit"]; nome: string }[] = [{ id: "prontas", nome: "Prontas" }, { id: "texto", nome: "Com seu texto" }, { id: "montar", nome: "Montar story" }];
+
 function Filtros({ g }: { g: Galeria }) {
+  if (g.kit === "montar") return <Chips<Galeria["kit"]> rotulo="Kit" valor={g.kit} onChange={g.setKit} opcoes={KITS} forte />;
+  if (g.kit === "texto") return (
+    <>
+      <Chips<Galeria["kit"]> rotulo="Kit" valor={g.kit} onChange={g.setKit} opcoes={KITS} forte />
+      <Chips<Familia | "todas"> rotulo="Tipo" valor={g.familia} onChange={g.setFamilia} opcoes={[{ id: "todas" as const, nome: "Todos" }, ...FAMILIAS]} />
+    </>
+  );
   return (
     <>
-      <Chips<EstiloFigurinha | "todos"> rotulo="Estilo" valor={g.estilo} onChange={g.setEstilo} opcoes={[{ id: "todos" as const, nome: "Todos" }, ...ESTILOS_FIGURINHA]} forte />
+      <Chips<Galeria["kit"]> rotulo="Kit" valor={g.kit} onChange={g.setKit} opcoes={KITS} forte />
+      <Chips<EstiloFigurinha | "todos"> rotulo="Estilo" valor={g.estilo} onChange={g.setEstilo} opcoes={[{ id: "todos" as const, nome: "Todos" }, ...ESTILOS_FIGURINHA]} />
       <Chips<CategoriaFigurinha | "todas"> rotulo="Tema" valor={g.categoria} onChange={g.setCategoria} opcoes={[{ id: "todas" as const, nome: "Todos" }, ...CATEGORIAS_FIGURINHA]} />
       <Chips<GeneroFigurinha | "todos"> rotulo="Para" valor={g.genero} onChange={g.setGenero} opcoes={GENEROS} />
     </>
@@ -134,6 +120,13 @@ function Filtros({ g }: { g: Galeria }) {
 }
 
 function Grade({ g }: { g: Galeria }) {
+  if (g.kit === "montar") return <MontarStory />;
+  if (g.kit === "texto") return (
+    <>
+      <GradeEditaveis familia={g.familia} onEscolher={g.setModelo} />
+      <EditorFigurinha modelo={g.modelo} onFechar={() => g.setModelo(null)} />
+    </>
+  );
   return (
     <>
       {g.grupos.length === 0 && <p className="pt-10 text-center text-sm text-muted-foreground">Nenhuma figurinha desse estilo nesse tema. Troca o tema.</p>}
