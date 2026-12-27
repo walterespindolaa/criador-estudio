@@ -38,13 +38,13 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>O Cria usa a câmera pra você gravar vídeo com o Prompter.</string>
+	<string>O Cria usa a câmera pra você gravar vídeo com o Prompter e tirar a foto do story no Montar story.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>O Cria usa o Face ID pra abrir o app sem você digitar a senha.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>O Cria usa o microfone pra você falar uma ideia e pra gravar vídeo com o Prompter.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>O Cria salva nas suas Fotos o vídeo que você gravou com o Prompter.</string>
+	<string>O Cria salva nas suas Fotos o vídeo que você gravou com o Prompter e o story que você montou.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
