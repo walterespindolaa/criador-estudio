@@ -92,9 +92,21 @@ function pedirCamera(frente: boolean): Promise<MediaStream> {
   cameraGuardada.frente = frente;
   const p = navigator.mediaDevices.getUserMedia({ video: { facingMode: frente ? "user" : "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
   cameraGuardada.fluxo = p;
-  p.catch(() => { if (cameraGuardada.fluxo === p) cameraGuardada.fluxo = null; });
+  p.then(() => { cameraLiberada = true; }, () => { if (cameraGuardada.fluxo === p) cameraGuardada.fluxo = null; });
   return p;
 }
+
+/* Walter, 27/12/2026: no iPhone, aquecer a câmera no toque fazia o pedido de permissão aparecer
+   no meio do toque. O toque se perdia, a tela não abria e a câmera ficava ligada no Início.
+   Agora só aquece se a permissão já foi dada (pela API de permissões ou porque a câmera já abriu
+   nesta sessão). Na primeira vez, quem pede é o próprio montador, já aberto. */
+let cameraLiberada = false;
+try {
+  void navigator.permissions?.query({ name: "camera" as PermissionName }).then((st) => {
+    cameraLiberada = cameraLiberada || st.state === "granted";
+    st.onchange = () => { cameraLiberada = st.state === "granted"; };
+  }).catch(() => {});
+} catch { /* navegador sem a API: segue sem aquecer até a câmera abrir uma vez */ }
 
 function soltarCamera() {
   window.clearTimeout(cameraGuardada.desligar);
@@ -105,8 +117,11 @@ function soltarCamera() {
 
 /** Chamado no toque do botão que abre o montador: ganha o tempo de ligar a câmera. */
 export function aquecerCamera() {
-  if (memoria.foto || !navigator.mediaDevices?.getUserMedia) return; // vai abrir direto na edição
+  if (memoria.foto || !cameraLiberada || !navigator.mediaDevices?.getUserMedia) return; // edição direta ou sem permissão ainda
   void pedirCamera(false).catch(() => {});
+  // se o montador não abrir (toque cancelado), não deixa a câmera acesa
+  window.clearTimeout(cameraGuardada.desligar);
+  cameraGuardada.desligar = window.setTimeout(soltarCamera, 8000);
 }
 
 function useCamera(ligada: boolean, frente: boolean) {
