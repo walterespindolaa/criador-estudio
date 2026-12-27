@@ -3,7 +3,7 @@
    junto; o PNG sai na hora, transparente, pronto pra colar no story.
    O desenho vem do núcleo portátil (o mesmo que vai pro Vetor); aqui é só tela. */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ImagePlus, Plus } from "lucide-react";
+import { Check, Heart, ImagePlus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -11,12 +11,12 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  FAMILIAS, MODELOS, PALETAS, acharPaleta, carregarFontes, paraPng, renderizar,
+  COLECOES, FAMILIAS, MODELOS, PALETAS, acharPaleta, carregarFontes, paraPng, renderizar,
   type Familia, type Modelo, type Valores,
 } from "@/modules/figurinhas/nucleo";
 import {
   apagarLogo, carregarImagem, copiarImagem, gravarCorMarca, gravarUsarLogo, guardarLogo,
-  lerCorMarca, lerLogo, lerUsarLogo, registrarCopia, fundoFigurinha, FUNDO_PREVIA } from "./figurinhasApoio";
+  lerCorMarca, lerLogo, lerUsarLogo, registrarCopia, fundoFigurinha, FUNDO_PREVIA, alternarFavorita, usePessoal } from "./figurinhasApoio";
 
 /** Fontes do núcleo moram em /fonts (as mesmas da prévia da bio). */
 export function useFontesFigurinhas() {
@@ -62,23 +62,57 @@ function Miniatura({ m, prontas }: { m: Modelo; prontas: boolean }) {
     : <span className="h-8 w-16 rounded bg-white/20 animate-pulse" />;
 }
 
-/** Grade dos modelos editáveis, por família. Tocar abre o editor. */
-export function GradeEditaveis({ familia, onEscolher }: { familia: Familia | "todas"; onEscolher: (m: Modelo) => void }) {
+/** Coração no canto da figurinha: marca e desmarca favorita. Fica por cima do botão da célula. */
+export function BotaoFavorita({ id, nome }: { id: string; nome: string }) {
+  const { favoritas } = usePessoal();
+  const on = favoritas.includes(id);
+  return (
+    <button type="button" aria-pressed={on} aria-label={on ? `Tirar ${nome} das favoritas` : `Pôr ${nome} nas favoritas`}
+      onClick={(e) => { e.stopPropagation(); alternarFavorita(id); }}
+      className="absolute right-1.5 top-1.5 z-[1] flex h-8 w-8 items-center justify-center rounded-full bg-black/15 backdrop-blur-sm active:scale-90 transition-transform">
+      <Heart className={cn("h-4 w-4", on ? "fill-white text-white" : "text-white/90")} strokeWidth={2.25} />
+    </button>
+  );
+}
+
+export type FiltroEditaveis = Familia | NonNullable<Modelo["colecao"]> | "todas" | "recentes" | "favoritas";
+
+/** Grade dos modelos editáveis: por coleção, por família, recentes ou favoritas. Tocar abre o editor. */
+export function GradeEditaveis({ filtro, onEscolher }: { filtro: FiltroEditaveis; onEscolher: (m: Modelo) => void }) {
   const prontas = useFontesFigurinhas();
-  const grupos = FAMILIAS.filter((f) => familia === "todas" || f.id === familia)
-    .map((f) => ({ ...f, itens: MODELOS.filter((m) => m.familia === f.id) }));
+  const pessoal = usePessoal();
+  const porIds = (ids: string[]) => ids.map((id) => MODELOS.find((m) => m.id === id)).filter((m): m is Modelo => !!m);
+  const ehColecao = COLECOES.some((c) => c.id === filtro);
+  const grupos: { id: string; nome: string; itens: Modelo[] }[] =
+    filtro === "recentes" ? [{ id: "rec", nome: "", itens: porIds(pessoal.recentes) }]
+    : filtro === "favoritas" ? [{ id: "fav", nome: "", itens: porIds(pessoal.favoritas) }]
+    : ehColecao ? [{ id: filtro, nome: "", itens: MODELOS.filter((m) => m.colecao === filtro) }]
+    : filtro !== "todas" ? [{ id: filtro, nome: "", itens: MODELOS.filter((m) => m.familia === filtro) }]
+    : [
+      ...COLECOES.map((c) => ({ id: c.id, nome: c.nome, itens: MODELOS.filter((m) => m.colecao === c.id) })),
+      ...FAMILIAS.map((f) => ({ id: f.id, nome: f.nome, itens: MODELOS.filter((m) => m.familia === f.id && !m.colecao) })),
+    ];
+  const vazio = grupos.every((g) => !g.itens.length);
   return (
     <>
-      {grupos.map((g) => (
+      {vazio && (
+        <p className="pt-10 px-6 text-center text-sm text-muted-foreground">
+          {filtro === "favoritas" ? "Toca no coração de uma figurinha pra ela morar aqui." : "As figurinhas que você usar aparecem aqui."}
+        </p>
+      )}
+      {grupos.filter((g) => g.itens.length).map((g) => (
         <section key={g.id} className="pt-4">
-          {familia === "todas" && <h3 className="font-display font-bold text-[0.9375rem] mb-2">{g.nome}</h3>}
+          {g.nome && <h3 className="font-display font-bold text-[0.9375rem] mb-2">{g.nome}</h3>}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
             {g.itens.map((m) => (
-              <button key={m.id} type="button" onClick={() => onEscolher(m)} aria-label={`Editar figurinha ${m.nome}`}
-                style={fundoFigurinha(m.id)}
-                className="relative rounded-[20px] p-3 aspect-[4/3] flex items-center justify-center active:scale-95 transition-transform shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)]">
-                <Miniatura m={m} prontas={prontas} />
-              </button>
+              <div key={m.id} className="relative">
+                <button type="button" onClick={() => onEscolher(m)} aria-label={`Editar figurinha ${m.nome}`}
+                  style={fundoFigurinha(m.id)}
+                  className="relative w-full rounded-[20px] p-3 aspect-[4/3] flex items-center justify-center active:scale-95 transition-transform shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)]">
+                  <Miniatura m={m} prontas={prontas} />
+                </button>
+                <BotaoFavorita id={m.id} nome={m.nome} />
+              </div>
             ))}
           </div>
         </section>

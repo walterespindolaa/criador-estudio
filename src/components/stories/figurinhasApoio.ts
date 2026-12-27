@@ -2,7 +2,7 @@
    guardar a logo e a cor da marca no aparelho. O desenho fica no núcleo
    portátil (src/modules/figurinhas/nucleo); aqui é o que só o Cria tem. */
 import { supabase } from "@/integrations/supabase/client";
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { dentroDoAppDeLoja, salvarArquivo } from "@/lib/salvarArquivo";
 
 /* Fundo das células (Walter, 27/12/2026: "esse fundo meio cinza nao ta tao legal...
@@ -68,6 +68,7 @@ export async function entregarImagem(blob: Blob, nome: string, titulo: string): 
 /** Walter, 26/12/2026: conta o que é copiado de verdade (tabela figurinha_copias).
     Silencioso: se falhar (sem login, sem rede), a cópia segue normal. */
 export function registrarCopia(figurinhaId: string, editada = false) {
+  marcarRecente(figurinhaId);
   void sbFrom("figurinha_copias").insert({ figurinha_id: figurinhaId.slice(0, 80), editada })
     .then(({ error }: { error: unknown }) => { if (error) console.warn("[figurinhas] contador", error); });
 }
@@ -116,4 +117,38 @@ export function carregarImagem(src: string): Promise<HTMLImageElement> {
     i.onerror = () => erro(new Error("imagem não carregou"));
     i.src = src;
   });
+}
+
+/* ── Recentes e favoritas (Walter, 27/12/2026: "o layout de como aparecer como recentes") ──
+   Lista curta no aparelho, como a logo: é hábito de quem usa, não dado da conta. Vale pras
+   prontas (id da figurinha) e pras de texto (id do modelo). O evento avisa as outras telas
+   abertas pra a lista atualizar sem recarregar. */
+const K_REC = "cria:figurinhas:recentes", K_FAV = "cria:figurinhas:favoritas", EV_PESSOAL = "cria:figurinhas:pessoal";
+
+function lerLista(k: string): string[] {
+  try { const v = JSON.parse(localStorage.getItem(k) ?? "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; }
+  catch { return []; }
+}
+function gravarLista(k: string, l: string[]) { gravar(k, JSON.stringify(l)); window.dispatchEvent(new Event(EV_PESSOAL)); }
+
+export function marcarRecente(id: string) {
+  if (id.startsWith("story-")) return; // story montado não é figurinha
+  gravarLista(K_REC, [id, ...lerLista(K_REC).filter((x) => x !== id)].slice(0, 30));
+}
+
+export function alternarFavorita(id: string): boolean {
+  const l = lerLista(K_FAV), tem = l.includes(id);
+  gravarLista(K_FAV, tem ? l.filter((x) => x !== id) : [id, ...l]);
+  return !tem;
+}
+
+export function usePessoal() {
+  const ler2 = () => ({ recentes: lerLista(K_REC), favoritas: lerLista(K_FAV) });
+  const [s, setS] = useState(ler2);
+  useEffect(() => {
+    const f = () => setS(ler2());
+    window.addEventListener(EV_PESSOAL, f); window.addEventListener("storage", f);
+    return () => { window.removeEventListener(EV_PESSOAL, f); window.removeEventListener("storage", f); };
+  }, []);
+  return s;
 }

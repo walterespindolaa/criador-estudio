@@ -8,6 +8,7 @@
 import { quebrarLinhas, type Desenho } from "./desenho";
 import { F } from "./fontes";
 import { marcaRotulo, type Curva, type Lado } from "./marcacao";
+import { MODELOS_MOOD } from "./moods";
 import type { Campo, Ler, Modelo, Paleta } from "./tipos";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -538,7 +539,8 @@ const quadros: Modelo[] = [
   },
 ];
 
-export const MODELOS: Modelo[] = [...frases, ...marcacoes, ...quadros];
+// As de temporada vêm primeiro: são as que a pessoa mais procura na época.
+export const MODELOS: Modelo[] = [...MODELOS_MOOD, ...frases, ...marcacoes, ...quadros];
 
 export const FAMILIAS: { id: Modelo["familia"]; nome: string }[] = [
   { id: "texto", nome: "Frases" },

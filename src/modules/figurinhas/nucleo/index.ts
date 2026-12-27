@@ -10,3 +10,4 @@ export * from "./paletas";
 export * from "./render";
 export * from "./marcacao";
 export * from "./modelos";
+export { COLECOES } from "./moods";

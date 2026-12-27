@@ -23,10 +23,10 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { copiarImagem, fundoFigurinha, registrarCopia, type Resultado } from "./figurinhasApoio";
-import { EditorFigurinha, GradeEditaveis } from "./FigurinhaEditavel";
+import { copiarImagem, fundoFigurinha, registrarCopia, usePessoal, type Resultado } from "./figurinhasApoio";
+import { BotaoFavorita, EditorFigurinha, GradeEditaveis, type FiltroEditaveis } from "./FigurinhaEditavel";
 import { MontarStory } from "./MontarStory";
-import { FAMILIAS, type Familia, type Modelo } from "@/modules/figurinhas/nucleo";
+import { COLECOES, FAMILIAS, type Modelo } from "@/modules/figurinhas/nucleo";
 import {
   CATEGORIAS_FIGURINHA, ESTILOS_FIGURINHA, FIGURINHAS, urlFigurinha,
   type CategoriaFigurinha, type EstiloFigurinha, type Figurinha, type GeneroFigurinha,
@@ -44,8 +44,10 @@ export async function copiarFigurinha(fig: Pick<Figurinha, "id" | "nome">): Prom
 }
 
 /* Estado e ação da galeria, iguais na janela (stories) e na página solta (menu e início). */
+type Pessoal = "recentes" | "favoritas";
+
 function useGaleria() {
-  const [estilo, setEstilo] = useState<EstiloFigurinha | "todos">("todos");
+  const [estilo, setEstilo] = useState<EstiloFigurinha | "todos" | Pessoal>("todos");
   const [categoria, setCategoria] = useState<CategoriaFigurinha | "todas">("todas");
   // Walter, 24/12/2026: "versao masculina e feminina... pra nao ficar com tudo pro
   // feminino". Quem é "Ele" não vê "obrigada"; a escolha fica guardada no aparelho.
@@ -58,12 +60,18 @@ function useGaleria() {
   };
   // Walter, 26/12/2026: além das prontas, figurinhas com o texto da pessoa e o montador de story.
   const [kit, setKit] = useState<"prontas" | "texto" | "montar">("prontas");
-  const [familia, setFamilia] = useState<Familia | "todas">("todas");
+  const [familia, setFamilia] = useState<FiltroEditaveis>("todas");
+  const pessoal = usePessoal();
   const [modelo, setModelo] = useState<Modelo | null>(null);
   const [copiada, setCopiada] = useState<string | null>(null);
   const timer = useRef<number>();
 
   const grupos = useMemo(() => {
+    // Recentes e favoritas (Walter, 27/12/2026): na ordem de uso, sem tema nem estilo.
+    if (estilo === "recentes" || estilo === "favoritas") {
+      const itens = pessoal[estilo].map((id) => FIGURINHAS.find((f) => f.id === id)).filter((f): f is Figurinha => !!f);
+      return itens.length ? [{ id: estilo, nome: "", itens }] : [];
+    }
     const porTema = CATEGORIAS_FIGURINHA
       .filter((c) => categoria === "todas" || c.id === categoria)
       .map((c) => ({ id: c.id as string, nome: c.nome, itens: FIGURINHAS.filter((f) => f.categoria === c.id && (estilo === "todos" || f.estilo === estilo) && (genero === "todos" || !f.genero || f.genero === genero)) }))
@@ -71,7 +79,7 @@ function useGaleria() {
     // Com um estilo escolhido o kit é pequeno: grade única (na ordem dos temas), sem título por tema.
     if (estilo !== "todos" && categoria === "todas") return porTema.length ? [{ id: "estilo", nome: "", itens: porTema.flatMap((c) => c.itens) }] : [];
     return porTema;
-  }, [categoria, estilo, genero]);
+  }, [categoria, estilo, genero, pessoal]);
 
   const tocar = async (fig: Figurinha) => {
     try {
@@ -99,6 +107,8 @@ type Galeria = ReturnType<typeof useGaleria>;
 
 const GENEROS: { id: GeneroFigurinha | "todos"; nome: string }[] = [{ id: "todos", nome: "Todos" }, { id: "f", nome: "Ela" }, { id: "m", nome: "Ele" }];
 
+const PESSOAIS: { id: Pessoal; nome: string }[] = [{ id: "recentes", nome: "Recentes" }, { id: "favoritas", nome: "Favoritas" }];
+
 const KITS: { id: "prontas" | "texto"; nome: string }[] = [{ id: "prontas", nome: "Prontas" }, { id: "texto", nome: "Com seu texto" }];
 
 /* Filtros enxutos (Walter, 27/12/2026: os quatro andares de filtro empurravam a grade e
@@ -122,10 +132,11 @@ function Filtros({ g }: { g: Galeria }) {
         ))}
       </div>
       {g.kit === "texto" ? (
-        <Chips<Familia | "todas"> rotulo="Tipo" valor={g.familia} onChange={g.setFamilia} opcoes={[{ id: "todas" as const, nome: "Todos" }, ...FAMILIAS]} />
+        <Chips<FiltroEditaveis> rotulo="Tipo" valor={g.familia} onChange={g.setFamilia}
+          opcoes={[{ id: "todas" as const, nome: "Todos" }, ...PESSOAIS, ...COLECOES, ...FAMILIAS]} />
       ) : (
         <>
-          <Chips<EstiloFigurinha | "todos"> rotulo="Estilo" valor={g.estilo} onChange={g.setEstilo} opcoes={[{ id: "todos" as const, nome: "Todos os estilos" }, ...ESTILOS_FIGURINHA]} />
+          <Chips<EstiloFigurinha | "todos" | Pessoal> rotulo="Estilo" valor={g.estilo} onChange={g.setEstilo} opcoes={[{ id: "todos" as const, nome: "Todos os estilos" }, ...PESSOAIS, ...ESTILOS_FIGURINHA]} />
           <Chips<CategoriaFigurinha | "todas"> rotulo="Tema" valor={g.categoria} onChange={g.setCategoria} opcoes={[{ id: "todas" as const, nome: "Todos os temas" }, ...CATEGORIAS_FIGURINHA]}
             depois={<>
               <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
@@ -162,22 +173,29 @@ function Grade({ g }: { g: Galeria }) {
   if (g.kit === "montar") return <MontarStory onFechar={() => g.setKit("prontas")} />;
   if (g.kit === "texto") return (
     <>
-      <GradeEditaveis familia={g.familia} onEscolher={g.setModelo} />
+      <GradeEditaveis filtro={g.familia} onEscolher={g.setModelo} />
       <EditorFigurinha modelo={g.modelo} onFechar={() => g.setModelo(null)} />
     </>
   );
   return (
     <>
-      {g.grupos.length === 0 && <p className="pt-10 text-center text-sm text-muted-foreground">Nenhuma figurinha desse estilo nesse tema. Troca o tema.</p>}
+      {g.grupos.length === 0 && (
+        <p className="pt-10 px-6 text-center text-sm text-muted-foreground">
+          {g.estilo === "favoritas" ? "Toca no coração de uma figurinha pra ela morar aqui."
+            : g.estilo === "recentes" ? "As figurinhas que você copiar aparecem aqui."
+            : "Nenhuma figurinha desse estilo nesse tema. Troca o tema."}
+        </p>
+      )}
       {g.grupos.map((grupo) => (
         <section key={grupo.id} className="pt-4">
           {grupo.nome && g.categoria === "todas" && <h3 className="font-display font-bold text-[0.9375rem] mb-2">{grupo.nome}</h3>}
           <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 grid-flow-row-dense">
             {grupo.itens.map((f) => (
-              <button key={f.id} type="button" onClick={() => g.tocar(f)} aria-label={`Copiar figurinha ${f.nome}`} style={fundoFigurinha(f.id)}
-                className={cn("group relative overflow-hidden rounded-[20px] active:scale-95 transition-transform shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)]",
+              <div key={f.id} className={cn("relative", f.w / f.h > 2.1 && "col-span-2")}>
+              <button type="button" onClick={() => g.tocar(f)} aria-label={`Copiar figurinha ${f.nome}`} style={fundoFigurinha(f.id)}
+                className={cn("group relative w-full overflow-hidden rounded-[20px] active:scale-95 transition-transform shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)]",
                   // as bem compridas (etiqueta, frase de uma linha) ocupam duas colunas pra não sumirem
-                  f.w / f.h > 2.1 ? "col-span-2 aspect-[2/1]" : "aspect-square")}>
+                  f.w / f.h > 2.1 ? "aspect-[2/1]" : "aspect-square")}>
                 {/* Imagem solta no quadro (Walter, 27/12/2026: "olha como ta zoado"): a seta em pé
                     tinha altura própria e esticava a célula, abrindo buracos na grade. */}
                 <img src={urlFigurinha(f.id)} alt={f.nome} width={f.w} height={f.h} loading="lazy" draggable={false}
@@ -188,6 +206,8 @@ function Grade({ g }: { g: Galeria }) {
                   </span>
                 )}
               </button>
+              <BotaoFavorita id={f.id} nome={f.nome} />
+              </div>
             ))}
           </div>
         </section>

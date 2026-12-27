@@ -38,6 +38,8 @@ export interface Modelo {
   /** nichos onde mais aparece (filtro futuro e busca) */
   nichos: string[];
   campos: Campo[];
+  /** coleção de temporada ou de aviso (Walter, 27/12/2026: mood verão, mood inverno, agenda) */
+  colecao?: "verao" | "inverno" | "agenda";
   /** paleta sugerida ao abrir */
   paleta?: string;
   desenhar: (d: Desenho, ler: Ler, p: Paleta) => void;

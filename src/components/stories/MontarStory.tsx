@@ -390,7 +390,7 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
             {!marca.logoSrc && <OpcaoLogo marca={marca} compacta />}
           </DialogHeader>
           <div className="flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {escolhendo === "texto" ? <GradeEditaveis familia="todas" onEscolher={(m) => { setModelo(m); }} /> : (
+            {escolhendo === "texto" ? <GradeEditaveis filtro="todas" onEscolher={(m) => { setModelo(m); }} /> : (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-4">
                 {FIGURINHAS.map((f) => (
                   <button key={f.id} type="button" onClick={() => void adicionarPronta(f.id)} aria-label={`Pôr ${f.nome}`}
