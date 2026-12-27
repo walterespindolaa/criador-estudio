@@ -18,12 +18,12 @@
    sério, moderno, criativo, chamativo), depois o tema (rotina, sair, setas...).
    A célula tem fundo escuro de foto porque metade do kit é tinta branca. */
 import { useMemo, useRef, useState } from "react";
-import { Check, Sticker } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, ImagePlus, Sticker } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { copiarImagem, registrarCopia, type Resultado } from "./figurinhasApoio";
+import { copiarImagem, fundoFigurinha, registrarCopia, type Resultado } from "./figurinhasApoio";
 import { EditorFigurinha, GradeEditaveis } from "./FigurinhaEditavel";
 import { MontarStory } from "./MontarStory";
 import { FAMILIAS, type Familia, type Modelo } from "@/modules/figurinhas/nucleo";
@@ -99,28 +99,67 @@ type Galeria = ReturnType<typeof useGaleria>;
 
 const GENEROS: { id: GeneroFigurinha | "todos"; nome: string }[] = [{ id: "todos", nome: "Todos" }, { id: "f", nome: "Ela" }, { id: "m", nome: "Ele" }];
 
-const KITS: { id: Galeria["kit"]; nome: string }[] = [{ id: "prontas", nome: "Prontas" }, { id: "texto", nome: "Com seu texto" }, { id: "montar", nome: "Montar story" }];
+const KITS: { id: "prontas" | "texto"; nome: string }[] = [{ id: "prontas", nome: "Prontas" }, { id: "texto", nome: "Com seu texto" }];
 
+/* Filtros enxutos (Walter, 27/12/2026: os quatro andares de filtro empurravam a grade e
+   sumiam atrás do topo no app). Agora: as duas coleções num seletor só, uma linha de
+   estilo e uma linha de tema que termina no Ela/Ele. Montar story virou o botão de cima. */
 function Filtros({ g }: { g: Galeria }) {
-  if (g.kit === "montar") return <Chips<Galeria["kit"]> rotulo="Kit" valor={g.kit} onChange={g.setKit} opcoes={KITS} forte />;
-  if (g.kit === "texto") return (
-    <>
-      <Chips<Galeria["kit"]> rotulo="Kit" valor={g.kit} onChange={g.setKit} opcoes={KITS} forte />
-      <Chips<Familia | "todas"> rotulo="Tipo" valor={g.familia} onChange={g.setFamilia} opcoes={[{ id: "todas" as const, nome: "Todos" }, ...FAMILIAS]} />
-    </>
+  if (g.kit === "montar") return (
+    <button type="button" onClick={() => g.setKit("prontas")}
+      className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border bg-card px-3.5 text-[0.8125rem] font-bold active:scale-95">
+      <ArrowLeft className="h-4 w-4" /> Voltar pras figurinhas
+    </button>
   );
   return (
     <>
-      <Chips<Galeria["kit"]> rotulo="Kit" valor={g.kit} onChange={g.setKit} opcoes={KITS} forte />
-      <Chips<EstiloFigurinha | "todos"> rotulo="Estilo" valor={g.estilo} onChange={g.setEstilo} opcoes={[{ id: "todos" as const, nome: "Todos" }, ...ESTILOS_FIGURINHA]} />
-      <Chips<CategoriaFigurinha | "todas"> rotulo="Tema" valor={g.categoria} onChange={g.setCategoria} opcoes={[{ id: "todas" as const, nome: "Todos" }, ...CATEGORIAS_FIGURINHA]} />
-      <Chips<GeneroFigurinha | "todos"> rotulo="Para" valor={g.genero} onChange={g.setGenero} opcoes={GENEROS} />
+      <div role="tablist" aria-label="Coleção" className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
+        {KITS.map((k) => (
+          <button key={k.id} type="button" role="tab" aria-selected={g.kit === k.id} onClick={() => g.setKit(k.id)}
+            className={cn("h-8 rounded-full text-[0.8125rem] font-bold transition-colors", g.kit === k.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
+            {k.nome}
+          </button>
+        ))}
+      </div>
+      {g.kit === "texto" ? (
+        <Chips<Familia | "todas"> rotulo="Tipo" valor={g.familia} onChange={g.setFamilia} opcoes={[{ id: "todas" as const, nome: "Todos" }, ...FAMILIAS]} />
+      ) : (
+        <>
+          <Chips<EstiloFigurinha | "todos"> rotulo="Estilo" valor={g.estilo} onChange={g.setEstilo} opcoes={[{ id: "todos" as const, nome: "Todos os estilos" }, ...ESTILOS_FIGURINHA]} />
+          <Chips<CategoriaFigurinha | "todas"> rotulo="Tema" valor={g.categoria} onChange={g.setCategoria} opcoes={[{ id: "todas" as const, nome: "Todos os temas" }, ...CATEGORIAS_FIGURINHA]}
+            depois={<>
+              <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
+              {GENEROS.map((o) => (
+                <button key={o.id} type="button" aria-pressed={g.genero === o.id} onClick={() => g.setGenero(o.id)}
+                  className={cn("h-7 shrink-0 rounded-full border px-3 text-[0.8125rem] font-bold", g.genero === o.id ? "bg-foreground text-background border-foreground" : "bg-card")}>
+                  {o.nome}
+                </button>
+              ))}
+            </>} />
+        </>
+      )}
     </>
   );
 }
 
+/** Montar story bem à vista (Walter, 27/12/2026: "ta mal visado... poderia ficar mais visivel em cima"). */
+export function BotaoMontar({ g, className }: { g: Galeria; className?: string }) {
+  if (g.kit === "montar") return null;
+  return (
+    <button type="button" onClick={() => g.setKit("montar")}
+      className={cn("flex w-full items-center gap-3 rounded-[22px] bg-gradient-to-r from-primary to-pink-400 px-3.5 py-3 text-left text-white shadow-sm active:scale-[.98] transition-transform", className)}>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20"><ImagePlus className="h-5 w-5" strokeWidth={2} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-[0.9375rem] font-extrabold leading-tight">Montar story com a sua foto</span>
+        <span className="block text-[0.75rem] text-white/85">foto, figurinhas e salva pronto</span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0" />
+    </button>
+  );
+}
+
 function Grade({ g }: { g: Galeria }) {
-  if (g.kit === "montar") return <MontarStory />;
+  if (g.kit === "montar") return <MontarStory onFechar={() => g.setKit("prontas")} />;
   if (g.kit === "texto") return (
     <>
       <GradeEditaveis familia={g.familia} onEscolher={g.setModelo} />
@@ -135,12 +174,14 @@ function Grade({ g }: { g: Galeria }) {
           {grupo.nome && g.categoria === "todas" && <h3 className="font-display font-bold text-[0.9375rem] mb-2">{grupo.nome}</h3>}
           <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 grid-flow-row-dense">
             {grupo.itens.map((f) => (
-              <button key={f.id} type="button" onClick={() => g.tocar(f)} aria-label={`Copiar figurinha ${f.nome}`}
-                className={cn("group relative rounded-2xl p-2 flex items-center justify-center active:scale-95 transition-transform bg-gradient-to-br from-stone-500 to-stone-700",
+              <button key={f.id} type="button" onClick={() => g.tocar(f)} aria-label={`Copiar figurinha ${f.nome}`} style={fundoFigurinha(f.id)}
+                className={cn("group relative overflow-hidden rounded-[20px] active:scale-95 transition-transform shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)]",
                   // as bem compridas (etiqueta, frase de uma linha) ocupam duas colunas pra não sumirem
                   f.w / f.h > 2.1 ? "col-span-2 aspect-[2/1]" : "aspect-square")}>
+                {/* Imagem solta no quadro (Walter, 27/12/2026: "olha como ta zoado"): a seta em pé
+                    tinha altura própria e esticava a célula, abrindo buracos na grade. */}
                 <img src={urlFigurinha(f.id)} alt={f.nome} width={f.w} height={f.h} loading="lazy" draggable={false}
-                  className="max-h-full max-w-full object-contain select-none pointer-events-none" />
+                  className="absolute inset-0 m-auto h-[80%] w-[80%] object-contain select-none pointer-events-none" />
                 {g.copiada === f.id && (
                   <span className="absolute inset-0 rounded-2xl bg-emerald-600/85 text-white flex flex-col items-center justify-center gap-0.5 text-[0.75rem] font-bold">
                     <Check className="h-6 w-6" strokeWidth={3} /> Copiada
@@ -168,6 +209,7 @@ export function FigurinhasParaColar({ open, onOpenChange }: { open: boolean; onO
           <Filtros g={g} />
         </DialogHeader>
         <div className="flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <BotaoMontar g={g} className="mt-3" />
           <Grade g={g} />
         </div>
       </DialogContent>
@@ -180,7 +222,10 @@ export function GaleriaFigurinhas() {
   const g = useGaleria();
   return (
     <div>
-      <div className="sticky top-0 z-10 -mx-4 px-4 pb-2.5 bg-background/95 backdrop-blur border-b md:mx-0 md:px-0">
+      <BotaoMontar g={g} className="mb-1" />
+      {/* No celular o topo do app (logo e avatar, 56px) fica grudado em cima: os filtros param
+          logo abaixo dele, senão somem por trás. No computador não tem esse topo. */}
+      <div className="sticky top-[calc(var(--topo-app)+57px)] md:top-0 z-10 -mx-4 px-4 pb-2.5 bg-background/95 backdrop-blur border-b md:mx-0 md:px-0">
         <Filtros g={g} />
       </div>
       <Grade g={g} />
@@ -189,12 +234,11 @@ export function GaleriaFigurinhas() {
 }
 
 /** Linha de filtro que rola de lado no celular. */
-function Chips<T extends string>({ rotulo, valor, onChange, opcoes, forte }: {
-  rotulo: string; valor: T; onChange: (v: T) => void; opcoes: { id: T; nome: string }[]; forte?: boolean;
+function Chips<T extends string>({ rotulo, valor, onChange, opcoes, forte, depois }: {
+  rotulo: string; valor: T; onChange: (v: T) => void; opcoes: { id: T; nome: string }[]; forte?: boolean; depois?: React.ReactNode;
 }) {
   return (
     <div className="-mx-4 px-4 pt-2 flex items-center gap-1.5 overflow-x-auto scrollbar-none" role="tablist" aria-label={rotulo}>
-      <span className="shrink-0 text-[0.6875rem] font-bold uppercase tracking-wide text-muted-foreground mr-0.5 w-11">{rotulo}</span>
       {opcoes.map((o) => (
         <button key={o.id} type="button" role="tab" aria-selected={valor === o.id} onClick={() => onChange(o.id)}
           className={cn("shrink-0 rounded-full border px-3 text-[0.8125rem] font-bold transition-colors", forte ? "h-8" : "h-7",
@@ -202,6 +246,7 @@ function Chips<T extends string>({ rotulo, valor, onChange, opcoes, forte }: {
           {o.nome}
         </button>
       ))}
+      {depois}
     </div>
   );
 }

@@ -2,7 +2,25 @@
    guardar a logo e a cor da marca no aparelho. O desenho fica no núcleo
    portátil (src/modules/figurinhas/nucleo); aqui é o que só o Cria tem. */
 import { supabase } from "@/integrations/supabase/client";
+import type { CSSProperties } from "react";
 import { dentroDoAppDeLoja, salvarArquivo } from "@/lib/salvarArquivo";
+
+/* Fundo das células (Walter, 27/12/2026: "esse fundo meio cinza nao ta tao legal...
+   poderia ser outra cor mais clean"). Metade do kit é tinta branca, então o fundo não
+   pode ser claro demais: tons suaves de rosa, sálvia, lavanda, azul e areia, no meio do
+   caminho entre limpo e legível. A cor sai do id, então a mesma figurinha tem sempre a
+   mesma cor, em qualquer filtro. */
+const FUNDOS: [string, string][] = [
+  ["#D4A99C", "#B7877A"], ["#A3BCAE", "#7E9C8C"], ["#B3ABD3", "#8D84B8"], ["#9DBACE", "#7698B2"], ["#D3B78F", "#B4966B"],
+];
+export function fundoFigurinha(chave: string): CSSProperties {
+  let h = 0;
+  for (let i = 0; i < chave.length; i++) h = (h * 31 + chave.charCodeAt(i)) | 0;
+  const [a, b] = FUNDOS[Math.abs(h) % FUNDOS.length];
+  return { background: `linear-gradient(150deg, ${a}, ${b})` };
+}
+/** Fundo fixo das prévias grandes (editor e palco sem foto): sálvia suave. */
+export const FUNDO_PREVIA: CSSProperties = { background: "linear-gradient(150deg, #A3BCAE, #7E9C8C)" };
 
 // Tabela nova fora do types.ts travado: mesmo cast do useParceiro.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

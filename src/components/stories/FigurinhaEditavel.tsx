@@ -16,8 +16,7 @@ import {
 } from "@/modules/figurinhas/nucleo";
 import {
   apagarLogo, carregarImagem, copiarImagem, gravarCorMarca, gravarUsarLogo, guardarLogo,
-  lerCorMarca, lerLogo, lerUsarLogo, registrarCopia,
-} from "./figurinhasApoio";
+  lerCorMarca, lerLogo, lerUsarLogo, registrarCopia, fundoFigurinha, FUNDO_PREVIA } from "./figurinhasApoio";
 
 /** Fontes do núcleo moram em /fonts (as mesmas da prévia da bio). */
 export function useFontesFigurinhas() {
@@ -76,7 +75,8 @@ export function GradeEditaveis({ familia, onEscolher }: { familia: Familia | "to
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
             {g.itens.map((m) => (
               <button key={m.id} type="button" onClick={() => onEscolher(m)} aria-label={`Editar figurinha ${m.nome}`}
-                className="relative rounded-2xl p-3 aspect-[4/3] flex items-center justify-center active:scale-95 transition-transform bg-gradient-to-br from-stone-500 to-stone-700">
+                style={fundoFigurinha(m.id)}
+                className="relative rounded-[20px] p-3 aspect-[4/3] flex items-center justify-center active:scale-95 transition-transform shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)]">
                 <Miniatura m={m} prontas={prontas} />
               </button>
             ))}
@@ -206,8 +206,8 @@ export function EditorFigurinha({ modelo, onFechar, onAdicionar, inicial, rotulo
           <DialogDescription className="text-[0.8125rem]">Troca o texto e a cor. O que você escreve aparece aqui na hora.</DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto px-4 pb-3 space-y-3">
-          <div ref={previa} className={cn("h-56 rounded-2xl p-4 flex items-center justify-center",
-            claro ? "bg-gradient-to-br from-stone-100 to-stone-300" : "bg-gradient-to-br from-stone-500 to-stone-700")}>
+          <div ref={previa} style={claro ? undefined : FUNDO_PREVIA} className={cn("h-56 rounded-[22px] p-4 flex items-center justify-center",
+            claro && "bg-gradient-to-br from-[#FBF8F4] to-[#EEE7DE]")}>
             {!prontas && <span className="text-sm text-white/80">Carregando as letras…</span>}
           </div>
           <Cores paletaId={paletaId} onPaleta={setPaletaId} marca={marca} />
