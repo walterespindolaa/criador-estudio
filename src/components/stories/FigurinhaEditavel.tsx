@@ -141,9 +141,15 @@ function Cores({ paletaId, onPaleta, marca }: { paletaId: string; onPaleta: (id:
 }
 
 /** Janela de edição. `onAdicionar` troca o botão de copiar por "Pôr no story" (montador). */
-export function EditorFigurinha({ modelo, onFechar, onAdicionar }: {
+/** O que o montador guarda de cada figurinha de texto, pra reabrir e editar depois. */
+export interface Ajuste { valores: Valores; paletaId: string }
+
+export function EditorFigurinha({ modelo, onFechar, onAdicionar, inicial, rotuloAdicionar = "Pôr no story" }: {
   modelo: Modelo | null; onFechar: () => void;
-  onAdicionar?: (img: HTMLCanvasElement, id: string) => void;
+  onAdicionar?: (img: HTMLCanvasElement, id: string, ajuste: Ajuste) => void;
+  /** reabrir uma figurinha já posta no story, com o texto e a cor dela */
+  inicial?: Ajuste | null;
+  rotuloAdicionar?: string;
 }) {
   const prontas = useFontesFigurinhas();
   const marca = useMarca();
@@ -152,10 +158,13 @@ export function EditorFigurinha({ modelo, onFechar, onAdicionar }: {
   const [ok, setOk] = useState(false);
   const previa = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { if (modelo) { setValores({}); setPaletaId(modelo.paleta ?? "branco"); setOk(false); } }, [modelo]);
+  useEffect(() => {
+    if (modelo) { setValores(inicial?.valores ?? {}); setPaletaId(inicial?.paletaId ?? modelo.paleta ?? "branco"); setOk(false); }
+  }, [modelo]); // eslint-disable-line react-hooks/exhaustive-deps -- `inicial` só vale na abertura
 
   const paleta = acharPaleta(paletaId, marca.cor);
-  const logo = marca.usarLogo ? marca.logo : null;
+  // No montador a logo é uma peça separada do story: não vai embaixo de cada figurinha (senão repete).
+  const logo = marca.usarLogo && !onAdicionar ? marca.logo : null;
   const claro = paleta.tinta !== "#FFFFFF" && paleta.tinta !== "#FBF3EC";
 
   // prévia redesenhada a cada mudança (desenho leve: escala 0.8)
@@ -205,24 +214,24 @@ export function EditorFigurinha({ modelo, onFechar, onAdicionar }: {
           {modelo.campos.map((c) => (
             <label key={c.id} className="block">
               <span className="text-[0.75rem] font-bold text-muted-foreground">{c.rotulo}{c.opcional ? " (pode ficar vazio)" : ""}</span>
-              <Input value={valores[c.id] ?? c.padrao} maxLength={c.max} className="mt-1 h-11 text-base"
+              <Input value={valores[c.id] ?? c.padrao} placeholder={c.opcional ? "" : c.padrao} maxLength={c.max} className="mt-1 h-11 text-base"
                 onChange={(e) => setValores((v) => ({ ...v, [c.id]: e.target.value }))} />
             </label>
           ))}
-          <OpcaoLogo marca={marca} />
+          {!onAdicionar && <OpcaoLogo marca={marca} />}
         </div>
         <div className="border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {onAdicionar ? (
             <Button type="button" className="w-full h-12 rounded-full text-base font-bold" disabled={!prontas}
-              onClick={() => { onAdicionar(renderizar(modelo, valores, paleta, { escala: 2, logo }), modelo.id); onFechar(); }}>
-              <Plus className="h-5 w-5 mr-1.5" /> Pôr no story
+              onClick={() => { onAdicionar(renderizar(modelo, valores, paleta, { escala: 2.5 }), modelo.id, { valores, paletaId }); onFechar(); }}>
+              <Plus className="h-5 w-5 mr-1.5" /> {rotuloAdicionar}
             </Button>
           ) : (
             <Button type="button" className="w-full h-12 rounded-full text-base font-bold" disabled={!prontas} onClick={copiar}>
               {ok ? <><Check className="h-5 w-5 mr-1.5" strokeWidth={3} /> Copiada</> : "Copiar figurinha"}
             </Button>
           )}
-          {marca.logoSrc && !marca.usarLogo && (
+          {!onAdicionar && marca.logoSrc && !marca.usarLogo && (
             <button type="button" className="mt-2 w-full text-center text-[0.75rem] text-muted-foreground" onClick={() => marca.setUsarLogo(true)}>
               Sua logo está desligada. Toca pra incluir.
             </button>

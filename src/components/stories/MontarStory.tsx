@@ -8,15 +8,15 @@
       tela; cola de uma vez e a pessoa estica pra encaixar na foto.
    A foto não sai do aparelho: é desenhada aqui e não vai pra servidor. */
 import { useEffect, useRef, useState } from "react";
-import { Copy, Download, ImagePlus, Layers, Plus, RotateCw, Sticker, Trash2 } from "lucide-react";
+import { Copy, CopyPlus, Download, ImagePlus, Layers, Pencil, Plus, RotateCw, Sticker, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FIGURINHAS, urlFigurinha } from "@/lib/figurinhas";
-import { paraPng, type Modelo } from "@/modules/figurinhas/nucleo";
-import { EditorFigurinha, GradeEditaveis, OpcaoLogo, useMarca } from "./FigurinhaEditavel";
+import { acharModelo, paraPng, type Modelo } from "@/modules/figurinhas/nucleo";
+import { EditorFigurinha, GradeEditaveis, OpcaoLogo, useMarca, type Ajuste } from "./FigurinhaEditavel";
 import { carregarImagem, copiarImagem, entregarImagem, registrarCopia } from "./figurinhasApoio";
 
 const STORY_W = 1080, STORY_H = 1920;
@@ -33,7 +33,13 @@ interface Item {
   larg: number;
   /** giro em graus */
   rot: number;
+  /** figurinha de texto: modelo e ajuste, pra reabrir no editor */
+  texto?: { modeloId: string } & Ajuste;
 }
+
+/* Walter, 27/12/2026 (revisão): trocar de aba apagava o story montado. A montagem fica
+   guardada aqui enquanto o app estiver aberto (a foto é um blob: local, nunca sobe). */
+const memoria: { foto: string | null; itens: Item[] } = { foto: null, itens: [] };
 
 let seq = 0;
 const novoUid = () => `i${Date.now().toString(36)}${(seq++).toString(36)}`;
@@ -63,12 +69,14 @@ async function desenharStory(itens: Item[], foto: string | null): Promise<HTMLCa
 
 export function MontarStory() {
   const marca = useMarca();
-  const [foto, setFoto] = useState<string | null>(null);
-  const [itens, setItens] = useState<Item[]>([]);
+  const [foto, setFotoBruta] = useState<string | null>(memoria.foto);
+  const [itens, setItens] = useState<Item[]>(memoria.itens);
   const [sel, setSel] = useState<string | null>(null);
   const [escolhendo, setEscolhendo] = useState(false);
   const [aba, setAba] = useState<"prontas" | "texto">("texto");
   const [modelo, setModelo] = useState<Modelo | null>(null);
+  // figurinha de texto reaberta pra editar (uid do item no palco)
+  const [editando, setEditando] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const palco = useRef<HTMLDivElement>(null);
   const inputFoto = useRef<HTMLInputElement>(null);
@@ -76,15 +84,25 @@ export function MontarStory() {
   const toques = useRef(new Map<number, { x: number; y: number }>());
   const inicio = useRef<{ item: Item; dist: number; ang: number; cx: number; cy: number } | null>(null);
 
-  useEffect(() => () => { if (foto?.startsWith("blob:")) URL.revokeObjectURL(foto); }, [foto]);
+  useEffect(() => { memoria.itens = itens; }, [itens]);
+  // a foto antiga só é liberada quando troca (não ao sair da aba: a montagem fica guardada)
+  const setFoto = (nova: string) => {
+    if (memoria.foto?.startsWith("blob:")) URL.revokeObjectURL(memoria.foto);
+    memoria.foto = nova; setFotoBruta(nova);
+  };
 
   const atual = itens.find((i) => i.uid === sel) ?? null;
   const mudar = (uid: string, p: Partial<Item>) => setItens((v) => v.map((i) => (i.uid === uid ? { ...i, ...p } : i)));
 
-  const adicionar = (src: string, razao: number, larg = 0.42) => {
-    const it: Item = { uid: novoUid(), src, razao, x: 0.5, y: 0.42 + (itens.length % 4) * 0.06, larg, rot: 0 };
+  const adicionar = (src: string, razao: number, larg = 0.42, texto?: Item["texto"]) => {
+    const it: Item = { uid: novoUid(), src, razao, x: 0.5, y: 0.42 + (itens.length % 4) * 0.06, larg, rot: 0, texto };
     setItens((v) => [...v, it]);
     setSel(it.uid);
+  };
+
+  const duplicar = (it: Item) => {
+    const copia = { ...it, uid: novoUid(), x: Math.min(0.92, it.x + 0.06), y: Math.min(0.92, it.y + 0.05) };
+    setItens((v) => [...v, copia]); setSel(copia.uid);
   };
 
   const adicionarPronta = async (id: string) => {
@@ -106,7 +124,7 @@ export function MontarStory() {
 
   const baixar = (e: React.PointerEvent, it: Item) => {
     e.stopPropagation();
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ponteiro já solto */ }
     // a tocada vai pra frente das outras
     setSel(it.uid);
     setItens((v) => [...v.filter((i) => i.uid !== it.uid), it]);
@@ -163,13 +181,16 @@ export function MontarStory() {
   };
 
   const copiarCamada = async () => {
-    if (!itens.length) return;
+    if (!itens.length || ocupado) return;
+    setOcupado(true);
     try {
       const r = await copiarImagem(async () => paraPng(await desenharStory(itens, null)), "figurinhas-cria.png", "Figurinhas do story");
       if (r === "cancelada") return;
       registrarCopia("story-camada", true);
-      if (r === "copiada") toast.success("Todas copiadas juntas", { description: "No story, cola e estica com dois dedos até cobrir a tela." });
+      if (r === "copiada") toast.success("Todas copiadas juntas", { description: "No story, toca em Aa, segura e escolhe Colar. Depois estica com dois dedos até cobrir a tela." });
+      else if (r === "baixada") toast.success("Figurinhas baixadas juntas", { description: "Esse aparelho não deixa copiar imagem. Usa o arquivo no story." });
     } catch (e) { console.error("[montar story]", e); toast.error("Não deu pra copiar. Tenta de novo."); }
+    finally { setOcupado(false); }
   };
 
   return (
@@ -178,7 +199,21 @@ export function MontarStory() {
         onChange={(e) => { const f = e.target.files?.[0]; if (f) setFoto(URL.createObjectURL(f)); e.target.value = ""; }} />
 
       <div className="mx-auto w-full max-w-[340px]">
-        <div ref={palco} onPointerDown={() => setSel(null)}
+        <div ref={palco}
+          onPointerDown={(e) => {
+            // segundo dedo fora da figurinha selecionada ainda vale pra aumentar e girar
+            if (atual && toques.current.size === 1) {
+              try { palco.current?.setPointerCapture(e.pointerId); } catch { /* ponteiro já solto */ }
+              const p = pontoNoPalco(e);
+              toques.current.set(e.pointerId, { x: p.x, y: p.y });
+              recomecar(atual, p.r);
+              return;
+            }
+            setSel(null);
+          }}
+          onPointerMove={(e) => { if (atual) mover(e, atual.uid); }}
+          onPointerUp={(e) => { if (atual && toques.current.has(e.pointerId)) soltar(e, atual.uid); }}
+          onPointerCancel={(e) => { if (atual && toques.current.has(e.pointerId)) soltar(e, atual.uid); }}
           className="relative w-full aspect-[9/16] overflow-hidden rounded-3xl bg-gradient-to-br from-stone-500 to-stone-800 touch-none select-none shadow-md">
           {foto ? <img src={foto} alt="" className="absolute inset-0 h-full w-full object-cover pointer-events-none" draggable={false} />
             : (
@@ -191,8 +226,8 @@ export function MontarStory() {
             )}
           {itens.map((it) => (
             <img key={it.uid} src={it.src} alt="" draggable={false}
-              onPointerDown={(e) => baixar(e, it)} onPointerMove={(e) => mover(e, it.uid)}
-              onPointerUp={(e) => soltar(e, it.uid)} onPointerCancel={(e) => soltar(e, it.uid)}
+              onPointerDown={(e) => baixar(e, it)} onPointerMove={(e) => { e.stopPropagation(); mover(e, it.uid); }}
+              onPointerUp={(e) => { e.stopPropagation(); soltar(e, it.uid); }} onPointerCancel={(e) => { e.stopPropagation(); soltar(e, it.uid); }}
               className={cn("absolute touch-none cursor-grab", sel === it.uid && "outline outline-2 outline-dashed outline-white/90 outline-offset-4")}
               style={{ left: `${it.x * 100}%`, top: `${it.y * 100}%`, width: `${it.larg * 100}%`, transform: `translate(-50%, -50%) rotate(${it.rot}deg)` }} />
           ))}
@@ -210,9 +245,20 @@ export function MontarStory() {
             <Slider value={[atual.rot]} min={-180} max={180} step={1} onValueChange={([v]) => mudar(atual.uid, { rot: v ?? 0 })} />
             <button type="button" aria-label="Endireitar" onClick={() => mudar(atual.uid, { rot: 0 })} className="h-8 w-8 shrink-0 rounded-full border flex items-center justify-center"><RotateCw className="h-4 w-4" /></button>
           </div>
-          <Button type="button" variant="outline" size="sm" className="w-full rounded-full text-destructive" onClick={() => { setItens((v) => v.filter((i) => i.uid !== atual.uid)); setSel(null); }}>
-            <Trash2 className="h-4 w-4 mr-1.5" /> Tirar essa figurinha
-          </Button>
+          <div className={cn("grid gap-2", atual.texto ? "grid-cols-3" : "grid-cols-2")}>
+            {atual.texto && (
+              <Button type="button" variant="outline" size="sm" className="rounded-full"
+                onClick={() => { const m = acharModelo(atual.texto!.modeloId); if (m) { setEditando(atual.uid); setModelo(m); } }}>
+                <Pencil className="h-4 w-4 mr-1" /> Texto
+              </Button>
+            )}
+            <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => duplicar(atual)}>
+              <CopyPlus className="h-4 w-4 mr-1" /> Duplicar
+            </Button>
+            <Button type="button" variant="outline" size="sm" className="rounded-full text-destructive" onClick={() => { setItens((v) => v.filter((i) => i.uid !== atual.uid)); setSel(null); }}>
+              <Trash2 className="h-4 w-4 mr-1" /> Tirar
+            </Button>
+          </div>
         </div>
       ) : (
         <p className="text-center text-[0.75rem] text-muted-foreground">Arrasta com um dedo. Com dois, aumenta e gira.</p>
@@ -232,7 +278,7 @@ export function MontarStory() {
         <Button type="button" className="w-full h-12 rounded-full text-base font-bold" disabled={!foto || ocupado} onClick={salvarPronto}>
           <Download className="h-5 w-5 mr-1.5" /> Salvar story pronto
         </Button>
-        <Button type="button" variant="secondary" className="w-full rounded-full" disabled={!itens.length} onClick={copiarCamada}>
+        <Button type="button" variant="secondary" className="w-full rounded-full" disabled={!itens.length || ocupado} onClick={copiarCamada}>
           <Copy className="h-4 w-4 mr-1.5" /> Copiar só as figurinhas, juntas
         </Button>
         <p className="text-[0.75rem] text-muted-foreground text-center leading-snug">
@@ -268,8 +314,17 @@ export function MontarStory() {
         </DialogContent>
       </Dialog>
 
-      <EditorFigurinha modelo={modelo} onFechar={() => setModelo(null)}
-        onAdicionar={(c) => { adicionar(c.toDataURL("image/png"), c.height / c.width); setEscolhendo(false); }} />
+      <EditorFigurinha modelo={modelo} onFechar={() => { setModelo(null); setEditando(null); }}
+        inicial={editando ? itens.find((i) => i.uid === editando)?.texto : null}
+        rotuloAdicionar={editando ? "Trocar no story" : "Pôr no story"}
+        onAdicionar={(c, id, ajuste) => {
+          const src = c.toDataURL("image/png"), razao = c.height / c.width, texto = { modeloId: id, ...ajuste };
+          if (editando) {
+            // mantém lugar e giro; a largura acompanha o texto novo na mesma escala
+            setItens((v) => v.map((i) => (i.uid === editando ? { ...i, src, razao, texto } : i)));
+            setEditando(null);
+          } else { adicionar(src, razao, 0.42, texto); setEscolhendo(false); }
+        }} />
     </div>
   );
 }
