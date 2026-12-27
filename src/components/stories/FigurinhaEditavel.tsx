@@ -16,7 +16,7 @@ import {
 } from "@/modules/figurinhas/nucleo";
 import {
   apagarLogo, carregarImagem, copiarImagem, gravarCorMarca, gravarUsarLogo, guardarLogo,
-  lerCorMarca, lerLogo, lerUsarLogo, registrarCopia, fundoFigurinha, FUNDO_PREVIA, alternarFavorita, usePessoal } from "./figurinhasApoio";
+  lerCorMarca, lerLogo, lerUsarLogo, registrarCopia, fundoFigurinha, FUNDO_PREVIA, alternarFavorita, usePessoal, CORES_FIGURINHA } from "./figurinhasApoio";
 
 /** Fontes do núcleo moram em /fonts (as mesmas da prévia da bio). */
 export function useFontesFigurinhas() {
@@ -332,5 +332,25 @@ export function EditorFigurinha({ modelo, onFechar, onAdicionar, inicial, rotulo
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Bolinhas de cor das prontas, usadas na galeria e no montador. */
+export function LinhaCores({ valor, onChange, escuro }: { valor: string | null; onChange: (c: string | null) => void; escuro?: boolean }) {
+  return (
+    <div className={cn("flex items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none]", escuro ? "px-1" : "-mx-4 px-4")} role="radiogroup" aria-label="Cor da figurinha">
+      {!escuro && <span className="shrink-0 text-[0.75rem] font-bold text-muted-foreground">Cor</span>}
+      {CORES_FIGURINHA.map((c) => {
+        const ativo = valor === c.cor;
+        return (
+          <button key={c.id} type="button" role="radio" aria-checked={ativo} aria-label={c.nome} onClick={() => onChange(c.cor)}
+            className={cn("relative h-8 w-8 shrink-0 rounded-full border-2 transition-transform active:scale-90",
+              escuro ? "border-white" : "border-foreground/15", ativo && (escuro ? "scale-110 ring-2 ring-white ring-offset-2 ring-offset-black/40" : "ring-2 ring-foreground ring-offset-2 ring-offset-background"))}
+            style={c.cor ? { background: c.cor } : { background: "conic-gradient(#FF5FA2, #F2C230, #2F8F5B, #2F6FE0, #9B6BE8, #FF5FA2)" }}>
+            {!c.cor && <span className="absolute inset-[5px] rounded-full bg-white text-[0.5625rem] font-black leading-[14px] text-black">A</span>}
+          </button>
+        );
+      })}
+    </div>
   );
 }

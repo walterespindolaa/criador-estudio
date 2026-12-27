@@ -152,3 +152,99 @@ export function usePessoal() {
   }, []);
   return s;
 }
+
+/* Cor das figurinhas prontas (Walter, 27/12/2026: "nas figurinhas prontas tinha q ter uma opcao
+   de trocar a cor do texto tambem"). As prontas são PNG, então a troca é feita nos pixels:
+   o contorno branco fica, o resto ganha o tom escolhido mantendo o sombreado. Figurinha toda
+   branca (as minimalistas) troca inteira. */
+export const CORES_FIGURINHA: { id: string; nome: string; cor: string | null }[] = [
+  { id: "original", nome: "Original", cor: null },
+  { id: "branco", nome: "Branco", cor: "#FFFFFF" },
+  { id: "preto", nome: "Preto", cor: "#1E1B1A" },
+  { id: "rosa", nome: "Rosa", cor: "#FF5FA2" },
+  { id: "vermelho", nome: "Vermelho", cor: "#E0362C" },
+  { id: "laranja", nome: "Laranja", cor: "#EA4918" },
+  { id: "amarelo", nome: "Amarelo", cor: "#F2C230" },
+  { id: "verde", nome: "Verde", cor: "#2F8F5B" },
+  { id: "azul", nome: "Azul", cor: "#2F6FE0" },
+  { id: "lilas", nome: "Lilás", cor: "#9B6BE8" },
+  { id: "nude", nome: "Nude", cor: "#C98B6B" },
+];
+
+function hsl(r: number, g: number, b: number): [number, number, number] {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  if (mx === mn) return [0, 0, l];
+  const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+  const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, s, l];
+}
+function rgb(h: number, s: number, l: number): [number, number, number] {
+  if (!s) return [l * 255, l * 255, l * 255];
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const f = (t: number) => { t = (t + 1) % 1; return 255 * (t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p); };
+  return [f(h + 1 / 3), f(h), f(h - 1 / 3)];
+}
+
+const cacheCor = new Map<string, Promise<string>>();
+/** Devolve a figurinha recolorida (data URL PNG). `max` limita o lado maior (prévia pequena). */
+export function recolorir(src: string, cor: string, max = 1200): Promise<string> {
+  const chave = `${src}|${cor}|${max}`;
+  const pronto = cacheCor.get(chave);
+  if (pronto) return pronto;
+  const p = carregarImagem(src).then((img) => {
+    const k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    const g = c.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const dados = g.getImageData(0, 0, c.width, c.height), px = dados.data;
+    const n = px.length / 4;
+    const marca = new Uint8Array(n); // 1 = troca de cor
+    let opacos = 0, trocam = 0, somaL = 0;
+    // sombra: escura e meio transparente; fica como está
+    const sombra = (i: number) => {
+      if (px[i * 4 + 3] >= 200) return false;
+      const [, s, l] = hsl(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+      return s < 0.14 && l < 0.75;
+    };
+    for (let i = 0; i < n; i++) {
+      if (px[i * 4 + 3] < 24 || sombra(i)) continue;
+      opacos++;
+      const [, s, l] = hsl(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+      if (!(s < 0.14 && l > 0.85)) { marca[i] = 1; trocam++; somaL += l; }
+    }
+    // quase tudo branco: a figurinha é só tinta branca, troca inteira
+    const tudo = trocam < opacos * 0.25;
+    if (tudo) {
+      trocam = 0; somaL = 0;
+      for (let i = 0; i < n; i++) if (px[i * 4 + 3] >= 24 && !sombra(i)) { marca[i] = 1; trocam++; somaL += hsl(px[i * 4], px[i * 4 + 1], px[i * 4 + 2])[2]; }
+    }
+    const lRef = trocam ? somaL / trocam : 0.5;
+    const hx = cor.replace("#", "");
+    const [th, ts, tl] = hsl(parseInt(hx.slice(0, 2), 16), parseInt(hx.slice(2, 4), 16), parseInt(hx.slice(4, 6), 16));
+    for (let i = 0; i < n; i++) {
+      if (!marca[i]) continue;
+      const l = hsl(px[i * 4], px[i * 4 + 1], px[i * 4 + 2])[2];
+      const [r, gg, b] = rgb(th, ts, Math.min(1, Math.max(0, tl + (l - lRef) * 0.8)));
+      px[i * 4] = r; px[i * 4 + 1] = gg; px[i * 4 + 2] = b;
+    }
+    g.putImageData(dados, 0, 0);
+    return c.toDataURL("image/png");
+  });
+  p.catch(() => cacheCor.delete(chave));
+  cacheCor.set(chave, p);
+  return p;
+}
+
+/** Prévia recolorida: começa na original e troca quando a cor fica pronta. */
+export function useRecolorida(src: string, cor: string | null, max = 360): string {
+  const [url, setUrl] = useState(src);
+  useEffect(() => {
+    if (!cor) { setUrl(src); return; }
+    let vivo = true;
+    recolorir(src, cor, max).then((u) => { if (vivo) setUrl(u); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [src, cor, max]);
+  return url;
+}

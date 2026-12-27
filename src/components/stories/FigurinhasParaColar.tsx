@@ -23,8 +23,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { copiarImagem, fundoFigurinha, registrarCopia, usePessoal, type Resultado } from "./figurinhasApoio";
-import { BotaoFavorita, Chips, EditorFigurinha, GradeEditaveis, type FiltroEditaveis } from "./FigurinhaEditavel";
+import { copiarImagem, fundoFigurinha, recolorir, registrarCopia, usePessoal, useRecolorida, type Resultado } from "./figurinhasApoio";
+import { BotaoFavorita, Chips, EditorFigurinha, GradeEditaveis, LinhaCores, type FiltroEditaveis } from "./FigurinhaEditavel";
 import { MontarStory, aquecerCamera } from "./MontarStory";
 import { COLECOES, FAMILIAS, type Modelo } from "@/modules/figurinhas/nucleo";
 import {
@@ -33,9 +33,9 @@ import {
 } from "@/lib/figurinhas";
 
 /** Copia a figurinha pronta como PNG; sem área de transferência de imagem, compartilha ou baixa. */
-export async function copiarFigurinha(fig: Pick<Figurinha, "id" | "nome">): Promise<Resultado> {
+export async function copiarFigurinha(fig: Pick<Figurinha, "id" | "nome">, cor: string | null = null): Promise<Resultado> {
   const url = urlFigurinha(fig.id);
-  const r = await copiarImagem(() => fetch(url).then((resp) => {
+  const r = await copiarImagem(() => (cor ? recolorir(url, cor) : Promise.resolve(url)).then((u) => fetch(u)).then((resp) => {
     if (!resp.ok) throw new Error(`figurinha ${resp.status}`);
     return resp.blob();
   }).then((bl) => (bl.type === "image/png" ? bl : new Blob([bl], { type: "image/png" }))), `figurinha-${fig.id}.png`, fig.nome);
@@ -68,6 +68,8 @@ function useGaleria() {
   const pessoal = usePessoal();
   const [modelo, setModelo] = useState<Modelo | null>(null);
   const [copiada, setCopiada] = useState<string | null>(null);
+  // cor escolhida pras prontas (null = original); vale pra prévia e pra cópia
+  const [cor, setCor] = useState<string | null>(null);
   const timer = useRef<number>();
 
   const grupos = useMemo(() => {
@@ -87,7 +89,7 @@ function useGaleria() {
 
   const tocar = async (fig: Figurinha) => {
     try {
-      const r = await copiarFigurinha(fig);
+      const r = await copiarFigurinha(fig, cor);
       if (r === "copiada") {
         toast.success("Copiada, cola no story", { description: "No story, toca em Aa, segura na tela e escolhe Colar." });
       } else if (r === "baixada") {
@@ -104,7 +106,7 @@ function useGaleria() {
     }
   };
 
-  return { estilo, setEstilo, categoria, setCategoria, genero, setGenero, grupos, tocar, copiada, kit, setKit, familia, setFamilia, modelo, setModelo };
+  return { estilo, setEstilo, categoria, setCategoria, genero, setGenero, grupos, tocar, copiada, kit, setKit, familia, setFamilia, modelo, setModelo, cor, setCor };
 }
 
 type Galeria = ReturnType<typeof useGaleria>;
@@ -151,10 +153,17 @@ function Filtros({ g }: { g: Galeria }) {
                 </button>
               ))}
             </>} />
+          <LinhaCores valor={g.cor} onChange={g.setCor} />
         </>
       )}
     </>
   );
+}
+
+function ImgFigurinha({ id, nome, w, h, cor }: { id: string; nome: string; w: number; h: number; cor: string | null }) {
+  const src = useRecolorida(urlFigurinha(id), cor);
+  return <img src={src} alt={nome} width={w} height={h} loading="lazy" draggable={false}
+    className="absolute inset-0 m-auto h-[80%] w-[80%] object-contain select-none pointer-events-none" />;
 }
 
 /** Montar story bem à vista (Walter, 27/12/2026: "ta mal visado... poderia ficar mais visivel em cima"). */
@@ -202,8 +211,7 @@ function Grade({ g }: { g: Galeria }) {
                   f.w / f.h > 2.1 ? "aspect-[2/1]" : "aspect-square")}>
                 {/* Imagem solta no quadro (Walter, 27/12/2026: "olha como ta zoado"): a seta em pé
                     tinha altura própria e esticava a célula, abrindo buracos na grade. */}
-                <img src={urlFigurinha(f.id)} alt={f.nome} width={f.w} height={f.h} loading="lazy" draggable={false}
-                  className="absolute inset-0 m-auto h-[80%] w-[80%] object-contain select-none pointer-events-none" />
+                <ImgFigurinha id={f.id} nome={f.nome} w={f.w} h={f.h} cor={g.cor} />
                 {g.copiada === f.id && (
                   <span className="absolute inset-0 rounded-2xl bg-emerald-600/85 text-white flex flex-col items-center justify-center gap-0.5 text-[0.75rem] font-bold">
                     <Check className="h-6 w-6" strokeWidth={3} /> Copiada

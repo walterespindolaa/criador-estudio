@@ -24,8 +24,8 @@ import {
   type CategoriaFigurinha, type EstiloFigurinha,
 } from "@/lib/figurinhas";
 import { COLECOES, FAMILIAS, acharModelo, paraPng, type Modelo } from "@/modules/figurinhas/nucleo";
-import { BotaoFavorita, Chips, EditorFigurinha, GradeEditaveis, OpcaoLogo, useMarca, type Ajuste, type FiltroEditaveis } from "./FigurinhaEditavel";
-import { carregarImagem, copiarImagem, entregarImagem, registrarCopia, fundoFigurinha, marcarRecente, usePessoal } from "./figurinhasApoio";
+import { BotaoFavorita, Chips, LinhaCores, EditorFigurinha, GradeEditaveis, OpcaoLogo, useMarca, type Ajuste, type FiltroEditaveis } from "./FigurinhaEditavel";
+import { recolorir, carregarImagem, copiarImagem, entregarImagem, registrarCopia, fundoFigurinha, marcarRecente, usePessoal } from "./figurinhasApoio";
 
 const STORY_W = 1080, STORY_H = 1920;
 
@@ -43,6 +43,9 @@ interface Item {
   rot: number;
   /** figurinha de texto: modelo e ajuste, pra reabrir no editor */
   texto?: { modeloId: string } & Ajuste;
+  /** imagem sem cor trocada (a src pode ser a recolorida) e a cor escolhida */
+  base?: string;
+  cor?: string | null;
 }
 
 /* Walter, 27/12/2026 (revisão): trocar de aba apagava o story montado. A montagem fica
@@ -235,11 +238,28 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
   };
   const tirar = (uid: string) => { setItens((v) => v.filter((i) => i.uid !== uid)); setSel(null); };
 
+  /* Walter, 27/12/2026: "ta dando dupla inserção quando eu clico e escolho a figurinha". O toque
+     esperava a imagem carregar com o seletor ainda aberto, e o segundo toque entrava também.
+     Agora o seletor fecha no primeiro toque e uma trava segura até a figurinha entrar. */
+  const pondo = useRef(false);
   const adicionarPronta = async (id: string) => {
-    marcarRecente(id);
-    const img = await carregarImagem(urlFigurinha(id));
-    adicionar(urlFigurinha(id), img.height / img.width, img.width / img.height > 2.1 ? 0.6 : 0.36);
+    if (pondo.current) return;
+    pondo.current = true;
     setEscolhendo(null);
+    try {
+      marcarRecente(id);
+      const img = await carregarImagem(urlFigurinha(id));
+      adicionar(urlFigurinha(id), img.height / img.width, img.width / img.height > 2.1 ? 0.6 : 0.36);
+    } finally { window.setTimeout(() => { pondo.current = false; }, 350); }
+  };
+
+  /* Cor da figurinha selecionada (Walter, 27/12/2026: "quando selecionar e segurar a figurinha
+     mostrar tanto a parte de excluir ali na lixeira embaixo quanto tambem de alterar a cor"). */
+  const pintar = async (it: Item, cor: string | null) => {
+    const base = it.base ?? it.src;
+    if (!cor) { mudar(it.uid, { src: base, base, cor: null }); return; }
+    try { mudar(it.uid, { src: await recolorir(base, cor), base, cor }); }
+    catch { toast.error("Não deu pra trocar a cor dessa figurinha."); }
   };
 
   const adicionarLogo = () => {
@@ -464,7 +484,15 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
                   className="flex h-8 items-center gap-1 rounded-full px-3 text-[0.8125rem] font-bold active:bg-white/15"><Pencil className="h-4 w-4" /> Texto</button>
               )}
               <button type="button" onClick={() => duplicar(atual)} className="flex h-8 items-center gap-1 rounded-full px-3 text-[0.8125rem] font-bold active:bg-white/15"><CopyPlus className="h-4 w-4" /> Duplicar</button>
-              <button type="button" aria-label="Tirar a figurinha" onClick={() => tirar(atual.uid)} className="flex h-8 w-8 items-center justify-center rounded-full active:bg-white/15"><Trash2 className="h-4 w-4" /></button>
+            </div>
+          )}
+
+          {/* figurinha selecionada: cores e lixeira embaixo */}
+          {etapa === "editar" && atual && !arrastando && (
+            <div className="absolute inset-x-3 bottom-4 flex items-center gap-2 rounded-full bg-black/45 py-1.5 pl-4 pr-1.5 backdrop-blur-md" onPointerDown={(e) => e.stopPropagation()}>
+              <div className="min-w-0 flex-1"><LinhaCores escuro valor={atual.cor ?? null} onChange={(c) => void pintar(atual, c)} /></div>
+              <button type="button" aria-label="Tirar a figurinha" onClick={() => tirar(atual.uid)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white/10 active:bg-white/25"><Trash2 className="h-5 w-5" /></button>
             </div>
           )}
 
@@ -595,9 +623,9 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
           const src = c.toDataURL("image/png"), razao = c.height / c.width, texto = { modeloId: id, ...ajuste };
           if (editando) {
             // mantém lugar e giro; a largura acompanha o texto novo na mesma escala
-            setItens((v) => v.map((i) => (i.uid === editando ? { ...i, src, razao, texto } : i)));
+            setItens((v) => v.map((i) => (i.uid === editando ? { ...i, src, razao, texto, base: undefined, cor: null } : i)));
             setEditando(null);
-          } else { adicionar(src, razao, 0.42, texto); setEscolhendo(null); }
+          } else if (!pondo.current) { pondo.current = true; adicionar(src, razao, 0.42, texto); setEscolhendo(null); window.setTimeout(() => { pondo.current = false; }, 350); }
         }} />
     </div>
   );
