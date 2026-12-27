@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BarChart3, Copy, Check, Lightbulb, Repeat2, Video, Instagram, ExternalLink, Bookmark, Sticker } from "lucide-react";
+import { ArrowRight, BarChart3, Copy, Check, Lightbulb, Repeat2, Video, Instagram, ExternalLink, Bookmark, Camera, Sticker } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,7 +27,7 @@ import { FirstStepsPanel } from "@/components/dashboard/FirstStepsPanel";
 import { WhoYouAre } from "@/components/dashboard/WhoYouAre";
 import { CapturaRapidaDialog } from "@/components/dashboard/CapturaRapidaDialog";
 import { VitrineStudio } from "@/components/dashboard/AtalhosInicio";
-import { urlFigurinha } from "@/lib/figurinhas";
+import { aquecerCamera } from "@/components/stories/MontarStory";
 import { NumerosInstagram, PolaroidMaisFuncionou, useResumoInstagram } from "@/components/dashboard/InstagramPulse";
 import { AtalhoInicio, CardInicio, CARTAO_INICIO, FaixaTrava, HojeDoCriador, SemanaDoCriador, type PostSemana } from "@/components/dashboard/InicioBlocos";
 import { RepurposeSheet } from "@/components/kanban/RepurposeSheet";
@@ -230,22 +230,29 @@ const Dashboard = () => {
             </div>
             <div className="grid grid-cols-3 lg:flex gap-1.5 sm:gap-2 lg:gap-2.5" data-tour="dash-atalhos">{atalhos}</div>
           </div>
-          {/* Figurinhas pra colar no story (Walter, 24/12/2026: "mais facil acesso
-              par o dia a dia"). Faixa e não 4º atalho: com 4, "Referências" corta
-              no celular (02/12/2026). */}
-          <button type="button" onClick={() => navigate("/app/figurinhas")} aria-label="Figurinhas pra colar no story"
-            className="flex items-center gap-3 rounded-xl border-2 border-foreground bg-gradient-to-r from-stone-600 to-stone-700 text-white pl-3.5 pr-2 h-14 shadow-[2px_3px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform text-left">
-            <Sticker className="h-4 w-4 shrink-0" strokeWidth={2.25} />
-            <span className="min-w-0 flex-1">
-              <b className="block truncate text-[0.875rem] font-body font-extrabold leading-tight">Figurinhas pra colar</b>
-              <small className="block truncate text-[0.71875rem] font-body text-white/75 leading-tight">toca, copia e cola no story</small>
-            </span>
-            <span className="shrink-0 flex items-center -space-x-2" aria-hidden>
-              {["mod-mood", "cri-flores", "sextou"].map((id, i) => (
-                <img key={id} src={urlFigurinha(id)} alt="" loading="lazy" className="h-11 w-11 object-contain" style={{ transform: `rotate(${(i - 1) * 8}deg)` }} />
-              ))}
-            </span>
-          </button>
+          {/* Stories no Início (Walter, 27/12/2026: "essa parte ali dos stories no menu inicial precisa
+              ser melhorado"). Antes era uma faixa cinza só com Figurinhas; agora são duas portas lado a lado,
+              no mesmo traço dos atalhos: montar o story com a câmera (a câmera já começa a ligar no toque)
+              e a galeria de figurinhas, com três miniaturas nos fundos claros da galeria. */}
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2" aria-label="Stories">
+            <button type="button" onPointerDown={aquecerCamera} onClick={() => { aquecerCamera(); navigate("/app/figurinhas?abrir=montar"); }}
+              aria-label="Montar story com a sua foto"
+              className="flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-foreground bg-primary px-2 text-center text-white shadow-[2px_3px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform sm:flex-row sm:justify-start sm:gap-2 sm:px-3.5 sm:text-left">
+              <Camera className="h-4 w-4 shrink-0" strokeWidth={2.25} />
+              <span className="min-w-0 max-w-full">
+                <b className="block truncate text-[0.8125rem] font-body font-extrabold leading-tight">Montar story</b>
+                <small className="hidden truncate text-[0.6875rem] font-body leading-tight text-white/85 sm:block">foto + figurinhas, salva pronto</small>
+              </span>
+            </button>
+            <button type="button" onClick={() => navigate("/app/figurinhas")} aria-label="Figurinhas pra colar no story"
+              className="flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-foreground bg-[#E9E2FF] px-2 text-center text-foreground shadow-[2px_3px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform sm:flex-row sm:justify-start sm:gap-2 sm:px-3.5 sm:text-left">
+              <Sticker className="h-4 w-4 shrink-0" strokeWidth={2.25} />
+              <span className="min-w-0 max-w-full">
+                <b className="block truncate text-[0.8125rem] font-body font-extrabold leading-tight">Figurinhas</b>
+                <small className="hidden truncate text-[0.6875rem] font-body leading-tight opacity-75 sm:block">toca, copia e cola no story</small>
+              </span>
+            </button>
+          </div>
           <FaixaTrava contagem={travas} onAbrir={abrirTrava} />
         </section>
 

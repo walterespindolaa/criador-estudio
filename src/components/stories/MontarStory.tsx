@@ -13,16 +13,19 @@
    selecionar a foto"): primeiro a câmera (ou o rolo), depois a foto ocupa a tela com as
    ferramentas na lateral direita. Segurar a figurinha não abre mais o menu de imagem do
    iPhone (Compartilhar, Copiar...): o dedo só arrasta. Pra tirar, arrasta até a lixeira. */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Camera, Copy, CopyPlus, Download, ImagePlus, Pencil, RefreshCw, Sticker, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FIGURINHAS, urlFigurinha } from "@/lib/figurinhas";
-import { acharModelo, paraPng, type Modelo } from "@/modules/figurinhas/nucleo";
-import { EditorFigurinha, GradeEditaveis, OpcaoLogo, useMarca, type Ajuste } from "./FigurinhaEditavel";
-import { carregarImagem, copiarImagem, entregarImagem, registrarCopia, fundoFigurinha } from "./figurinhasApoio";
+import {
+  CATEGORIAS_FIGURINHA, ESTILOS_FIGURINHA, FIGURINHAS, urlFigurinha,
+  type CategoriaFigurinha, type EstiloFigurinha,
+} from "@/lib/figurinhas";
+import { COLECOES, FAMILIAS, acharModelo, paraPng, type Modelo } from "@/modules/figurinhas/nucleo";
+import { BotaoFavorita, Chips, EditorFigurinha, GradeEditaveis, OpcaoLogo, useMarca, type Ajuste, type FiltroEditaveis } from "./FigurinhaEditavel";
+import { carregarImagem, copiarImagem, entregarImagem, registrarCopia, fundoFigurinha, marcarRecente, usePessoal } from "./figurinhasApoio";
 
 const STORY_W = 1080, STORY_H = 1920;
 
@@ -73,25 +76,66 @@ async function desenharStory(itens: Item[], foto: string | null): Promise<HTMLCa
 }
 
 /** Câmera ao vivo do aparelho. Sem permissão ou sem câmera, avisa e oferece o rolo. */
+/* CÂMERA SEM ESPERA (Walter, 27/12/2026: "olha o delay na camera"). A gravação mostrava
+   ~1 s de tela preta e depois o vídeo pequeno no meio antes de encher a tela. Três ajustes:
+   1) a câmera começa a ligar no toque do botão Montar story (aquecerCamera), antes da tela abrir;
+   2) o fluxo fica guardado aqui fora, então voltar pra câmera, ou reabrir logo, é na hora;
+   3) o vídeo só aparece quando o primeiro quadro chega (o WebKit desenha pequeno antes disso).
+   O fluxo é desligado 20 s depois de sair da câmera, pra não deixar a luz verde acesa à toa.
+   Não é coisa do PWA: o app (Capacitor) usa o mesmo WebKit e teria o mesmo atraso. */
+const cameraGuardada: { frente: boolean; fluxo: Promise<MediaStream> | null; desligar?: number } = { frente: false, fluxo: null };
+
+function pedirCamera(frente: boolean): Promise<MediaStream> {
+  window.clearTimeout(cameraGuardada.desligar);
+  if (cameraGuardada.fluxo && cameraGuardada.frente === frente) return cameraGuardada.fluxo;
+  soltarCamera();
+  cameraGuardada.frente = frente;
+  const p = navigator.mediaDevices.getUserMedia({ video: { facingMode: frente ? "user" : "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+  cameraGuardada.fluxo = p;
+  p.catch(() => { if (cameraGuardada.fluxo === p) cameraGuardada.fluxo = null; });
+  return p;
+}
+
+function soltarCamera() {
+  window.clearTimeout(cameraGuardada.desligar);
+  const p = cameraGuardada.fluxo;
+  cameraGuardada.fluxo = null;
+  void p?.then((f) => f.getTracks().forEach((t) => t.stop())).catch(() => {});
+}
+
+/** Chamado no toque do botão que abre o montador: ganha o tempo de ligar a câmera. */
+export function aquecerCamera() {
+  if (memoria.foto || !navigator.mediaDevices?.getUserMedia) return; // vai abrir direto na edição
+  void pedirCamera(false).catch(() => {});
+}
+
 function useCamera(ligada: boolean, frente: boolean) {
   const video = useRef<HTMLVideoElement>(null);
   const [estado, setEstado] = useState<"ligando" | "pronta" | "sem">("ligando");
+  const [quadro, setQuadro] = useState(false);
   useEffect(() => {
     if (!ligada) return;
-    let fluxo: MediaStream | null = null, vivo = true;
-    setEstado("ligando");
+    let vivo = true;
+    setEstado("ligando"); setQuadro(false);
     if (!navigator.mediaDevices?.getUserMedia) { setEstado("sem"); return; }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: frente ? "user" : "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+    pedirCamera(frente)
       .then((f) => {
-        if (!vivo) { f.getTracks().forEach((t) => t.stop()); return; }
-        fluxo = f;
-        if (video.current) { video.current.srcObject = f; void video.current.play().catch(() => {}); }
+        if (!vivo) return;
+        const v = video.current;
+        if (v && v.srcObject !== f) v.srcObject = f;
+        void v?.play().catch(() => {});
         setEstado("pronta");
       })
       .catch((e) => { console.warn("[montar story] câmera", e); if (vivo) setEstado("sem"); });
-    return () => { vivo = false; fluxo?.getTracks().forEach((t) => t.stop()); };
+    return () => {
+      vivo = false;
+      window.clearTimeout(cameraGuardada.desligar);
+      cameraGuardada.desligar = window.setTimeout(soltarCamera, 20000);
+    };
   }, [ligada, frente]);
-  return { video, estado };
+  // fechou o montador: desliga já
+  useEffect(() => () => soltarCamera(), []);
+  return { video, estado, quadro, aoQuadro: () => setQuadro(true) };
 }
 
 export function MontarStory({ onFechar }: { onFechar: () => void }) {
@@ -102,6 +146,21 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
   const [itens, setItens] = useState<Item[]>(memoria.itens);
   const [sel, setSel] = useState<string | null>(null);
   const [escolhendo, setEscolhendo] = useState<null | "prontas" | "texto">(null);
+  // Walter, 27/12/2026: "cade os filtros na hora de colocar as figurinhas montando o stories?".
+  // Os mesmos da galeria: recentes, favoritas, estilo e tema (prontas); coleção e tipo (com texto).
+  const [filtroPronta, setFiltroPronta] = useState<EstiloFigurinha | "todos" | "recentes" | "favoritas">("todos");
+  const [temaPronta, setTemaPronta] = useState<CategoriaFigurinha | "todas">("todas");
+  const [filtroTexto, setFiltroTexto] = useState<FiltroEditaveis>("todas");
+  const pessoal = usePessoal();
+  const prontasVisiveis = useMemo(() => {
+    let genero = "todos";
+    try { genero = localStorage.getItem("cria:figurinhas:genero") ?? "todos"; } catch { /* sem armazenamento */ }
+    if (filtroPronta === "recentes" || filtroPronta === "favoritas")
+      return pessoal[filtroPronta].map((id) => FIGURINHAS.find((f) => f.id === id)).filter((f): f is (typeof FIGURINHAS)[number] => !!f);
+    return FIGURINHAS.filter((f) => (filtroPronta === "todos" || f.estilo === filtroPronta)
+      && (temaPronta === "todas" || f.categoria === temaPronta)
+      && (genero === "todos" || !f.genero || f.genero === genero));
+  }, [filtroPronta, temaPronta, pessoal]);
   const [modelo, setModelo] = useState<Modelo | null>(null);
   // figurinha de texto reaberta pra editar (uid do item no palco)
   const [editando, setEditando] = useState<string | null>(null);
@@ -109,6 +168,11 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
   // arrastando uma figurinha: aparece a lixeira; em cima dela, solta e some
   const [arrastando, setArrastando] = useState(false);
   const [naLixeira, setNaLixeira] = useState(false);
+  // Guias como no Instagram (Walter, 27/12/2026: "a pessoa tem q saber igual no instagram se ela
+  // esta alinhada"). Perto do meio a figurinha gruda no centro e aparece a linha; perto de 0°,
+  // 90°, 180° o giro fica reto e aparece a linha do giro. Um toquinho de vibração ao grudar.
+  const [guias, setGuias] = useState({ v: false, h: false, giro: false, y: 0.5 });
+  const guiasAntes = useRef({ v: false, h: false, giro: false });
   const palco = useRef<HTMLDivElement>(null);
   const lixeira = useRef<HTMLDivElement>(null);
   const inputFoto = useRef<HTMLInputElement>(null);
@@ -157,6 +221,7 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
   const tirar = (uid: string) => { setItens((v) => v.filter((i) => i.uid !== uid)); setSel(null); };
 
   const adicionarPronta = async (id: string) => {
+    marcarRecente(id);
     const img = await carregarImagem(urlFigurinha(id));
     adicionar(urlFigurinha(id), img.height / img.width, img.width / img.height > 2.1 ? 0.6 : 0.36);
     setEscolhendo(null);
@@ -200,6 +265,23 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
     }
   };
 
+  /** Gruda no centro e no giro reto; acende as guias e vibra só na hora que gruda. */
+  const alinhar = (x: number, y: number, rot: number | null, r: DOMRect) => {
+    const perto = 7; // px na tela
+    const v = Math.abs(x - 0.5) * r.width < perto, h = Math.abs(y - 0.5) * r.height < perto;
+    let giro = false, rotFinal = rot;
+    if (rot !== null) {
+      const reto = Math.round(rot / 90) * 90;
+      if (Math.abs(rot - reto) < 4) { rotFinal = reto; giro = true; }
+    }
+    const antes = guiasAntes.current;
+    if (((v && !antes.v) || (h && !antes.h) || (giro && !antes.giro)) && navigator.vibrate) navigator.vibrate(8);
+    guiasAntes.current = { v, h, giro };
+    const yFinal = h ? 0.5 : y;
+    setGuias({ v, h, giro, y: yFinal });
+    return { x: v ? 0.5 : x, y: yFinal, rot: rotFinal };
+  };
+
   const mover = (e: React.PointerEvent, uid: string) => {
     if (!toques.current.has(e.pointerId) || !inicio.current) return;
     const p = pontoNoPalco(e);
@@ -210,12 +292,14 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
       const dx = (b.x - a.x) * p.r.width, dy = (b.y - a.y) * p.r.height;
       const k = Math.hypot(dx, dy) / ini.dist, giro = ((Math.atan2(dy, dx) - ini.ang) * 180) / Math.PI;
       const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
-      mudar(uid, { larg: Math.min(1.6, Math.max(0.06, ini.item.larg * k)), rot: ini.item.rot + giro, x: ini.item.x + (cx - ini.cx), y: ini.item.y + (cy - ini.cy) });
+      const a2 = alinhar(ini.item.x + (cx - ini.cx), ini.item.y + (cy - ini.cy), ini.item.rot + giro, p.r);
+      mudar(uid, { larg: Math.min(1.6, Math.max(0.06, ini.item.larg * k)), rot: a2.rot ?? ini.item.rot, x: a2.x, y: a2.y });
       setNaLixeira(false);
     } else if (pts.length === 1) {
       const dx = p.x - ini.cx, dy = p.y - ini.cy;
       if (!arrastando && Math.hypot(dx * p.r.width, dy * p.r.height) > 6) setArrastando(true);
-      mudar(uid, { x: ini.item.x + dx, y: ini.item.y + dy });
+      const a1 = alinhar(ini.item.x + dx, ini.item.y + dy, null, p.r);
+      mudar(uid, { x: a1.x, y: a1.y });
       setNaLixeira(emCimaDaLixeira(e));
     }
   };
@@ -225,20 +309,35 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
     toques.current.delete(e.pointerId);
     const it = itens.find((i) => i.uid === uid);
     if (it && palco.current) recomecar(it, palco.current.getBoundingClientRect());
-    if (!toques.current.size) { inicio.current = null; setArrastando(false); setNaLixeira(false); }
+    if (!toques.current.size) {
+      inicio.current = null; setArrastando(false); setNaLixeira(false);
+      setGuias({ v: false, h: false, giro: false, y: 0.5 }); guiasAntes.current = { v: false, h: false, giro: false };
+    }
     if (jogarFora) { tirar(uid); if (navigator.vibrate) navigator.vibrate(12); }
   };
 
   /* ── saídas ─────────────────────────────────────────────── */
-  const salvarPronto = async () => {
-    if (!foto || ocupado) return;
+  const salvarPronto = async (): Promise<boolean> => {
+    if (!foto || ocupado) return false;
     setOcupado(true);
     try {
       const blob = await paraPng(await desenharStory(itens, foto));
       const r = await entregarImagem(blob, "story-cria.png", "Story montado no Cria");
-      if (r !== "cancelada") { registrarCopia("story-pronto", true); toast.success("Story salvo", { description: "No Instagram, escolhe essa imagem da galeria." }); }
+      if (r !== "cancelada") { registrarCopia("story-pronto", true); toast.success("Story salvo", { description: "No Instagram, escolhe essa imagem da galeria." }); return true; }
     } catch (e) { console.error("[montar story]", e); toast.error("Não deu pra salvar. Tenta de novo."); }
     finally { setOcupado(false); }
+    return false;
+  };
+
+  /* Sair com story aberto (Walter, 27/12/2026: "clico no X pra sair, ele sai mas nao pergunta se é
+     pra salvar ou descartar... e ai quando eu clico de novo ele reabre"). Agora o X pergunta, como
+     no Instagram. Descartar limpa a memória: o próximo Montar story abre na câmera. */
+  const [perguntaSair, setPerguntaSair] = useState(false);
+  const descartar = () => {
+    if (memoria.foto?.startsWith("blob:")) URL.revokeObjectURL(memoria.foto);
+    memoria.foto = null; memoria.itens = [];
+    setPerguntaSair(false);
+    onFechar();
   };
 
   const copiarCamada = async () => {
@@ -285,7 +384,8 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
           className="relative h-full max-w-full aspect-[9/16] overflow-hidden rounded-[22px] bg-neutral-900 touch-none">
           {etapa === "camera" ? (
             <>
-              <video ref={cam.video} playsInline muted autoPlay className={cn("absolute inset-0 h-full w-full object-cover", frente && "-scale-x-100")} />
+              <video ref={cam.video} playsInline muted autoPlay onPlaying={cam.aoQuadro} onLoadedData={cam.aoQuadro}
+                className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-150", cam.quadro ? "opacity-100" : "opacity-0", frente && "-scale-x-100")} />
               {cam.estado === "sem" && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-8 text-center">
                   <Camera className="h-9 w-9 text-white/80" />
@@ -308,10 +408,22 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
             </>
           )}
 
+          {/* guias de alinhamento (só enquanto mexe numa figurinha) */}
+          {etapa === "editar" && (
+            <div aria-hidden className="pointer-events-none absolute inset-0">
+              {guias.v && <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-sky-300 shadow-[0_0_3px_rgba(0,0,0,.35)]" />}
+              {guias.h && <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-sky-300 shadow-[0_0_3px_rgba(0,0,0,.35)]" />}
+              {guias.giro && sel && (() => {
+                const it = itens.find((i) => i.uid === sel);
+                return it ? <div className="absolute inset-x-0 h-px bg-amber-300/90 shadow-[0_0_3px_rgba(0,0,0,.35)]" style={{ top: `${it.y * 100}%`, transform: `rotate(${it.rot}deg)` }} /> : null;
+              })()}
+            </div>
+          )}
+
           {/* topo: fechar à esquerda */}
           {!arrastando && (
-            <button type="button" aria-label={etapa === "editar" ? "Voltar pra câmera" : "Fechar"} onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => (etapa === "editar" && !itens.length ? setEtapa("camera") : onFechar())}
+            <button type="button" aria-label={etapa === "editar" ? "Sair do story" : "Fechar"} onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => (etapa === "editar" && foto ? setPerguntaSair(true) : onFechar())}
               className={cn(vidro, "absolute left-3 top-3 h-10 w-10")}>
               <X className="h-6 w-6" strokeWidth={2} />
             </button>
@@ -382,24 +494,80 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
         </div>
       )}
 
+      <Dialog open={perguntaSair} onOpenChange={setPerguntaSair}>
+        <DialogContent className="max-w-xs rounded-[24px] p-5 text-center top-1/2 -translate-y-1/2">
+          <DialogHeader className="space-y-1 text-center sm:text-center">
+            <DialogTitle className="font-display text-lg">Sair do story?</DialogTitle>
+            <DialogDescription className="text-[0.8125rem]">Se descartar, a foto e as figurinhas somem.</DialogDescription>
+          </DialogHeader>
+          <div className="mt-2 flex flex-col gap-2">
+            <button type="button" disabled={ocupado} onClick={async () => { if (await salvarPronto()) descartar(); }}
+              className="h-11 rounded-full bg-foreground text-[0.875rem] font-bold text-background active:scale-[.98] disabled:opacity-50">
+              {ocupado ? "Gerando…" : "Salvar e sair"}
+            </button>
+            <button type="button" onClick={descartar}
+              className="h-11 rounded-full border text-[0.875rem] font-bold text-red-600 active:scale-[.98]">
+              Descartar
+            </button>
+            <button type="button" onClick={() => setPerguntaSair(false)}
+              className="h-10 rounded-full text-[0.8125rem] font-bold text-muted-foreground">
+              Continuar editando
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!escolhendo} onOpenChange={(v) => { if (!v) setEscolhendo(null); }}>
         <DialogContent className="flex flex-col gap-0 p-0 max-w-lg h-[80dvh] w-full">
           <DialogHeader className="px-4 pt-4 pb-2 text-left space-y-1 border-b">
             <DialogTitle className="font-display text-lg">{escolhendo === "texto" ? "Figurinha com o seu texto" : "Figurinha pronta"}</DialogTitle>
             <DialogDescription className="text-[0.8125rem]">{escolhendo === "texto" ? "Escolhe o modelo e escreve. Depois arrasta no story." : "Toca numa e ela entra no story."}</DialogDescription>
             {!marca.logoSrc && <OpcaoLogo marca={marca} compacta />}
+            <div role="tablist" aria-label="Coleção" className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
+              {(["prontas", "texto"] as const).map((k) => (
+                <button key={k} type="button" role="tab" aria-selected={escolhendo === k} onClick={() => setEscolhendo(k)}
+                  className={cn("h-8 rounded-full text-[0.8125rem] font-bold transition-colors", escolhendo === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
+                  {k === "prontas" ? "Prontas" : "Com seu texto"}
+                </button>
+              ))}
+            </div>
+            {escolhendo === "texto" ? (
+              <Chips<FiltroEditaveis> rotulo="Tipo" valor={filtroTexto} onChange={setFiltroTexto}
+                opcoes={[{ id: "todas" as const, nome: "Todos" }, { id: "recentes" as const, nome: "Recentes" }, { id: "favoritas" as const, nome: "Favoritas" }, ...COLECOES, ...FAMILIAS]} />
+            ) : (
+              <>
+                <Chips<EstiloFigurinha | "todos" | "recentes" | "favoritas"> rotulo="Estilo" valor={filtroPronta} onChange={setFiltroPronta}
+                  opcoes={[{ id: "todos" as const, nome: "Todos os estilos" }, { id: "recentes" as const, nome: "Recentes" }, { id: "favoritas" as const, nome: "Favoritas" }, ...ESTILOS_FIGURINHA]} />
+                {filtroPronta !== "recentes" && filtroPronta !== "favoritas" && (
+                  <Chips<CategoriaFigurinha | "todas"> rotulo="Tema" valor={temaPronta} onChange={setTemaPronta}
+                    opcoes={[{ id: "todas" as const, nome: "Todos os temas" }, ...CATEGORIAS_FIGURINHA]} />
+                )}
+              </>
+            )}
           </DialogHeader>
           <div className="flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {escolhendo === "texto" ? <GradeEditaveis filtro="todas" onEscolher={(m) => { setModelo(m); }} /> : (
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-4">
-                {FIGURINHAS.map((f) => (
-                  <button key={f.id} type="button" onClick={() => void adicionarPronta(f.id)} aria-label={`Pôr ${f.nome}`}
-                    style={fundoFigurinha(f.id)}
-                    className="relative overflow-hidden rounded-[18px] aspect-square active:scale-95">
-                    <img src={urlFigurinha(f.id)} alt={f.nome} loading="lazy" className="absolute inset-0 m-auto h-[80%] w-[80%] object-contain pointer-events-none" />
-                  </button>
-                ))}
-              </div>
+            {escolhendo === "texto" ? <GradeEditaveis filtro={filtroTexto} onEscolher={(m) => { setModelo(m); }} /> : (
+              <>
+                {prontasVisiveis.length === 0 && (
+                  <p className="pt-10 px-6 text-center text-sm text-muted-foreground">
+                    {filtroPronta === "favoritas" ? "Toca no coração de uma figurinha pra ela morar aqui."
+                      : filtroPronta === "recentes" ? "As figurinhas que você usar aparecem aqui."
+                      : "Nenhuma figurinha desse estilo nesse tema."}
+                  </p>
+                )}
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-4">
+                  {prontasVisiveis.map((f) => (
+                    <div key={f.id} className="relative">
+                      <button type="button" onClick={() => void adicionarPronta(f.id)} aria-label={`Pôr ${f.nome}`}
+                        style={fundoFigurinha(f.id)}
+                        className="relative w-full overflow-hidden rounded-[18px] aspect-square active:scale-95">
+                        <img src={urlFigurinha(f.id)} alt={f.nome} loading="lazy" className="absolute inset-0 m-auto h-[80%] w-[80%] object-contain pointer-events-none" />
+                      </button>
+                      <BotaoFavorita id={f.id} nome={f.nome} />
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </div>
         </DialogContent>

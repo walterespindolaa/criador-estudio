@@ -2,8 +2,8 @@
    troca as palavras, a cor (inclusive a da marca dela) e decide se a logo vai
    junto; o PNG sai na hora, transparente, pronto pra colar no story.
    O desenho vem do núcleo portátil (o mesmo que vai pro Vetor); aqui é só tela. */
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Heart, ImagePlus, Plus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Check, Heart, ImagePlus, Moon, Pipette, Plus, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -60,6 +60,24 @@ function Miniatura({ m, prontas }: { m: Modelo; prontas: boolean }) {
   }, [m, prontas]);
   return src ? <img src={src} alt={m.nome} className="max-h-full max-w-full object-contain select-none pointer-events-none" draggable={false} />
     : <span className="h-8 w-16 rounded bg-white/20 animate-pulse" />;
+}
+
+/** Linha de filtro que rola de lado no celular. */
+export function Chips<T extends string>({ rotulo, valor, onChange, opcoes, forte, depois }: {
+  rotulo: string; valor: T; onChange: (v: T) => void; opcoes: { id: T; nome: string }[]; forte?: boolean; depois?: ReactNode;
+}) {
+  return (
+    <div className="-mx-4 px-4 pt-2 flex items-center gap-1.5 overflow-x-auto scrollbar-none" role="tablist" aria-label={rotulo}>
+      {opcoes.map((o) => (
+        <button key={o.id} type="button" role="tab" aria-selected={valor === o.id} onClick={() => onChange(o.id)}
+          className={cn("shrink-0 rounded-full border px-3 text-[0.8125rem] font-bold transition-colors", forte ? "h-8" : "h-7",
+            valor === o.id ? (forte ? "bg-primary text-primary-foreground border-primary" : "bg-foreground text-background border-foreground") : "bg-card text-foreground hover:bg-muted")}>
+          {o.nome}
+        </button>
+      ))}
+      {depois}
+    </div>
+  );
 }
 
 /** Coração no canto da figurinha: marca e desmarca favorita. Fica por cima do botão da célula. */
@@ -156,20 +174,45 @@ export function OpcaoLogo({ marca, compacta }: { marca: Marca; compacta?: boolea
 }
 
 /** Bolinhas de cor: paletas fixas + a cor da marca (com seletor). */
+/* Cores do editor (Walter, 27/12/2026: "melhore o editor de texto das figurinhas, a parte das
+   cores q mostra"). Antes eram bolinhas cortadas na diagonal, difíceis de ler. Agora cada cor é uma
+   amostra de verdade: "Aa" na cor do texto, a bolinha do destaque e o nome embaixo. */
 function Cores({ paletaId, onPaleta, marca }: { paletaId: string; onPaleta: (id: string) => void; marca: Marca }) {
+  // quase toda paleta tem texto branco: o fundo da amostra é a cor de destaque dela, senão ficam iguais
+  const amostra = (p: { id: string; tinta: string; destaque: string }) => {
+    if (p.id === "branco") return FUNDO_PREVIA;
+    if (p.tinta !== "#FFFFFF" && p.tinta !== "#FBF3EC") return { background: "linear-gradient(150deg,#FBF8F4,#EEE7DE)" };
+    return { background: `linear-gradient(150deg, ${p.destaque}, color-mix(in srgb, ${p.destaque} 78%, black))` };
+  };
+  const atual = paletaId === "marca" ? "Minha cor" : PALETAS.find((p) => p.id === paletaId)?.nome ?? "";
   return (
-    <div className="flex items-center gap-2 overflow-x-auto scrollbar-none -mx-1 px-1 py-1" role="radiogroup" aria-label="Cor">
-      {PALETAS.map((p) => (
-        <button key={p.id} type="button" role="radio" aria-checked={paletaId === p.id} aria-label={p.nome} onClick={() => onPaleta(p.id)}
-          className={cn("h-9 w-9 shrink-0 rounded-full border-2 transition-transform", paletaId === p.id ? "border-primary scale-110" : "border-transparent")}
-          style={{ background: `linear-gradient(135deg, ${p.tinta === "#FFFFFF" ? p.destaque : p.tinta} 50%, ${p.fundo} 50%)`, boxShadow: "inset 0 0 0 1px rgba(0,0,0,.12)" }} />
-      ))}
-      <label className={cn("relative h-9 shrink-0 rounded-full border-2 pl-1 pr-3 flex items-center gap-1.5 text-[0.75rem] font-bold cursor-pointer", paletaId === "marca" ? "border-primary" : "border-border")}>
-        <span className="h-6 w-6 rounded-full" style={{ background: marca.cor }} />
-        Minha cor
-        <input type="color" value={marca.cor} className="absolute inset-0 opacity-0 cursor-pointer" aria-label="Escolher a cor da minha marca"
-          onChange={(e) => { marca.setCor(e.target.value); onPaleta("marca"); }} onClick={() => onPaleta("marca")} />
-      </label>
+    <div>
+      <p className="mb-1.5 text-[0.75rem] font-bold text-muted-foreground">Cor <span className="font-normal">· {atual}</span></p>
+      <div className="-mx-4 flex gap-2.5 overflow-x-auto scrollbar-none px-4 pb-1" role="radiogroup" aria-label="Cor">
+        {PALETAS.map((p) => {
+          const on = paletaId === p.id;
+          return (
+            <button key={p.id} type="button" role="radio" aria-checked={on} aria-label={p.nome} onClick={() => onPaleta(p.id)}
+              className="flex w-14 shrink-0 flex-col items-center gap-1">
+              <span style={amostra(p)}
+                className={cn("relative flex h-14 w-14 items-center justify-center rounded-2xl transition-all", on ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "ring-1 ring-black/5")}>
+                <span className="font-display text-[1.375rem] font-extrabold leading-none" style={{ color: p.tinta }}>Aa</span>
+                <span className="absolute bottom-1.5 right-1.5 h-2.5 w-2.5 rounded-full ring-1 ring-white/70" style={{ background: p.id === "branco" || p.id === "preto" ? p.destaque : p.fundo }} />
+              </span>
+              <span className={cn("text-[0.6875rem] leading-none", on ? "font-bold text-foreground" : "text-muted-foreground")}>{p.nome}</span>
+            </button>
+          );
+        })}
+        <label className="flex w-14 shrink-0 cursor-pointer flex-col items-center gap-1">
+          <span className={cn("relative flex h-14 w-14 items-center justify-center rounded-2xl transition-all", paletaId === "marca" ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "ring-1 ring-black/5")}
+            style={{ background: marca.cor }}>
+            <Pipette className="h-5 w-5 text-white drop-shadow" />
+            <input type="color" value={marca.cor} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Escolher a cor da minha marca"
+              onChange={(e) => { marca.setCor(e.target.value); onPaleta("marca"); }} onClick={() => onPaleta("marca")} />
+          </span>
+          <span className={cn("text-[0.6875rem] leading-none", paletaId === "marca" ? "font-bold text-foreground" : "text-muted-foreground")}>Minha cor</span>
+        </label>
+      </div>
     </div>
   );
 }
@@ -193,13 +236,16 @@ export function EditorFigurinha({ modelo, onFechar, onAdicionar, inicial, rotulo
   const previa = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (modelo) { setValores(inicial?.valores ?? {}); setPaletaId(inicial?.paletaId ?? modelo.paleta ?? "branco"); setOk(false); }
+    if (modelo) { setValores(inicial?.valores ?? {}); setPaletaId(inicial?.paletaId ?? modelo.paleta ?? "branco"); setOk(false); setFundo("auto"); }
   }, [modelo]); // eslint-disable-line react-hooks/exhaustive-deps -- `inicial` só vale na abertura
 
   const paleta = acharPaleta(paletaId, marca.cor);
   // No montador a logo é uma peça separada do story: não vai embaixo de cada figurinha (senão repete).
   const logo = marca.usarLogo && !onAdicionar ? marca.logo : null;
   const claro = paleta.tinta !== "#FFFFFF" && paleta.tinta !== "#FBF3EC";
+  // fundo da prévia: segue a cor do texto, mas a pessoa pode trocar pra ver como fica em foto clara ou escura
+  const [fundo, setFundo] = useState<"auto" | "claro" | "escuro">("auto");
+  const fundoEscuro = fundo === "auto" ? !claro : fundo === "escuro";
 
   // prévia redesenhada a cada mudança (desenho leve: escala 0.8)
   useEffect(() => {
@@ -240,14 +286,27 @@ export function EditorFigurinha({ modelo, onFechar, onAdicionar, inicial, rotulo
           <DialogDescription className="text-[0.8125rem]">Troca o texto e a cor. O que você escreve aparece aqui na hora.</DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto px-4 pb-3 space-y-3">
-          <div ref={previa} style={claro ? undefined : FUNDO_PREVIA} className={cn("h-56 rounded-[22px] p-4 flex items-center justify-center",
-            claro && "bg-gradient-to-br from-[#FBF8F4] to-[#EEE7DE]")}>
-            {!prontas && <span className="text-sm text-white/80">Carregando as letras…</span>}
+          {/* prévia presa no topo: com o teclado aberto, a pessoa vê a figurinha mudando enquanto digita */}
+          <div className="sticky top-0 z-[1] -mx-4 bg-background px-4 pb-1 pt-1">
+            <div className="relative">
+              <div ref={previa} style={fundoEscuro ? FUNDO_PREVIA : undefined} className={cn("h-48 rounded-[22px] p-4 flex items-center justify-center",
+                !fundoEscuro && "bg-gradient-to-br from-[#FBF8F4] to-[#EEE7DE]")}>
+                {!prontas && <span className="text-sm text-muted-foreground">Carregando as letras…</span>}
+              </div>
+              <button type="button" onClick={() => setFundo(fundoEscuro ? "claro" : "escuro")}
+                aria-label={fundoEscuro ? "Ver num fundo claro" : "Ver num fundo escuro"}
+                className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/20 text-white backdrop-blur-sm active:scale-90">
+                {fundoEscuro ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
           <Cores paletaId={paletaId} onPaleta={setPaletaId} marca={marca} />
           {modelo.campos.map((c) => (
             <label key={c.id} className="block">
-              <span className="text-[0.75rem] font-bold text-muted-foreground">{c.rotulo}{c.opcional ? " (pode ficar vazio)" : ""}</span>
+              <span className="flex items-baseline justify-between text-[0.75rem] font-bold text-muted-foreground">
+                <span>{c.rotulo}{c.opcional ? " (pode ficar vazio)" : ""}</span>
+                <span className="font-normal tabular-nums">{(valores[c.id] ?? c.padrao).length}/{c.max}</span>
+              </span>
               <Input value={valores[c.id] ?? c.padrao} placeholder={c.opcional ? "" : c.padrao} maxLength={c.max} className="mt-1 h-11 text-base"
                 onChange={(e) => setValores((v) => ({ ...v, [c.id]: e.target.value }))} />
             </label>

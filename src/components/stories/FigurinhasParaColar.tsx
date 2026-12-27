@@ -24,8 +24,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { copiarImagem, fundoFigurinha, registrarCopia, usePessoal, type Resultado } from "./figurinhasApoio";
-import { BotaoFavorita, EditorFigurinha, GradeEditaveis, type FiltroEditaveis } from "./FigurinhaEditavel";
-import { MontarStory } from "./MontarStory";
+import { BotaoFavorita, Chips, EditorFigurinha, GradeEditaveis, type FiltroEditaveis } from "./FigurinhaEditavel";
+import { MontarStory, aquecerCamera } from "./MontarStory";
 import { COLECOES, FAMILIAS, type Modelo } from "@/modules/figurinhas/nucleo";
 import {
   CATEGORIAS_FIGURINHA, ESTILOS_FIGURINHA, FIGURINHAS, urlFigurinha,
@@ -59,7 +59,11 @@ function useGaleria() {
     try { localStorage.setItem("cria:figurinhas:genero", v); } catch { /* modo privado: só não lembra */ }
   };
   // Walter, 26/12/2026: além das prontas, figurinhas com o texto da pessoa e o montador de story.
-  const [kit, setKit] = useState<"prontas" | "texto" | "montar">("prontas");
+  // "?abrir=montar" (atalho do Início, 27/12/2026) já abre no montador; "?abrir=texto", nas de texto.
+  const [kit, setKit] = useState<"prontas" | "texto" | "montar">(() => {
+    const a = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("abrir");
+    return a === "montar" || a === "texto" ? a : "prontas";
+  });
   const [familia, setFamilia] = useState<FiltroEditaveis>("todas");
   const pessoal = usePessoal();
   const [modelo, setModelo] = useState<Modelo | null>(null);
@@ -157,7 +161,7 @@ function Filtros({ g }: { g: Galeria }) {
 export function BotaoMontar({ g, className }: { g: Galeria; className?: string }) {
   if (g.kit === "montar") return null;
   return (
-    <button type="button" onClick={() => g.setKit("montar")}
+    <button type="button" onPointerDown={aquecerCamera} onClick={() => { aquecerCamera(); g.setKit("montar"); }}
       className={cn("flex w-full items-center gap-3 rounded-[22px] bg-gradient-to-r from-primary to-pink-400 px-3.5 py-3 text-left text-white shadow-sm active:scale-[.98] transition-transform", className)}>
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20"><ImagePlus className="h-5 w-5" strokeWidth={2} /></span>
       <span className="min-w-0 flex-1">
@@ -249,24 +253,6 @@ export function GaleriaFigurinhas() {
         <Filtros g={g} />
       </div>
       <Grade g={g} />
-    </div>
-  );
-}
-
-/** Linha de filtro que rola de lado no celular. */
-function Chips<T extends string>({ rotulo, valor, onChange, opcoes, forte, depois }: {
-  rotulo: string; valor: T; onChange: (v: T) => void; opcoes: { id: T; nome: string }[]; forte?: boolean; depois?: React.ReactNode;
-}) {
-  return (
-    <div className="-mx-4 px-4 pt-2 flex items-center gap-1.5 overflow-x-auto scrollbar-none" role="tablist" aria-label={rotulo}>
-      {opcoes.map((o) => (
-        <button key={o.id} type="button" role="tab" aria-selected={valor === o.id} onClick={() => onChange(o.id)}
-          className={cn("shrink-0 rounded-full border px-3 text-[0.8125rem] font-bold transition-colors", forte ? "h-8" : "h-7",
-            valor === o.id ? (forte ? "bg-primary text-primary-foreground border-primary" : "bg-foreground text-background border-foreground") : "bg-card text-foreground hover:bg-muted")}>
-          {o.nome}
-        </button>
-      ))}
-      {depois}
     </div>
   );
 }
