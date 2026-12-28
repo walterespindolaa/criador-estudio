@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { TituloTela } from "@/components/TituloTela";
 import { motion } from "framer-motion";
 import { falaDoStory } from "@/lib/storyRoteiro";
 import { useNavigate } from "react-router-dom";
@@ -374,11 +375,8 @@ export default function CriaPrompter() {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
           {/* Walter, 04/12/2026: no computador o nome da tela já está na barra de cima; aqui só no celular. */}
-          <span className="md:hidden grid h-11 w-11 place-items-center rounded-2xl bg-primary/10 text-primary">
-            <Video className="h-5 w-5" />
-          </span>
           <div>
-            <h1 className="md:hidden font-display text-xl md:text-2xl font-extrabold text-foreground tracking-tight">Cria Prompter</h1>
+            <TituloTela tom="rosa" icone={Video} titulo="Cria Prompter" className="md:hidden" />
             <p className="text-[0.8125rem] font-body text-muted-foreground">
               Teleprompter com comando de voz: o texto segue a sua fala. Grave direto daqui.
             </p>

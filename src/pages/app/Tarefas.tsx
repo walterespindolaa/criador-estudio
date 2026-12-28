@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { TituloTela } from "@/components/TituloTela";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -268,10 +269,7 @@ const Tarefas = () => {
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
         <div className="flex items-center justify-between mb-5 gap-3 flex-wrap">
           <div className="flex items-center gap-3 min-w-0 md:hidden">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-pink-500 to-rose-500 flex items-center justify-center shadow-sm shrink-0">
-              <ListTodo className="h-5 w-5 text-white" strokeWidth={1.75} />
-            </div>
-            <h1 className="text-3xl font-display font-extrabold text-foreground tracking-tight">Tarefas</h1>
+            <TituloTela tom="laranja" icone={ListTodo} titulo="Tarefas" />
           </div>
           <div className="flex gap-1.5 overflow-x-auto scrollbar-none order-3 md:order-none w-full md:w-auto">
             {abas.map((a) => (

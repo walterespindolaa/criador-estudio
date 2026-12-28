@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
+import { TituloTela } from "@/components/TituloTela";
 import { motion } from "framer-motion";
-import { Search, Plus, Pencil, Trash2, Star, X, SlidersHorizontal, Copy, Check, FileText } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, Star, X, SlidersHorizontal, Copy, Check, FileText, BookOpen } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { usePosts } from "@/hooks/usePosts";
@@ -379,7 +380,7 @@ const Biblioteca = () => {
   return (
     <div className="max-w-6xl pb-24 md:pb-0">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <h1 className="md:hidden text-3xl font-display font-extrabold text-foreground tracking-tight mb-4">Biblioteca</h1>
+        <TituloTela tom="amarelo" icone={BookOpen} titulo="Biblioteca" className="md:hidden mb-4" />
 
         {/* BUSCA */}
         <div className="relative">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { TituloTela } from "@/components/TituloTela";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { FolderOpen, Upload, Search, Trash2, FileText, ImageIcon, Crown, Plus, ExternalLink, ChevronLeft, ChevronRight, ChevronDown, RefreshCw, File as FileIcon, Link2, Play } from "lucide-react";
@@ -698,7 +699,7 @@ const Arquivos = () => {
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
         {/* Topo: título, cota numa linha, Drive e Enviar. */}
         <div data-tour="arquivos-topo" className="flex items-center gap-2.5 flex-wrap mb-4">
-          <h1 className="md:hidden text-[1.625rem] font-display font-extrabold text-foreground tracking-tight mr-1">Arquivos</h1>
+          <TituloTela tom="azul" icone={FolderOpen} titulo="Arquivos" className="md:hidden mr-1" />
           <span data-tour="arquivos-cota" title={`${Math.round(usagePct)}% usado`}
             className="order-3 sm:order-none inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 h-8 text-[0.75rem] font-body font-bold tabular-nums">
             {formatStorage(storageUsed)} de {formatStorage(storageQuota)}

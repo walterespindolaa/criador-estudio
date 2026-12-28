@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { TituloTela } from "@/components/TituloTela";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { Loader2, Check, RefreshCw, Wand2, ChevronDown, X } from "lucide-react";
@@ -329,11 +330,8 @@ export default function Autopilot() {
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-24 md:pb-0 flex flex-col gap-3.5 max-w-[920px]">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-pink-400 flex items-center justify-center shadow-sm shrink-0">
-            <Wand2 className="h-5 w-5 text-white" strokeWidth={1.75} />
-          </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Cria Plano</h1>
+            <TituloTela tom="rosa" icone={Wand2} titulo="Cria Plano" />
             <p className="text-muted-foreground font-body text-sm mt-0.5">Escolha um conceito. A <CrIA /> monta o mês e você ajusta post por post.</p>
           </div>
         </div>

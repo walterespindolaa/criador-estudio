@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { TituloTela } from "@/components/TituloTela";
 import { Type } from "lucide-react";
 import { FotoComFrase } from "@/components/accounts/FotoComFrase";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
@@ -15,11 +16,8 @@ export default function FotoComFrasePage() {
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-24 md:pb-0 flex flex-col gap-4">
       <div className="flex items-center gap-3 md:hidden">
         {/* No computador o nome da tela já está na barra de cima; aqui só no celular. */}
-        <div className="md:hidden w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-pink-400 flex items-center justify-center shadow-sm shrink-0">
-          <Type className="h-5 w-5 text-white" strokeWidth={1.75} />
-        </div>
         <div className="min-w-0">
-          <h1 className="md:hidden text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Cria Frase</h1>
+          <TituloTela tom="rosa" icone={Type} titulo="Cria Frase" className="md:hidden" />
           {/* No computador a frase da tela já está na barra de cima: sem repetir. */}
           <p className="md:hidden text-muted-foreground font-body text-[0.8125rem] mt-0.5">sua foto com frase em alta, pronta pra postar</p>
         </div>

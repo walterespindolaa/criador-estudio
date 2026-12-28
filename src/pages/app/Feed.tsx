@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { TituloTela } from "@/components/TituloTela";
 import { motion } from "framer-motion";
 import { DragDropContext, type DropResult } from "@hello-pangea/dnd";
 import { useQuery } from "@tanstack/react-query";
@@ -336,11 +337,8 @@ const Feed = () => {
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
           <div className="flex items-center justify-between mb-4 gap-3 md:hidden">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-sm shrink-0">
-                <Grid3X3 className="h-5 w-5 text-white" strokeWidth={1.75} />
-              </div>
               <div className="min-w-0">
-                <h1 className="text-2xl font-display font-extrabold text-foreground tracking-tight">Meu Feed</h1>
+                <TituloTela tom="azul" icone={Grid3X3} titulo="Meu Feed" />
               </div>
             </div>
             <FeedAddSheet

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { TituloTela } from "@/components/TituloTela";
 import { useSearchParams } from "react-router-dom";
 import {
   useModules, useManagerProfile, useModuleCheckout,
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Check, Settings2, Loader2 } from "lucide-react";
+import { Check, Settings2, Loader2, LayoutGrid } from "lucide-react";
 import { toast } from "sonner";
 import { brlCentavos } from "@/lib/money";
 
@@ -51,7 +52,7 @@ export default function Modulos() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 pb-24 md:pb-6">
       <header data-tour="modulos-header" className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Módulos</h1>
+        <TituloTela tom="lilas" icone={LayoutGrid} titulo="Módulos" />
         <p className="text-sm text-muted-foreground font-body mt-1">
           {compraPorFora()
             ? "Ferramentas extras pra sua operação. Cada módulo é uma assinatura mensal separada, contrate só o que usar, cancele quando quiser."

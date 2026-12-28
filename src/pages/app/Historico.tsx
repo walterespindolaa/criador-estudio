@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { TituloTela } from "@/components/TituloTela";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { Bar, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -156,7 +157,7 @@ const Historico = () => {
     <div className="max-w-6xl pb-24 md:pb-0">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="space-y-6">
         <div className="md:hidden">
-          <h1 className="text-3xl font-display font-extrabold text-foreground tracking-tight">Histórico</h1>
+          <TituloTela tom="verde" icone={Archive} titulo="Histórico" />
           <p className="text-muted-foreground font-body mt-0.5 text-sm">O que funcionou e por quê.</p>
         </div>
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
+import { TituloTela } from "@/components/TituloTela";
 import { motion } from "framer-motion";
-import { ArrowUpDown, Check, Loader2, RotateCcw, Search, X } from "lucide-react";
+import { ArrowUpDown, Check, Loader2, RotateCcw, Search, X, Trash2 } from "lucide-react";
 import {
   useTrashedPosts, useTrashedClients, useRestoreMany, usePurgeMany, type TrashRow,
 } from "@/hooks/useTrash";
@@ -129,7 +130,7 @@ export default function Lixeira() {
         <Cesto className="w-14 h-12 sm:w-[86px] sm:h-[72px] shrink-0" />
         <div className="min-w-0">
           {/* Walter, 04/12/2026: no computador o nome da tela já está na barra de cima; aqui só no celular. */}
-          <h1 className="md:hidden text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight leading-none">Lixeira</h1>
+          <TituloTela tom="areia" icone={Trash2} titulo="Lixeira" className="md:hidden" />
           <p className="text-muted-foreground font-body text-[0.8125rem] mt-1.5 md:mt-0">
             {todos.length === 0 ? `O que você excluir fica aqui por ${DIAS} dias.` : (
               <>

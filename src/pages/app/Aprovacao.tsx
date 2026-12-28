@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { TituloTela } from "@/components/TituloTela";
 import { dataHoraCurta } from "@/lib/data-curta";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, MessageCircle, RotateCcw, Calendar, Send, ShieldCheck, Search, Play, X } from "lucide-react";
+import { CheckCircle2, MessageCircle, RotateCcw, Calendar, Send, ShieldCheck, Search, Play, X, ClipboardCheck } from "lucide-react";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    APROVAÇÕES EM LISTA (Walter, 06/11/2026, mockup aprovado)
@@ -144,7 +145,7 @@ export default function Aprovacao() {
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 pb-24 md:pb-6">
       <header className="mb-4 md:hidden">
-        <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Aprovações</h1>
+        <TituloTela tom="azul" icone={ClipboardCheck} titulo="Aprovações" />
         <p className="text-sm text-muted-foreground font-body mt-1">
           {isOwner
             ? "Revise os posts prontos e aprove ou peça ajustes."

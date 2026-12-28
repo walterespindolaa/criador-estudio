@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { TituloTela } from "@/components/TituloTela";
 import { motion } from "framer-motion";
 import { Clapperboard, Loader2, Plus, X, Trash2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -214,11 +215,8 @@ export default function CriaStories() {
       <div className="flex flex-wrap items-end justify-between gap-3" data-tour="stories-abas">
         <div className="flex items-center gap-3 min-w-0">
           {/* Walter, 04/12/2026: no computador o nome da tela já está na barra de cima; aqui só no celular. */}
-          <div className="md:hidden w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-pink-400 flex items-center justify-center shadow-sm shrink-0">
-            <Clapperboard className="h-5 w-5 text-white" strokeWidth={1.75} />
-          </div>
           <div className="min-w-0">
-            <h1 className="md:hidden text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Cria Stories</h1>
+            <TituloTela tom="rosa" icone={Clapperboard} titulo="Cria Stories" className="md:hidden" />
             <p className="text-muted-foreground font-body text-sm mt-0.5 md:mt-0 md:font-bold md:text-foreground">Semana de {dm(de)} a {dm(ate)}</p>
           </div>
         </div>
