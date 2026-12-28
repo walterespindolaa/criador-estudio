@@ -39,7 +39,7 @@ export interface Modelo {
   nichos: string[];
   campos: Campo[];
   /** coleção de temporada ou de aviso (Walter, 27/12/2026: mood verão, mood inverno, agenda) */
-  colecao?: "verao" | "inverno" | "agenda";
+  colecao?: "verao" | "inverno" | "agenda" | "fitness" | "trabalho" | "viagem" | "ferias" | "vendas" | "retro";
   /** paleta sugerida ao abrir */
   paleta?: string;
   desenhar: (d: Desenho, ler: Ler, p: Paleta) => void;

@@ -8,6 +8,7 @@
 import { quebrarLinhas, type Desenho, type OpTexto } from "./desenho";
 import { F } from "./fontes";
 import type { Campo, Modelo, Paleta } from "./tipos";
+import { COLECOES_TEMAS, MODELOS_TEMAS } from "./moods-temas";
 
 const campo = (id: string, rotulo: string, padrao: string, max = 24, extra: Partial<Campo> = {}): Campo => ({ id, rotulo, padrao, max, ...extra });
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -297,13 +298,15 @@ const agenda: Modelo[] = [
   },
 ];
 
-export const MODELOS_MOOD: Modelo[] = [...verao, ...inverno, ...agenda];
+export const MODELOS_MOOD: Modelo[] = [...verao, ...inverno, ...agenda, ...MODELOS_TEMAS];
 
 /** Coleções (filtro "Coleção" na galeria editável). A ordem é a da tela. */
 export const COLECOES: { id: NonNullable<Modelo["colecao"]>; nome: string }[] = [
   { id: "verao", nome: "Mood verão" },
   { id: "inverno", nome: "Mood inverno" },
   { id: "agenda", nome: "Agenda e avisos" },
+  // Walter, 28/12/2026: fitness, trabalho, viagem, férias, vendas e retrô (moods-temas.ts)
+  ...COLECOES_TEMAS,
 ];
 
 export type { Paleta };
