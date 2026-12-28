@@ -153,7 +153,27 @@ function useCamera(ligada: boolean, frente: boolean) {
   }, [ligada, frente]);
   // fechou o montador: desliga já
   useEffect(() => () => soltarCamera(), []);
-  return { video, estado, quadro, aoQuadro: () => setQuadro(true) };
+  /* Walter, 28/12/2026: "ela ta abrindo em miniatura e 1 segundo depois vira camera cheia".
+     Mostrar no primeiro quadro não bastou: o iPhone começa a câmera numa resolução baixa e troca
+     logo depois, e o WebKit desenha o vídeo pequeno até refazer o layout. Agora a imagem só
+     aparece quando o tamanho do vídeo fica parado por 250 ms, e a cada troca de tamanho o
+     layout é refeito na marra. */
+  const pronto = useRef<number | undefined>(undefined);
+  const aoQuadro = () => {
+    const v = video.current;
+    if (!v || !v.videoWidth) return;
+    window.clearTimeout(pronto.current);
+    pronto.current = window.setTimeout(() => setQuadro(true), 250);
+  };
+  const aoMudarTamanho = () => {
+    const v = video.current;
+    if (!v) return;
+    v.style.width = "99.9%";
+    requestAnimationFrame(() => { v.style.width = ""; });
+    aoQuadro();
+  };
+  useEffect(() => () => window.clearTimeout(pronto.current), []);
+  return { video, estado, quadro, aoQuadro, aoMudarTamanho };
 }
 
 export function MontarStory({ onFechar }: { onFechar: () => void }) {
@@ -419,7 +439,7 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
           className="relative h-full max-w-full aspect-[9/16] overflow-hidden rounded-[22px] bg-neutral-900 touch-none">
           {etapa === "camera" ? (
             <>
-              <video ref={cam.video} playsInline muted autoPlay onPlaying={cam.aoQuadro} onLoadedData={cam.aoQuadro}
+              <video ref={cam.video} playsInline muted autoPlay onPlaying={cam.aoQuadro} onLoadedData={cam.aoQuadro} onResize={cam.aoMudarTamanho}
                 className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-150", cam.quadro ? "opacity-100" : "opacity-0", frente && "-scale-x-100")} />
               {cam.estado === "sem" && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-8 text-center">
