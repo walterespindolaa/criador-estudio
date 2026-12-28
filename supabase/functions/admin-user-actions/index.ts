@@ -2,7 +2,6 @@ import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { molduraCria, REMETENTE_CRIA } from "../_shared/email-moldura.ts";
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { registrarErro, mensagemDe } from "../_shared/log.ts";
-import { REMETENTE_PESSOAL, RESPOSTAS_PARA } from "../_shared/enviar-email.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -10,6 +9,12 @@ const cors = {
 };
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+
+// Mesmos remetentes do _shared/enviar-email.ts, repetidos aqui pra edge ter
+// só as dependências que já tinha (Walter, 28/12/2026: deploy pelo conector).
+const REMETENTE_PESSOAL = () =>
+  Deno.env.get("EMAIL_REMETENTE_PESSOAL") ?? "Gabi e Walter, do Cria <oi@criasocialclub.com.br>";
+const RESPOSTAS_PARA = () => Deno.env.get("EMAIL_RESPOSTAS_PARA") ?? null;
 
 const VALIDITY_DAYS: Record<string, number | null> = {
   "15d": 15, "1m": 30, "3m": 90, "6m": 180, "1y": 365, "lifetime": null,
