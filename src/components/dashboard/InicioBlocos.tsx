@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode, type CSSProperties } from "react";
+import { ARO_INSTA, tomVars, type Tom } from "@/lib/visualCriador";
 import { Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { parseDateOnly } from "@/lib/date-br";
@@ -14,12 +15,17 @@ import { somarDias, travasDoPost, saiu, type PostTrava, type Trava } from "@/lib
    da mesma linha vem do grid (h-full), nunca de número mágico.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* PADRÃO NOVO DO CRIADOR (Walter, 28/12/2026, mockup aprovado): cartão branco
+   com linha fina, sem a borda preta grossa nem a sombra deslocada. O título de
+   cada bloco vai numa faixa da cor do assunto, igual aos grupos do menu. */
 export const CARTAO_INICIO =
-  "flex flex-col min-w-0 h-full overflow-hidden rounded-[20px] border-2 border-foreground bg-card shadow-[4px_4px_0_hsl(var(--foreground))]";
+  "flex flex-col min-w-0 h-full overflow-hidden rounded-[22px] border border-border bg-card";
 
-export function CardInicio({ titulo, direita, faixa, corpo, children, className, ...rest }: {
+export function CardInicio({ titulo, direita, faixa, tom, corpo, children, className, ...rest }: {
   titulo: ReactNode;
   direita?: ReactNode;
+  /** Tom da faixa do título (visualCriador). Sem tom, o cabeçalho fica branco. */
+  tom?: Tom;
   /** Cabeçalho pintado (o "Hoje" é laranja). */
   faixa?: string;
   /** Classe extra do corpo (fundo do post-it, por exemplo). */
@@ -28,11 +34,12 @@ export function CardInicio({ titulo, direita, faixa, corpo, children, className,
   className?: string;
 } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className={cn(CARTAO_INICIO, className)} {...rest}>
-      <header className={cn("h-14 shrink-0 px-5 flex items-center gap-3 border-b-2 border-foreground", faixa ? "text-white" : "bg-card")}
-        style={faixa ? { background: faixa } : undefined}>
+    <section className={cn(CARTAO_INICIO, className)} style={tom ? tomVars(tom) : undefined} {...rest}>
+      <header className={cn("h-12 shrink-0 px-4 sm:px-5 flex items-center gap-3",
+          tom ? "tom-forte" : faixa ? "text-white" : "bg-card border-b border-border")}
+        style={!tom && faixa ? { background: faixa } : undefined}>
         <h3 className="font-display font-extrabold text-[1rem] leading-none truncate">{titulo}</h3>
-        {direita && <div className={cn("ml-auto shrink-0 text-[0.75rem] font-body", faixa ? "text-white/85" : "text-muted-foreground")}>{direita}</div>}
+        {direita && <div className={cn("ml-auto shrink-0 text-[0.75rem] font-body", tom || faixa ? "opacity-90" : "text-muted-foreground")}>{direita}</div>}
       </header>
       <div className={cn("flex-1 min-h-0 p-5", corpo)}>{children}</div>
     </section>
@@ -46,10 +53,12 @@ const TRAVA_INFO: Record<Trava, { um: string; varios: string; curto: string; cor
   semmidia: { um: "sem mídia", varios: "sem mídia", curto: "sem mídia", cor: "#E3ECFF" },
 };
 
-export function FaixaTrava({ contagem, onAbrir }: { contagem: Record<Trava, number>; onAbrir: (t: Trava) => void }) {
+export function FaixaTrava({ contagem, onAbrir, naFaixa }: { contagem: Record<Trava, number>; onAbrir: (t: Trava) => void; naFaixa?: boolean }) {
   const itens = (Object.keys(TRAVA_INFO) as Trava[]).filter((k) => contagem[k] > 0);
   if (!itens.length) {
-    return <p className="text-[0.8125rem] font-body text-muted-foreground"><b className="text-foreground">Nada travado.</b> Todos os posts estão andando.</p>;
+    return naFaixa
+      ? <p className="text-[0.8125rem] font-body opacity-90"><b>Nada travado.</b> Todos os posts estão andando.</p>
+      : <p className="text-[0.8125rem] font-body text-muted-foreground"><b className="text-foreground">Nada travado.</b> Todos os posts estão andando.</p>;
   }
   return (
     /* No celular tudo aparece de uma vez, lado a lado, com o número em cima
@@ -59,7 +68,7 @@ export function FaixaTrava({ contagem, onAbrir }: { contagem: Record<Trava, numb
       <span className="hidden sm:inline shrink-0 text-[0.78125rem] font-body italic text-muted-foreground">o que trava:</span>
       {itens.map((k) => (
         <button key={k} type="button" onClick={() => onAbrir(k)}
-          className="min-w-0 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl border-2 border-foreground px-2 sm:px-3 py-1.5 sm:py-0 sm:h-9 text-[0.71875rem] sm:text-[0.78125rem] font-body font-semibold text-foreground hover:-translate-y-0.5 transition-transform text-center leading-tight"
+          className="min-w-0 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl border border-border px-2 sm:px-3 py-1.5 sm:py-0 sm:h-9 text-[0.71875rem] sm:text-[0.78125rem] font-body font-semibold text-foreground transition-transform text-center leading-tight"
           style={{ background: TRAVA_INFO[k].cor }}>
           <b className="font-display text-[1.125rem] sm:text-[1rem] leading-none">{contagem[k]}</b>
           <span className="sm:hidden">{TRAVA_INFO[k].curto}</span>
@@ -105,7 +114,7 @@ export function SemanaDoCriador({ posts, comMidia, thumbs, hoje, linha, pilares,
       {dias.map((d) => (
         <div key={d.iso}
           className={cn("snap-start shrink-0 w-[38%] sm:w-[24%] lg:w-[23%] xl:w-auto min-w-0 rounded-xl p-2 flex flex-col gap-1.5 min-h-[196px]",
-            d.hoje ? "bg-[#FFF1A8] border-2 border-foreground" : "bg-muted/45 border-2 border-transparent")}>
+            d.hoje ? "bg-[#FFF1A8] border border-border" : "bg-muted/45 border-2 border-transparent")}>
           <div className="flex items-center text-[0.65625rem] font-body font-extrabold tracking-wide">
             <span>{d.curto} {d.num}</span>
             {d.hoje && <span className="ml-auto">HOJE</span>}
@@ -181,14 +190,14 @@ export function HojeDoCriador({ tarefas, hoje, onAlternar, onCriar, habitos, onH
           return (
             <li key={t.id} className="flex items-center gap-2.5 h-10 border-b border-dashed border-foreground/15">
               <button type="button" onClick={() => onAlternar(t.id)} aria-label={feita ? "Desmarcar" : "Marcar como feita"}
-                className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 border-foreground", feita && "bg-[#00A652] text-white")}>
+                className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-md border border-border", feita && "bg-[#00A652] text-white")}>
                 {feita && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
               </button>
               <span className={cn("min-w-0 flex-1 truncate text-[0.84375rem] font-body", feita && "line-through text-muted-foreground")}>{t.title}</span>
               {!feita && (t.priority === "alta" || t.priority === "urgente") && (
-                <span className="shrink-0 rounded-full border-[1.5px] border-foreground bg-[#FFCF03] px-2 text-[0.625rem] font-body font-bold">{t.priority}</span>
+                <span className="shrink-0 rounded-full border border-border bg-[#FFCF03] px-2 text-[0.625rem] font-body font-bold">{t.priority}</span>
               )}
-              {atras && <span className="shrink-0 rounded-full border-[1.5px] border-foreground bg-[#FFE0D6] px-2 text-[0.625rem] font-body font-bold">{t.due_date === ontem ? "ontem" : "atrasada"}</span>}
+              {atras && <span className="shrink-0 rounded-full border border-border bg-[#FFE0D6] px-2 text-[0.625rem] font-body font-bold">{t.due_date === ontem ? "ontem" : "atrasada"}</span>}
             </li>
           );
         })}
@@ -208,7 +217,7 @@ export function HojeDoCriador({ tarefas, hoje, onAlternar, onCriar, habitos, onH
         <div className="mt-auto pt-4 flex flex-wrap gap-1.5">
           {habitos.map((h) => (
             <button key={h.id} type="button" onClick={() => onHabito(h.id)}
-              className={cn("inline-flex items-center gap-1 rounded-full border-[1.5px] border-foreground px-2.5 h-7 text-[0.71875rem] font-body font-semibold",
+              className={cn("inline-flex items-center gap-1 rounded-full border border-border px-2.5 h-7 text-[0.71875rem] font-body font-semibold",
                 h.feito ? "bg-[#D8F2E0]" : "bg-card")}>
               {h.feito && <Check className="h-3 w-3" strokeWidth={3} />}{h.name}
             </button>
@@ -224,7 +233,7 @@ export function HojeDoCriador({ tarefas, hoje, onAlternar, onCriar, habitos, onH
 export function AtalhoInicio({ cor, titulo, curto, sub, onClick, icone }: { cor: string; titulo: string; curto: string; sub?: string; onClick: () => void; icone?: ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-label={titulo}
-      className="min-w-0 flex flex-col items-center justify-center gap-0.5 sm:flex-row sm:justify-start sm:gap-2 rounded-xl border-2 border-foreground px-1 sm:px-3.5 h-14 sm:h-11 text-center sm:text-left shadow-[2px_3px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform text-foreground"
+      className="min-w-0 flex flex-col items-center justify-center gap-0.5 sm:flex-row sm:justify-start sm:gap-2 rounded-xl border border-border px-1 sm:px-3.5 h-14 sm:h-11 text-center sm:text-left transition-transform text-foreground"
       style={{ background: cor }}>
       {icone ?? <Plus className="h-4 w-4 shrink-0" />}
       <span className="min-w-0 max-w-full">
@@ -234,3 +243,26 @@ export function AtalhoInicio({ cor, titulo, curto, sub, onClick, icone }: { cor:
     </button>
   );
 }
+
+/* ATALHO EM BOLINHA DE STORY (Walter, 28/12/2026: o sistema segue o padrão do
+   Instagram, do YouTube e do TikTok). Os atalhos do Início viram a fileira de
+   stories que o público já sabe usar: aro colorido, ícone no tom claro, nome
+   embaixo. `conta` mostra um número no canto, como aviso de novidade. */
+export function BolinhaInicio({ rotulo, icone, tom, conta, onClick, onPointerDown }: {
+  rotulo: string; icone: ReactNode; tom: Tom; conta?: number;
+  onClick: () => void; onPointerDown?: () => void;
+}) {
+  return (
+    <button type="button" onClick={onClick} onPointerDown={onPointerDown} aria-label={rotulo}
+      className="flex min-w-0 flex-col items-center gap-1.5 active:scale-[0.96] transition-transform sm:w-[76px]">
+      <span className="relative h-[60px] w-[60px] shrink-0 rounded-full p-[2.5px] sm:h-[66px] sm:w-[66px]" style={{ background: ARO_INSTA }}>
+        <span className="tom-claro flex h-full w-full items-center justify-center rounded-full border-[2.5px] border-card" style={tomVars(tom)}>{icone}</span>
+        {!!conta && (
+          <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-card bg-primary px-1 text-[0.625rem] font-body font-extrabold text-primary-foreground">{conta}</span>
+        )}
+      </span>
+      <span className="max-w-full truncate text-center text-[0.71875rem] font-body font-bold leading-tight text-foreground">{rotulo}</span>
+    </button>
+  );
+}
+

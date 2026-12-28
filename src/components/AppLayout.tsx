@@ -35,6 +35,7 @@ import { CapturaRapidaDialog } from "@/components/dashboard/CapturaRapidaDialog"
 import { ehAppNativo } from "@/lib/nativo";
 import { TituloCriakut } from "@/components/criakut/TituloCriakut";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ARO_INSTA } from "@/lib/visualCriador";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { CriaAIProvider } from "@/contexts/CriaAIContext";
 import { VideoPublicConfirmProvider } from "@/contexts/VideoPublicConfirmContext";
@@ -315,7 +316,7 @@ const AppLayout = () => {
   const heroMeta = isDash && (displayHandle || displayNiche) ? (
     <>
       {displayHandle && <span>@{displayHandle}</span>}
-      {displayNiche && <span className="rounded-full border-[1.5px] border-foreground bg-card px-2.5 py-0.5 text-[0.71875rem] font-bold text-foreground">{displayNiche}</span>}
+      {displayNiche && <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-[0.71875rem] font-bold text-foreground">{displayNiche}</span>}
     </>
   ) : undefined;
   const avatarNode = isDash ? (
@@ -437,8 +438,8 @@ const AppLayout = () => {
         {isDash && (
           <CartaoInicioMobile
             avatar={
-              <span className="shrink-0 rounded-full border-2 border-foreground bg-primary p-[3px]">
-                <Avatar className="h-14 w-14 border-2 border-white">
+              <span className="shrink-0 rounded-full p-[3px]" style={{ background: ARO_INSTA }}>
+                <Avatar className="h-14 w-14 border-[2.5px] border-background">
                   <AvatarImage src={displayAvatarUrl ?? undefined} alt={firstName} />
                   <AvatarFallback className="bg-primary font-display text-2xl font-bold text-primary-foreground">
                     {firstName.charAt(0).toUpperCase()}

@@ -509,7 +509,7 @@ export function NumerosInstagram({ r }: { r: ReturnType<typeof useResumoInstagra
       <div className="mt-1 flex flex-wrap items-end gap-2.5">
         <span className="font-display font-extrabold text-[2.75rem] sm:text-[3.25rem] leading-[0.85] tabular-nums text-foreground">{fmtNum(r.seguidores)}</span>
         {r.seguidoresDelta != null && (
-          <span className={cn("mb-1 inline-flex items-center rounded-full border-2 border-foreground px-2.5 py-0.5 text-[0.75rem] font-body font-extrabold text-foreground",
+          <span className={cn("mb-1 inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-[0.75rem] font-body font-extrabold text-foreground",
             r.seguidoresDelta >= 0 ? "bg-[#D8F2E0]" : "bg-[#FFD3C2]")}>
             {r.seguidoresDelta >= 0 ? "▲" : "▼"} {sinal(r.seguidoresDelta)} em 30 dias
           </span>
@@ -518,7 +518,7 @@ export function NumerosInstagram({ r }: { r: ReturnType<typeof useResumoInstagra
       <MiniCurva valores={r.serieSeguidores} className="mt-2.5" />
       <div className="mt-3 grid grid-cols-3 gap-2">
         {fichas.map((f) => (
-          <div key={f.rotulo} className={cn("min-w-0 rounded-2xl border-2 border-foreground px-2.5 py-2 text-foreground shadow-[2px_2px_0_hsl(var(--foreground))]", f.cor)}>
+          <div key={f.rotulo} className={cn("min-w-0 rounded-2xl border border-border px-2.5 py-2 text-foreground", f.cor)}>
             <p className="text-[0.625rem] sm:text-[0.6875rem] font-body font-bold uppercase tracking-[0.05em] truncate">{f.rotulo}</p>
             <p className="font-display font-extrabold text-[1.25rem] sm:text-[1.5rem] leading-tight tabular-nums truncate">{f.valor}</p>
             {f.delta && <p className="text-[0.71875rem] font-body font-bold">{f.bom ? "▲" : "▼"} {f.delta}</p>}
@@ -541,7 +541,7 @@ export function PolaroidMaisFuncionou({ mais, acao }: { mais: MaisFuncionou; aca
     <div className="min-w-0">
       <p className="text-[0.6875rem] font-body font-bold uppercase tracking-[0.08em] text-muted-foreground">O que mais funcionou</p>
       <div className="mt-2.5 flex items-start gap-3.5">
-        <div className="w-[96px] sm:w-[112px] shrink-0 -rotate-3 border-2 border-foreground bg-card p-1.5 pb-6 shadow-[3px_3px_0_rgba(29,27,24,.2)] relative">
+        <div className="w-[96px] sm:w-[112px] shrink-0 -rotate-3 border border-border bg-card p-1.5 pb-6 shadow-[3px_3px_0_rgba(29,27,24,.2)] relative">
           <div className="aspect-[4/5] overflow-hidden bg-[#E7D9C4]">
             {mais.thumb && <img src={mais.thumb} alt="" loading="lazy" className="h-full w-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />}
           </div>
@@ -554,7 +554,7 @@ export function PolaroidMaisFuncionou({ mais, acao }: { mais: MaisFuncionou; aca
           {chips.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {chips.map((c) => (
-                <span key={c.t} className={cn("rounded-full border-[1.8px] border-foreground px-2 py-0.5 text-[0.71875rem] font-body font-bold",
+                <span key={c.t} className={cn("rounded-full border border-border px-2 py-0.5 text-[0.71875rem] font-body font-bold",
                   c.forte ? "bg-[#00A652] text-white" : "bg-card text-foreground")}>{c.t}</span>
               ))}
             </div>

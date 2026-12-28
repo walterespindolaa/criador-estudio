@@ -22,6 +22,7 @@ import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { getThumbnailUrl, type MediaLike } from "@/lib/driveMedia";
 import { contarTravas, saiu, somarDias, type Trava } from "@/lib/oQueTrava";
 import { cn } from "@/lib/utils";
+import { tomVars } from "@/lib/visualCriador";
 import { ConviteCriakut } from "@/components/criakut/ConviteCriakut";
 import { FirstStepsPanel } from "@/components/dashboard/FirstStepsPanel";
 import { WhoYouAre } from "@/components/dashboard/WhoYouAre";
@@ -29,7 +30,7 @@ import { CapturaRapidaDialog } from "@/components/dashboard/CapturaRapidaDialog"
 import { VitrineStudio } from "@/components/dashboard/AtalhosInicio";
 import { aquecerCamera } from "@/components/stories/MontarStory";
 import { NumerosInstagram, PolaroidMaisFuncionou, useResumoInstagram } from "@/components/dashboard/InstagramPulse";
-import { AtalhoInicio, CardInicio, CARTAO_INICIO, FaixaTrava, HojeDoCriador, SemanaDoCriador, type PostSemana } from "@/components/dashboard/InicioBlocos";
+import { BolinhaInicio, CardInicio, FaixaTrava, HojeDoCriador, SemanaDoCriador, type PostSemana } from "@/components/dashboard/InicioBlocos";
 import { RepurposeSheet } from "@/components/kanban/RepurposeSheet";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { SequenciaSemanas } from "@/components/dashboard/SequenciaSemanas";
@@ -201,60 +202,36 @@ const Dashboard = () => {
 
   if (profileLoading) return <div className="pb-20 md:pb-0"><PageSkeleton /></div>;
 
-  const atalhos = (
-    <>
-      <AtalhoInicio cor="#FFCF03" titulo="Nova ideia" curto="Ideia" onClick={() => setCaptura(true)} icone={<Lightbulb className="h-4 w-4 shrink-0" />} />
-      <AtalhoInicio cor="#FF77B9" titulo="Gravar no Prompter" curto="Prompter" sub={isStudio ? (praGravar ? `${praGravar} pra gravar` : "teleprompter") : "no Studio"} onClick={gravar} icone={<Video className="h-4 w-4 shrink-0" />} />
-      {/* Atalho pras Referências (Walter, 30/11/2026: "tem algum botao no
-          dashboard de atalho pra referencias?"). O da Cria IA saiu daqui
-          (Walter, 02/12/2026): com 4, "Referências" cortava no celular, e a
-          Cria IA já abre pelo mascote da barra e pelo menu lateral. */}
-      <AtalhoInicio cor="#E3F0E1" titulo="Minhas referências" curto="Referências" onClick={() => navigate("/app/ideias?aba=referencias")} icone={<Bookmark className="h-4 w-4 shrink-0" />} />
-    </>
-  );
-
   return (
     <div className="pb-20 md:pb-0">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className={cn("flex flex-col", GAP)}>
 
         <FirstStepsPanel />
 
-        {/* TOPO */}
-        <section className={cn(CARTAO_INICIO, "p-5 gap-4")} data-tour="dash-acao">
-          <div className="flex flex-col lg:flex-row lg:items-center gap-4">
-            <div className="min-w-0 flex-1">
-              <p className="text-[0.8125rem] font-body italic text-muted-foreground first-letter:uppercase">{dataExtenso}</p>
-              <h2 className="font-display font-extrabold text-[1.5rem] sm:text-[1.75rem] leading-tight text-foreground [text-wrap:balance]">
-                {saiHoje === 0 ? "Nada marcado pra sair hoje." : saiHoje === 1 ? "Hoje sai 1 post." : `Hoje saem ${saiHoje} posts.`}
-              </h2>
-            </div>
-            <div className="grid grid-cols-3 lg:flex gap-1.5 sm:gap-2 lg:gap-2.5" data-tour="dash-atalhos">{atalhos}</div>
-          </div>
-          {/* Stories no Início (Walter, 27/12/2026: "essa parte ali dos stories no menu inicial precisa
-              ser melhorado"). Antes era uma faixa cinza só com Figurinhas; agora são duas portas lado a lado,
-              no mesmo traço dos atalhos: montar o story com a câmera (a câmera já começa a ligar no toque)
-              e a galeria de figurinhas, com três miniaturas nos fundos claros da galeria. */}
-          <div className="grid grid-cols-2 gap-1.5 sm:gap-2" aria-label="Stories">
-            <button type="button" onPointerDown={aquecerCamera} onClick={() => { aquecerCamera(); navigate("/app/figurinhas?abrir=montar"); }}
-              aria-label="Montar story com a sua foto"
-              className="flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-foreground bg-primary px-2 text-center text-white shadow-[2px_3px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform sm:flex-row sm:justify-start sm:gap-2 sm:px-3.5 sm:text-left">
-              <Camera className="h-4 w-4 shrink-0" strokeWidth={2.25} />
-              <span className="min-w-0 max-w-full">
-                <b className="block truncate text-[0.8125rem] font-body font-extrabold leading-tight">Montar story</b>
-                <small className="hidden truncate text-[0.6875rem] font-body leading-tight text-white/85 sm:block">foto + figurinhas, salva pronto</small>
-              </span>
-            </button>
-            <button type="button" onClick={() => navigate("/app/figurinhas")} aria-label="Figurinhas pra colar no story"
-              className="flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-foreground bg-[#E9E2FF] px-2 text-center text-foreground shadow-[2px_3px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform sm:flex-row sm:justify-start sm:gap-2 sm:px-3.5 sm:text-left">
-              <Sticker className="h-4 w-4 shrink-0" strokeWidth={2.25} />
-              <span className="min-w-0 max-w-full">
-                <b className="block truncate text-[0.8125rem] font-body font-extrabold leading-tight">Figurinhas</b>
-                <small className="hidden truncate text-[0.6875rem] font-body leading-tight opacity-75 sm:block">toca, copia e cola no story</small>
-              </span>
-            </button>
-          </div>
-          <FaixaTrava contagem={travas} onAbrir={abrirTrava} />
+        {/* TOPO NO PADRÃO NOVO (Walter, 28/12/2026, mockup aprovado). Antes era
+            um cartão branco com borda preta e cinco botões quadrados. Agora a
+            tela abre com a faixa de cor cheia (laranja, a cor do Criar) com a
+            data, quantos posts saem hoje e o que está travado; logo abaixo, os
+            atalhos viram bolinhas de story, o padrão que o público já conhece
+            do Instagram. Montar story continua ligando a câmera no toque. */}
+        <section className="tom-forte relative overflow-hidden rounded-[26px] p-5 sm:p-6" style={tomVars("laranja")} data-tour="dash-acao">
+          <span aria-hidden className="pointer-events-none absolute -right-9 -top-11 h-32 w-32 rounded-full bg-[#FFCF03]" />
+          <span aria-hidden className="pointer-events-none absolute right-14 top-[72px] h-10 w-10 rotate-12 rounded-xl bg-[#FF77B9]" />
+          <p className="relative text-[0.8125rem] font-body font-semibold opacity-90 first-letter:uppercase">{dataExtenso}</p>
+          <h2 className="relative mt-0.5 max-w-[75%] font-display font-extrabold text-[1.625rem] sm:text-[2rem] leading-[1.1] [text-wrap:balance]">
+            {saiHoje === 0 ? "Nada marcado pra sair hoje." : saiHoje === 1 ? "Hoje sai 1 post." : `Hoje saem ${saiHoje} posts.`}
+          </h2>
+          <div className="relative mt-4"><FaixaTrava contagem={travas} onAbrir={abrirTrava} naFaixa /></div>
         </section>
+
+        <div className="grid grid-cols-5 gap-1 sm:flex sm:gap-4" aria-label="Atalhos" data-tour="dash-atalhos">
+          <BolinhaInicio rotulo="Montar story" tom="laranja" icone={<Camera className="h-6 w-6" strokeWidth={2} />}
+            onPointerDown={aquecerCamera} onClick={() => { aquecerCamera(); navigate("/app/figurinhas?abrir=montar"); }} />
+          <BolinhaInicio rotulo="Figurinhas" tom="lilas" icone={<Sticker className="h-6 w-6" strokeWidth={2} />} onClick={() => navigate("/app/figurinhas")} />
+          <BolinhaInicio rotulo="Nova ideia" tom="amarelo" icone={<Lightbulb className="h-6 w-6" strokeWidth={2} />} onClick={() => setCaptura(true)} />
+          <BolinhaInicio rotulo="Prompter" tom="rosa" conta={isStudio ? praGravar : 0} icone={<Video className="h-6 w-6" strokeWidth={2} />} onClick={gravar} />
+          <BolinhaInicio rotulo="Referências" tom="verde" icone={<Bookmark className="h-6 w-6" strokeWidth={2} />} onClick={() => navigate("/app/ideias?aba=referencias")} />
+        </div>
 
         {ehCriador && (
           <SequenciaSemanas seq={seq} temMeta={!!activeProfile?.weekly_goal} hoje={hoje} proximo={proximoPost}
@@ -264,13 +241,13 @@ const Dashboard = () => {
         {/* SEMANA | HOJE */}
         <div className={cn("grid grid-cols-1 lg:grid-cols-12", GAP)}>
           <CardInicio className="lg:col-span-8 order-2 lg:order-1" data-tour="dash-posts"
-            titulo="Sai esta semana" direita={<span className="hidden sm:inline">linha editorial e posts</span>}>
+            titulo="Sai esta semana" tom="azul" direita={<span className="hidden sm:inline">linha editorial e posts</span>}>
             <SemanaDoCriador posts={semana} comMidia={comMidia} thumbs={thumbs} hoje={hoje}
               linha={activeProfile?.editorial_line} pilares={pillars}
               onAbrirPost={() => navigate("/app/criando")}
               onNovo={() => setCaptura(true)} />
           </CardInicio>
-          <CardInicio className="lg:col-span-4 order-1 lg:order-2" data-tour="dash-hoje" faixa="#EB4918"
+          <CardInicio className="lg:col-span-4 order-1 lg:order-2" data-tour="dash-hoje" tom="laranja"
             titulo={`Hoje · ${feitas} de ${tarefasHoje.length} ${tarefasHoje.length === 1 ? "feita" : "feitas"}`}
             direita={<button type="button" onClick={() => navigate("/app/tarefas")} className="font-semibold underline">Tarefas</button>}
             corpo="bg-card dark:bg-card">
@@ -285,10 +262,10 @@ const Dashboard = () => {
 
         {/* INSTAGRAM | GANCHO E CRIA IA */}
         <div className={cn("grid grid-cols-1 lg:grid-cols-12", GAP)}>
-          <CardInicio className="lg:col-span-8" data-tour="dash-instagram" titulo="Seu Instagram"
+          <CardInicio className="lg:col-span-8" data-tour="dash-instagram" titulo="Seu Instagram" tom="verde"
             direita={<button type="button" onClick={() => navigate("/app/insights")}
               /* Atalho pros Insights (Walter, 06/11/2026: acesso rápido direto do Início). */
-              className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-[#F6D9E8] dark:bg-pink-500/20 px-3 h-8 font-body font-bold text-[0.75rem] text-foreground shadow-[0_2px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform">
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 h-8 font-body font-bold text-[0.75rem] text-[#0A0A0A]">
               <BarChart3 className="h-3.5 w-3.5" /> Abrir Insights <ArrowRight className="h-3.5 w-3.5" /></button>}>
             {insta.isLoading ? null : !insta.conn ? (
               <div className="flex h-full flex-col sm:flex-row sm:items-center gap-4">
@@ -299,7 +276,7 @@ const Dashboard = () => {
                 </p>
                 {insta.isOwnAccount && (
                   <button type="button" onClick={() => connectInstagram(null, null, insta.contaParaConectar)}
-                    className="shrink-0 rounded-full border-2 border-foreground bg-foreground text-background px-4 h-10 text-[0.8125rem] font-body font-bold">Conectar Instagram</button>
+                    className="shrink-0 rounded-full border border-border bg-foreground text-background px-4 h-10 text-[0.8125rem] font-body font-bold">Conectar Instagram</button>
                 )}
               </div>
             ) : (
@@ -331,10 +308,10 @@ const Dashboard = () => {
                       <PolaroidMaisFuncionou mais={insta.mais} acao={
                         insta.mais.postId && posts.some((x) => x.id === insta.mais!.postId) ? (
                           <button type="button" onClick={reaproveitarPost}
-                            className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-3 h-9 text-[0.75rem] font-body font-bold shadow-[0_2px_0_hsl(var(--foreground))]"><Repeat2 className="h-3.5 w-3.5" /> Reaproveitar</button>
+                            className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 h-9 text-[0.75rem] font-body font-bold"><Repeat2 className="h-3.5 w-3.5" /> Reaproveitar</button>
                         ) : insta.mais.permalink ? (
                           <a href={insta.mais.permalink} target="_blank" rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-3 h-9 text-[0.75rem] font-body font-bold shadow-[0_2px_0_hsl(var(--foreground))]"><ExternalLink className="h-3.5 w-3.5" /> Ver no Instagram</a>
+                            className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 h-9 text-[0.75rem] font-body font-bold"><ExternalLink className="h-3.5 w-3.5" /> Ver no Instagram</a>
                         ) : null
                       } />
                     </div>
@@ -345,20 +322,20 @@ const Dashboard = () => {
           </CardInicio>
 
           <div className={cn("lg:col-span-4 flex flex-col", GAP)}>
-            <CardInicio className="flex-1" titulo="Gancho do dia" corpo="bg-[#FFF6BF] dark:bg-amber-500/10" data-tour="dash-gancho">
+            <CardInicio className="flex-1" titulo="Gancho do dia" tom="amarelo" corpo="bg-[#FFF6BF] dark:bg-amber-500/10" data-tour="dash-gancho">
               <div className="flex h-full flex-col gap-3">
                 <p className="text-[0.875rem] font-body italic leading-relaxed text-foreground">"{gancho}"</p>
                 <div className="mt-auto flex gap-2">
-                  <button type="button" onClick={() => void copiarGancho()} className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-3 h-8 text-[0.75rem] font-body font-bold">
+                  <button type="button" onClick={() => void copiarGancho()} className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 h-8 text-[0.75rem] font-body font-bold">
                     {copiado ? <><Check className="h-3.5 w-3.5" /> Copiado</> : <><Copy className="h-3.5 w-3.5" /> Copiar</>}
                   </button>
                   <button type="button" onClick={() => void usarGancho()} disabled={createPost.isPending}
-                    className="inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-card px-3 h-8 text-[0.75rem] font-body font-bold disabled:opacity-60">Usar no post</button>
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 h-8 text-[0.75rem] font-body font-bold disabled:opacity-60">Usar no post</button>
                 </div>
               </div>
             </CardInicio>
             {!ia.isLoading && ia.quota > 0 && (
-              <CardInicio className="h-auto" titulo="Cria IA este mês" direita={<span className="tabular-nums">{ia.used} de {ia.quota}</span>}>
+              <CardInicio className="h-auto" titulo="Cria IA este mês" tom="rosa" direita={<span className="tabular-nums">{ia.used} de {ia.quota}</span>}>
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
                   <div className={cn("h-full rounded-full", ia.pct >= 90 ? "bg-red-500" : ia.pct >= 80 ? "bg-amber-500" : "bg-[#00A652]")} style={{ width: `${Math.min(100, ia.pct)}%` }} />
                 </div>

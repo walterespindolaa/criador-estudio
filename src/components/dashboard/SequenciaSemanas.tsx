@@ -69,7 +69,7 @@ export function SequenciaSemanas({ seq, temMeta, hoje, proximo, onNovoPost, onDe
           </button>
           {!temMeta && (
             <button type="button" onClick={onDefinirMeta}
-              className="inline-flex items-center rounded-full border-2 border-foreground bg-card px-4 h-10 text-[0.8125rem] font-body font-extrabold">Definir minha meta</button>
+              className="inline-flex items-center rounded-full border border-border bg-card px-4 h-10 text-[0.8125rem] font-body font-extrabold">Definir minha meta</button>
           )}
         </div>
         {temMeta && avisoProximo && <p className="text-[0.78125rem] font-body text-muted-foreground">{avisoProximo.trim()}</p>}

@@ -127,16 +127,11 @@ export function CartaoInicioMobile({
   slotId?: string;
   children?: ReactNode;
 }) {
-  const ramp = statusRamp();
-  const grad = `linear-gradient(115deg, ${ramp["publicado"].from} 0%, ${ramp["gravando"].from} 100%)`;
   return (
-    <section
-      className="relative mx-3.5 mt-3.5 overflow-hidden rounded-[20px] border-2 bg-card p-3.5 text-foreground md:hidden"
-      style={{ borderColor: TINTA, boxShadow: `2px 2px 0 ${TINTA}` }}
-    >
-      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.22]" style={{ background: `var(--hero-bg, ${grad})` }} />
-      <span aria-hidden className="pointer-events-none absolute -right-6 -top-[34px] h-20 w-20 rounded-full border-2 bg-[#FFCF03]" style={{ borderColor: TINTA }} />
-      <span aria-hidden className="pointer-events-none absolute -bottom-[18px] right-14 h-9 w-9 rounded-full border-2 bg-[#FF77B9]" style={{ borderColor: TINTA }} />
+    /* SAUDAÇÃO SEM CAIXA (Walter, 28/12/2026, padrão novo do criador). A cor
+       agora fica na faixa laranja logo abaixo; aqui é só o cabeçalho de perfil,
+       como no Instagram: foto com aro, saudação e o @. Sem borda preta. */
+    <section className="relative mx-4 mt-3 text-foreground md:hidden">
       <div className="relative flex items-center gap-3">
         {avatar}
         <div className="min-w-0">
