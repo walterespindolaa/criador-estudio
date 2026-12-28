@@ -138,6 +138,21 @@ export function useRodarRobo() {
   });
 }
 
+export type EmailInvalido = { id: string; nome: string | null; email: string; evento: "bounced" | "complained" | "suppressed"; quando: string };
+/** Contas cujo e-mail volta (Walter, 28/12/2026). O banco já não manda mais
+ *  nada pra elas; aqui é pra pedir o endereço certo pelo WhatsApp ou Instagram. */
+export function useEmailsInvalidos() {
+  return useQuery<EmailInvalido[]>({
+    queryKey: ["admin-emails-invalidos"],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await sbRpc("admin_emails_invalidos");
+      if (error) throw new Error(error.message);
+      return (data as EmailInvalido[] | null) ?? [];
+    },
+  });
+}
+
 function invalidarContas(qc: ReturnType<typeof useQueryClient>) {
   void qc.invalidateQueries({ queryKey: ["admin-contas"] });
   void qc.invalidateQueries({ queryKey: ["piloto-resumo"] });

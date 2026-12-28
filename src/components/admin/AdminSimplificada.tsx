@@ -20,7 +20,7 @@ import { brlReais } from "@/lib/money";
 import { TOM, tomVars, ARO_INSTA, type Tom } from "@/lib/visualCriador";
 import { USD_BRL, anteriorDe, diasDesde, intervaloDo, useResumoPiloto, type PeriodoChave } from "./piloto/usePiloto";
 import { useAdminResumo } from "@/hooks/useAdmin";
-import { useAdminContas, useBilling, useMetaLida, useRobos, useRodarRobo, haQuanto, iniciais } from "./useAdminPainel";
+import { useAdminContas, useBilling, useMetaLida, useRobos, useRodarRobo, useEmailsInvalidos, haQuanto, iniciais } from "./useAdminPainel";
 import { EnviarEmailDialog } from "./AdminContasLista";
 
 export type IrPara = (area: string, sub?: string) => void;
@@ -82,6 +82,7 @@ export function AdminSimplificada({ periodo, aoAbrirConta, irPara }: { periodo: 
   const robos = useRobos();
   const metaLida = useMetaLida();
   const rodar = useRodarRobo();
+  const invalidos = useEmailsInvalidos();
   const [emailPara, setEmailPara] = useState<{ ids: string[]; modelo: "travou" | "teste" } | null>(null);
 
   const r = atual.data;
@@ -183,6 +184,15 @@ export function AdminSimplificada({ periodo, aoAbrirConta, irPara }: { periodo: 
         onSuccess: () => toast.success("Robô disparado. O resultado aparece em alguns minutos."),
         onError: (e) => toast.error((e as Error).message),
       })}>{rodar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}Rodar de novo</Botao>,
+    });
+  }
+  const ruins = invalidos.data ?? [];
+  if (ruins.length) {
+    alertas.push({
+      id: "emails-invalidos", peso: 65, cor: "#F79009",
+      titulo: `${ruins.length} ${ruins.length === 1 ? "conta tem e-mail que volta" : "contas têm e-mail que volta"}`,
+      sub: `${ruins.slice(0, 4).map((x) => x.nome?.trim().split(" ")[0] ?? x.email).join(", ")}${ruins.length > 4 ? ` e mais ${ruins.length - 4}` : ""}. O Cria parou de mandar e-mail pra elas; peça o endereço certo.`,
+      acao: <Botao onClick={() => aoAbrirConta(ruins[0].id)}>Abrir a primeira</Botao>,
     });
   }
   if (iaBrl > 20) {

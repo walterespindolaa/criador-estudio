@@ -27,7 +27,7 @@ import { confirmar } from "@/components/shared/Confirm";
 import { ChipJornada, useOndeParou } from "./JornadaUsuario";
 import { baixarCsv } from "./piloto/usePiloto";
 import {
-  PLANO, SITUACAO, TIPO, dataCurta, haQuanto, useAcaoEmLote, useAdminContas, useEstenderTeste,
+  PLANO, SITUACAO, TIPO, dataCurta, haQuanto, useAcaoEmLote, useAdminContas, useEmailsInvalidos, useEstenderTeste,
   iniciais, type FiltroContas, type LinhaConta, type TipoConta,
 } from "./useAdminPainel";
 import { supabase } from "@/integrations/supabase/client";
@@ -77,6 +77,8 @@ export function AdminContasLista({ aoAbrirConta }: { aoAbrirConta: (id: string) 
   const total = q.data?.total ?? 0;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
   const { data: onde } = useOndeParou(linhas.map((l) => l.id));
+  const { data: invalidos } = useEmailsInvalidos();
+  const emailRuim = useMemo(() => new Set((invalidos ?? []).map((x) => x.id)), [invalidos]);
   const estender = useEstenderTeste();
   const lote = useAcaoEmLote();
 
@@ -212,7 +214,7 @@ export function AdminContasLista({ aoAbrirConta }: { aoAbrirConta: (id: string) 
                       <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
                         <Checkbox checked={sel.has(l.id)} onCheckedChange={() => alternar(l.id)} aria-label={`Selecionar ${l.nome ?? "conta"}`} />
                       </td>
-                      <td className="px-3 py-2.5 max-w-[320px]"><Pessoa l={l} /></td>
+                      <td className="px-3 py-2.5 max-w-[320px]"><Pessoa l={l} emailRuim={emailRuim.has(l.id)} /></td>
                       <td className="px-3 py-2.5 text-[0.8125rem] hidden lg:table-cell">{TIPO[l.tipo]}</td>
                       <td className="px-3 py-2.5"><SeloPlano l={l} /></td>
                       <td className="px-3 py-2.5">{onde?.[l.id] ? <ChipJornada onde={onde[l.id].onde} tom={onde[l.id].tom} /> : <span className="text-xs text-muted-foreground">-</span>}</td>
@@ -229,7 +231,7 @@ export function AdminContasLista({ aoAbrirConta }: { aoAbrirConta: (id: string) 
                 <li key={l.id} className={cn("flex items-start gap-3 px-3 py-3", sel.has(l.id) && "bg-muted/60")}>
                   <Checkbox className="mt-3" checked={sel.has(l.id)} onCheckedChange={() => alternar(l.id)} aria-label={`Selecionar ${l.nome ?? "conta"}`} />
                   <button type="button" onClick={() => aoAbrirConta(l.id)} className="flex-1 min-w-0 text-left">
-                    <Pessoa l={l} />
+                    <Pessoa l={l} emailRuim={emailRuim.has(l.id)} />
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.75rem] text-muted-foreground">
                       <SeloPlano l={l} />
                       <span>{TIPO[l.tipo]}</span>·<span>uso {haQuanto(l.ultimo_uso)}</span>
@@ -267,14 +269,14 @@ function AcaoLote({ children, onClick, ocupado }: { children: React.ReactNode; o
   );
 }
 
-function Pessoa({ l }: { l: LinhaConta }) {
+function Pessoa({ l, emailRuim }: { l: LinhaConta; emailRuim?: boolean }) {
   return (
     <div className="flex items-center gap-2.5 min-w-0">
       <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-[0.75rem] font-display font-extrabold text-foreground/80">
         {l.avatar_url ? <img src={l.avatar_url} alt="" loading="lazy" className="h-full w-full object-cover" /> : iniciais(l.nome)}
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-[0.875rem] font-body font-bold text-foreground">{l.nome || "Sem nome"}{l.papel === "admin" && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[0.625rem] font-bold text-muted-foreground align-middle">admin</span>}</span>
+        <span className="block truncate text-[0.875rem] font-body font-bold text-foreground">{l.nome || "Sem nome"}{l.papel === "admin" && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[0.625rem] font-bold text-muted-foreground align-middle">admin</span>}{emailRuim && <span className="ml-1.5 rounded-full bg-[#FDECEC] px-1.5 py-0.5 text-[0.625rem] font-bold text-[#B42318] align-middle" title="O e-mail voltou: o Cria não manda mais nada pra este endereço">e-mail volta</span>}</span>
         <span className="block truncate text-[0.75rem] font-body text-muted-foreground">{[l.email, l.instagram ? `@${l.instagram.replace(/^@/, "")}` : null].filter(Boolean).join(" · ") || "-"}</span>
       </span>
     </div>
