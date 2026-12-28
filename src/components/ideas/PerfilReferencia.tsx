@@ -46,7 +46,7 @@ export function PerfilReferencia({ refPerfil, salvos, aoFechar }: { refPerfil: C
   return (
     <Dialog open onOpenChange={(v) => { if (!v) aoFechar(); }}>
       <DialogContent className="max-w-lg max-h-[92dvh] overflow-y-auto p-4 sm:p-6">
-        <div className="flex items-center gap-3 rounded-3xl border-2 border-foreground bg-muted/60 p-3 pr-10">
+        <div className="flex items-center gap-3 rounded-3xl border border-border bg-muted/60 p-3 pr-10">
           <Avatar nome={refPerfil.display_name || refPerfil.handle} url={refPerfil.avatar_url} tamanho="h-14 w-14" />
           <div className="min-w-0 flex-1">
             <DialogTitle className="truncate font-display text-[1.25rem] font-extrabold leading-tight">{refPerfil.display_name || `@${refPerfil.handle}`}</DialogTitle>
@@ -133,7 +133,7 @@ function OQueBombou({ refPerfil }: { refPerfil: CreatorRef }) {
             </div>
           ))}
         </div>
-        <div className="absolute inset-x-0 top-10 rounded-3xl border-2 border-foreground bg-card p-4 text-center shadow-lg">
+        <div className="absolute inset-x-0 top-10 rounded-3xl border border-border bg-card p-4 text-center shadow-lg">
           <span className="rounded-full bg-foreground px-2.5 py-0.5 text-[0.6875rem] font-body font-extrabold text-background">STUDIO</span>
           <h4 className="mt-2 font-display text-[1.25rem] font-extrabold leading-tight text-foreground">Veja o que bombou nos perfis que te inspiram</h4>
           <p className="mt-1 mb-3 text-[0.8125rem] font-body text-muted-foreground">

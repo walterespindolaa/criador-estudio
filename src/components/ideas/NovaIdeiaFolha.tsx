@@ -210,7 +210,7 @@ function Conteudo({ editando, inicial, pilares, pastas, totalIdeias, onVerTodas,
           </p>
           <div className="mt-1.5 flex justify-end gap-2">
             <button type="button" onClick={() => setSugestao(null)} className="h-[26px] rounded-full px-3 font-body text-[0.75rem] font-bold text-muted-foreground">Dispensar</button>
-            <button type="button" onClick={usarSugestao} className="h-[26px] rounded-full border-2 border-foreground bg-card px-3 font-body text-[0.75rem] font-bold text-foreground">Usar</button>
+            <button type="button" onClick={usarSugestao} className="h-[26px] rounded-full border border-border bg-card px-3 font-body text-[0.75rem] font-bold text-foreground">Usar</button>
           </div>
         </div>
       )}

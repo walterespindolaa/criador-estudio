@@ -40,7 +40,7 @@ export const rotuloMotivo = (m: Motivo) => MOTIVOS.find((x) => x.id === m)?.labe
 export function Avatar({ nome, url, tamanho = "h-12 w-12" }: { nome: string; url?: string | null; tamanho?: string }) {
   const [falhou, setFalhou] = useState(false);
   return (
-    <span className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full border-2 border-foreground bg-primary/10 font-display font-extrabold text-foreground", tamanho)}>
+    <span className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-primary/10 font-display font-extrabold text-foreground", tamanho)}>
       {url && !falhou
         ? <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" referrerPolicy="no-referrer" onError={() => setFalhou(true)} />
         : <span className="text-[1.125rem]">{(nome || "?").replace(/^@/, "").charAt(0).toUpperCase()}</span>}
@@ -252,7 +252,7 @@ function AdicionarPerfil({ aberto, aoFechar }: { aberto: boolean; aoFechar: () =
 
         <div className="flex gap-2">
           <Input value={entrada} onChange={(e) => { setEntrada(e.target.value); setAchado(null); }} onKeyDown={(e) => { if (e.key === "Enter") void procurar(); }}
-            placeholder="@perfil ou link" className="h-12 text-[1rem] border-2 border-foreground rounded-2xl" autoFocus inputMode="url" autoCapitalize="off" autoCorrect="off" />
+            placeholder="@perfil ou link" className="h-12 text-[1rem] border border-border rounded-2xl" autoFocus inputMode="url" autoCapitalize="off" autoCorrect="off" />
           <Button variant="outline" className="h-12 rounded-2xl" onClick={() => void procurar()} disabled={!lido || procurando} aria-label="Procurar perfil">
             {procurando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
           </Button>

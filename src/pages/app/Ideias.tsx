@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, Trash2, Edit2, Sparkles, Loader2, Lightbulb, List, LayoutGrid, Clapperboard, Bookmark, Users, Folder, FolderPlus, Check, X, FolderInput, TrendingUp, ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { tomVars } from "@/lib/visualCriador";
 import { cn } from "@/lib/utils";
 import {
   AlertDialog,
@@ -626,29 +627,40 @@ const Ideias = () => {
       {/* Chegou algo compartilhado de outro app (Instagram, galeria, navegador). */}
       <SharedIntake />
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <div className="flex flex-wrap items-center justify-between gap-y-2 mb-6 gap-3">
-          <div className="flex items-center gap-3 md:hidden">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-sky-500 flex items-center justify-center shadow-sm shrink-0">
-              <Lightbulb className="h-5 w-5 text-white" strokeWidth={1.75} />
-            </div>
-            <div>
-              <h1 className="text-3xl font-display font-extrabold text-foreground tracking-tight">Minhas Ideias</h1>
-              <p className="text-muted-foreground font-body mt-0.5 text-sm whitespace-nowrap">Seu banco de inspirações.</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-0.5 bg-muted/50 rounded-full p-1">
-            <button type="button" onClick={() => setMainTab("ideias")}
-              className={cn("px-3 py-1.5 rounded-full text-xs font-body font-semibold transition-all", mainTab === "ideias" ? "bg-card shadow-warm-sm text-foreground" : "text-muted-foreground hover:text-foreground")}>
-              <Lightbulb className="h-3.5 w-3.5 mr-1 inline" /> Ideias
+        {/* IDEIAS NO PADRÃO NOVO (Walter, 28/12/2026, mockup aprovado). No
+            celular a tela abre com a faixa amarela (a cor das Ideias no menu),
+            com o botão de nova folha. As abas Ideias, Referências e Salvos eram
+            três pílulas apagadas ("ficam meio apagados"); agora são três botões
+            grandes, cada um com a sua cor, e a aba aberta fica em cor cheia.
+            No computador o título já está na barra de cima, então a faixa não
+            aparece (não repete o nome da tela). */}
+        <section className="tom-forte relative mb-4 overflow-hidden rounded-[26px] p-5 md:hidden" style={tomVars("amarelo")}>
+          <span aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-[#EA4918]" />
+          <span aria-hidden className="pointer-events-none absolute right-12 top-16 h-9 w-9 rotate-12 rounded-xl bg-[#FF77B9]" />
+          <p className="relative text-[0.6875rem] font-body font-extrabold uppercase tracking-wide opacity-75">Banco de ideias</p>
+          <h1 className="relative font-display text-[1.75rem] font-extrabold leading-tight">Minhas ideias</h1>
+          <p className="relative max-w-[78%] text-[0.8125rem] font-body font-semibold opacity-80">Anota rápido. Cada folha vira post depois.</p>
+          {mainTab === "ideias" && (
+            <button type="button" onClick={openNew}
+              className="relative mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#141210] text-[0.875rem] font-body font-extrabold text-white active:scale-[0.98] transition-transform">
+              <Plus className="h-4 w-4" strokeWidth={2.5} /> Nova folha
             </button>
-            <button type="button" onClick={() => setMainTab("referencias")}
-              className={cn("px-3 py-1.5 rounded-full text-xs font-body font-semibold transition-all", mainTab === "referencias" ? "bg-card shadow-warm-sm text-foreground" : "text-muted-foreground hover:text-foreground")}>
-              <Users className="h-3.5 w-3.5 mr-1 inline" /> Referências
-            </button>
-            <button data-tour="ideias-salvos" type="button" onClick={() => setMainTab("salvos")}
-              className={cn("px-3 py-1.5 rounded-full text-xs font-body font-semibold transition-all", mainTab === "salvos" ? "bg-card shadow-warm-sm text-foreground" : "text-muted-foreground hover:text-foreground")}>
-              <Bookmark className="h-3.5 w-3.5 mr-1 inline" /> Salvos
-            </button>
+          )}
+        </section>
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <div role="tablist" aria-label="Ideias, referências e salvos" className="grid w-full grid-cols-3 gap-2 md:w-auto md:min-w-[420px]">
+            {([
+              { id: "ideias" as const, rotulo: "Ideias", Icone: Lightbulb, tom: "amarelo" as const, tour: undefined },
+              { id: "referencias" as const, rotulo: "Referências", Icone: Users, tom: "verde" as const, tour: undefined },
+              { id: "salvos" as const, rotulo: "Salvos", Icone: Bookmark, tom: "rosa" as const, tour: "ideias-salvos" },
+            ]).map(({ id, rotulo, Icone, tom, tour }) => (
+              <button key={id} type="button" role="tab" aria-selected={mainTab === id} data-tour={tour} onClick={() => setMainTab(id)}
+                className={cn("flex h-[60px] flex-col items-center justify-center gap-1 rounded-2xl text-[0.8125rem] font-body font-extrabold transition-colors md:h-12 md:flex-row md:gap-2",
+                  mainTab === id ? "tom-forte" : "tom-claro")}
+                style={tomVars(tom)}>
+                <Icone className="h-[18px] w-[18px]" strokeWidth={2.2} /> {rotulo}
+              </button>
+            ))}
           </div>
           <div className={cn("flex flex-wrap items-center justify-end gap-2 ml-auto", mainTab !== "ideias" && "hidden")}>
             {aiUsed > 0 && (
@@ -682,7 +694,7 @@ const Ideias = () => {
                 <LayoutGrid className="h-3.5 w-3.5 sm:mr-1 inline" /> <span className="hidden sm:inline">Folhas</span>
               </button>
             </div>
-            <Button data-tour="ideias-nova" variant="hero" onClick={openNew} className="shrink-0" size="sm">
+            <Button data-tour="ideias-nova" variant="hero" onClick={openNew} className="hidden shrink-0 md:inline-flex" size="sm">
               <Plus className="h-4 w-4 mr-1" />
               <span className="hidden sm:inline">Nova Ideia</span>
               <span className="sm:hidden">Nova</span>

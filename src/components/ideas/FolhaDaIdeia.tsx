@@ -230,7 +230,7 @@ export function FolhaDaIdeia({
         </p>
       )}
       <button type="button" onClick={() => void gerarAgora()} disabled={gerando || (!texto && !titulo.trim()) || restantes === 0}
-        className="mt-3 w-full h-11 rounded-full bg-primary text-primary-foreground font-body font-extrabold text-sm border-2 border-foreground shadow-[0_3px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform disabled:opacity-60 disabled:hover:translate-y-0 inline-flex items-center justify-center gap-2">
+        className="mt-3 w-full h-11 rounded-full bg-primary text-primary-foreground font-body font-extrabold text-sm border border-border hover:-translate-y-0.5 transition-transform disabled:opacity-60 disabled:hover:translate-y-0 inline-flex items-center justify-center gap-2">
         {gerando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
         {gerando ? "Lendo a folha…" : "Gerar 3 ideias desta folha"}
       </button>
@@ -457,9 +457,12 @@ export function FolhaCard({ titulo, notes, pilar, pasta, geradas, selecionada, s
   return (
     <div role="button" tabIndex={0} onClick={onAbrir} onKeyDown={(e) => { if (e.key === "Enter") onAbrir(); }}
       style={{ transform: `rotate(${inclinacao}deg)`, backgroundImage: "repeating-linear-gradient(transparent 0 25px, rgba(201,182,150,.35) 25px 26px)", backgroundPosition: "0 52px" }}
-      className={cn("group relative cursor-pointer rounded-[18px] border-2 border-foreground bg-card dark:bg-card shadow-[0_4px_0_hsl(var(--foreground))] px-4 pt-7 pb-10 min-h-[200px] transition-transform hover:!rotate-0 hover:-translate-y-0.5",
+      /* Folha no padrão novo (Walter, 28/12/2026): linha fina no lugar da borda
+         preta, margem vermelha de caderno e a etiqueta do pilar pendurada no
+         topo. Pauta, furo e inclinação continuam. */
+      className={cn("group relative cursor-pointer overflow-hidden rounded-[18px] border border-border bg-card dark:bg-card shadow-[0_8px_18px_-12px_rgba(20,18,16,.25)] pl-8 pr-3.5 pt-8 pb-10 min-h-[200px] transition-transform hover:!rotate-0",
         selecionada && "ring-4 ring-primary/40")}>
-      <span aria-hidden className="absolute left-3 right-3 top-2.5 h-0 border-t-2 border-dashed border-foreground/15" />
+      <span aria-hidden className="absolute bottom-0 left-[22px] top-0 w-[1.5px] bg-[#F2A5A0]/80" />
       <button type="button" aria-label="Selecionar ideia" onClick={(e) => { e.stopPropagation(); onSelecionar(); }}
         className={cn("absolute top-2 left-2 z-10 h-6 w-6 rounded-full grid place-items-center border-2 transition-opacity",
           selecionada ? "bg-primary border-primary text-primary-foreground" : "bg-card border-muted-foreground/50",
@@ -467,7 +470,7 @@ export function FolhaCard({ titulo, notes, pilar, pasta, geradas, selecionada, s
         {selecionada && <Check className="h-3.5 w-3.5" />}
       </button>
       {pilar && (
-        <span className="absolute -top-2.5 right-4 rounded-lg border-2 border-foreground px-2 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wide text-foreground"
+        <span className="absolute right-3 top-0 max-w-[70%] truncate rounded-b-lg px-2 py-1 text-[0.625rem] font-body font-extrabold uppercase tracking-wide text-[#0A0A0A]"
           style={{ background: pilar.cor ?? "#eee" }}>{pilar.nome}</span>
       )}
       <p className="font-display font-extrabold text-[1.0625rem] leading-tight">{titulo}</p>
