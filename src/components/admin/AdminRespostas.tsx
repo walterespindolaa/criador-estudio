@@ -43,7 +43,12 @@ const CAT: Record<string, { rotulo: string; cor: string }> = {
 const MOTIVO: Record<string, string> = {
   caro: "Ficou caro", sem_tempo: "Não tive tempo de usar", faltou_funcao: "Faltou uma função",
   outra_ferramenta: "Fui pra outra ferramenta", outro: "Outro motivo",
+  // Walter, 28/12/2026: a tela mostrava "agora_nao" cru. É quem fechou a folha
+  // "O que travou?" sem escolher motivo.
+  agora_nao: "Fechou sem responder (agora não)",
 };
+// Qualquer chave nova que ainda não tem rótulo sai legível, nunca com _.
+const rotuloMotivo = (m: string) => MOTIVO[m] ?? (m.charAt(0).toUpperCase() + m.slice(1)).replace(/_/g, " ");
 const Etiqueta = ({ c }: { c: string | null }) => {
   const x = CAT[c ?? "outro"] ?? CAT.outro;
   return <span className={cn("text-[0.65625rem] font-bold rounded-full px-2 py-0.5 whitespace-nowrap", x.cor)}>{x.rotulo}</span>;
@@ -125,7 +130,7 @@ export function AdminRespostas({ aoAbrirConta }: { aoAbrirConta?: (id: string) =
           <p className="font-display font-bold text-[0.9375rem]">Motivos de saída</p>
           {motivos.length === 0 ? <p className="text-xs text-muted-foreground mt-2">Ninguém clicou num motivo ainda.</p> : motivos.map(([m, n]) => (
             <div key={m} className="mt-2.5 text-[0.8125rem]">
-              <div className="flex justify-between"><span>{MOTIVO[m] ?? m}</span><span className="text-muted-foreground">{n}</span></div>
+              <div className="flex justify-between"><span>{rotuloMotivo(m)}</span><span className="text-muted-foreground">{n}</span></div>
               <div className="mt-1 h-2.5 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-[#CE4A1D]" style={{ width: `${(n / maxMotivo) * 100}%` }} /></div>
             </div>
           ))}

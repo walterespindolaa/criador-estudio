@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Cpu, DollarSign, Image as ImageIcon, Search, TrendingUp, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatBRL } from "@/lib/money";
+import { useIaUso, PLANO } from "./useAdminPainel";
+import { USD_BRL as USD_BRL_PAINEL } from "./piloto/usePiloto";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    BENCHMARK DAS IAs
@@ -17,7 +19,9 @@ import { formatBRL } from "@/lib/money";
    3. A cota que eu vendi está apertada ou sobrando?
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const USD_BRL = 5.6; // referência pra leitura; o que vale é o dólar da fatura
+// Mesmo dólar do resto do admin (Walter, 28/12/2026: a Cria IA aparecia com
+// um valor aqui e outro na Simplificada). O que vale é o dólar da fatura.
+const USD_BRL = USD_BRL_PAINEL;
 
 type Periodo = 30 | 90;
 
@@ -42,22 +46,11 @@ export function AdminBenchmarks() {
   const [dias, setDias] = useState<Periodo>(30);
   const desde = useMemo(() => new Date(Date.now() - dias * 24 * 60 * 60 * 1000).toISOString(), [dias]);
 
-  // ── Cria IA (gateway): o contador mensal por usuário ──
-  const ia = useQuery({
-    queryKey: ["bench-ia", dias],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("ai_rate_limit")
-        .select("user_id, call_count, window_start")
-        .gte("window_start", desde);
-      const rows = (data ?? []) as { user_id: string; call_count: number }[];
-      const total = rows.reduce((s, r) => s + (r.call_count ?? 0), 0);
-      const porUsuario = new Map<string, number>();
-      for (const r of rows) porUsuario.set(r.user_id, (porUsuario.get(r.user_id) ?? 0) + (r.call_count ?? 0));
-      const top = [...porUsuario.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
-      return { total, usuarios: porUsuario.size, top };
-    },
-  });
+  // ── Cria IA ──
+  // Walter, 28/12/2026: lia ai_rate_limit e mostrava 0 enquanto o Piloto tinha
+  // centenas de chamadas. Agora lê ia_chamadas (mesma fonte do Piloto), com
+  // custo, falhas e nome de quem usa.
+  const ia = useIaUso(dias);
 
   // ── Cria Radar (Apify): custo REAL, que agora vem do run ──
   const hub = useQuery({
@@ -136,8 +129,8 @@ export function AdminBenchmarks() {
         <Card
           icon={Cpu}
           titulo="Cria IA (gerações)"
-          valor={String(ia.data?.total ?? 0)}
-          sub={`${ia.data?.usuarios ?? 0} contas usaram`}
+          valor={(ia.data?.chamadas ?? 0).toLocaleString("pt-BR")}
+          sub={`${ia.data?.contas ?? 0} contas · ${ia.data?.falhas ?? 0} falharam · ${formatBRL((ia.data?.custo_usd ?? 0) * USD_BRL)}`}
         />
         <Card
           icon={Search}
@@ -223,10 +216,10 @@ export function AdminBenchmarks() {
             <p className="text-[0.8125rem] font-body text-muted-foreground">Nenhum uso no período.</p>
           ) : (
             <div className="space-y-1.5">
-              {(ia.data?.top ?? []).map(([uid, n]) => (
-                <div key={uid} className="flex items-center justify-between gap-3 text-[0.8125rem] font-body">
-                  <span className="truncate font-mono text-[0.6875rem] text-muted-foreground">{uid.slice(0, 8)}…</span>
-                  <span className="tabular-nums text-foreground font-semibold shrink-0">{n}</span>
+              {(ia.data?.top ?? []).map((t) => (
+                <div key={t.id} className="flex items-center justify-between gap-3 text-[0.8125rem] font-body">
+                  <span className="truncate text-foreground">{t.nome || "Sem nome"}{t.plano && <span className="ml-1.5 text-[0.6875rem] text-muted-foreground">{PLANO[t.plano] ?? t.plano}</span>}</span>
+                  <span className="tabular-nums text-foreground font-semibold shrink-0">{t.chamadas} · {formatBRL(t.custo_usd * USD_BRL)}</span>
                 </div>
               ))}
             </div>

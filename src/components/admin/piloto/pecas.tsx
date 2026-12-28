@@ -1,5 +1,6 @@
-/* Peças visuais do Piloto: o mesmo cartão de borda 2px e sombra sólida 2px dos
-   mockups aprovados em 07/11/2026, pílulas de filtro e o chip de variação. */
+/* Peças visuais do painel de admin. Walter, 28/12/2026: saem a borda preta de
+   2px e a sombra deslocada; entram o cartão branco com linha fina e as pílulas
+   do padrão novo do criador (o mesmo do menu e do Início). */
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,10 +11,10 @@ export const MAO = { fontFamily: "Caveat, cursive" } as const;
 export function Cartao({ children, className, cor }: { children: ReactNode; className?: string; cor?: string }) {
   return (
     <div
-      className={cn("rounded-2xl border-2 p-4 min-w-0", className)}
+      className={cn("rounded-2xl border border-border p-4 min-w-0", className)}
       // Sem cor própria, o cartão é o cartão do modo (no escuro era branco fixo
       // com título claro por cima, ilegível; Walter, 02/12/2026).
-      style={{ borderColor: TINTA, boxShadow: `2px 2px 0 ${TINTA}`, background: cor ?? "hsl(var(--card))" }}
+      style={{ background: cor ?? "hsl(var(--card))" }}
     >
       {children}
     </div>
@@ -49,11 +50,10 @@ export function Pilula({ ativo, onClick, children, disabled, title }: {
       disabled={disabled}
       title={title}
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1 text-[0.78125rem] font-bold transition-colors",
-        ativo ? "bg-foreground text-background" : "bg-card text-foreground hover:bg-muted",
-        disabled && "opacity-45 cursor-not-allowed hover:bg-white",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[0.78125rem] font-bold transition-colors",
+        ativo ? "bg-foreground text-background border-foreground" : "bg-card text-foreground border-border hover:bg-muted",
+        disabled && "opacity-45 cursor-not-allowed hover:bg-card",
       )}
-      style={{ borderColor: TINTA }}
     >
       {children}
     </button>
@@ -70,11 +70,10 @@ export function BotaoAcao({ children, onClick, primario, disabled, title }: {
       disabled={disabled}
       title={title}
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-1.5 text-[0.75rem] font-extrabold",
-        primario ? "bg-[#EA4918] text-white" : "bg-card text-foreground",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[0.75rem] font-extrabold transition-colors",
+        primario ? "bg-[#EA4918] text-white border-[#EA4918]" : "bg-card text-foreground border-foreground/70 hover:bg-muted",
         disabled && "opacity-45 cursor-not-allowed",
       )}
-      style={{ borderColor: TINTA, boxShadow: disabled ? "none" : `0 2px 0 ${TINTA}` }}
     >
       {children}
     </button>
@@ -85,9 +84,8 @@ export function ChipDelta({ d }: { d: { texto: string; sobe: boolean } | null })
   if (!d) return null;
   return (
     <span
-      className={cn("inline-flex items-center rounded-full border-[1.5px] px-2 py-[1px] text-[0.6875rem] font-extrabold",
-        d.sobe ? "bg-card text-foreground" : "bg-foreground text-background")}
-      style={{ borderColor: TINTA }}
+      className={cn("inline-flex items-center rounded-full px-2 py-[1px] text-[0.6875rem] font-extrabold",
+        d.sobe ? "bg-[#E6F7EE] text-[#017A3D]" : "bg-[#FDECEC] text-[#B42318]")}
     >
       {d.sobe ? <ArrowUp className="h-3 w-3 mr-0.5" /> : <ArrowDown className="h-3 w-3 mr-0.5" />}{d.texto}
     </span>
@@ -96,8 +94,8 @@ export function ChipDelta({ d }: { d: { texto: string; sobe: boolean } | null })
 
 export function Etiqueta({ children, cor = "#FFE46B" }: { children: ReactNode; cor?: string }) {
   return (
-    <span className="inline-flex items-center rounded-md border-[1.5px] px-1.5 py-[1px] text-[0.625rem] font-extrabold uppercase tracking-wide"
-      style={{ borderColor: TINTA, background: cor }}>
+    <span className="inline-flex items-center rounded-md px-1.5 py-[1px] text-[0.625rem] font-extrabold uppercase tracking-wide text-[#0A0A0A]"
+      style={{ background: cor }}>
       {children}
     </span>
   );

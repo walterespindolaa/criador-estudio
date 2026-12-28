@@ -66,17 +66,17 @@ const SECAO: Record<string, string> = {
   parceiros: "Parceiros", modulos: "Módulos", "meio-cta": "Chamada do meio", precos: "Preços",
   comparativo: "Comparativo com o mercado", "faq-gestor": "Perguntas frequentes",
 };
-const nomeSecao = (id: string | null) => (id ? SECAO[id] ?? id : "—");
+const nomeSecao = (id: string | null) => (id ? SECAO[id] ?? id : "-");
 
 const n = (v: number | null | undefined) => (v ?? 0).toLocaleString("pt-BR");
 const segs = (v: number | null | undefined) => {
-  if (v == null) return "—";
+  if (v == null) return "-";
   const s = Math.round(v);
   if (s < 60) return `${s}s`;
   const m = Math.floor(s / 60), r = s % 60;
   return r ? `${m}min ${r}s` : `${m}min`;
 };
-const pc = (v: number | null | undefined) => (v == null ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
+const pc = (v: number | null | undefined) => (v == null ? "-" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
 const diaBr = (iso: string) => { const [, m, d] = iso.split("-"); return `${d}/${m}`; };
 
 /* ── CARTÃO DE NÚMERO COM VARIAÇÃO ─────────────────────────────────────────
@@ -339,8 +339,8 @@ function ConteudoComport({ d, leituras }: { d: Comport; leituras: Leitura[] }) {
                     <td className="px-2 py-1.5 text-muted-foreground whitespace-nowrap">{nomeSecao(c.secao)}</td>
                     <td className="px-2 py-1.5 tabular-nums">{n(c.pessoas)}</td>
                     <td className="px-2 py-1.5 tabular-nums">{n(c.cliques)}</td>
-                    <td className="px-2 py-1.5 tabular-nums">{c.pos_y != null ? `${c.pos_y}%` : "—"}</td>
-                    <td className="px-2 py-1.5 tabular-nums">{total ? pc(Math.round((1000 * c.pessoas) / total) / 10) : "—"}</td>
+                    <td className="px-2 py-1.5 tabular-nums">{c.pos_y != null ? `${c.pos_y}%` : "-"}</td>
+                    <td className="px-2 py-1.5 tabular-nums">{total ? pc(Math.round((1000 * c.pessoas) / total) / 10) : "-"}</td>
                   </tr>
                 ))}
               </tbody>

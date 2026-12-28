@@ -84,8 +84,8 @@ const sbRpc = supabase.rpc.bind(supabase) as unknown as (fn: string, args?: Reco
 
 const n = (v: number | null | undefined) => (v ?? 0).toLocaleString("pt-BR");
 const brl = (v: number | null | undefined, casas = 2) =>
-  v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: casas, maximumFractionDigits: casas });
-const pct = (a: number, b: number) => (b > 0 ? `${((100 * a) / b).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "—");
+  v == null ? "-" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: casas, maximumFractionDigits: casas });
+const pct = (a: number, b: number) => (b > 0 ? `${((100 * a) / b).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "-");
 const diaBr = (iso: string) => { const [, m, d] = iso.split("-"); return `${d}/${m}`; };
 const haQuanto = (iso: string | null) => {
   if (!iso) return "nunca";
@@ -167,7 +167,7 @@ function FunilPublico({ f }: { f: Funil }) {
 }
 
 const segs = (v: number | null | undefined) => {
-  if (v == null) return "—";
+  if (v == null) return "-";
   const s = Math.round(v);
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}min ${s % 60}s`;
 };
@@ -188,7 +188,7 @@ function PainelKpis({ dias }: { dias: number }) {
   const cards: { r: string; v: string; k: string; menor?: boolean; dica?: string }[] = [
     { r: "Investido na Meta", v: brl(a.gasto), k: "gasto" },
     { r: "Impressões", v: n(a.impressoes), k: "impressoes" },
-    { r: "CTR do link", v: a.ctr != null ? `${a.ctr}%` : "—", k: "ctr", dica: "Cliques no link / impressões" },
+    { r: "CTR do link", v: a.ctr != null ? `${a.ctr}%` : "-", k: "ctr", dica: "Cliques no link / impressões" },
     { r: "Visitas no site", v: n(a.visitas), k: "visitas", dica: "Sessões na LP, todas as origens" },
     { r: "Visitas vindas da Meta", v: n(a.visitas_meta), k: "visitas_meta" },
     { r: "Custo por visita", v: brl(a.custo_visita), k: "custo_visita", menor: true, dica: "Gasto / visitas que chegaram da Meta (contagem nossa)" },
@@ -364,9 +364,9 @@ export function AdminTrafego() {
                           <td className="px-2 py-2 tabular-nums">{n(a.impressoes)}</td>
                           <td className="px-2 py-2 tabular-nums">{n(a.thruplays)}</td>
                           <td className="px-2 py-2 tabular-nums whitespace-nowrap">{brl(a.custo_thruplay, 3)}</td>
-                          <td className="px-2 py-2 tabular-nums" title="Dos que viram 25%, quantos chegaram ao fim">{a.retencao != null ? `${a.retencao}%` : "—"}</td>
+                          <td className="px-2 py-2 tabular-nums" title="Dos que viram 25%, quantos chegaram ao fim">{a.retencao != null ? `${a.retencao}%` : "-"}</td>
                           <td className="px-2 py-2 tabular-nums">{n(a.cliques_link)}</td>
-                          <td className="px-2 py-2 tabular-nums">{a.ctr_link != null ? `${a.ctr_link}%` : "—"}</td>
+                          <td className="px-2 py-2 tabular-nums">{a.ctr_link != null ? `${a.ctr_link}%` : "-"}</td>
                         </tr>
                       );
                     })}

@@ -56,6 +56,11 @@ function proxima(agenda: string | null): Date | null {
   return null;
 }
 
+/* Walter, 28/12/2026: o robô de tendências deu 504 e a linha dizia "0 falhas",
+   porque o agendador disparou certinho e só a função falhou. Falha da função
+   conta como falha, igual ao número do topo. */
+const falhasDo = (r: Robo) => (r.falhas_recentes ?? 0) + (r.resultado_ok === false ? 1 : 0);
+
 function estado(r: Robo): "ok" | "erro" | "atencao" {
   if (r.ativo === false) return "atencao";
   if (r.ultimo_status && r.ultimo_status !== "succeeded") return "erro";
@@ -91,7 +96,7 @@ export function AdminRobos() {
   if (q.error) return <p className="py-6 text-sm text-destructive">Não carregou o painel: {(q.error as Error).message}. A função admin_robos já está no banco?</p>;
 
   const robos = q.data ?? [];
-  const falhas = robos.reduce((s, r) => s + (r.falhas_recentes ?? 0) + (r.resultado_ok === false ? 1 : 0), 0);
+  const falhas = robos.reduce((s, r) => s + falhasDo(r), 0);
   const proximas = robos.map((r) => proxima(r.agenda)).filter((d): d is Date => !!d).sort((a, b) => +a - +b);
 
   return (
@@ -138,7 +143,7 @@ export function AdminRobos() {
                     title={r.resultado_detalhe ?? undefined}>
                     {r.resultado_ok == null ? "Função ainda não registrou resultado" : r.resultado_ok ? `Função respondeu ok ${hora(r.resultado_em)}` : `Função falhou ${hora(r.resultado_em)}`}
                   </span>
-                  <span className="text-[0.6875rem] font-bold rounded-full px-2 py-0.5 bg-muted">{r.execs_recentes} execuções, {r.falhas_recentes} falhas (3 dias)</span>
+                  <span className="text-[0.6875rem] font-bold rounded-full px-2 py-0.5 bg-muted">{r.execs_recentes} {r.execs_recentes === 1 ? "execução" : "execuções"}, {falhasDo(r)} {falhasDo(r) === 1 ? "falha" : "falhas"} (3 dias)</span>
                   {prox && <span className="text-[0.6875rem] font-bold rounded-full px-2 py-0.5 bg-muted">próxima: {hora(prox.toISOString())}</span>}
                 </div>
                 {hist.length > 0 && (

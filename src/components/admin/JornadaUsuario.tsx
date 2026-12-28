@@ -181,7 +181,7 @@ export function AbaJornada({ userId }: { userId: string | null }) {
                     {p.t}{p.extra ? <span className="font-normal text-muted-foreground"> · {p.extra}</span> : null}
                   </p>
                   <p className="text-[0.71875rem] font-body text-muted-foreground">
-                    {p.feito ? (p.quando ?? "feito (sem horário: antes de 04/11)") : eParada ? "parou aqui" : "—"}
+                    {p.feito ? (p.quando ?? "feito (sem horário: antes de 04/11)") : eParada ? "parou aqui" : "-"}
                   </p>
                 </div>
               </li>

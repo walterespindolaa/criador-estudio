@@ -129,8 +129,8 @@ export function FunilPiloto({ resumo, origens, aoAbrirConta }: {
               <span className="text-[0.8125rem] font-bold truncate">{e.rotulo}</span>
               <span className="h-6 rounded-md bg-[#F4EDDF]">
                 <span
-                  className="block h-full rounded-md border-2"
-                  style={{ width: `${Math.max(3, (e.valor / max) * 100)}%`, borderColor: TINTA, background: i === pior ? "#EA4918" : i < 2 ? "#C9DAFF" : "#FFE46B" }}
+                  className="block h-full rounded-md"
+                  style={{ width: `${Math.max(3, (e.valor / max) * 100)}%`, background: i === pior ? "#EA4918" : i < 2 ? "#C9DAFF" : "#FFE46B" }}
                 />
               </span>
               <span className="text-[0.8125rem] font-extrabold tabular-nums w-[88px] text-right">
@@ -167,7 +167,7 @@ export function FunilPiloto({ resumo, origens, aoAbrirConta }: {
               const o = ORIGENS.find((x) => x.valor === origemDoCadastro(c));
               return (
                 <button key={c.id} type="button" onClick={() => aoAbrirConta(c.id)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-[#F4EDDF]/60 rounded-lg px-1">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 text-[0.75rem] font-extrabold" style={{ borderColor: TINTA, background: "#FFE46B" }}>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[0.75rem] font-extrabold" style={{ background: "#FFF7D6" }}>
                     {iniciais(c.name)}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -207,7 +207,7 @@ export function TabelaAnuncios({ resumo }: { resumo: Resumo }) {
         <div className="overflow-x-auto">
           <table className="w-full text-[0.78125rem]">
             <thead>
-              <tr className="border-y-2 text-[0.65625rem] uppercase tracking-wide text-muted-foreground" style={{ borderColor: TINTA }}>
+              <tr className="border-y border-border text-[0.65625rem] uppercase tracking-wide text-muted-foreground">
                 <th className="text-left px-4 py-2">Anúncio</th>
                 <th className="text-right px-3 py-2">Gasto</th>
                 <th className="text-right px-3 py-2">Cliques</th>
@@ -324,8 +324,8 @@ export function CartaoErros({ resumo }: { resumo: Resumo }) {
               <span className="ml-auto flex gap-1">
                 {STATUS.map((s) => (
                   <button key={s.v} type="button" disabled={salvando === e.assinatura} onClick={() => void mudar(e, s.v)}
-                    className={cn("rounded-full border-[1.5px] px-2 py-[1px] text-[0.6875rem] font-extrabold", e.status === s.v ? "text-foreground" : "bg-card text-muted-foreground")}
-                    style={{ borderColor: TINTA, background: e.status === s.v ? s.cor : undefined }}>
+                    className={cn("rounded-full border border-border px-2 py-[1px] text-[0.6875rem] font-extrabold", e.status === s.v ? "text-foreground" : "bg-card text-muted-foreground")}
+                    style={{ background: e.status === s.v ? s.cor : undefined }}>
                     {s.r}
                   </button>
                 ))}

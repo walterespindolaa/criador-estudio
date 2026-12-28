@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { molduraCria, REMETENTE_CRIA } from "../_shared/email-moldura.ts";
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { registrarErro, mensagemDe } from "../_shared/log.ts";
+import { REMETENTE_PESSOAL, RESPOSTAS_PARA } from "../_shared/enviar-email.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -116,7 +117,7 @@ serve(async (req) => {
     }
 
     // Confirma que o alvo existe
-    const { data: target } = await svc.from("profiles").select("id, plan, subscription_status").eq("id", user_id).single();
+    const { data: target } = await svc.from("profiles").select("id, name, plan, subscription_status").eq("id", user_id).single();
     if (!target) return json({ error: "user_not_found" }, 404);
 
     console.log("[admin-user-actions]", { action, user_id, caller: user.id });
@@ -301,6 +302,38 @@ serve(async (req) => {
         await svc.from("module_entitlements").delete().eq("id", (ex as { id: string }).id);
       }
       return json({ ok: true, module_code: moduleCode, enabled });
+    }
+
+    /* E-MAIL DO ADMIN PRA UMA CONTA (Walter, 28/12/2026). O botão "mandar
+       e-mail" estava desligado no Piloto desde novembro. Vai como e-mail de
+       gente, sem moldura, assinado por "Gabi e Walter", com reply-to na caixa
+       de respostas: a resposta cai em Admin > Conversas. Mesmo formato do
+       email-responder. {nome} no texto vira o primeiro nome da pessoa. */
+    if (action === "send_email") {
+      const assunto = String((body as { assunto?: string }).assunto ?? "").trim().slice(0, 180);
+      const textoBase = String((body as { texto?: string }).texto ?? "").trim().slice(0, 5000);
+      if (assunto.length < 2 || textoBase.length < 2) return json({ error: "dados" }, 400);
+      const { data: userData } = await svc.auth.admin.getUserById(user_id);
+      const email = userData?.user?.email;
+      if (!email) return json({ error: "user_email_not_found" }, 404);
+      const primeiro = String(target.name ?? "").trim().split(/\s+/)[0] || "";
+      const texto = textoBase.replace(/\{nome\}/g, primeiro).replace(/^(Oi|Olá),?\s*,/i, "$1,");
+      const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1E1A17;">${
+        texto.split(/\n{2,}/).map((par) => `<p style="margin:0 0 14px;">${escapeHtml(par).replace(/\n/g, "<br>")}</p>`).join("")
+      }</div>`;
+      const mid = crypto.randomUUID();
+      const { error } = await svc.rpc("enqueue_email", {
+        queue_name: "transactional_emails",
+        payload: {
+          to: email, subject: assunto, from: REMETENTE_PESSOAL(),
+          ...(RESPOSTAS_PARA() ? { reply_to: RESPOSTAS_PARA() } : {}),
+          sender_domain: "notify.criasocialclub.com.br", purpose: "transactional",
+          html, text: texto, label: "admin_email", idempotency_key: mid, message_id: mid,
+          queued_at: new Date().toISOString(),
+        },
+      });
+      if (error) return json({ error: "fila", detalhe: error.message }, 500);
+      return json({ ok: true, email });
     }
 
     if (action === "resend_access") {
