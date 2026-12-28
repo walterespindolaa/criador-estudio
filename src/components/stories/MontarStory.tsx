@@ -90,7 +90,19 @@ const cameraGuardada: { frente: boolean; fluxo: Promise<MediaStream> | null; des
 
 function pedirCamera(frente: boolean): Promise<MediaStream> {
   window.clearTimeout(cameraGuardada.desligar);
-  if (cameraGuardada.fluxo && cameraGuardada.frente === frente) return cameraGuardada.fluxo;
+  if (cameraGuardada.fluxo && cameraGuardada.frente === frente) {
+    const guardado = cameraGuardada.fluxo;
+    return guardado.then((f) => {
+      const faixas = f.getVideoTracks();
+      if (faixas.length && faixas.every((t) => t.readyState === "live")) {
+        faixas.forEach((t) => { t.enabled = true; });
+        return f;
+      }
+      // a faixa terminou (o iPhone desligou a câmera): pede de novo
+      if (cameraGuardada.fluxo === guardado) cameraGuardada.fluxo = null;
+      return pedirCamera(frente);
+    });
+  }
   soltarCamera();
   cameraGuardada.frente = frente;
   const p = navigator.mediaDevices.getUserMedia({ video: { facingMode: frente ? "user" : "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
@@ -111,6 +123,21 @@ try {
   }).catch(() => {});
 } catch { /* navegador sem a API: segue sem aquecer até a câmera abrir uma vez */ }
 
+/* Walter, 28/12/2026: "ainda ta pedindo no PWA toda vez q clico em montar story o acesso a camera".
+   No PWA do iPhone, o Safari só lembra a permissão enquanto a câmera não foi desligada: parar as
+   faixas e chamar getUserMedia de novo faz o pedido voltar. Então no PWA a câmera não é desligada
+   ao sair, só pausada (faixa com enabled = false, o Safari apaga a câmera e a luz). Ao voltar, a
+   mesma faixa é religada, sem novo pedido. Desliga de verdade quando a página sai (pagehide).
+   No app da loja (Capacitor) o WebView já libera a câmera sozinho, então lá segue desligando. */
+const ehApp = () => (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() === true;
+
+function pausarCamera() {
+  window.clearTimeout(cameraGuardada.desligar);
+  if (ehApp()) { soltarCamera(); return; }
+  void cameraGuardada.fluxo?.then((f) => f.getVideoTracks().forEach((t) => { t.enabled = false; })).catch(() => {});
+}
+if (typeof window !== "undefined") window.addEventListener("pagehide", () => soltarCamera());
+
 function soltarCamera() {
   window.clearTimeout(cameraGuardada.desligar);
   const p = cameraGuardada.fluxo;
@@ -124,7 +151,7 @@ export function aquecerCamera() {
   void pedirCamera(false).catch(() => {});
   // se o montador não abrir (toque cancelado), não deixa a câmera acesa
   window.clearTimeout(cameraGuardada.desligar);
-  cameraGuardada.desligar = window.setTimeout(soltarCamera, 8000);
+  cameraGuardada.desligar = window.setTimeout(pausarCamera, 8000);
 }
 
 function useCamera(ligada: boolean, frente: boolean) {
@@ -148,11 +175,11 @@ function useCamera(ligada: boolean, frente: boolean) {
     return () => {
       vivo = false;
       window.clearTimeout(cameraGuardada.desligar);
-      cameraGuardada.desligar = window.setTimeout(soltarCamera, 20000);
+      cameraGuardada.desligar = window.setTimeout(pausarCamera, 20000);
     };
   }, [ligada, frente]);
-  // fechou o montador: desliga já
-  useEffect(() => () => soltarCamera(), []);
+  // fechou o montador: pausa já (no app da loja, desliga)
+  useEffect(() => () => pausarCamera(), []);
   /* Walter, 28/12/2026: "ela ta abrindo em miniatura e 1 segundo depois vira camera cheia".
      Mostrar no primeiro quadro não bastou: o iPhone começa a câmera numa resolução baixa e troca
      logo depois, e o WebKit desenha o vídeo pequeno até refazer o layout. Agora a imagem só
