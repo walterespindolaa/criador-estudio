@@ -9,6 +9,7 @@ import { quebrarLinhas, type Desenho } from "./desenho";
 import { F } from "./fontes";
 import { marcaRotulo, type Curva, type Lado } from "./marcacao";
 import { MODELOS_MOOD } from "./moods";
+import { MODELOS_HOF } from "./hof";
 import type { Campo, Ler, Modelo, Paleta } from "./tipos";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -540,7 +541,8 @@ const quadros: Modelo[] = [
 ];
 
 // As de temporada vêm primeiro: são as que a pessoa mais procura na época.
-export const MODELOS: Modelo[] = [...MODELOS_MOOD, ...frases, ...marcacoes, ...quadros];
+// HOF primeiro em cada aba: consultório é o público do Vetor e do estilo Saúde do Cria.
+export const MODELOS: Modelo[] = [...MODELOS_MOOD, ...MODELOS_HOF.filter((m) => m.familia === "texto"), ...frases, ...MODELOS_HOF.filter((m) => m.familia === "marcacao"), ...marcacoes, ...MODELOS_HOF.filter((m) => m.familia === "quadro"), ...quadros];
 
 export const FAMILIAS: { id: Modelo["familia"]; nome: string }[] = [
   { id: "texto", nome: "Frases" },
