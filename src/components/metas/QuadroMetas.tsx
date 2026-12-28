@@ -36,7 +36,8 @@ const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "o
 const MESES_LONGO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
-const sombra = "shadow-[5px_5px_0_hsl(var(--foreground))]";
+// Sombra preta deslocada saiu no padrão novo (Walter, 28/12/2026): fica a linha fina.
+const sombra = "";
 
 /* ─── duplicadas: mesmo título (sem acento/caixa), categoria e alvo ─── */
 const chave = (g: StructuredGoal) =>
@@ -60,7 +61,7 @@ export function AvisoDuplicadas({ grupo, onFicarComUma, ocupado }: { grupo: Stru
         <p className="text-[0.78125rem] font-body truncate">"{grupo[0].title}"</p>
       </div>
       <button type="button" onClick={onFicarComUma} disabled={ocupado}
-        className="shrink-0 h-8 rounded-full border-2 border-foreground bg-card px-3.5 text-[0.75rem] font-body font-extrabold disabled:opacity-60">
+        className="shrink-0 h-8 rounded-full border border-border bg-card px-3.5 text-[0.75rem] font-body font-extrabold disabled:opacity-60">
         {ocupado ? "Ajustando..." : "Ficar com uma"}
       </button>
     </div>
@@ -127,10 +128,10 @@ export function CartaoMeta({
   else if (marcos.length) postits.push({ titulo: "marcos", valor: `${feitos} de ${marcos.length}`, cor: "#D7E3FF" });
 
   return (
-    <div className={cn("rounded-2xl border-2 border-foreground bg-card", sombra)}>
+    <div className={cn("rounded-2xl border border-border bg-card", sombra)}>
       <button type="button" onClick={onAbrir} className="w-full text-left p-4 sm:p-5" aria-expanded={aberto}>
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="rounded-full border-[1.5px] border-foreground px-2 py-px text-[0.625rem] font-body font-extrabold uppercase tracking-wide text-foreground" style={{ background: cat.cor }}>{cat.label}</span>
+          <span className="rounded-full border border-black/10 px-2 py-px text-[0.625rem] font-body font-extrabold uppercase tracking-wide text-foreground" style={{ background: cat.cor }}>{cat.label}</span>
           <span className="text-[0.75rem] font-body italic text-[#00A652]">{auto ? "atualiza sozinha pelo Instagram" : "você atualiza"}</span>
           {goal.status !== "em_andamento" && (
             <span className="text-[0.6875rem] font-body font-bold text-muted-foreground">{STATUS.find((s) => s.value === goal.status)?.label}</span>
@@ -145,7 +146,7 @@ export function CartaoMeta({
         </div>
         {alvo > 0 && (
           <>
-            <div className="relative mt-3 h-6 rounded-md border-2 border-foreground bg-card dark:bg-background overflow-hidden">
+            <div className="relative mt-3 h-6 rounded-md border border-border bg-card dark:bg-background overflow-hidden">
               <div className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: corBarra }} />
               <div className="absolute inset-0 grid grid-cols-10">
                 {Array.from({ length: 10 }).map((_, i) => <span key={i} className={cn(i > 0 && "border-l border-foreground/70")} />)}
@@ -181,14 +182,14 @@ export function CartaoMeta({
                 Onde estou
                 <input type="number" value={valor} onChange={(e) => setValor(e.target.value)}
                   onBlur={() => { const n = parseFloat(valor); if (!Number.isNaN(n) && n !== atual) onValor(n); }}
-                  className="h-9 w-28 rounded-lg border-2 border-foreground bg-background px-2 text-[0.8125rem] tabular-nums" />
+                  className="h-9 w-28 rounded-lg border border-border bg-background px-2 text-[0.8125rem] tabular-nums" />
                 <span className="text-muted-foreground">de {fmt(alvo)}</span>
               </label>
             )}
             <label className="flex items-center gap-2 text-[0.78125rem] font-body font-semibold">
               Situação
               <select value={goal.status ?? "em_andamento"} onChange={(e) => onStatus(e.target.value)}
-                className="h-9 rounded-lg border-2 border-foreground bg-background px-2 text-[0.8125rem]">
+                className="h-9 rounded-lg border border-border bg-background px-2 text-[0.8125rem]">
                 {STATUS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </label>
@@ -200,7 +201,7 @@ export function CartaoMeta({
               {marcos.map((m) => (
                 <div key={m.id} className="flex items-center gap-2">
                   <button type="button" onClick={() => onMarco(m)} aria-label={m.completed ? "Desmarcar" : "Marcar"}
-                    className={cn("grid h-5 w-5 place-items-center rounded-[4px] border-2 border-foreground", m.completed && "bg-[#00A652] text-white")}>
+                    className={cn("grid h-5 w-5 place-items-center rounded-[4px] border border-border", m.completed && "bg-[#00A652] text-white")}>
                     {m.completed && <Check className="h-3 w-3" strokeWidth={3} />}
                   </button>
                   <span className={cn("flex-1 text-[0.84375rem] font-body", m.completed && "line-through text-muted-foreground")}>{m.name}</span>
@@ -210,8 +211,8 @@ export function CartaoMeta({
             </div>
             <form className="flex gap-2 mt-2" onSubmit={(e) => { e.preventDefault(); if (!novoMarco.trim()) return; onNovoMarco(novoMarco.trim()); setNovoMarco(""); }}>
               <input value={novoMarco} onChange={(e) => setNovoMarco(e.target.value)} placeholder="Novo marco e Enter"
-                className="flex-1 min-w-0 h-9 rounded-lg border-2 border-foreground/30 focus:border-foreground bg-background px-3 text-[0.8125rem] font-body outline-none" />
-              <button type="submit" disabled={!novoMarco.trim()} className="grid h-9 w-9 place-items-center rounded-lg border-2 border-foreground bg-card disabled:opacity-40" aria-label="Adicionar marco"><Plus className="h-4 w-4" /></button>
+                className="flex-1 min-w-0 h-9 rounded-lg border border-border focus:border-foreground/40 bg-background px-3 text-[0.8125rem] font-body outline-none" />
+              <button type="submit" disabled={!novoMarco.trim()} className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-card disabled:opacity-40" aria-label="Adicionar marco"><Plus className="h-4 w-4" /></button>
             </form>
           </div>
           <button type="button" onClick={onRemover} className="text-[0.75rem] font-body font-bold text-destructive inline-flex items-center gap-1"><Trash2 className="h-3.5 w-3.5" /> Remover meta</button>
@@ -238,13 +239,13 @@ export function PostsPorMes({ posts }: { posts: Post[] }) {
   // No celular: os 6 meses que terminam no mês atual.
   const iniCel = Math.max(0, Math.min(6, mesAtual - 5));
   return (
-    <div className={cn("rounded-2xl border-2 border-foreground bg-card p-4 sm:p-5", sombra)}>
+    <div className={cn("rounded-2xl border border-border bg-card p-4 sm:p-5", sombra)}>
       <p className="font-display font-extrabold text-[1rem]">Posts por mês em {ano} <span className="text-[0.75rem] font-body font-semibold text-muted-foreground">posts agendados</span></p>
       <div className="mt-3 grid grid-cols-6 sm:grid-cols-12 gap-1.5 items-end h-36">
         {contas.map((n, i) => (
           <div key={i} className={cn("flex flex-col items-center justify-end h-full min-w-0", (i < iniCel || i > iniCel + 5) && "hidden sm:flex")}>
             {n > 0 && <span className="text-[0.6875rem] font-body font-extrabold tabular-nums mb-0.5">{n}</span>}
-            <div className={cn("w-full max-w-[34px] rounded-t-md border-2 border-foreground", i === mesAtual ? "bg-[#EB4918]" : "bg-[#E9E1CF]")}
+            <div className={cn("w-full max-w-[34px] rounded-t-md border border-border", i === mesAtual ? "bg-[#EB4918]" : "bg-[#E9E1CF]")}
               style={{ height: n > 0 ? `${Math.max(8, (n / max) * 100)}px` : "3px", borderBottomWidth: n > 0 ? 2 : 0 }} />
             <span className="text-[0.65625rem] font-body text-muted-foreground mt-1">{MESES[i]}</span>
           </div>
@@ -288,7 +289,7 @@ export function DiarioDoMes({ mesNome, valores, onSalvarCampo, salvando }: {
         return (
           <div key={p.key} className={cn(i >= 3 && !verTodas && !on && "hidden sm:block")}>
             <button type="button" onClick={() => abrir(p.key)} className="w-full flex items-center gap-2.5 py-1.5 text-left">
-              <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-[4px] border-2 border-foreground", ok && "bg-[#00A652] text-white")}>
+              <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-[4px] border border-border", ok && "bg-[#00A652] text-white")}>
                 {ok && <Check className="h-3 w-3" strokeWidth={3} />}
               </span>
               <span className="flex-1 text-[0.875rem] font-body font-semibold">{p.rotulo}</span>
@@ -297,7 +298,7 @@ export function DiarioDoMes({ mesNome, valores, onSalvarCampo, salvando }: {
               </span>
             </button>
             {on && (
-              <div className="ml-7 mb-2 rounded-xl border-2 border-foreground bg-card p-3">
+              <div className="ml-7 mb-2 rounded-xl border border-border bg-card p-3">
                 <p className="text-[0.78125rem] font-body font-bold mb-1">{p.dica}</p>
                 <textarea autoFocus value={rascunho} onChange={(e) => setRascunho(e.target.value)}
                   onBlur={() => { if (rascunho !== (valores[p.key] ?? "")) onSalvarCampo(p.key, rascunho); }}
@@ -309,7 +310,7 @@ export function DiarioDoMes({ mesNome, valores, onSalvarCampo, salvando }: {
       })}
       {!verTodas && (
         <button type="button" onClick={() => setVerTodas(true)} className="sm:hidden w-full flex items-center gap-2.5 py-1.5 text-left">
-          <span className="h-5 w-5 rounded-[4px] border-2 border-foreground" />
+          <span className="h-5 w-5 rounded-[4px] border border-border" />
           <span className="flex-1 text-[0.875rem] font-body font-semibold">Mais 3 perguntas</span>
           <ChevronDown className="h-4 w-4" />
         </button>
