@@ -209,7 +209,10 @@ export function TourOverlay({
       // "Existe no DOM" não basta: elemento dentro de aba fechada, ou wrapper de um
       // componente que não renderizou nada, tem caixa ZERO e não dá pra recortar.
       // Nesse caso a busca continua (e o openFirst ainda tem chance de abrir a aba).
-      const bruto = document.querySelector(current.target);
+      // Mesmo alvo no celular e no computador (28/12/2026: o botão de novo post
+      // mora na faixa no celular e no topo no computador): usa o que aparece.
+      const todos = Array.from(document.querySelectorAll(current.target));
+      const bruto = todos.find((e) => caixaValida(e.getBoundingClientRect())) ?? todos[0] ?? null;
       const el = bruto ? resolverAlvo(bruto) : null;
       if (el) { attach(el); return; }
 

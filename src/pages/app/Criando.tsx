@@ -11,6 +11,7 @@ import { marcarCriandoNaTela } from "@/lib/criandoNaTela";
 import { motion } from "framer-motion";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 import { tocar } from "@/lib/pwa";
+import { tomVars } from "@/lib/visualCriador";
 import { cn } from "@/lib/utils";
 import { CoverHeader } from "@/components/shared/CoverHeader";
 import { useStatusCovers } from "@/hooks/useStatusCovers";
@@ -616,19 +617,26 @@ const Criando = () => {
   return (
     <div className="pb-20 md:pb-0">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <div className="flex items-center justify-between mb-4 gap-3">
-          <div className="flex items-center gap-3 min-w-0 md:hidden">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center shadow-sm shrink-0">
-              <Kanban className="h-5 w-5 text-white" strokeWidth={1.75} />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">Estou Criando</h1>
-              <p className="text-muted-foreground font-body mt-0.5 text-sm hidden sm:block">Seu pipeline de criação. Arraste entre colunas.</p>
-            </div>
-          </div>
-          {/* No desktop o título fica no HeroBand, então o botão é o único filho
-             desta linha: ml-auto encosta ele na DIREITA (antes ficava perdido
-             na esquerda, "meio aleatório" nas palavras do Walter). */}
+        {/* CRIANDO NO PADRÃO NOVO (Walter, 28/12/2026, mockup aprovado). No
+            celular a tela abre com a faixa laranja (a cor do Criar no menu): o
+            nome uma vez só, o botão de novo post e os números do que trava, que
+            filtram o quadro com um toque. No computador o título já está na
+            barra de cima, então fica só o botão à direita. */}
+        <section className="tom-forte relative mb-4 overflow-hidden rounded-[26px] p-5 md:hidden" style={tomVars("laranja")}>
+          <span aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-[#FFCF03]" />
+          <span aria-hidden className="pointer-events-none absolute right-12 top-16 h-9 w-9 rotate-12 rounded-xl bg-[#FF77B9]" />
+          <p className="relative text-[0.6875rem] font-body font-extrabold uppercase tracking-wide opacity-80">Em produção</p>
+          <h1 className="relative font-display text-[1.75rem] font-extrabold leading-tight">Estou criando</h1>
+          <p className="relative text-[0.8125rem] font-body font-semibold opacity-85">Toque num número pra ver só esses posts.</p>
+          {posts.length > 0 && view === "board" && (
+            <div className="relative mt-3"><FaixaQuadro contagem={contagemQuadro} filtro={filtroQuadro} onFiltro={setFiltroQuadro} /></div>
+          )}
+          <button type="button" data-tour="criando-novo" onClick={openNew}
+            className="relative mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white text-[0.875rem] font-body font-extrabold text-[#0A0A0A] active:scale-[0.98] transition-transform">
+            <Plus className="h-4 w-4" strokeWidth={2.5} /> Novo post
+          </button>
+        </section>
+        <div className="mb-4 hidden items-center justify-end gap-3 md:flex">
           <Button data-tour="criando-novo" variant="hero" onClick={openNew} className="shrink-0 ml-auto shadow-warm-md"><Plus className="h-4 w-4 mr-1" /> Novo Post</Button>
         </div>
 
@@ -903,7 +911,8 @@ const Criando = () => {
             O calendário virou lista de toque no circuito 10 e a tabela perdeu
             três colunas abaixo de `md` no mesmo dia: as duas já cabem. */}
         <div className="flex items-center gap-2 md:gap-3 flex-wrap mb-4">
-          <div data-tour="criando-views" className="flex items-center gap-1 bg-card rounded-xl border border-border p-1 w-max">
+          {/* Quadro, Tabela e Calendário em três botões grandes, a vista aberta em cor cheia (28/12/2026). */}
+          <div data-tour="criando-views" className="grid w-full grid-cols-3 gap-2 md:flex md:w-max" style={tomVars("laranja")}>
             {([
               { key: "board", label: "Quadro", icon: Kanban },
               { key: "tabela", label: "Tabela", icon: Table },
@@ -911,10 +920,10 @@ const Criando = () => {
             ] as const).map(t => (
               <button key={t.key} onClick={() => changeView(t.key)}
                 className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-body transition-colors flex items-center gap-1.5",
-                  view === t.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                  "flex h-11 items-center justify-center gap-1.5 rounded-2xl px-4 text-[0.8125rem] font-body font-extrabold transition-colors",
+                  view === t.key ? "tom-forte" : "tom-claro"
                 )}>
-                <t.icon className="h-3.5 w-3.5" /> {t.label}
+                <t.icon className="h-4 w-4" strokeWidth={2.2} /> {t.label}
               </button>
             ))}
           </div>
@@ -942,7 +951,7 @@ const Criando = () => {
             que parece um sistema quebrado, não um começo. Um kanban sem card não
             ensina nada; um convite, sim. */}
         {posts.length > 0 && view === "board" && (
-          <FaixaQuadro contagem={contagemQuadro} filtro={filtroQuadro} onFiltro={setFiltroQuadro} />
+          <div className="hidden md:block"><FaixaQuadro contagem={contagemQuadro} filtro={filtroQuadro} onFiltro={setFiltroQuadro} /></div>
         )}
 
         {posts.length === 0 && (
