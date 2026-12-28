@@ -6,7 +6,7 @@ import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router
 import {
   Home, Lightbulb, Kanban, CalendarDays,
   BookOpen, Archive, GraduationCap, FolderOpen, ListTodo, BookMarked, Settings, Menu, Search, LogOut, Grid3X3, Link2, ClipboardCheck, Handshake, Maximize2, Minimize2, Instagram, BarChart3, ShieldCheck, PlayCircle, Clapperboard, Wand2, TrendingUp, IdCard, Trash2, Gem, Video, Globe, MessageSquarePlus, UsersRound, Briefcase,
-  Type, Sticker, Bot } from "lucide-react";
+  Type, Sticker, Bot, ChevronDown, X } from "lucide-react";
 import { useAcessoCriakut } from "@/hooks/useCriakut";
 import { useSouParceiro } from "@/hooks/useParceiro";
 import { useActiveAccount } from "@/contexts/AccountContext";
@@ -19,6 +19,9 @@ import { PlanTag } from "@/components/shared/PlanTag";
 import { FeedbackDialog } from "@/components/FeedbackButton";
 import { IconeComunidade, useAbrirComunidade } from "@/components/ComunidadeCria";
 import { useTemSocialMidia } from "@/hooks/useTemSocialMidia";
+import { useTier } from "@/hooks/useTier";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ARO_INSTA, TOM, tomVars, type Tom } from "@/lib/visualCriador";
 
 const leftItems = [
   { title: "Início", url: "/app", icon: Home, exact: true },
@@ -85,21 +88,30 @@ const MORE_SECTIONS: { title: string; items: MoreItem[] }[] = [
   ]},
 ];
 
-/* Cor cheia da marca por grupo do menu. `borda` é a cor usada no contorno e no
-   ícone da linha "Você mais usa" (o amarelo e o rosa ganham um tom mais firme
-   pra não sumir no branco). */
-type CorGrupo = { fundo: string; texto: string; borda: string };
-const CORES_GRUPO: Record<string, CorGrupo> = {
-  "Criar": { fundo: "#EB4918", texto: "#FFFFFF", borda: "#EB4918" },
-  "Mundo CRIA": { fundo: "#FF77B9", texto: "#0A0A0A", borda: "#F0469A" },
-  "Planejar": { fundo: "#0061EE", texto: "#FFFFFF", borda: "#0061EE" },
-  "Resultados": { fundo: "#00A652", texto: "#FFFFFF", borda: "#00A652" },
-  "Minha marca": { fundo: "#FFCF03", texto: "#0A0A0A", borda: "#E0B400" },
-  "Aprender": { fundo: "#7C90F0", texto: "#0A0A0A", borda: "#5B6FE0" },
+/* Tom de cada grupo do menu (Walter, 28/12/2026). Mesmas cores da grade de
+   antes, agora nos tons de visualCriador: faixa cheia no título do grupo e
+   quadradinho claro atrás de cada ícone, igual à social mídia. */
+const TOM_DO_GRUPO: Record<string, Tom> = {
+  "Parceiro": "areia",
+  "Criar": "laranja",
+  "Mundo CRIA": "rosa",
+  "Planejar": "azul",
+  "Resultados": "verde",
+  "Minha marca": "amarelo",
+  "Aprender": "lilas",
+  "Mais": "areia",
 };
-const COR_MAIS = "#5B6FE0";
-const COR_PADRAO: CorGrupo = { fundo: "#0061EE", texto: "#FFFFFF", borda: "#0061EE" };
-const corDoGrupo = (titulo: string): CorGrupo => CORES_GRUPO[titulo] ?? COR_PADRAO;
+const tomDoGrupo = (titulo: string): Tom => TOM_DO_GRUPO[titulo] ?? "areia";
+const NOME_DO_PLANO: Record<string, string> = { studio: "Studio", pro: "Pro", essencial: "Essencial", none: "Sem plano" };
+
+/* GRUPOS QUE ABREM E FECHAM (Walter, 28/12/2026: "no celular teria que ter a
+   opção de expandir ou retrair cada menu para não ficar com todas as opções à
+   vista toda hora, igual tem no computador"). Mesma regra do AppRail: a
+   escolha fica guardada por aparelho e o grupo da tela atual abre sozinho,
+   sem gravar. Padrão: só o Mundo CRIA aberto, porque Criar já está quase todo
+   na barra de baixo (Ideias e Em produção). */
+const MENU_ABERTOS_KEY = "cria_menu_celular_abertos_v1";
+const MENU_ABERTOS_PADRAO = ["Mundo CRIA"];
 const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /* BARRA QUE ENCOLHE AO ROLAR (Walter, 25/11/2026, mockup aprovado). Rolando
@@ -162,14 +174,28 @@ export function BottomBar() {
     : base;
   const allMoreItems = sections.flatMap((s) => s.items);
 
-  /* ── Menu em grade (12/11/2026) ── */
   const [busca, setBusca] = useState("");
   const termo = semAcento(busca.trim());
   const casa = (i: MoreItem) => !termo || semAcento(i.title).includes(termo) || semAcento(i.desc ?? "").includes(termo);
-  const EM_PILULA = ["Mais"];
-  const gruposGrade = sections.filter((s) => !EM_PILULA.includes(s.title))
-    .map((s) => ({ ...s, items: s.items.filter(casa) })).filter((s) => s.items.length > 0);
-  const pilulas = sections.filter((s) => EM_PILULA.includes(s.title)).flatMap((s) => s.items).filter(casa);
+  const grupos = sections.map((s) => ({ ...s, items: s.items.filter(casa) })).filter((s) => s.items.length > 0);
+  const [abertos, setAbertos] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem(MENU_ABERTOS_KEY);
+      return new Set(raw ? (JSON.parse(raw) as string[]) : MENU_ABERTOS_PADRAO);
+    } catch { return new Set(MENU_ABERTOS_PADRAO); }
+  });
+  // Grupo aberto só porque a tela atual mora nele: não entra no que é gravado.
+  const [abertoPelaTela, setAbertoPelaTela] = useState<string | null>(null);
+  const alternarGrupo = (titulo: string) => {
+    const next = new Set(abertos);
+    const estavaAberto = next.has(titulo) || abertoPelaTela === titulo;
+    if (abertoPelaTela === titulo) setAbertoPelaTela(null);
+    if (estavaAberto) next.delete(titulo); else next.add(titulo);
+    setAbertos(next);
+    // Só o toque da pessoa grava (abrir pela tela atual não conta como escolha).
+    try { localStorage.setItem(MENU_ABERTOS_KEY, JSON.stringify([...next])); } catch { /* noop */ }
+  };
+  const { tier } = useTier();
   /* "Você mais usa": os módulos que a pessoa mais abriu em 30 dias (RPC
      meus_modulos_mais_usados, lê o contador do RastroDeTelas). Só busca quando
      o menu abre. O que já mora na barra de baixo fica de fora. Sem a RPC ou
@@ -191,9 +217,9 @@ export function BottomBar() {
     .map((m) => {
       const sec = sections.find((s) => s.items.some((i) => i.url === `/app/${m}`));
       const item = sec?.items.find((i) => i.url === `/app/${m}`);
-      return item && sec && !NA_BARRA.includes(item.url) ? { item, cor: corDoGrupo(sec.title) } : null;
+      return item && sec && !NA_BARRA.includes(item.url) ? { item, tom: tomDoGrupo(sec.title) } : null;
     })
-    .filter((x): x is { item: MoreItem; cor: CorGrupo } => !!x)
+    .filter((x): x is { item: MoreItem; tom: Tom } => !!x)
     .slice(0, 4);
   const [searchParams, setSearchParams] = useSearchParams();
   const onCriando = location.pathname === "/app/criando";
@@ -217,6 +243,13 @@ export function BottomBar() {
   };
 
   const isMoreActive = allMoreItems.some(item => location.pathname.startsWith(item.url));
+  // Ao abrir o menu, o grupo da tela atual aparece aberto (sem gravar).
+  const grupoDaTela = sections.find((s) => s.items.some((i) => isActive(i.url)))?.title;
+  useEffect(() => {
+    if (moreOpen) setAbertoPelaTela(grupoDaTela ?? null);
+  }, [moreOpen, grupoDaTela]);
+  const grupoAberto = (titulo: string) => !!termo || abertos.has(titulo) || abertoPelaTela === titulo;
+  const nome = profile?.name || "Seu perfil";
   const mini = useEncolherAoRolar(moreOpen);
 
   /* Casa do marcador na grade de 5: Início 0, Ideias 1, (Cria IA 2), Criando 3,
@@ -271,110 +304,129 @@ export function BottomBar() {
           className="fixed left-3 right-3 z-40 md:hidden bg-card border border-border rounded-[28px] shadow-warm-lg overflow-hidden flex flex-col"
           style={{ bottom: 'calc(88px + env(safe-area-inset-bottom, 0px))', maxHeight: 'calc(100dvh - 88px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px) - 24px)' }}
         >
-          {/* Cabeçalho */}
-          <div className="px-5 pt-3 pb-2 shrink-0">
+          {/* MENU EM GRUPOS QUE ABREM E FECHAM (Walter, 28/12/2026, mockup
+              aprovado). Substitui a grade de blocos de 12/11: 28 quadrados
+              iguais à vista o tempo todo. Agora é o padrão de app (Ajustes do
+              iPhone, Instagram, Canva): quem está logado no topo, busca, os
+              mais usados em bolinha de story e cada grupo numa faixa da cor
+              dele, que abre e fecha. Nenhum item saiu. */}
+          <div className="px-4 pt-3 pb-3 shrink-0">
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted-foreground/25" />
-            <h2 className="text-xl font-display font-extrabold text-foreground">Menu</h2>
+            <div className="flex items-center gap-3">
+              <span className="h-12 w-12 shrink-0 rounded-full p-[2.5px]" style={{ background: ARO_INSTA }}>
+                <Avatar className="h-full w-full border-2 border-card">
+                  <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
+                  <AvatarFallback className="font-display font-extrabold">{nome.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate font-display text-[1.0625rem] font-extrabold leading-tight text-foreground">{nome}</h2>
+                <NavLink to="/app/assinar" onClick={() => setMoreOpen(false)} className="text-[0.75rem] font-body font-bold text-muted-foreground">
+                  Plano {NOME_DO_PLANO[tier] ?? "Sem plano"} · <span className="text-primary">ver planos</span>
+                </NavLink>
+              </div>
+              <button type="button" onClick={() => setMoreOpen(false)} aria-label="Fechar menu"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-card active:scale-95 transition-transform">
+                <X className="h-[18px] w-[18px] text-foreground" strokeWidth={2} />
+              </button>
+            </div>
           </div>
           {/* min-h-0: sem ele o filho de um flex-col cresce até o tamanho do conteúdo, é
               cortado pelo pai (overflow-hidden) e nunca rola; o dedo então rolava a
               página de trás. overscroll-contain: ao chegar no fim, não passa pra trás. */}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px] pb-4">
-            {/* MENU EM GRADE (Walter, 12/11/2026, mockup em tela real aprovado).
-                Antes: 25 itens em lista, 7 por tela. Agora: grade de 4, cor cheia
-                da marca por grupo, sem borda preta nem tom claro. No topo, busca
-                (filtra os blocos) e "Você mais usa" (os módulos que ESTA pessoa
-                mais abriu nos últimos 30 dias, em branco com a borda na cor do
-                grupo). Aprender, Mais, feedback e sair viram pílulas no fim. */}
-            <label className="mb-[18px] flex items-center gap-2.5 rounded-full bg-[#F1EEE4] px-4 py-3 text-[#5B574E]">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-4">
+            <label className="mb-4 flex items-center gap-2.5 rounded-full bg-muted px-4 py-3 text-muted-foreground">
               <Search className="h-[17px] w-[17px] shrink-0" strokeWidth={2} />
               <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar no Cria" aria-label="Buscar no menu"
                 className="min-w-0 flex-1 bg-transparent text-[0.90625rem] font-body text-foreground placeholder:text-muted-foreground outline-none" />
             </label>
 
             {!termo && maisUsados.length >= 2 && (
-              <div className="mb-5">
-                <p className="mb-2.5 text-[0.9375rem] font-display font-extrabold text-foreground">Você mais usa</p>
-                {/* Palavra longa ("Configurações") não quebra e vazava da borda em 390px: fonte menor só nela (27/11/2026). */}
-                <div className="grid grid-cols-4 gap-[9px]">
-                  {maisUsados.map(({ item, cor }) => (
+              <div className="mb-4">
+                <p className="mb-2.5 px-1 text-[0.9375rem] font-display font-extrabold text-foreground">Você mais usa</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {maisUsados.map(({ item, tom }) => (
                     <NavLink key={"mu" + item.url} to={item.url} onClick={() => setMoreOpen(false)}
-                      className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] bg-card px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform"
-                      style={{ borderColor: cor.borda }}>
-                      <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: cor.borda }} />
-                      <span className={`max-w-full text-center ${item.title.length > 11 ? "whitespace-nowrap text-[0.625rem] tracking-tight" : "text-[min(0.71875rem,13px)]"} font-body font-bold leading-[1.15] text-foreground`}>{item.title}</span>
+                      className="flex flex-col items-center gap-1.5 active:scale-[0.96] transition-transform">
+                      <span className="h-[58px] w-[58px] rounded-full p-[2.5px]" style={{ background: ARO_INSTA }}>
+                        <span className="tom-claro flex h-full w-full items-center justify-center rounded-full border-2 border-card" style={tomVars(tom)}>
+                          <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
+                        </span>
+                      </span>
+                      <span className="line-clamp-2 max-w-full text-center text-[0.6875rem] font-body font-bold leading-tight text-foreground">{item.title}</span>
                     </NavLink>
                   ))}
                 </div>
               </div>
             )}
 
-            {gruposGrade.map((sec) => {
-              const cor = corDoGrupo(sec.title);
-              return (
-                <div key={sec.title} className="mb-[18px]">
-                  <p className="mb-2.5 text-[0.9375rem] font-display font-extrabold text-foreground">{sec.title === "Mundo CRIA" ? "Mundo Cria" : sec.title}</p>
-                  <div className="grid grid-cols-4 gap-[9px]">
-                    {sec.items.map((item) => (
-                      <NavLink key={item.url + item.title} to={item.url} onClick={() => setMoreOpen(false)}
-                        className={cn("relative flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] px-1.5 pb-[11px] pt-3.5 active:scale-[0.97] transition-transform",
-                          isActive(item.url) && "ring-[3px] ring-foreground ring-offset-2 ring-offset-card")}
-                        style={{ background: cor.fundo, color: cor.texto }}>
-                        <span className="absolute right-1 top-1"><PlanTag to={item.url} /></span>
-                        <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
-                        <span className={`max-w-full text-center ${item.title.length > 11 ? "whitespace-nowrap text-[0.625rem] tracking-tight" : "text-[min(0.71875rem,13px)]"} font-body font-semibold leading-[1.15]`}>{item.title}</span>
-                      </NavLink>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+            <div className="flex flex-col gap-2.5">
+              {grupos.map((sec) => {
+                const tom = tomDoGrupo(sec.title);
+                const aberto = grupoAberto(sec.title);
+                return (
+                  <section key={sec.title} className="overflow-hidden rounded-[20px] border border-border bg-card" style={tomVars(tom)}>
+                    <button type="button" onClick={() => alternarGrupo(sec.title)} aria-expanded={aberto} disabled={!!termo}
+                      className="tom-forte flex min-h-[52px] w-full items-center gap-2.5 px-4 text-left">
+                      <span className="flex-1 font-display text-[1rem] font-extrabold">{sec.title === "Mundo CRIA" ? "Mundo Cria" : sec.title}</span>
+                      <span className="text-[0.75rem] font-body font-bold opacity-80">{sec.items.length}</span>
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/85 text-[#0A0A0A]">
+                        <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", !aberto && "-rotate-90")} strokeWidth={2.4} />
+                      </span>
+                    </button>
+                    {/* Abre/fecha deslizando (grid 0fr → 1fr), igual ao menu do computador. */}
+                    <div aria-hidden={!aberto} className={cn("grid transition-[grid-template-rows] duration-200 ease-out", aberto ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+                      <div className="overflow-hidden">
+                        <ul className="flex flex-col p-1.5">
+                          {sec.items.map((item) => (
+                            <li key={item.url + item.title}>
+                              <NavLink to={item.url} onClick={() => setMoreOpen(false)} tabIndex={aberto ? 0 : -1}
+                                className={cn("flex min-h-[52px] items-center gap-3 rounded-[14px] px-2.5 active:bg-muted transition-colors",
+                                  isActive(item.url) && "bg-muted")}>
+                                <span className="tom-claro flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]">
+                                  <item.icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-[0.9375rem] font-body font-bold leading-tight text-foreground">{item.title}</span>
+                                  {item.desc && <span className="block truncate text-[0.75rem] font-body text-muted-foreground">{item.desc}</span>}
+                                </span>
+                                <PlanTag to={item.url} />
+                              </NavLink>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
 
-            {termo && gruposGrade.length === 0 && pilulas.length === 0 && (
+            {termo && grupos.length === 0 && (
               <p className="py-6 text-center text-[0.875rem] font-body text-muted-foreground">Nada com esse nome no menu.</p>
             )}
 
-            {/* O ÚLTIMO GRUPO IGUAL AOS OUTROS (Walter, 12/11/2026: "achei feio
-                aqueles últimos botões bem diferentes"). "Mais" usa o mesmo bloco
-                da grade, no estilo da linha "Você mais usa": branco, com borda e
-                ícone coloridos. Feedback e Sair entram como blocos do grupo. */}
-            {(pilulas.length > 0 || !termo) && (
-              <div className="mb-2">
-                <p className="mb-2.5 text-[0.9375rem] font-display font-extrabold text-foreground">Mais</p>
-                <div className="grid grid-cols-4 gap-[9px]">
-                  {pilulas.map((item) => (
-                    <NavLink key={item.url + item.title} to={item.url} onClick={() => setMoreOpen(false)}
-                      className={cn("flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] bg-card px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform",
-                        isActive(item.url) && "ring-[3px] ring-foreground ring-offset-2 ring-offset-card")}
-                      style={{ borderColor: COR_MAIS }}>
-                      <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: COR_MAIS }} />
-                      <span className={`max-w-full text-center ${item.title.length > 11 ? "whitespace-nowrap text-[0.625rem] tracking-tight" : "text-[min(0.71875rem,13px)]"} font-body font-bold leading-[1.15] text-foreground`}>{item.title}</span>
-                    </NavLink>
-                  ))}
-                  {!termo && (
-                    <>
-                      {comunidade.url && (
-                        <button type="button" onClick={() => { setMoreOpen(false); comunidade.abrir(); }}
-                          className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] border-[#01A652] bg-[#D9F2E0] px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform">
-                          <IconeComunidade className="h-[22px] w-[22px] text-[#01A652]" />
-                          <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-bold leading-[1.15] text-foreground">Comunidade</span>
-                        </button>
-                      )}
-                      {/* Feedback: abre o mesmo diálogo do desktop, mas acessível no celular. */}
-                      <button type="button" onClick={() => { setMoreOpen(false); setFeedbackOpen(true); }}
-                        className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] bg-card px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform"
-                        style={{ borderColor: COR_MAIS }}>
-                        <MessageSquarePlus className="h-[22px] w-[22px]" strokeWidth={1.9} style={{ color: COR_MAIS }} />
-                        <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-bold leading-[1.15] text-foreground">Feedback</span>
-                      </button>
-                      <button type="button" onClick={handleSignOut}
-                        className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-[20px] border-[2.5px] border-destructive bg-card px-1.5 pb-[9px] pt-3 active:scale-[0.97] transition-transform">
-                        <LogOut className="h-[22px] w-[22px] text-destructive" strokeWidth={1.9} />
-                        <span className="max-w-full text-center text-[min(0.71875rem,13px)] font-body font-bold leading-[1.15] text-destructive">Sair</span>
-                      </button>
-                    </>
-                  )}
-                </div>
+            {/* Comunidade, Feedback e Sair: três botões iguais no fim, como no mockup. */}
+            {!termo && (
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {comunidade.url && (
+                  <button type="button" onClick={() => { setMoreOpen(false); comunidade.abrir(); }}
+                    className="flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-[18px] border border-border bg-card active:scale-[0.97] transition-transform">
+                    <IconeComunidade className="h-5 w-5 text-[#01A652]" />
+                    <span className="text-[0.75rem] font-body font-bold text-foreground">Comunidade</span>
+                  </button>
+                )}
+                {/* Feedback: abre o mesmo diálogo do desktop, mas acessível no celular. */}
+                <button type="button" onClick={() => { setMoreOpen(false); setFeedbackOpen(true); }}
+                  className="flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-[18px] border border-border bg-card active:scale-[0.97] transition-transform">
+                  <MessageSquarePlus className="h-5 w-5 text-foreground" strokeWidth={1.9} />
+                  <span className="text-[0.75rem] font-body font-bold text-foreground">Feedback</span>
+                </button>
+                <button type="button" onClick={handleSignOut}
+                  className="flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-[18px] border border-border bg-card active:scale-[0.97] transition-transform">
+                  <LogOut className="h-5 w-5 text-destructive" strokeWidth={1.9} />
+                  <span className="text-[0.75rem] font-body font-bold text-destructive">Sair</span>
+                </button>
               </div>
             )}
           </div>
