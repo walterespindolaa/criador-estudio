@@ -1809,7 +1809,7 @@ export default function AgendaCriacao() {
               ? (ehCelular
                 ? "grid grid-cols-2 sm:grid-cols-4 gap-2 overflow-x-clip touch-pan-y"
                 : "grid grid-cols-7 border-l border-t border-border rounded-xl overflow-hidden")
-              // Mobile: colunas espaçosas (~85vw, uma por vez com peek da próxima) e
+              // Mobile: colunas espaçosas (78%, uma por vez com peek da próxima) e
               // scroll-snap suave; no lg vira grade de 7 sem scroll.
               : "flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scroll-smooth lg:grid lg:grid-cols-7 lg:gap-2 lg:overflow-visible lg:pb-0",
             view === "mes" && mesModo === "calendario" && "hidden lg:hidden",
@@ -1839,7 +1839,9 @@ export default function AgendaCriacao() {
               const showWeekday = true;
               // Classe da coluna do dia (a mesma na semana e no mês; só o tamanho muda).
               const colCls = cn("rounded-xl border p-2.5 flex flex-col gap-1.5 transition-shadow",
-                gridLayout ? "min-h-[110px] min-w-0 overflow-hidden" : "w-[85vw] max-w-[380px] shrink-0 snap-start lg:w-auto lg:max-w-none lg:snap-align-none min-h-[240px] lg:min-h-[280px]",
+                // 78% do contêiner, não 85vw (28/12/2026): em 390px o 85vw enchia o cartão
+                // inteiro e o dia seguinte não aparecia; ninguém sabia que dava pra deslizar.
+                gridLayout ? "min-h-[110px] min-w-0 overflow-hidden" : "w-[78%] max-w-[380px] shrink-0 self-start lg:self-auto snap-start lg:w-auto lg:max-w-none lg:snap-align-none min-h-[160px] lg:min-h-[280px]",
                 isToday ? "border-primary bg-primary/5 ring-1 ring-primary/20" : "border-border bg-background",
                 outOfMonth && "opacity-45");
               // Cabeçalho do dia (número, "Ver todos", "+"), igual nas duas visões.

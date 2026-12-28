@@ -128,15 +128,17 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
     {!adiado && <PedidoPortfolioDoCard postId={postId} />}
     <Popover open={aberto} onOpenChange={setAberto}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className={cn((atual || escolhaGuardada) && "border-violet-300 bg-violet-50 text-violet-800 hover:bg-violet-100",
+        {/* min-w-0 + truncate: no topo do editor no celular o nome longo
+            empurrava o "Salvar e reenviar" pra fora da tela (28/12/2026). */}
+        <Button variant="outline" size="sm" className={cn("min-w-0 max-w-full", (atual || escolhaGuardada) && "border-violet-300 bg-violet-50 text-violet-800 hover:bg-violet-100",
           (atual || escolhaGuardada) && ehUrgente && "border-red-400 bg-red-50 text-red-800 hover:bg-red-100")}>
           {(atual || escolhaGuardada) && ehUrgente
-            ? <AlertCircle className="h-3.5 w-3.5 mr-1.5 text-red-600" />
-            : <Send className="h-3.5 w-3.5 mr-1.5" />}
-          {atual
+            ? <AlertCircle className="h-3.5 w-3.5 mr-1.5 shrink-0 text-red-600" />
+            : <Send className="h-3.5 w-3.5 mr-1.5 shrink-0" />}
+          <span className="truncate">{atual
             ? `Com ${atual.nome.split(" ")[0]}${producaoStatus === "entregue" ? " · entregue" : ""}`
             : escolhaGuardada ? `Pra ${escolhaGuardada.nome.split(" ")[0]} ao salvar`
-            : "Enviar para"}
+            : "Enviar para"}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-3 rounded-2xl">

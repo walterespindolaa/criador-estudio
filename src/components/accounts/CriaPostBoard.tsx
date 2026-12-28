@@ -25,7 +25,7 @@ import { usePermissaoModulo } from "@/hooks/usePermissaoModulo";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { useEditorialLines } from "@/hooks/useEditorialLines";
-import { Plus, Link2, Pencil, Loader2, ArrowLeft, Trash2, RotateCcw, FileText, Instagram, KanbanSquare, Eye, Clock, Settings2, Palette, Copy, CalendarDays, X, ChevronDown, History, Hash, Check, Users, Camera, Archive, ArchiveRestore, EyeOff } from "lucide-react";
+import { Plus, Link2, Pencil, Loader2, ArrowLeft, Trash2, RotateCcw, FileText, Instagram, KanbanSquare, Eye, Clock, Settings2, Palette, Copy, CalendarDays, X, ChevronDown, History, Hash, Check, Users, Camera, Archive, ArchiveRestore, EyeOff, ArrowLeftRight } from "lucide-react";
 import { usePostApprovalComments } from "@/hooks/useApprovals";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { Calendar } from "@/components/ui/calendar";
@@ -70,6 +70,9 @@ const FORMATS = ["reels", "carrossel", "foto", "story", "video"];
 // CLIENT_COLORS mudou de casa (ExternalClientDialog), re-export mantém imports antigos.
 export { CLIENT_COLORS } from "@/components/accounts/ExternalClientDialog";
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+// Nome das redes como elas se escrevem ("Tiktok" e "Youtube" saíam errados).
+const NOME_REDE: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", linkedin: "LinkedIn", facebook: "Facebook" };
+const nomeRede = (s: string) => NOME_REDE[(s ?? "").toLowerCase()] ?? cap(s ?? "");
 // Copia a legenda inteira preservando a formatação (quebras/parágrafos). Clipboard API
 // com fallback (textarea + execCommand) pra quando o navegador não expõe o clipboard.
 async function copiarLegenda(texto: string) {
@@ -464,6 +467,33 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
     onError: () => toast.error("Não consegui desarquivar. Tente de novo."),
   });
 
+  /* MOVER PELO BOTÃO (Walter e Gabriela, 28/12/2026: "precisamos muito
+     revisar o mobile"). No celular as colunas ficam uma por tela e arrastar um
+     card até a quinta coluna é quase impossível. O botão de setas do card abre
+     a lista de colunas e passa pelas mesmas travas do arraste: Arquivados pede
+     o motivo, Aprovado pede confirmação e Aguardando confere a mídia. */
+  const [movendoCard, setMovendoCard] = useState<string | null>(null);
+  const moverPara = (post: ExternalPost, dest: ApprovalKey) => {
+    setMovendoCard(null);
+    const from = (post.approval_status ?? "pendente");
+    if (from === dest) return;
+    if (dest === "arquivado") { setMotivoArquivo(""); setArquivando(post); return; }
+    if (from === "arquivado") void supabase.from("posts").update({ arquivado_em: null, arquivado_de: null } as never).eq("id", post.id);
+    if (dest === "aprovado") { setConfirmMove({ id: post.id, status: dest }); return; }
+    if (dest === "pendente") {
+      const id = post.id;
+      void (async () => {
+        const { count, error } = await supabase.from("external_media_refs")
+          .select("id", { count: "exact", head: true })
+          .eq("post_id", id).or("substituida.is.null,substituida.eq.false");
+        if (!error && (count ?? 0) > 0) moveStatus.mutate({ id, approval_status: "pendente" });
+        else setSemMidia(id);
+      })();
+      return;
+    }
+    moveStatus.mutate({ id: post.id, approval_status: dest });
+  };
+
   const handleApprovalDragEnd = (r: DropResult) => {
     if (!r.destination) return;
     const dest = r.destination.droppableId as ApprovalKey;
@@ -759,8 +789,27 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
   // post na versao mobile". No celular a Mídia sobe pro topo (order-first) e o
   // aviso ficava depois da prévia inteira, ninguém via. Agora é um bloco só,
   // mostrado no topo da coluna da mídia no celular e na coluna dos campos no md+.
+  /* DEPOIS DO REENVIO (Gabriela, 28/12/2026: "foi ajustado e enviado p
+     cliente mas nao aparece mais o historico ali"). O aviso laranja só existia
+     enquanto o post estava em Ajuste; reenviado, sumia tudo. Agora fica o
+     último pedido, mais apagado, e o histórico mora junto do recado: no
+     celular ele ficava depois da mídia inteira, onde ninguém rola. */
+  const reenviadoAposAjuste = !!editing && !draftId && editing.approval_status !== "ajuste_solicitado" && !!editing.ultimo_ajuste
+    && (editing.approval_status === "pendente" || editing.last_comment_role === "social_media");
   const blocoRecadoCliente = (
     <>
+      {reenviadoAposAjuste && (
+        <div className="rounded-xl border border-orange-200/70 bg-orange-50/60 p-3">
+          <div className="flex items-center gap-1.5 mb-1">
+            <RotateCcw className="h-3.5 w-3.5 text-orange-700" />
+            <p className="text-xs font-body font-bold text-orange-800">
+              {editing?.approval_status === "pendente" ? "Reenviado depois do ajuste" : "Último ajuste que o cliente pediu"}
+              {(editing?.ajustes ?? 0) > 1 ? ` (${editing?.ajustes} pedidos)` : ""}
+            </p>
+          </div>
+          <p className="text-[0.8125rem] font-body text-orange-900/80 whitespace-pre-wrap leading-relaxed max-h-28 overflow-y-auto">{editing?.ultimo_ajuste}</p>
+        </div>
+      )}
       {/* Ajuste do cliente: fica AQUI, no editor, com espaço pra ler tudo
           (no card do kanban aparece só a prévia). */}
       {editing?.approval_status === "ajuste_solicitado" && editing?.last_comment && (
@@ -785,6 +834,9 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
           <p className="text-[0.8125rem] font-body text-emerald-800 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">{editing.last_comment}</p>
         </div>
       )}
+      {/* Histórico completo da aprovação (só em post já existente). Guarda o
+          vai e volta inteiro, mesmo depois do Salvar e reenviar. */}
+      {editing?.id && !draftId && <ApprovalHistory postId={editing.id} />}
     </>
   );
   /* Cronograma (data + hora) usado em dois lugares do editor: em cima da
@@ -792,15 +844,16 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
   const blocoCronograma = (
     <div>
       <label className="text-xs font-semibold mb-1.5 block">Cronograma</label>
-      {/* Data/Horário: lado a lado; abaixo de ~390px empilham pra o valor nunca espremer. */}
-      <div className="grid grid-cols-2 gap-2 max-[390px]:grid-cols-1">
+      {/* Data/Horário: lado a lado. Empilha só abaixo de 360px: em 390 (o
+          iPhone comum) empilhava e empurrava a mídia meia tela pra baixo. */}
+      <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
         <div className="min-w-0">
           <Label className="text-[0.6875rem] font-body text-muted-foreground">Data de publicação</Label>
-          <Input type="date" value={f.scheduled_date ?? ""} onChange={(e) => setF((p) => ({ ...p, scheduled_date: e.target.value || null }))} className="w-full h-10 rounded-xl" />
+          <Input type="date" value={f.scheduled_date ?? ""} onChange={(e) => setF((p) => ({ ...p, scheduled_date: e.target.value || null }))} className="w-full h-10 rounded-xl px-2.5" />
         </div>
         <div className="min-w-0">
           <Label className="text-[0.6875rem] font-body text-muted-foreground">Horário</Label>
-          <Input type="time" value={f.scheduled_time ?? ""} onChange={(e) => setF((p) => ({ ...p, scheduled_time: e.target.value || null }))} className="w-full h-10 rounded-xl" />
+          <Input type="time" value={f.scheduled_time ?? ""} onChange={(e) => setF((p) => ({ ...p, scheduled_time: e.target.value || null }))} className="w-full h-10 rounded-xl px-2.5" />
         </div>
       </div>
     </div>
@@ -1004,8 +1057,31 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
         </div>
       ) : (
         <DragDropContext onDragEnd={handleApprovalDragEnd}>
+          {/* ATALHO DAS COLUNAS NO CELULAR (28/12/2026). Uma coluna por tela:
+              pra achar o que o cliente pediu de ajuste era arrastar o quadro de
+              lado sem saber quantas colunas faltavam. Cada pílula mostra a
+              contagem e leva direto pra coluna. */}
+          <div className="md:hidden -mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1 kanban-scroll" role="group" aria-label="Ir pra coluna">
+            {APPROVAL_COLS.map((colKey) => {
+              const n = (postsPorColuna[colKey] ?? []).length;
+              return (
+                <button key={colKey} type="button"
+                  onClick={() => {
+                    const quadro = document.getElementById(`quadro-criapost-${client.id}`);
+                    const alvo = quadro?.querySelector<HTMLElement>(`[data-coluna="${colKey}"]`);
+                    if (quadro && alvo) quadro.scrollTo({ left: alvo.offsetLeft - quadro.offsetLeft - 4, behavior: "smooth" });
+                  }}
+                  className={`shrink-0 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-body font-bold ${n === 0 ? "border-border text-muted-foreground" : "border-transparent tom-claro"}`}
+                  style={tomVars(TOM_COLUNA[colKey])}>
+                  <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: TOM_VISUAL[TOM_COLUNA[colKey]].forte }} />
+                  {STATUS[colKey].label}
+                  <span className="tabular-nums">{n}</span>
+                </button>
+              );
+            })}
+          </div>
           {/* data-tour="prod-quadro": alvo do passo "Da produção à publicação". */}
-          <div ref={boardRef} data-tour="prod-quadro" className="flex gap-3 overflow-x-auto pb-4 -mx-1 px-1 kanban-scroll">
+          <div ref={boardRef} id={`quadro-criapost-${client.id}`} data-tour="prod-quadro" className="relative flex gap-3 overflow-x-auto pb-4 -mx-1 px-1 kanban-scroll">
             {APPROVAL_COLS.map((colKey) => {
               const st = STATUS[colKey];
               const colPosts = postsPorColuna[colKey] ?? [];
@@ -1014,7 +1090,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                  ganha o fundo claro do status, com bolinha, nome e contador. */
               const tomCol = TOM_COLUNA[colKey];
               return (
-                <div key={colKey} className="coluna-tom w-[80vw] max-w-[300px] sm:w-72 shrink-0 rounded-[20px] p-2.5" style={tomVars(tomCol)}>
+                <div key={colKey} data-coluna={colKey} className="coluna-tom w-[80vw] max-w-[300px] sm:w-72 shrink-0 rounded-[20px] p-2.5" style={tomVars(tomCol)}>
                   <div className="flex items-center gap-2 px-1.5 pb-2.5 pt-1" title={st.label}>
                     <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TOM_VISUAL[tomCol].forte }} />
                     <span className="truncate font-display text-[0.9375rem] font-extrabold text-foreground">{st.label}</span>
@@ -1055,7 +1131,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                                 </div>
                               );
                             })()}
-                            <span className="text-[0.625rem] font-body font-bold uppercase tracking-wide"><span style={formatColorVars(p.format)} className={FORMAT_TEXT_CLASS}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span> <span className="text-muted-foreground">· {cap(p.platform)}</span></span>
+                            <span className="text-[0.625rem] font-body font-bold uppercase tracking-wide"><span style={formatColorVars(p.format)} className={FORMAT_TEXT_CLASS}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span> <span className="text-muted-foreground">· {nomeRede(p.platform)}</span></span>
                             <SeloPublicacaoIg status={p.publish_status} autoPublish={p.auto_publish} className="ml-1.5" />
                             <p className="font-body font-extrabold text-[0.84375rem] leading-snug text-foreground line-clamp-2 mt-1">{p.title}</p>
                             {p.assignee_id && (() => {
@@ -1094,11 +1170,18 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                                 </div>
                               );
                             })()}
-                            {p.approval_status === "ajuste_solicitado" && p.last_comment && p.last_comment_role === "cliente_externo" && (
+                            {p.approval_status === "ajuste_solicitado" && p.last_comment && (p.last_comment_role === "cliente_externo" || p.last_comment_role === "cliente") && (
                               <div className="mt-2 text-xs font-body text-orange-700 bg-orange-50 border border-orange-100 rounded-lg px-2.5 py-1.5" title={p.last_comment}>
                                 <span className="font-bold">Cliente pediu um ajuste</span>
                                 <p className="line-clamp-2 opacity-90 mt-0.5">{p.last_comment}</p>
                                 <span className="text-[0.65625rem] font-bold underline">Abrir pra ver o ajuste completo</span>
+                              </div>
+                            )}
+                            {/* Reenviado: o card não "esquece" que teve ajuste (Gabriela, 28/12/2026). */}
+                            {colKey === "pendente" && p.ultimo_ajuste && (
+                              <div className="mt-2 text-[0.6875rem] font-body text-orange-800 bg-orange-50/70 border border-orange-100 rounded-lg px-2.5 py-1.5" title={p.ultimo_ajuste}>
+                                <span className="font-bold inline-flex items-center gap-1"><RotateCcw className="h-3 w-3" /> Reenviado depois do ajuste{(p.ajustes ?? 0) > 1 ? ` (${p.ajustes}x)` : ""}</span>
+                                <p className="line-clamp-1 opacity-80 mt-0.5">{p.ultimo_ajuste}</p>
                               </div>
                             )}
                             {p.approval_status === "aprovado" && p.last_comment && p.last_comment_role === "cliente_externo_aprovacao" && (
@@ -1131,16 +1214,36 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                             )}
                             {/* Linha editorial e etiquetas subiram pro TOPO do card. */}
                           </div>
-                          <div className="flex flex-col gap-1.5 md:gap-1 shrink-0">
-                            <Button variant="ghost" size="sm" className="h-9 w-9 md:h-7 md:w-7 p-0" onClick={(e) => { e.stopPropagation(); openEdit(p); }} aria-label="Editar"><Pencil className="h-4 w-4 md:h-3.5 md:w-3.5" /></Button>
-                            {permPost.podeEditar && (colKey === "arquivado" ? (
-                              <Button variant="ghost" size="sm" className="h-9 w-9 md:h-7 md:w-7 p-0" title="Desarquivar"
+                          {/* Botões do card: no celular o card inteiro já abre o post,
+                              então o lápis sai e os outros ficam com 44px de alvo
+                              (28/12/2026). O de setas move de coluna sem arrastar. */}
+                          <div className="flex flex-col gap-1 shrink-0 -mr-1 md:mr-0">
+                            <Button variant="ghost" size="sm" className="hidden md:inline-flex h-7 w-7 p-0" onClick={(e) => { e.stopPropagation(); openEdit(p); }} aria-label="Editar"><Pencil className="h-3.5 w-3.5" /></Button>
+                            {permPost.podeEditar && (
+                              <Popover open={movendoCard === p.id} onOpenChange={(o) => setMovendoCard(o ? p.id : null)}>
+                                <PopoverTrigger asChild>
+                                  <Button variant="ghost" size="sm" className="h-11 w-11 md:h-7 md:w-7 p-0 text-muted-foreground" title="Mover pra outra coluna"
+                                    onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} aria-label="Mover pra outra coluna"><ArrowLeftRight className="h-4 w-4 md:h-3.5 md:w-3.5" /></Button>
+                                </PopoverTrigger>
+                                <PopoverContent align="end" className="w-60 p-2" onClick={(e) => e.stopPropagation()}>
+                                  <p className="px-1.5 pb-1.5 text-xs font-body font-bold text-foreground">Mover pra</p>
+                                  <div className="grid gap-1">
+                                    {APPROVAL_COLS.map((dest) => (
+                                      <button key={dest} type="button" disabled={dest === colKey} onClick={() => moverPara(p, dest)}
+                                        className="flex min-h-[44px] items-center gap-2 rounded-xl px-2.5 text-left text-sm font-body font-semibold text-foreground hover:bg-muted disabled:opacity-40">
+                                        <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TOM_VISUAL[TOM_COLUNA[dest]].forte }} />
+                                        {STATUS[dest].label}{dest === colKey ? " (agora)" : ""}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </PopoverContent>
+                              </Popover>
+                            )}
+                            {permPost.podeEditar && colKey === "arquivado" && (
+                              <Button variant="ghost" size="sm" className="h-11 w-11 md:h-7 md:w-7 p-0" title="Desarquivar"
                                 onClick={(e) => { e.stopPropagation(); desarquivar.mutate(p); }} aria-label="Desarquivar"><ArchiveRestore className="h-4 w-4 md:h-3.5 md:w-3.5" /></Button>
-                            ) : colKey !== "postado" && (
-                              <Button variant="ghost" size="sm" className="h-9 w-9 md:h-7 md:w-7 p-0 text-muted-foreground" title="Arquivar sem excluir"
-                                onClick={(e) => { e.stopPropagation(); setMotivoArquivo(""); setArquivando(p); }} aria-label="Arquivar"><Archive className="h-4 w-4 md:h-3.5 md:w-3.5" /></Button>
-                            ))}
-                            {permPost.podeTotal && <Button variant="ghost" size="sm" className="h-9 w-9 md:h-7 md:w-7 p-0 text-destructive" onClick={(e) => { e.stopPropagation(); setConfirmDelete(p.id); }} aria-label="Excluir"><Trash2 className="h-4 w-4 md:h-3.5 md:w-3.5" /></Button>}
+                            )}
+                            {permPost.podeTotal && <Button variant="ghost" size="sm" className="h-11 w-11 md:h-7 md:w-7 p-0 text-destructive" onClick={(e) => { e.stopPropagation(); setConfirmDelete(p.id); }} aria-label="Excluir"><Trash2 className="h-4 w-4 md:h-3.5 md:w-3.5" /></Button>}
                           </div>
                         </div>
                       </div>
@@ -1376,10 +1479,11 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                 quatro botões quebravam em duas linhas, com o Salvar sozinho
                 embaixo. No celular o Cancelar sai (o X do canto já fecha) e
                 tudo cabe numa linha, com o Salvar encostado à direita. */}
-            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
               {/* Cria Parceiros: delegar a produção sem sair do post. Em post
                   NOVO (rascunho) também aparece, desde o "+" (Gabriela,
                   29/09/2026): a escolha fica guardada e vira delegação no Salvar. */}
+              <div className="flex min-w-0 basis-full sm:basis-auto items-center gap-2 empty:hidden">
               {editing && !draftId && (
                 <EnviarParaParceiro key={editing.id} postId={editing.id} assigneeId={editing.assignee_id}
                   producaoStatus={editing.producao_status} prazo={editing.prazo_producao}
@@ -1391,6 +1495,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                   producaoStatus={null} prazo={null} cache={null}
                   adiado pendente={envioPendente} onAdiar={setEnvioPendente} />
               )}
+              </div>
               {/* EXCLUIR DE DENTRO DO POST (Walter, 20/09/2026).
                   A lixeira existia só no card do quadro. Quem abriu o post,
                   leu e decidiu que ele não vai existir tinha que fechar,
@@ -1398,14 +1503,14 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                   Fecha o editor antes de perguntar: dois diálogos empilhados
                   é a forma mais rápida de alguém confirmar sem ler. */}
               {editing && !draftId && permPost.podeTotal && (
-                <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"
+                <Button variant="ghost" size="sm" className="shrink-0 text-destructive hover:text-destructive"
                   aria-label="Excluir este post"
                   onClick={() => { const id = editing.id; setFormOpen(false); setEditing(null); setConfirmDelete(id); }}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               )}
               <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => void requestCloseForm()}>Cancelar</Button>
-              <Button size="sm" className="ml-auto sm:ml-0" onClick={submit} disabled={!permPost.podeEditar || create.isPending || update.isPending || !f.title.trim()}>{(create.isPending || update.isPending) ? <Loader2 className="h-4 w-4 animate-spin" /> : draftId ? "Criar post" : editing ? (editing.approval_status === "ajuste_solicitado" ? <><RotateCcw className="h-4 w-4 mr-1.5" /> Salvar e reenviar</> : "Salvar") : "Criar post"}</Button>
+              <Button size="sm" className="ml-auto sm:ml-0 shrink-0" onClick={submit} disabled={!permPost.podeEditar || create.isPending || update.isPending || !f.title.trim()}>{(create.isPending || update.isPending) ? <Loader2 className="h-4 w-4 animate-spin" /> : draftId ? "Criar post" : editing ? (editing.approval_status === "ajuste_solicitado" ? <><RotateCcw className="h-4 w-4 mr-1.5" /> Salvar e reenviar</> : "Salvar") : "Criar post"}</Button>
             </div>
           </DialogHeader>
           {/* Duas colunas INDEPENDENTES (flex): a mídia não estica mais os campos
@@ -1416,10 +1521,6 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
             <div className="md:w-[54%] space-y-4">
               {/* Recado do cliente: no computador fica aqui, no topo dos campos. */}
               <div className="hidden md:block space-y-4 empty:hidden">{blocoRecadoCliente}</div>
-              {/* Histórico completo da aprovação (só ao editar um post já existente, não
-                  no rascunho/novo). Guarda TODO o vai e volta pra a gestora não perder o
-                  que o cliente pediu, mesmo depois de "Salvar e reenviar". */}
-              {editing?.id && !draftId && <ApprovalHistory postId={editing.id} />}
               {/* Título */}
               <div className="space-y-1.5">
                 <Label className="text-xs font-body">Título *</Label>
@@ -1440,7 +1541,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                   <div className="grid grid-cols-3 gap-2">
                     {PLATFORMS.map((pl) => (
                       <button key={pl} type="button" onClick={() => onChangePlatform(pl)}
-                        className={`rounded-full border text-sm py-2 transition-colors ${f.platform === pl ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground"}`}>{cap(pl)}</button>
+                        className={`rounded-full border text-sm py-2 transition-colors ${f.platform === pl ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground"}`}>{nomeRede(pl)}</button>
                     ))}
                   </div>
                 </div>
@@ -1579,6 +1680,14 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                 <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Preparando o post pra você anexar a mídia…</p>
               )}
             </div>
+          </div>
+          {/* SALVAR SEMPRE À MÃO NO CELULAR (28/12/2026). O editor é uma coluna
+              longa (mídia, campos, roteiro, legenda) e o Salvar morava só no
+              topo: quem terminava a legenda tinha que rolar tudo de volta. */}
+          <div className="md:hidden sticky -bottom-6 z-10 -mx-6 -mb-6 mt-1 border-t border-border bg-background/95 px-6 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur">
+            <Button className="w-full h-11" onClick={submit} disabled={!permPost.podeEditar || create.isPending || update.isPending || !f.title.trim()}>
+              {(create.isPending || update.isPending) ? <Loader2 className="h-4 w-4 animate-spin" /> : draftId ? "Criar post" : editing ? (editing.approval_status === "ajuste_solicitado" ? <><RotateCcw className="h-4 w-4 mr-1.5" /> Salvar e reenviar pro cliente</> : "Salvar") : "Criar post"}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

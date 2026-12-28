@@ -23,6 +23,42 @@ const PORTAL_ORIGIN =
 
 // Último reenvio gravado por post nesta aba (evita o aviso triplicado).
 const ultimoReenvio = new Map<string, number>();
+// Coluna de onde o post saiu no último mover (o cache otimista já mostra a nova).
+const antesDoMover = new Map<string, string>();
+
+/* REENVIO NO HISTÓRICO (Gabriela, 28/12/2026: "foi ajustado e enviado p
+   cliente mas nao aparece mais o historico ali"). Antes o aviso só nascia no
+   "Salvar e reenviar" e com o id do DONO como autor, que a regra do banco
+   recusa pra quem entra pela equipe. Agora vale pra qualquer caminho que leva
+   o post de Ajuste pra Aguardando (salvar, arrastar, mover, envio em lote) e o
+   autor é sempre quem está logado. Best-effort: falhar não trava o post. */
+async function registrarReenvio(ids: string[], autorId: string | null | undefined) {
+  if (!autorId) return;
+  const agora = Date.now();
+  const novos = ids.filter((id) => agora - (ultimoReenvio.get(id) ?? 0) > 5000);
+  if (!novos.length) return;
+  for (const id of novos) ultimoReenvio.set(id, agora);
+  await sbFrom("post_approval_comments").insert(novos.map((id) => ({
+    post_id: id, author_id: autorId, author_role: "social_media",
+    content: "Ajustado e reenviado pro cliente.",
+  })) as never).then(undefined, () => undefined);
+}
+
+/* O que o cliente pediu da última vez e quantas vezes pediu, por post. Fica
+   no post mesmo depois do reenvio, pro card e o editor não "esquecerem" o
+   ajuste quando o post volta pra Aguardando (Gabriela, 28/12/2026). */
+function resumoDosComentarios(lista: { post_id: string; content: string; author_role: string }[]) {
+  const ultimo: Record<string, { content: string; author_role: string }> = {};
+  const ajuste: Record<string, { texto: string; n: number }> = {};
+  for (const c of lista) {
+    if (!ultimo[c.post_id]) ultimo[c.post_id] = { content: c.content, author_role: c.author_role };
+    if (c.author_role === "cliente_externo" || c.author_role === "cliente") {
+      const a = ajuste[c.post_id];
+      if (a) a.n += 1; else ajuste[c.post_id] = { texto: c.content, n: 1 };
+    }
+  }
+  return { ultimo, ajuste };
+}
 
 // Abas extras do portal do cliente. O portal já sabe renderizar as duas;
 // isto aqui é o interruptor que a gestora liga por cliente.
@@ -57,6 +93,8 @@ export type ExternalPost = {
   approval_mode: string; script: string | null;
   approval_updated_at: string | null;
   last_comment: string | null; last_comment_role: string | null;
+  /** Último ajuste pedido pelo cliente e quantos foram (fica depois do reenvio). */
+  ultimo_ajuste?: string | null; ajustes?: number;
   // Link de ideia/referência (Drive, post, Pinterest...). Coluna nova em posts, ver SQL.
   reference_url: string | null;
   // Link da PASTA do Drive com os materiais do post (distinto da referência/ideia).
@@ -147,8 +185,15 @@ export function useExternalClients() {
         .eq("user_id", agencyOwnerId!).not("external_client_id", "is", null).in("approval_status", ["pendente", "ajuste_solicitado"]);
       if (error) throw error;
       const map: Record<string, number> = {};
-      for (const r of (data as { external_client_id: string }[]) ?? []) map[r.external_client_id] = (map[r.external_client_id] ?? 0) + 1;
-      return map;
+      // Quantos desses estão em AJUSTE (esperando a social mídia, não o
+      // cliente). O selo do cliente dizia "2 posts aguardando o cliente"
+      // quando os 2 eram ajuste pedido (28/12/2026).
+      const ajuste: Record<string, number> = {};
+      for (const r of (data as { external_client_id: string; approval_status: string }[]) ?? []) {
+        map[r.external_client_id] = (map[r.external_client_id] ?? 0) + 1;
+        if (r.approval_status === "ajuste_solicitado") ajuste[r.external_client_id] = (ajuste[r.external_client_id] ?? 0) + 1;
+      }
+      return { map, ajuste };
     },
   });
 
@@ -301,7 +346,7 @@ export function useExternalClients() {
     return url;
   };
 
-  return { clients: clientsQ.data ?? [], isLoading: clientsQ.isLoading, pending: pendingQ.data ?? {}, create, update, setActive, removeFromPost, copyLink, resolverLink };
+  return { clients: clientsQ.data ?? [], isLoading: clientsQ.isLoading, pending: pendingQ.data?.map ?? {}, emAjuste: pendingQ.data?.ajuste ?? {}, create, update, setActive, removeFromPost, copyLink, resolverLink };
 }
 
 export function useExternalPosts(clientId: string | null) {
@@ -327,11 +372,8 @@ export function useExternalPosts(clientId: string | null) {
       if (error) throw error;
       const posts = (data as ExternalPost[]) ?? [];
       const ids = posts.map((p) => p.id);
-      const comments: Record<string, { content: string; author_role: string }> = {};
-      if (ids.length) {
-        for (const c of await comentariosDoCliente(ids)) if (!comments[c.post_id]) comments[c.post_id] = { content: c.content, author_role: c.author_role };
-      }
-      return posts.map((p) => ({ ...p, last_comment: comments[p.id]?.content ?? null, last_comment_role: comments[p.id]?.author_role ?? null }))
+      const { ultimo: comments, ajuste } = ids.length ? resumoDosComentarios(await comentariosDoCliente(ids)) : { ultimo: {}, ajuste: {} } as ReturnType<typeof resumoDosComentarios>;
+      return posts.map((p) => ({ ...p, last_comment: comments[p.id]?.content ?? null, last_comment_role: comments[p.id]?.author_role ?? null, ultimo_ajuste: ajuste[p.id]?.texto ?? null, ajustes: ajuste[p.id]?.n ?? 0 }))
         // Ordem manual do kanban (board_order asc); created_at desc como desempate.
         .sort((a, b) => {
           const ao = (a as { board_order?: number }).board_order ?? 0;
@@ -409,14 +451,7 @@ export function useExternalPosts(clientId: string | null) {
       /* Um aviso por reenvio (25/11/2026): o reenvio da Gabi gravou três
          "Ajustado e reenviado" no mesmo segundo (o save corre mais de uma vez
          no mesmo clique) e a cliente via o recado repetido no histórico. */
-      const ultimo = ultimoReenvio.get(id) ?? 0;
-      if (resend && Date.now() - ultimo > 5000) {
-        ultimoReenvio.set(id, Date.now());
-        await sbFrom("post_approval_comments").insert({
-          post_id: id, author_id: agencyOwnerId, author_role: "social_media",
-          content: "Ajustado e reenviado pro cliente.",
-        } as never).then(undefined, () => undefined);
-      }
+      if (resend) await registrarReenvio([id], user?.id);
     },
     onSuccess: (_d, vars) => {
       toast.success("Post atualizado!");
@@ -442,14 +477,20 @@ export function useExternalPosts(clientId: string | null) {
     mutationFn: async ({ id, approval_status }: { id: string; approval_status: ExternalPost["approval_status"] }) => {
       const patch = { approval_status, approval_updated_at: new Date().toISOString() };
       const naTela = postNaTela(qc, id);
-      await gravarOuGuardar(
+      // O onMutate roda antes e já trocou o cache: a coluna de origem ficou guardada nele.
+      const vinhaDeAjuste = antesDoMover.get(id) === "ajuste_solicitado";
+      antesDoMover.delete(id);
+      const gravou = await gravarOuGuardar(
         { tabela: "posts", linha: id, patch, base: naTela?.updated_at ?? null, rotulo: `o post "${naTela?.title ?? ""}"` },
         async () => { const { error } = await sbFrom("posts").update(patch).eq("id", id); if (error) throw error; },
       );
+      if (gravou && vinhaDeAjuste && approval_status === "pendente") await registrarReenvio([id], user?.id);
     },
     onMutate: async ({ id, approval_status }) => {
       await qc.cancelQueries({ queryKey: key });
       const anterior = qc.getQueryData<ExternalPost[]>(key);
+      const origem = anterior?.find((p) => p.id === id)?.approval_status;
+      if (origem) antesDoMover.set(id, origem);
       qc.setQueryData<ExternalPost[]>(key, (old) =>
         (old ?? []).map((p) => (p.id === id ? { ...p, approval_status } : p)),
       );
@@ -474,10 +515,13 @@ export function useExternalPosts(clientId: string | null) {
      "reenviar" abre pra ajuste pedido, quando ela marcou o card na mão. */
   const enviarVarios = useMutation({
     mutationFn: async ({ ids, reenviar }: { ids: string[]; reenviar: boolean }): Promise<number> => {
+      // Os que estavam em ajuste ganham o "reenviado" no histórico (28/12/2026).
+      const emAjuste = reenviar ? (qc.getQueryData<ExternalPost[]>(key) ?? []).filter((p) => ids.includes(p.id) && p.approval_status === "ajuste_solicitado").map((p) => p.id) : [];
       const { data, error } = await sbFrom("posts")
         .update({ approval_status: "pendente", approval_updated_at: new Date().toISOString() })
         .in("id", ids).or(`approval_status.is.null,approval_status.in.(em_producao${reenviar ? ",ajuste_solicitado" : ""})`).select("id");
       if (error) throw error;
+      if (emAjuste.length) await registrarReenvio(emAjuste, user?.id);
       return (data as unknown[] | null)?.length ?? 0;
     },
     onSettled: () => invalidatePostsEverywhere(qc, agencyOwnerId, clientId),
@@ -559,6 +603,11 @@ export function useExternalPosts(clientId: string | null) {
       sbFrom("posts").update({ board_order: c.board_order, ...(c.approval_status ? { approval_status: c.approval_status } : {}), ...(c.approval_updated_at ? { approval_updated_at: c.approval_updated_at } : {}) } as never).eq("id", c.id),
     ));
     const failed = results.find((r) => (r as { error?: unknown }).error);
+    // Arrastar de Ajuste pra Aguardando também é reenvio (28/12/2026).
+    if (!failed) {
+      const reenviados = changes.filter((c) => c.approval_status === "pendente" && snapshot?.find((p) => p.id === c.id)?.approval_status === "ajuste_solicitado").map((c) => c.id);
+      if (reenviados.length) void registrarReenvio(reenviados, user?.id);
+    }
     if (failed) {
       // Reverte pro estado de antes e avisa, em vez de deixar o card "voltar" calado.
       if (snapshot) qc.setQueryData(key, snapshot);

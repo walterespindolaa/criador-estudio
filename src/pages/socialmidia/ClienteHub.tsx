@@ -271,12 +271,15 @@ export default function ClienteHub() {
       toast.success("Foto atualizada!");
     } catch { /* hook já avisa */ }
   };
-  const { clients: ext, create: createExt, pending, copyLink, isLoading: extCarregando } = useExternalClients();
+  const { clients: ext, create: createExt, pending, emAjuste, copyLink, isLoading: extCarregando } = useExternalClients();
   // Enquanto a conta e os clientes carregam (logo depois de recarregar), não
   // mostra "Ative o Cria Post": parecia que tudo tinha sumido (30/11/2026).
   const aindaCarregando = extCarregando || teamLoading;
   const extClient = useMemo(() => ext.find((e) => e.crm_client_id === id) ?? null, [ext, id]);
   const pendCount = extClient ? (pending[extClient.id] ?? 0) : 0;
+  // Separa quem espera o cliente de quem espera a social mídia (28/12/2026).
+  const ajusteCount = extClient ? (emAjuste[extClient.id] ?? 0) : 0;
+  const comClienteCount = pendCount - ajusteCount;
 
   // Ações do cabeçalho: copiar o link de aprovação (toast no hook) e abrir o portal em nova aba.
   const [copying, setCopying] = useState(false);
@@ -515,15 +518,26 @@ export default function ClienteHub() {
                   : <span className="text-[0.75rem] px-2.5 py-1 rounded-full bg-card text-muted-foreground font-body font-bold leading-none">Cria Post não ativado</span>}
                 {/* Selo clicável: leva pra Produção (kanban) do Cria Post, onde ficam
                     os posts aguardando o cliente. Atalho direto do cabeçalho. */}
-                {pendCount > 0 && (
+                {ajusteCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => goTab("posts")}
+                    title="Ver os ajustes pedidos pelo cliente na Produção"
+                    aria-label={`${ajusteCount} post${ajusteCount > 1 ? "s" : ""} com ajuste pedido pelo cliente. Abrir a Produção.`}
+                    className="text-[0.75rem] px-2.5 py-1 rounded-full bg-[#EA4918] text-white font-body font-extrabold leading-none hover:opacity-90 transition-opacity cursor-pointer"
+                  >
+                    {ajusteCount} em ajuste
+                  </button>
+                )}
+                {comClienteCount > 0 && (
                   <button
                     type="button"
                     onClick={() => goTab("posts")}
                     title="Ver os posts aguardando o cliente na Produção"
-                    aria-label={`${pendCount} post${pendCount > 1 ? "s" : ""} aguardando o cliente. Abrir a Produção.`}
+                    aria-label={`${comClienteCount} post${comClienteCount > 1 ? "s" : ""} aguardando o cliente. Abrir a Produção.`}
                     className="text-[0.75rem] px-2.5 py-1 rounded-full bg-[#FFCF03] text-[#0A0A0A] font-body font-extrabold leading-none hover:opacity-90 transition-opacity cursor-pointer"
                   >
-                    {pendCount} pendente{pendCount > 1 ? "s" : ""}
+                    {comClienteCount} com o cliente
                   </button>
                 )}
                 {/* Encerramento: com data FUTURA (ou hoje) o contrato ainda vale e o
