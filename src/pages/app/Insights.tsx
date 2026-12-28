@@ -27,6 +27,8 @@ import { TabelaPosts } from "@/components/insights/TabelaPosts";
 import type { MidiaIg } from "@/components/insights/ganchos";
 import { ContentCrossAnalysis } from "@/components/insights/ContentCrossAnalysis";
 import { SugestoesVinculo } from "@/components/insights/SugestoesVinculo";
+import { InsightsSimplificada } from "@/components/insights/InsightsSimplificada";
+import { tomVars } from "@/lib/visualCriador";
 import { CARD, MAO, SecaoTitulo, SeloIA, Pilula } from "@/components/insights/estiloCria";
 import { computeFollowersDelta, formatMediaLabel, interacoesDe, type CrossItem } from "@/components/insights/insightsUtils";
 import { STATUS_OPTIONS, FORMAT_LABELS } from "@/lib/constants";
@@ -67,6 +69,16 @@ export default function Insights() {
   const [aiLoading, setAiLoading] = useState(false);
   // Quantos posts renderizar na lista (evita floodar a página com centenas de uma vez).
   const [postsToShow, setPostsToShow] = useState<number>(20);
+  // Chave Simplificada / Completa (Walter, 28/12/2026). Abre na Simplificada
+  // e lembra a escolha no aparelho.
+  const [modo, setModoState] = useState<"simples" | "completa">(() => {
+    try { return localStorage.getItem("cria_insights_modo_v1") === "completa" ? "completa" : "simples"; } catch { return "simples"; }
+  });
+  const setModo = (v: "simples" | "completa") => {
+    setModoState(v);
+    try { localStorage.setItem("cria_insights_modo_v1", v); } catch { /* sem storage, fica só nesta visita */ }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // Retorno do OAuth do Instagram: a edge redireciona pra ca com ?ig=connected
   // ou ?ig=error&m=<motivo>. Sem tratar isso, o usuario reconectava e "nada
@@ -251,14 +263,23 @@ export default function Insights() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-      <div className="flex items-center gap-3 mb-6 md:hidden">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500 to-pink-400 flex items-center justify-center shadow-sm shrink-0">
-          <Instagram className="h-5 w-5 text-white" strokeWidth={1.75} />
-        </div>
-        <div>
-          <h1 className="text-3xl font-display font-extrabold text-foreground tracking-tight">Insights</h1>
-          <p className="mt-0.5 text-[1.1875rem] leading-none text-[#0061EE]" style={MAO}>{t("insights.subtitle")}</p>
-        </div>
+      {/* INSIGHTS NO PADRÃO NOVO (28/12/2026): no celular, a faixa verde (a cor
+          de Resultados no menu) com o nome uma vez só. Logo abaixo, em toda
+          tela, a chave Simplificada / Completa, como as abas do perfil. */}
+      <section className="tom-forte relative mb-4 overflow-hidden rounded-[26px] p-5 md:hidden" style={tomVars("verde")}>
+        <span aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-[#FFCF03]" />
+        <span aria-hidden className="pointer-events-none absolute right-12 top-16 h-9 w-9 rotate-12 rounded-xl bg-[#FF77B9]" />
+        <p className="relative text-[0.6875rem] font-body font-extrabold uppercase tracking-wide opacity-80">Resultados</p>
+        <h1 className="relative font-display text-[1.75rem] font-extrabold leading-tight">Insights</h1>
+        <p className="relative max-w-[78%] text-[0.8125rem] font-body font-semibold opacity-85">{t("insights.subtitle")}</p>
+      </section>
+      <div role="tablist" aria-label="Simplificada ou completa" className="mb-4 grid grid-cols-2 gap-2 md:max-w-[420px]" style={tomVars("verde")}>
+        {([["simples", "Simplificada"], ["completa", "Completa"]] as const).map(([v, rotulo]) => (
+          <button key={v} type="button" role="tab" aria-selected={modo === v} onClick={() => setModo(v)}
+            className={`h-11 rounded-2xl text-[0.875rem] font-body font-extrabold transition-colors ${modo === v ? "tom-forte" : "tom-claro"}`}>
+            {rotulo}
+          </button>
+        ))}
       </div>
 
       {/* barra da conta */}
@@ -283,7 +304,7 @@ export default function Insights() {
           {/* Atualizar vale pra conta aberta (a edge confere o acesso e usa o token
               salvo NELA). Desconectar é só do dono (ou do Meu perfil). */}
           {podeAtualizar && (
-            <Button variant="outline" size="sm" className="gap-1.5 rounded-full border-2 border-foreground shadow-[0_2px_0_hsl(var(--foreground))] font-bold" onClick={() => sync.mutate()} disabled={sync.isPending}>
+            <Button variant="outline" size="sm" className="gap-1.5 rounded-full border border-border font-bold" onClick={() => sync.mutate()} disabled={sync.isPending}>
               <RefreshCw className={`h-3.5 w-3.5 ${sync.isPending ? "animate-spin" : ""}`} /> {t("insights.refresh")}
             </Button>
           )}
@@ -313,7 +334,7 @@ export default function Insights() {
             </p>
           </div>
           {isOwnAccount && (
-            <Button size="sm" onClick={() => connectInstagram(null, null, contaParaConectar)} className="w-full sm:w-auto h-11 sm:h-9 rounded-full shrink-0 bg-[#EA4918] hover:bg-[#EA4918]/90 text-white border-2 border-foreground font-bold">
+            <Button size="sm" onClick={() => connectInstagram(null, null, contaParaConectar)} className="w-full sm:w-auto h-11 sm:h-9 rounded-full shrink-0 bg-[#EA4918] hover:bg-[#EA4918]/90 text-white border border-border font-bold">
               Reconectar
             </Button>
           )}
@@ -334,10 +355,17 @@ export default function Insights() {
         </div>
       )}
 
+      {modo === "simples" && (
+        <InsightsSimplificada media={media} seguidores={kpis?.followers ?? null}
+          deltaSeguidores={kpis?.hasFollowersWindow ? (kpis.followersDelta ?? null) : null}
+          alcance30={kpis?.reach ?? 0} interacoes30={kpis?.interactions ?? 0}
+          frase={aiRead?.leituras?.[0] ?? null} onCompleta={() => setModo("completa")} />
+      )}
+      {modo === "completa" && (<>
       {/* Frase da Cria IA: só existe depois que a pessoa gera a leitura (botão no fim
           da página). Sem leitura, o post-it não aparece (não inventa frase). */}
       {aiRead?.leituras?.[0] && (
-        <div className="mt-4 rounded-[20px] border-2 border-foreground bg-[#FFE46B] px-5 py-3.5 shadow-[2px_2px_0_hsl(var(--foreground))]">
+        <div className="mt-4 rounded-[20px] border border-border bg-[#FFE46B] px-5 py-3.5">
           <div className="flex items-center gap-2"><SeloIA /><span className="text-[0.6875rem] font-extrabold uppercase tracking-wider text-foreground/70">a leitura do seu mês</span></div>
           <p className="mt-1.5 text-[1.375rem] sm:text-[1.5625rem] leading-[1.1] text-foreground" style={MAO}>{aiRead.leituras[0]}</p>
         </div>
@@ -474,7 +502,7 @@ export default function Insights() {
             const MI = MEDIA_ICON(mi.media_type);
             return (
               <div key={mi.id} className={`${CARD} p-3 flex gap-3`}>
-                <div className="w-[74px] h-[74px] rounded-xl shrink-0 grid place-items-center bg-muted overflow-hidden border-2 border-foreground">
+                <div className="w-[74px] h-[74px] rounded-xl shrink-0 grid place-items-center bg-muted overflow-hidden border border-border">
                   {mi.thumbnail_url ? <img src={mi.thumbnail_url} referrerPolicy="no-referrer" alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" /> : <MI className="h-6 w-6 text-muted-foreground" />}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -515,7 +543,7 @@ export default function Insights() {
       )}
       {media.length > postsToShow && (
         <div className="mt-3 flex items-center justify-center">
-          <Button variant="outline" size="sm" className="rounded-full border-2 border-foreground font-bold shadow-[0_2px_0_hsl(var(--foreground))]" onClick={() => setPostsToShow((n) => n + 20)}>
+          <Button variant="outline" size="sm" className="rounded-full border border-border font-bold" onClick={() => setPostsToShow((n) => n + 20)}>
             Carregar mais ({postsToShow} de {media.length})
           </Button>
         </div>
@@ -528,7 +556,7 @@ export default function Insights() {
               espremidos lado a lado, "Cria IA" quebrava em duas linhas). */}
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2.5">
             <h4 className="text-[1.125rem] font-display font-extrabold flex items-center gap-2 whitespace-nowrap [&>*]:shrink-0">{t("insights.aiTitle")} <SeloIA /></h4>
-            <Button variant="outline" size="sm" className="shrink-0 gap-1.5 rounded-full border-2 border-foreground font-bold shadow-[0_2px_0_hsl(var(--foreground))]" onClick={genReading} disabled={aiLoading}>
+            <Button variant="outline" size="sm" className="shrink-0 gap-1.5 rounded-full border border-border font-bold" onClick={genReading} disabled={aiLoading}>
               {aiLoading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
               {aiRead ? t("insights.aiRedo") : t("insights.aiAnalyze")}
             </Button>
@@ -563,6 +591,8 @@ export default function Insights() {
         </div>
       )}
 
+      </>)}
+
       <LinkDialog insight={linkFor} onClose={() => setLinkFor(null)} onPick={(postId) => { if (linkFor) link.mutate({ insightId: linkFor.id, postId }); setLinkFor(null); }} />
     </motion.div>
   );
@@ -573,14 +603,14 @@ function Kpi({ icon: Icon, label, value, delta, up, bg, serie }: { icon: typeof 
   // o texto aqui é sempre #1D1B18, menos na ficha branca, que segue o tema.
   const claro = bg !== "bg-card";
   return (
-    <div className={`${bg} rounded-[18px] border-2 border-foreground p-3.5 sm:p-4 shadow-[2px_2px_0_hsl(var(--foreground))] min-w-0 flex flex-col gap-1.5 ${claro ? "text-foreground" : ""}`}>
+    <div className={`${bg} rounded-[18px] border border-border p-3.5 sm:p-4 min-w-0 flex flex-col gap-1.5 ${claro ? "text-foreground" : ""}`}>
       <div className="text-[0.6875rem] font-extrabold uppercase tracking-wider opacity-70 flex items-center gap-1.5"><Icon className="h-3.5 w-3.5" /> {label}</div>
       <div className="flex items-end justify-between gap-2">
         <div className="text-[1.75rem] sm:text-[2.125rem] leading-none font-display font-extrabold">{value}</div>
         {serie && serie.length > 2 && <MiniCurva serie={serie} />}
       </div>
       {delta && (
-        <span className={`self-start text-[0.71875rem] font-extrabold rounded-full border-2 border-foreground px-2 py-0.5 ${up ? "bg-card text-foreground" : "bg-foreground text-background"}`}>{delta}</span>
+        <span className={`self-start text-[0.71875rem] font-extrabold rounded-full border border-border px-2 py-0.5 ${up ? "bg-card text-foreground" : "bg-foreground text-background"}`}>{delta}</span>
       )}
     </div>
   );
@@ -610,10 +640,10 @@ function AbasInsights() {
   const [ativa, setAtiva] = useState("ins-resumo");
   const ir = (id: string) => { setAtiva(id); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   return (
-    <div className="md:hidden sticky top-[calc(var(--topo-app)+56px)] z-30 -mx-4 mt-5 px-4 py-2.5 bg-background border-y-2 border-foreground flex gap-1.5 overflow-x-auto">
+    <div className="md:hidden sticky top-[calc(var(--topo-app)+56px)] z-30 -mx-4 mt-5 px-4 py-2.5 bg-background/95 backdrop-blur border-b border-border flex gap-1.5 overflow-x-auto">
       {ABAS.map(([id, nome]) => (
         <button key={id} type="button" onClick={() => ir(id)}
-          className={`h-8 px-3 rounded-full text-[0.8125rem] font-display font-extrabold border-2 border-foreground whitespace-nowrap ${ativa === id ? "bg-[#EA4918] text-white" : "bg-card"}`}>
+          className={`h-8 px-3 rounded-full text-[0.8125rem] font-display font-extrabold border border-border whitespace-nowrap ${ativa === id ? "bg-[#01A652] text-white border-transparent" : "bg-card"}`}>
           {nome}
         </button>
       ))}
@@ -634,7 +664,7 @@ function Driver({ icon: Icon, t, big, s, permalink, thumb, legenda }: { icon: ty
       className={`${CARD} p-3.5 flex items-center gap-3.5 ${clickable ? "cursor-pointer transition-transform hover:-translate-y-0.5" : ""}`}
     >
       {/* Polaroid: capa do post (ou o ícone, quando não há capa) com a legenda à mão. */}
-      <div className="shrink-0 w-[84px] bg-card border-2 border-foreground p-1 pb-4 -rotate-2 shadow-[2px_2px_0_rgba(29,27,24,.2)] relative">
+      <div className="shrink-0 w-[84px] bg-card border border-border p-1 pb-4 -rotate-2 shadow-[2px_2px_0_rgba(29,27,24,.2)] relative">
         <div className="aspect-[4/5] bg-muted grid place-items-center overflow-hidden">
           {thumb
             ? <img src={thumb} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
