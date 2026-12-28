@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { TituloTela } from "@/components/TituloTela";
 import { motion } from "framer-motion";
 import {
   AlertTriangle,
@@ -640,14 +641,9 @@ const Relatorios = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
           <div className="flex items-center gap-3 md:hidden">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center shadow-sm shrink-0">
-              <BarChart3 className="h-5 w-5 text-white" strokeWidth={1.75} />
-            </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-foreground tracking-tight">
-                Seus Relatórios
-              </h1>
-              <p className="text-sm text-muted-foreground font-body mt-0.5">
+              <TituloTela tom="verde" icone={BarChart3} titulo="Seus relatórios" />
+              <p className="text-sm text-muted-foreground font-body mt-2">
                 Acompanhe sua evolução como criador.
               </p>
             </div>
