@@ -211,14 +211,14 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
   const voltar = <button type="button" onClick={() => { setTela("pergunta"); setErro(null); }}
     className="inline-flex items-center gap-1 text-[0.8125rem] font-body font-bold text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Voltar</button>;
 
-  const botao = "inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-foreground px-4 h-11 text-[0.84375rem] font-body font-extrabold disabled:opacity-60";
+  const botao = "inline-flex items-center justify-center gap-1.5 rounded-full border border-border px-4 h-11 text-[0.84375rem] font-body font-extrabold disabled:opacity-60";
   const cheio = "bg-[#2D4A2B] border-[#2D4A2B] text-white";
 
   return (
     // Walter, 13/12/2026: abria como gaveta grudada no rodapé e ficou feio. Agora é
     // pop up centralizado, no padrão dos modais do Cria (DialogContent).
     <Dialog open={aberta} onOpenChange={(o) => { if (!o) agoraNao(); }}>
-      <DialogContent className="max-w-[460px] gap-0 border-2 border-foreground bg-[#F4EFE3] p-5 sm:p-6 dark:bg-card">
+      <DialogContent className="max-w-[460px] gap-0 border border-border bg-[#F4EFE3] p-5 sm:p-6 dark:bg-card">
         <div className="pt-1">
           {tela === "pergunta" && (
             <>
@@ -300,7 +300,7 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
                           {d.slice(0, 3)}</button>
                       ))}
                       <button type="button" onClick={() => void lembrar()} disabled={updateProfile.isPending}
-                        className="ml-auto rounded-full border-2 border-foreground bg-foreground px-3 h-8 text-[0.75rem] font-body font-bold text-background">Salvar</button>
+                        className="ml-auto rounded-full border border-border bg-foreground px-3 h-8 text-[0.75rem] font-body font-bold text-background">Salvar</button>
                     </div>
                   )}
                 </div>
@@ -351,7 +351,7 @@ function Folha({ aberta, onFechar, diasFora }: { aberta: boolean; onFechar: () =
 
 function Cartao({ titulo, sub, children }: { titulo: string; sub?: string; children?: ReactNode }) {
   return (
-    <div className="rounded-[20px] border-2 border-foreground bg-card p-3.5">
+    <div className="rounded-[20px] border border-border bg-card p-3.5">
       <DialogTitle className="font-display font-extrabold text-[1.125rem] leading-tight text-foreground">{titulo}</DialogTitle>
       {sub ? <DialogDescription className="mt-1.5 text-[0.84375rem] font-body text-muted-foreground">{sub}</DialogDescription> : null}
       {children}

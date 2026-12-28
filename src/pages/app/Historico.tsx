@@ -35,7 +35,7 @@ const dataCurta = (iso: string | null) => (iso ? new Date(iso).toLocaleDateStrin
 
 const sel = "h-8 rounded-full border border-border bg-card px-3 pr-7 text-xs font-body font-semibold text-foreground appearance-none bg-no-repeat bg-[right_0.6rem_center] bg-[length:10px] max-w-[11rem] truncate";
 const setinha = { backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23666' stroke-width='1.6' fill='none'/%3E%3C/svg%3E\")" };
-const cartao = "rounded-[20px] border-2 border-foreground bg-card shadow-[0_4px_0_hsl(var(--foreground))]";
+const cartao = "rounded-[20px] border border-border bg-card";
 
 const Historico = () => {
   const { data: posts = [], isLoading } = useHistoricoPosts();
@@ -244,7 +244,7 @@ const Historico = () => {
                     <article key={l.p.id} className={cn(cartao, "overflow-hidden shrink-0 snap-start w-[82%] md:w-auto", i === 1 && "md:rotate-[0.6deg]", i === 0 && "md:-rotate-[0.4deg]")}>
                       <div className="relative h-32 bg-muted" style={{ background: l.capa ? undefined : COR_FORMATO[l.p.format ?? ""] ?? "#555" }}>
                         {l.capa && <img src={l.capa} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
-                        <span className={cn("absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-full border-2 border-foreground font-display font-extrabold text-sm",
+                        <span className={cn("absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-full border border-border font-display font-extrabold text-sm",
                           i === 0 ? "bg-[#FFCF03]" : i === 1 ? "bg-[#E5E7EB]" : "bg-[#F2B886]")}>{i + 1}</span>
                         <span className="absolute right-3 top-3 rounded-full bg-card px-2 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wide text-foreground">{formatoDe(l.p.format)}</span>
                       </div>
@@ -388,7 +388,7 @@ const Historico = () => {
                 </select>
                 <div className="space-y-2">
                   {ordenadas.slice(0, quantos).map((l) => (
-                    <div key={l.p.id} className="rounded-2xl border-2 border-foreground bg-card p-3">
+                    <div key={l.p.id} className="rounded-2xl border border-border bg-card p-3">
                       <div className="flex items-start gap-2">
                         <PlatformIcon platform={l.p.platform ?? "instagram"} size="sm" className="mt-0.5 shrink-0" />
                         <div className="min-w-0 flex-1">
@@ -421,7 +421,7 @@ const Historico = () => {
 
         {/* PILARES REPETIDOS */}
         {repetidos.length > 0 && podeJuntar && (
-          <div className="rounded-[20px] border-2 border-foreground bg-[#FFCF03] p-4 shadow-[0_4px_0_hsl(var(--foreground))] flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="rounded-[20px] border border-border bg-[#FFCF03] p-4 flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="flex-1 min-w-0">
               <p className="font-display font-extrabold text-foreground">Seus pilares estão repetidos.</p>
               <p className="text-[0.8125rem] font-body text-foreground/85 mt-0.5">

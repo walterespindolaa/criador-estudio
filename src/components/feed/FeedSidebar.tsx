@@ -64,7 +64,7 @@ export function FeedSidebar({ posts, thumbnails, filtro, onFiltro, searchFilter,
             value={searchFilter}
             onChange={(e) => onSearchFilterChange(e.target.value)}
             placeholder="Buscar post"
-            className="h-9 w-full rounded-full border-2 border-foreground bg-card pl-8 pr-3 text-sm font-body outline-none focus:border-primary"
+            className="h-9 w-full rounded-full border border-border bg-card pl-8 pr-3 text-sm font-body outline-none focus:border-primary"
           />
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -108,7 +108,7 @@ export function FeedSidebar({ posts, thumbnails, filtro, onFiltro, searchFilter,
                       {...dragProvided.draggableProps}
                       {...dragProvided.dragHandleProps}
                       className={cn(
-                        "flex items-center gap-2.5 p-1.5 pr-2 rounded-xl bg-card border-2 border-foreground shadow-[2px_2px_0_hsl(var(--foreground))] cursor-grab active:cursor-grabbing",
+                        "flex items-center gap-2.5 p-1.5 pr-2 rounded-xl bg-card border border-border cursor-grab active:cursor-grabbing",
                         dragSnapshot.isDragging && "ring-2 ring-primary/40",
                       )}
                       style={dragProvided.draggableProps.style}
@@ -131,7 +131,7 @@ export function FeedSidebar({ posts, thumbnails, filtro, onFiltro, searchFilter,
                           type="button"
                           onClick={(e) => { e.stopPropagation(); onAdd(post.id); }}
                           onPointerDown={(e) => e.stopPropagation()}
-                          className="shrink-0 h-7 w-7 rounded-full border-2 border-foreground bg-card hover:bg-[#FFCF03] text-foreground flex items-center justify-center"
+                          className="shrink-0 h-7 w-7 rounded-full border border-border bg-card hover:bg-[#FFCF03] text-foreground flex items-center justify-center"
                           aria-label="Pôr na grade"
                         >
                           <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />

@@ -168,7 +168,7 @@ export function BoasVindas({ variante, onFechar }: {
           <div className="fixed inset-0 bg-[rgba(10,10,10,.66)]" />
         )}
         <div
-          className="fixed animate-in zoom-in-95 fade-in-0 rounded-3xl border-2 border-foreground bg-card px-5 pb-5 pt-6 text-card-foreground shadow-[6px_6px_0_#FFCF03] duration-300 motion-reduce:animate-none"
+          className="fixed animate-in zoom-in-95 fade-in-0 rounded-3xl border border-border bg-card px-5 pb-5 pt-6 text-card-foreground shadow-[6px_6px_0_#FFCF03] duration-300 motion-reduce:animate-none"
           style={ajuda ? { top: ajuda.top + ajuda.height + 18, left: esquerda, width: lado, transformOrigin: `${cx - esquerda}px top` } : { top: "30%", left: esquerda, width: lado }}
         >
           {ajuda && (
@@ -191,7 +191,7 @@ export function BoasVindas({ variante, onFechar }: {
         >
           <button
             type="button" onClick={avancar} autoFocus
-            className="flex h-[54px] w-full items-center justify-center rounded-full bg-primary px-4 font-display text-[1.1875rem] font-bold text-primary-foreground shadow-[4px_4px_0_hsl(var(--foreground))] transition-transform duration-150 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_hsl(var(--foreground))]"
+            className="flex h-[54px] w-full items-center justify-center rounded-full bg-primary px-4 font-display text-[1.1875rem] font-bold text-primary-foreground transition-transform duration-150 active:translate-x-[2px] active:translate-y-[2px] active:"
           >
             {roteiro.botaoFinal}
           </button>
@@ -246,7 +246,7 @@ export function BoasVindas({ variante, onFechar }: {
         {/* A chave troca a cada tela e refaz a animação de entrada. */}
         <div key={passo} className={cn("relative flex min-h-0 flex-1 flex-col animate-in fade-in-0 duration-300 ease-out motion-reduce:animate-none", entra)}>
           <div
-            className="mt-4 min-h-0 w-full shrink overflow-hidden rounded-[26px] border-2 border-foreground bg-card shadow-[6px_6px_0_hsl(var(--foreground))]"
+            className="mt-4 min-h-0 w-full shrink overflow-hidden rounded-[26px] border border-border bg-card"
             // Moldura na proporção do desenho aprovado. Em tela baixa ela encolhe
             // e corta o print embaixo; em tela alta o que sobra vai pra cima do botão.
             style={{ aspectRatio: "318 / 400" }}
@@ -255,7 +255,7 @@ export function BoasVindas({ variante, onFechar }: {
           </div>
           <div className="mt-6 shrink-0">
             <span
-              className="inline-block -rotate-2 rounded-full border-2 border-foreground px-3 py-[3px] font-body text-[0.78125rem] font-extrabold uppercase tracking-[.06em]"
+              className="inline-block -rotate-2 rounded-full border border-border px-3 py-[3px] font-body text-[0.78125rem] font-extrabold uppercase tracking-[.06em]"
               style={{ background: cor.fundo, color: cor.tinta }}
             >
               {tela.etiqueta}
@@ -268,7 +268,7 @@ export function BoasVindas({ variante, onFechar }: {
 
         <button
           type="button" onClick={avancar}
-          className="relative mt-5 flex h-[54px] w-full shrink-0 items-center justify-center rounded-full border-2 border-foreground bg-primary font-display text-[1.25rem] font-bold text-primary-foreground shadow-[4px_4px_0_hsl(var(--foreground))] transition-transform duration-150 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_hsl(var(--foreground))]"
+          className="relative mt-5 flex h-[54px] w-full shrink-0 items-center justify-center rounded-full border border-border bg-primary font-display text-[1.25rem] font-bold text-primary-foreground transition-transform duration-150 active:translate-x-[2px] active:translate-y-[2px] active:"
         >
           Próximo
         </button>

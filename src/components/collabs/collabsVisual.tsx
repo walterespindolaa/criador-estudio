@@ -101,7 +101,7 @@ export function Quadradinhos({ c }: { c: CollabWithDeliverables }) {
   return (
     <span className="inline-flex items-center gap-1" aria-label={`${c.done} de ${c.total} entregáveis publicados`}>
       {vis.map((d) => (
-        <span key={d.id} className={cn("h-3.5 w-3.5 rounded-[3px] border-[1.5px] border-foreground grid place-items-center",
+        <span key={d.id} className={cn("h-3.5 w-3.5 rounded-[3px] border border-border grid place-items-center",
           d.published && "bg-[#00A652] border-[#00A652]")}>
           {d.published && <svg viewBox="0 0 10 10" className="h-2.5 w-2.5"><path d="M2 5.2 4.2 7.4 8 3" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" /></svg>}
         </span>

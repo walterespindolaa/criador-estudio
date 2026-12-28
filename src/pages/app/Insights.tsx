@@ -519,7 +519,7 @@ export default function Insights() {
                     {mi.post_id && mi.posts ? (
                       // Já vinculado: mostra o post ligado + trocar (reabre seletor) e desvincular (postId null).
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-bold text-[#1D1B18] bg-[#FFD3C2] border-[1.5px] border-foreground px-2.5 py-1 rounded-full">
+                        <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-bold text-[#1D1B18] bg-[#FFD3C2] border border-border px-2.5 py-1 rounded-full">
                           <Link2 className="h-3 w-3" /> {[mi.posts.format, mi.posts.hook].filter(Boolean).join(" · ") || mi.posts.title || t("insights.linked")}
                         </span>
                         <button onClick={() => setLinkFor(mi)} className="text-[0.6875rem] font-semibold text-muted-foreground hover:text-primary px-1.5 py-1 transition-colors">
@@ -631,7 +631,7 @@ function MiniCurva({ serie }: { serie: number[] }) {
 }
 
 function Legenda({ cor, nome }: { cor: string; nome: string }) {
-  return <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-[3px] border-[1.5px] border-foreground" style={{ background: cor }} />{nome}</span>;
+  return <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-[3px] border border-border" style={{ background: cor }} />{nome}</span>;
 }
 
 /** Celular: abas presas no topo que rolam até cada parte da página. */

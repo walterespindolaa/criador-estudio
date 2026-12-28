@@ -311,8 +311,8 @@ function PastaRecolhivel({ titulo, resumo, cor, aberta, onToggle, children }: {
 }) {
   return (
     <div className="relative pt-3 min-w-0">
-      <span aria-hidden className="absolute left-4 top-0 h-4 w-24 rounded-t-lg border-2 border-b-0 border-foreground" style={{ background: cor }} />
-      <div className="relative rounded-xl border-2 border-foreground shadow-[4px_4px_0_hsl(var(--foreground))] overflow-hidden" style={{ background: cor }}>
+      <span aria-hidden className="absolute left-4 top-0 h-4 w-24 rounded-t-lg border border-b-0 border-border" style={{ background: cor }} />
+      <div className="relative rounded-xl border border-border overflow-hidden" style={{ background: cor }}>
         <button type="button" onClick={onToggle} aria-expanded={aberta}
           className="w-full flex items-center gap-3 px-4 py-3 text-left text-[#1d1b18]">
           <span className="min-w-0 flex-1">
@@ -370,7 +370,7 @@ function FichaArquivo({ f, resolver, onAbrir, onApagar }: {
   const [falhou, setFalhou] = useState(false);
   const thumb = f.ref?.thumbnail_url && !falhou ? f.ref.thumbnail_url : null;
   return (
-    <div className="group relative min-w-0 rounded-xl border-2 border-foreground bg-[#FFFCF3] dark:bg-background shadow-[4px_4px_0_hsl(var(--foreground))] overflow-hidden">
+    <div className="group relative min-w-0 rounded-xl border border-border bg-[#FFFCF3] dark:bg-background overflow-hidden">
       <button type="button" onClick={onAbrir} className="block w-full text-left">
         <div className="relative aspect-[4/5] border-b-2 border-foreground bg-muted grid place-items-center overflow-hidden">
           {f.upload && f.tipo === "imagem" ? (
@@ -384,10 +384,10 @@ function FichaArquivo({ f, resolver, onAbrir, onApagar }: {
           )}
           {f.tipo === "video" && (
             <span className="absolute inset-0 grid place-items-center">
-              <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-foreground bg-white"><Play className="h-4 w-4 ml-0.5 text-[#1d1b18]" fill="currentColor" /></span>
+              <span className="grid h-9 w-9 place-items-center rounded-full border border-border bg-white"><Play className="h-4 w-4 ml-0.5 text-[#1d1b18]" fill="currentColor" /></span>
             </span>
           )}
-          <span className="absolute left-2 top-2 rounded-full border-[1.5px] border-foreground bg-white px-2 py-px text-[0.59375rem] font-body font-extrabold tracking-wide text-[#1d1b18]">{ROTULO_TIPO[f.tipo]}</span>
+          <span className="absolute left-2 top-2 rounded-full border border-border bg-white px-2 py-px text-[0.59375rem] font-body font-extrabold tracking-wide text-[#1d1b18]">{ROTULO_TIPO[f.tipo]}</span>
           {f.dias !== null && f.dias <= 7 && (
             <span className="absolute right-2 bottom-2 -rotate-6 rounded border-2 border-[#D93A12] bg-white/90 px-1.5 py-px text-[0.625rem] font-body font-extrabold uppercase text-[#D93A12]">
               {f.dias <= 0 ? "some hoje" : `some em ${f.dias} ${f.dias === 1 ? "dia" : "dias"}`}
@@ -404,7 +404,7 @@ function FichaArquivo({ f, resolver, onAbrir, onApagar }: {
         </div>
       </button>
       <button type="button" onClick={onApagar} aria-label="Excluir"
-        className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full border-[1.5px] border-foreground bg-white text-destructive opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+        className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full border border-border bg-white text-destructive opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
         <Trash2 className="h-3.5 w-3.5" />
       </button>
     </div>
@@ -688,7 +688,7 @@ const Arquivos = () => {
       onDrop={handleDrop}>
       {dragOver && (
         <div className="fixed inset-0 z-40 grid place-items-center bg-foreground/20 backdrop-blur-[2px] pointer-events-none">
-          <div className="rounded-2xl border-2 border-foreground bg-card px-6 py-5 shadow-[6px_6px_0_hsl(var(--foreground))] text-center">
+          <div className="rounded-2xl border border-border bg-card px-6 py-5 text-center">
             <Upload className="h-6 w-6 mx-auto mb-1.5" />
             <p className="font-display font-extrabold text-lg">Solte pra enviar</p>
             <p className="text-xs font-body text-muted-foreground">Máximo 50MB por arquivo</p>
@@ -700,7 +700,7 @@ const Arquivos = () => {
         <div data-tour="arquivos-topo" className="flex items-center gap-2.5 flex-wrap mb-4">
           <h1 className="md:hidden text-[1.625rem] font-display font-extrabold text-foreground tracking-tight mr-1">Arquivos</h1>
           <span data-tour="arquivos-cota" title={`${Math.round(usagePct)}% usado`}
-            className="order-3 sm:order-none inline-flex items-center gap-2 rounded-full border-2 border-foreground bg-card px-3 h-8 text-[0.75rem] font-body font-bold tabular-nums">
+            className="order-3 sm:order-none inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 h-8 text-[0.75rem] font-body font-bold tabular-nums">
             {formatStorage(storageUsed)} de {formatStorage(storageQuota)}
             <span className="h-2 w-14 rounded-full border border-foreground bg-background overflow-hidden">
               <span className={cn("block h-full", usagePct >= 80 ? "bg-red-500" : usagePct >= 60 ? "bg-amber-500" : "bg-[#00A652]")} style={{ width: `${Math.max(3, usagePct)}%` }} />
@@ -715,7 +715,7 @@ const Arquivos = () => {
           <div className="order-2 sm:order-none ml-auto flex items-center gap-2">
             <span className="hidden sm:inline-flex"><DrivePickerButton onPicked={() => refetchDrive()} variant="outline" size="sm" /></span>
             <Button size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading || isStorageFull}
-              className="rounded-full border-2 border-foreground bg-[#EB4918] hover:bg-[#d8410f] text-white font-extrabold shadow-[3px_3px_0_hsl(var(--foreground))]">
+              className="rounded-full border border-border bg-[#EB4918] hover:bg-[#d8410f] text-white font-extrabold">
               <Plus className="h-4 w-4 mr-1" /> {uploading ? "Enviando..." : <><span className="sm:hidden">Enviar</span><span className="hidden sm:inline">Enviar arquivo</span></>}
             </Button>
           </div>
@@ -726,7 +726,7 @@ const Arquivos = () => {
         <div className="relative mb-4">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nome do arquivo ou pelo post onde foi usado"
-            className="w-full h-12 rounded-xl border-2 border-foreground bg-card pl-11 pr-4 text-[0.875rem] font-body outline-none shadow-[3px_3px_0_hsl(var(--foreground))] focus:shadow-[3px_3px_0_#EB4918]" />
+            className="w-full h-12 rounded-xl border border-border bg-card pl-11 pr-4 text-[0.875rem] font-body outline-none focus:shadow-[3px_3px_0_#EB4918]" />
         </div>
 
         {/* A GAVETA: abas por tipo coladas no corpo. */}
@@ -735,7 +735,7 @@ const Arquivos = () => {
             const on = aba === a.k;
             return (
               <button key={a.k} type="button" onClick={() => setAba(a.k)} aria-pressed={on}
-                className={cn("shrink-0 rounded-t-lg border-2 border-foreground px-3 sm:px-4 text-[0.75rem] sm:text-[0.8125rem] font-body font-extrabold text-[#1d1b18] transition-all",
+                className={cn("shrink-0 rounded-t-lg border border-border px-3 sm:px-4 text-[0.75rem] sm:text-[0.8125rem] font-body font-extrabold text-[#1d1b18] transition-all",
                   on ? "h-10 border-b-card" : "h-8 opacity-80 hover:opacity-100")}
                 style={{ background: on && a.k === "tudo" ? "hsl(var(--card))" : a.cor }}>
                 {a.rotulo} <span className="font-semibold opacity-60 tabular-nums">{contagem(a.k)}</span>
@@ -743,7 +743,7 @@ const Arquivos = () => {
             );
           })}
         </div>
-        <div className="rounded-2xl rounded-tl-none border-2 border-foreground bg-card shadow-[6px_6px_0_hsl(var(--foreground))] p-3 sm:p-4">
+        <div className="rounded-2xl rounded-tl-none border border-border bg-card p-3 sm:p-4">
           {/* Origem: posts, uploads e as categorias que já existiam. */}
           <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden mb-3">
             {[
@@ -753,7 +753,7 @@ const Arquivos = () => {
               ...CATEGORIES.filter((c) => c !== "geral" && porBusca.some((f) => f.categoria === c)).map((c) => ({ k: c, r: c[0].toUpperCase() + c.slice(1), n: -1 })),
             ].map((o) => (
               <button key={o.k} type="button" onClick={() => setOrigem(o.k)} aria-pressed={origem === o.k}
-                className={cn("shrink-0 h-7 rounded-full border-2 border-foreground px-3 text-[0.71875rem] font-body font-bold",
+                className={cn("shrink-0 h-7 rounded-full border border-border px-3 text-[0.71875rem] font-body font-bold",
                   origem === o.k ? "bg-foreground text-background" : "bg-card text-foreground")}>
                 {o.r}{o.n >= 0 && <span className="ml-1 opacity-60 tabular-nums">{o.n}</span>}
               </button>
@@ -780,7 +780,7 @@ const Arquivos = () => {
               {visiveis.length > mostradas.length && (
                 <div className="flex justify-center pt-4">
                   <button type="button" onClick={() => setQuantos((q) => q + PASSO)}
-                    className="h-9 rounded-full border-2 border-foreground bg-card px-5 text-[0.78125rem] font-body font-extrabold shadow-[3px_3px_0_hsl(var(--foreground))]">
+                    className="h-9 rounded-full border border-border bg-card px-5 text-[0.78125rem] font-body font-extrabold">
                     Ver mais {Math.min(PASSO, visiveis.length - mostradas.length)} de {visiveis.length - mostradas.length}
                   </button>
                 </div>

@@ -536,8 +536,8 @@ const Configuracoes = () => {
 
   const topoCelular = (
     <button type="button" onClick={() => setAba(verPerfil ? "perfil" : "pilares")}
-      className="flex w-full items-center gap-3 rounded-2xl border-2 border-foreground bg-card p-3 text-left shadow-[3px_3px_0_hsl(var(--foreground))]">
-      <span className="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-foreground bg-muted">
+      className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left">
+      <span className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
         {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center font-display font-extrabold">{(profile?.name || "?").charAt(0).toUpperCase()}</span>}
       </span>
       <span className="min-w-0 flex-1">
@@ -558,7 +558,7 @@ const Configuracoes = () => {
         {verPerfil && (
           <CartaoResumo titulo="Perfil" acao="Editar perfil" onAcao={() => setAba("perfil")}>
             <div className="flex items-center gap-3">
-              <span className="h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-foreground bg-muted">
+              <span className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
                 {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : null}
               </span>
               <span className="min-w-0">
@@ -573,7 +573,7 @@ const Configuracoes = () => {
         )}
         {(!isManaging || ehMeuPerfil) && (
           <CartaoResumo titulo="Marca e visual" acao="Trocar tema" onAcao={() => setAba("visual")} tour="config-resumo-visual">
-            <div className="overflow-hidden rounded-xl border-2 border-foreground" style={{ background: tema.vars.background }} aria-hidden>
+            <div className="overflow-hidden rounded-xl border border-border" style={{ background: tema.vars.background }} aria-hidden>
               <div className="h-4" style={{ background: corDestaque }} />
               <div className="flex gap-2 p-2">
                 <div className="w-1/4 rounded-md" style={{ background: tema.vars.sidebar, height: 34, border: `1px solid ${tema.vars.border}` }} />

@@ -278,7 +278,7 @@ export default function MediaKit() {
     );
   }
 
-  const chave = "rounded-full border-2 border-foreground px-3.5 py-1.5 text-xs font-body font-bold transition-colors";
+  const chave = "rounded-full border border-border px-3.5 py-1.5 text-xs font-body font-bold transition-colors";
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-40 md:pb-0">
@@ -467,12 +467,12 @@ export default function MediaKit() {
             </div>
 
             {/* ===== MANDAR PRA MARCA ===== */}
-            <aside ref={painelRef} className="order-2 lg:order-1 lg:sticky lg:top-4 scroll-mt-4 rounded-[22px] border-2 border-foreground bg-card p-4 shadow-[5px_5px_0_hsl(var(--foreground))]">
+            <aside ref={painelRef} className="order-2 lg:order-1 lg:sticky lg:top-4 scroll-mt-4 rounded-[22px] border border-border bg-card p-4">
               <p className="font-display font-extrabold text-lg leading-tight">Mandar pra marca</p>
 
               {linkPublico ? (
                 <>
-                  <div className="mt-3 flex items-center gap-2 rounded-xl border-[1.5px] border-foreground bg-background px-3 py-2">
+                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2">
                     <Link2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate text-[12.5px] font-body font-semibold">{linkPublico}</span>
                     <a href={`https://${linkPublico}`} target="_blank" rel="noopener noreferrer" className="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Abrir o link"><Eye className="h-3.5 w-3.5" /></a>
@@ -492,7 +492,7 @@ export default function MediaKit() {
               ) : (
                 <>
                   <p className="mt-2 text-[12.5px] font-body text-muted-foreground leading-snug">Crie um link que abre bonito no celular da marca e sempre mostra os números do dia.</p>
-                  <div className="mt-2 flex items-center rounded-xl border-[1.5px] border-foreground bg-background pl-3 pr-1 py-1">
+                  <div className="mt-2 flex items-center rounded-xl border border-border bg-background pl-3 pr-1 py-1">
                     <span className="text-[12px] font-body text-muted-foreground whitespace-nowrap">{DOMINIO_LINK}/</span>
                     <input value={slugInput} onChange={(e) => setSlugInput(limparSlug(e.target.value))} placeholder="seunome" aria-label="Endereço do link"
                       className="min-w-0 flex-1 bg-transparent px-0.5 py-1.5 text-[12.5px] font-body font-semibold outline-none" />
@@ -663,13 +663,13 @@ export default function MediaKit() {
           encolhem e cortam o rótulo em vez de vazar (29/11/2026). */}
       {aba === "auto" && conn && (
         <div className="md:hidden fixed inset-x-3 z-40 flex gap-2" style={{ bottom: "calc(84px + env(safe-area-inset-bottom))" }}>
-          <Button className="min-w-0 flex-[1.4] gap-1.5 px-3 shadow-[0_3px_0_hsl(var(--foreground))] border-2 border-foreground" onClick={() => void copiarLink()}>
+          <Button className="min-w-0 flex-[1.4] gap-1.5 px-3 border border-border" onClick={() => void copiarLink()}>
             {copiado ? <Check className="h-4 w-4 shrink-0" /> : <Copy className="h-4 w-4 shrink-0" />} <span className="truncate">{linkPublico ? (copiado ? "Copiado" : "Copiar link") : "Criar link"}</span>
           </Button>
-          <Button variant="outline" className="min-w-0 flex-1 gap-1.5 px-3 bg-card border-2 border-foreground" onClick={() => void downloadPdf()} disabled={downloading}>
+          <Button variant="outline" className="min-w-0 flex-1 gap-1.5 px-3 bg-card border border-border" onClick={() => void downloadPdf()} disabled={downloading}>
             {downloading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Download className="h-4 w-4 shrink-0" />} <span className="truncate">PDF</span>
           </Button>
-          <Button variant="outline" className="min-w-0 flex-1 gap-1.5 px-3 bg-card border-2 border-foreground" onClick={abrirEdicao}><Pencil className="h-4 w-4 shrink-0" /> <span className="truncate">Editar</span></Button>
+          <Button variant="outline" className="min-w-0 flex-1 gap-1.5 px-3 bg-card border border-border" onClick={abrirEdicao}><Pencil className="h-4 w-4 shrink-0" /> <span className="truncate">Editar</span></Button>
         </div>
       )}
     </motion.div>

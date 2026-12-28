@@ -104,7 +104,7 @@ export function ConfirmHost() {
 
   return (
     <AlertDialog open onOpenChange={(o) => { if (!o) responder(false); }}>
-      <AlertDialogContent className="rounded-3xl border-2 border-foreground max-w-md">
+      <AlertDialogContent className="rounded-3xl border border-border max-w-md">
         <AlertDialogHeader>
           <div className="flex items-start gap-3">
             {destrutivo && (

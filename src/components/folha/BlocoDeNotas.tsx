@@ -148,7 +148,7 @@ export function Etiqueta({ ativa, cor, onClick, children, className }: {
       aria-pressed={ativa}
       className={cn(
         "inline-flex h-[24px] items-center gap-1 whitespace-nowrap rounded-[9px] px-2.5 font-body text-[0.75rem] font-bold transition-colors",
-        ativa ? "border-2 text-foreground shadow-[0_2px_0_hsl(var(--foreground))]" : "border-[1.5px] border-dashed border-[#b9b09a] bg-transparent text-muted-foreground hover:text-foreground hover:border-foreground",
+        ativa ? "border-2 text-foreground" : "border-[1.5px] border-dashed border-[#b9b09a] bg-transparent text-muted-foreground hover:text-foreground hover:border-foreground",
         className,
       )}
       style={ativa ? { background: cor ?? "#fff", borderColor: TINTA } : undefined}
@@ -164,7 +164,7 @@ export function BotaoFolha({ tipo = "principal", className, ...props }: React.Bu
     <button
       {...props}
       className={cn(
-        "inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 px-5 font-body text-[0.875rem] font-extrabold shadow-[0_2px_0_hsl(var(--foreground))] transition-transform active:translate-y-[1px] active:shadow-none disabled:opacity-50 disabled:pointer-events-none",
+        "inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 px-5 font-body text-[0.875rem] font-extrabold transition-transform active:translate-y-[1px] active:shadow-none disabled:opacity-50 disabled:pointer-events-none",
         tipo === "principal" ? "bg-primary text-primary-foreground" : "bg-card text-foreground",
         className,
       )}

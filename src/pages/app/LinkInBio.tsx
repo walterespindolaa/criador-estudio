@@ -2227,7 +2227,7 @@ const LinkInBio = () => {
                       <>Escolha a figurinha <b>Link</b> e cole.</>,
                     ].map((t, i) => (
                       <li key={i} className="flex items-start gap-2.5">
-                        <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full border-2 border-foreground bg-[#FFCF03] text-[0.8125rem] font-body font-extrabold text-[#1D1B18]">{i + 1}</span>
+                        <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full border border-border bg-[#FFCF03] text-[0.8125rem] font-body font-extrabold text-[#1D1B18]">{i + 1}</span>
                         <span className="pt-0.5 text-sm font-body text-foreground leading-snug">{t}</span>
                       </li>
                     ))}

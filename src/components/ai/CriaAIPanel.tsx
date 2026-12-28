@@ -431,7 +431,7 @@ export function CriaAIPanel() {
       }
     : undefined;
 
-  const botaoTopo = "h-11 rounded-full border-2 border-foreground bg-background hover:bg-muted font-body font-bold text-[0.875rem] inline-flex items-center justify-center gap-1.5 transition-colors";
+  const botaoTopo = "h-11 rounded-full border border-border bg-background hover:bg-muted font-body font-bold text-[0.875rem] inline-flex items-center justify-center gap-1.5 transition-colors";
 
   return (
     <>
@@ -440,7 +440,7 @@ export function CriaAIPanel() {
           <DialogContent
             className={cn(
               "p-0 gap-0 overflow-hidden flex flex-col bg-background [&>button.absolute]:hidden",
-              !isMobile && "max-w-[1040px] w-[94vw] h-[min(800px,88vh)] rounded-[28px] border-2 border-foreground shadow-[0_12px_0_hsl(var(--foreground))]",
+              !isMobile && "max-w-[1040px] w-[94vw] h-[min(800px,88vh)] rounded-[28px] border border-border",
             )}
             style={mobilePanelStyle}
             onInteractOutside={(e) => e.preventDefault()}
@@ -493,7 +493,7 @@ export function CriaAIPanel() {
               {historicoAberto && !isMobile && (
                 <>
                   <button type="button" aria-label="Fechar histórico" className="fixed inset-0 z-10 cursor-default" onClick={() => setHistoricoAberto(false)} />
-                  <div className="absolute right-4 md:right-5 top-[calc(100%-6px)] z-20 w-[400px] max-w-[calc(100vw-2rem)] rounded-[22px] border-2 border-foreground bg-background shadow-[0_8px_0_hsl(var(--foreground))] overflow-hidden">
+                  <div className="absolute right-4 md:right-5 top-[calc(100%-6px)] z-20 w-[400px] max-w-[calc(100vw-2rem)] rounded-[22px] border border-border bg-background overflow-hidden">
                     <ListaHistorico conversas={conversas} atual={conversaId} onAbrir={abrirConversa} />
                   </div>
                 </>
@@ -584,7 +584,7 @@ export function CriaAIPanel() {
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 md:gap-3">
                       {QUICK_ACTIONS.map((qa) => (
                         <button key={qa.label} type="button" onClick={() => void sendMessage(qa.build(ctx))} disabled={loading}
-                          className="text-left rounded-[20px] border-2 border-foreground bg-card p-3.5 md:p-4 shadow-[0_4px_0_hsl(var(--foreground))] hover:-translate-y-0.5 transition-transform flex flex-col gap-2 disabled:opacity-50">
+                          className="text-left rounded-[20px] border border-border bg-card p-3.5 md:p-4 hover:-translate-y-0.5 transition-transform flex flex-col gap-2 disabled:opacity-50">
                           <span className="grid h-10 w-10 place-items-center rounded-[38%_62%_55%_45%/48%_42%_58%_52%]" style={{ background: qa.color }}>
                             <qa.Icon className="h-[19px] w-[19px]" style={{ color: qa.dark ? "#0A0A0A" : "#fff" }} />
                           </span>
@@ -661,7 +661,7 @@ export function CriaAIPanel() {
                             {msg.ideias?.map((i, idx) => {
                               const salva = salvas.has(`${msg.id}:${idx}`);
                               return (
-                                <div key={idx} className="rounded-[22px] border-2 border-foreground bg-card p-4 md:p-[18px] space-y-2.5">
+                                <div key={idx} className="rounded-[22px] border border-border bg-card p-4 md:p-[18px] space-y-2.5">
                                   <div className="flex items-center gap-1.5 flex-wrap">
                                     <span className="text-[0.6875rem] font-bold px-2.5 py-0.5 rounded-full text-[#0A0A0A]" style={{ background: CORES_IDEIA[idx % CORES_IDEIA.length] }}>
                                       Ideia {idx + 1}
@@ -678,7 +678,7 @@ export function CriaAIPanel() {
                                   )}
                                   <div className="flex gap-2 flex-wrap pt-0.5">
                                     <button type="button" onClick={() => void salvarIdeia(msg.id, idx, i)} disabled={salva || createIdea.isPending}
-                                      className={cn("h-10 px-3.5 rounded-full border-2 border-foreground font-body font-bold text-[0.84375rem] text-background transition-colors",
+                                      className={cn("h-10 px-3.5 rounded-full border border-border font-body font-bold text-[0.84375rem] text-background transition-colors",
                                         salva ? "bg-[#01A652] border-[#01A652]" : "bg-foreground hover:bg-[#2a2722]")}>
                                       {salva ? "Salva no banco de ideias" : "Salvar no banco de ideias"}
                                     </button>
@@ -742,7 +742,7 @@ export function CriaAIPanel() {
                     ))}
                   </div>
                 )}
-                <form onSubmit={handleSubmit} className="flex items-end gap-2 rounded-[22px] border-2 border-foreground bg-card pl-4 pr-1.5 py-1.5">
+                <form onSubmit={handleSubmit} className="flex items-end gap-2 rounded-[22px] border border-border bg-card pl-4 pr-1.5 py-1.5">
                   <label htmlFor="cria-ia-msg" className="sr-only">Mensagem pra Cria IA</label>
                   <Textarea
                     id="cria-ia-msg"

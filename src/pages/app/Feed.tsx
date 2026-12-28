@@ -353,7 +353,7 @@ const Feed = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-[300px_1fr] gap-4 md:gap-6">
-            <aside data-tour="feed-sidebar" className="hidden md:flex flex-col h-[calc(100vh-180px)] sticky top-4 bg-card rounded-2xl border-2 border-foreground shadow-[4px_4px_0_hsl(var(--foreground))] overflow-hidden">
+            <aside data-tour="feed-sidebar" className="hidden md:flex flex-col h-[calc(100vh-180px)] sticky top-4 bg-card rounded-2xl border border-border overflow-hidden">
               <div className="px-3 pt-3">
                 <p className="font-display font-extrabold text-[1rem] text-foreground leading-tight">Pra montar o feed</p>
                 <p className="text-[0.71875rem] font-body text-muted-foreground">Arraste pra grade ou toque no +.</p>
@@ -364,7 +364,7 @@ const Feed = () => {
             <section data-tour="feed-grid" className="min-w-0">
               <div className="mb-3 flex flex-wrap items-center gap-2 max-w-[470px] mx-auto">
                 <button type="button" aria-pressed={esconderSemMidia} onClick={() => setEsconderSemMidia((v) => !v)}
-                  className={cn("rounded-full border-2 border-foreground px-3 py-1 text-[0.75rem] font-body font-bold transition-colors",
+                  className={cn("rounded-full border border-border px-3 py-1 text-[0.75rem] font-body font-bold transition-colors",
                     esconderSemMidia ? "bg-foreground text-background" : "bg-card text-foreground")}>
                   {esconderSemMidia ? "Mostrar sem mídia" : "Esconder sem mídia"}
                 </button>
@@ -372,7 +372,7 @@ const Feed = () => {
                   {podeArrastar ? "Arraste pra reordenar. O selo com data ainda vai sair." : "Com filtro ligado a ordem não muda."}
                 </span>
               </div>
-              <div className="max-w-[470px] mx-auto overflow-hidden bg-card dark:bg-black rounded-[22px] border-2 border-foreground shadow-[5px_5px_0_hsl(var(--foreground))] pb-0.5">
+              <div className="max-w-[470px] mx-auto overflow-hidden bg-card dark:bg-black rounded-[22px] border border-border pb-0.5">
               <FeedProfileHeader
                 profile={profile}
                 postCount={gridPosts.length + igGridPosts.length}
@@ -421,7 +421,7 @@ const Feed = () => {
       {/* CELULAR: a lista vira uma gaveta embaixo com as miniaturas; toque abre a
           escolha (a ordem do toque é a ordem na grade). */}
       <button type="button" data-tour="feed-adicionar" onClick={() => setMobileSidebarOpen(true)}
-        className="md:hidden fixed inset-x-3 z-30 rounded-2xl border-2 border-foreground bg-card shadow-[3px_3px_0_hsl(var(--foreground))] px-3 py-2 text-left"
+        className="md:hidden fixed inset-x-3 z-30 rounded-2xl border border-border bg-card px-3 py-2 text-left"
         style={{ bottom: "calc(88px + env(safe-area-inset-bottom, 0px))" }}>
         <span className="flex items-center gap-2">
           <span className="text-[0.8125rem] font-display font-extrabold text-foreground">Pra montar o feed · {availablePosts.length}</span>

@@ -95,7 +95,7 @@ export function ConfigShell({
         onChange={(e) => setBusca(e.target.value)}
         placeholder="Buscar configuração"
         aria-label="Buscar configuração"
-        className="h-10 w-full rounded-xl border-2 border-foreground/80 bg-background pl-9 pr-9 text-sm font-body outline-none focus:border-primary"
+        className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-9 text-sm font-body outline-none focus:border-primary"
       />
       {busca && (
         <button type="button" onClick={() => setBusca("")} aria-label="Limpar busca"
@@ -136,7 +136,7 @@ export function ConfigShell({
             {/* O título "Configurações" já vem do topo do layout. */}
             {campoBusca}
             {listaAchados ? (
-              <div className="rounded-2xl border-2 border-foreground bg-card p-1.5 shadow-[3px_3px_0_hsl(var(--foreground))]">{listaAchados}</div>
+              <div className="rounded-2xl border border-border bg-card p-1.5">{listaAchados}</div>
             ) : (
               <>
                 {topoCelular}
@@ -146,7 +146,7 @@ export function ConfigShell({
                   return (
                     <div key={g.id}>
                       <p className="mb-1.5 px-1 text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">{g.nome}</p>
-                      <div className="overflow-hidden rounded-2xl border-2 border-foreground bg-card shadow-[3px_3px_0_hsl(var(--foreground))]">
+                      <div className="overflow-hidden rounded-2xl border border-border bg-card">
                         {doGrupo.map((it, k) => (
                           <button key={it.id} type="button" onClick={() => abrir(it)} data-tour={it.tour}
                             className={cn("flex w-full items-center gap-3 px-3 py-3 text-left active:bg-muted", k > 0 && "border-t border-border")}>
@@ -252,12 +252,12 @@ export function CartaoResumo({ titulo, children, acao, onAcao, className, tour }
 }) {
   return (
     <section data-tour={tour}
-      className={cn("flex min-w-0 flex-col rounded-2xl border-2 border-foreground bg-card p-4 shadow-[4px_4px_0_hsl(var(--foreground))]", className)}>
+      className={cn("flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4", className)}>
       <h3 className="font-display text-[0.9375rem] font-extrabold text-foreground">{titulo}</h3>
       <div className="mt-2 flex-1 space-y-2 text-[0.78125rem] font-body text-muted-foreground">{children}</div>
       <div className="mt-3">
         <button type="button" onClick={onAcao}
-          className="rounded-full border-2 border-foreground bg-background px-3.5 py-1.5 text-[0.75rem] font-body font-bold text-foreground hover:bg-muted">
+          className="rounded-full border border-border bg-background px-3.5 py-1.5 text-[0.75rem] font-body font-bold text-foreground hover:bg-muted">
           {acao}
         </button>
       </div>

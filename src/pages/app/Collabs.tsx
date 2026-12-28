@@ -67,7 +67,7 @@ export default function Collabs() {
       {/* Cabeçalho + números numa fileira */}
       <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
         <div>
-          <span className="inline-block rounded-full border-[1.5px] border-foreground bg-[#FF77B9] px-2.5 py-0.5 text-[0.65625rem] font-body font-bold text-[#141210]">Collabs</span>
+          <span className="inline-block rounded-full border border-border bg-[#FF77B9] px-2.5 py-0.5 text-[0.65625rem] font-body font-bold text-[#141210]">Collabs</span>
           <h1 className="mt-1.5 font-display font-extrabold text-[1.625rem] sm:text-[1.875rem] leading-[1.05] tracking-tight text-foreground">Suas publis,</h1>
           <p className="text-[1.625rem] sm:text-[1.875rem] leading-none text-[#EB4918]" style={MAO}>do lead ao Pix.</p>
         </div>
@@ -91,11 +91,11 @@ export default function Collabs() {
           </TabsList>
           <div className="ml-auto flex items-center gap-2">
             <button type="button" onClick={() => navigate("/app/media-kit")}
-              className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-[#0061EE] px-3.5 py-1.5 text-[0.78125rem] font-body font-bold text-white shadow-[2px_3px_0_hsl(var(--foreground))]">
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-[#0061EE] px-3.5 py-1.5 text-[0.78125rem] font-body font-bold text-white">
               <FileText className="h-3.5 w-3.5" /> Mídia Kit<span className="hidden sm:inline"> · link e PDF</span>
             </button>
             <button type="button" onClick={openNew}
-              className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-[#EB4918] px-3.5 py-1.5 text-[0.78125rem] font-body font-bold text-white shadow-[2px_3px_0_hsl(var(--foreground))]">
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-[#EB4918] px-3.5 py-1.5 text-[0.78125rem] font-body font-bold text-white">
               <Plus className="h-3.5 w-3.5" /> <span className="sm:hidden">Nova</span><span className="hidden sm:inline">Nova collab</span>
             </button>
           </div>
@@ -139,7 +139,7 @@ export default function Collabs() {
 
 function Kpi({ rotulo, curto, valor, extra, bg, claro }: { rotulo: string; curto?: string; valor: string; extra?: string; bg?: string; claro?: boolean }) {
   return (
-    <div className={cn("min-w-0 rounded-2xl border-2 border-foreground px-3 py-2 shadow-[2px_3px_0_hsl(var(--foreground))]", !bg && "bg-card")}
+    <div className={cn("min-w-0 rounded-2xl border border-border px-3 py-2", !bg && "bg-card")}
       style={bg ? { background: bg } : undefined}>
       <p className={cn("truncate text-[0.59375rem] font-body font-bold uppercase tracking-wider", claro ? "text-white/90" : bg ? "text-foreground/70" : "text-muted-foreground")}>
         {curto ? <><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{rotulo}</span></> : rotulo}
@@ -193,10 +193,10 @@ function Funil({ active, isLoading, onOpen, onNew, onMover }: {
                   className={cn("w-[82%] sm:w-[260px] md:w-auto md:min-w-[200px] md:flex-1 shrink-0 md:shrink snap-start rounded-2xl border border-dashed border-[#D8CFB6] dark:border-border bg-[#FBF8F1] dark:bg-muted/30 p-2.5 transition-colors",
                     snap.isDraggingOver && "bg-[#F3ECDC] dark:bg-muted/60")}>
                   <div className="flex items-center gap-2 px-0.5">
-                    <span className="rounded-md border-[1.5px] border-foreground px-2 py-0.5 text-[0.71875rem] font-body font-bold text-foreground" style={{ background: STATUS_PILULA[s] }}>
+                    <span className="rounded-md border border-border px-2 py-0.5 text-[0.71875rem] font-body font-bold text-foreground" style={{ background: STATUS_PILULA[s] }}>
                       {COLLAB_STATUS_LABEL[s]}
                     </span>
-                    <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full border-[1.5px] border-foreground bg-card px-1.5 text-[0.65625rem] font-body font-bold">{itens.length}</span>
+                    <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full border border-border bg-card px-1.5 text-[0.65625rem] font-body font-bold">{itens.length}</span>
                   </div>
                   <p className="mt-1 px-0.5 text-[1.0625rem] leading-tight text-muted-foreground" style={MAO}>
                     {soma > 0 ? `${brlCurto(soma)} ${MAO_DA_COLUNA[s]}` : " "}
@@ -238,10 +238,10 @@ function Pasta({ c, onOpen, arrastando }: { c: CollabWithDeliverables; onOpen: (
     <button type="button" onClick={onOpen}
       className={cn("group relative block w-full pt-3 text-left", arrastando && "rotate-2")}>
       {/* aba da pasta */}
-      <span aria-hidden className={cn("absolute left-3 top-0 h-4 w-16 rounded-t-lg border-2 border-b-0 border-foreground",
+      <span aria-hidden className={cn("absolute left-3 top-0 h-4 w-16 rounded-t-lg border border-b-0 border-border",
         atrasada ? "bg-[#FFE0D6]" : "bg-card")} />
-      <span className={cn("relative block rounded-xl rounded-tl-none border-2 border-foreground bg-card px-3 pb-3 pt-2.5 transition-transform group-hover:-translate-y-0.5",
-        atrasada ? "shadow-[3px_4px_0_#EB4918] outline outline-2 outline-offset-2 outline-[#EB4918]/60" : "shadow-[3px_4px_0_hsl(var(--foreground))]")}>
+      <span className={cn("relative block rounded-xl rounded-tl-none border border-border bg-card px-3 pb-3 pt-2.5 transition-transform group-hover:-translate-y-0.5",
+        atrasada ? "shadow-[3px_4px_0_#EB4918] outline outline-2 outline-offset-2 outline-[#EB4918]/60" : "")}>
         <Clipe className="right-3 -top-3" />
         <span className="block pr-5 text-[0.59375rem] font-body font-bold uppercase tracking-wider text-muted-foreground truncate">{linhaDaProposta(c)}</span>
         <span className="mt-0.5 block font-display font-extrabold text-[0.96875rem] leading-tight text-foreground break-words">{c.brand}</span>
@@ -250,13 +250,13 @@ function Pasta({ c, onOpen, arrastando }: { c: CollabWithDeliverables; onOpen: (
           <span className="mt-2 flex flex-wrap items-center gap-2">
             <Quadradinhos c={c} />
             {c.deadline && c.status !== "pago" && (
-              <span className={cn("rounded-full border-[1.5px] border-foreground px-1.5 text-[0.65625rem] font-body font-bold tabular-nums",
+              <span className={cn("rounded-full border border-border px-1.5 text-[0.65625rem] font-body font-bold tabular-nums",
                 diasAte(c.deadline) < 0 && c.done < c.total ? "bg-[#FFE0D6]" : "bg-card")}>{dataCurta(c.deadline)}</span>
             )}
           </span>
         )}
         {aviso && aviso.tom !== "pago" && (
-          <span className={cn("mt-2 inline-block -rotate-1 rounded-md border-[1.5px] border-foreground px-2 py-0.5 text-[1rem] leading-tight", COR_AVISO[aviso.tom])} style={MAO}>
+          <span className={cn("mt-2 inline-block -rotate-1 rounded-md border border-border px-2 py-0.5 text-[1rem] leading-tight", COR_AVISO[aviso.tom])} style={MAO}>
             {aviso.texto}
           </span>
         )}
@@ -280,7 +280,7 @@ function ListView({ rows, isLoading, onOpen, onEdit, onArchive, onDelete, histor
       {rows.map((c) => {
         const aviso = avisoDaPasta(c);
         return (
-          <div key={c.id} className="bg-card border-2 border-foreground rounded-2xl p-3 flex items-center gap-3 shadow-[2px_3px_0_hsl(var(--foreground))]">
+          <div key={c.id} className="bg-card border border-border rounded-2xl p-3 flex items-center gap-3">
             <button type="button" onClick={() => onOpen(c)} className="min-w-0 flex-1 text-left">
               <span className="flex items-center gap-2">
                 <span className="text-[0.90625rem] font-display font-extrabold truncate">{c.brand}</span>
@@ -310,8 +310,8 @@ function IconBt({ onClick, titulo, perigo, children }: { onClick: () => void; ti
 
 function EmptyState({ onNew }: { onNew: () => void }) {
   return (
-    <div className="bg-card border-2 border-foreground rounded-2xl py-12 px-6 text-center shadow-[3px_4px_0_hsl(var(--foreground))]">
-      <div className="h-12 w-12 rounded-2xl bg-[#FF77B9] border-2 border-foreground text-[#141210] grid place-items-center mx-auto mb-3"><Handshake className="h-6 w-6" /></div>
+    <div className="bg-card border border-border rounded-2xl py-12 px-6 text-center">
+      <div className="h-12 w-12 rounded-2xl bg-[#FF77B9] border border-border text-[#141210] grid place-items-center mx-auto mb-3"><Handshake className="h-6 w-6" /></div>
       <div className="font-display font-extrabold text-foreground text-lg">Nenhuma collab ainda</div>
       <p className="text-sm text-muted-foreground mt-1 mb-4 max-w-sm mx-auto font-body">Cadastre sua primeira parceria com uma marca e acompanhe cachê, entregáveis e prazos num só lugar.</p>
       <Button onClick={onNew} className="rounded-full gap-2"><Plus className="h-4 w-4" />Nova collab</Button>

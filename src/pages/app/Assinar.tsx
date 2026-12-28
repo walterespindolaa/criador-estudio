@@ -375,7 +375,7 @@ export default function Assinar() {
   const classeBotao = (plan: (typeof PLANS)[number]) => {
     const i = infoPlano(plan);
     return cn(
-      "w-full rounded-full border-2 px-5 py-3 font-body text-[0.9375rem] font-extrabold transition-transform active:translate-y-[1px] disabled:opacity-60 shadow-[0_2px_0_hsl(var(--foreground))]",
+      "w-full rounded-full border-2 px-5 py-3 font-body text-[0.9375rem] font-extrabold transition-transform active:translate-y-[1px] disabled:opacity-60",
       i.atual
         ? "bg-card text-foreground pointer-events-none opacity-70"
         : i.destaque
@@ -394,7 +394,7 @@ export default function Assinar() {
       <div
         key={plan.id}
         className={cn(
-          "relative rounded-3xl border-2 bg-card flex flex-col shadow-[2px_2px_0_hsl(var(--foreground))]",
+          "relative rounded-3xl border-2 bg-card flex flex-col",
           !noCelular && i.destaque && "md:-translate-y-3",
           i.abaixo && "opacity-60",
         )}
@@ -403,7 +403,7 @@ export default function Assinar() {
         {(i.atual || i.destaque) && (
           <div
             className={cn(
-              "absolute -top-7 -right-3 z-10 grid h-[88px] w-[88px] rotate-12 place-items-center rounded-full border-2 text-center font-display text-[0.8125rem] font-extrabold leading-none shadow-[2px_2px_0_hsl(var(--foreground))]",
+              "absolute -top-7 -right-3 z-10 grid h-[88px] w-[88px] rotate-12 place-items-center rounded-full border-2 text-center font-display text-[0.8125rem] font-extrabold leading-none",
               i.atual ? "bg-emerald-500 text-white" : "bg-[#FFCF03] text-[#1D1B18]",
             )}
             style={{ borderColor: TINTA }}
@@ -517,7 +517,7 @@ export default function Assinar() {
 
       {(podeTestar || guardaDias) && (
         <div
-          className="w-full max-w-3xl mb-3 flex flex-col sm:flex-row overflow-hidden rounded-2xl border-2 bg-card text-left shadow-[2px_2px_0_hsl(var(--foreground))]"
+          className="w-full max-w-3xl mb-3 flex flex-col sm:flex-row overflow-hidden rounded-2xl border-2 bg-card text-left"
           style={{ borderColor: "#1D1B18" }}
         >
           <div className="flex sm:flex-col items-center justify-center gap-2 sm:gap-0 bg-[#00A652] px-5 py-2.5 sm:py-3 text-white border-b-2 sm:border-b-0 sm:border-r-2 border-dashed" style={{ borderColor: "#1D1B18" }}>
@@ -596,7 +596,7 @@ export default function Assinar() {
       {/* CELULAR: régua com um plano aberto por vez, os outros dois em mini
           cartões e o botão de assinar preso no rodapé. */}
       <div className="md:hidden w-full">
-        <div className="mb-8 flex rounded-full border-2 bg-card p-1 shadow-[0_2px_0_hsl(var(--foreground))]" style={{ borderColor: "#1D1B18" }}>
+        <div className="mb-8 flex rounded-full border-2 bg-card p-1" style={{ borderColor: "#1D1B18" }}>
           {planosVisiveis.map((plan) => (
             <button
               key={plan.id}
@@ -618,7 +618,7 @@ export default function Assinar() {
               key={plan.id}
               type="button"
               onClick={() => setPlanoCel(plan.id)}
-              className="flex-1 rounded-2xl border-2 bg-card px-3 py-2 text-left shadow-[0_2px_0_hsl(var(--foreground))]"
+              className="flex-1 rounded-2xl border-2 bg-card px-3 py-2 text-left"
               style={{ borderColor: "#1D1B18" }}
             >
               <span className="block font-display text-sm font-extrabold text-foreground">{plan.name.replace("cria ", "")}</span>

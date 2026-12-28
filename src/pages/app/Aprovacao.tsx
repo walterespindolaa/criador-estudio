@@ -161,8 +161,8 @@ export default function Aprovacao() {
             return (
               <button key={f.key} type="button" onClick={() => setFilter(f.key)} aria-pressed={on}
                 className={cn(
-                  "min-w-0 rounded-xl border-2 border-foreground px-1 py-1.5 text-center font-body transition-colors md:rounded-full md:border-0 md:px-3.5 md:py-1.5 md:inline-flex md:items-center md:gap-1.5",
-                  on ? "bg-[#FFCF03] text-foreground shadow-[2px_2px_0_hsl(var(--foreground))] md:bg-foreground md:text-background md:shadow-none" : "bg-card text-foreground md:bg-transparent md:text-muted-foreground md:hover:text-foreground",
+                  "min-w-0 rounded-xl border border-border px-1 py-1.5 text-center font-body transition-colors md:rounded-full md:border-0 md:px-3.5 md:py-1.5 md:inline-flex md:items-center md:gap-1.5",
+                  on ? "bg-[#FFCF03] text-foreground md:bg-foreground md:text-background md:shadow-none" : "bg-card text-foreground md:bg-transparent md:text-muted-foreground md:hover:text-foreground",
                 )}>
                 <b className="block font-display text-[1.0625rem] leading-none md:hidden">{n}</b>
                 <span className="block text-[0.65625rem] font-semibold leading-tight mt-0.5 md:hidden">{f.curto}</span>
@@ -175,7 +175,7 @@ export default function Aprovacao() {
         <div className="relative md:ml-auto md:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar post"
-            className="h-10 w-full rounded-full border-2 border-foreground bg-card pl-9 pr-9 text-sm font-body outline-none focus:border-primary" />
+            className="h-10 w-full rounded-full border border-border bg-card pl-9 pr-9 text-sm font-body outline-none focus:border-primary" />
           {busca && (
             <button type="button" onClick={() => setBusca("")} aria-label="Limpar busca" className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground"><X className="h-3.5 w-3.5" /></button>
           )}
@@ -183,7 +183,7 @@ export default function Aprovacao() {
       </div>
 
       {aviso.parados > 0 && (
-        <div className="mb-5 rounded-2xl border-2 border-foreground bg-[#FFCF03] px-4 py-3 shadow-[3px_3px_0_hsl(var(--foreground))] text-[0.8125rem] font-body text-[#1D1B18]">
+        <div className="mb-5 rounded-2xl border border-border bg-[#FFCF03] px-4 py-3 text-[0.8125rem] font-body text-[#1D1B18]">
           <b>{aviso.parados} {aviso.parados === 1 ? "post está parado" : "posts estão parados"}</b>: a data já passou ou espera há mais de {DIAS_PARADO} dias.
           {aviso.semMidia > 0 && <> {aviso.semMidia} {aviso.semMidia === 1 ? "ainda está sem mídia" : "ainda estão sem mídia"}.</>}
         </div>
@@ -240,7 +240,7 @@ function LinhaAprovacao({ p, thumb, parado, dias, hojeIso, onAbrir }: {
   const passou = !!p.scheduled_date && p.scheduled_date < hojeIso;
   return (
     <button type="button" onClick={onAbrir}
-      className="relative w-full text-left flex items-start gap-3 rounded-2xl border-2 border-foreground bg-card p-3 shadow-[3px_3px_0_hsl(var(--foreground))] transition-transform hover:-translate-y-0.5">
+      className="relative w-full text-left flex items-start gap-3 rounded-2xl border border-border bg-card p-3 transition-transform hover:-translate-y-0.5">
       {(parado || s === "ajuste_solicitado") && (
         <span className={cn("absolute -top-2.5 left-3 rotate-[-6deg] rounded-md border-2 px-1.5 text-[0.59375rem] font-body font-black uppercase tracking-wider bg-card",
           s === "ajuste_solicitado" ? "border-[#E0458F] text-[#E0458F]" : "border-[#0061EE] text-[#0061EE]")}>
@@ -248,7 +248,7 @@ function LinhaAprovacao({ p, thumb, parado, dias, hojeIso, onAbrir }: {
         </span>
       )}
       <span className={cn("relative h-[72px] w-[56px] shrink-0 overflow-hidden rounded-lg",
-        thumb ? "border-2 border-foreground bg-muted" : "border-2 border-dashed border-foreground/40 bg-[repeating-linear-gradient(45deg,#F2ECDD_0_6px,#EADFC8_6px_12px)] dark:bg-muted grid place-items-center")}>
+        thumb ? "border border-border bg-muted" : "border-2 border-dashed border-foreground/40 bg-[repeating-linear-gradient(45deg,#F2ECDD_0_6px,#EADFC8_6px_12px)] dark:bg-muted grid place-items-center")}>
         {thumb ? (
           <>
             <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
@@ -276,7 +276,7 @@ function LinhaAprovacao({ p, thumb, parado, dias, hojeIso, onAbrir }: {
           )}
         </span>
       </span>
-      <span className="hidden sm:inline-block self-center shrink-0 rounded-full border-2 border-foreground bg-card px-3 py-1 text-[0.75rem] font-body font-bold">
+      <span className="hidden sm:inline-block self-center shrink-0 rounded-full border border-border bg-card px-3 py-1 text-[0.75rem] font-body font-bold">
         {s === "ajuste_solicitado" ? "Ver ajuste" : "Abrir"}
       </span>
     </button>

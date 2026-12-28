@@ -171,7 +171,7 @@ export function PainelDoCartao({ tipo, colunas, atual, onMover, onAbrir, onPromp
   const btn = "rounded-full border border-border bg-card px-2.5 py-1 text-[0.71875rem] font-body font-bold text-foreground hover:border-foreground/40";
   return (
     <div role="group" aria-label={tipo === "mover" ? "Mover post" : "Ações do post"}
-      className="relative -mt-1 rounded-xl border-2 border-foreground bg-card p-2.5 shadow-[3px_3px_0_hsl(var(--foreground))]"
+      className="relative -mt-1 rounded-xl border border-border bg-card p-2.5"
       onClick={(e) => e.stopPropagation()}>
       <span aria-hidden className="absolute -top-[8px] left-6 h-3 w-3 rotate-45 border-l-2 border-t-2 border-foreground bg-card" />
       {tipo === "mover" ? (

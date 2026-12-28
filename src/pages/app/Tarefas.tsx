@@ -307,7 +307,7 @@ const Tarefas = () => {
         {/* HOJE: o bloco do dia e os post-its */}
         {!isLoading && visao === "hoje" && (
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-6 items-start">
-            <div className="rounded-[18px] border-2 border-foreground bg-card dark:bg-card shadow-[6px_6px_0_hsl(var(--foreground))] overflow-hidden">
+            <div className="rounded-[18px] border border-border bg-card dark:bg-card overflow-hidden">
               <div className="bg-[#EB4918] text-white px-5 py-2 font-body font-extrabold text-[0.75rem] uppercase tracking-wider">{dataCola}</div>
               <div className="px-4 sm:px-5 pt-4 pb-5"
                 style={{ backgroundImage: "repeating-linear-gradient(transparent 0 51px, rgba(201,182,150,.35) 51px 52px)", backgroundPosition: "0 44px" }}>
@@ -332,7 +332,7 @@ const Tarefas = () => {
                   </div>
                 </div>
                 {doDia.length > 0 && (
-                  <div className="mt-3 h-2 rounded-full border-2 border-foreground bg-background overflow-hidden">
+                  <div className="mt-3 h-2 rounded-full border border-border bg-background overflow-hidden">
                     <div className="h-full bg-[#00A652] transition-all" style={{ width: `${Math.round((feitasHoje / doDia.length) * 100)}%` }} />
                   </div>
                 )}
@@ -503,7 +503,7 @@ const Tarefas = () => {
               {passos.map((p, i) => (
                 <div key={i} className="group flex items-center gap-2.5" style={{ height: LINHA }}>
                   <Checkbox checked={p.feito} onCheckedChange={() => setPassos((l) => l.map((x, k) => (k === i ? { ...x, feito: !x.feito } : x)))}
-                    className="h-[18px] w-[18px] rounded-[5px] border-2 border-foreground bg-card data-[state=checked]:border-foreground data-[state=checked]:bg-[#00A652]" />
+                    className="h-[18px] w-[18px] rounded-[5px] border border-border bg-card data-[state=checked]:border-foreground data-[state=checked]:bg-[#00A652]" />
                   <span className={cn("flex-1 truncate font-body text-[0.9375rem]", p.feito && "text-muted-foreground line-through")}>{p.texto}</span>
                   <button type="button" aria-label="Tirar passo" onClick={() => setPassos((l) => l.filter((_, k) => k !== i))}
                     className="p-1 text-muted-foreground opacity-60 hover:text-destructive hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
@@ -660,7 +660,7 @@ function LinhaTarefa({ t, hoje, onToggle, onEditar, onFoco, onPost }: {
         onPointerCancel={() => { soltar(); ini.current = null; setDx(0); }}
       >
         <Checkbox checked={feita} onCheckedChange={onToggle} aria-label={feita ? "Desmarcar" : "Concluir"}
-          className="h-5 w-5 rounded-[5px] border-2 border-foreground data-[state=checked]:bg-[#00A652] data-[state=checked]:border-foreground" />
+          className="h-5 w-5 rounded-[5px] border border-border data-[state=checked]:bg-[#00A652] data-[state=checked]:border-foreground" />
         <button type="button" onClick={() => { onFoco(); onEditar(); }}
           className={cn("flex-1 min-w-0 text-left text-[0.9375rem] font-body truncate", feita && "line-through text-muted-foreground")}>
           {t.title}

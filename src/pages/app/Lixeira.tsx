@@ -306,7 +306,7 @@ function Previa({ row, solta, onRestaurar, onApagar }: { row: TrashRow; solta?: 
   const dias = diasRestantes(row.deleted_at);
   const quando = new Date(row.deleted_at);
   return (
-    <div className={cn(!solta && "rounded-2xl border-2 border-foreground bg-card p-4 shadow-[4px_4px_0_hsl(var(--foreground))]")}>
+    <div className={cn(!solta && "rounded-2xl border border-border bg-card p-4")}>
       <span className="rounded-full px-2 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wide" style={{ background: t.cor, color: t.texto ?? "#fff" }}>{t.nome}</span>
       <p className="mt-2 text-lg font-display font-extrabold text-foreground leading-tight">{row.label}</p>
       {row.detalhe && <p className="text-[0.78125rem] font-body text-muted-foreground mt-0.5">{row.detalhe}</p>}
@@ -318,11 +318,11 @@ function Previa({ row, solta, onRestaurar, onApagar }: { row: TrashRow; solta?: 
       </p>
       <div className="mt-3 flex gap-2">
         <button type="button" onClick={onRestaurar}
-          className="flex-1 h-10 rounded-full bg-[#00A652] text-white text-[0.8125rem] font-body font-bold border-2 border-foreground shadow-[0_3px_0_hsl(var(--foreground))] inline-flex items-center justify-center gap-1.5">
+          className="flex-1 h-10 rounded-full bg-[#00A652] text-white text-[0.8125rem] font-body font-bold border border-border inline-flex items-center justify-center gap-1.5">
           <RotateCcw className="h-3.5 w-3.5" /> Restaurar
         </button>
         <button type="button" onClick={onApagar}
-          className="flex-1 h-10 rounded-full bg-card text-foreground text-[0.8125rem] font-body font-bold border-2 border-foreground">
+          className="flex-1 h-10 rounded-full bg-card text-foreground text-[0.8125rem] font-body font-bold border border-border">
           Apagar de vez
         </button>
       </div>

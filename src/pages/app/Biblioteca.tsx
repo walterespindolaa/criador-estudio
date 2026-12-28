@@ -317,7 +317,7 @@ const Biblioteca = () => {
 
   const painelFiltros = (
     <div className="space-y-3">
-      <div className="rounded-[18px] border-2 border-foreground bg-card p-4 shadow-[3px_3px_0_hsl(var(--foreground))]">
+      <div className="rounded-[18px] border border-border bg-card p-4">
         <div className="flex items-center justify-between">
           <p className="font-display font-extrabold text-[0.9375rem]">Filtrar</p>
           {temFiltro && <button type="button" onClick={limparFiltros} className="text-[0.71875rem] font-body font-semibold text-muted-foreground underline">limpar</button>}
@@ -347,7 +347,7 @@ const Biblioteca = () => {
       </div>
 
       {aba === "hooks" && tiposDeHook.length > 0 && (
-        <div className="rounded-[18px] border-2 border-foreground bg-card p-4 shadow-[3px_3px_0_hsl(var(--foreground))]">
+        <div className="rounded-[18px] border border-border bg-card p-4">
           <p className="font-display font-extrabold text-[0.9375rem] mb-2">Tipos de hook</p>
           {(verTodosTipos ? tiposDeHook : tiposDeHook.slice(0, 5)).map(([t, n]) => (
             <button key={t} type="button" onClick={() => setTipoHook(tipoHook === t ? null : t)}
@@ -365,7 +365,7 @@ const Biblioteca = () => {
         </div>
       )}
 
-      <div className="rounded-[18px] border-2 border-foreground bg-[#FFCF03] text-[#1D1B18] p-4 shadow-[3px_3px_0_hsl(var(--foreground))]">
+      <div className="rounded-[18px] border border-border bg-[#FFCF03] text-[#1D1B18] p-4">
         <p className="font-display font-extrabold text-[0.9375rem]">O que você mais usa</p>
         <p className="text-[0.78125rem] font-body mt-1 leading-snug">
           {maisUsa
@@ -386,7 +386,7 @@ const Biblioteca = () => {
           <Search className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
           <input ref={buscaRef} value={busca} onChange={(e) => setBusca(e.target.value)}
             placeholder="Procure por palavra: segredo, erro, antes e depois..."
-            className="w-full h-12 sm:h-14 rounded-full border-2 border-foreground bg-card pl-11 sm:pl-14 pr-12 sm:pr-32 text-[0.9375rem] sm:text-base font-body outline-none shadow-[0_4px_0_hsl(var(--foreground))] focus:shadow-[0_2px_0_hsl(var(--foreground))] focus:translate-y-[2px] transition-all" />
+            className="w-full h-12 sm:h-14 rounded-full border border-border bg-card pl-11 sm:pl-14 pr-12 sm:pr-32 text-[0.9375rem] sm:text-base font-body outline-none focus: focus:translate-y-[2px] transition-all" />
           {busca ? (
             <button type="button" onClick={() => { setBusca(""); buscaRef.current?.focus(); }} aria-label="Limpar busca"
               className="absolute right-3 sm:right-28 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
@@ -399,12 +399,12 @@ const Biblioteca = () => {
         <div className="mt-3 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap pb-1">
           {OBJETIVOS.map((o) => (
             <button key={o.key} type="button" onClick={() => setObjetivo(objetivo === o.key ? null : o.key)}
-              className={cn("shrink-0 rounded-full border-2 border-foreground px-3.5 sm:px-4 py-1.5 sm:py-2 text-[0.78125rem] sm:text-[0.8125rem] font-body font-extrabold transition-all",
-                objetivo === o.key ? "shadow-[0_3px_0_hsl(var(--foreground))] -translate-y-0.5" : "bg-card")}
+              className={cn("shrink-0 rounded-full border border-border px-3.5 sm:px-4 py-1.5 sm:py-2 text-[0.78125rem] sm:text-[0.8125rem] font-body font-extrabold transition-all",
+                objetivo === o.key ? " -translate-y-0.5" : "bg-card")}
               style={objetivo === o.key ? { background: o.cor, color: "#1D1B18" } : undefined}>{o.label}</button>
           ))}
           <button type="button" onClick={() => setFiltrosCelular((v) => !v)}
-            className={cn("order-first lg:hidden shrink-0 inline-flex items-center gap-1.5 rounded-full border-2 border-foreground px-3.5 py-1.5 text-[0.78125rem] font-body font-extrabold",
+            className={cn("order-first lg:hidden shrink-0 inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-[0.78125rem] font-body font-extrabold",
               filtrosCelular || (temFiltro && !busca && !objetivo) ? "bg-foreground text-background" : "bg-card")}>
             <SlidersHorizontal className="h-3.5 w-3.5" /> Filtros
           </button>
@@ -420,8 +420,8 @@ const Biblioteca = () => {
                 const on = aba === a.key;
                 return (
                   <button key={a.key} type="button" onClick={() => { setAba(a.key); setTipoHook(null); }}
-                    className={cn("shrink-0 rounded-t-[14px] border-2 border-b-0 border-foreground px-3.5 sm:px-4 font-display font-extrabold text-[0.8125rem] sm:text-sm transition-all",
-                      on ? "pt-2.5 pb-2.5 relative z-10 -mb-[2px]" : "pt-2 pb-1.5 mt-1 opacity-90 hover:opacity-100")}
+                    className={cn("shrink-0 rounded-t-[14px] px-3.5 sm:px-4 font-display font-extrabold text-[0.8125rem] sm:text-sm transition-all",
+                      on ? "pt-2.5 pb-2.5 relative z-10 -mb-px" : "pt-2 pb-1.5 mt-1 opacity-75 hover:opacity-100")}
                     style={{ background: a.cor, color: a.texto }}>
                     {a.label} <span className="ml-0.5 text-[0.6875rem] font-body font-bold opacity-80 tabular-nums">{contagem[a.key]}</span>
                   </button>
@@ -429,7 +429,7 @@ const Biblioteca = () => {
               })}
             </div>
 
-            <div className="relative rounded-[18px] sm:rounded-tl-[18px] border-2 border-foreground bg-card dark:bg-card p-3 sm:p-5 min-h-[320px]"
+            <div className="relative rounded-[18px] sm:rounded-tl-[18px] border border-border bg-card dark:bg-card p-3 sm:p-5 min-h-[320px]"
               style={{ backgroundImage: "repeating-linear-gradient(transparent 0 31px, rgba(201,182,150,.22) 31px 32px)" }}>
               {daAba.length === 0 ? (
                 <div className="py-14 text-center">
@@ -441,7 +441,7 @@ const Biblioteca = () => {
                     <div className="mt-3 flex flex-wrap justify-center gap-2">
                       <span className="text-[0.8125rem] font-body text-muted-foreground self-center">Achei em:</span>
                       {outrasAbasComResultado.map((a) => (
-                        <button key={a.key} type="button" onClick={() => setAba(a.key)} className="rounded-full border-2 border-foreground px-3 py-1 text-xs font-body font-extrabold"
+                        <button key={a.key} type="button" onClick={() => setAba(a.key)} className="rounded-full border border-border px-3 py-1 text-xs font-body font-extrabold"
                           style={{ background: a.cor, color: a.texto }}>{a.label} ({contagem[a.key]})</button>
                       ))}
                     </div>
@@ -597,8 +597,8 @@ function FichaCard({ f, vezes, favorito, podeFavoritar, onCopiar, onFavoritar, o
   ].filter(Boolean).join(" · ");
 
   return (
-    <div className="relative flex flex-col rounded-[18px] border-2 border-foreground bg-card p-4 pt-5 shadow-[4px_4px_0_hsl(var(--foreground))]">
-      <span className="absolute -top-3 left-4 rounded-full border-2 border-foreground px-2.5 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wider text-foreground"
+    <div className="relative flex flex-col rounded-[18px] border border-border bg-card p-4 pt-5">
+      <span className="absolute -top-3 left-4 rounded-full border border-border px-2.5 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wider text-foreground"
         style={{ background: f.meu ? "#fff" : corDoTipo(f.tag) }}>
         {f.meu ? `Meu · ${f.tag}` : f.tag}
       </span>

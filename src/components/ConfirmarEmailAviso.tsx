@@ -97,9 +97,9 @@ function Corrigir({ onFechar, corrigir, ocupado }: { onFechar: () => void; corri
       onSubmit={async (e) => { e.preventDefault(); if (await corrigir(novo)) onFechar(); }}>
       <input type="email" inputMode="email" autoComplete="email" required value={novo} onChange={(e) => setNovo(e.target.value)}
         placeholder="seu e-mail certo" aria-label="E-mail certo"
-        className="h-10 min-w-0 flex-1 rounded-xl border-2 border-foreground bg-card px-3 text-[0.875rem] font-body text-foreground outline-none" />
+        className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-card px-3 text-[0.875rem] font-body text-foreground outline-none" />
       <button type="submit" disabled={ocupado}
-        className="h-10 rounded-xl border-2 border-foreground bg-foreground px-4 text-[0.8125rem] font-bold text-background disabled:opacity-60">
+        className="h-10 rounded-xl border border-border bg-foreground px-4 text-[0.8125rem] font-bold text-background disabled:opacity-60">
         {ocupado ? "Trocando..." : "Trocar e mandar"}
       </button>
       <button type="button" onClick={onFechar} className="h-10 px-2 text-[0.8125rem] font-semibold underline underline-offset-2">Cancelar</button>
@@ -115,7 +115,7 @@ export function FaixaConfirmarEmail({ semMargem = false }: { semMargem?: boolean
   if (!data?.pendente || data.bloqueia) return null;
   const faltam = Math.max(1, 3 - data.dias);
   return (
-    <div role="status" className={`rounded-2xl border-2 border-foreground bg-[#FFE27A] px-4 py-3 text-[#0A0A0A] shadow-[0_3px_0_hsl(var(--foreground))] ${semMargem ? "mb-5" : "mx-3 mt-3 md:mx-6"}`}>
+    <div role="status" className={`rounded-2xl border border-border bg-[#FFE27A] px-4 py-3 text-[#0A0A0A] ${semMargem ? "mb-5" : "mx-3 mt-3 md:mx-6"}`}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <p className="min-w-0 flex-1 basis-[240px] text-[0.875rem] font-body leading-snug">
           <strong className="font-display font-extrabold">Confirme seu e-mail.</strong>{" "}
@@ -124,11 +124,11 @@ export function FaixaConfirmarEmail({ semMargem = false }: { semMargem?: boolean
         {!trocando && (
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={reenviar} disabled={ocupado !== ""}
-              className="h-9 rounded-xl border-2 border-foreground bg-card px-3 text-[0.8125rem] font-bold disabled:opacity-60">
+              className="h-9 rounded-xl border border-border bg-card px-3 text-[0.8125rem] font-bold disabled:opacity-60">
               {ocupado === "enviar" ? "Mandando..." : "Reenviar"}
             </button>
             <button type="button" onClick={() => setTrocando(true)}
-              className="h-9 rounded-xl border-2 border-foreground bg-card px-3 text-[0.8125rem] font-bold">E-mail errado?</button>
+              className="h-9 rounded-xl border border-border bg-card px-3 text-[0.8125rem] font-bold">E-mail errado?</button>
             <button type="button" onClick={conferir} disabled={ocupado !== ""}
               className="h-9 px-1 text-[0.8125rem] font-semibold underline underline-offset-2 disabled:opacity-60">Já confirmei</button>
           </div>
@@ -146,7 +146,7 @@ export function TravaConfirmarEmail({ email }: { email: string | null }) {
   const [trocando, setTrocando] = useState(false);
   return (
     <div className="min-h-[100dvh] grid place-items-center bg-[#F5F3E7] px-5 py-10 text-[#0A0A0A]">
-      <div className="w-full max-w-[440px] rounded-[28px] border-2 border-foreground bg-background p-6 text-center shadow-[0_8px_0_hsl(var(--foreground))]">
+      <div className="w-full max-w-[440px] rounded-[28px] border border-border bg-background p-6 text-center">
         <img src="/logo-cria.png" alt="Cria" className="mx-auto mb-5 h-9 w-auto" />
         <h1 className="font-display text-[1.625rem] font-extrabold leading-[1.05]">Confirme seu e-mail pra continuar</h1>
         <p className="mt-3 text-[0.9375rem] font-body leading-[1.5] text-muted-foreground">
@@ -157,11 +157,11 @@ export function TravaConfirmarEmail({ email }: { email: string | null }) {
         ) : (
           <div className="mt-6 flex flex-col gap-2">
             <button type="button" onClick={conferir} disabled={ocupado !== ""}
-              className="h-12 rounded-2xl border-2 border-foreground bg-foreground font-display text-[1rem] font-bold text-background disabled:opacity-60">
+              className="h-12 rounded-2xl border border-border bg-foreground font-display text-[1rem] font-bold text-background disabled:opacity-60">
               {ocupado === "conferir" ? "Conferindo..." : "Já confirmei, entrar"}
             </button>
             <button type="button" onClick={reenviar} disabled={ocupado !== ""}
-              className="h-12 rounded-2xl border-2 border-foreground bg-card font-display text-[1rem] font-bold disabled:opacity-60">
+              className="h-12 rounded-2xl border border-border bg-card font-display text-[1rem] font-bold disabled:opacity-60">
               {ocupado === "enviar" ? "Mandando..." : "Reenviar o e-mail"}
             </button>
             <button type="button" onClick={() => setTrocando(true)} className="mt-1 text-[0.875rem] font-semibold underline underline-offset-2">Digitei o e-mail errado</button>

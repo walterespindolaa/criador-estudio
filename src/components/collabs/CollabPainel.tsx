@@ -152,7 +152,7 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
               <li key={d.id} className="flex items-center gap-2.5 py-2">
                 <button type="button" onClick={() => togglePublished.mutate({ id: d.id, published: !d.published })}
                   aria-label={d.published ? "Desmarcar publicado" : "Marcar como publicado"}
-                  className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-[4px] border-2 border-foreground transition-colors",
+                  className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-[4px] border border-border transition-colors",
                     d.published && "bg-[#00A652] border-[#00A652] text-white")}>
                   {d.published && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                 </button>
@@ -177,7 +177,7 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
       </div>
 
       {/* Orçamento como ingresso */}
-      <div className="mt-5 flex overflow-hidden rounded-2xl border-2 border-foreground shadow-[3px_4px_0_hsl(var(--foreground))]">
+      <div className="mt-5 flex overflow-hidden rounded-2xl border border-border">
         <div className="flex-1 min-w-0 bg-[#FFCF03] p-3.5">
           <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-[#3d3000]">Orçamento</p>
           <p className="font-display font-extrabold text-[1rem] leading-tight text-foreground">
@@ -187,7 +187,7 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
             {c.proposal_token ? (
               <>
                 <button type="button" onClick={() => copiar(proposalUrl)} className="inline-flex items-center gap-1 rounded-full bg-foreground px-3 py-1.5 text-[0.71875rem] font-body font-bold text-background"><Copy className="h-3 w-3" /> Copiar link</button>
-                <button type="button" onClick={gerar} disabled={generateProposal.isPending} className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-foreground bg-card px-3 py-1.5 text-[0.71875rem] font-body font-bold text-foreground"><RotateCcw className="h-3 w-3" /> Gerar novo</button>
+                <button type="button" onClick={gerar} disabled={generateProposal.isPending} className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1.5 text-[0.71875rem] font-body font-bold text-foreground"><RotateCcw className="h-3 w-3" /> Gerar novo</button>
               </>
             ) : (
               <button type="button" onClick={gerar} disabled={generateProposal.isPending} className="inline-flex items-center gap-1 rounded-full bg-foreground px-3 py-1.5 text-[0.71875rem] font-body font-bold text-background"><Link2 className="h-3 w-3" /> Gerar e copiar link</button>
@@ -240,14 +240,14 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
       {/* Rodapé */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {c.briefing_url && (
-          <a href={c.briefing_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border-2 border-foreground px-3.5 py-1.5 text-[0.75rem] font-body font-bold">
+          <a href={c.briefing_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border border-border px-3.5 py-1.5 text-[0.75rem] font-body font-bold">
             Briefing <ExternalLink className="h-3 w-3" />
           </a>
         )}
-        <button type="button" onClick={() => (c.notes ? setVerNotas((v) => !v) : onEditar(c))} className="rounded-full border-2 border-foreground px-3.5 py-1.5 text-[0.75rem] font-body font-bold">
+        <button type="button" onClick={() => (c.notes ? setVerNotas((v) => !v) : onEditar(c))} className="rounded-full border border-border px-3.5 py-1.5 text-[0.75rem] font-body font-bold">
           {c.notes ? (verNotas ? "Esconder notas" : "Notas") : "Escrever notas"}
         </button>
-        <button type="button" onClick={() => { onArquivar(c); onClose(); }} className="ml-auto inline-flex items-center gap-1 rounded-full border-2 border-foreground px-3.5 py-1.5 text-[0.75rem] font-body font-bold">
+        <button type="button" onClick={() => { onArquivar(c); onClose(); }} className="ml-auto inline-flex items-center gap-1 rounded-full border border-border px-3.5 py-1.5 text-[0.75rem] font-body font-bold">
           {c.archived ? <><ArchiveRestore className="h-3.5 w-3.5" /> Restaurar</> : <><Archive className="h-3.5 w-3.5" /> Arquivar</>}
         </button>
       </div>
