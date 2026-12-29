@@ -26,7 +26,8 @@ import { Logo } from "@/components/shared/Logo";
 import { definirBadge } from "@/lib/pwa";
 import { ModulePopup } from "@/components/accounts/ModulePopup";
 import { ClientSwitcher } from "@/components/accounts/ClientSwitcher";
-import { AccountSwitcher } from "@/components/accounts/AccountSwitcher";
+import { AccountSwitcher, FotoQueTrocaConta } from "@/components/accounts/AccountSwitcher";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { LoadingScreen } from "@/components/shared/LoadingScreen";
 import { HeroBand } from "@/components/HeroBand";
 import { TituloCriakut } from "@/components/criakut/TituloCriakut";
@@ -629,8 +630,8 @@ export default function ManagerLayout() {
               className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-body font-semibold text-white backdrop-blur transition-colors hover:bg-white/25">
               <Gift className="h-3.5 w-3.5" /> Indique e ganhe
             </button>
-            {/* Trocar de conta (minha / equipes que atendo / clientes). Some sozinho
-                quando não há pra onde trocar. */}
+            {/* Suas contas (minha, equipes, conta de criadora). Some sozinho
+                quando não há pra onde trocar nem conta pra ligar. */}
             <AccountSwitcher hero />
             <div className="flex items-center gap-2 rounded-2xl bg-white/15 px-2 py-1 backdrop-blur">
               <GlobalSearch />
@@ -673,19 +674,18 @@ export default function ManagerLayout() {
 
           <div className="flex items-center gap-0.5 justify-self-end">
             {canClients && <ClientSwitcher />}
-            {/* Pular direto PRA DENTRO da conta do cliente (impersonar), da barra
-                dela mesma. Só aparece se ela tiver contas gerenciadas. */}
-            <AccountSwitcher compact />
             <NotificationsBell />
-            <button
-              type="button"
-              onClick={abrirConfiguracoes}
-              aria-label="Configurações"
-              data-tour="nav-config-m"
-              className="p-2 rounded-xl text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-colors"
-            >
-              <SettingsIcon className="h-5 w-5" />
-            </button>
+            {/* A foto no lugar da engrenagem (Walter, 29/12/2026, troca de conta no
+                padrão do Instagram): com uma conta só leva pras Configurações; com
+                mais de uma (Kollab, conta de criadora) abre "Suas contas". */}
+            <FotoQueTrocaConta onConfiguracoes={abrirConfiguracoes} label="Configurações">
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
+                <AvatarFallback className="bg-primary font-display text-sm font-bold text-primary-foreground">
+                  {firstName.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+            </FotoQueTrocaConta>
           </div>
         </header>
 

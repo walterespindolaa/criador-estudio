@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from "react";
-import { Outlet, NavLink, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { LoadingScreen } from "@/components/shared/LoadingScreen";
 import { BottomBar } from "@/components/BottomBar";
 import { BroadcastBanner } from "@/components/BroadcastBanner";
@@ -46,7 +46,7 @@ import { FaixaComunidade } from "@/components/ComunidadeCria";
 import { FaixaCupomCampanha } from "@/components/FaixaCupomCampanha";
 import { StorageWarningBanner } from "@/components/StorageWarningBanner";
 import { ManagingBanner } from "@/components/accounts/ManagingBanner";
-import { AccountSwitcher } from "@/components/accounts/AccountSwitcher";
+import { FotoQueTrocaConta } from "@/components/accounts/AccountSwitcher";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useLastSeen } from "@/hooks/useLastSeen";
 import { installOverflowDetector } from "@/lib/overflow-detector";
@@ -397,15 +397,18 @@ const AppLayout = () => {
                     aprovado). Eram cinco botões. A foto à esquerda leva pras
                     Configurações (no lugar da engrenagem); tour, busca e avisos
                     ficam à direita. O feedback já mora no fim do Menu. */}
-                <NavLink to="/app/configuracoes" aria-label="Meu perfil e configurações"
-                  className="justify-self-start rounded-full border border-border bg-primary p-[2px] active:scale-95 transition-transform">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={displayAvatarUrl ?? undefined} alt="" />
-                    <AvatarFallback className="bg-primary font-display text-sm font-bold text-primary-foreground">
-                      {firstName.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                </NavLink>
+                {/* Com mais de uma conta, a foto abre "Suas contas" e é por ela que a
+                    Gabriela volta pra social mídia ou pra Kollab (Walter, 29/12/2026). */}
+                <div className="justify-self-start">
+                  <FotoQueTrocaConta onConfiguracoes={() => navigate("/app/configuracoes")}>
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={displayAvatarUrl ?? undefined} alt="" />
+                      <AvatarFallback className="bg-primary font-display text-sm font-bold text-primary-foreground">
+                        {firstName.charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                  </FotoQueTrocaConta>
+                </div>
                 <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
                   className="flex items-center justify-self-center px-2" aria-label="Subir ao topo">
                   <Logo icon pequeno className="h-8 w-8" />
@@ -413,7 +416,6 @@ const AppLayout = () => {
                 <div className="flex items-center gap-0.5 justify-self-end">
                   <UploadProgressIndicator />
                   <PlanBadge onlyUrgent compact />
-                  <AccountSwitcher compact />
                   <HelpButton />
                   <GlobalSearch />
                   <NotificationsBell />

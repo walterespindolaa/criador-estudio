@@ -86,7 +86,7 @@ export function pilulaPlanoCriador(p: PlanoCurto): { texto: string; pago: boolea
  * Colaboradora atuando no time de outra agência não vê: o perfil é da pessoa.
  */
 export function useAtalhoMeuCria(): null | { nome: string; avatar: string | null; pilula: { texto: string; pago: boolean }; abrir: () => void } {
-  const { meuPerfil, actingAsTeam, setActiveAccount } = useActiveAccount();
+  const { meuPerfil, actingAsTeam, setActiveAccount, contasProprias } = useActiveAccount();
   const { profile } = useProfile();
   const abrirPerfil = useAbrirMeuPerfil();
   const navigate = useNavigate();
@@ -94,6 +94,14 @@ export function useAtalhoMeuCria(): null | { nome: string; avatar: string | null
   if (meuPerfil) {
     if (deriveTier(meuPerfil) === "none") return null;
     return { nome: meuPerfil.name ?? "Meu perfil", avatar: meuPerfil.avatar_url ?? null, pilula: pilulaPlanoCriador(meuPerfil), abrir: abrirPerfil };
+  }
+  // Conta de criadora em outro login, ligada pela gestora (Walter, 29/12/2026).
+  const propria = contasProprias.find((c) => deriveTier(c) !== "none");
+  if (propria) {
+    return {
+      nome: propria.name ?? "Meu Cria", avatar: propria.avatar_url ?? null, pilula: pilulaPlanoCriador(propria),
+      abrir: () => { setActiveAccount(propria.owner_id); navigate("/app"); },
+    };
   }
   if (profile && profile.account_type !== "manager" && deriveTier(profile) !== "none") {
     return {

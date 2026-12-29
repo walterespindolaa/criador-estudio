@@ -16,7 +16,7 @@ import { deriveTier } from "@/hooks/useTier";
    Não aparece pra colaboradora atuando no time de outra agência: o perfil é
    da pessoa, não da agência. */
 export function MeuPerfilCard() {
-  const { meuPerfil, meuPerfilLoading, actingAsTeam, setActiveAccount } = useActiveAccount();
+  const { meuPerfil, meuPerfilLoading, actingAsTeam, setActiveAccount, contasProprias } = useActiveAccount();
   const { profile: sessao } = useProfile();
   const navigate = useNavigate();
   const abrir = useAbrirMeuPerfil();
@@ -41,6 +41,15 @@ export function MeuPerfilCard() {
         titulo={temPlano ? undefined : "O seu Cria de criadora abre com um plano. Fale com o suporte pra liberar."}
         botao={temPlano ? { texto: "Abrir meu Cria", onClick: () => { setActiveAccount(null); navigate("/app"); } } : undefined} />
     );
+  }
+
+  /* Conta de criadora em outro login, já ligada (Walter, 29/12/2026): o
+     primeiro card abre ela, em vez de oferecer criar um Meu perfil novo. */
+  if (!meuPerfil && contasProprias[0]) {
+    const c = contasProprias[0];
+    return <CartaoMeuPerfil nome={c.name || "Minha conta de criadora"} handle={c.instagram_handle?.replace(/^@/, "") ?? null}
+      plano={rotuloPlanoMeuPerfil(c)} avatar={c.avatar_url ?? null}
+      onAbrir={() => { setActiveAccount(c.owner_id); navigate("/app"); }} />;
   }
 
   if (!meuPerfil) {
