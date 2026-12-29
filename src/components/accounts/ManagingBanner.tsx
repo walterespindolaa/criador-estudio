@@ -1,11 +1,33 @@
 import { useNavigate } from "react-router-dom";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { ArrowLeft, Eye, Home, Sparkles } from "lucide-react";
+import { AccountSwitcher } from "@/components/accounts/AccountSwitcher";
 
 export function ManagingBanner() {
-  const { isManaging, managedAccounts, activeAccountId, setActiveAccount, ehMeuPerfil } = useActiveAccount();
+  const { isManaging, managedAccounts, activeAccountId, setActiveAccount, ehMeuPerfil, ehContaPropria, contasProprias } = useActiveAccount();
   const navigate = useNavigate();
   if (!isManaging) return null;
+
+  /* CONTA DE CRIADORA EM OUTRO LOGIN (Walter, 29/12/2026). É da própria pessoa,
+     então não diz "gerenciando a conta de": diz onde ela está, e a pílula abre
+     a mesma lista "Suas contas" pra voltar pra social mídia ou pra agência. */
+  if (ehContaPropria) {
+    const nome = contasProprias.find((c) => c.owner_id === activeAccountId)?.name;
+    return (
+      <div
+        className="w-full md:-ml-[88px] md:w-[calc(100%+88px)] xl:-ml-[104px] xl:w-[calc(100%+104px)] bg-primary text-primary-foreground px-4 pb-2.5 flex items-center justify-between gap-3 shadow-sm"
+        style={{ paddingTop: "0.625rem" }}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <Sparkles className="h-4 w-4 shrink-0" strokeWidth={2} />
+          <p className="text-sm sm:text-base font-body font-semibold truncate">
+            Sua conta de criadora{nome ? <span className="hidden sm:inline">: <span className="font-bold">{nome}</span></span> : null}
+          </p>
+        </div>
+        <AccountSwitcher faixa />
+      </div>
+    );
+  }
 
   // Meu perfil: é o Cria da própria pessoa, não uma conta que ela gerencia.
   // A faixa diz onde ela está e leva de volta pros clientes (mockup tela 2).

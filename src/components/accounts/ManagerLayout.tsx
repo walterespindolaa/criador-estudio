@@ -25,7 +25,7 @@ import { Logo } from "@/components/shared/Logo";
 import { definirBadge } from "@/lib/pwa";
 import { ModulePopup } from "@/components/accounts/ModulePopup";
 import { ClientSwitcher } from "@/components/accounts/ClientSwitcher";
-import { AccountSwitcher } from "@/components/accounts/AccountSwitcher";
+import { AccountSwitcher, FotoQueTrocaConta } from "@/components/accounts/AccountSwitcher";
 import { LoadingScreen } from "@/components/shared/LoadingScreen";
 import { HeroBand } from "@/components/HeroBand";
 import { TituloCriakut } from "@/components/criakut/TituloCriakut";
@@ -540,8 +540,8 @@ export default function ManagerLayout() {
               className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-body font-semibold text-white backdrop-blur transition-colors hover:bg-white/25">
               <Gift className="h-3.5 w-3.5" /> Indique e ganhe
             </button>
-            {/* Trocar de conta (minha / equipes que atendo / clientes). Some sozinho
-                quando não há pra onde trocar. */}
+            {/* Suas contas (minha, equipes, conta de criadora). Some sozinho
+                quando não há pra onde trocar nem conta pra ligar. */}
             <AccountSwitcher hero />
             <div className="flex items-center gap-2 rounded-2xl bg-white/15 px-2 py-1 backdrop-blur">
               <GlobalSearch />
@@ -567,15 +567,16 @@ export default function ManagerLayout() {
           className="min-h-14 sticky top-[var(--topo-app)] z-40 grid grid-cols-[1fr_auto_1fr] items-center px-3 bg-background border-b border-border md:hidden"
         >
           <div className="flex min-w-0 items-center gap-0.5 justify-self-start">
-            <button type="button" onClick={abrirConfiguracoes} aria-label="Meu perfil e configurações" data-tour="nav-config-m"
-              className="shrink-0 rounded-full border border-border bg-primary p-[2px] active:scale-95 transition-transform">
+            {/* Com mais de uma conta (Kollab, conta de criadora), a foto abre
+                "Suas contas" (Walter, 29/12/2026); com uma só, vai pras Configurações. */}
+            <FotoQueTrocaConta onConfiguracoes={abrirConfiguracoes}>
               <Avatar className="h-8 w-8">
                 <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
                 <AvatarFallback className="bg-primary font-display text-sm font-bold text-primary-foreground">
                   {firstName.charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-            </button>
+            </FotoQueTrocaConta>
             {canClients && <ClientSwitcher noClaro />}
           </div>
 
@@ -592,9 +593,6 @@ export default function ManagerLayout() {
           </button>
 
           <div className="flex items-center gap-0.5 justify-self-end">
-            {/* Pular direto PRA DENTRO da conta do cliente (impersonar), da barra
-                dela mesma. Só aparece se ela tiver contas gerenciadas. */}
-            <AccountSwitcher compact />
             <HelpButton trilhas={trilhasDoVideo} />
             <GlobalSearch />
             <NotificationsBell />
