@@ -3578,7 +3578,13 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
   const [agendando, setAgendando] = useState(false);
   const { data: conexaoIg } = useConexaoDoPost(open ? post?.id : null);
   const { data: publicacao } = usePublicacaoDoPost(open ? post?.id : null);
-  const podeAgendar = !!conexaoIg?.pode_publicar || !!publicacao?.publish_status;
+  /* O BOTÃO APARECE MESMO COM A CONEXÃO VENCIDA (Walter, 29/12/2026: "o da
+     Kollab não aparece pra publicar direto da agenda"). Antes só aparecia com
+     pode_publicar; quando a Meta derrubava o acesso do cliente (needs_reconnect),
+     o botão sumia sem explicação. Agora aparece com o aviso e o painel diz o
+     motivo. Só some quando a pessoa não tem acesso à conexão (conexaoIg null). */
+  const podeAgendar = !!conexaoIg || !!publicacao?.publish_status;
+  const precisaReconectar = !!conexaoIg && !conexaoIg.pode_publicar && !publicacao?.publish_status;
   const salvarAntesDeAgendar = async () => {
     if (!post) return;
     const { error } = await (supabase as unknown as { from: (t: string) => { update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: Error | null }> } } })
@@ -3738,6 +3744,11 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
                 <button type="button" onClick={() => setAgendando(false)} className="h-9 px-2 rounded-lg text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground">Fechar</button>
               </div>
               <PublicarNoInstagram postId={post.id} formato={post.format} aoVivo={{ data: date || null, hora: time || null }} antesDeAgir={salvarAntesDeAgendar} />
+            </div>
+          ) : precisaReconectar ? (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-[0.8125rem] font-body text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+              <p className="flex items-center gap-1.5 font-bold"><Send className="h-4 w-4 shrink-0" /> Publicar no Instagram{conexaoIg?.username ? ` (@${conexaoIg.username})` : ""}</p>
+              <p className="mt-0.5 leading-snug">{conexaoIg?.motivo ?? "Esta conta não pode publicar pelo Cria agora."} Resolva na página do cliente, em Instagram.</p>
             </div>
           ) : (
             <button type="button" onClick={() => setAgendando(true)}
