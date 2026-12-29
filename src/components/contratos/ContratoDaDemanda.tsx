@@ -6,7 +6,8 @@
    incluído, aparece "Ajuste extra" com o preço aceito, igual pros dois. */
 import { CartaoContrato } from "@/components/contratos/CartaoContrato";
 import type { ContextoDoContrato } from "@/components/contratos/ContratoPrestadorDialog";
-import { useContratosDasPecas } from "@/hooks/useContratos";
+import { AjustesExtrasDaPeca } from "@/components/contratos/AjustesExtrasDaPeca";
+import { useAjustesExtras, useContratosDasPecas } from "@/hooks/useContratos";
 import { useMeusParceiros, useMinhasAgencias } from "@/hooks/useParceiro";
 import { useProfile } from "@/hooks/useProfile";
 import { situacaoDasRodadas } from "@/lib/contratoModelos";
@@ -48,6 +49,9 @@ function Miolo({ postId, lado, titulo, formato, cache, prazo, agenciaNome, clien
   const q = useContratosDasPecas([postId]);
   const { profile } = useProfile();
   const linha = q.data?.get(postId) ?? null;
+  // Só busca o registro de ajuste extra quando a peça tem contrato aceito.
+  const extras = useAjustesExtras([postId], !!linha?.aceito);
+  const rodadas = situacaoDasRodadas(linha?.revisoes, linha?.aceito);
 
   // De que função é o trabalho: o papel do vínculo; sem ele, o formato da peça.
   const funcao: FuncaoPrestador = papel
@@ -69,12 +73,17 @@ function Miolo({ postId, lado, titulo, formato, cache, prazo, agenciaNome, clien
   };
 
   return (
-    <CartaoContrato
-      className={className}
-      carregando={q.isLoading}
-      contrato={linha?.contrato ?? null}
-      contexto={contexto}
-      rodadas={situacaoDasRodadas(linha?.revisoes, linha?.aceito)}
-    />
+    <>
+      <CartaoContrato
+        className={className}
+        carregando={q.isLoading}
+        contrato={linha?.contrato ?? null}
+        contexto={contexto}
+        rodadas={rodadas}
+      />
+      {/* O que já foi somado ao cachê por ajuste extra, igual pros dois lados (29/12/2026). */}
+      <AjustesExtrasDaPeca className="mt-2" lado={lado} rodadas={rodadas}
+        ajustes={extras.data?.get(postId) ?? []} cacheReais={valorReais} />
+    </>
   );
 }

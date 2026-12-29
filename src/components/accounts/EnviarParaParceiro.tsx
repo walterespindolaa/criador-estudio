@@ -274,7 +274,9 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
               <Button size="sm" className="w-full rounded-xl bg-orange-600 hover:bg-orange-700"
                 disabled={!motivoAjuste.trim() || pedirAjuste.isPending}
                 onClick={async () => {
-                  await pedirAjuste.mutateAsync({ postId, motivo: motivoAjuste, prazo: prazoAjuste || null });
+                  // Falhou ou a pessoa desistiu na confirmação do ajuste extra
+                  // (29/12/2026): o texto digitado fica onde está.
+                  try { await pedirAjuste.mutateAsync({ postId, motivo: motivoAjuste, prazo: prazoAjuste || null }); } catch { return; }
                   setMotivoAjuste(""); setPrazoAjuste(""); setPedindoAjuste(false); setAberto(false);
                 }}>
                 {pedirAjuste.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Devolver pro parceiro com o motivo"}

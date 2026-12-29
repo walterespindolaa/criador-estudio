@@ -601,6 +601,11 @@ export type CrmContract = {
   id: string; manager_id: string; crm_lead_id: string | null; crm_client_id: string | null;
   title: string; status: "enviado" | "fechado" | "encerrado"; monthly_value: number | null; contract_value: number | null;
   sent_date: string | null; closed_date: string | null; ended_date: string | null; notes: string | null; created_at: string;
+  /* Vigência, Caixa e renovação (Walter, 29/12/2026, migration 000912).
+     Opcionais: antes da migration o select("*") não traz as colunas. */
+  start_date?: string | null; end_date?: string | null; duration_months?: number | null; due_day?: number | null;
+  caixa_vinculo?: "mensalidade_cliente" | "recorrente" | null; fin_recurring_id?: string | null; caixa_vinculado_em?: string | null;
+  renovado_de?: string | null;
 };
 export type CrmContractInput = Partial<Omit<CrmContract, "id" | "manager_id" | "created_at">> & { title: string };
 

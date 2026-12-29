@@ -9,7 +9,7 @@ import {
 } from "@/hooks/useFinance";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { PAYMENT_METHODS, taxOfMonth, taxOfClient, regimeLabel, isPctRegime, mensalidadeAtivaNoMes, receitaDoMesPJ, billablePendingMonthlies } from "@/lib/finance";
-import { useCrmClients, type CrmClient } from "@/hooks/useCrm";
+import { useCrmClients, useCrmContracts, type CrmClient } from "@/hooks/useCrm";
 import { useManagerProfile, useHasModule, type FinSettings } from "@/hooks/useModules";
 import { ModuleGate } from "@/components/accounts/ModuleGate";
 import { CaixaTrancado } from "@/components/accounts/CaixaTrancado";
@@ -90,6 +90,12 @@ export default function CriaCaixa() {
 function CaixaInner() {
   const { data: records = [], isLoading } = useFinRecords();
   const { data: clients = [] } = useCrmClients();
+  /* CONTRATO LIGADO À MENSALIDADE (Walter, 29/12/2026): a ligação aparece dos
+     dois lados. Aqui a mensalidade do cliente mostra até quando vai o contrato
+     que a originou (o contrato em vigor mais recente ligado ao Caixa). */
+  const { data: contratosCrm = [] } = useCrmContracts();
+  const contratoDoCliente = (clienteId: string | null) =>
+    contratosCrm.find((c) => c.crm_client_id === clienteId && c.status === "fechado" && c.caixa_vinculo === "mensalidade_cliente") ?? null;
   const { profile, save, isLoading: profileLoading } = useManagerProfile();
   const del = useDeleteFinRecord();
   const upd = useUpdateFinRecord();   // status editável direto na lista
@@ -723,6 +729,7 @@ function CaixaInner() {
                       <p className="text-sm font-body font-semibold text-foreground truncate">{nome}</p>
                       <p className="text-[0.6875rem] font-body text-muted-foreground truncate">
                         vence {venc}
+                        {(() => { const k = contratoDoCliente(m.crm_client_id); return k ? (k.end_date ? ` · contrato até ${k.end_date.split("-").reverse().join("/")}` : " · com contrato") : ""; })()}
                         {m.status === "pulado" && m.skip_reason ? ` · pulado: ${m.skip_reason}` : ""}
                       </p>
                     </div>

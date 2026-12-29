@@ -858,7 +858,8 @@ function EditarPessoa({ m, clients, comoGerente, managerId, semAssento, ficha, a
             {chave(PERM_EQUIPE, "Pode gerenciar a equipe",
               "Vê a aba Pessoas desta conta: convida, pausa, remove e muda os acessos de quem trabalha aqui. Não mexe no próprio acesso nem compra assento.")}
             {chave(PERM_PARCEIROS, "Gerenciar produção com parceiros",
-              "Envia peças pros parceiros desta conta, acompanha prazos e entregas e conversa no card. Marcar pagamento continua só com a dona.",
+              // Walter, 29/12/2026: contrato de peça é aceito pela dona "e quem ela disponibilizar no acesso". É esta chave.
+              "Envia peças pros parceiros desta conta, acompanha prazos e entregas e conversa no card. Também emite e aceita contrato de peça em nome da agência: quem pode aceitar contrato é você e quem tem esta chave. Marcar pagamento continua só com a dona.",
               !enabled.has("cria_post") ? "Libere também o Cria Post pra ela: a peça enviada ao parceiro é um post." : null)}
             {chave(PERM_COFRE, "Ver o cofre de acessos",
               "Vê e copia logins e senhas dos clientes na aba Acessos. Cada vez que ela abre uma senha fica no histórico.")}

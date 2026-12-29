@@ -16,7 +16,7 @@ import { linkDoContrato, useCancelarContrato, useContrato, useResponderContrato 
 import { LARGURA_A4, usePdfExport } from "@/hooks/usePdfExport";
 import { compartilharLink } from "@/lib/copiarECompartilhar";
 import { AVISO_MODELO } from "@/lib/contratoPrestador";
-import type { StatusContrato } from "@/lib/contratoModelos";
+import { QUEM_ACEITA_PELA_AGENCIA, type StatusContrato } from "@/lib/contratoModelos";
 
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "contrato";
 
@@ -100,6 +100,15 @@ export function ContratoAbertoDialog({ id, aoFechar, aoEditar }: {
                 <ContratoDocumento doc={c.documento} {...assinaturas} />
               </div>
             </div>
+
+            {/* Contrato de peça esperando a agência: diz quem pode aceitar
+                (Walter, 29/12/2026: "a dona e quem ela disponibilizar no acesso"). */}
+            {c.origem === "demanda" && c.emissor_papel === "contratado" && (status === "enviado" || status === "visto") && (
+              <p className="rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-xs leading-snug text-foreground">
+                {c.respondo_pela_agencia ? "Você aceita em nome da agência, e o aceite fica registrado com o seu nome. " : ""}
+                {QUEM_ACEITA_PELA_AGENCIA}
+              </p>
+            )}
 
             {c.posso_responder && !assinando && (
               <div className="flex flex-col gap-2 sm:flex-row">

@@ -14,6 +14,8 @@ import { useProfile } from "@/hooks/useProfile";
 import { hojeBR, toISODateBR } from "@/lib/date-br";
 import { toast } from "sonner";
 import { brlReais } from "@/lib/money";
+import { useAjustesExtras } from "@/hooks/useContratos";
+import { fraseNoExtrato } from "@/lib/contratoAjusteExtra";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    EXTRATO DO MÊS (circuito 12, 16/09/2026) · pedido do Walter
@@ -98,6 +100,11 @@ export default function Extrato() {
   const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
   const { data: linhas = [], isLoading, isError, isFetching, refetch } = useExtratoDoParceiro(de, ate);
+  /* AJUSTE EXTRA NO EXTRATO (Walter, 29/12/2026): o cachê da peça já vem com o
+     ajuste extra somado pelo contrato. Aqui a linha diz quanto do valor é extra,
+     pra quem confere o extrato entender por que a peça passou do combinado. */
+  const idsDasPecas = useMemo(() => linhas.filter((l) => l.tipo === "peca").map((l) => l.referencia_id), [linhas]);
+  const { data: extras } = useAjustesExtras(idsDasPecas);
 
   /* ── AGRUPAMENTO: agência, depois cliente ─────────────────────────────── */
   const grupos = useMemo<PorAgencia[]>(() => {
@@ -326,6 +333,11 @@ export default function Extrato() {
                             {mostrarValores && l.cache != null && Number(l.cache) > 0 && (
                               <span style={{ fontSize: 11.5, fontWeight: 700, flexShrink: 0, color: l.pago ? C.green : C.ink }}>
                                 {brl(Number(l.cache))}{l.pago ? " ✓" : ""}
+                              </span>
+                            )}
+                            {mostrarValores && l.tipo === "peca" && fraseNoExtrato(extras?.get(l.referencia_id) ?? []) && (
+                              <span style={{ fontSize: 11, color: C.brand, fontWeight: 700, flexBasis: "100%", paddingLeft: 44 }}>
+                                {fraseNoExtrato(extras?.get(l.referencia_id) ?? [])}
                               </span>
                             )}
                           </div>

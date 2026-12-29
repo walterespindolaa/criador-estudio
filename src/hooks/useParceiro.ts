@@ -5,6 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { ritmoDaFila, useAoVivo, useSincroniaAoVivo } from "@/hooks/useSincroniaAoVivo";
+import { confirmar } from "@/components/shared/Confirm";
+import { proximoAjusteCobrado, textoDaConfirmacao } from "@/lib/contratoAjusteExtra";
+import type { RegraRodadas } from "@/lib/contratoModelos";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CRIA PARCEIROS, o lado de quem produz
@@ -1247,6 +1250,12 @@ export function useResolverPrazoSugerido() {
   });
 }
 
+/** A pessoa desistiu na confirmação. Quem chama com mutateAsync pode conferir
+ *  com `instanceof` pra não tratar como falha. */
+export class PedidoCancelado extends Error {
+  constructor() { super("Pedido cancelado."); this.name = "PedidoCancelado"; }
+}
+
 /** Pedir ajuste (lado da social mídia). A pesquisa é unânime: rodada de
  *  revisão sem feedback CONSOLIDADO vira pingado de "aumenta a fonte" por
  *  áudio, e o freelancer perde a conta do que mudou. Por isso o motivo é
@@ -1257,6 +1266,17 @@ export function usePedirAjuste() {
     mutationFn: async (v: { postId: string; motivo: string; prazo?: string | null }) => {
       const motivo = v.motivo.trim();
       if (!motivo) throw new Error("Escreva o que precisa mudar, consolidado num texto só.");
+
+      /* AJUSTE EXTRA COBRADO (Walter, 29/12/2026: "precisa explicar pro usuario
+         o que vai acontecer"). Se a peça tem contrato aceito e este pedido passa
+         das rodadas incluídas, o banco soma o preço combinado ao cachê. Antes
+         de qualquer gravação a social mídia vê quanto sobe e confirma. Fica
+         aqui, e não em cada botão, pra valer nos três lugares que pedem ajuste.
+         Sem contrato (ou migration ainda não rodada) segue direto. */
+      const { data: combinado } = await sbRpc("contratos_das_pecas", { _posts: [v.postId] });
+      const peca = ((combinado ?? []) as { revisoes?: number; cache?: number | null; aceito?: RegraRodadas | null }[])[0];
+      const extra = peca ? proximoAjusteCobrado(peca.revisoes, peca.aceito, peca.cache) : null;
+      if (extra && !(await confirmar({ ...textoDaConfirmacao(extra), destrutivo: false }))) throw new PedidoCancelado();
 
       /* O COMENTÁRIO VEM PRIMEIRO (Walter, 14/09/2026).
          O gatilho `notify_parceiro_fluxo` monta o aviso de ajuste lendo o
@@ -1307,9 +1327,13 @@ export function usePedirAjuste() {
       invalidarQuadrosDePost(qc);
       void qc.invalidateQueries({ queryKey: ["pecas-com-parceiros"] });
       void qc.invalidateQueries({ queryKey: ["parceiro-card"] });
+      // O contador de rodadas e o registro do ajuste extra mudam junto.
+      void qc.invalidateQueries({ queryKey: ["contratos-das-pecas"] });
+      void qc.invalidateQueries({ queryKey: ["contrato-ajustes"] });
       toast.success("Ajuste pedido. O parceiro recebe o card de volta com o motivo.");
     },
-    onError: (e: Error) => toast.error(mensagemHumana(e, "Não consegui pedir o ajuste.")),
+    // Desistir na confirmação do ajuste extra não é erro: nada foi gravado.
+    onError: (e: Error) => { if (!(e instanceof PedidoCancelado)) toast.error(mensagemHumana(e, "Não consegui pedir o ajuste.")); },
   });
 }
 

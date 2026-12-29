@@ -234,6 +234,14 @@ export const ROTULO_STATUS: Record<StatusContrato, string> = {
   expirado: "Expirado",
 };
 
+/* ── Quem aceita pela agência ───────────────────────────────────────────────
+   Walter, 29/12/2026: "a dona e quem ela disponibilizar no acesso". É a chave
+   "Gerenciar produção com parceiros" (parceiros_producao) de Equipe > Pessoas,
+   a mesma que o banco confere em contrato_responde_pela_agencia (migration
+   20261229000911). Uma frase só, usada em toda tela que fala disso. */
+export const QUEM_ACEITA_PELA_AGENCIA =
+  "Quem pode aceitar contrato pela agência: a dona da conta e quem tem acesso a Parceiros (a chave \"Gerenciar produção com parceiros\", em Equipe > Pessoas).";
+
 /* ── Rodadas de ajuste ──────────────────────────────────────────────────── */
 
 export type RegraRodadas = {

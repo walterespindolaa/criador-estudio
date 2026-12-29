@@ -16,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { fraseNoContrato } from "@/lib/contratoAjusteExtra";
+import { QUEM_ACEITA_PELA_AGENCIA } from "@/lib/contratoModelos";
 import { confirmar } from "@/components/shared/Confirm";
 import { AssinarForm } from "@/components/contratos/AssinarForm";
 import { ContratoDocumento } from "@/components/contratos/ContratoDocumento";
@@ -325,7 +327,7 @@ export function ContratoPrestadorDialog({ aberto, aoFechar, contexto, rascunho }
             </div>
 
             <div className="rounded-[22px] border border-border bg-card p-4">
-              <Rotulo dica="Passou disso, o Cria avisa os dois lados que o ajuste é extra e quanto custa.">Rodadas de ajuste incluídas</Rotulo>
+              <Rotulo dica="Quantas vezes a peça pode voltar pra ajuste dentro do valor combinado.">Rodadas de ajuste incluídas</Rotulo>
               <div className="mt-3 flex items-center gap-3">
                 <Button type="button" variant="outline" size="icon" className="h-11 w-11 rounded-xl" aria-label="Menos uma rodada"
                   onClick={() => set({ rodadas_incluidas: Math.max(0, v.rodadas_incluidas - 1) })}><Minus className="h-4 w-4" /></Button>
@@ -338,6 +340,11 @@ export function ContratoPrestadorDialog({ aberto, aoFechar, contexto, rascunho }
                     onChange={(n) => set({ ajuste_extra_centavos: n != null ? Math.round(n * 100) : null })} className={campo} />
                 </div>
               </div>
+              {/* Walter, 29/12/2026: "precisa explicar pro usuario o que vai
+                  acontecer". A frase muda junto com os dois números acima. */}
+              <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2.5 text-[0.8125rem] leading-snug text-foreground" aria-live="polite">
+                {fraseNoContrato(v.rodadas_incluidas, v.ajuste_extra_centavos, contexto.origem === "demanda")}
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -441,6 +448,10 @@ export function ContratoPrestadorDialog({ aberto, aoFechar, contexto, rascunho }
                   ? "Quem abrir o link lê o contrato e aceita com nome e CPF ou CNPJ, sem precisar de conta. O link vale por 30 dias."
                   : "A outra parte vê o contrato no Cria e aceita com nome e documento. Você recebe o aviso na hora."}
               </p>
+              {/* Walter, 29/12/2026: pela agência aceita "a dona e quem ela disponibilizar no acesso". */}
+              {!tokenEnviado && contexto.origem === "demanda" && contexto.euSou === "contratado" && (
+                <p className="mt-2 text-xs leading-snug text-muted-foreground">{QUEM_ACEITA_PELA_AGENCIA}</p>
+              )}
               {tokenEnviado && (
                 <p className="mt-3 break-all rounded-xl bg-muted px-3 py-2 font-mono text-xs text-foreground">{linkDoContrato(tokenEnviado)}</p>
               )}

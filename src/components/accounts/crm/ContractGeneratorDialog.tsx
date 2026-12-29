@@ -18,6 +18,7 @@ import { MODELO_SOCIAL_MEDIA, montarContratoSocialMedia } from "@/lib/contratoSo
 import { compartilharLink } from "@/lib/copiarECompartilhar";
 import { cn } from "@/lib/utils";
 import { toISODateBR } from "@/lib/date-br";
+import { fimDoContrato, mesesDaDuracao } from "@/lib/contratoVigencia";
 
 const today = () => toISODateBR(new Date());
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "cliente";
@@ -73,6 +74,13 @@ export function ContractGeneratorDialog({ open, onOpenChange }: Props) {
       crm_client_id: clientId || null,
       monthly_value: d.value ?? 0,
       sent_date: today(),
+      // Walter, 29/12/2026: a vigência e o dia de vencimento do contrato gerado
+      // vão pra linha do CRM, que é de onde saem o aviso de vencimento, a
+      // renovação e a oferta de mensalidade no Caixa.
+      start_date: d.startDate || null,
+      duration_months: mesesDaDuracao(d.termText),
+      end_date: fimDoContrato(d.startDate, mesesDaDuracao(d.termText)),
+      due_day: d.dueDay >= 1 && d.dueDay <= 31 ? Math.floor(d.dueDay) : null,
     });
     setLinhaId(id);
     return id;

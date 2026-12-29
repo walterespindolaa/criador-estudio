@@ -11,6 +11,7 @@ import {
   normalizarDocumento,
   type DocumentoContrato, type RegraRodadas, type StatusContrato,
 } from "@/lib/contratoModelos";
+import type { AjusteExtra } from "@/lib/contratoAjusteExtra";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sbRpc = (fn: string, args?: Record<string, unknown>) => (supabase as any).rpc(fn, args);
@@ -79,6 +80,8 @@ export type ContratoAberto = {
   aceite: Assinatura | null;
   eu_sou: PapelNoContrato;
   posso_responder: boolean;
+  /** Equipe liberada respondendo no lugar da dona (migration 000911). */
+  respondo_pela_agencia?: boolean;
   token: string | null;
 };
 
@@ -111,6 +114,7 @@ function invalidar(qc: ReturnType<typeof useQueryClient>) {
   void qc.invalidateQueries({ queryKey: ["contratos"] });
   void qc.invalidateQueries({ queryKey: ["contrato"] });
   void qc.invalidateQueries({ queryKey: ["contratos-das-pecas"] });
+  void qc.invalidateQueries({ queryKey: ["contrato-ajustes"] });
   // O aceite do contrato de cliente fecha a linha do CRM.
   void qc.invalidateQueries({ queryKey: ["crm-contracts"] });
 }
@@ -257,6 +261,52 @@ export function useContratosDasPecas(postIds: string[], ativo = true) {
   });
 }
 
+/* ── Ajuste extra somado ao cachê (migration 20261229000910) ─────────────── */
+
+/** O registro de cada ajuste extra das peças, igual pros dois lados. */
+export function useAjustesExtras(postIds: string[], ativo = true) {
+  const { user } = useAuth();
+  const ids = Array.from(new Set(postIds.filter(Boolean))).sort();
+  return useQuery<Map<string, AjusteExtra[]>>({
+    queryKey: ["contrato-ajustes", user?.id, ids.join(",")],
+    enabled: !!user?.id && ativo && ids.length > 0,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const mapa = new Map<string, AjusteExtra[]>();
+      // A RPC lê até 300 peças por vez (o extrato do mês pode passar disso).
+      for (let i = 0; i < ids.length; i += 300) {
+        const { data, error } = await sbRpc("contrato_ajustes_das_pecas", { _posts: ids.slice(i, i + 300) });
+        if (error) {
+          if (aindaNaoExisteNoBanco(error.message)) return new Map();
+          throw error;
+        }
+        for (const a of (data ?? []) as AjusteExtra[]) mapa.set(a.post_id, [...(mapa.get(a.post_id) ?? []), a]);
+      }
+      return mapa;
+    },
+  });
+}
+
+/** "Não cobrar este": tira o ajuste extra do cachê, com motivo registrado. */
+export function useDispensarAjuste() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id: string; motivo: string }) => {
+      const { error } = await sbRpc("contrato_ajuste_dispensar", { _id: v.id, _motivo: v.motivo });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      invalidar(qc);
+      // O cachê do card mudou nos dois lados.
+      void qc.invalidateQueries({ queryKey: ["pecas-com-parceiros"] });
+      void qc.invalidateQueries({ queryKey: ["parceiro-card"] });
+      void qc.invalidateQueries({ queryKey: ["parceiro-fila"] });
+      toast.success("Este ajuste não será cobrado. O outro lado foi avisado.");
+    },
+    onError: (e: unknown) => toast.error(mensagemHumana(e, "Não consegui tirar a cobrança deste ajuste.")),
+  });
+}
+
 /* ── Linha do CRM que acompanha o contrato da social mídia ───────────────── */
 
 /** Cria a linha em crm_contracts e devolve o id (o gancho antigo, em useCrm,
@@ -265,11 +315,22 @@ export function useCriarLinhaDoCrm() {
   const { agencyOwnerId } = useActiveAccount();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { title: string; crm_client_id: string | null; monthly_value: number; sent_date: string }): Promise<string> => {
+    mutationFn: async (v: {
+      title: string; crm_client_id: string | null; monthly_value: number; sent_date: string;
+      /** Vigência e dia de vencimento (29/12/2026): é o que liga o contrato ao
+       *  aviso de vencimento, à renovação e ao Caixa. */
+      start_date?: string | null; end_date?: string | null; duration_months?: number | null; due_day?: number | null;
+    }): Promise<string> => {
       if (!agencyOwnerId) throw new Error("Sem sessão");
-      const { data, error } = await sbFrom("crm_contracts")
-        .insert({ ...v, contract_value: v.monthly_value, status: "enviado", manager_id: agencyOwnerId })
+      const { start_date, end_date, duration_months, due_day, ...base } = v;
+      const linha = { ...base, contract_value: v.monthly_value, status: "enviado", manager_id: agencyOwnerId };
+      let { data, error } = await sbFrom("crm_contracts")
+        .insert({ ...linha, start_date: start_date ?? null, end_date: end_date ?? null, duration_months: duration_months ?? null, due_day: due_day ?? null })
         .select("id").single();
+      // Migration 000912 ainda não rodada: grava sem a vigência em vez de travar o envio.
+      if (error && /start_date|end_date|duration_months|due_day|PGRST204|schema cache/i.test(`${error.code ?? ""} ${error.message ?? ""}`)) {
+        ({ data, error } = await sbFrom("crm_contracts").insert(linha).select("id").single());
+      }
       if (error) throw error;
       return (data as { id: string }).id;
     },
