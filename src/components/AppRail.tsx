@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, PenLine, Lightbulb, ClipboardCheck, Grid3X3, ListTodo,
   CalendarRange, Kanban, Target, FolderOpen, Palette, BookOpen, BookMarked,
   Link2, Sparkles, BadgeDollarSign, BarChart3, Archive, GraduationCap,
-  PlayCircle, Settings, LogOut, Instagram, ShieldCheck, ChevronDown, ChevronsLeft,
+  PlayCircle, Settings, LogOut, Instagram, ShieldCheck, ChevronRight, ChevronsLeft,
   ChevronsRight, Wand2, IdCard, TrendingUp, Clapperboard, Trash2, Gem, Video, Globe, UsersRound, Briefcase, type LucideIcon,
   Type, Sticker, Bot } from "lucide-react";
 import { useAcessoCriakut } from "@/hooks/useCriakut";
@@ -19,6 +20,7 @@ import { PlanTag } from "@/components/shared/PlanTag";
 import { Logo } from "@/components/shared/Logo";
 import { IconeComunidade, useAbrirComunidade } from "@/components/ComunidadeCria";
 import { supabase } from "@/integrations/supabase/client";
+import { tomVars, type Tom } from "@/lib/visualCriador";
 
 type NavChild = { label: string; icon: LucideIcon; to: string };
 type NavNode = {
@@ -82,13 +84,10 @@ const BOTTOM: NavNode[] = [
   { id: "out", label: "nav.signOut", icon: LogOut, action: "logout" },
 ];
 
-// v2: guarda os grupos ABERTOS (fechado é o padrão; só Criar e Planejar
-// nascem abertos). A chave v1 guardava o inverso (os fechados) e é migrada
-// abaixo sem perder a preferência de quem já tinha customizado.
-const GRUPOS_ABERTOS_KEY = "cria_rail_grupos_abertos_v2";
-const GRUPOS_FECHADOS_KEY_V1 = "cria_rail_grupos_fechados";
-const ABERTOS_PADRAO = ["criar", "planejar"];
-const TODOS_GRUPOS = TOP.filter((n) => n.children).map((n) => n.id);
+// Cor de cada área, a mesma do menu do celular (BottomBar), pro painel lateral.
+const TOM_DA_AREA: Record<string, Tom> = {
+  criar: "laranja", mundo: "rosa", planejar: "azul", marca: "amarelo", result: "verde", aprender: "lilas",
+};
 
 type AppRailProps = {
   // Fixado: o menu fica sempre aberto e a página abre espaço pra ele (o pai
@@ -112,70 +111,77 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
   const { data: souParceiro } = useSouParceiro();
   const comunidade = useAbrirComunidade();
   const { isManaging } = useActiveAccount();
-  const [hovered, setHovered] = useState(false);
+  // SEM ABRIR AO PASSAR O MOUSE (Walter, 29/12/2026: "me incomoda eu passar o
+  // mouse e toda hora ficar expandindo"). Igual ao HUB da Zephyr: o menu fica
+  // recolhido (só ícones) ou aberto, e quem decide é o botão de fixar. As
+  // telas de cada área saem no painel ao lado nos dois jeitos.
   // No tablet o "fixado" não prende o menu aberto por cima da tela (29/11/2026).
   const computador = useTelaLarga();
-  const expanded = (pinned && computador) || hovered;
-  // Tocou num item e a tela trocou: o menu aberto por cima fecha.
-  useEffect(() => { setHovered(false); }, [pathname]);
+  const expanded = pinned && computador;
 
-  // ── SEÇÕES COM MEMÓRIA POR APARELHO ───────────────────────────────────────
-  // Com o menu aberto, os grupos viram SEÇÕES (cabeçalho pequeno em caps).
-  // Padrão de primeira visita: tudo retraído, MENOS Criar e Planejar (o miolo
-  // do dia a dia). Quem abrir/fechar uma seção fica com ela assim, lembrado
-  // por aparelho. Migração da v1: a chave antiga guardava os FECHADOS (aberto
-  // era padrão); se ela existe é porque a pessoa mexeu de propósito, então o
-  // estado dela é convertido (abertos = todos menos os fechados) em vez de
-  // jogado fora. O padrão novo só vale pra quem nunca teve preferência.
-  const [openIds, setOpenIds] = useState<Set<string>>(() => {
-    try {
-      const raw = localStorage.getItem(GRUPOS_ABERTOS_KEY);
-      if (raw) return new Set(JSON.parse(raw) as string[]);
-      const v1 = localStorage.getItem(GRUPOS_FECHADOS_KEY_V1);
-      if (v1) {
-        const fechados = new Set(JSON.parse(v1) as string[]);
-        const abertos = TODOS_GRUPOS.filter((id) => !fechados.has(id));
-        localStorage.setItem(GRUPOS_ABERTOS_KEY, JSON.stringify(abertos));
-        localStorage.removeItem(GRUPOS_FECHADOS_KEY_V1);
-        return new Set(abertos);
-      }
-      return new Set(ABERTOS_PADRAO);
-    } catch { return new Set(ABERTOS_PADRAO); }
-  });
-  const toggleGroup = (id: string) => {
-    const next = new Set(openIds);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    setOpenIds(next);
-    // Só o clique da pessoa grava preferência (navegação não conta como escolha).
-    try { localStorage.setItem(GRUPOS_ABERTOS_KEY, JSON.stringify([...next])); } catch { /* noop */ }
+  // ── O CLIQUE NA ÁREA ABRE AS TELAS DELA AO LADO (Walter, 29/12/2026: "eu
+  // gosto muito do menu que fizemos para o HUB da Zephyr, você clica e aí ele
+  // aparece já as opções que tem dentro daquele menu"). Antes cada área era
+  // uma seção que abria e fechava dentro do menu e empurrava o resto pra
+  // baixo. Agora o menu fica curto (uma linha por área) e a lista sai num
+  // painel ao lado, com o menu aberto ou recolhido. Fecha ao escolher, ao
+  // clicar fora, no Esc, ao rolar o menu ou clicando na área de novo.
+  // SUBSTITUI as seções com memória por aparelho (cria_rail_grupos_abertos_v2).
+  const navRef = useRef<HTMLElement>(null);
+  const painelRef = useRef<HTMLDivElement>(null);
+  const [areaAberta, setAreaAberta] = useState<{ id: string; topo: number; esquerda: number; teclado: boolean } | null>(null);
+  const noAreaAberta = areaAberta ? TOP.find((n) => n.id === areaAberta.id) ?? null : null;
+  const clicarArea = (n: NavNode, e: React.MouseEvent<HTMLButtonElement>) => {
+    if (areaAberta?.id === n.id) { setAreaAberta(null); return; }
+    const caixa = e.currentTarget.getBoundingClientRect();
+    const menu = navRef.current?.getBoundingClientRect();
+    setAreaAberta({ id: n.id, topo: caixa.top, esquerda: (menu?.right ?? caixa.right) + 12, teclado: e.detail === 0 });
   };
+  useLayoutEffect(() => {
+    const el = painelRef.current;
+    if (!areaAberta || !el) return;
+    // Perto do pé da tela, o painel sobe o que precisar pra caber inteiro.
+    el.style.top = `${Math.max(12, Math.min(areaAberta.topo - 8, window.innerHeight - el.offsetHeight - 12))}px`;
+    if (areaAberta.teclado) el.querySelector<HTMLElement>("button")?.focus();
+  }, [areaAberta]);
+  useEffect(() => {
+    if (!areaAberta) return;
+    const fora = (e: PointerEvent) => {
+      const alvo = e.target as Node;
+      if (navRef.current?.contains(alvo) || painelRef.current?.contains(alvo)) return;
+      setAreaAberta(null);
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setAreaAberta(null);
+      navRef.current?.querySelector<HTMLElement>(`[data-area="${areaAberta.id}"]`)?.focus();
+    };
+    const fechar = () => setAreaAberta(null);
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", tecla);
+    window.addEventListener("resize", fechar);
+    return () => {
+      document.removeEventListener("pointerdown", fora);
+      document.removeEventListener("keydown", tecla);
+      window.removeEventListener("resize", fechar);
+    };
+  }, [areaAberta]);
+  // Trocou de tela ou fixou/soltou o menu: o painel fecha.
+  useEffect(() => { setAreaAberta(null); }, [pathname, pinned]);
 
   const matchTo = (to?: string, end?: boolean) =>
     !!to && (end ? pathname === to : pathname === to || pathname.startsWith(to + "/"));
   const nodeActive = (n: NavNode) =>
     matchTo(n.to, n.end) || (n.children?.some((c) => matchTo(c.to)) ?? false);
 
-  // O grupo da tela atual se abre sozinho a cada navegação: a pessoa nunca cai
-  // numa rota cujo item está escondido. Abre SEM persistir: é conveniência de
-  // rota, não escolha de layout; a preferência salva só muda no clique do
-  // cabeçalho. Fechar o grupo ativo à mão continua permitido.
-  useEffect(() => {
-    const grupoAtivo = TOP.find((n) => n.children?.some((c) => matchTo(c.to)));
-    if (grupoAtivo && !openIds.has(grupoAtivo.id)) {
-      setOpenIds((prev) => new Set(prev).add(grupoAtivo.id));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
-
   const handleClick = (n: NavNode) => {
-    if (n.children) { toggleGroup(n.id); return; }
     if (n.action === "cria") { openCria(); return; }
     if (n.action === "comunidade") { comunidade.abrir(); return; }
     if (n.action === "logout") { void supabase.auth.signOut().then(() => navigate("/login")); return; }
     if (n.to) navigate(n.to);
   };
 
-  const renderChild = (c: NavChild, visible: boolean) => {
+  const renderChild = (c: NavChild) => {
     const CIcon = c.icon;
     const cActive = matchTo(c.to);
     // Item travado NAVEGA. Antes abria um popup genérico de "assine o Studio";
@@ -185,13 +191,11 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
       <button
         key={c.to + c.label}
         type="button"
-        // Seção retraída: os itens ficam fora do tab (estão só escondidos pela
-        // animação, não desmontados).
-        tabIndex={visible ? undefined : -1}
-        onClick={() => navigate(c.to)}
+        onClick={() => { setAreaAberta(null); navigate(c.to); }}
+        aria-current={cActive ? "page" : undefined}
         className={cn(
-          "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors",
-          cActive ? "bg-primary/10 text-primary" : "text-foreground/70 hover:bg-primary/10 hover:text-primary",
+          "flex min-h-[40px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors",
+          cActive ? "bg-primary/10 font-semibold text-primary" : "text-foreground/75 hover:bg-muted hover:text-foreground",
         )}
       >
         <CIcon className="h-4 w-4 shrink-0" />
@@ -209,43 +213,33 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
     const Icon = n.icon;
     const active = nodeActive(n);
 
-    // Grupo com o menu aberto: seção com cabeçalho pequeno (clicável só pra
-    // quem quiser encolher) e os itens sempre visíveis logo abaixo.
-    if (n.children && expanded) {
-      const isOpen = openIds.has(n.id);
+    // Área com telas dentro: uma linha só (aberto) ou só o ícone (recolhido).
+    // O clique abre o painel ao lado com as telas dela.
+    if (n.children) {
+      const naLista = areaAberta?.id === n.id;
       return (
-        <div key={n.id} className="w-full pt-2">
-          <button
-            type="button"
-            onClick={() => toggleGroup(n.id)}
-            aria-expanded={isOpen}
-            className={cn(
-              // Título de seção em DESTAQUE (pedido do Walter, rodada 2): só a
-              // cor não bastou ("colorido mas sem destaque"), então o título
-              // virou uma pílula com fundo, igual no AppSidebar.
-              // mb-1.5: a pílula do título ficava COLADA no primeiro item (print
-              // do Walter, 31/08).
-              "flex w-max max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1 mx-1 mb-1.5 text-left transition-colors",
-              active ? "bg-primary/15 text-primary" : "bg-primary/10 text-primary/90 hover:bg-primary/15 hover:text-primary",
-            )}
-          >
-            <span className="truncate text-[0.65625rem] font-display font-extrabold uppercase tracking-[0.1em]">{t(n.label)}</span>
-            <ChevronDown className={cn("h-3 w-3 shrink-0 transition-transform duration-200", !isOpen && "-rotate-90")} />
-          </button>
-          {/* Abre/fecha deslizando (truque do grid 0fr → 1fr): nada de sumir
-              no susto nem empurrar o resto do menu com pulo. */}
-          <div
-            aria-hidden={!isOpen}
-            className={cn(
-              "grid transition-[grid-template-rows] duration-200 ease-out",
-              isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-            )}
-          >
-            <div className="overflow-hidden">
-              <div className="flex flex-col gap-0.5">{n.children.map((c) => renderChild(c, isOpen))}</div>
-            </div>
-          </div>
-        </div>
+        <button
+          key={n.id}
+          type="button"
+          data-area={n.id}
+          onClick={(e) => clicarArea(n, e)}
+          aria-expanded={naLista}
+          aria-haspopup="menu"
+          title={!expanded ? t(n.label) : undefined}
+          aria-label={t(n.label)}
+          className={cn(
+            "relative flex items-center transition-colors",
+            expanded ? "h-10 w-full gap-3 rounded-xl px-3" : "mx-auto h-10 w-10 justify-center rounded-2xl",
+            active ? "bg-primary/15 text-primary" : naLista ? "bg-primary/10 text-primary" : "text-[hsl(var(--sidebar-foreground))] hover:bg-primary/10 hover:text-primary",
+          )}
+        >
+          <Icon className="h-[18px] w-[18px] shrink-0" />
+          {expanded && <span className="flex-1 truncate text-left text-sm font-medium">{t(n.label)}</span>}
+          {expanded && <ChevronRight className={cn("h-4 w-4 shrink-0 opacity-40 transition-transform", naLista && "translate-x-0.5 opacity-80")} />}
+          {!expanded && active && (
+            <span className="absolute -left-2 top-1/2 h-4 w-1 -translate-y-1/2 rounded bg-primary" />
+          )}
+        </button>
       );
     }
 
@@ -282,13 +276,8 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
 
   return (
     <>
-    {/* Tablet: menu aberto por cima ganha um fundo que fecha ao tocar. */}
-    {hovered && !(pinned && computador) && (
-      <div aria-hidden className="fixed inset-0 z-30 hidden bg-foreground/20 md:block xl:hidden" onClick={() => setHovered(false)} />
-    )}
     <nav
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      ref={navRef}
       className={cn(
         // Um CARTÃO inteiro: overflow-hidden aqui garante os 4 cantos redondos
         // sempre; quem rola é o miolo lá embaixo, nunca o cartão (era isso que
@@ -309,17 +298,10 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
             <div className="flex-1" />
             <button
               type="button"
-              onClick={() => {
-                // Recolher precisa recolher NA HORA. Sem isto, o mouse ainda
-                // esta sobre o menu, o hover segura ele aberto e so a pagina
-                // recua, criando o efeito de "a pagina foi pra tras e o menu
-                // ficou". Zerar o hover faz os dois se moverem juntos.
-                if (pinned) setHovered(false);
-                onTogglePin();
-              }}
+              onClick={() => onTogglePin?.()}
               aria-pressed={pinned}
-              title={pinned ? "Recolher o menu ao sair" : "Manter o menu sempre aberto"}
-              aria-label={pinned ? "Recolher o menu ao sair" : "Manter o menu sempre aberto"}
+              title="Recolher o menu"
+              aria-label="Recolher o menu"
               className={cn(
                 "grid h-7 w-7 shrink-0 place-items-center rounded-lg transition-colors",
                 pinned
@@ -334,10 +316,18 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
           <Logo icon pequeno className="h-[38px] w-[38px] rounded-[12px]" />
         )}
       </div>
+      {/* Recolhido no computador: o botão de abrir fica logo abaixo da logo. */}
+      <div className={cn("flex shrink-0 justify-center pb-1", (expanded || !computador) && "hidden")}>
+        <button type="button" onClick={() => onTogglePin?.()} title="Abrir o menu" aria-label="Abrir o menu"
+          className="grid h-7 w-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary">
+          <ChevronsRight className="h-4 w-4" />
+        </button>
+      </div>
 
       {/* O MIOLO ROLÁVEL. A margem direita afasta a scrollbar (fina, ver
           .cria-rail-scroll no index.css) da borda arredondada do cartão. */}
       <div
+        onScroll={() => setAreaAberta(null)}
         className={cn(
           "cria-rail-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-2.5",
           expanded ? "mr-1.5 pl-2.5 pr-1" : "px-0",
@@ -358,6 +348,24 @@ export function AppRail({ pinned = false, onTogglePin }: AppRailProps) {
         </div>
       </div>
     </nav>
+    {noAreaAberta?.children && createPortal(
+      <div
+        ref={painelRef}
+        role="menu"
+        aria-label={`Telas de ${t(noAreaAberta.label)}`}
+        style={{ top: areaAberta!.topo, left: areaAberta!.esquerda, ...tomVars(TOM_DA_AREA[noAreaAberta.id] ?? "areia") }}
+        className="fixed z-50 hidden max-h-[calc(100dvh-24px)] w-[264px] overflow-y-auto rounded-2xl border border-border bg-card p-1.5 text-foreground shadow-[0_22px_60px_-22px_rgba(35,25,70,0.35)] animate-in fade-in-0 slide-in-from-left-1 duration-150 md:block"
+      >
+        <div className="flex items-center gap-2 px-2 pb-1.5 pt-1.5">
+          <span className="tom-forte grid h-7 w-7 shrink-0 place-items-center rounded-[9px]">
+            <noAreaAberta.icon className="h-4 w-4" strokeWidth={2.2} />
+          </span>
+          <span className="font-display text-[0.9375rem] font-extrabold">{t(noAreaAberta.label)}</span>
+        </div>
+        <div className="flex flex-col gap-0.5">{noAreaAberta.children.map(renderChild)}</div>
+      </div>,
+      document.body,
+    )}
     </>
   );
 }
