@@ -25,7 +25,7 @@ begin
         return new;
       end if;
       perform net.http_post(
-        url := 'https://exuxlwdnkgmhtnwoyvwo.supabase.co/functions/v1/send-push',
+        url := 'https://ecbzfjzoqidowrsfsfih.supabase.co/functions/v1/send-push',
         headers := jsonb_build_object(
           'Content-Type', 'application/json',
           'x-internal-secret',
