@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { vibrar } from "@/lib/vibrar";
 import { ArrowDown01, ArrowLeft, Plus, Pencil, Trash2, Send, Link2, CalendarRange, Building2, PartyPopper, Check, AtSign, LayoutGrid, GripVertical, List, Settings2, Maximize2, Minimize2 } from "lucide-react";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 import { toast } from "sonner";
@@ -582,7 +583,7 @@ function CronogramaDetail({ c, onBack, onUpdate, onSalvarRecado, onDelete }: {
         {items.length > 0 && (
           <p className="text-[0.6875rem] font-body text-muted-foreground">{mes === "all" && porData ? "Na ordem do dia, igual no link do cliente. Post sem data fica no fim." : mes === "all" ? <>Arraste pelo <GripVertical className="inline h-3 w-3 -mt-0.5" /> pra reordenar. O número acompanha a ordem.</> : "Filtrando por mês. Volte pra “Tudo” pra reordenar."}</p>
         )}
-        <DragDropContext onDragEnd={onReorder}>
+        <DragDropContext onDragStart={() => vibrar("medio")} onDragEnd={(r) => { vibrar("leve"); onReorder(r); }}>
           <Droppable droppableId="cronograma-itens">
             {(dropP) => (
               <div ref={dropP.innerRef} {...dropP.droppableProps} className="space-y-2.5">
@@ -925,7 +926,7 @@ function DatasComemorativasSection({ cronogramaId, clientSegment }: { cronograma
       <p className="text-xs text-muted-foreground mb-3">Adicione datas pro cliente marcar quais quer trabalhar. Ele dá check no link. Arraste pela alça pra reordenar.</p>
 
       {datas.length > 0 && (
-        <DragDropContext onDragEnd={onDragEnd}>
+        <DragDropContext onDragStart={() => vibrar("medio")} onDragEnd={(r) => { vibrar("leve"); onDragEnd(r); }}>
           <Droppable droppableId="datas-comemorativas">
             {(dp) => (
               <div ref={dp.innerRef} {...dp.droppableProps} className="flex flex-col gap-1.5 mb-3">

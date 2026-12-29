@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { vibrar } from "@/lib/vibrar";
 import type { FigurinhasStory } from "@/hooks/usePublicarInstagram";
 import { Navigate, useParams } from "react-router-dom";
 import { PedidosPortfolio } from "@/components/portal/PedidosPortfolio";
@@ -725,12 +726,14 @@ export default function AprovarPortal() {
     if (/fora do periodo/i.test(msg)) return "Este link cobre outro período e este post ficou de fora. Peça um link novo pra sua social mídia.";
     if (/invalid_token/i.test(msg)) return "Este link expirou ou foi desativado. Peça um link novo pra sua social mídia.";
     if (/post_not_found/i.test(msg)) return "Este post não está mais disponível. Atualize a página.";
+    // Walter, 29/12/2026: o banco recusa decisão em post que saiu da aprovação (voltou pra produção ou já foi postado).
+    if (/post_fora_da_aprovacao/i.test(msg)) return "Este post saiu da aprovação. Atualize a página pra ver o que está esperando você.";
     if (/has_module|module/i.test(msg)) return "O módulo de aprovação está inativo. Avise sua social mídia.";
     if (/muitos_alfinetes/i.test(msg)) return "Você já marcou 20 pontos nesta peça. Envie o ajuste e continue na próxima rodada.";
     if (/could not find the function|does not exist|schema cache/i.test(msg)) return "Marcar pontos na arte ainda não está ligado nesta conta. Escreva o ajuste no campo abaixo.";
     return msg ? `${acao} falhou: ${msg}` : `${acao} falhou. Tente de novo.`;
   };
-  const approveFast = useMutation({ mutationFn: async ({ id, comment }: { id: string; comment?: string }) => { const { error } = await sbRpc("approve_post_by_token", { _token: token, _post_id: id, _comment: comment ?? null }); if (error) throw error; }, onSuccess: (_d, v) => { toast.success(v?.comment ? "Aprovado, recado enviado!" : "Aprovado!"); inv(); }, onError: (e) => toast.error(motivoErro(e, "Aprovar")) });
+  const approveFast = useMutation({ mutationFn: async ({ id, comment }: { id: string; comment?: string }) => { const { error } = await sbRpc("approve_post_by_token", { _token: token, _post_id: id, _comment: comment ?? null }); if (error) throw error; }, onSuccess: (_d, v) => { vibrar("sucesso"); toast.success(v?.comment ? "Aprovado, recado enviado!" : "Aprovado!"); inv(); }, onError: (e) => toast.error(motivoErro(e, "Aprovar")) });
   const adjustFast = useMutation({ mutationFn: async ({ id, comment }: { id: string; comment: string }) => { const { error } = await sbRpc("request_adjustment_by_token", { _token: token, _post_id: id, _comment: comment }); if (error) throw error; }, onSuccess: () => { toast.success("Ajuste enviado!"); inv(); }, onError: (e) => toast.error(motivoErro(e, "Enviar o ajuste")) });
   /* ── ALFINETE (circuito 6) ───────────────────────────────────────────────
      Marcar um ponto NÃO muda o status da peça: o ajuste é fechado uma vez só,
@@ -756,7 +759,7 @@ export default function AprovarPortal() {
     onError: (e) => toast.error(motivoErro(e, "Tirar o ponto")),
   });
 
-  const approveStage = useMutation({ mutationFn: async ({ id, stage, comment }: { id: string; stage: Stage; comment?: string }) => { const { error } = await sbRpc("approve_stage_by_token", { _token: token, _post_id: id, _stage: stage, _comment: comment ?? null }); if (error) throw error; }, onSuccess: () => { toast.success("Etapa aprovada!"); inv(); }, onError: (e) => toast.error(motivoErro(e, "Aprovar a etapa")) });
+  const approveStage = useMutation({ mutationFn: async ({ id, stage, comment }: { id: string; stage: Stage; comment?: string }) => { const { error } = await sbRpc("approve_stage_by_token", { _token: token, _post_id: id, _stage: stage, _comment: comment ?? null }); if (error) throw error; }, onSuccess: () => { vibrar("sucesso"); toast.success("Etapa aprovada!"); inv(); }, onError: (e) => toast.error(motivoErro(e, "Aprovar a etapa")) });
   const adjustStage = useMutation({ mutationFn: async ({ id, stage, comment }: { id: string; stage: Stage; comment: string }) => { const { error } = await sbRpc("request_stage_adjustment_by_token", { _token: token, _post_id: id, _stage: stage, _comment: comment }); if (error) throw error; }, onSuccess: () => { toast.success("Ajuste enviado!"); inv(); }, onError: (e) => toast.error(motivoErro(e, "Enviar o ajuste")) });
 
   // Qual post está em ação AGORA. Só ele trava; os outros seguem clicáveis.

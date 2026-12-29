@@ -33,7 +33,7 @@ const textOn = (hex: string) => {
 const clientColor = (c: CrmClient) => (c as { color?: string | null }).color || null;
 
 // Pílula de filtro do visual criador (01/12/2026): ativa preta, as outras brancas.
-const PILULA = "h-10 rounded-full border px-3.5 text-[0.8125rem] font-body font-extrabold transition-colors";
+const PILULA = "h-11 md:h-10 rounded-full border px-3.5 text-[0.8125rem] font-body font-extrabold transition-colors";
 // Ativa segue preta (Gabriela, 01/12/2026): é estado selecionado, igual às
 // pílulas do Hoje e das abas; o preto saiu só do botão Abrir ficha do cartão.
 const PILULA_ON = "border-foreground bg-foreground text-background";
@@ -42,7 +42,7 @@ const PILULA_OFF = "border-[var(--borda-criador)] bg-card text-muted-foreground 
 export default function Clientes() {
   const navigate = useNavigate();
   const { data: clients = [], isLoading } = useCrmClients();
-  const { clients: ext, pending, copyLink } = useExternalClients();
+  const { clients: ext, pending, emAjuste, copyLink } = useExternalClients();
   // Mesma importação do Cria Gestão: puxa as contas Cria vinculadas pra cá,
   // sem duplicar (o hook ignora quem já tem cria_owner_id no CRM).
   const importCria = useImportCriaClients();
@@ -98,6 +98,12 @@ export default function Clientes() {
     ext.forEach((e) => { if (e.crm_client_id && pending[e.id]) m[e.crm_client_id] = (m[e.crm_client_id] ?? 0) + pending[e.id]; });
     return m;
   }, [ext, pending]);
+  // Quantos desses são AJUSTE pedido (esperam a social mídia, não o cliente).
+  const ajusteByCrm = useMemo(() => {
+    const m: Record<string, number> = {};
+    ext.forEach((e) => { if (e.crm_client_id && emAjuste[e.id]) m[e.crm_client_id] = (m[e.crm_client_id] ?? 0) + emAjuste[e.id]; });
+    return m;
+  }, [ext, emAjuste]);
 
   // Cliente externo (Cria Post) vinculado a cada cliente central: habilita o atalho do link.
   const extByCrm = useMemo(() => {
@@ -118,7 +124,15 @@ export default function Clientes() {
       if (!hay.includes(term)) return false;
     }
     return true;
-  }), [clients, filter, statusF, onlyPend, q, pendingByCrm, criaProfiles]);
+  })
+    /* QUEM PRECISA DE VOCÊ VEM PRIMEIRO (Walter, 29/12/2026, pente fino): ajuste
+       pedido no topo, depois quem tem post esperando o cliente; o resto mantém a
+       ordem de sempre (o sort é estável). */
+    .sort((a, b) => (ajusteByCrm[b.id] ?? 0) - (ajusteByCrm[a.id] ?? 0) || Math.sign(pendingByCrm[b.id] ?? 0) - Math.sign(pendingByCrm[a.id] ?? 0)),
+  [clients, filter, statusF, onlyPend, q, pendingByCrm, ajusteByCrm, criaProfiles]);
+  // Lista vazia por causa de filtro ou busca não é "carteira vazia" (29/12/2026).
+  const filtrando = !!q.trim() || filter !== "todos" || onlyPend || (statusF !== "" && clients.length > 0);
+  const limparFiltros = () => { setQ(""); setFilter("todos"); setOnlyPend(false); mudarStatus(""); };
   // O card "Meu perfil" fica no começo da carteira, mas some quando a pessoa
   // está filtrando (busca, só link, inativos, pendências): ali ele não é resposta.
   const mostraMeuPerfil = !q.trim() && filter !== "link" && statusF !== "inativos" && !onlyPend;
@@ -173,18 +187,27 @@ export default function Clientes() {
       ) : shown.length === 0 ? (
         <>
         {mostraMeuPerfil && <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 mb-3"><MeuPerfilCard /></div>}
+        {filtrando && clients.length > 0 ? (
+        <div className="rounded-[24px] border border-dashed border-border bg-card/60 p-10 text-center">
+          <p className="text-base font-display font-bold text-foreground">Nenhum cliente com esses filtros</p>
+          <p className="text-sm text-muted-foreground font-body mt-1.5">Você tem {clients.length} {clients.length === 1 ? "cliente" : "clientes"} na carteira. Limpe a busca e os filtros pra ver todos.</p>
+          <Button variant="outline" onClick={limparFiltros} className="mt-5 min-h-[44px]">Limpar filtros</Button>
+        </div>
+        ) : (
         <div className="rounded-[24px] border border-dashed border-border bg-card/60 p-12 text-center">
           <div className="w-16 h-16 rounded-full bg-primary/10 grid place-items-center mx-auto mb-4"><Users className="h-7 w-7 text-primary" /></div>
           <p className="text-base font-display font-bold text-foreground">Sua vitrine de clientes começa aqui</p>
           <p className="text-sm text-muted-foreground font-body mt-1.5 max-w-sm mx-auto">Crie o primeiro cliente e organize posts, aprovações, cronograma e relatório num lugar só.</p>
-          <Button onClick={() => setNewOpen(true)} className="mt-5"><Plus className="h-4 w-4 mr-1.5" /> Criar primeiro cliente</Button>
+          <Button onClick={() => (carteiraCheia ? abrirAmpliar() : setNewOpen(true))} className="mt-5 min-h-[44px]"><Plus className="h-4 w-4 mr-1.5" /> Criar primeiro cliente</Button>
         </div>
+        )}
         </>
       ) : (
         <div data-tour="cli-grid" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3">
           {mostraMeuPerfil && <MeuPerfilCard />}
           {shown.map((c) => {
             const aguardando = pendingByCrm[c.id] ?? 0;
+            const ajustes = ajusteByCrm[c.id] ?? 0;
             const extc = extByCrm[c.id] ?? null;
             const inactive = isInactive(c);
             const cor = clientColor(c);                       // cor escolhida na ficha
@@ -197,7 +220,7 @@ export default function Clientes() {
               <CartaoCliente key={c.id}
                 nome={nameOf(c) || ""} instagram={c.instagram ?? null} avatar={avatarOf(c) ?? null}
                 cor={cor} corTexto={textOn(accent)} aguardando={aguardando} temLink={!!extc}
-                status={aguardando > 0 ? `${aguardando} ${aguardando > 1 ? "posts aguardando" : "post aguardando"}` : extc ? "Aprovações em dia" : c.segment || "Sem posts na fila"}
+                status={ajustes > 0 ? `${ajustes} ${ajustes > 1 ? "ajustes" : "ajuste"} pra você` : aguardando > 0 ? `${aguardando} ${aguardando > 1 ? "posts" : "post"} com o cliente` : extc ? "Aprovações em dia" : c.segment || "Sem posts na fila"}
                 usaCria={!!c.cria_owner_id} inativo={inactive}
                 onAbrir={() => open(c.id)}
                 onCopiarLink={extc ? () => void copyLink(extc.id) : undefined}

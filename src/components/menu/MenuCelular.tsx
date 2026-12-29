@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
+import { vibrar } from "@/lib/vibrar";
 import { NavLink, useLocation } from "react-router-dom";
 import { Menu, Search, LogOut, MessageSquarePlus, ChevronDown, X, Pencil, Plus, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -243,6 +244,8 @@ export function MenuCelular({
     <NavLink
       key={item.id}
       to={item.to}
+      // Walter, 29/12/2026: toque leve ao trocar de aba, como nos apps do iPhone.
+      onClick={() => vibrar("leve")}
       aria-label={item.contador && item.contador.n > 0 ? `${item.titulo}, ${item.contador.n}` : undefined}
       className={cn("dock-mola relative z-10 flex min-w-[56px] flex-col items-center justify-center px-2",
         mini ? "min-h-[40px] gap-0" : "min-h-[48px] gap-1")}
@@ -490,7 +493,7 @@ export function MenuCelular({
             )}
             {abas.slice(0, centro ? centro.posicao : abas.length).map(renderAba)}
             {centro && (
-              <button type="button" onClick={centro.onClick} aria-label={centro.rotulo}
+              <button type="button" onClick={() => { vibrar("leve"); centro.onClick(); }} aria-label={centro.rotulo}
                 /* Halo amarelo suave (25/11/2026): o botão segue sendo o centro sem pesar. */
                 className={cn("dock-mola relative z-10 rounded-full bg-[#FFCF03] flex items-center justify-center shadow-[0_0_0_4px_rgba(255,207,3,.22),0_8px_16px_-6px_rgba(0,0,0,.25)]",
                   mini ? "h-10 w-10" : "h-12 w-12")}
@@ -499,7 +502,7 @@ export function MenuCelular({
               </button>
             )}
             {centro && abas.slice(centro.posicao).map(renderAba)}
-            <button type="button" onClick={() => { setBusca(""); onAbertoChange(!moreOpen); }} aria-label="Menu" aria-expanded={moreOpen}
+            <button type="button" onClick={() => { vibrar("leve"); setBusca(""); onAbertoChange(!moreOpen); }} aria-label="Menu" aria-expanded={moreOpen}
               className={cn("dock-mola relative z-10 flex min-w-[56px] flex-col items-center justify-center px-2",
                 mini ? "min-h-[40px] gap-0" : "min-h-[48px] gap-1")}>
               <Menu className={cn("h-5 w-5 transition-colors", casaAtiva === casaMenu ? "text-primary" : "text-muted-foreground")} strokeWidth={casaAtiva === casaMenu ? 2 : 1.5} />

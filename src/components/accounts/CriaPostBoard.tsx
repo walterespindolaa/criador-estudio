@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { TOM as TOM_VISUAL, tomVars, type Tom } from "@/lib/visualCriador";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { vibrar } from "@/lib/vibrar";
+// Walter, 29/12/2026: cor de coluna é status do post, então fica a do Cria mesmo com a opção "Minha cor".
+import { TOM_CRIA as TOM_VISUAL, tomVarsFixo as tomVars, type Tom } from "@/lib/visualCriador";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,7 +27,7 @@ import { usePermissaoModulo } from "@/hooks/usePermissaoModulo";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { useEditorialLines } from "@/hooks/useEditorialLines";
-import { Plus, Link2, Pencil, Loader2, ArrowLeft, Trash2, RotateCcw, FileText, Instagram, KanbanSquare, Eye, Clock, Settings2, Palette, Copy, CalendarDays, X, ChevronDown, History, Hash, Check, Users, Camera, Archive, ArchiveRestore, EyeOff, ArrowLeftRight } from "lucide-react";
+import { Plus, Link2, Pencil, Loader2, ArrowLeft, Trash2, RotateCcw, FileText, Instagram, KanbanSquare, Eye, Clock, Settings2, Palette, Copy, CalendarDays, X, ChevronDown, History, Hash, Check, Users, Camera, Archive, ArchiveRestore, EyeOff, ArrowLeftRight, Send } from "lucide-react";
 import { usePostApprovalComments } from "@/hooks/useApprovals";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { Calendar } from "@/components/ui/calendar";
@@ -144,7 +146,7 @@ function ApprovalHistory({ postId }: { postId: string }) {
               <div key={c.id} className={`rounded-lg border px-2.5 py-2 ${isPraise ? "border-emerald-100 bg-emerald-50" : isClient ? "border-orange-100 bg-orange-50" : "border-primary/15 bg-primary/[0.04]"}`}>
                 <div className="flex items-center justify-between gap-2 mb-0.5">
                   <span className={`text-[0.6875rem] font-body font-bold ${isPraise ? "text-emerald-700" : isClient ? "text-orange-700" : "text-primary"}`}>{isPraise ? "Cliente aprovou" : isClient ? "Cliente" : "Você"}</span>
-                  <span className="text-[0.625rem] font-body text-muted-foreground shrink-0">{fmtDateTimeBR(c.created_at)}</span>
+                  <span className="text-[0.6875rem] font-body text-muted-foreground shrink-0">{fmtDateTimeBR(c.created_at)}</span>
                 </div>
                 <p className="text-[0.78125rem] font-body text-foreground whitespace-pre-wrap leading-relaxed">{c.content}</p>
               </div>
@@ -302,9 +304,9 @@ function TagChips({ ids, catalog, topo }: { ids: string[] | undefined; catalog: 
     // que fazia sentido quando isto morava no rodapé).
     <div className={`flex flex-wrap items-center gap-1 ${topo ? "" : "mt-1.5"}`} title={`Etiquetas internas: ${tags.map((t) => t.name).join(", ")}`}>
       {visiveis.map((t) => (
-        <span key={t.id} className={`text-[0.59375rem] font-body font-bold px-1.5 py-0.5 rounded-full border max-w-[110px] truncate ${TAG_COLOR_CLS[t.color] ?? TAG_COLOR_CLS.slate}`}>{t.name}</span>
+        <span key={t.id} className={`text-[0.6875rem] font-body font-bold px-1.5 py-0.5 rounded-full border max-w-[110px] truncate ${TAG_COLOR_CLS[t.color] ?? TAG_COLOR_CLS.slate}`}>{t.name}</span>
       ))}
-      {resto > 0 && <span className="text-[0.59375rem] font-body font-bold px-1.5 py-0.5 rounded-full border border-border text-muted-foreground">+{resto}</span>}
+      {resto > 0 && <span className="text-[0.6875rem] font-body font-bold px-1.5 py-0.5 rounded-full border border-border text-muted-foreground">+{resto}</span>}
     </div>
   );
 }
@@ -323,7 +325,7 @@ function TagDots({ ids, catalog }: { ids: string[] | undefined; catalog: PostTag
       {visiveis.map((t) => (
         <span key={t.id} aria-hidden className={`h-1.5 w-1.5 rounded-full shrink-0 ${POST_TAG_DOT_CLS[t.color] ?? POST_TAG_DOT_CLS.slate}`} />
       ))}
-      {resto > 0 && <span className="text-[0.5rem] font-body font-bold text-muted-foreground leading-none">+{resto}</span>}
+      {resto > 0 && <span className="text-[0.6875rem] font-body font-bold text-muted-foreground leading-none">+{resto}</span>}
     </span>
   );
 }
@@ -331,7 +333,7 @@ function TagDots({ ids, catalog }: { ids: string[] | undefined; catalog: PostTag
 export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange }: { client: ExternalClient; onBack?: () => void; embedded?: boolean; activeTab?: string; onTabChange?: (t: string) => void }) {
   const { posts, isLoading, create, createDraft, update, remove, moveStatus, setDate, enviarVarios, criarStoryComArquivo, reorderExternalPosts } = useExternalPosts(client.id);
   const qc = useQueryClient();
-  const { agencyOwnerId } = useActiveAccount();
+  const { agencyOwnerId, actingAsTeam } = useActiveAccount();
   // Etiquetas INTERNAS: catálogo da agência + o que cada post tem marcado.
   // Query própria (não entra no select do board) pra que, sem a migration, o
   // board continue abrindo normalmente e só as etiquetas fiquem vazias.
@@ -473,10 +475,22 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
      a lista de colunas e passa pelas mesmas travas do arraste: Arquivados pede
      o motivo, Aprovado pede confirmação e Aguardando confere a mídia. */
   const [movendoCard, setMovendoCard] = useState<string | null>(null);
+  /* COLABORADORA NÃO MARCA APROVADO NEM AJUSTE NA MÃO (Walter, 29/12/2026, pente
+     fino). O banco só deixa a dona da conta fazer isso (posts_guard_approval_decision)
+     e a tela respondia "Erro ao mover o post", sem dizer por quê. Agora explica
+     antes de tentar. */
+  const travadoPraEquipe = (dest: string) => {
+    if (!actingAsTeam || (dest !== "aprovado" && dest !== "ajuste_solicitado")) return false;
+    toast.info(dest === "aprovado" ? "Só a dona da conta marca Aprovado na mão." : "Só a dona da conta marca Ajuste na mão.", {
+      description: "Mande o link pro cliente responder, ou peça pra dona da conta mover o post.",
+    });
+    return true;
+  };
   const moverPara = (post: ExternalPost, dest: ApprovalKey) => {
     setMovendoCard(null);
     const from = (post.approval_status ?? "pendente");
     if (from === dest) return;
+    if (travadoPraEquipe(dest)) return;
     if (dest === "arquivado") { setMotivoArquivo(""); setArquivando(post); return; }
     if (from === "arquivado") void supabase.from("posts").update({ arquivado_em: null, arquivado_de: null } as never).eq("id", post.id);
     if (dest === "aprovado") { setConfirmMove({ id: post.id, status: dest }); return; }
@@ -500,6 +514,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
     const post = posts.find((p) => p.id === r.draggableId);
     if (!post) return;
     const from = (post.approval_status ?? "pendente");
+    if (from !== dest && travadoPraEquipe(dest)) return;
     // Soltar em Arquivados abre a justificativa; nada muda até confirmar.
     if (from !== dest && dest === "arquivado") { setMotivoArquivo(""); setArquivando(post); return; }
     // Saindo de Arquivados: volta pra coluna escolhida e limpa a marca.
@@ -608,7 +623,10 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
 
   // Novo post: cria um RASCUNHO na hora. Assim o post.id já existe e a mídia pode ser
   // anexada de cara (o storage precisa do id). O rascunho não aparece pro cliente.
+  // Com o que o post novo nasceu (dia do calendário, formato do atalho): não conta como preenchido.
+  const nasceuCom = useRef<{ dia: string | null; formato: string }>({ dia: null, formato: "reels" });
   const openNew = async (day?: string, formato?: string) => {
+    nasceuCom.current = { dia: day ?? null, formato: formato ?? "reels" };
     setF({ title: "", platform: "instagram", format: formato ?? "reels", caption: "", hook: "", approval_mode: "fast", script: "", notes: "", scheduled_date: day ?? null, scheduled_time: null, reference_url: null, drive_folder_url: null, editorial_line_id: null });
     setRefLinks([]);
     setInternalTags([]);
@@ -645,12 +663,37 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlParams, posts]);
 
+  /* ATALHO "N" = NOVO POST no computador (Walter, 29/12/2026, pente fino: menos
+     toques na ação do dia; mesmo atalho do Trello e do Linear). Só vale na aba
+     de posts, sem popup aberto e fora de campo de texto. */
+  const abrirNovoRef = useRef<() => void>(() => undefined);
+  abrirNovoRef.current = () => { if (permPost.podeEditar && !formOpen) void openNew(); };
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "n" || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const alvo = e.target as HTMLElement | null;
+      if (alvo && (alvo.isContentEditable || /^(input|textarea|select)$/i.test(alvo.tagName))) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+      if (!document.querySelector('[data-atalho-novo-post]')) return;
+      e.preventDefault();
+      abrirNovoRef.current();
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, []);
+
   // Cancelar um post novo apaga o rascunho (com a mídia que já subiu).
   const closeForm = async () => {
     setFormOpen(false);
     setEnvioPendente(null);
     setMidiasParaSair([]);
-    if (draftId) { await remove.mutateAsync(draftId).catch(() => { /* silencioso */ }); setDraftId(null); }
+    /* Apaga o rascunho CALADO (29/12/2026, pente fino): pelo remove.mutate, cancelar
+       um post novo mostrava "Post removido." pra um post que a pessoa nem criou. */
+    if (draftId) {
+      await supabase.from("posts").delete().eq("id", draftId).then(undefined, () => undefined);
+      invalidatePostsEverywhere(qc, agencyOwnerId, client.id);
+      setDraftId(null);
+    }
     setEditing(null);
   };
 
@@ -661,8 +704,10 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
     if ((f.title ?? "").trim() || (f.caption ?? "").trim() || (f.hook ?? "").trim() || (f.script ?? "").trim()) return true;
     if (refLinks.some((l) => l.trim())) return true;
     if (internalTags.length > 0) return true;
-    if (f.scheduled_date || f.scheduled_time) return true;
-    if (f.platform !== "instagram" || f.format !== "reels") return true;
+    /* 29/12/2026 (pente fino): abrir pelo dia do calendário ou pelo atalho de
+       story já pedia "Sair sem salvar?" sem a pessoa ter digitado nada. */
+    if ((f.scheduled_date ?? null) !== nasceuCom.current.dia || f.scheduled_time) return true;
+    if (f.platform !== "instagram" || f.format !== nasceuCom.current.formato) return true;
     const media = draftId ? qc.getQueryData(["criapost-media", draftId]) : null;
     if (Array.isArray(media) && media.length > 0) return true;
     return false;
@@ -960,7 +1005,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                   {praPuxar > 0 && <span className="rounded-full bg-primary text-primary-foreground text-[0.6875rem] font-bold px-1.5 min-w-[20px] text-center">{praPuxar}</span>}
                 </Button>
               )}
-              {permPost.podeEditar && <Button onClick={() => openNew()}><Plus className="h-4 w-4 mr-1.5" /> Novo post</Button>}
+              {permPost.podeEditar && <Button data-atalho-novo-post title="Novo post (tecla N)" onClick={() => openNew()}><Plus className="h-4 w-4 mr-1.5" /> Novo post</Button>}
               {!permPost.podeEditar && !permPost.carregando && <span className="self-center text-[0.71875rem] font-body text-muted-foreground">Seu acesso aqui é só pra ver.</span>}
             </div>
           </div>
@@ -1056,7 +1101,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
           <p className="text-xs text-muted-foreground font-body mt-1">{filterActive ? "Ajuste o período/formato ou toque em Limpar." : "Crie um post: ele nasce em Produção. Quando estiver pronto, libere pro cliente (Aguardando)."}</p>
         </div>
       ) : (
-        <DragDropContext onDragEnd={handleApprovalDragEnd}>
+        <DragDropContext onDragStart={() => vibrar("medio")} onDragEnd={(r) => { vibrar("leve"); handleApprovalDragEnd(r); }}>
           {/* ATALHO DAS COLUNAS NO CELULAR (28/12/2026). Uma coluna por tela:
               pra achar o que o cliente pediu de ajuste era arrastar o quadro de
               lado sem saber quantas colunas faltavam. Cada pílula mostra a
@@ -1071,7 +1116,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                     const alvo = quadro?.querySelector<HTMLElement>(`[data-coluna="${colKey}"]`);
                     if (quadro && alvo) quadro.scrollTo({ left: alvo.offsetLeft - quadro.offsetLeft - 4, behavior: "smooth" });
                   }}
-                  className={`shrink-0 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-body font-bold ${n === 0 ? "border-border text-muted-foreground" : "border-transparent tom-claro"}`}
+                  className={`shrink-0 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-xs font-body font-bold ${n === 0 ? "border-border text-muted-foreground" : "border-transparent tom-claro"}`}
                   style={tomVars(TOM_COLUNA[colKey])}>
                   <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: TOM_VISUAL[TOM_COLUNA[colKey]].forte }} />
                   {STATUS[colKey].label}
@@ -1122,7 +1167,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                               return (
                                 <div className="flex flex-wrap items-center gap-1 mb-1.5">
                                   {el && (
-                                    <span className="inline-flex items-center gap-1 text-[0.5625rem] font-bold px-1.5 py-0.5 rounded-full"
+                                    <span className="inline-flex items-center gap-1 text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full"
                                       style={{ background: `${el.color}1f`, color: el.color }}>
                                       <span className="w-1.5 h-1.5 rounded-full" style={{ background: el.color }} />{el.name}
                                     </span>
@@ -1131,7 +1176,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                                 </div>
                               );
                             })()}
-                            <span className="text-[0.625rem] font-body font-bold uppercase tracking-wide"><span style={formatColorVars(p.format)} className={FORMAT_TEXT_CLASS}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span> <span className="text-muted-foreground">· {nomeRede(p.platform)}</span></span>
+                            <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wide"><span style={formatColorVars(p.format)} className={FORMAT_TEXT_CLASS}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span> <span className="text-muted-foreground">· {nomeRede(p.platform)}</span></span>
                             <SeloPublicacaoIg status={p.publish_status} autoPublish={p.auto_publish} className="ml-1.5" />
                             <p className="font-body font-extrabold text-[0.84375rem] leading-snug text-foreground line-clamp-2 mt-1">{p.title}</p>
                             {p.assignee_id && (() => {
@@ -1139,10 +1184,10 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                               const et = ETAPA_PARCEIRO[p.producao_status ?? "aguardando"];
                               return (
                                 <span className="mt-1 inline-flex items-center gap-1 max-w-full">
-                                  <span className="text-[0.625rem] font-body font-semibold text-muted-foreground truncate">
+                                  <span className="text-[0.6875rem] font-body font-semibold text-muted-foreground truncate">
                                     {quem ? `${quem.nome.split(" ")[0]} (${ROTULO_PAPEL[quem.role] ?? quem.role})` : "Parceiro"}
                                   </span>
-                                  {et && <span className={`text-[0.5625rem] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${et.cls}`}>{et.txt}</span>}
+                                  {et && <span className={`text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${et.cls}`}>{et.txt}</span>}
                                 </span>
                               );
                             })()}
@@ -1174,7 +1219,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                               <div className="mt-2 text-xs font-body text-orange-700 bg-orange-50 border border-orange-100 rounded-lg px-2.5 py-1.5" title={p.last_comment}>
                                 <span className="font-bold">Cliente pediu um ajuste</span>
                                 <p className="line-clamp-2 opacity-90 mt-0.5">{p.last_comment}</p>
-                                <span className="text-[0.65625rem] font-bold underline">Abrir pra ver o ajuste completo</span>
+                                <span className="text-[0.6875rem] font-bold underline">Abrir pra ver o ajuste completo</span>
                               </div>
                             )}
                             {/* Reenviado: o card não "esquece" que teve ajuste (Gabriela, 28/12/2026). */}
@@ -1198,10 +1243,10 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                               return (
                                 <div className="mt-2 space-y-1">
                                   {seen && (
-                                    <p className="flex items-center gap-1 text-[0.625rem] font-body font-semibold text-sky-700"><Eye className="h-3 w-3 shrink-0" /> Visto pelo cliente {relTimeBR(portalViewedAt!)}</p>
+                                    <p className="flex items-center gap-1 text-[0.6875rem] font-body font-semibold text-sky-700"><Eye className="h-3 w-3 shrink-0" /> Visto pelo cliente {relTimeBR(portalViewedAt!)}</p>
                                   )}
                                   {wait > 3 && (
-                                    <p className="flex items-center gap-1 text-[0.625rem] font-body font-bold text-amber-600"><Clock className="h-3 w-3 shrink-0" /> Esperando há {wait} dias</p>
+                                    <p className="flex items-center gap-1 text-[0.6875rem] font-body font-bold text-amber-600"><Clock className="h-3 w-3 shrink-0" /> Esperando há {wait} dias</p>
                                   )}
                                 </div>
                               );
@@ -1219,6 +1264,14 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                               (28/12/2026). O de setas move de coluna sem arrastar. */}
                           <div className="flex flex-col gap-1 shrink-0 -mr-1 md:mr-0">
                             <Button variant="ghost" size="sm" className="hidden md:inline-flex h-7 w-7 p-0" onClick={(e) => { e.stopPropagation(); openEdit(p); }} aria-label="Editar"><Pencil className="h-3.5 w-3.5" /></Button>
+                            {/* ENVIAR PRO CLIENTE NUM TOQUE (Walter, 29/12/2026, pente fino): é a ação
+                                do dia em Produção e em Ajuste. Antes eram dois toques (setas, depois
+                                a coluna). Passa pela mesma conferência de mídia do mover. */}
+                            {permPost.podeEditar && (colKey === "em_producao" || colKey === "ajuste_solicitado") && (
+                              <Button variant="ghost" size="sm" className="h-11 w-11 md:h-7 md:w-7 p-0 text-primary" title={colKey === "ajuste_solicitado" ? "Reenviar pro cliente" : "Enviar pro cliente"}
+                                onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); moverPara(p, "pendente"); }}
+                                aria-label={colKey === "ajuste_solicitado" ? "Reenviar pro cliente" : "Enviar pro cliente"}><Send className="h-4 w-4 md:h-3.5 md:w-3.5" /></Button>
+                            )}
                             {permPost.podeEditar && (
                               <Popover open={movendoCard === p.id} onOpenChange={(o) => setMovendoCard(o ? p.id : null)}>
                                 <PopoverTrigger asChild>
@@ -1250,7 +1303,7 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
                       )}
                       </Draggable>
                     ))}
-                    {colPosts.length === 0 && <div className="text-center py-10 text-muted-foreground/40 text-[0.625rem]">vazio</div>}
+                    {colPosts.length === 0 && <div className="text-center py-10 text-muted-foreground/40 text-[0.6875rem]">vazio</div>}
                     {dropP.placeholder}
                   </div>
                   )}
@@ -1793,7 +1846,7 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
       </div>
 
       <div className="hidden lg:grid lg:grid-cols-7 gap-2 mb-1">
-        {CAL_WD.map((w) => <p key={w} className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">{w}</p>)}
+        {CAL_WD.map((w) => <p key={w} className="text-[0.6875rem] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">{w}</p>)}
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
@@ -1817,7 +1870,7 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
                 <span className={`text-sm font-display font-bold ${isToday ? "text-primary" : "text-foreground"}`}>
                   {d.getDate()}
                   {/* No celular o cabeçalho de dias da semana some: o dia vai junto do número. */}
-                  <span className="lg:hidden ml-1 text-[0.625rem] font-body font-semibold uppercase text-muted-foreground">{CAL_WD[d.getDay()]}</span>
+                  <span className="lg:hidden ml-1 text-[0.6875rem] font-body font-semibold uppercase text-muted-foreground">{CAL_WD[d.getDay()]}</span>
                 </span>
                 {onNewAt && <button onClick={(e) => { e.stopPropagation(); onNewAt(iso); }} className="grid place-items-center h-7 w-7 -mr-1 text-muted-foreground hover:text-primary" aria-label="Novo post neste dia"><Plus className="h-3.5 w-3.5" /></button>}
               </div>
@@ -1825,7 +1878,7 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
                 const feita = c.status === "concluida";
                 return (
                   <span key={i} title={`Captação${c.capture_time ? ` às ${c.capture_time.slice(0, 5)}` : ""}${feita ? " (gravada)" : ""}`}
-                    className={`flex items-center gap-1 rounded-md px-1.5 py-[1px] text-[0.59375rem] font-body font-bold leading-4 truncate ${feita ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-emerald-600 text-white"}`}>
+                    className={`flex items-center gap-1 rounded-md px-1.5 py-[1px] text-[0.6875rem] font-body font-bold leading-4 truncate ${feita ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-emerald-600 text-white"}`}>
                     <Camera className="h-2.5 w-2.5 shrink-0" />
                     <span className="truncate">Captação{c.capture_time ? ` ${c.capture_time.slice(0, 5).replace(":00", "h")}` : ""}</span>
                   </span>
@@ -1846,7 +1899,7 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
                     style={{ ...formatColorVars(p.format), borderLeftWidth: 3 }}
                     className={`relative block w-full min-w-0 overflow-hidden rounded-lg border border-border ${FORMAT_BORDER_CLASS} bg-card px-1.5 py-1 text-left hover:bg-muted/40 transition-shadow cursor-grab active:cursor-grabbing ${dragId === p.id || mover.arraste?.id === p.id ? "opacity-50 shadow-lg" : ""}`}>
                     <span className="flex items-center gap-1 min-w-0">
-                      <span className={`shrink-0 text-[0.5625rem] font-body font-bold px-1.5 py-0.5 rounded-full ${st?.cls ?? ""}`}>{st?.label ?? "Pendente"}</span>
+                      <span className={`shrink-0 text-[0.6875rem] font-body font-bold px-1.5 py-0.5 rounded-full ${st?.cls ?? ""}`}>{st?.label ?? "Pendente"}</span>
                       {/* Com alguém da equipe: pílula violeta com o primeiro nome
                           (a cor de "parceiro" no app todo). Entregue fica verde. */}
                       {p.assignee_id && !semNomes && (() => {
@@ -1854,7 +1907,7 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
                         const entregue = p.producao_status === "entregue";
                         return (
                           <span title={quem ? `Com ${quem.nome}${entregue ? " (entregue)" : ""}` : "Com parceiro"}
-                            className={`min-w-0 inline-flex items-center gap-0.5 text-[0.5625rem] font-body font-bold px-1.5 py-0.5 rounded-full ${entregue ? "bg-green-600 text-white" : "bg-violet-600 text-white"}`}>
+                            className={`min-w-0 inline-flex items-center gap-0.5 text-[0.6875rem] font-body font-bold px-1.5 py-0.5 rounded-full ${entregue ? "bg-green-600 text-white" : "bg-violet-600 text-white"}`}>
                             <Users className="h-2.5 w-2.5 shrink-0" />
                             <span className="truncate">{quem ? quem.nome.split(" ")[0] : "Parceiro"}</span>
                           </span>
@@ -1865,7 +1918,7 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
                     {/* Formato e etiquetas na MESMA linha: a célula é apertada, então
                         a etiqueta entra como bolinha colorida (nome no tooltip). */}
                     <span className="flex items-center gap-1 min-w-0">
-                      <span className={`text-[0.5625rem] font-body font-bold uppercase truncate ${FORMAT_TEXT_CLASS}`}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span>
+                      <span className={`text-[0.6875rem] font-body font-bold uppercase truncate ${FORMAT_TEXT_CLASS}`}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span>
                       <TagDots ids={tagsByPost[p.id]} catalog={tagCatalog} />
                     </span>
                     {/* Mesmo selo do quadro (Walter, 04/11/2026: "no quadro aparece
@@ -1897,7 +1950,7 @@ function PostsCalendar({ posts, captacoes = [], onOpen, onNewAt, onMove, tagsByP
                 className={`rounded-lg border border-border ${FORMAT_BORDER_CLASS} bg-card px-2 py-1.5 text-left hover:bg-muted/40 transition-shadow cursor-grab active:cursor-grabbing ${dragId === p.id ? "opacity-50 shadow-lg" : ""}`}>
                 <p className="text-[0.6875rem] font-body font-semibold text-foreground truncate max-w-[160px]">{p.title}</p>
                 <span className="flex items-center gap-1 min-w-0">
-                  <span className={`text-[0.5625rem] font-body font-bold uppercase ${FORMAT_TEXT_CLASS}`}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span>
+                  <span className={`text-[0.6875rem] font-body font-bold uppercase ${FORMAT_TEXT_CLASS}`}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? cap(p.format)}</span>
                   <TagDots ids={tagsByPost[p.id]} catalog={tagCatalog} />
                 </span>
               </button>

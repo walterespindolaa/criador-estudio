@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { RotateCcw, ChevronRight, CalendarRange, Link2, Users, Package, Inbox, CheckCircle2, ExternalLink } from "lucide-react";
+import { RotateCcw, ChevronRight, CalendarRange, Link2, Users, Package, Inbox, CheckCircle2, ExternalLink, Copy } from "lucide-react";
 import { ManagerSectionTitle } from "@/components/accounts/ManagerSectionTitle";
 import { AcoesDeRevisao } from "@/components/accounts/RevisaoDaEntrega";
 import { useActiveAccount } from "@/contexts/AccountContext";
@@ -55,6 +55,8 @@ type PendItem = {
   onClick?: () => void;
   /** Cliente inativo: fica fora da contagem e da lista, a não ser que peça pra ver. */
   inativo?: boolean;
+  /** Cliente do portal: habilita o "Copiar link" na linha (cobrar quem está parado). */
+  linkDe?: string;
 };
 
 const TYPE_META: Record<PendType, { label: string; icon: typeof Link2 }> = {
@@ -87,7 +89,7 @@ function Capa({ format, url, className }: { format: string | null; url: string |
   if (url) return <img src={url} alt="" loading="lazy" className={cn("object-cover bg-muted", className)} />;
   return (
     <span style={formatColorVars(format)}
-      className={cn("grid place-items-center text-[0.625rem] font-body font-bold uppercase tracking-wide", FORMAT_CHIP_SOFT_CLASS, className)}>
+      className={cn("grid place-items-center text-[0.6875rem] font-body font-bold uppercase tracking-wide", FORMAT_CHIP_SOFT_CLASS, className)}>
       {rotuloFormato(format)}
     </span>
   );
@@ -97,19 +99,26 @@ export default function Aprovacoes() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { agencyOwnerId, setActiveAccount } = useActiveAccount();
-  const [aba, setAba] = useState<Aba>("voce");
+  /* LEMBRA A ABA (Walter, 29/12/2026, pente fino): quem cobra cliente todo dia
+     voltava sempre pra "Com você" e tocava de novo em "Com o cliente". */
+  const [aba, setAbaEstado] = useState<Aba>(() => {
+    try { return localStorage.getItem("aprovacoes:aba") === "cliente" ? "cliente" : "voce"; } catch { return "voce"; }
+  });
+  const setAba = (a: Aba) => { setAbaEstado(a); try { localStorage.setItem("aprovacoes:aba", a); } catch { /* sem storage, segue */ } };
   const [filter, setFilter] = useState<PendType | null>(null);
   const [selKey, setSelKey] = useState<string | null>(null);
   const assumir = useAssumirRevisao();
 
   // ── Fontes de dados (hooks existentes) ────────────────────────────────────
-  const { clients } = useExternalClients();
-  const { data: extPosts = [] } = useAllExternalPosts();
+  const { clients, copyLink } = useExternalClients();
+  const { data: extPosts = [], isLoading: carregandoPosts } = useAllExternalPosts();
   const { cronogramas } = useCronogramas();
   const { items: approvalItems } = useManagerApprovalItems();
   const { pending: pendingMaterials } = useManagerPendingMaterials();
   const { data: crmClients = [] } = useCrmClients();
-  const { praRevisar } = useEntregasPraRevisar();
+  const { praRevisar, isLoading: carregandoEntregas } = useEntregasPraRevisar();
+  // Sem isto a tela dizia "Nada esperando você" enquanto ainda buscava (29/12/2026).
+  const carregando = carregandoPosts || carregandoEntregas;
 
   const extById = useMemo(() => {
     const m = new Map<string, { name: string; crmId: string | null; ativo: boolean }>();
@@ -157,6 +166,7 @@ export default function Aprovacoes() {
         dias: ajuste ? undefined : diasDesde(p.approval_updated_at ?? p.created_at),
         to: crmId ? `/socialmidia/clientes/${crmId}/posts?post=${p.id}` : "/socialmidia/criapost",
         inativo: info ? (!info.ativo || (!!crmId && crmInativo.has(crmId))) : false,
+        linkDe: ajuste ? undefined : p.external_client_id,
       });
     }
     // 3. Cronogramas aguardando o cliente.
@@ -235,24 +245,37 @@ export default function Aprovacoes() {
     </span>
   ) : null;
 
-  // Linha simples (item que abre outra tela).
-  const linha = (it: PendItem, sel = false) => (
-    <button key={it.key} type="button" onClick={() => (it.peca ? setSelKey(it.key) : abrir(it))}
-      className={cn("flex min-h-[64px] w-full items-center gap-3 border-b border-border px-3.5 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/40",
+  /* Linha simples (item que abre outra tela). `naLista` = computador, onde a
+     peça abre no painel ao lado; no celular não existe painel, então a peça abre
+     o post (29/12/2026: tocar numa peça em grupo misto não fazia nada).
+     "Copiar link" (29/12/2026, pente fino): cobrar o cliente parado sem entrar
+     na ficha dele. Padrão do Trello e do Linear: a ação do dia fica na linha. */
+  const linha = (it: PendItem, sel = false, naLista = false) => (
+    <div key={it.key}
+      className={cn("flex min-h-[64px] w-full items-center border-b border-border transition-colors last:border-b-0 hover:bg-muted/40",
         sel && "bg-primary/10 shadow-[inset_3px_0_0_hsl(var(--primary))]")}>
-      {it.peca
-        ? <Capa format={it.peca.format} url={capaDe(it.peca.id)} className="h-12 w-10 shrink-0 rounded-lg" />
-        : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-sm font-display font-bold text-primary">{initial(it.clientName)}</span>}
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.875rem] font-body font-bold text-foreground">{it.title}</span>
-        <span className="block truncate text-[0.75rem] font-body text-muted-foreground">
-          <b className="font-bold text-foreground">{it.clientName}</b>{it.sub ? ` · ${it.sub}` : ""}
+      <button type="button" onClick={() => (it.peca && naLista ? setSelKey(it.key) : abrir(it))}
+        className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 px-3.5 py-3 text-left">
+        {it.peca
+          ? <Capa format={it.peca.format} url={capaDe(it.peca.id)} className="h-12 w-10 shrink-0 rounded-lg" />
+          : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-sm font-display font-bold text-primary">{initial(it.clientName)}</span>}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[0.875rem] font-body font-bold text-foreground">{it.title}</span>
+          <span className="block truncate text-[0.75rem] font-body text-muted-foreground">
+            <b className="font-bold text-foreground">{it.clientName}</b>{it.sub ? ` · ${it.sub}` : ""}
+          </span>
+          {it.quote && <span className="mt-0.5 block truncate text-[0.75rem] font-body italic text-muted-foreground">"{it.quote}"</span>}
         </span>
-        {it.quote && <span className="mt-0.5 block truncate text-[0.75rem] font-body italic text-muted-foreground">"{it.quote}"</span>}
-      </span>
-      {tag(it)}
-      {!it.peca && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
-    </button>
+        {tag(it)}
+        {!(it.peca && naLista) && !it.linkDe && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
+      </button>
+      {it.linkDe && (
+        <button type="button" onClick={() => void copyLink(it.linkDe!)} aria-label={`Copiar o link de aprovação de ${it.clientName}`} title="Copiar o link de aprovação"
+          className="mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+          <Copy className="h-4 w-4" />
+        </button>
+      )}
+    </div>
   );
 
   // Agrupa por tipo, na ordem fixa, pros títulos de seção.
@@ -282,7 +305,7 @@ export default function Aprovacoes() {
           const on = filtroValido === t;
           return (
             <button key={t ?? "todos"} type="button" onClick={() => setFilter(t)} aria-pressed={on}
-              className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[0.8125rem] font-body font-bold transition-colors",
+              className={cn("inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[0.8125rem] font-body font-bold transition-colors md:h-9",
                 on ? "border-foreground bg-foreground text-background" : "border-[var(--borda-criador)] bg-card text-muted-foreground hover:text-foreground")}>
               {t ? TYPE_META[t].label : "Tudo"} <span className={on ? "text-background" : "text-foreground"}>{n}</span>
             </button>
@@ -290,7 +313,11 @@ export default function Aprovacoes() {
         })}
       </div>
 
-      {visible.length === 0 ? (
+      {carregando && visible.length === 0 ? (
+        <div data-tour="aprov-lista" className="mt-4 space-y-2.5" aria-busy="true" aria-label="Carregando as aprovações">
+          {[0, 1, 2].map((i) => <div key={i} className="h-[72px] animate-pulse rounded-[22px] bg-muted" />)}
+        </div>
+      ) : visible.length === 0 ? (
         <div data-tour="aprov-lista" className="mt-4 rounded-2xl border border-dashed border-border bg-card/40 p-10 text-center">
           <Inbox className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />
           <p className="text-sm font-body font-medium text-foreground">
@@ -312,10 +339,13 @@ export default function Aprovacoes() {
                 <p className="mb-2 mt-5 px-0.5 text-[0.8125rem] font-display font-extrabold uppercase tracking-wider text-muted-foreground">
                   {TYPE_META[g.t].label} <span className="font-body text-[0.6875rem] normal-case tracking-normal">{g.itens.length}</span>
                 </p>
-                {g.itens[0].peca ? (
+                {/* POR ITEM, NÃO PELO PRIMEIRO DO GRUPO (29/12/2026, pente fino): "Ajuste
+                    do cliente" mistura peça da equipe com post por link. Decidir pelo
+                    primeiro quebrava a tela (it.peca vazio) ou deixava a peça sem ação. */}
+                {g.itens.some((it) => it.peca) && (
                   <div className="space-y-2.5">
-                    {g.itens.map((it) => (
-                      <div key={it.key} className="rounded-[20px] border border-border bg-card p-3">
+                    {g.itens.filter((it) => it.peca).map((it) => (
+                      <div key={it.key} className="rounded-[22px] border border-border bg-card p-3">
                         <button type="button" onClick={() => abrir(it)} className="flex w-full gap-3 text-left">
                           <Capa format={it.peca!.format} url={capaDe(it.peca!.id)} className="h-20 w-16 shrink-0 rounded-xl" />
                           <span className="min-w-0 flex-1">
@@ -329,8 +359,9 @@ export default function Aprovacoes() {
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <div className="cartao-criador">{g.itens.map((it) => linha(it))}</div>
+                )}
+                {g.itens.some((it) => !it.peca) && (
+                  <div className={cn("cartao-criador", g.itens.some((it) => it.peca) && "mt-2.5")}>{g.itens.filter((it) => !it.peca).map((it) => linha(it))}</div>
                 )}
               </section>
             ))}
@@ -347,7 +378,7 @@ export default function Aprovacoes() {
                     {TYPE_META[g.t].label} <span className="font-body text-[0.6875rem] normal-case tracking-normal">{g.itens.length}</span>
                   </p>
                   <div className="cartao-criador mb-4">
-                    {g.itens.map((it) => linha(it, it.key === selecionada?.key))}
+                    {g.itens.map((it) => linha(it, it.key === selecionada?.key, true))}
                   </div>
                 </section>
               ))}

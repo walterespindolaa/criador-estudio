@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { vibrar } from "@/lib/vibrar";
 import {
   DragDropContext, Droppable, Draggable,
   type DropResult, type DraggableProvidedDragHandleProps, type DraggableProvidedDraggableProps,
@@ -33,6 +34,8 @@ import { brlReais } from "@/lib/money";
 import { ROTULO_PAPEL, useMeusParceiros } from "@/hooks/useParceiro";
 import { TIPO_MATERIAL, useDelegarMaterial } from "@/hooks/useMaterialParceiro";
 import { MaterialAbertoDialog } from "@/components/parceiro/MaterialAbertoDialog";
+// Walter, 29/12/2026 (pente fino): anexo vem do link público do cliente, então o endereço passa pelo filtro antes de virar link.
+import { hrefSeguro } from "@/lib/href-seguro";
 
 /* Tipos que aparecem no seletor (Gabriela, 29/09/2026: "apresentação, cartão
    de visita, flyer e etc"). O tipo vai pro card do parceiro, que sabe na hora
@@ -280,7 +283,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
         <p className="text-sm text-muted-foreground font-body py-10 text-center">Não consegui carregar os materiais.</p>
       ) : (
         // Mobile-first: colunas empilham; a partir de md vira kanban horizontal com scroll.
-        <DragDropContext onDragEnd={onDragEnd}>
+        <DragDropContext onDragStart={() => vibrar("medio")} onDragEnd={(r) => { vibrar("leve"); onDragEnd(r); }}>
           {/* Clicar no vazio e arrastar pro lado rola o board (só mouse, e só no
               md+ onde ele vira kanban horizontal: no mobile não há o que rolar). */}
           <div ref={boardRef} className="flex flex-col gap-4 md:flex-row md:gap-3 md:overflow-x-auto md:pb-2 md:-mx-1 md:px-1">
@@ -394,7 +397,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
                   <ul className="space-y-1">
                     {entregasDaUltimaRodada(editing).map((a, i) => (
                       <li key={i}>
-                        <a href={a.url} target="_blank" rel="noopener noreferrer"
+                        <a href={hrefSeguro(a.url)} target="_blank" rel="noopener noreferrer"
                           className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-[0.75rem] font-body font-semibold text-foreground hover:text-green-700 hover:underline">
                           {a.kind === "link" ? <Link2 className="h-4 w-4 shrink-0 text-green-700" /> : <FileText className="h-4 w-4 shrink-0 text-green-700" />}
                           <span className="min-w-0 flex-1 truncate">{a.name || "Entrega"}</span>
@@ -412,7 +415,7 @@ export function MateriaisBoard({ clientId, clientName }: { clientId: string; cli
                       {a.kind === "drive"
                         ? <Link2 className="h-4 w-4 text-muted-foreground shrink-0" />
                         : <FileText className="h-4 w-4 text-muted-foreground shrink-0" />}
-                      <a href={a.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 text-[0.75rem] font-body text-foreground truncate hover:text-primary hover:underline">
+                      <a href={hrefSeguro(a.url)} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 text-[0.75rem] font-body text-foreground truncate hover:text-primary hover:underline">
                         {a.name}
                       </a>
                       <button type="button" onClick={() => removeAttachment(i)} aria-label="Remover anexo"
@@ -520,12 +523,12 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
         <div className="min-w-0 flex items-center gap-1.5">
           <DragGrip handleProps={handleProps} />
           {atts.length > 0 && (
-            <span className="inline-flex items-center gap-1 text-[0.625rem] font-body font-bold uppercase tracking-wide text-primary bg-primary/10 rounded-md px-1.5 py-0.5">
+            <span className="inline-flex items-center gap-1 text-[0.6875rem] font-body font-bold uppercase tracking-wide text-primary bg-primary/10 rounded-md px-1.5 py-0.5">
               <Paperclip className="h-3 w-3" /> {atts.length} {atts.length > 1 ? "anexos" : "anexo"}
             </span>
           )}
           {entregues.length > 0 && (
-            <span className="inline-flex items-center gap-1 text-[0.625rem] font-body font-bold uppercase tracking-wide text-green-700 bg-green-100 rounded-md px-1.5 py-0.5 dark:bg-green-500/15 dark:text-green-400">
+            <span className="inline-flex items-center gap-1 text-[0.6875rem] font-body font-bold uppercase tracking-wide text-green-700 bg-green-100 rounded-md px-1.5 py-0.5 dark:bg-green-500/15 dark:text-green-400">
               <PackageCheck className="h-3 w-3" /> {entregues.length} {entregues.length > 1 ? "entregues" : "entregue"}
             </span>
           )}
@@ -562,14 +565,14 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
         <div className="mt-2 space-y-1">
           {atts.slice(0, 3).map((a, i) => (
             // stopPropagation: abrir o anexo NÃO pode abrir o editor do material.
-            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
+            <a key={i} href={hrefSeguro(a.url)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
               className="flex items-center gap-1.5 text-[0.6875rem] font-body text-muted-foreground hover:text-primary hover:underline">
               {a.kind === "drive" ? <Link2 className="h-3 w-3 shrink-0" /> : <FileText className="h-3 w-3 shrink-0" />}
               <span className="truncate">{a.name}</span>
               <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-60" />
             </a>
           ))}
-          {atts.length > 3 && <p className="text-[0.625rem] font-body text-muted-foreground">+{atts.length - 3} anexo(s)</p>}
+          {atts.length > 3 && <p className="text-[0.6875rem] font-body text-muted-foreground">+{atts.length - 3} anexo(s)</p>}
         </div>
       )}
       {/* A ENTREGA DO PARCEIRO NO CARD (Walter, 01/12/2026: "uma arte que a
@@ -579,14 +582,14 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
       {entregues.length > 0 && (
         <div className="mt-2 space-y-1">
           {entregues.slice(0, 3).map((a, i) => (
-            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
+            <a key={i} href={hrefSeguro(a.url)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
               className="flex items-center gap-1.5 text-[0.6875rem] font-body font-semibold text-green-700 hover:underline dark:text-green-400">
               {a.kind === "link" ? <Link2 className="h-3 w-3 shrink-0" /> : <FileText className="h-3 w-3 shrink-0" />}
               <span className="truncate">{a.name || "Entrega"}</span>
               <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-60" />
             </a>
           ))}
-          {entregues.length > 3 && <p className="text-[0.625rem] font-body text-muted-foreground">+{entregues.length - 3} entregue(s)</p>}
+          {entregues.length > 3 && <p className="text-[0.6875rem] font-body text-muted-foreground">+{entregues.length - 3} entregue(s)</p>}
         </div>
       )}
       {/* RESPOSTA DO CLIENTE NO LINK DE PEDIDOS (Walter, 02/12/2026). Fica no
@@ -600,7 +603,7 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
       )}
       <div className="flex items-center gap-2 flex-wrap mt-2.5">
         {fromClient && (
-          <span className="inline-flex items-center gap-1 text-[0.625rem] font-body font-bold text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-1.5 py-0.5">
+          <span className="inline-flex items-center gap-1 text-[0.6875rem] font-body font-bold text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-1.5 py-0.5">
             <User className="h-3 w-3" /> Pedido do cliente
           </span>
         )}
@@ -610,7 +613,7 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
           </span>
         )}
         {m.kind && m.kind !== "arte_avulsa" && TIPO_MATERIAL[m.kind] && (
-          <span className="text-[0.625rem] font-body font-bold rounded-md px-1.5 py-0.5 bg-muted text-muted-foreground">{TIPO_MATERIAL[m.kind]}</span>
+          <span className="text-[0.6875rem] font-body font-bold rounded-md px-1.5 py-0.5 bg-muted text-muted-foreground">{TIPO_MATERIAL[m.kind]}</span>
         )}
       </div>
       {/* COM O PARCEIRO: quem, em que etapa, e o atalho pra entrega e a
@@ -620,18 +623,18 @@ function MaterialCard({ m, onEdit, onRemove, onMove, innerRef, draggableProps, h
           m.producao_status === "entregue" && !["em_aprovacao", "aprovado", "finalizado"].includes(m.status)
             ? "border-green-300 bg-green-50" : "border-violet-200 bg-violet-50/60")}>
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="w-5 h-5 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.5625rem] font-bold shrink-0">
+            <span className="w-5 h-5 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.6875rem] font-bold shrink-0">
               {(parceiroNome ?? "P").charAt(0).toUpperCase()}
             </span>
             <span className="text-[0.71875rem] font-body font-semibold text-foreground truncate max-w-[110px]">{parceiroNome?.split(" ")[0] ?? "Parceiro"}</span>
             {m.producao_status && ETAPA_PARCEIRO[m.producao_status] && (
-              <span className={cn("text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full", ETAPA_PARCEIRO[m.producao_status].cls)}>
+              <span className={cn("text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full", ETAPA_PARCEIRO[m.producao_status].cls)}>
                 {ETAPA_PARCEIRO[m.producao_status].txt}
               </span>
             )}
             {m.cache_parceiro != null && Number(m.cache_parceiro) > 0
-              ? <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-green-50 text-green-800 border border-green-200">{brlReais(Number(m.cache_parceiro))}</span>
-              : <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">sem cachê</span>}
+              ? <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full bg-green-50 text-green-800 border border-green-200">{brlReais(Number(m.cache_parceiro))}</span>
+              : <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">sem cachê</span>}
           </div>
           {onAbrir && (
             <button type="button" onClick={(e) => { e.stopPropagation(); onAbrir(); }}

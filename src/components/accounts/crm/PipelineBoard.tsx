@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { vibrar } from "@/lib/vibrar";
 import { Plus, DollarSign, Trash2, Target, ListTodo, CheckCircle2, Circle, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -160,7 +161,7 @@ export function PipelineBoard() {
         <Button size="sm" onClick={() => { setEditLead(null); setDialogOpen(true); }}><Plus className="h-3.5 w-3.5 mr-1.5" /> Novo lead</Button>
       </div>
 
-      <DragDropContext onDragEnd={handleDragEnd}>
+      <DragDropContext onDragStart={() => vibrar("medio")} onDragEnd={(r) => { vibrar("leve"); handleDragEnd(r); }}>
       {/* Clicar no vazio e arrastar pro lado rola o pipeline (só mouse).
           kanban-scroll: barrinha fina SEMPRE visível no desktop (mesma pista dos
           outros kanbans), pra quem não descobre o arrasto ter como rolar. */}

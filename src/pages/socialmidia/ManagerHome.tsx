@@ -378,7 +378,7 @@ function ManagerHomeSocialMidia() {
               </span>
             </AroInsta>
             <span className="min-w-0 flex-1">
-              <span className="block text-[0.625rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">Continuar de onde parou</span>
+              <span className="block text-[0.6875rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">Continuar de onde parou</span>
               <span className="block max-w-[180px] truncate text-[0.875rem] font-body font-extrabold">{lastClient.name}</span>
             </span>
             <ArrowRight className="h-4 w-4 shrink-0 text-primary" />
@@ -441,10 +441,10 @@ function ManagerHomeSocialMidia() {
                       </AroInsta>
                       <span className="w-full truncate text-[0.75rem] font-body font-bold leading-tight text-foreground">{nome}</span>
                       {h && (
-                        <span className={cn("max-w-full truncate rounded-full px-2 py-0.5 text-[0.65625rem] font-body leading-tight",
+                        <span className={cn("max-w-full truncate rounded-full px-2 py-0.5 text-[0.6875rem] font-body leading-tight",
                           pend ? "bg-[#FFCF03] font-extrabold text-[#0A0A0A]" : "font-bold text-muted-foreground")}>{h.reason}</span>
                       )}
-                      <span className={cn("text-[0.625rem] font-body font-bold", c.cria_owner_id ? "text-primary" : "text-muted-foreground")}>{c.cria_owner_id ? "Usa o Cria" : "Aprova por link"}</span>
+                      <span className={cn("text-[0.6875rem] font-body font-bold", c.cria_owner_id ? "text-primary" : "text-muted-foreground")}>{c.cria_owner_id ? "Usa o Cria" : "Aprova por link"}</span>
                     </button>
                   </TooltipTrigger>
                   {h && <TooltipContent>{h.reason}</TooltipContent>}
@@ -495,7 +495,7 @@ function ManagerHomeSocialMidia() {
               <div className="mb-2.5 flex items-baseline gap-1.5">
                 <span className={cn("text-[0.6875rem] font-body font-extrabold uppercase tracking-wider", d.hoje ? "text-primary" : "text-muted-foreground")}>{d.rot}</span>
                 <span className="font-display text-2xl font-extrabold leading-none text-foreground">{d.num}</span>
-                {d.hoje && <span className="ml-auto text-[0.625rem] font-body font-extrabold uppercase text-primary">Hoje</span>}
+                {d.hoje && <span className="ml-auto text-[0.6875rem] font-body font-extrabold uppercase text-primary">Hoje</span>}
               </div>
               {d.itens.length === 0
                 ? <p className="text-[0.78125rem] font-body italic text-muted-foreground/80">dia livre</p>
@@ -565,7 +565,7 @@ function ManagerHomeSocialMidia() {
           <div className="cartao-criador flex items-center gap-3 px-4 py-3">
             <IconeTom tom="amarelo" tamanho={40} className="rounded-xl"><Ticket className="h-5 w-5" /></IconeTom>
             <div className="min-w-0 flex-1">
-              <p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Seu cupom</p>
+              <p className="text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">Seu cupom</p>
               <p className="truncate font-display text-lg font-extrabold tracking-wider text-foreground">{partner.coupon_code}</p>
             </div>
             <CopyButton text={partner.coupon_code} />
@@ -591,7 +591,7 @@ function ManagerHomeSocialMidia() {
                 </span>
                 <span className="flex w-full items-center justify-between gap-1">
                   <Etiqueta fixo tom="verde">Ativo</Etiqueta>
-                  <span className="truncate text-[0.625rem] font-body text-muted-foreground">Toque para abrir</span>
+                  <span className="truncate text-[0.6875rem] font-body text-muted-foreground">Toque para abrir</span>
                 </span>
               </button>
             );
