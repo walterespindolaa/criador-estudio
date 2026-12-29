@@ -84,10 +84,13 @@ export type PublicarNoInstagramViewProps = {
   compacto?: boolean;
   /** Formato que está na tela agora (o editor pode ter trocado sem salvar). */
   formato?: string | null;
+  /** Texto do botão que desliga o agendamento. Na agenda é "Tirar da fila"
+      (Walter, 29/12/2026); nas outras telas segue "Cancelar agendamento". */
+  rotuloCancelar?: string;
 };
 
 export function PublicarNoInstagramView({
-  est, cx, publicando, alternando, checando, checagem, erroChecagem, onPublicar, onAuto, onChecar, onSemAprovacao, onOpcoes, onRepublicar, compacto, formato,
+  est, cx, publicando, alternando, checando, checagem, erroChecagem, onPublicar, onAuto, onChecar, onSemAprovacao, onOpcoes, onRepublicar, compacto, formato, rotuloCancelar = "Cancelar agendamento",
 }: PublicarNoInstagramViewProps) {
 
   const status = est.publish_status;
@@ -143,7 +146,7 @@ export function PublicarNoInstagramView({
       {estado === "agendado" ? (
         <Button type="button" variant="outline" onClick={() => onAuto(false)} disabled={!podeDesligar}
           className={cn("flex-1 min-w-[140px] rounded-xl text-xs font-bold", compacto ? "h-8" : "h-11 sm:h-9")}>
-          {alternando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Cancelar agendamento"}
+          {alternando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : rotuloCancelar}
         </Button>
       ) : (
         <Button type="button" onClick={() => onAuto(true)} disabled={!podeAgendar}
@@ -357,7 +360,7 @@ export function PublicarNoInstagramView({
    data e hora só do banco, que o auto-save grava 1,5 s depois. Agora o editor
    manda a data e a hora da tela (aoVivo) e, antes de agendar ou publicar, grava
    o que estiver pendente (antesDeAgir), pra conferência nunca usar hora velha. */
-export function PublicarNoInstagram({ postId, onAgendou, onPublicou, compacto, formato, aoVivo, antesDeAgir }: { postId: string | null | undefined; onAgendou?: (ligado: boolean) => void; onPublicou?: () => void; compacto?: boolean; formato?: string | null; aoVivo?: { data: string | null; hora: string | null }; antesDeAgir?: () => Promise<void> }) {
+export function PublicarNoInstagram({ postId, onAgendou, onPublicou, compacto, formato, aoVivo, antesDeAgir, rotuloCancelar }: { postId: string | null | undefined; onAgendou?: (ligado: boolean) => void; onPublicou?: () => void; compacto?: boolean; formato?: string | null; aoVivo?: { data: string | null; hora: string | null }; antesDeAgir?: () => Promise<void>; rotuloCancelar?: string }) {
   const { data: estBanco } = usePublicacaoDoPost(postId);
   // Saiu no Instagram: avisa o editor pra etapa da tela virar Publicado e o
   // próximo Salvar não devolver o card pra Agendado (08/11/2026).
@@ -400,6 +403,7 @@ export function PublicarNoInstagram({ postId, onAgendou, onPublicou, compacto, f
         onChecar={() => checar.mutate()}
         compacto={compacto}
         formato={formato}
+        rotuloCancelar={rotuloCancelar}
       />
       <ConferenciaPublicacao
         postId={postId}

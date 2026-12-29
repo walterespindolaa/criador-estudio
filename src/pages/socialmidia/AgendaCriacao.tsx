@@ -47,8 +47,13 @@ import { useAgendaDatas, type AgendaData } from "@/hooks/useAgendaDatas";
 import { confirmar } from "@/components/shared/Confirm";
 // Escalar parceiro no dia de gravação (circuito 11): mesma lista do "Enviar para".
 import { useMeusParceiros, ROTULO_PAPEL } from "@/hooks/useParceiro";
-import { PublicarNoInstagram } from "@/components/shared/PublicarNoInstagram";
-import { useConexaoDoPost, usePublicacaoDoPost } from "@/hooks/usePublicarInstagram";
+/* PUBLICAR PELA AGENDA (Walter, 29/12/2026): o post aprovado abre o popup de
+   publicar aqui mesmo, o card mostra o estado da publicação e a agenda ganha a
+   fila "Aprovados sem agendar". As regras moram em lib/publicacaoAgenda. */
+import { PublicarPelaAgenda, AgendarVariosDialog, SelosPublicacaoAgenda } from "@/components/agenda/PublicarPelaAgenda";
+import { useEstadoPublicacaoAgenda } from "@/hooks/usePublicacaoAgenda";
+import { aprovadoSemAgendar, selosDoCard } from "@/lib/publicacaoAgenda";
+import { usePermissaoModulo } from "@/hooks/usePermissaoModulo";
 import { supabase } from "@/integrations/supabase/client";
 import { nomeExibidoCliente } from "@/lib/cliente-nome";
 import { useDragScroll } from "@/hooks/useDragScroll";
@@ -589,6 +594,10 @@ export default function AgendaCriacao() {
     });
     return m;
   }, [extClients, crmById]);
+  // Cliente do post pro popup de publicar: nome da agenda, ficha (CRM) e o @ cadastrado.
+  const clientesPub = useMemo(() => new Map(extClients.map((e) => [e.id, {
+    name: extById.get(e.id)?.name ?? e.name, crm_client_id: e.crm_client_id ?? null, instagram_handle: e.instagram_handle ?? null,
+  }])), [extClients, extById]);
   // Chips do "Filtrar por cliente": sem cliente que saiu (inativo ou apagado do
   // CRM). Quem já está selecionado continua, senão o filtro some sem aviso.
   // (Gabi, 02/11/2026: "aqui ainda aparece cliente q já saiu/inativou")
@@ -643,6 +652,14 @@ export default function AgendaCriacao() {
   const [editTask, setEditTask] = useState<CrmTask | null>(null);
   const [editCreation, setEditCreation] = useState<Creation | null>(null);
   const [editPost, setEditPost] = useState<ExternalPostWithClient | null>(null);
+  /* Publicar pela agenda (Walter, 29/12/2026). Guarda só o id: o post vem
+     sempre da lista viva, pra o popup não ficar com estado velho depois de
+     agendar. soSemAgendar é a visão "Aprovados sem agendar" (a fila do dia). */
+  const [pubPostId, setPubPostId] = useState<string | null>(null);
+  const [soSemAgendar, setSoSemAgendar] = useState(false);
+  const [loteOpen, setLoteOpen] = useState(false);
+  // Equipe com acesso "só ver" na Agenda enxerga o estado, mas não agenda (mesma regra do AvisoSoVer).
+  const soVerAgenda = usePermissaoModulo("agenda").nivel === "ver";
   /* Diálogo da data da agenda. Um estado só pros dois usos: "nova" abre em branco,
      uma AgendaData abre preenchida pra editar. Com dois estados separados dava pra
      abrir os dois ao mesmo tempo e um sobrescrevia o outro. */
@@ -814,7 +831,25 @@ export default function AgendaCriacao() {
     moverParaDia(draggableId, day);
   };
   // Clicar num post abre o popup editável AQUI na agenda (sem navegar pro cliente).
-  const openPost = (p: ExternalPostWithClient) => setEditPost(p);
+  /* Post APROVADO (ou que já entrou na fila de publicar) abre o popup de
+     publicar: é o que ela vai fazer com ele. Os outros seguem abrindo a edição.
+     Um popup leva ao outro por um botão (Walter, 29/12/2026). */
+  const openPost = (p: ExternalPostWithClient) => {
+    if (p.approval_status === "aprovado" || p.publish_status) setPubPostId(p.id);
+    else setEditPost(p);
+  };
+
+  // Estado de publicação dos posts do período, em lote (hora, link, motivo do erro, outras redes).
+  const postsDoPeriodo = useMemo(
+    () => allPosts.filter((p) => !!p.scheduled_date && p.scheduled_date >= from && p.scheduled_date <= to),
+    [allPosts, from, to]);
+  const { data: estadoPub } = useEstadoPublicacaoAgenda(
+    postsDoPeriodo.filter((p) => !!p.publish_status).map((p) => p.id),
+    postsDoPeriodo.map((p) => p.id));
+  const selosDe = (p: ExternalPostWithClient) => selosDoCard({ ...p, ...(estadoPub?.ig.get(p.id) ?? {}) }, estadoPub?.redes.get(p.id) ?? []);
+  const semAgendar = useCallback(
+    (p: ExternalPostWithClient) => aprovadoSemAgendar(p, estadoPub?.redes.get(p.id) ?? []),
+    [estadoPub]);
 
   const byDay = useMemo(() => {
     const m = new Map<string, typeof creations>();
@@ -839,10 +874,24 @@ export default function AgendaCriacao() {
       if (postClients.size > 0 && !postClients.has(p.external_client_id)) continue;
       if (etapas.has(p.approval_status ?? "em_producao")) continue;
       if (formatos.has(grupoDoFormato(p.format))) continue;
+      if (soSemAgendar && !semAgendar(p)) continue;
       (m.get(p.scheduled_date) ?? m.set(p.scheduled_date, []).get(p.scheduled_date)!).push(p);
     }
     return m;
-  }, [allPosts, from, to, filters.post, postClients, etapas, formatos]);
+  }, [allPosts, from, to, filters.post, postClients, etapas, formatos, soSemAgendar, semAgendar]);
+  /* A fila "Aprovados sem agendar" do período na tela (respeita o filtro de
+     cliente e de formato). É o número do botão e a lista do "Agendar todos". */
+  const filaSemAgendar = useMemo(() => postsDoPeriodo.filter((p) =>
+    (postClients.size === 0 || postClients.has(p.external_client_id))
+    && !formatos.has(grupoDoFormato(p.format))
+    && semAgendar(p)), [postsDoPeriodo, postClients, formatos, semAgendar]);
+  /* Ligar a visão desmarca as outras etapas: assim tarefa, captação e os demais
+     tipos somem sozinhos (a regra "com etapa filtrada, só posts" já existia). */
+  const alternarSemAgendar = () => {
+    const ligar = !soSemAgendar;
+    setSoSemAgendar(ligar);
+    setEtapas(ligar ? new Set(["em_producao", "pendente", "ajuste_solicitado", "postado"]) : new Set());
+  };
 
   // TAREFA B Posts do Cria do CLIENTE (o kanban pessoal dele), já "prontos" em diante
   // e com data. A social mídia vê pra se organizar, sem precisar entrar no Cria de cada um.
@@ -860,7 +909,8 @@ export default function AgendaCriacao() {
   // Posts do Cria do cliente por dia (aplicando o mesmo filtro de cliente da agenda).
   const criaPostsByDay = useMemo(() => {
     const m = new Map<string, ClientCriaAgendaPost[]>();
-    if (!filters.criapost) return m;
+    // Na visão "Aprovados sem agendar" só entram os posts da agência (os do Cria do cliente são dele).
+    if (!filters.criapost || soSemAgendar) return m;
     for (const p of clientCriaPosts) {
       if (!p.scheduled_date || p.scheduled_date < from || p.scheduled_date > to) continue;
       if (!clientMatches(p.crm_client_id, p.client_name)) continue;
@@ -871,7 +921,7 @@ export default function AgendaCriacao() {
     for (const arr of m.values()) arr.sort((a, b) => (a.scheduled_time ?? "99:99").localeCompare(b.scheduled_time ?? "99:99"));
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientCriaPosts, from, to, filters.criapost, etapas, formatos, postClients, selectedCrmIds, selectedNames]);
+  }, [clientCriaPosts, from, to, filters.criapost, etapas, formatos, postClients, selectedCrmIds, selectedNames, soSemAgendar]);
 
   // Faixa fixa do topo "Em produção": NUNCA some, independente do período/semana/mês.
   // Agrupa os posts SEM data (em produção ou não): sem dia, não teriam onde aparecer na
@@ -884,8 +934,9 @@ export default function AgendaCriacao() {
       !p.scheduled_date
       && (postClients.size === 0 || postClients.has(p.external_client_id))
       && !etapas.has(p.approval_status ?? "em_producao")
-      && !formatos.has(grupoDoFormato(p.format)));
-  }, [allPosts, filters.post, postClients, etapas, formatos]);
+      && !formatos.has(grupoDoFormato(p.format))
+      && (!soSemAgendar || semAgendar(p)));
+  }, [allPosts, filters.post, postClients, etapas, formatos, soSemAgendar, semAgendar]);
 
   // Rolagem horizontal da semana no mobile: abre ancorado na coluna de HOJE.
   // A coluna é achada por data-dia (não por ref) de propósito: com "Períodos" ligado a
@@ -1607,6 +1658,28 @@ export default function AgendaCriacao() {
             )}
           </div>
         )}
+        {filters.post && (
+          /* FILA DO DIA (Walter, 29/12/2026): um toque mostra só o que o cliente
+             já aprovou e ainda não foi agendado em rede nenhuma. Com a visão
+             ligada aparece o "Agendar todos nos horários marcados". */
+          <div className="mb-3 flex flex-wrap items-center gap-1.5">
+            <button type="button" onClick={alternarSemAgendar} aria-pressed={soSemAgendar}
+              className={cn("inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-full border px-3 py-1 text-[0.75rem] font-body font-bold transition-colors",
+                soSemAgendar ? "border-foreground bg-foreground text-background" : "border-green-600/40 bg-green-600/[0.07] text-green-800 hover:bg-green-600/[0.12] dark:text-green-300")}>
+              <Send className="h-3.5 w-3.5" /> Aprovados sem agendar
+              <span className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.6875rem] tabular-nums", soSemAgendar ? "bg-background/20" : "bg-green-600/15")}>{filaSemAgendar.length}</span>
+            </button>
+            {soSemAgendar && !soVerAgenda && filaSemAgendar.length > 0 && (
+              <button type="button" onClick={() => setLoteOpen(true)}
+                className="inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-full border border-primary/40 px-3 py-1 text-[0.75rem] font-body font-bold text-primary hover:bg-primary/[0.06]">
+                <CalendarDays className="h-3.5 w-3.5" /> Agendar todos nos horários marcados
+              </button>
+            )}
+            {soSemAgendar && filaSemAgendar.length === 0 && (
+              <span className="text-[0.75rem] font-body text-muted-foreground">Nada parado neste período. Tudo que foi aprovado já está agendado.</span>
+            )}
+          </div>
+        )}
         {(filters.post || filters.criapost) && (
           // data-tour="ag-etapa": filtro por etapa (calendário v2, 09/11/2026).
           <div data-tour="ag-etapa" className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -2082,7 +2155,9 @@ export default function AgendaCriacao() {
                         <p className={cn("text-[0.75rem] font-body font-semibold leading-tight truncate", posted ? "line-through text-muted-foreground" : "text-foreground")}>{p.title || "Post"}</p>
                         {/* Já programado no Instagram (Walter, 29/10/2026): agendado,
                             publicado ou não saiu, à vista na agenda. */}
-                        {p.publish_status && <SeloPublicacaoIg status={p.publish_status} autoPublish={p.auto_publish} className="mt-1" />}
+                        {/* Walter, 29/12/2026: o selo agora diz a hora, leva ao post publicado,
+                            mostra o motivo quando não saiu e as outras redes. */}
+                        <SelosPublicacaoAgenda selos={selosDe(p)} className="mt-1" onTentarDeNovo={() => setPubPostId(p.id)} />
                       </button>
                       );
                     }}
@@ -2757,7 +2832,23 @@ export default function AgendaCriacao() {
           setEditTask(null);
         }} />
 
+      {(() => {
+        const pubPost = pubPostId ? (allPosts.find((p) => p.id === pubPostId) ?? null) : null;
+        const cli = pubPost ? (clientesPub.get(pubPost.external_client_id) ?? null) : null;
+        const irProCliente = (aba: string) => { setPubPostId(null); navigate(cli?.crm_client_id ? `/socialmidia/clientes/${cli.crm_client_id}/${aba}` : "/socialmidia/criapost/aprovacoes"); };
+        return (
+          <PublicarPelaAgenda post={pubPost} cliente={cli} soVer={soVerAgenda}
+            onClose={() => setPubPostId(null)}
+            onEditar={() => { setEditPost(pubPost); setPubPostId(null); }}
+            onAbrirCliente={() => irProCliente("posts")}
+            onAbrirInstagramDoCliente={() => irProCliente("instagram")}
+            pedindo={updateExtPost.isPending}
+            onPedirAprovacao={() => { if (pubPost) updateExtPost.mutate({ id: pubPost.id, patch: { approval_status: "pendente", approval_updated_at: new Date().toISOString() } }, { onSuccess: () => toast.success("Enviado pro cliente aprovar.") }); }} />
+        );
+      })()}
+      <AgendarVariosDialog open={loteOpen} posts={filaSemAgendar} clientes={clientesPub} onClose={() => setLoteOpen(false)} />
       <PostEditDialog post={editPost} clientName={editPost ? (extById.get(editPost.external_client_id)?.name ?? null) : null}
+        onPublicar={soVerAgenda ? undefined : async () => { const id = editPost?.id; await qc.invalidateQueries({ queryKey: ["external-posts-all"] }); setEditPost(null); if (id) setPubPostId(id); }}
         onClose={() => setEditPost(null)} saving={updateExtPost.isPending}
         onSave={(patch) => { if (editPost) updateExtPost.mutate({ id: editPost.id, patch }, { onSuccess: () => { toast.success("Post atualizado."); setEditPost(null); } }); }}
         onOpenClient={() => { if (editPost) { const crm = extById.get(editPost.external_client_id)?.crm_client_id; setEditPost(null); navigate(crm ? `/socialmidia/clientes/${crm}/posts` : "/socialmidia/criapost/aprovacoes"); } }} />
@@ -3555,9 +3646,11 @@ function AgendaMediaThumb({ m }: { m: CriaMedia }) {
 
 // Edição rápida do POST direto da agenda, sem navegar pro cliente. Cobre o essencial
 // (título, data, horário, status, legenda). Mídia/roteiro cheios ficam no botão do cliente.
-function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, saving }: {
+function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, onPublicar, saving }: {
   post: ExternalPostWithClient | null;
   clientName: string | null;
+  /** Abre o popup de publicar deste post (some pra quem só pode ver). */
+  onPublicar?: () => void | Promise<void>;
   onClose: () => void;
   onSave: (patch: Record<string, unknown>) => void;
   onOpenClient: () => void;
@@ -3575,16 +3668,10 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
      botão que eu aperto e aparece as infos pra agendar"). Fechado por padrão; o
      botão abre o mesmo painel de publicar do Cria Post. Antes de agir, grava a
      data, a hora e a legenda que estão no popup, pra agendar o que ela vê. */
-  const [agendando, setAgendando] = useState(false);
-  const { data: conexaoIg } = useConexaoDoPost(open ? post?.id : null);
-  const { data: publicacao } = usePublicacaoDoPost(open ? post?.id : null);
-  /* O BOTÃO APARECE MESMO COM A CONEXÃO VENCIDA (Walter, 29/12/2026: "o da
-     Kollab não aparece pra publicar direto da agenda"). Antes só aparecia com
-     pode_publicar; quando a Meta derrubava o acesso do cliente (needs_reconnect),
-     o botão sumia sem explicação. Agora aparece com o aviso e o painel diz o
-     motivo. Só some quando a pessoa não tem acesso à conexão (conexaoIg null). */
-  const podeAgendar = !!conexaoIg || !!publicacao?.publish_status;
-  const precisaReconectar = !!conexaoIg && !conexaoIg.pode_publicar && !publicacao?.publish_status;
+  /* Walter, 29/12/2026: o painel de agendar saiu de dentro deste popup e virou
+     o popup de publicar (PublicarPelaAgenda), com a prévia e todas as redes.
+     Daqui fica o botão que leva pra lá, gravando antes o que está na tela. */
+  const [indoPublicar, setIndoPublicar] = useState(false);
   const salvarAntesDeAgendar = async () => {
     if (!post) return;
     const { error } = await (supabase as unknown as { from: (t: string) => { update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: Error | null }> } } })
@@ -3627,7 +3714,7 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
     setTime(((post as { scheduled_time?: string | null }).scheduled_time ?? "")?.slice(0, 5) ?? "");
     setCaption(post.caption ?? "");
     setStatus(post.approval_status ?? "em_producao");
-    setAgendando(false);
+    setIndoPublicar(false);
   }
   if (!open && seeded) setSeeded("");
   return (
@@ -3737,25 +3824,13 @@ function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, savin
             )}
           </div>
 
-          {post && podeAgendar && (agendando ? (
-            <div className="rounded-2xl border border-border bg-card p-3 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Agendar no Instagram</p>
-                <button type="button" onClick={() => setAgendando(false)} className="h-9 px-2 rounded-lg text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground">Fechar</button>
-              </div>
-              <PublicarNoInstagram postId={post.id} formato={post.format} aoVivo={{ data: date || null, hora: time || null }} antesDeAgir={salvarAntesDeAgendar} />
-            </div>
-          ) : precisaReconectar ? (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-[0.8125rem] font-body text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
-              <p className="flex items-center gap-1.5 font-bold"><Send className="h-4 w-4 shrink-0" /> Publicar no Instagram{conexaoIg?.username ? ` (@${conexaoIg.username})` : ""}</p>
-              <p className="mt-0.5 leading-snug">{conexaoIg?.motivo ?? "Esta conta não pode publicar pelo Cria agora."} Resolva na página do cliente, em Instagram.</p>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setAgendando(true)}
-              className="w-full inline-flex items-center justify-center gap-1.5 h-11 rounded-xl border border-primary/40 text-[0.8125rem] font-body font-semibold text-primary hover:bg-primary/[0.06] transition-colors">
-              <Send className="h-4 w-4" /> {publicacao?.publish_status ? "Ver agendamento no Instagram" : "Agendar no Instagram"}
+          {post && onPublicar && (
+            <button type="button" disabled={indoPublicar}
+              onClick={async () => { setIndoPublicar(true); try { await salvarAntesDeAgendar(); await onPublicar(); } catch { /* o aviso do erro já apareceu */ } finally { setIndoPublicar(false); } }}
+              className="w-full inline-flex items-center justify-center gap-1.5 h-11 rounded-xl border border-primary/40 text-[0.8125rem] font-body font-semibold text-primary hover:bg-primary/[0.06] disabled:opacity-60 transition-colors">
+              {indoPublicar ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publicar ou agendar nas redes
             </button>
-          ))}
+          )}
 
           <button type="button" onClick={onOpenClient} className="inline-flex items-center gap-1 text-[0.6875rem] font-body text-muted-foreground hover:text-primary transition-colors">
             <ExternalLink className="h-3 w-3" /> Abrir no cliente pra editar mídia e roteiro

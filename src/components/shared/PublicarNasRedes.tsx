@@ -135,6 +135,27 @@ export function PublicarNasRedes({ postId, legenda, titulo, plataforma, aoVivo, 
   );
 }
 
+/* UMA REDE SÓ, SEM ABAS (Walter, 29/12/2026: publicar pela agenda). O popup
+   da agenda já tem os destinos em botões; aqui entra só o painel da rede
+   escolhida, o mesmo do editor do cliente, com as mesmas regras e botões. */
+export function PublicarNaRede({ postId, rede, legenda, titulo, aoVivo, antesDeAgir, onAgendou, onPublicou }: {
+  postId: string; rede: RedeNova; legenda?: string | null; titulo?: string | null;
+  aoVivo?: AoVivo; antesDeAgir?: () => Promise<void>;
+  onAgendou?: (ligado: boolean) => void; onPublicou?: () => void;
+}) {
+  // Volta do login da rede: avisa, recarrega as conexões e limpa a URL.
+  useVoltaDoLoginDaRede();
+  return (
+    <CardDoPostCtx.Provider value={{ plataforma: rede, onAgendou, onPublicou }}>
+      {rede === "linkedin"
+        ? <PainelLinkedIn key="li" postId={postId} legenda={legenda} />
+        : rede === "tiktok"
+          ? <PainelTikTok key="tt" postId={postId} legenda={legenda} />
+          : <PainelYouTube key="yt" postId={postId} titulo={titulo} aoVivo={aoVivo} antesDeAgir={antesDeAgir} />}
+    </CardDoPostCtx.Provider>
+  );
+}
+
 function Cabecalho({ postId, rede }: { postId: string; rede: RedeNova }) {
   const pub = usePublicacaoRede(postId, rede).data;
   const agendar = useAgendarRede(postId, rede);
