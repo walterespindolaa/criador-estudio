@@ -67,8 +67,19 @@ stable security definer
 set search_path to 'public'
 as $function$
   select coalesce(btrim(_slug), '') <> ''
-    and public.bio_slug_formato_ok(lower(btrim(_slug)))
-    and not public.bio_slug_reservado(_slug)
+    and (
+      -- Walter, 29/12/2026: o endereço que JÁ É de quem pergunta (_exclude)
+      -- continua "disponível" pra ele, mesmo que tenha entrado na lista nova
+      -- (hoje: criasocialclub). A tela antiga pergunta isso antes de salvar e
+      -- mostraria "já em uso" no próprio endereço.
+      (_exclude is not null and (
+        exists (select 1 from public.profiles p
+                 where p.id = _exclude and lower(btrim(p.bio_slug)) = lower(btrim(_slug)))
+        or exists (select 1 from public.bio_pages bp
+                    where bp.id = _exclude and lower(btrim(bp.slug)) = lower(btrim(_slug)))))
+      or (public.bio_slug_formato_ok(lower(btrim(_slug)))
+          and not public.bio_slug_reservado(_slug))
+    )
     and not exists (
       select 1 from public.profiles p
       where lower(p.bio_slug) = lower(btrim(_slug))
