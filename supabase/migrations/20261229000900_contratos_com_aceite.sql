@@ -149,6 +149,11 @@ begin
   end if;
 
   if old.status <> 'rascunho' then
+    -- Revisão de segurança, 29/12/2026: enviado não volta a rascunho, senão o
+    -- texto poderia ser trocado e reenviado com o mesmo link.
+    if new.status = 'rascunho' then
+      raise exception 'Contrato enviado não volta a ser rascunho. Cancele e emita outro.' using errcode = '42501';
+    end if;
     if (new.documento, new.conteudo_texto, new.conteudo_hash, new.titulo, new.valor_centavos, new.prazo,
         new.rodadas_incluidas, new.ajuste_extra_centavos, new.token, new.dono_id, new.tipo, new.origem,
         new.emissor_papel, new.contraparte_user_id, new.contraparte_nome, new.modelo, new.clausulas_editadas,
@@ -194,14 +199,17 @@ create trigger trg_contratos_aceite_guarda
 -- fica de fora, então um designer não lê o contrato de outro).
 create or replace function public.contrato_pode_ver(_c public.contratos_aceite)
 returns boolean language sql stable security definer set search_path = public as $$
-  select auth.uid() is not null and (
+  -- Revisão de segurança, 29/12/2026: o coalesce é a trava. Em contrato de link
+  -- (contraparte_user_id nulo) a conta dava NULO em vez de falso, e "not nulo"
+  -- não barra: qualquer conta logada abria o contrato de outra pessoa pelo id.
+  select coalesce(auth.uid() is not null and (
     _c.dono_id = auth.uid()
     or (_c.contraparte_user_id = auth.uid() and _c.status <> 'rascunho')
     or (_c.manager_id is not null and _c.tipo = 'social_media'
         and public.can_client(_c.manager_id, _c.crm_client_id, 'cria_gestao'))
     or (_c.manager_id is not null and _c.tipo = 'prestador' and _c.status <> 'rascunho'
         and public.pode_gerir_parceiros(_c.manager_id))
-  )
+  ), false)
 $$;
 
 create or replace function public.contrato_status_visivel(_c public.contratos_aceite)
@@ -237,7 +245,9 @@ begin
   if _eu is null then raise exception 'Entre na sua conta pra criar o contrato.' using errcode = '42501'; end if;
   perform public.contrato_barra_ia();
 
-  if jsonb_typeof(_doc) <> 'object' or jsonb_typeof(_doc->'clausulas') <> 'array' then
+  -- Revisão de segurança, 29/12/2026: "is distinct from" porque sem a chave o
+  -- jsonb_typeof devolve nulo e a comparação com <> deixava passar contrato sem cláusula.
+  if jsonb_typeof(_doc) is distinct from 'object' or jsonb_typeof(_doc->'clausulas') is distinct from 'array' then
     raise exception 'Contrato sem conteúdo.';
   end if;
   _n := jsonb_array_length(_doc->'clausulas');
@@ -247,6 +257,9 @@ begin
   _doc := jsonb_build_object(
     'titulo', _doc->'titulo', 'partes', coalesce(_doc->'partes', '{}'::jsonb), 'clausulas', _doc->'clausulas',
     'logo_url', _doc->'logo_url', 'local_data', _doc->'local_data');
+  -- Revisão de segurança, 29/12/2026: o teto de 60 mil vale pro texto carimbado,
+  -- mas o jsonb aceitava chave extra de qualquer tamanho (partes, cláusula, local).
+  if length(_doc::text) > 200000 then raise exception 'O contrato ficou grande demais. Reduza o texto das cláusulas.'; end if;
   _texto := public.contrato_texto(_doc);
   if length(_texto) > 60000 then raise exception 'O contrato ficou grande demais. Reduza o texto das cláusulas.'; end if;
   if coalesce(_doc->>'logo_url', '') <> '' and (_doc->>'logo_url') !~* '^https://' then
@@ -396,6 +409,35 @@ begin
   -- Trava de integridade: o carimbo guardado tem que ser o do documento guardado.
   if _c.conteudo_hash <> public.contrato_hash(public.contrato_texto(_c.documento)) then
     raise exception 'O conteúdo do contrato não confere com o carimbo. Salve de novo antes de enviar.';
+  end if;
+
+  -- Revisão de segurança, 29/12/2026: o acesso é conferido DE NOVO no envio. O
+  -- rascunho pode ter ficado parado enquanto o vínculo acabou, a peça trocou de
+  -- parceiro, a pessoa saiu da equipe ou foi bloqueada no Criakut.
+  if _c.origem = 'demanda' and not exists (
+    select 1 from public.posts p
+      join public.manager_members m
+        on m.manager_id = coalesce(p.agencia_id, p.user_id) and m.member_id = p.assignee_id and m.status = 'ativo'
+     where p.id = _c.post_id and coalesce(p.agencia_id, p.user_id) = _c.manager_id
+       and p.assignee_id = case when _c.emissor_papel = 'contratado' then _c.dono_id else _c.contraparte_user_id end
+       and (_c.emissor_papel = 'contratado' or public.pode_gerir_parceiros(_c.manager_id))) then
+    raise exception 'Esta peça não está mais com este parceiro. Cancele este contrato.' using errcode = '42501';
+  end if;
+  if _c.origem = 'proposta' and (_c.proposta_id is null
+     or public.criakut_bloqueio_entre(_c.dono_id, _c.contraparte_user_id)) then
+    raise exception 'Não dá pra enviar contrato pra esta pessoa.' using errcode = '42501';
+  end if;
+  if _c.origem = 'cliente_crm' then
+    if not public.can_client(_c.manager_id, _c.crm_client_id, 'cria_gestao') then
+      raise exception 'Você não tem mais acesso aos contratos desta conta.' using errcode = '42501';
+    end if;
+    perform public.checar_nivel_escrita(_c.manager_id, 'cria_gestao', 'UPDATE', false);
+  end if;
+  -- Freio de envio: criar, enviar e cancelar em sequência virava chuva de aviso
+  -- no sino da outra parte.
+  if (select count(*) from public.contratos_aceite x
+       where x.dono_id = _eu and x.enviado_em > now() - interval '1 hour') >= 20 then
+    raise exception 'Muitos contratos enviados em pouco tempo. Tente de novo mais tarde.';
   end if;
 
   update public.contratos_aceite set
