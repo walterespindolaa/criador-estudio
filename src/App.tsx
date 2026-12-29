@@ -99,6 +99,9 @@ const ParceiroCaches = tela(() => import("./pages/parceiro/Caches"), "/socialmid
 const ParceiroMensagens = tela(() => import("./pages/parceiro/Mensagens"), "/socialmidia/mensagens");
 const ParceiroAgenda = tela(() => import("./pages/parceiro/MinhaAgenda"), "/socialmidia/minha-agenda");
 const ParceiroExtrato = tela(() => import("./pages/parceiro/Extrato"), "/socialmidia/extrato");
+// Contratos com aceite (Walter, 29/12/2026): a lista do prestador e a página pública do link.
+const ParceiroCombinados = tela(() => import("./pages/parceiro/Combinados"), "/socialmidia/combinados");
+const ContratoPublico = lazy(() => import("./pages/ContratoPublico"));
 const Collabs = tela(() => import("./pages/app/Collabs"), "/app/collabs");
 const Insights = tela(() => import("./pages/app/Insights"), "/app/insights");
 const Autopilot = tela(() => import("./pages/app/Autopilot"), "/app/autopilot");
@@ -398,6 +401,7 @@ const App = () => (
               {/* Link SO de pedidos de material: mesmo token do de aprovacao. */}
               <Route path="/materiais/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><MateriaisPortal /></ErrorBoundary>} />
               <Route path="/proposta/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><PropostaPublica /></ErrorBoundary>} />
+              <Route path="/contrato/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><ContratoPublico /></ErrorBoundary>} />
               <Route path="/cronograma/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><CronogramaPublica /></ErrorBoundary>} />
               <Route path="/roteiros/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><RoteirosPublica /></ErrorBoundary>} />
               <Route path="/agendar/:token" element={<ErrorBoundary fallback={<BioQuebrou />}><AgendarPublica /></ErrorBoundary>} />
@@ -529,6 +533,7 @@ const App = () => (
                 {/* O extrato do mês (circuito 12): o que foi feito, por cliente
                     e por contratante, com PDF. */}
                 <Route path="extrato" element={<ErrorBoundary><ParceiroExtrato /></ErrorBoundary>} />
+                <Route path="combinados" element={<ErrorBoundary><ParceiroCombinados /></ErrorBoundary>} />
                 <Route path="marcas" element={<ErrorBoundary><ParceiroMarcas /></ErrorBoundary>} />
                 {/* Cachê saiu de dentro de "Marcas que atendo": dinheiro tem tela própria. */}
                 <Route path="caches" element={<ErrorBoundary><ParceiroCaches /></ErrorBoundary>} />

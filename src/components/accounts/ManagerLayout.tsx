@@ -107,6 +107,7 @@ const HERO_TITLES: Record<string, string> = {
   "/socialmidia/minha-agenda": "Minha agenda",
   "/socialmidia/entregues": "Entregues",
   "/socialmidia/extrato": "Extrato do mês",
+  "/socialmidia/combinados": "Contratos",
   "/socialmidia/marcas": "Marcas que atendo",
   "/socialmidia/caches": "Meus cachês",
   "/socialmidia/equipe": "Equipe",
@@ -484,6 +485,8 @@ export default function ManagerLayout() {
     tela("minha-agenda", "Minha agenda", CalendarCheck, "/socialmidia/minha-agenda", "Prazos de entrega no calendário"),
     tela("entregues", "Entregues", PackageCheck, "/socialmidia/entregues", "O que você já entregou"),
     tela("extrato", "Extrato do mês", FileText, "/socialmidia/extrato", "Peças e valores do período"),
+    // Walter, 29/12/2026: contratos do prestador (peça de agência, proposta do Criakut, cliente próprio).
+    tela("combinados", "Contratos", FileText, "/socialmidia/combinados", "O combinado por escrito, com aceite"),
     tela("marcas", "Marcas que atendo", Layers, "/socialmidia/marcas", "As marcas de cada agência"),
     tela("caches", "Meus cachês", DollarSign, "/socialmidia/caches", "O que você tem a receber, entrega por entrega"),
   ] : [];

@@ -17,6 +17,7 @@ import {
 } from "@/hooks/useCriakut";
 import { useChatCriakut, useListaPropostasAoVivo } from "@/hooks/useCriakutChat";
 import { ConversaChat, useTelaLarga } from "./ConversaChat";
+import { ContratoDaProposta } from "@/components/contratos/ContratoDaProposta";
 import {
   PONTE_TEXTO, STATUS_PROPOSTA, UNIDADES, iniciais, nomeFuncao, precoTexto, reaisParaCentavos,
   type Conversa, type ResumoProposta, type Unidade,
@@ -255,7 +256,10 @@ export function PainelConversa({ id, onVoltar, voltarPara = "Propostas" }: { id:
       {/* Balões e campo de escrever, com as ações do momento no meio. */}
       <ConversaChat id={id} c={c} chat={chat} ativa={ativa}
         onDenunciar={(mensagemId) => setDenuncia({ tipo: "mensagem", id: mensagemId, autor })}
-        entre={(
+        entre={(<>
+          {/* Proposta fechada vira contrato com um toque (Walter, 29/12/2026).
+              Única porta de entrada aqui; o resto mora em src/components/contratos. */}
+          <ContratoDaProposta c={c} />
           <AcoesDoMomento c={c} pendente={acao.isPending}
             onAceitar={() => acao.mutate({ tipo: "aceitar", id }, { onSuccess: () => toast.success("Fechado!") })}
             onRecusar={async () => { if (await confirmar({ titulo: c.minha_vez ? "Recusar essa proposta?" : "Retirar sua proposta?", acao: c.minha_vez ? "Recusar" : "Retirar" })) acao.mutate({ tipo: "recusar", id }); }}
@@ -266,7 +270,7 @@ export function PainelConversa({ id, onVoltar, voltarPara = "Propostas" }: { id:
               if (await confirmar({ titulo: pergunta, acao: "Confirmar", destrutivo: false })) acao.mutate({ tipo: "marcar", id, acao: a });
             }}
             onAvaliar={() => setAvaliar(true)} />
-        )} />
+        </>)} />
 
       <Contraproposta open={contra} onOpenChange={setContra} c={c} />
       <EnviarEntrega open={entregar} onOpenChange={setEntregar} propostaId={id} />

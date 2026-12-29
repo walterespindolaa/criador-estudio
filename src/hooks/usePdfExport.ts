@@ -181,7 +181,7 @@ function corrigirLinhaDeBase() {
   return () => st.remove();
 }
 
-export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
+export async function buildPdf(element: HTMLElement, larguraFixa?: number, margemFolhaMm = 0) {
   const { default: html2canvas } = await import("html2canvas");
   const { default: jsPDF } = await import("jspdf");
 
@@ -273,7 +273,14 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
   const pdfPageHeight = pdf.internal.pageSize.getHeight();
   // Quantos pixels do canvas cabem numa página A4 mantendo a proporção.
   const pxPerMm = canvas.width / pdfWidth;
-  const pagePx = Math.floor(pdfPageHeight * pxPerMm);
+  /* MARGEM NAS FOLHAS SEGUINTES (Walter, 29/12/2026, pente fino do contrato).
+     Documento de texto corrido (contrato) fatiado em folhas ficava com o texto
+     colado na borda de cima da página 2 em diante e na de baixo de todas: só a
+     primeira folha tinha o respiro do próprio elemento. Com margemFolhaMm cada
+     folha perde essa faixa em cima e embaixo e a fatia é desenhada mais baixo.
+     Padrão 0: os outros PDFs do app saem exatamente como antes. */
+  const margemMm = Math.max(0, Math.min(40, margemFolhaMm));
+  const pagePx = Math.floor((pdfPageHeight - 2 * margemMm) * pxPerMm);
 
   if (canvas.height <= pagePx + 1) {
     pdf.addImage(canvas.toDataURL("image/jpeg", QUALIDADE_JPEG), "JPEG", 0, 0, pdfWidth, canvas.height / pxPerMm);
@@ -294,7 +301,8 @@ export async function buildPdf(element: HTMLElement, larguraFixa?: number) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, slice.width, slice.height);
     ctx.drawImage(canvas, 0, from, canvas.width, h, 0, 0, canvas.width, h);
-    pdf.addImage(slice.toDataURL("image/jpeg", QUALIDADE_JPEG), "JPEG", 0, 0, pdfWidth, h / pxPerMm);
+    // A primeira folha já tem o respiro de cima do próprio documento.
+    pdf.addImage(slice.toDataURL("image/jpeg", QUALIDADE_JPEG), "JPEG", 0, i > 0 ? margemMm : 0, pdfWidth, h / pxPerMm);
     // Cobre a emenda no topo da página nova (o "risco preto" que aparecia entre
     // páginas era o antialias da fatia). O corte cai sempre em área branca, então
     // essa faixa fininha não come conteúdo.
@@ -313,6 +321,9 @@ export type PdfOpcoes = {
   /** Mede o conteúdo nesta largura (px) em vez da largura da tela. Use
    *  LARGURA_A4 pra documentos que devem preencher a folha inteira. */
   larguraFixa?: number;
+  /** Respiro em cima e embaixo de cada folha, em mm, pra documento de texto
+   *  corrido fatiado em páginas (contrato). Padrão 0. */
+  margemFolhaMm?: number;
 };
 
 /** Largura de folha A4 em px de CSS: o padrão pra documento que enche a página. */
@@ -322,7 +333,7 @@ export function usePdfExport() {
   const exportPdf = async (elementRef: React.RefObject<HTMLDivElement | null>, filename: string, op?: PdfOpcoes) => {
     const element = elementRef.current;
     if (!element) return;
-    const pdf = await buildPdf(element, op?.larguraFixa);
+    const pdf = await buildPdf(element, op?.larguraFixa, op?.margemFolhaMm);
     // pdf.save() é download por link, que não faz nada no app de loja. Lá abre
     // a folha de compartilhar (Walter, 29/11/2026).
     await salvarArquivo(pdf.output("blob"), `${filename}.pdf`, filename);
@@ -332,7 +343,7 @@ export function usePdfExport() {
   const exportPdfBlob = async (elementRef: React.RefObject<HTMLDivElement | null>, op?: PdfOpcoes): Promise<Blob | null> => {
     const element = elementRef.current;
     if (!element) return null;
-    const pdf = await buildPdf(element, op?.larguraFixa);
+    const pdf = await buildPdf(element, op?.larguraFixa, op?.margemFolhaMm);
     return pdf.output("blob");
   };
 

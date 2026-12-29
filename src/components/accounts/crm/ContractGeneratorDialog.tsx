@@ -1,14 +1,21 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Download, Loader2, AlertTriangle } from "lucide-react";
+import { Download, Loader2, AlertTriangle, Link2, Send } from "lucide-react";
 import { toast } from "sonner";
-import { useCrmClients, useCreateCrmContract } from "@/hooks/useCrm";
+import { useCrmClients } from "@/hooks/useCrm";
+import { useActiveAccount } from "@/contexts/AccountContext";
+import { linkDoContrato, useCriarLinhaDoCrm, useEnviarContrato, useSalvarContrato } from "@/hooks/useContratos";
 import { useManagerProfile } from "@/hooks/useModules";
-import { usePdfExport } from "@/hooks/usePdfExport";
+import { LARGURA_A4, usePdfExport } from "@/hooks/usePdfExport";
 import { ContractPdfTemplate, type ContractData } from "@/components/pdf/ContractPdfTemplate";
+import { ContratoDocumento } from "@/components/contratos/ContratoDocumento";
+import { AssinarForm } from "@/components/contratos/AssinarForm";
+import { MoneyInput } from "@/components/shared/MoneyInput";
+import { MODELO_SOCIAL_MEDIA, montarContratoSocialMedia } from "@/lib/contratoSocialMedia";
+import { compartilharLink } from "@/lib/copiarECompartilhar";
 import { cn } from "@/lib/utils";
 import { toISODateBR } from "@/lib/date-br";
 
@@ -20,19 +27,30 @@ type Props = { open: boolean; onOpenChange: (o: boolean) => void };
 export function ContractGeneratorDialog({ open, onOpenChange }: Props) {
   const { data: clients = [] } = useCrmClients();
   const { profile } = useManagerProfile();
-  const createContract = useCreateCrmContract();
+  const { agencyOwnerId } = useActiveAccount();
+  const criarLinha = useCriarLinhaDoCrm();
+  const salvar = useSalvarContrato();
+  const enviar = useEnviarContrato();
   const { exportPdf } = usePdfExport();
   const pdfRef = useRef<HTMLDivElement>(null);
   const [clientId, setClientId] = useState("");
   const [busy, setBusy] = useState(false);
-  const [capturing, setCapturing] = useState(false);
+  /* Walter, 29/12/2026 (pente fino dos contratos). Cada "Baixar" criava OUTRA
+     linha em Contratos, então baixar duas vezes o mesmo contrato deixava dois
+     registros. A linha do CRM nasce uma vez por contrato montado nesta tela. */
+  const [linhaId, setLinhaId] = useState<string | null>(null);
+  // Enviar pra aceite por link: assina aqui, o cliente aceita sem conta.
+  const [assinando, setAssinando] = useState(false);
+  const [link, setLink] = useState<string | null>(null);
 
   const company = profile?.contract_company ?? {};
   const [d, setD] = useState<ContractData>(() => baseData(company));
   const set = (patch: Partial<ContractData>) => setD((x) => ({ ...x, ...patch }));
 
   // reset defaults ao abrir
-  useEffect(() => { if (open) { setClientId(""); setD(baseData(profile?.contract_company ?? {})); } }, [open, profile]);
+  useEffect(() => {
+    if (open) { setClientId(""); setD(baseData(profile?.contract_company ?? {})); setLinhaId(null); setAssinando(false); setLink(null); }
+  }, [open, profile]);
 
   // ao escolher cliente, pré-preenche o lado CONTRATANTE
   useEffect(() => {
@@ -41,35 +59,62 @@ export function ContractGeneratorDialog({ open, onOpenChange }: Props) {
     setD((x) => ({
       ...x,
       ctName: cl.name ?? "", repName: cl.name ?? "", repEmail: cl.email ?? "", repPhone: cl.phone ?? "",
-      value: cl.monthly_value ? String(cl.monthly_value) : x.value,
+      value: cl.monthly_value ? Number(cl.monthly_value) : x.value,
       startDate: cl.contract_date ?? x.startDate,
     }));
   }, [clientId, clients]);
 
   const clientName = clients.find((c) => c.id === clientId)?.name ?? d.ctName;
 
+  const garantirLinha = async (): Promise<string> => {
+    if (linhaId) return linhaId;
+    const id = await criarLinha.mutateAsync({
+      title: `Contrato - ${clientName || "cliente"}`,
+      crm_client_id: clientId || null,
+      monthly_value: d.value ?? 0,
+      sent_date: today(),
+    });
+    setLinhaId(id);
+    return id;
+  };
+
   const generate = async () => {
     setBusy(true);
     try {
-      // Captura em tamanho natural (zoom 1), o html2canvas quebra o texto com zoom != 1.
-      setCapturing(true);
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
-      await new Promise((r) => setTimeout(r, 60));
-      await exportPdf(pdfRef, `contrato-${slug(clientName || "cliente")}`);
-      setCapturing(false);
-      await createContract.mutateAsync({
-        title: `Contrato - ${clientName || "cliente"}`,
-        crm_client_id: clientId || null,
-        status: "enviado",
-        monthly_value: Number(d.value) || 0,
-        contract_value: Number(d.value) || 0,
-        sent_date: today(),
-      });
+      await exportPdf(pdfRef, `contrato-${slug(clientName || "cliente")}`, { larguraFixa: LARGURA_A4, margemFolhaMm: 14 });
+      await garantirLinha();
       toast.success("Contrato gerado e baixado!");
-      onOpenChange(false);
     } catch (e) {
       console.error(e); toast.error("Erro ao gerar o contrato.");
-    } finally { setBusy(false); setCapturing(false); }
+    } finally { setBusy(false); }
+  };
+
+  const enviarPorLink = async (a: { nome: string; documento: string }) => {
+    if (!agencyOwnerId) return;
+    setBusy(true);
+    try {
+      const crmId = await garantirLinha();
+      const id = await salvar.mutateAsync({
+        dados: {
+          origem: "cliente_crm", manager_id: agencyOwnerId, crm_client_id: clientId || null, crm_contract_id: crmId,
+          contraparte_nome: d.ctName.trim(), contraparte_email: d.repEmail.trim() || null,
+          modelo: MODELO_SOCIAL_MEDIA,
+          documento: montarContratoSocialMedia({ ...d, company }, { aceiteEletronico: true }),
+          valor_centavos: d.value != null ? Math.round(d.value * 100) : null,
+        },
+      });
+      const r = await enviar.mutateAsync({ id, nome: a.nome, documento: a.documento });
+      setAssinando(false);
+      setLink(r.token ? linkDoContrato(r.token) : null);
+      toast.success("Contrato enviado. Mande o link pro cliente aceitar.");
+    } catch { /* o aviso de erro já apareceu */ } finally { setBusy(false); }
+  };
+
+  const mandarLink = async () => {
+    if (!link) return;
+    const r = await compartilharLink({ titulo: "Contrato", texto: `${d.ctName.trim()}, segue o contrato pra você ler e aceitar:`, url: link });
+    if (r === "copiou") toast.success("Link copiado. É só colar na conversa.");
+    if (r === "falhou") toast.error("Não consegui copiar o link.");
   };
 
   return (
@@ -123,7 +168,7 @@ export function ContractGeneratorDialog({ open, onOpenChange }: Props) {
 
             <Sec title="Preço e prazo">
               <Grid>
-                <Fld label="Valor mensal (R$)"><Input value={d.value} onChange={(e) => set({ value: e.target.value })} className="rounded-xl" /></Fld>
+                <Fld label="Valor mensal"><MoneyInput value={d.value} onChange={(n) => set({ value: n })} className="rounded-xl" /></Fld>
                 <Fld label="Valor por extenso (opcional)"><Input value={d.valueExtenso} onChange={(e) => set({ valueExtenso: e.target.value })} placeholder="mil reais" className="rounded-xl" /></Fld>
                 <Fld label="Dia de vencimento"><Input type="number" inputMode="numeric" value={d.dueDay} onChange={(e) => set({ dueDay: Number(e.target.value) })} className="rounded-xl" /></Fld>
                 <Fld label="Multa de rescisão (%)"><Input type="number" value={d.multaPct} onChange={(e) => set({ multaPct: Number(e.target.value) })} className="rounded-xl" /></Fld>
@@ -154,19 +199,54 @@ export function ContractGeneratorDialog({ open, onOpenChange }: Props) {
             </Sec>
           </div>
 
-          {/* Pré-visualização, também é a FONTE do PDF (precisa ficar em fluxo e visível) */}
+          {/* Prévia que se ajusta à tela (no celular a folha de 794px fixos
+              pedia rolagem pros lados). A fonte do PDF é a folha A4 lá embaixo. */}
           <div className="mt-6">
             <p className="text-xs font-medium text-muted-foreground mb-2">Pré-visualização do contrato</p>
-            <div className="rounded-xl border border-border bg-muted/30 overflow-auto" style={{ maxHeight: "55vh" }}>
-              <div style={{ zoom: capturing ? 1 : 0.72 } as CSSProperties}>
-                <ContractPdfTemplate ref={pdfRef} data={{ ...d, company }} />
-              </div>
+            <div className="rounded-xl border border-border bg-white overflow-auto" style={{ maxHeight: "55vh" }}>
+              {link || assinando
+                ? <ContratoDocumento doc={montarContratoSocialMedia({ ...d, company }, { aceiteEletronico: true })} />
+                : <ContractPdfTemplate folha={false} data={{ ...d, company }} />}
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 mt-6">
-            <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancelar</Button>
-            <Button onClick={generate} disabled={busy || !d.ctName.trim()}>{busy ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Download className="h-3.5 w-3.5 mr-1.5" />}Baixar contrato (PDF)</Button>
+          {link ? (
+            <div className="mt-6 space-y-3 rounded-[22px] border border-border bg-card p-4">
+              <p className="font-display text-base font-bold text-foreground">Falta o cliente aceitar</p>
+              <p className="text-sm leading-snug text-muted-foreground">Quem abrir o link lê o contrato e aceita com nome e CPF ou CNPJ, sem precisar de conta. O link vale por 30 dias e o contrato aparece em Contratos como aguardando aceite.</p>
+              <p className="break-all rounded-xl bg-muted px-3 py-2 font-mono text-xs text-foreground">{link}</p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                <Button className="h-11 rounded-xl" onClick={() => void mandarLink()}><Link2 className="mr-1.5 h-4 w-4" /> Mandar o link</Button>
+                <Button variant="outline" className="h-11 rounded-xl" onClick={() => onOpenChange(false)}>Fechar</Button>
+              </div>
+            </div>
+          ) : assinando ? (
+            <div className="mt-6 rounded-[22px] border border-border bg-card p-4">
+              <p className="mb-3 font-display text-base font-bold text-foreground">Assinar e enviar pro cliente</p>
+              <AssinarForm
+                rotuloBotao="Assinar e gerar o link"
+                declaracao="Li o contrato e assino como está. Depois de enviado, o texto não muda mais."
+                nomeInicial={company.repName || company.legalName}
+                documentoInicial={company.personType === "pf" ? company.document : (company.repCpf || company.document)}
+                enviando={busy}
+                aoCancelar={() => setAssinando(false)}
+                aoAssinar={(a) => void enviarPorLink(a)}
+              />
+            </div>
+          ) : (
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button variant="outline" className="h-11 rounded-xl" onClick={() => onOpenChange(false)} disabled={busy}>Cancelar</Button>
+              <Button variant="outline" className="h-11 rounded-xl" onClick={generate} disabled={busy || !d.ctName.trim()}>{busy ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Download className="h-3.5 w-3.5 mr-1.5" />}Baixar em PDF</Button>
+              {/* Sem os dados da empresa o contrato sairia com a CONTRATADA em branco. */}
+              <Button className="h-11 rounded-xl" onClick={() => setAssinando(true)} disabled={busy || !d.ctName.trim() || !company.legalName}>
+                <Send className="h-3.5 w-3.5 mr-1.5" />Enviar pra aceite por link
+              </Button>
+            </div>
+          )}
+
+          {/* Folha A4 fora da tela: é ela que vira o PDF, no celular e no computador. */}
+          <div aria-hidden style={{ position: "fixed", left: -99999, top: 0, pointerEvents: "none" }}>
+            <ContractPdfTemplate ref={pdfRef} data={{ ...d, company }} />
           </div>
         </DialogContent>
       </Dialog>
@@ -180,7 +260,7 @@ function baseData(company: import("@/hooks/useModules").ContractCompany): Contra
     ctName: "", ctDoc: "", ctAddress: "", ctCep: "", ctCity: "", ctUf: "",
     postsPerMonth: 6, carrosseis: 3, videos: 3, recHours: 2, reelsEdit: true, meetings: 2, report: true,
     supportHours: "das 9h às 19h, de segunda a sexta-feira",
-    value: "", valueExtenso: "", dueDay: 10,
+    value: null, valueExtenso: "", dueDay: 10,
     termText: "3 meses", startDate: today(), autoRenew: true, multaPct: 20,
     foroCity: company.city ?? "", foroUf: company.uf ?? "",
     repName: "", repRole: "", repEmail: "", repPhone: "",
@@ -199,6 +279,6 @@ function Fld({ label, children, full }: { label: string; children: React.ReactNo
 }
 function Chk({ label, v, on }: { label: string; v: boolean; on: (b: boolean) => void }) {
   return <button type="button" onClick={() => on(!v)} className={cn("flex items-center gap-2 text-sm font-body", v ? "text-foreground" : "text-muted-foreground")}>
-    <span className={cn("w-4 h-4 rounded border flex items-center justify-center text-[10px]", v ? "bg-primary border-primary text-primary-foreground" : "border-border")}>{v ? "✓" : ""}</span>{label}
+    <span className={cn("w-4 h-4 rounded border flex items-center justify-center text-[11px]", v ? "bg-primary border-primary text-primary-foreground" : "border-border")}>{v ? "✓" : ""}</span>{label}
   </button>;
 }

@@ -33,6 +33,7 @@ import { brlReais } from "@/lib/money";
 import { CamadaDeAlfinetes, segundoBonito } from "@/components/shared/CamadaDeAlfinetes";
 import { GaleriaDePecas } from "@/components/shared/GaleriaDePecas";
 import { BaixarMidiasDoPost } from "@/components/kanban/BaixarMidiasDoPost";
+import { ContratoDaDemanda } from "@/components/contratos/ContratoDaDemanda";
 import {
   ROTULO_PAPEL, useAcoesDoParceiro, useCardDoParceiro, useConversaDoCard, useCoresDasAgencias, useEntreguesDoParceiro,
   useFilaDoParceiro, useMarcarConversaLida, useAcompanhamento, useMarcarVisto, rotuloVisto, useMeusCaches, useMinhasAgencias, useMinhasMarcas, usePausadoEmTudo, useProporPrazo, useResolverPrazoSugerido, useVersoesDaPeca, useEntregasRemoviveis, useMarcarUrgente, useEditarAjuste,
@@ -2372,6 +2373,14 @@ export function CardAbertoDialog({ postId, aoFechar, agencia, jaEntregando }: {
                     <p className="text-[0.9375rem] font-body font-medium text-foreground whitespace-pre-line leading-relaxed"><TextoComLinks texto={card.notas} /></p>
                   </div>
                 )}
+
+                {/* CONTRATO DA PEÇA (Walter, 29/12/2026): única porta de entrada do
+                    contrato com aceite, pros dois lados do card. O resto mora em
+                    src/components/contratos. Mostra também o "ajuste extra". */}
+                <ContratoDaDemanda className="mt-4" postId={card.id} lado={agencia ? "agencia" : "prestador"}
+                  titulo={card.titulo} formato={card.formato} cache={card.cache} prazo={card.prazo_producao}
+                  agenciaId={card.agencia_id} agenciaNome={card.agencia} clienteFinal={card.marca?.nome}
+                  nomeDoParceiro={agencia?.nomeDoParceiro} />
 
                 {/* Só a social mídia vê: revisar a entrega (Tá ok / Pedir
                     ajuste) e o cachê, sem sair do card (29/09/2026). */}
