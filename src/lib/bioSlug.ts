@@ -20,7 +20,7 @@ const ROTAS_E_ARQUIVOS = [
   "aprovar", "materiais", "roteiros", "cronograma", "proposta", "agendar", "cadastro", "acessos",
   "conectar", "p", "assets", "fonts", "icons", "bio", "ativar", "comecar-agencia",
   // Faltavam (29/12/2026): rotas criadas depois da primeira lista.
-  "comecar-parceiro", "calendario", "clientes", "contratos", "email", "entrar-google", "gravar",
+  "comecar-parceiro", "calendario", "clientes", "contratos", "contrato", "email", "entrar-google", "gravar",
   "linkbio", "metas", "oauth", "pipeline", "semanastories", "stories", "suporte", "tarefas",
   "mcp", "well-known", "kit", "blog", "figurinhas", "stickers", "tutoriais", "tutorial",
   "static", "public", "index", "sitemap", "robots", "manifest", "sw", "favicon", "www",

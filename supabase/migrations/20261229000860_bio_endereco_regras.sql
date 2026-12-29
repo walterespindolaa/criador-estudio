@@ -32,7 +32,7 @@ as $function$
     'privacidade','excluir-dados','reset-password','socialmidia','parceiro','parceiros','admin',
     'aprovar','materiais','roteiros','cronograma','proposta','agendar','cadastro','acessos',
     'conectar','p','assets','fonts','icons','bio','ativar','comecar-agencia','comecar-parceiro',
-    'calendario','clientes','contratos','email','entrar-google','gravar','linkbio','metas',
+    'calendario','clientes','contratos','contrato','email','entrar-google','gravar','linkbio','metas',
     'oauth','pipeline','semanastories','stories','suporte','tarefas','mcp','well-known','kit',
     'blog','figurinhas','stickers','tutoriais','tutorial','static','public','index','sitemap',
     'robots','manifest','sw','favicon','www','cria','criaclub','criasocial','criasocialclub',
