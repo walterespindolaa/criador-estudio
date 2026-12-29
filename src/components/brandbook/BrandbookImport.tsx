@@ -5,6 +5,7 @@ import {
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import { useBrandbookImport, type LeituraBrandbook } from "@/hooks/useBrandbookImport";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -29,7 +30,17 @@ import { useBrandbookImport, type LeituraBrandbook } from "@/hooks/useBrandbookI
       confiança nesta tela, e o erro sairia invisível em 50 posts.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-export type CampoDef = { chave: string; rotulo: string; ajuda?: string; multi?: boolean };
+/** `aoExistir` diz o que o SALVAR faz quando o campo já tem conteúdo, pra
+ *  revisão mostrar a verdade (Walter, 29/12/2026, pente fino do leitor de PDF):
+ *  · sem valor: substitui (ficha do cliente). A tela mostra "vai mudar".
+ *  · "soma": o que é novo entra junto e nada sai (cores, fontes do criador).
+ *  · "mantem": o que a pessoa escreveu fica; a leitura só entra em campo vazio.
+ *  Antes o brandbook do criador mostrava "vai mudar" com o texto antigo
+ *  riscado e, ao salvar, o antigo ficava e a leitura era descartada calada. */
+export type CampoDef = {
+  chave: string; rotulo: string; ajuda?: string; multi?: boolean;
+  aoExistir?: "soma" | "mantem";
+};
 
 /** Os campos do cliente são exatamente as chaves de crm_clients.brand_core. */
 export const CAMPOS_CLIENTE: CampoDef[] = [
@@ -77,13 +88,13 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
   const [arrastando, setArrastando] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [rascunho, setRascunho] = useState<Record<string, string>>({});
-  const { etapa, progresso, leitura, arquivos, importar, cancelar } = useBrandbookImport(alvo);
+  const { etapa, progresso, leitura, arquivos, cobertura, importar, cancelar } = useBrandbookImport(alvo);
   // Começa a leitura uma vez só quando o arquivo veio pronto de outra tela.
   const iniciouRef = useRef(false);
   useEffect(() => {
     if (iniciouRef.current || !arquivosIniciais?.length) return;
     iniciouRef.current = true;
-    void importar(arquivosIniciais.slice(0, 2));
+    void importar(arquivosIniciais);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -99,9 +110,10 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
     setRascunho(r);
   }, [etapa, leitura, campos]);
 
-  // Aceita 1 ou 2 arquivos. Pega no máximo 2 e manda os dois pra uma leitura só.
+  // Aceita 1 ou 2 arquivos numa leitura só. Quem corta no limite e AVISA é o
+  // hook: cortar aqui escondia o aviso e o terceiro arquivo sumia calado.
   const pick = (files?: FileList | null) => {
-    if (files && files.length) void importar(Array.from(files).slice(0, 2));
+    if (files && files.length) void importar(Array.from(files));
   };
 
   const salvar = async () => {
@@ -112,6 +124,11 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
       for (const [k, v] of Object.entries(rascunho)) if (v.trim()) limpo[k] = v.trim();
       await onSalvar(limpo);
       cancelar();
+    } catch (e) {
+      // Walter, 29/12/2026: se o salvar falha, a revisão FICA aberta. Antes o
+      // erro subia sem aviso e a pessoa não sabia se tinha gravado.
+      console.error("[brandbook-import] salvar", e);
+      toast.error("Não consegui salvar agora. Sua revisão continua aqui: tente de novo.");
     } finally {
       setSalvando(false);
     }
@@ -123,7 +140,9 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
     <input
       ref={inputRef}
       type="file"
-      accept="application/pdf,image/*"
+      // .pdf e .heic por extensão também: o seletor do Android e o app de
+      // Arquivos do iPhone às vezes escondem o arquivo quando só o tipo é dado.
+      accept="application/pdf,.pdf,image/*,.heic,.heif"
       multiple
       className="hidden"
       onChange={(e) => { pick(e.target.files); e.target.value = ""; }}
@@ -154,7 +173,7 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
               {titulo ?? "Tem o brandbook em PDF? A gente lê."}
             </p>
             <p className="text-[0.71875rem] font-body text-muted-foreground">
-              {descricao ?? "PDF ou imagem, até 2 arquivos. Consome 1 geração da cota da Cria IA."}
+              {descricao ?? "PDF (até 30 MB) ou imagem, até 2 arquivos. Consome 1 geração da cota da Cria IA."}
             </p>
           </div>
           {entrada}
@@ -191,14 +210,14 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
         </Button>
 
         <p className="text-[0.71875rem] font-body text-muted-foreground mt-3">
-          PDF ou imagem · até 2 arquivos · até 10 MB cada · consome 1 geração da cota da Cria IA
+          PDF até 30 MB ou imagem até 15 MB · até 2 arquivos · consome 1 geração da cota da Cria IA
         </p>
       </div>
       )}
 
       {/* ── LENDO (o progresso é honesto: mostra o que está acontecendo) ── */}
       {lendo && (
-        <div className="mt-3 rounded-2xl border border-border bg-card px-4 py-3.5">
+        <div role="status" aria-live="polite" className="mt-3 rounded-2xl border border-border bg-card px-4 py-3.5">
           <p className="font-display text-[0.84375rem] font-bold text-foreground truncate">
             {arquivos.length > 1
               ? `Lendo ${arquivos.length} arquivos`
@@ -221,14 +240,21 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
             />
           </div>
           <p className="text-[0.71875rem] font-body text-muted-foreground mt-2.5">
-            O arquivo é lido aqui no seu navegador, ele não sobe inteiro pro servidor.
+            {etapa === "pensando"
+              ? "Costuma levar de 15 a 40 segundos. Pode deixar a tela aberta."
+              : "O arquivo é aberto aqui no seu aparelho, ele não sobe inteiro pro servidor."}
           </p>
         </div>
       )}
 
       {/* ── A REVISÃO ── */}
       <Dialog open={etapa === "pronto"} onOpenChange={(o) => { if (!o) cancelar(); }}>
-        <DialogContent className="max-w-2xl p-0 gap-0 overflow-hidden rounded-3xl">
+        {/* Toque fora não fecha: a leitura já consumiu uma geração e um toque
+            sem querer no fundo jogava tudo fora. Sai pelo X ou por Descartar. */}
+        <DialogContent
+          className="max-w-2xl p-0 gap-0 overflow-hidden rounded-3xl"
+          onInteractOutside={(e) => e.preventDefault()}
+        >
           <div className="flex items-start gap-3 border-b border-border px-5 py-4 pr-12">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-600/12 text-emerald-700">
               <Check className="h-[18px] w-[18px]" />
@@ -243,6 +269,12 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
           </div>
 
           <div className="max-h-[58vh] overflow-y-auto px-5">
+            {cobertura && cobertura.total > cobertura.lidas && (
+              <p className="mt-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[0.75rem] font-body text-foreground leading-snug">
+                Li {cobertura.lidas} de {cobertura.total} páginas (as primeiras de cada arquivo). Se a paleta, as fontes
+                ou o tom de voz estão mais pro fim, mande só essas páginas numa nova leitura.
+              </p>
+            )}
             {campos.map((c) => (
               <CampoRevisao
                 key={c.chave}
@@ -257,8 +289,8 @@ export function BrandbookImport({ alvo, campos = CAMPOS_CLIENTE, atual, onSalvar
 
           <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/30 px-5 py-3.5">
             <p className="flex-1 min-w-[200px] text-[0.71875rem] font-body text-muted-foreground leading-snug">
-              O arquivo fica guardado nos Arquivos, você consulta quando quiser, e eu posso reler
-              se a leitura tiver saído torta.
+              O arquivo não fica guardado: ele foi aberto no seu aparelho só pra esta leitura.
+              Confira cada campo, a leitura pode errar um código de cor ou o nome de uma fonte.
             </p>
             <Button variant="ghost" onClick={cancelar} disabled={salvando}>
               <X className="h-4 w-4 mr-1.5" /> Descartar
@@ -301,9 +333,13 @@ function CampoRevisao({
 }) {
   const achou = !!lido?.valor;
   const tinha = !!atual?.trim();
-  const muda = achou && tinha && atual!.trim() !== (lido!.valor ?? "").trim();
+  const difere = achou && tinha && atual!.trim() !== (lido!.valor ?? "").trim();
+  // O que o salvar faz de verdade quando já existe conteúdo (ver CampoDef).
+  const mantem = difere && def.aoExistir === "mantem";
+  const soma = difere && def.aoExistir === "soma";
+  const muda = difere && !def.aoExistir;
 
-  const estado = !achou ? "nao" : muda ? "muda" : tinha ? "igual" : "novo";
+  const estado = !achou ? "nao" : mantem ? "mantem" : soma ? "soma" : muda ? "muda" : tinha ? "igual" : "novo";
   const hexes = useMemo(
     () => (def.chave === "colorPalette" ? (valor.match(HEXES) ?? []).slice(0, 8) : []),
     [def.chave, valor],
@@ -317,10 +353,13 @@ function CampoRevisao({
           "rounded-full px-2 py-0.5 text-[0.59375rem] font-display font-bold uppercase tracking-wide",
           estado === "novo" && "bg-emerald-600/12 text-emerald-700",
           estado === "muda" && "bg-amber-500/18 text-amber-700",
+          estado === "soma" && "bg-emerald-600/12 text-emerald-700",
+          estado === "mantem" && "bg-muted text-muted-foreground",
           estado === "igual" && "bg-muted text-muted-foreground",
           estado === "nao" && "bg-muted text-muted-foreground",
         )}>
-          {estado === "novo" ? "novo" : estado === "muda" ? "vai mudar" : estado === "igual" ? "igual ao que já estava" : "não encontrei"}
+          {estado === "novo" ? "novo" : estado === "muda" ? "vai mudar" : estado === "soma" ? "entra junto"
+            : estado === "mantem" ? "fica o seu" : estado === "igual" ? "igual ao que já estava" : "não encontrei"}
         </span>
       </div>
 
@@ -329,6 +368,18 @@ function CampoRevisao({
       {muda && (
         <p className="mb-1.5 rounded-xl border border-border bg-muted/40 px-2.5 py-1.5 text-[0.71875rem] font-body text-muted-foreground">
           Antes: <s className="opacity-75">{atual}</s>
+        </p>
+      )}
+
+      {soma && (
+        <p className="mb-1.5 rounded-xl border border-border bg-muted/40 px-2.5 py-1.5 text-[0.71875rem] font-body text-muted-foreground">
+          Você já tem: {atual}. O que for novo abaixo entra junto, nada sai.
+        </p>
+      )}
+      {mantem && (
+        <p className="mb-1.5 rounded-xl border border-border bg-muted/40 px-2.5 py-1.5 text-[0.71875rem] font-body text-muted-foreground">
+          Você já escreveu: {atual}. Isso fica como está. O que o arquivo trouxe (abaixo) é só pra você comparar;
+          se preferir, copie e troque direto na aba.
         </p>
       )}
 

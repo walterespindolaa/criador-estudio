@@ -175,21 +175,23 @@ const ESPERA_DO_SALVAR_MS = 1500;
    público vira uma persona. Assim um único upload preenche o brandbook inteiro,
    não só a aba Identidade. */
 const CAMPOS_CRIADOR: CampoDef[] = [
-  { chave: "colorPalette", rotulo: "Cores da marca", ajuda: "os hex" },
-  { chave: "typography", rotulo: "Fontes" },
-  { chave: "visualExpression", rotulo: "Direção visual", ajuda: "tipo de imagem, luz, composição", multi: true },
-  { chave: "toneOfVoice", rotulo: "Tom de voz", multi: true },
-  { chave: "avoid", rotulo: "Palavras e coisas que você evita", multi: true },
-  { chave: "personality", rotulo: "Personalidade e palavras-chave", multi: true },
-  { chave: "valueProp", rotulo: "Diferencial e propósito", multi: true },
-  { chave: "contentThemes", rotulo: "Temas de conteúdo", multi: true },
-  { chave: "audience", rotulo: "Público-alvo", multi: true },
+  // aoExistir espelha o que o distribuirDoPdf faz: cor, fonte, tom e "evitar"
+  // viram itens que só se somam; o resto só entra em campo vazio.
+  { chave: "colorPalette", rotulo: "Cores da marca", ajuda: "os hex", aoExistir: "soma" },
+  { chave: "typography", rotulo: "Fontes", aoExistir: "soma" },
+  { chave: "visualExpression", rotulo: "Direção visual", ajuda: "tipo de imagem, luz, composição", multi: true, aoExistir: "mantem" },
+  { chave: "toneOfVoice", rotulo: "Tom de voz", multi: true, aoExistir: "soma" },
+  { chave: "avoid", rotulo: "Palavras e coisas que você evita", multi: true, aoExistir: "soma" },
+  { chave: "personality", rotulo: "Personalidade e palavras-chave", multi: true, aoExistir: "mantem" },
+  { chave: "valueProp", rotulo: "Diferencial e propósito", multi: true, aoExistir: "mantem" },
+  { chave: "contentThemes", rotulo: "Temas de conteúdo", multi: true, aoExistir: "mantem" },
+  { chave: "audience", rotulo: "Público-alvo", multi: true, aoExistir: "mantem" },
   // Persona estruturada: cada um vira um campo da persona (ver distribuirDoPdf).
-  { chave: "personaPains", rotulo: "Dores do público", multi: true },
-  { chave: "personaDesires", rotulo: "Desejos do público", multi: true },
-  { chave: "personaObjections", rotulo: "Objeções do público", multi: true },
-  { chave: "personaInterests", rotulo: "Interesses do público", multi: true },
-  { chave: "personaChannels", rotulo: "Canais do público", multi: true },
+  { chave: "personaPains", rotulo: "Dores do público", multi: true, aoExistir: "mantem" },
+  { chave: "personaDesires", rotulo: "Desejos do público", multi: true, aoExistir: "mantem" },
+  { chave: "personaObjections", rotulo: "Objeções do público", multi: true, aoExistir: "mantem" },
+  { chave: "personaInterests", rotulo: "Interesses do público", multi: true, aoExistir: "mantem" },
+  { chave: "personaChannels", rotulo: "Canais do público", multi: true, aoExistir: "mantem" },
 ];
 const Brandbook = () => {
   const { activeAccountId } = useActiveAccount();
@@ -385,7 +387,8 @@ const Brandbook = () => {
     personality: answers["moodboard-identidade"]?.["palavras-chave"] ?? "",
     valueProp: answers["moodboard-contexto"]?.["diferencial"] ?? "",
     contentThemes: answers["linha-editorial"]?.["temas"] ?? "",
-    audience: personas[0]?.notes ?? personas[0]?.name ?? "",
+    // Só a descrição conta como "já preenchido": o nome da persona não é o público.
+    audience: personas[0]?.notes ?? "",
     // Persona estruturada (antes → depois): junta com "; " pra bater com o parse.
     personaPains: (personas[0]?.pain_points ?? []).join("; "),
     personaDesires: (personas[0]?.desires ?? []).join("; "),
@@ -477,6 +480,24 @@ const Brandbook = () => {
         platforms: canais.length ? canais : null,
       });
       personaCriada = true;
+    } else if (temPersona && personas[0]?.id) {
+      // Walter, 29/12/2026 (pente fino do leitor de PDF): quem já tinha uma
+      // persona perdia TUDO que o arquivo trazia de público, sem aviso. Agora
+      // a leitura completa só os campos VAZIOS da primeira persona. O que a
+      // pessoa escreveu nunca é trocado.
+      const p0 = personas[0];
+      const vazia = (l?: string[] | null) => !l || l.length === 0;
+      const completar: Record<string, unknown> = {};
+      if (publico && !(p0.notes ?? "").trim()) completar.notes = publico;
+      if (dores.length && vazia(p0.pain_points)) completar.pain_points = dores;
+      if (desejos.length && vazia(p0.desires)) completar.desires = desejos;
+      if (objecoes.length && vazia(p0.objections)) completar.objections = objecoes;
+      if (interesses.length && vazia(p0.interests)) completar.interests = interesses;
+      if (canais.length && vazia(p0.platforms)) completar.platforms = canais;
+      if (Object.keys(completar).length > 0) {
+        await savePersonaMutation.mutateAsync({ id: p0.id, name: p0.name, ...completar });
+        personaCriada = true;
+      }
     }
 
     const total = novos + preenchidos + (personaCriada ? 1 : 0);
@@ -857,7 +878,7 @@ const Brandbook = () => {
           atual={identidadeAtual}
           compacto
           titulo="Tem manual de marca ou moodboard em PDF? O Cria lê e preenche."
-          descricao="Até 2 arquivos, PDF ou imagem. Você revisa antes de salvar. Consome 1 geração da cota da Cria IA."
+          descricao="Até 2 arquivos, PDF (até 30 MB) ou imagem. Lê as 8 primeiras páginas. Você revisa antes de salvar. Consome 1 geração da cota da Cria IA."
           onSalvar={distribuirDoPdf}
         />
       </div>

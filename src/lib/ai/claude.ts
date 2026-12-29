@@ -112,6 +112,7 @@ export async function callAIContextBuilder(payload: AIRequest) {
   if (error) {
     // Extrai a mensagem real que a edge function retornou no corpo (usa clone+text pra não dar "body consumed").
     let detail = error.message;
+    let mensagemServidor: string | undefined;
     try {
       const ctx = (error as { context?: Response }).context;
       if (ctx && typeof ctx.text === "function") {
@@ -120,6 +121,11 @@ export async function callAIContextBuilder(payload: AIRequest) {
           try {
             const body = JSON.parse(raw) as { error?: string; message?: string };
             detail = body?.error || body?.message || raw.slice(0, 200);
+            // Walter, 29/12/2026 (leitor de PDF): o erro continua saindo com o
+            // código (quem chama casa por ele), mas a frase em português que
+            // o servidor escreveu vai junto em `mensagem`. Antes ela se perdia
+            // e a tela mostrava "leitura_falhou" cru pra pessoa.
+            if (typeof body?.message === "string" && body.message) mensagemServidor = body.message;
           } catch {
             detail = raw.slice(0, 200);
           }
@@ -127,7 +133,7 @@ export async function callAIContextBuilder(payload: AIRequest) {
       }
     } catch { /* ignore */ }
     console.error('AI Operation error:', detail, error);
-    throw new Error(detail || 'AI Operation error');
+    throw Object.assign(new Error(detail || 'AI Operation error'), { mensagem: mensagemServidor });
   }
 
   return data?.result;
