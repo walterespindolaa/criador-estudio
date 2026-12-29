@@ -48,8 +48,6 @@ import { ConfigShell, CartaoResumo, CartaoSair, Selo, Barra, haQuanto, type Item
 import { useAiUsage } from "@/hooks/useAiUsage";
 import { THEME_PRESETS } from "@/lib/themes";
 
-// Tipo de conta do Instagram como a Meta manda (MEDIA_CREATOR, BUSINESS) em português.
-const TIPO_CONTA_IG: Record<string, string> = { MEDIA_CREATOR: "Criador", CREATOR: "Criador", BUSINESS: "Empresa" };
 import { isPushEnabled } from "@/lib/push";
 
 const NICHE_OPTIONS = ["Lifestyle", "Moda", "Beleza", "Fitness", "Culinária", "Educação", "Negócios", "Entretenimento", "Saúde", "Tecnologia"];
@@ -953,40 +951,11 @@ const Configuracoes = () => {
             {!isManaging && (
             <TabsContent value="conexoes">
               <div className="max-w-2xl space-y-6">
-                <SectionHeader title="Conexões" desc="Serviços externos ligados à sua conta. Só leitura, você desconecta quando quiser." />
-                <div className="bg-card rounded-xl p-6 shadow-[var(--shadow-warm)] border border-border space-y-4">
-                  <h3 className="font-display font-semibold text-foreground flex items-center gap-2"><Instagram className="h-5 w-5 text-primary" /> Instagram</h3>
-                  <p className="text-sm text-muted-foreground font-body leading-relaxed">Conecte sua conta Business ou Creator pra ver seus insights (alcance, seguidores, desempenho) e publicar pelo Cria.</p>
-                  {igConnection ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-primary/5 rounded-xl border border-primary/20">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#515BD4] grid place-items-center text-white font-bold shrink-0"><Instagram className="h-5 w-5" /></div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-body font-semibold text-foreground truncate">{igConnection.username ? `@${igConnection.username}` : "Conta conectada"}</p>
-                          <p className="text-xs font-body text-muted-foreground">
-                            {estadoConexaoIg(igConnection).reconectar ? "Conexão vencida" : "Conectado"}
-                            {/* Walter, 25/11/2026: "pra nao ficar aparecendo aquele MEDIA_CREATOR".
-                                O tipo vem cru da Meta; só os dois conhecidos viram rótulo. */}
-                            {TIPO_CONTA_IG[igConnection.account_type ?? ""] ? ` · ${TIPO_CONTA_IG[igConnection.account_type ?? ""]}` : ""}
-                            {/* Selo de teste da publicação (ciclo 2): confirma que a
-                                Meta deu a permissão de publicar nesta conexão. */}
-                            {estadoConexaoIg(igConnection).podePublicar ? " · Publicação pelo Cria liberada" : ""}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex gap-2 w-full sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-none">
-                        {estadoConexaoIg(igConnection).reconectar && (
-                          <Button variant="hero" size="sm" onClick={() => connectInstagram()}><Instagram className="h-4 w-4 mr-2" /> Reconectar</Button>
-                        )}
-                        <Button variant="outline" size="sm" onClick={() => igDisconnect.mutate()}><Unplug className="h-4 w-4 mr-2" /> Desconectar</Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <Button variant="hero" onClick={() => connectInstagram()} className="w-full sm:w-auto"><Instagram className="h-4 w-4 mr-2" /> Conectar Instagram</Button>
-                  )}
-                </div>
-
-                <RedesParaPublicar userId={user?.id} master={masterRedes} />
+                <SectionHeader title="Conexões" desc="Serviços externos ligados à sua conta. Você desconecta quando quiser." />
+                {/* Walter, 29/12/2026: Instagram, YouTube, TikTok e LinkedIn numa lista
+                    só, todos com a mesma linha (antes o Instagram tinha cartão próprio). */}
+                <RedesParaPublicar userId={user?.id}
+                  instagram={{ conexao: igConnection ?? null, onDesconectar: () => igDisconnect.mutate(), desconectando: igDisconnect.isPending }} />
 
                 <div className="bg-card rounded-xl p-6 shadow-[var(--shadow-warm)] border border-border space-y-4">
                   <h3 className="font-display font-semibold text-foreground flex items-center gap-2"><HardDrive className="h-5 w-5 text-primary" /> Google Drive</h3>

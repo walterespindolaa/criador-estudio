@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, MapPin, Pin, Plus, Search, X } from "lucide-react";
+import { Ban, Flag, Loader2, MapPin, Pin, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { confirmar } from "@/components/shared/Confirm";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   useBaseCriakut, useCancelarPedido, useDestaquesIds, useMeuPerfilCriakut, useMural, usePropor, usePublicarPedido,
 } from "@/hooks/useCriakut";
-import { SeloDestaque } from "./Pecas";
+import { DenunciarDialog, ErroComRetry, MenuAcoes, SeloDestaque, chipTom, useBloquearComAviso, type AlvoDenuncia } from "./Pecas";
 import { CidadeInput } from "./CidadeInput";
 import {
   ESTILOS, FUNCOES, NICHOS, UNIDADES, faixaTexto, iniciais, nomeFuncao, reaisParaCentavos,
@@ -26,8 +26,11 @@ import { hojeBR } from "@/lib/date-br";
    mostra quem pendurou pelo nome da página, nunca o nome do cliente final. */
 
 const FUNCOES_MURAL = FUNCOES.filter((f) => f.valor !== "criadora");
-const chip = (on: boolean) => cn("rounded-full border px-3 py-1 text-[0.78125rem] font-semibold",
-  on ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground");
+/* Pílula de dentro das janelas (Pendurar, Proposta). A janela abre fora da
+   página, onde as cores do tom não chegam, então a selecionada usa a cor da
+   marca. Walter, 29/12/2026: sem selecionado preto. Na página vale chipTom. */
+const chip = (on: boolean) => cn("inline-flex min-h-[40px] items-center rounded-full border px-3.5 text-[0.8125rem] font-semibold",
+  on ? "border-primary bg-primary text-primary-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground");
 
 function quando(iso: string) {
   const d = (Date.now() - new Date(iso).getTime()) / 86400000;
@@ -45,53 +48,77 @@ export function Mural() {
   const q = useMural({ funcao, tipo, texto: busca });
   const [pendurar, setPendurar] = useState(false);
   const [propondo, setPropondo] = useState<PedidoMural | null>(null);
+  const [denuncia, setDenuncia] = useState<AlvoDenuncia>(null);
+  const pedidos = useMemo(() => {
+    const vistos = new Set<string>();
+    return (q.data?.pages ?? []).flat().filter((p) => (vistos.has(p.id) ? false : (vistos.add(p.id), true)));
+  }, [q.data]);
 
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-[clamp(28px,4vw,44px)] font-extrabold leading-[1.05]">Mural de <span className="text-primary">trabalhos</span>.</h1>
-        <Button className="rounded-xl" onClick={() => setPendurar(true)}><Pin className="mr-1.5 h-4 w-4" /> Pendurar um trabalho</Button>
+        <h1 className="font-display text-[clamp(22px,4vw,44px)] font-extrabold leading-[1.05]">Mural de <span className="text-primary">trabalhos</span>.</h1>
+        <Button className="h-11 rounded-xl" onClick={() => setPendurar(true)}><Pin className="mr-1.5 h-4 w-4" /> Pendurar um trabalho</Button>
       </div>
       <p className="mt-1.5 max-w-2xl text-[0.875rem] text-muted-foreground">Precisa de designer, editor, filmmaker, copy ou social mídia? Pendure aqui. Faz isso? Mande proposta. Tudo fica registrado na conversa.</p>
 
-      <div className="mt-4 flex max-w-xl items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2">
+      <div className="mt-4 flex h-11 max-w-xl items-center gap-2 rounded-2xl border border-border bg-card px-3.5 focus-within:border-primary">
         <Search className="h-4 w-4 text-muted-foreground" />
-        <input className="min-w-0 flex-1 bg-transparent text-[0.875rem] outline-none" placeholder="Palavra (ex.: reels, clínica)" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <input className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-[0.875rem]" placeholder="Palavra (ex.: reels, clínica)" value={texto} onChange={(e) => setTexto(e.target.value)} />
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {FUNCOES_MURAL.map((f) => <button key={f.valor} type="button" className={chip(funcao === f.valor)} onClick={() => setFuncao(funcao === f.valor ? null : f.valor)}>{f.nome}</button>)}
+        {FUNCOES_MURAL.map((f) => <button key={f.valor} type="button" className={chipTom(funcao === f.valor)} onClick={() => setFuncao(funcao === f.valor ? null : f.valor)}>{f.nome}</button>)}
         <span className="mx-1 w-px bg-border" />
-        <button type="button" className={chip(tipo === "recorrente")} onClick={() => setTipo(tipo === "recorrente" ? null : "recorrente")}>Todo mês</button>
-        <button type="button" className={chip(tipo === "avulso")} onClick={() => setTipo(tipo === "avulso" ? null : "avulso")}>Avulso</button>
+        <button type="button" className={chipTom(tipo === "recorrente")} onClick={() => setTipo(tipo === "recorrente" ? null : "recorrente")}>Todo mês</button>
+        <button type="button" className={chipTom(tipo === "avulso")} onClick={() => setTipo(tipo === "avulso" ? null : "avulso")}>Avulso</button>
       </div>
 
       {q.isLoading ? <div className="py-16 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /></div>
-        : q.isError ? <p className="py-14 text-center text-[0.875rem] text-muted-foreground">Não consegui abrir o mural. Recarregue.</p>
-        : (q.data ?? []).length === 0
+        : q.isError && pedidos.length === 0
+          ? <ErroComRetry texto="Não consegui abrir o mural agora. Confira a internet e tente de novo." onRetry={() => void q.refetch()} tentando={q.isFetching} />
+        : pedidos.length === 0
           ? <p className="py-14 text-center text-[0.875rem] text-muted-foreground">Nenhum trabalho pendurado com esse filtro. Que tal pendurar o primeiro?</p>
-          : <div className="mt-5 grid gap-3 md:grid-cols-2">
-              {(q.data ?? []).map((p) => <CartaoPedido key={p.id} p={p} onPropor={() => setPropondo(p)} />)}
-            </div>}
+          : <>
+              <div className="mt-5 grid gap-3 md:grid-cols-2">
+                {pedidos.map((p) => <CartaoPedido key={p.id} p={p} onPropor={() => setPropondo(p)}
+                  onDenunciar={() => setDenuncia({ tipo: "pedido", id: p.id, autor: { nome: p.autor_nome, slug: p.autor_slug } })} />)}
+              </div>
+              {q.hasNextPage && (
+                <Button variant="outline" className="mx-auto mt-4 flex h-11 rounded-xl px-6" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
+                  {q.isFetchingNextPage && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Ver mais
+                </Button>
+              )}
+              {q.isError && <p className="mt-2 text-center text-[0.8125rem] text-muted-foreground">Não consegui trazer mais trabalhos. Toque em Ver mais de novo.</p>}
+            </>}
 
       <PendurarTrabalho open={pendurar} onOpenChange={setPendurar} />
       <MandarProposta pedido={propondo} onClose={() => setPropondo(null)} />
+      <DenunciarDialog alvo={denuncia} onClose={() => setDenuncia(null)} />
     </div>
   );
 }
 
-function CartaoPedido({ p, onPropor }: { p: PedidoMural; onPropor: () => void }) {
+function CartaoPedido({ p, onPropor, onDenunciar }: { p: PedidoMural; onPropor: () => void; onDenunciar: () => void }) {
   const navigate = useNavigate();
+  const bloqueio = useBloquearComAviso();
   const base = useBaseCriakut();
   const cancelar = useCancelarPedido();
   /* No mural o Destaque só põe o selo: não fura fila (mockup Fase 3). */
   const idsDestaque = useDestaquesIds();
   return (
-    <div className={cn("relative rounded-[20px] border bg-card p-4", p.eh_meu ? "border-primary/40" : "border-border", p.status !== "aberto" && "opacity-70")}>
+    <div className={cn("relative rounded-[22px] border bg-card p-4", p.eh_meu ? "border-primary/40" : "border-border", p.status !== "aberto" && "opacity-70")}>
       <div className="flex flex-wrap items-center gap-1.5 text-[0.71875rem] font-bold">
         <span className="rounded-md bg-primary/10 px-2 py-0.5 text-primary">Procura {nomeFuncao(p.funcao).toLowerCase()}</span>
         <span className="rounded-md bg-muted px-2 py-0.5">{p.tipo === "recorrente" ? "Todo mês" : "Avulso"}</span>
-        {p.eh_meu && <span className="rounded-md bg-foreground px-2 py-0.5 text-background">{p.status === "aberto" ? "Seu trabalho" : "Fechado"}</span>}
+        {p.eh_meu && <span className="tom-forte rounded-md px-2 py-0.5">{p.status === "aberto" ? "Seu trabalho" : "Fechado"}</span>}
         <span className="ml-auto font-medium text-muted-foreground">{quando(p.criado_em)}</span>
+        {/* Walter, 29/12/2026 (Apple 1.2): trabalho dos outros dá pra denunciar e bloquear quem pendurou. */}
+        {!p.eh_meu && (
+          <MenuAcoes className="-my-2.5 -mr-2.5" itens={[
+            { rotulo: "Denunciar", icone: Flag, onClick: onDenunciar },
+            { rotulo: `Bloquear ${p.autor_nome.split(" ")[0]}`, icone: Ban, perigo: true, onClick: () => void bloqueio.pedir(p.autor_slug, p.autor_nome) },
+          ]} />
+        )}
       </div>
       <h3 className="mt-2 font-display text-[1.125rem] font-bold leading-snug">{p.titulo}</h3>
       {p.descricao && <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-[0.8125rem] text-foreground/80">{p.descricao}</p>}
@@ -101,7 +128,7 @@ function CartaoPedido({ p, onPropor }: { p: PedidoMural; onPropor: () => void })
         {p.prazo_texto && <span className="rounded-md bg-muted px-2 py-0.5 text-[0.6875rem]">prazo: {p.prazo_texto}</span>}
       </div>
       <div className="mt-3 flex items-center gap-2.5 border-t border-dashed border-border pt-3">
-        <button type="button" className="flex min-w-0 items-center gap-2 text-left" onClick={() => navigate(`${base}/${p.autor_slug}`)}>
+        <button type="button" className="flex min-h-[44px] min-w-0 items-center gap-2 text-left" onClick={() => navigate(`${base}/${p.autor_slug}`)}>
           {p.autor_foto ? <img src={p.autor_foto} alt="" className="h-8 w-8 rounded-full object-cover" />
             : <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-[0.6875rem] font-extrabold text-primary-foreground">{iniciais(p.autor_nome)}</span>}
           <span className="min-w-0 text-[0.75rem] leading-tight"><b className="block truncate">{p.autor_nome}{idsDestaque.has(p.autor_id) && <SeloDestaque curto className="ml-1" />}</b><span className="text-muted-foreground">{nomeFuncao(p.autor_funcao)}</span></span>
@@ -114,18 +141,18 @@ function CartaoPedido({ p, onPropor }: { p: PedidoMural; onPropor: () => void })
       <div className="mt-3">
         {p.eh_meu ? (
           <div className="flex gap-2">
-            <Button variant="outline" className="flex-1 rounded-xl" onClick={() => navigate(`${base}?aba=propostas`)}>Ver propostas</Button>
+            <Button variant="outline" className="h-11 flex-1 rounded-xl" onClick={() => navigate(`${base}?aba=propostas`)}>Ver propostas</Button>
             {p.status === "aberto" && (
-              <Button variant="ghost" className="rounded-xl text-muted-foreground" disabled={cancelar.isPending}
+              <Button variant="ghost" className="h-11 rounded-xl text-muted-foreground" disabled={cancelar.isPending}
                 onClick={async () => { if (await confirmar({ titulo: "Retirar esse trabalho do mural?", descricao: "As propostas abertas são avisadas.", acao: "Retirar" })) cancelar.mutate(p.id, { onSuccess: () => toast.success("Trabalho retirado.") }); }}>
                 <X className="mr-1 h-4 w-4" /> Retirar
               </Button>
             )}
           </div>
         ) : p.ja_propus ? (
-          <Button variant="outline" className="w-full rounded-xl" onClick={() => navigate(`${base}?aba=propostas`)}>Você já mandou proposta · ver conversa</Button>
+          <Button variant="outline" className="h-11 w-full rounded-xl" onClick={() => navigate(`${base}?aba=propostas`)}>Você já mandou proposta · ver conversa</Button>
         ) : (
-          <Button className="w-full rounded-xl" onClick={onPropor}>Mandar proposta</Button>
+          <Button className="h-11 w-full rounded-xl" onClick={onPropor}>Mandar proposta</Button>
         )}
       </div>
     </div>

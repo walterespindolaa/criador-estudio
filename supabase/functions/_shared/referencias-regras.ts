@@ -34,7 +34,11 @@ export function tierDaConta(
    Studio. O limite do áudio (20/mês) foi sugestão do Claude: o Walter só
    decidiu o das profundas (5) e o das atualizações (10). */
 export const LIMITES_MES = { bombou: 10, profunda: 5, audio: 20 } as const;
-export const PLANO_MINIMO = { rapida: "none", audio: "pro", profunda: "studio", bombou: "studio", ideias: "studio" } as const;
+/* "roteiro" (29/12/2026): o roteiro adaptado pro criador entra no Pro, que é
+   o plano em que o Cria escreve junto. Degrau sugerido pelo Claude; o Walter
+   pode mudar aqui e vale na edge e na tela. Teto de 10 por dia por pessoa. */
+export const PLANO_MINIMO = { rapida: "none", audio: "pro", profunda: "studio", bombou: "studio", ideias: "studio", roteiro: "pro" } as const;
+export const ROTEIROS_POR_DIA = 10;
 export const DIAS_CACHE_PERFIL = 7;
 /* ATUALIZAR NA MÃO (Walter, 30/11/2026: "a cada quanto tempo a pessoa pode
    atualizar o que ta em alta... nao tem uma engrenagem"). Sozinho o Cria
@@ -93,29 +97,100 @@ export function lerPerfil(entrada: string, redePadrao: Rede = "instagram"): { ne
   return { network: rede, handle };
 }
 
-/** Chave do cache por link: mesma publicação = mesma chave, venha como vier. */
-export function lerLink(url: string): { network: Rede; key: string; id: string } | null {
+/* LINKS QUE CHEGAM PELO COMPARTILHAR (Walter, 29/12/2026). O TikTok manda
+   link curto (vm.tiktok.com, vt.tiktok.com, tiktok.com/t/...), o Instagram
+   manda /share/reel/... e o LinkedIn manda lnkd.in. Nenhum deles traz o id da
+   publicação: o servidor segue o redirecionamento antes de ler. Aqui fica só
+   a conta (sem rede), pra edge, a tela e o vitest usarem a mesma regra. */
+export type RedeLink = Rede | "linkedin";
+
+function partesDoLink(url: string): { host: string; partes: string[]; u: URL } | null {
   let u: URL;
   try { u = new URL((url ?? "").trim()); } catch { return null; }
-  const host = u.hostname.replace(/^www\.|^m\./, "").toLowerCase();
-  const partes = u.pathname.split("/").filter(Boolean);
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  return { host: u.hostname.replace(/^www\.|^m\./, "").toLowerCase(), partes: u.pathname.split("/").filter(Boolean), u };
+}
+
+/** De qual rede é o host (ou null). Aceita subdomínio: br.linkedin.com, vm.tiktok.com. */
+export function redeDoHost(host: string): RedeLink | null {
+  const h = (host ?? "").toLowerCase();
+  const eh = (d: string) => h === d || h.endsWith("." + d);
+  if (eh("instagram.com")) return "instagram";
+  if (eh("tiktok.com")) return "tiktok";
+  if (eh("youtube.com") || h === "youtu.be") return "youtube";
+  if (eh("linkedin.com") || h === "lnkd.in") return "linkedin";
+  return null;
+}
+
+/** Link curto ou de compartilhar: o id só aparece depois de seguir o redirecionamento. */
+export function precisaResolver(url: string): boolean {
+  const p = partesDoLink(url);
+  if (!p) return false;
+  if (p.host === "vm.tiktok.com" || p.host === "vt.tiktok.com" || p.host === "lnkd.in") return true;
+  if (p.host === "tiktok.com" && p.partes[0] === "t") return true;
+  if (p.host === "instagram.com" && p.partes[0]?.toLowerCase() === "share") return true;
+  return false;
+}
+
+/** O destino de um link curto só vale se continuar na MESMA rede do link
+ *  original. Sem isso, quem cola o link escolheria o endereço que o servidor visita. */
+export function destinoPermitido(original: string, destino: string): boolean {
+  const a = partesDoLink(original), b = partesDoLink(destino);
+  if (!a || !b || b.u.protocol !== "https:") return false;
+  const ra = redeDoHost(a.u.hostname), rb = redeDoHost(b.u.hostname);
+  return !!ra && ra === rb;
+}
+
+/** O link como fica guardado: sem rastreio (?igsh=, ?utm=...) e sem "#".
+ *  O YouTube é a exceção, porque o vídeo mora no "?v=". */
+export function limparLink(url: string): string {
+  const p = partesDoLink(url);
+  if (!p) return (url ?? "").trim();
+  const v = p.host === "youtube.com" ? p.u.searchParams.get("v") : null;
+  return `${p.u.origin}${p.u.pathname}${v ? `?v=${encodeURIComponent(v)}` : ""}`;
+}
+
+/** Chave do cache por link: mesma publicação = mesma chave, venha como vier. */
+export function lerLink(url: string): { network: RedeLink; key: string; id: string } | null {
+  const p = partesDoLink(url);
+  if (!p) return null;
+  const { host, partes, u } = p;
   if (host === "instagram.com") {
+    // /share/reel/XYZ não traz o id do post (XYZ é só o código do compartilhar).
+    // Antes virava a chave "ig:XYZ" e a leitura ia pro post errado ou pra nenhum.
+    if (partes[0]?.toLowerCase() === "share") return null;
     // /p/ID, /reel/ID, /reels/ID, /tv/ID e também /usuario/reel/ID
-    const i = partes.findIndex((p) => ["p", "reel", "reels", "tv"].includes(p.toLowerCase()));
+    const i = partes.findIndex((x) => ["p", "reel", "reels", "tv"].includes(x.toLowerCase()));
     const id = i >= 0 ? partes[i + 1] : undefined;
     return id ? { network: "instagram", key: `ig:${id}`, id } : null;
   }
   if (host === "youtu.be" && partes[0]) return { network: "youtube", key: `yt:${partes[0]}`, id: partes[0] };
-  if (host === "youtube.com") {
+  if (host === "youtube.com" || host === "music.youtube.com") {
     const v = u.searchParams.get("v") || (["shorts", "live", "embed"].includes(partes[0]) ? partes[1] : null);
     return v ? { network: "youtube", key: `yt:${v}`, id: v } : null;
   }
   if (host === "tiktok.com") {
-    const i = partes.indexOf("video");
+    // /@perfil/video/ID e /@perfil/photo/ID (carrossel de fotos). Link curto: null.
+    const i = partes.findIndex((x) => x === "video" || x === "photo");
     const id = i >= 0 ? partes[i + 1] : undefined;
-    return id ? { network: "tiktok", key: `tt:${id}`, id } : null;
+    return id && /^\d+$/.test(id) ? { network: "tiktok", key: `tt:${id}`, id } : null;
+  }
+  if (redeDoHost(u.hostname) === "linkedin" && host !== "lnkd.in") {
+    // /posts/nome_texto-activity-7123-abcd, /feed/update/urn:li:activity:7123 (ou ugcPost, share)
+    const m = decodeURIComponent(u.pathname).match(/(?:activity|ugcPost|share)[-:](\d{8,})/i);
+    return m ? { network: "linkedin", key: `li:${m[1]}`, id: m[1] } : null;
   }
   return null;
+}
+
+/** Chave pra saber se dois salvos são o mesmo link (sem depender da rede). */
+export function chaveDoSalvo(url: string): string {
+  const l = lerLink(url);
+  if (l) return l.key;
+  const p = partesDoLink(url);
+  if (!p) return (url ?? "").trim();
+  // Host sem maiúscula; o caminho fica como veio (encurtador diferencia AbC de abc).
+  return `${p.host}/${p.partes.join("/")}`;
 }
 
 export type PostPerfil = {

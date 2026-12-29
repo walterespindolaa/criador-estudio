@@ -69,6 +69,19 @@ function naoAutorizado(erro?: string): Response {
   );
 }
 
+/** O token aponta pra este conector? Só reprova quando o token DIZ um destino
+ *  em forma de endereço e ele não é o nosso. Sem destino declarado, passa. */
+function destinoConfere(aud: unknown, resource: unknown): boolean {
+  const limpo = (v: string) => v.replace(/\/+$/, "");
+  const nosso = limpo(RESOURCE);
+  const alvos = [
+    ...(Array.isArray(aud) ? aud : aud === undefined || aud === null ? [] : [aud]),
+    ...(Array.isArray(resource) ? resource : resource === undefined || resource === null ? [] : [resource]),
+  ].filter((v): v is string => typeof v === "string" && /^https?:\/\//i.test(v));
+  if (!alvos.length) return true;
+  return alvos.some((v) => limpo(v) === nosso);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
@@ -88,6 +101,7 @@ Deno.serve(async (req) => {
   if (!token) return naoAutorizado();
 
   let uid: string;
+  let clientId: string;
   try {
     const { payload } = await jwtVerify(token, JWKS, { issuer: ISSUER });
     if (payload.role !== "authenticated" || typeof payload.sub !== "string") {
@@ -96,13 +110,24 @@ Deno.serve(async (req) => {
     if (typeof payload.client_id !== "string" || !payload.client_id) {
       return naoAutorizado("Use o login do conector (OAuth).");
     }
+    // Walter, 29/12/2026 (auditoria, M7): antes só o emissor era conferido. Se o
+    // token disser pra QUAL servidor ele foi emitido (aud em forma de endereço ou
+    // a marca resource, RFC 8707), tem que ser este conector. Sem isso, um token
+    // tirado pra outro servidor ligado ao mesmo login serviria aqui. O aud
+    // "authenticated" de sempre do Supabase segue valendo.
+    if (!destinoConfere(payload.aud, payload.resource)) {
+      return naoAutorizado("Este login foi feito pra outro servidor. Conecte de novo.");
+    }
     uid = payload.sub;
+    clientId = payload.client_id;
   } catch {
     return naoAutorizado("Login vencido ou inválido. Conecte de novo.");
   }
 
   // Freio contra laço de IA: 90 chamadas por minuto por pessoa.
-  const freio = await checkRateLimit(uid, { scope: "cria_mcp", window: "minute", limit: 90 });
+  // Walter, 29/12/2026 (M7): fecha na falha. Se o contador do banco cair, o
+  // conector para de responder em vez de ficar sem limite nenhum.
+  const freio = await checkRateLimit(uid, { scope: "cria_mcp", window: "minute", limit: 90, failClosed: true });
   if (!freio.allowed) {
     return json({ jsonrpc: "2.0", error: { code: -32000, message: "Muitas chamadas seguidas. Espere um minuto." }, id: null }, 429);
   }
@@ -120,7 +145,7 @@ Deno.serve(async (req) => {
   }
   const acesso = acessoBruto as Acesso;
 
-  const handler = createMcpHandler(() => montarServidor({ sb, uid, acesso }));
+  const handler = createMcpHandler(() => montarServidor({ sb, uid, acesso, clientId }));
   try {
     return comCors(await handler.fetch(req));
   } catch (e) {

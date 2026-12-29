@@ -6,8 +6,8 @@ import {
 } from "@/hooks/useCollabs";
 import { useProfile } from "@/hooks/useProfile";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { useCreateFinRecord } from "@/hooks/useFinance";
-import { useModules } from "@/hooks/useModules";
+import { useCollabAcoes } from "@/hooks/useCollabAcoes";
+import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,9 +24,7 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
   const { collabs, createCollab, updateCollab, createDeliverable, togglePublished, deleteDeliverable, generateProposal, revokeProposal } = useCollabs();
   const editing = collabId ? collabs.find((c) => c.id === collabId) ?? null : null;
   const { profile } = useProfile();
-  const { modules } = useModules();
-  const createFin = useCreateFinRecord();
-  const hasCaixa = modules.some((m) => m.code === "financeiro" && m.status === "active");
+  const { receber, temCaixa: hasCaixa } = useCollabAcoes();
   // A proposta pública mostra o Pix da DONA da collab (get_proposal_by_token).
   // Dentro da conta de uma cliente, o Pix da sessão não é o que a marca vê.
   const { isOutraConta } = useActiveProfile();
@@ -34,7 +32,10 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
 
   const [brand, setBrand] = useState("");
   const [contact, setContact] = useState("");
-  const [value, setValue] = useState("");
+  /* Walter, 29/12/2026: o cachê era um campo de texto solto e a conta era
+     Number("1.500,00"), que dá NaN: a collab salvava sem valor. Agora é o campo
+     de dinheiro do app, que entende ponto de milhar e vírgula. */
+  const [value, setValue] = useState<number | null>(null);
   const [status, setStatus] = useState<CollabStatus>("lead");
   const [deadline, setDeadline] = useState("");
   const [objective, setObjective] = useState("");
@@ -48,7 +49,7 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
     if (!open) return;
     setBrand(editing?.brand ?? "");
     setContact(editing?.contact ?? "");
-    setValue(editing?.value != null ? String(editing.value) : "");
+    setValue(editing?.value ?? null);
     setStatus(editing?.status ?? "lead");
     setDeadline(editing?.deadline ?? "");
     setObjective(editing?.objective ?? "");
@@ -64,7 +65,7 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
     return {
       brand: brand.trim(),
       contact: contact.trim() || null,
-      value: value.trim() === "" ? null : Number(value),
+      value,
       status,
       deadline: deadline || null,
       objective: objective.trim() || null,
@@ -95,23 +96,8 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
     );
   };
 
-  const markReceived = async () => {
-    if (!editing) return;
-    updateCollab.mutate({ id: editing.id, status: "pago" });
-    if (hasCaixa && (editing.value ?? 0) > 0) {
-      try {
-        await createFin.mutateAsync({
-          type: "entrada", context: "pf", category: "Collabs",
-          description: `Publi · ${editing.brand}`, amount: editing.value ?? 0,
-          status: "pago", payment_method: "Pix",
-          date: new Date().toISOString().slice(0, 10),
-        });
-        toast.success("Recebido! Lançado no Cria Caixa.");
-      } catch { /* fin record falhou, mas o status já foi marcado */ }
-    } else {
-      toast.success("Marcado como recebido.");
-    }
-  };
+  // Mesma ação do painel e do funil (lança no Cria Caixa, data no fuso do Brasil).
+  const markReceived = () => { if (editing) void receber(editing); };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -123,7 +109,7 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Contato / @"><Input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="@marca" /></Field>
-            <Field label="Cachê (R$)"><Input value={value} onChange={(e) => setValue(e.target.value)} inputMode="decimal" placeholder="0,00" /></Field>
+            <Field label="Cachê"><MoneyInput value={value} onChange={setValue} /></Field>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -139,7 +125,7 @@ export function CollabDialog({ open, onOpenChange, collabId }: {
           </div>
 
           <Field label="Objetivo"><Input value={objective} onChange={(e) => setObjective(e.target.value)} placeholder="Ex.: divulgar o lançamento da linha X" /></Field>
-          <Field label="Link do briefing"><Input value={briefing} onChange={(e) => setBriefing(e.target.value)} placeholder="https://..." /></Field>
+          <Field label="Link do briefing ou contrato"><Input value={briefing} onChange={(e) => setBriefing(e.target.value)} placeholder="https://..." inputMode="url" autoCapitalize="none" /></Field>
           <Field label="Notas"><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Detalhes da parceria..." /></Field>
 
           {editing ? (

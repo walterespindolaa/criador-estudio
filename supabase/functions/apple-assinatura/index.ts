@@ -67,11 +67,22 @@ async function aplicar(t: Transacao, conta: string, status: "active" | "past_due
     canceled_at: status === "canceled" ? new Date().toISOString() : null,
     updated_at: new Date().toISOString(),
   };
+  // Walter, 29/12/2026 (auditoria): a Apple diz se a compra é de verdade
+  // (Production) ou de teste (Sandbox, que a revisão da App Store e o TestFlight
+  // usam). Antes isso era ignorado e uma compra de teste ficava igual a uma
+  // paga. Sandbox NÃO é recusado (a revisão precisa passar); fica gravado na
+  // coluna `ambiente` e no log, pra dar pra separar receita de teste.
+  const ambiente = typeof t.environment === "string" ? t.environment.slice(0, 20) : null;
+  console.log(`[apple-assinatura] ambiente=${ambiente ?? "?"} produto=${t.productId} status=${status}`);
   const { data: existe } = await supabase.from("subscriptions").select("id")
     .eq("gateway", "apple").eq("gateway_subscription_id", linha.gateway_subscription_id ?? "").maybeSingle();
-  const r = existe
-    ? await supabase.from("subscriptions").update(linha).eq("id", (existe as { id: string }).id)
-    : await supabase.from("subscriptions").insert(linha);
+  const gravar = (dados: Record<string, unknown>) => existe
+    ? supabase.from("subscriptions").update(dados).eq("id", (existe as { id: string }).id)
+    : supabase.from("subscriptions").insert(dados);
+  let r = await gravar({ ...linha, ambiente });
+  // Se a função subir antes da migration da coluna `ambiente`, grava sem ela:
+  // a compra não pode falhar por causa de um campo de registro.
+  if (r.error && /ambiente/.test(r.error.message)) r = await gravar(linha);
   if (r.error) throw new Error(`subscriptions: ${r.error.message}`);
 
   // Perfil: é dele que o app lê o acesso. Quem também assina pelo site (Stripe)

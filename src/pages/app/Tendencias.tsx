@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { TituloTela } from "@/components/TituloTela";
+import { tomVars } from "@/lib/visualCriador";
 import { motion } from "framer-motion";
 import { TrendingUp, Loader2, Check, ChevronLeft, Copy, ExternalLink } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -203,7 +204,7 @@ export default function Tendencias() {
   const filtros = rede === "linkedin" ? FILTROS_LINKEDIN : FILTROS;
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-24 md:pb-0 flex flex-col gap-4">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-24 md:pb-0 flex flex-col gap-4" style={tomVars("rosa")}>
       <div className="flex items-center gap-3">
         {/* Walter, 04/12/2026: no computador o nome da tela já está na barra de cima; aqui só no celular. */}
         <div className="min-w-0">
@@ -214,13 +215,13 @@ export default function Tendencias() {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Rede" className="flex gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-0.5">
+      <div role="tablist" aria-label="Rede" className="flex gap-2 overflow-x-auto snap-x scroll-px-4 -mx-4 px-4 sm:mx-0 sm:px-0 pb-0.5">
         {REDES.map((r) => (
           <button key={r} type="button" role="tab" aria-selected={rede === r} onClick={() => trocarRede(r)}
-            className={cn("shrink-0 inline-flex items-center gap-1.5 h-11 rounded-full border-[1.5px] px-4 text-[0.875rem] font-body font-bold transition-colors",
-              rede === r ? COR_REDE[r] : "border-border bg-card text-foreground hover:border-primary/40")}>
+            className={cn("shrink-0 snap-start inline-flex items-center gap-1.5 h-11 rounded-2xl px-4 text-[0.8125rem] font-body font-extrabold transition-colors",
+              rede === r ? COR_REDE[r] : "tom-claro")}>
             {NOME_REDE[r]}
-            <span className={cn("text-[0.6875rem] rounded-full px-1.5 py-px tabular-nums", rede === r ? "bg-white/25" : "bg-muted")}>{contagem[r]}</span>
+            <span className={cn("text-[0.6875rem] rounded-full px-1.5 py-px tabular-nums", rede === r ? "bg-white/25" : "bg-white/60 dark:bg-white/10")}>{contagem[r]}</span>
           </button>
         ))}
       </div>
@@ -296,9 +297,9 @@ export default function Tendencias() {
               {sel.length > 0 && (
                 <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+84px)] md:bottom-3 z-20 rounded-[18px] bg-foreground text-background px-3.5 py-3 flex flex-wrap items-center gap-2 shadow-xl">
                   <span className="flex-1 min-w-[150px] text-[0.8125rem] font-body">{sel.length} tendência{sel.length > 1 ? "s" : ""} marcada{sel.length > 1 ? "s" : ""}</span>
-                  <Button size="sm" variant="secondary" className="rounded-full h-8 bg-white/10 text-background hover:bg-white/20" onClick={() => ideiaCom(sel)}><span aria-hidden>✦</span> Ideias de post com a <CrIA /></Button>
-                  <Button size="sm" variant="secondary" className="rounded-full h-8 bg-white/10 text-background hover:bg-white/20" onClick={() => levar("/app/stories")}>Montar stories com elas</Button>
-                  <Button size="sm" className="rounded-full h-8" onClick={() => levar("/app/autopilot")}>Levar pro Cria Plano</Button>
+                  <Button size="sm" variant="secondary" className="rounded-full h-11 bg-white/10 text-background hover:bg-white/20" onClick={() => ideiaCom(sel)}><span aria-hidden>✦</span> Ideias de post com a <CrIA /></Button>
+                  <Button size="sm" variant="secondary" className="rounded-full h-11 bg-white/10 text-background hover:bg-white/20" onClick={() => levar("/app/stories")}>Montar stories com elas</Button>
+                  <Button size="sm" className="rounded-full h-11" onClick={() => levar("/app/autopilot")}>Levar pro Cria Plano</Button>
                 </div>
               )}
             </>
@@ -316,7 +317,7 @@ export default function Tendencias() {
                   const fmt = nomeFormato(t.formatoStory);
                   const n = quantosStories(t.exemplo);
                   return (
-                    <div key={t.chave} className={cn("bg-card rounded-[18px] p-3.5 flex flex-col gap-2 border-[1.5px]", on ? "border-primary" : "border-transparent")}>
+                    <div key={t.chave} className={cn("bg-card rounded-[18px] p-3.5 flex flex-col gap-2 border", on ? "border-primary" : "border-transparent")}>
                       <div className="flex flex-wrap gap-1.5">
                         <span className={cn("text-[0.6875rem] font-body font-bold rounded-full px-2.5 py-0.5", COR_TIPO_STORY[tp])}>{NOME_TIPO[tp]}{fmt ? ` · ${fmt}` : ""}</span>
                         {t.forca && <span className={cn("text-[0.6875rem] font-body font-bold rounded-full px-2.5 py-0.5", COR_FORCA[t.forca])}>{NOME_FORCA[t.forca]}</span>}
@@ -327,12 +328,12 @@ export default function Tendencias() {
                       {t.descricao && <p className="text-[0.8rem] font-body text-muted-foreground leading-relaxed">{t.descricao}</p>}
                       {t.exemplo && (
                         <div className="text-[0.78125rem] font-body text-foreground bg-primary/[0.06] rounded-xl px-2.5 py-2 leading-relaxed">
-                          <b className="block text-[0.65625rem] uppercase tracking-wider text-primary mb-0.5">Como fazer</b>{t.exemplo}
+                          <b className="block text-[0.6875rem] uppercase tracking-wider text-primary mb-0.5">Como fazer</b>{t.exemplo}
                         </div>
                       )}
                       {t.porque && <p className="text-[0.75rem] font-body text-muted-foreground leading-relaxed"><b className="text-foreground">Por que agora:</b> {t.porque}</p>}
                       <div className="flex flex-wrap gap-1.5 mt-auto pt-2.5 border-t border-border">
-                        <Button size="sm" className="rounded-full h-9" onClick={() => criarStory(t)}>Criar este story</Button>
+                        <Button size="sm" className="rounded-full h-11" onClick={() => criarStory(t)}>Criar este story</Button>
                         <Button size="sm" variant="outline" className={cn("rounded-full h-9", on && "border-primary text-primary")} onClick={() => alternar(t.chave)}>
                           {on ? <><Check className="h-3.5 w-3.5" /> Marcada pra semana</> : "Marcar pra semana"}
                         </Button>
@@ -346,8 +347,8 @@ export default function Tendencias() {
               {sel.length > 0 && (
                 <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+84px)] md:bottom-3 z-20 rounded-[18px] bg-foreground text-background px-3.5 py-3 flex flex-wrap items-center gap-2 shadow-xl">
                   <span className="flex-1 min-w-[150px] text-[0.8125rem] font-body">{sel.length} formato{sel.length > 1 ? "s" : ""} marcado{sel.length > 1 ? "s" : ""} pra semana</span>
-                  <Button size="sm" variant="secondary" className="rounded-full h-9 bg-white/10 text-background hover:bg-white/20" onClick={limpar}>Limpar</Button>
-                  <Button size="sm" className="rounded-full h-9" onClick={() => { registrarUsoTendencias(sel, "tendencias-montar-semana"); levar("/app/stories"); }}>
+                  <Button size="sm" variant="secondary" className="rounded-full h-11 bg-white/10 text-background hover:bg-white/20" onClick={limpar}>Limpar</Button>
+                  <Button size="sm" className="rounded-full h-11" onClick={() => { registrarUsoTendencias(sel, "tendencias-montar-semana"); levar("/app/stories"); }}>
                     <span aria-hidden>✦</span> Montar a semana com a <CrIA sobreLaranja />
                   </Button>
                 </div>
@@ -402,11 +403,11 @@ export function CartaoTendencia({ t, marcada, maisUsada, onMarcar, onAbrir, onId
     t.roteiro ? (li ? "estrutura" : "roteiro") : "",
   ].filter(Boolean);
   return (
-    <div className={cn("group bg-card rounded-[20px] p-4 flex flex-col gap-2.5 border-[1.5px] transition-shadow hover:shadow-md", marcada ? "border-primary" : "border-border")}>
+    <div className={cn("group bg-card rounded-[22px] p-4 flex flex-col gap-2.5 border transition-shadow hover:shadow-md", marcada ? "border-primary" : "border-border")}>
       <div className="flex items-start justify-between gap-2">
         <Selos t={t} maisUsada={maisUsada} />
         <button type="button" onClick={onMarcar} aria-pressed={marcada} aria-label={marcada ? "Desmarcar" : "Marcar pra levar junto"}
-          className={cn("shrink-0 -mt-1 -mr-1 h-9 w-9 rounded-full border-[1.5px] grid place-items-center transition-colors",
+          className={cn("shrink-0 -mt-1 -mr-1 h-11 w-11 rounded-full border grid place-items-center transition-colors",
             marcada ? "bg-primary border-primary text-primary-foreground" : "border-border text-muted-foreground hover:border-primary/50")}>
           <Check className="h-4 w-4" />
         </button>
@@ -419,7 +420,7 @@ export function CartaoTendencia({ t, marcada, maisUsada, onMarcar, onAbrir, onId
         : t.descricao && <p className="text-[0.84375rem] font-body text-muted-foreground leading-relaxed line-clamp-3">{t.descricao}</p>}
       {t.ganchos[0] && (
         <div className="rounded-[14px] bg-muted/60 px-3 py-2.5 text-[0.84375rem] font-body leading-snug">
-          <span className="block text-[0.65625rem] font-extrabold uppercase tracking-wider text-muted-foreground mb-0.5">{li ? "Abertura pronta" : "Gancho pronto"}</span>
+          <span className="block text-[0.6875rem] font-extrabold uppercase tracking-wider text-muted-foreground mb-0.5">{li ? "Abertura pronta" : "Gancho pronto"}</span>
           “{t.ganchos[0]}”
         </div>
       )}
@@ -543,7 +544,7 @@ export function TendenciaAberta({ t, nicho, marcada, salvando, onVoltar, onIdeia
           )}
 
           {semMiolo && (
-            <section className="rounded-[20px] border-[1.5px] border-dashed border-primary/30 bg-primary/[0.04] p-4 flex flex-col gap-2.5">
+            <section className="rounded-[22px] border border-dashed border-primary/30 bg-primary/[0.04] p-4 flex flex-col gap-2.5">
               <h2 className="font-display font-bold text-[1.0625rem] leading-tight">Falta o passo a passo desta</h2>
               <p className="text-[0.875rem] font-body text-muted-foreground leading-relaxed">
                 Ela veio de uma leva antiga, sem {li ? "aberturas e estrutura" : "ganchos e roteiro"}. A próxima leva do robô sai {proximaLeva()} já mastigada.
@@ -588,7 +589,7 @@ function dominio(u: string): string {
 function Info({ rotulo, valor, sub }: { rotulo: string; valor: string; sub: string | null }) {
   return (
     <div className="bg-card border border-border rounded-[14px] p-2.5 min-w-0">
-      <div className="text-[0.625rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">{rotulo}</div>
+      <div className="text-[0.6875rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">{rotulo}</div>
       <div className="font-body font-extrabold text-[0.9375rem] leading-tight break-words">{valor}</div>
       {sub && <div className="text-[0.75rem] font-body text-muted-foreground">{sub}</div>}
     </div>

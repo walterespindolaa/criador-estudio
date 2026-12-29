@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
+import { recusarTokenDeIA } from "../_shared/sem-token-de-ia.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Stripe from "npm:stripe@14";
 
@@ -51,6 +52,9 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+  // Walter, 29/12/2026: token de IA (conector) não entra aqui, só sessão do app.
+  const barradoIA = recusarTokenDeIA(req, corsHeaders);
+  if (barradoIA) return barradoIA;
 
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "method_not_allowed" }), {

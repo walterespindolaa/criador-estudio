@@ -68,12 +68,12 @@ export function Recados({ dados, modoDono, embutido = false }: { dados: PaginaCr
                     <span className="text-muted-foreground"> · {nomeFuncao(r.autor?.funcao).toLowerCase()} · {quandoFoi(r.criado_em)}</span>
                   </p>
                   <p className="mt-0.5 whitespace-pre-wrap break-words text-[0.84375rem] leading-relaxed">{r.texto}</p>
-                  <div className="mt-1 flex gap-3 text-[0.71875rem] text-muted-foreground">
+                  <div className="-ml-1.5 flex flex-wrap gap-x-2 text-[0.8125rem] text-muted-foreground">
                     {r.posso_apagar && !(modoDono === false && dados.eh_meu) && (
-                      <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" disabled={apagar.isPending}
-                        onClick={async () => { if (await confirmar({ titulo: "Apagar esse recado?", acao: "Apagar" })) apagar.mutate(r.id); }}><Trash2 className="h-3 w-3" /> apagar</button>
+                      <button type="button" className="inline-flex min-h-[44px] items-center gap-1.5 px-1.5 hover:text-foreground" disabled={apagar.isPending}
+                        onClick={async () => { if (await confirmar({ titulo: "Apagar esse recado?", acao: "Apagar" })) apagar.mutate(r.id); }}><Trash2 className="h-3.5 w-3.5" /> apagar</button>
                     )}
-                    {!r.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "recado", id: r.id, autor: r.autor })}><Flag className="h-3 w-3" /> denunciar</button>}
+                    {!r.meu && <button type="button" className="inline-flex min-h-[44px] items-center gap-1.5 px-1.5 hover:text-foreground" onClick={() => setDenuncia({ tipo: "recado", id: r.id, autor: r.autor })}><Flag className="h-3.5 w-3.5" /> denunciar</button>}
                   </div>
                 </div>
               </div>

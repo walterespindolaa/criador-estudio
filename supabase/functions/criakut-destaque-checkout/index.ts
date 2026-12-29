@@ -39,7 +39,14 @@ serve(async (req) => {
     const acao = body?.acao === "gerenciar" ? "gerenciar" : body?.acao === "pix" ? "pix" : "comprar";
     // Volta só pra dentro do Criakut (nada de URL de fora vinda do navegador).
     const volta = typeof body?.volta === "string" && /^\/(app|socialmidia)\/criakut$/.test(body.volta) ? body.volta : "/app/criakut";
-    const origin = req.headers.get("origin") ?? "https://app.criasocialclub.com.br";
+    /* Walter, 29/12/2026: a volta do Stripe era montada com o cabeçalho Origin
+       do pedido, sem conferir. Quem chamasse a função de outro site recebia um
+       checkout que devolvia a pessoa pra lá. Agora só o site do Cria e o teste
+       local; qualquer outro endereço (inclusive o capacitor://localhost do app
+       de loja) cai no site. */
+    const SITE = "https://app.criasocialclub.com.br";
+    const pedida = req.headers.get("origin");
+    const origin = pedida && (pedida === SITE || /^https?:\/\/localhost(:\d+)?$/.test(pedida)) ? pedida : SITE;
 
     const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: profile } = await svc.from("profiles").select("stripe_customer_id, name").eq("id", user.id).maybeSingle();

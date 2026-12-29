@@ -162,7 +162,7 @@ export function PilaresSection() {
                   style={{ backgroundColor: c }} />
               ))}
               <button type="button" onClick={() => setMaisCores((v) => !v)}
-                className="h-6 px-2 rounded-full border border-dashed border-border text-[0.625rem] font-body text-muted-foreground hover:text-foreground transition-colors">
+                className="h-6 px-2 rounded-full border border-dashed border-border text-[0.6875rem] font-body text-muted-foreground hover:text-foreground transition-colors">
                 {maisCores ? "menos" : `+${PILLAR_COLORS.length - 7} cores`}
               </button>
             </div>
@@ -193,7 +193,7 @@ export function PilaresSection() {
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
               {DIAS.map((dia) => (
                 <div key={dia} className="flex flex-col gap-1">
-                  <label className="text-[0.625rem] font-body font-semibold uppercase tracking-wider text-muted-foreground">
+                  <label className="text-[0.6875rem] font-body font-semibold uppercase tracking-wider text-muted-foreground">
                     {dia}
                   </label>
                   <select value={linha[dia] ?? ""}

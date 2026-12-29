@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Plus, X } from "lucide-react";
 import { usePosts } from "@/hooks/usePosts";
@@ -9,6 +10,12 @@ import { useDailyMetrics } from "@/hooks/useSocialInsights";
 import { hojeBR } from "@/lib/date-br";
 import { tomVars } from "@/lib/visualCriador";
 import { CalendarioCaderno } from "@/components/metas/CalendarioCaderno";
+import { EstaSemana, SequenciaERitmo } from "@/components/metas/MetaDaSemana";
+import { useActiveProfile, useAtualizarPerfilAtivo } from "@/hooks/useActiveProfile";
+import { useActiveAccount } from "@/contexts/AccountContext";
+import { useSequenciaSemanal } from "@/hooks/useSequencia";
+import { dadoFresco, proximaAcao, proximoNumeroRedondo, resumoDaSemana, sugestaoDeMeta } from "@/lib/calendarioMetas";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { confirmar } from "@/components/shared/Confirm";
 import {
@@ -21,8 +28,55 @@ const sombra = "";
 const VAZIO = { title: "", category: "geral", target_value: "", observation: "", due_date: "" };
 
 const Metas = () => {
-  const { posts } = usePosts();
+  const navigate = useNavigate();
+  const { posts, isLoading: carregandoPosts, updatePost } = usePosts();
   const today = hojeBR();
+  const { activeAccountId } = useActiveAccount();
+
+  /* META DA SEMANA, SEQUÊNCIA E CALENDÁRIO LIGADOS (Walter, 29/12/2026:
+     "ajuste a página de calendários e metas pra ser mais útil"). A tela abria
+     com metas de longo prazo e um calendário só de leitura; a pergunta do dia
+     a dia ("estou em dia esta semana? o que eu faço agora?") ficava no Início.
+     A meta semanal é a da conta ativa (profiles.weekly_goal), a mesma da
+     sequência do Início, e muda aqui com um toque. */
+  const { profile: perfilAtivo, isLoading: carregandoPerfil } = useActiveProfile();
+  const atualizarPerfil = useAtualizarPerfilAtivo();
+  const metaSemanal = perfilAtivo?.weekly_goal ?? null;
+  const seq = useSequenciaSemanal(posts, metaSemanal, today);
+  const resumo = useMemo(() => resumoDaSemana(posts, metaSemanal ?? 1, today), [posts, metaSemanal, today]);
+  const acao = useMemo(() => proximaAcao(resumo, today), [resumo, today]);
+  const sugestao = useMemo(() => (metaSemanal ? sugestaoDeMeta(seq.semanas, seq.meta) : null), [metaSemanal, seq]);
+  const buracos = useMemo(() => new Set(metaSemanal ? resumo.dias.filter((d) => d.buraco).map((d) => d.dia) : []), [resumo, metaSemanal]);
+  const [dia, setDia] = useState(today);
+
+  const mudarMeta = (n: number) => {
+    const nova = Math.min(7, Math.max(1, Math.round(n)));
+    if (nova === metaSemanal || atualizarPerfil.isPending) return;
+    atualizarPerfil.mutate({ weekly_goal: nova }, {
+      onSuccess: () => toast.success(`Meta: ${nova} ${nova === 1 ? "post" : "posts"} por semana.`),
+      onError: () => toast.error("Não deu pra mudar a meta. Tente de novo."),
+    });
+  };
+  // Escolher um dia fora do calendário (cartão da semana, post atrasado) leva
+  // a tela até a folha daquele dia; quem pediu menos movimento vai sem deslizar.
+  const irProDia = (d: string) => {
+    setDia(d);
+    requestAnimationFrame(() => {
+      const alvo = document.getElementById("folha-do-dia") ?? document.querySelector('[data-tour="metas-calendario"]');
+      const calmo = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      alvo?.scrollIntoView({ block: "nearest", behavior: calmo ? "auto" : "smooth" });
+    });
+  };
+  const fazerAcao = () => {
+    if (acao.tipo === "atrasado") irProDia(acao.dia);
+    else if (acao.tipo === "ideia") navigate("/app/ideias");
+    else if (acao.tipo === "abrir") navigate(`/app/criando?post=${acao.postId}`);
+    else navigate("/app/criando", { state: { novoNoDia: acao.dia } });
+  };
+  // Só muda a data marcada, igual ao arrastar do calendário do Criando.
+  const remarcar = useCallback(async (id: string, d: string) => {
+    await updatePost.mutateAsync({ id, updates: { scheduled_date: d } });
+  }, [updatePost]);
   const [novaAberta, setNovaAberta] = useState(false);
   const [form, setForm] = useState(VAZIO);
   const [aberta, setAberta] = useState<string | null>(null);
@@ -63,6 +117,26 @@ const Metas = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seguidoresIG, goals.length]);
+
+  /* SUGESTÃO COM NÚMERO DE VERDADE (Walter, 29/12/2026): só aparece se o
+     Instagram mediu os seguidores nos últimos 3 dias e ainda não existe meta
+     de seguidores em andamento. Sem dado fresco, não sugere nada. */
+  const seguidoresEm = comSeguidores.length ? comSeguidores[comSeguidores.length - 1].date : null;
+  const sugerirSeguidores = seguidoresIG != null && seguidoresIG > 0 && dadoFresco(seguidoresEm, today)
+    && !goals.some((g) => g.category === "seguidores" && g.status === "em_andamento");
+  const alvoSeguidores = seguidoresIG != null ? proximoNumeroRedondo(seguidoresIG) : 0;
+  const criarMetaSeguidores = async () => {
+    if (createGoal.isPending) return;
+    try {
+      await createGoal.mutateAsync({
+        title: `Chegar a ${alvoSeguidores.toLocaleString("pt-BR")} seguidores`,
+        category: "seguidores", target_value: alvoSeguidores, current_value: seguidoresIG, status: "em_andamento",
+      });
+      toast.success("Meta criada. Ela se atualiza sozinha pelo Instagram.");
+    } catch {
+      toast.error("Não deu pra criar a meta. Tente de novo.");
+    }
+  };
 
   // Ativas primeiro; concluídas e pausadas vão pro fim.
   const ordenadas = useMemo(() => {
@@ -119,8 +193,9 @@ const Metas = () => {
   };
 
   /* ─── reflexão do mês ─── */
-  const agora = new Date();
-  const mesAtual = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-01`;
+  // Mês pelo dia de Brasília (Walter, 29/12/2026): com o relógio do aparelho,
+  // quem abre fora do fuso na virada do mês caía na reflexão do mês errado.
+  const mesAtual = `${today.slice(0, 7)}-01`;
   const { reflection, saveReflection } = useReflections(mesAtual);
   const valores = useMemo(() => {
     const v = {} as Record<CampoReflexao, string>;
@@ -164,7 +239,27 @@ const Metas = () => {
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-6 items-start">
           {/* CALENDÁRIO EM CADERNO + QUADRO DE METAS */}
           <div className="space-y-5 min-w-0">
-            <CalendarioCaderno posts={posts} />
+            {carregandoPosts || carregandoPerfil ? (
+              <Skeleton className="h-[272px] rounded-[22px]" aria-label="Carregando a semana" />
+            ) : (
+              <EstaSemana resumo={resumo} temMeta={!!metaSemanal} conta={activeAccountId ?? ""} hoje={today} acao={acao} onAcao={fazerAcao}
+                onDia={irProDia} onEscolherMeta={mudarMeta} salvando={atualizarPerfil.isPending} />
+            )}
+            <CalendarioCaderno posts={posts} carregando={carregandoPosts} hoje={today} dia={dia} onDia={setDia} buracos={buracos} onRemarcar={remarcar} />
+            {!carregandoPosts && !!metaSemanal && (
+              <SequenciaERitmo seq={seq} sugestao={sugestao} onMeta={mudarMeta} salvando={atualizarPerfil.isPending} />
+            )}
+            {sugerirSeguidores && (
+              <div className="rounded-[22px] border border-dashed border-border p-4" style={tomVars("azul")}>
+                <p className="text-[0.875rem] font-body">
+                  Você tem <b>{seguidoresIG!.toLocaleString("pt-BR")} seguidores</b> hoje, pelo Instagram{ritmoSeguidores != null && ritmoSeguidores > 0 ? <>, e ganhou <b>{ritmoSeguidores.toLocaleString("pt-BR")}</b> em 30 dias</> : null}. Que tal mirar {alvoSeguidores.toLocaleString("pt-BR")}?
+                </p>
+                <button type="button" onClick={() => void criarMetaSeguidores()} disabled={createGoal.isPending}
+                  className="tom-claro mt-2 h-11 w-full rounded-2xl text-[0.8125rem] font-body font-extrabold disabled:opacity-50">
+                  Criar meta de {alvoSeguidores.toLocaleString("pt-BR")} seguidores
+                </button>
+              </div>
+            )}
             {duplicadas.map((g) => (
               <AvisoDuplicadas key={g[0].id} grupo={g} ocupado={juntando} onFicarComUma={() => void ficarComUma(g)} />
             ))}
@@ -173,33 +268,33 @@ const Metas = () => {
               <div className={cn("rounded-2xl border border-border bg-card dark:bg-card p-4 sm:p-5 space-y-3", sombra)}>
                 <div className="flex items-center">
                   <p className="font-display font-extrabold text-[1.0625rem]">Nova meta</p>
-                  <button type="button" onClick={() => setNovaAberta(false)} aria-label="Fechar" className="ml-auto p-1 text-muted-foreground"><X className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => setNovaAberta(false)} aria-label="Fechar" className="ml-auto grid h-11 w-11 place-items-center text-muted-foreground"><X className="h-4 w-4" /></button>
                 </div>
                 <input autoFocus value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Ex.: Alcançar 10 mil seguidores"
-                  className="w-full h-11 rounded-lg border border-border bg-card px-3 text-[0.9375rem] font-body font-semibold outline-none" />
+                  className="w-full h-11 rounded-lg border border-border bg-card px-3 text-[1rem] font-body font-semibold outline-none" />
                 <div className="flex flex-wrap gap-1.5">
                   {CATEGORIAS.map((c) => (
                     <button key={c.value} type="button" onClick={() => setForm({ ...form, category: c.value })} aria-pressed={form.category === c.value}
-                      className={cn("h-8 rounded-full border-2 px-3 text-[0.75rem] font-body font-bold text-foreground", form.category === c.value ? "border-foreground" : "border-transparent opacity-70")}
+                      className={cn("h-11 rounded-2xl border-2 px-3.5 text-[0.8125rem] font-body font-bold text-foreground", form.category === c.value ? "border-foreground" : "border-transparent opacity-70")}
                       style={{ background: c.cor }}>{c.label}</button>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="text-[0.75rem] font-body font-semibold">Alvo
                     <input type="number" value={form.target_value} onChange={(e) => setForm({ ...form, target_value: e.target.value })} placeholder="10000"
-                      className="mt-1 w-full h-10 rounded-lg border border-border bg-card px-3 text-[0.875rem] tabular-nums" />
+                      className="mt-1 w-full h-11 rounded-lg border border-border bg-card px-3 text-[1rem] tabular-nums" />
                   </label>
                   <label className="text-[0.75rem] font-body font-semibold">Prazo (opcional)
                     <input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })}
-                      className="mt-1 w-full h-10 rounded-lg border border-border bg-card px-3 text-[0.875rem]" />
+                      className="mt-1 w-full h-11 rounded-lg border border-border bg-card px-3 text-[1rem]" />
                   </label>
                 </div>
                 <input value={form.observation} onChange={(e) => setForm({ ...form, observation: e.target.value })} placeholder="Observação (opcional)"
-                  className="w-full h-10 rounded-lg border border-border focus:border-foreground/40 bg-card px-3 text-[0.8125rem] font-body outline-none" />
+                  className="w-full h-11 rounded-lg border border-border focus:border-foreground/40 bg-card px-3 text-[1rem] font-body outline-none" />
                 <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => setNovaAberta(false)} className="h-9 px-4 text-[0.8125rem] font-body font-bold text-muted-foreground">Cancelar</button>
+                  <button type="button" onClick={() => setNovaAberta(false)} className="h-11 px-4 text-[0.8125rem] font-body font-bold text-muted-foreground">Cancelar</button>
                   <button type="button" onClick={() => void criar()} disabled={!form.title.trim() || createGoal.isPending}
-                    className="h-9 rounded-full border border-border bg-foreground px-4 text-[0.8125rem] font-body font-extrabold text-background disabled:opacity-50">
+                    className="tom-forte h-11 rounded-2xl px-5 text-[0.8125rem] font-body font-extrabold disabled:opacity-50" style={tomVars("azul")}>
                     {createGoal.isPending ? "Criando..." : "Criar meta"}
                   </button>
                 </div>
@@ -207,8 +302,8 @@ const Metas = () => {
             )}
 
             {ordenadas.length === 0 && !novaAberta ? (
-              <div className={cn("rounded-2xl border border-border bg-card p-8 text-center", sombra)}>
-                <p className="font-display font-extrabold text-[1.125rem]">Nenhuma meta ainda</p>
+              <div className="rounded-[22px] border border-dashed border-border p-8 text-center">
+                <p className="font-display font-extrabold text-[1.125rem]">Nenhuma meta de longo prazo</p>
                 <p className="text-[0.8125rem] font-body text-muted-foreground mt-1">Toque em Nova meta. A de seguidores se atualiza sozinha com o Instagram conectado.</p>
               </div>
             ) : (
@@ -247,7 +342,8 @@ const Metas = () => {
                     <span className="text-[0.78125rem] font-body font-extrabold mr-1">Páginas anteriores</span>
                     {anteriores.map((r) => (
                       <button key={r.id} type="button" onClick={() => setPaginaAntiga(paginaAntiga === r.month ? null : r.month)} aria-pressed={paginaAntiga === r.month}
-                        className={cn("h-7 rounded-full border border-border px-3 text-[0.71875rem] font-body font-bold", paginaAntiga === r.month ? "bg-foreground text-background" : "bg-card")}>
+                        style={tomVars("azul")}
+                        className={cn("h-11 rounded-2xl px-3.5 text-[0.8125rem] font-body font-bold capitalize", paginaAntiga === r.month ? "tom-forte" : "tom-claro")}>
                         {nomeDoMes(r.month)}
                       </button>
                     ))}

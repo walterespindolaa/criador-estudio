@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
+import { recusarTokenDeIA } from "../_shared/sem-token-de-ia.ts";
 import { molduraCria, REMETENTE_CRIA } from "../_shared/email-moldura.ts";
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
 
@@ -50,6 +51,9 @@ function emailHtml(opts: {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // Walter, 29/12/2026: token de IA (conector) não entra aqui, só sessão do app.
+  const barradoIA = recusarTokenDeIA(req, cors);
+  if (barradoIA) return barradoIA;
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return json({ error: "unauthorized" }, 401);

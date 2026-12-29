@@ -6,6 +6,7 @@ import { clientesParaEscolher } from "@/lib/cliente-status";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { ChevronsUpDown, Contact } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 // Troca rápida de contexto: de qualquer tela do painel do gestor, pula direto pro
 // hub do cliente (/socialmidia/clientes/:id). O último cliente visitado fica salvo
@@ -27,7 +28,10 @@ export function readLastClient(): { id: string; name: string } | null {
 
 const initial = (n?: string | null) => (n ? n.trim().charAt(0).toUpperCase() : "?");
 
-export function ClientSwitcher() {
+/* noClaro (Walter, 29/12/2026, padronização do menu): no topo do celular o
+   fundo é claro, e o botão era branco em cima do claro: não aparecia. Na faixa
+   colorida do computador (HeroBand) continua branco. */
+export function ClientSwitcher({ noClaro = false }: { noClaro?: boolean } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const { data: clients = [] } = useCrmClients();
@@ -53,7 +57,8 @@ export function ClientSwitcher() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" aria-label="Trocar de cliente"
-          className="flex max-w-[220px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-body font-medium text-white hover:bg-white/20 transition-colors">
+          className={cn("flex max-w-[220px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-body font-medium transition-colors",
+            noClaro ? "text-muted-foreground hover:bg-accent/60 hover:text-foreground" : "text-white hover:bg-white/20")}>
           <Contact className="h-4 w-4 shrink-0" />
           <span className="hidden truncate lg:inline">{current ? current.name : "Ir pro cliente"}</span>
           <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 opacity-70" />

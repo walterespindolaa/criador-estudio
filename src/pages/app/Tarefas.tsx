@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { TituloTela } from "@/components/TituloTela";
+import { tomVars } from "@/lib/visualCriador";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -265,18 +266,21 @@ const Tarefas = () => {
   const dataCola = format(parseDateOnly(today), "EEEE, d 'de' MMMM", { locale: ptBR });
 
   return (
-    <div className="pb-20 md:pb-0">
+    /* Walter, 29/12/2026: padrão das telas do criador. A cor do grupo Criar
+       (laranja) desce daqui pras abas e filtros, que eram pretos. */
+    <div className="pb-24 md:pb-0" style={tomVars("laranja")}>
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
         <div className="flex items-center justify-between mb-5 gap-3 flex-wrap">
-          <div className="flex items-center gap-3 min-w-0 md:hidden">
+          <div className="min-w-0 md:hidden">
             <TituloTela tom="laranja" icone={ListTodo} titulo="Tarefas" />
+            <p className="text-muted-foreground font-body text-[0.8125rem] mt-0.5">o que precisa sair hoje, sem esquecer nada</p>
           </div>
-          <div className="flex gap-1.5 overflow-x-auto scrollbar-none order-3 md:order-none w-full md:w-auto">
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-none snap-x order-3 md:order-none w-full md:w-auto">
             {abas.map((a) => (
               <button key={a.key} type="button" onClick={() => setVisao(a.key)}
-                className={cn("px-3.5 h-9 rounded-full text-sm font-body font-bold whitespace-nowrap border-2 transition-colors",
-                  visao === a.key ? "bg-foreground text-background border-foreground" : "bg-card text-foreground border-foreground/80 hover:bg-muted",
-                  a.key === "atrasadas" && atrasadas.length > 0 && visao !== a.key && "text-destructive")}>
+                className={cn("shrink-0 snap-start h-11 rounded-2xl px-4 text-[0.8125rem] font-body font-extrabold whitespace-nowrap transition-colors",
+                  visao === a.key ? "tom-forte" : "tom-claro",
+                  a.key === "atrasadas" && atrasadas.length > 0 && visao !== a.key && "!text-destructive")}>
                 {a.label}
               </button>
             ))}
@@ -341,7 +345,7 @@ const Tarefas = () => {
             <div className="space-y-5">
               {/* Post-it das atrasadas */}
               {atrasadas.length > 0 && (
-                <div className="bg-[#FFCF03] text-[#1d1b18] rounded-[4px] p-4 -rotate-[0.6deg] shadow-[3px_4px_0_rgba(0,0,0,.14)]">
+                <div className="bg-[#FFCF03] text-[#1d1b18] rounded-[4px] p-4 -rotate-[0.6deg] shadow-sm">
                   <p className="font-display font-extrabold text-[1rem]">Atrasadas · {atrasadas.length}</p>
                   <div className="mt-2 space-y-1.5">
                     {atrasadas.slice(0, 6).map((t) => (
@@ -363,7 +367,7 @@ const Tarefas = () => {
 
               {/* Post-it dos passos */}
               {comPassos && passosDe(comPassos).length > 0 && (
-                <div className="bg-[#FF77B9]/35 dark:bg-[#FF77B9]/20 rounded-[4px] p-4 rotate-[0.5deg] shadow-[3px_4px_0_rgba(0,0,0,.12)]">
+                <div className="bg-[#FF77B9]/35 dark:bg-[#FF77B9]/20 rounded-[4px] p-4 rotate-[0.5deg] shadow-sm">
                   <button type="button" onClick={() => openEdit(comPassos)} className="font-display font-extrabold text-[1rem] text-left">{comPassos.title}</button>
                   <div className="mt-2 space-y-1.5">
                     {passosDe(comPassos).map((p, i) => (
@@ -381,7 +385,7 @@ const Tarefas = () => {
 
               {/* Post-it da semana */}
               <button type="button" onClick={() => setVisao("semana")}
-                className="block w-full text-left bg-[#00A652]/20 dark:bg-[#00A652]/15 rounded-[4px] p-4 -rotate-[0.4deg] shadow-[3px_4px_0_rgba(0,0,0,.12)]">
+                className="block w-full text-left bg-[#00A652]/20 dark:bg-[#00A652]/15 rounded-[4px] p-4 -rotate-[0.4deg] shadow-sm">
                 <p className="font-display font-extrabold text-[1rem]">Semana</p>
                 <p className="font-display font-extrabold text-[1.5rem] text-[#00753A] leading-tight mt-1">
                   {semanaFeitas} {semanaFeitas === 1 ? "feita" : "feitas"}, {semanaFaltam} {semanaFaltam === 1 ? "falta" : "faltam"}
@@ -396,8 +400,8 @@ const Tarefas = () => {
         {!isLoading && visao === "semana" && tasks.length > 0 && (
           <>
             <div className="flex items-center gap-2 mb-4 text-[0.8125rem] font-body">
-              <button type="button" onClick={() => setSoSemana(true)} className={cn("px-3 h-8 rounded-full border", soSemana ? "bg-foreground text-background border-foreground" : "border-border")}>Esta semana</button>
-              <button type="button" onClick={() => setSoSemana(false)} className={cn("px-3 h-8 rounded-full border", !soSemana ? "bg-foreground text-background border-foreground" : "border-border")}>Todas</button>
+              <button type="button" onClick={() => setSoSemana(true)} className={cn("h-11 rounded-2xl px-4 text-[0.8125rem] font-body font-extrabold whitespace-nowrap transition-colors", soSemana ? "tom-forte" : "tom-claro")}>Esta semana</button>
+              <button type="button" onClick={() => setSoSemana(false)} className={cn("h-11 rounded-2xl px-4 text-[0.8125rem] font-body font-extrabold whitespace-nowrap transition-colors", !soSemana ? "tom-forte" : "tom-claro")}>Todas</button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {(["pendente", "em_andamento", "concluida"] as const).map((status) => (
@@ -599,21 +603,21 @@ function Etiquetas({ t, hoje, onPost }: { t: TarefaExtra; hoje: string; onPost: 
   return (
     <span className="flex items-center gap-1.5 shrink-0">
       {(t.priority === "alta" || t.priority === "urgente") && (
-        <span className={cn("text-[0.65625rem] font-body font-bold px-2 py-0.5 rounded-full border border-foreground/70", t.priority === "urgente" ? "bg-[#FF77B9]/60" : "bg-[#FFCF03]")}>
+        <span className={cn("text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full border border-black/10", t.priority === "urgente" ? "bg-[#FF77B9]/60" : "bg-[#FFCF03]")}>
           {t.priority === "urgente" ? "urgente" : "alta"}
         </span>
       )}
       {t.post_id && (
         <button type="button" onClick={(e) => { e.stopPropagation(); onPost(t.post_id!); }}
-          className="text-[0.65625rem] font-body font-bold px-2 py-0.5 rounded-full border border-foreground/70 bg-[#00A652]/20">post</button>
+          className="text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full border border-black/10 bg-[#00A652]/20">post</button>
       )}
       {t.repeticao && (
-        <span className="inline-flex items-center gap-0.5 text-[0.65625rem] font-body font-bold text-[#0061EE]">
+        <span className="inline-flex items-center gap-0.5 text-[0.6875rem] font-body font-bold text-[#0061EE]">
           <Repeat className="h-3 w-3" />{ROTULO_REPETICAO[t.repeticao]}
         </span>
       )}
-      {atrasada && <span className="text-[0.65625rem] font-body font-bold text-destructive">{rotuloAtraso(t.due_date!, hoje)}</span>}
-      {!t.due_date && t.status !== "concluida" && <span className="text-[0.65625rem] font-body text-muted-foreground">sem prazo</span>}
+      {atrasada && <span className="text-[0.6875rem] font-body font-bold text-destructive">{rotuloAtraso(t.due_date!, hoje)}</span>}
+      {!t.due_date && t.status !== "concluida" && <span className="text-[0.6875rem] font-body text-muted-foreground">sem prazo</span>}
     </span>
   );
 }
@@ -684,27 +688,27 @@ function CartaoTarefa({ t, hoje, onToggle, onEditar, onExcluir, onPost, onMover,
         <div className="flex-1 min-w-0">
           <p className={cn("font-body font-medium text-foreground leading-tight mb-2", t.status === "concluida" && "line-through text-muted-foreground")}>{t.title}</p>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={cn("text-[0.625rem] uppercase font-bold px-1.5 py-0.5 rounded-md", badge.class)}>{badge.label}</span>
+            <span className={cn("text-[0.6875rem] uppercase font-bold px-1.5 py-0.5 rounded-md", badge.class)}>{badge.label}</span>
             {t.due_date && (
-              <span className={cn("text-[0.625rem] font-medium flex items-center gap-1", isOverdue ? "text-destructive" : "text-muted-foreground")}>
+              <span className={cn("text-[0.6875rem] font-medium flex items-center gap-1", isOverdue ? "text-destructive" : "text-muted-foreground")}>
                 <Calendar className="h-2.5 w-2.5" />
                 {format(parseDateOnly(t.due_date), "dd MMM", { locale: ptBR })}
               </span>
             )}
             {t.repeticao && (
-              <span className="text-[0.625rem] font-medium flex items-center gap-1 text-[#0061EE]"><Repeat className="h-2.5 w-2.5" />{ROTULO_REPETICAO[t.repeticao]}</span>
+              <span className="text-[0.6875rem] font-medium flex items-center gap-1 text-[#0061EE]"><Repeat className="h-2.5 w-2.5" />{ROTULO_REPETICAO[t.repeticao]}</span>
             )}
             {passosDe(t).length > 0 && (
-              <span className="text-[0.625rem] font-medium text-muted-foreground">{passosDe(t).filter((p) => p.feito).length}/{passosDe(t).length} passos</span>
+              <span className="text-[0.6875rem] font-medium text-muted-foreground">{passosDe(t).filter((p) => p.feito).length}/{passosDe(t).length} passos</span>
             )}
             {t.description && <span className="block w-full text-[0.6875rem] font-body text-muted-foreground line-clamp-2 mt-0.5">{t.description}</span>}
             {onMover && (
-              <button onClick={onMover} className="text-[0.625rem] font-medium text-primary hover:underline">
+              <button onClick={onMover} className="text-[0.6875rem] font-medium text-primary hover:underline">
                 {t.status === "em_andamento" ? "voltar pra pendente" : "mover pra em andamento"}
               </button>
             )}
             {t.post_id && (
-              <button onClick={() => onPost(t.post_id!)} className="text-[0.625rem] font-medium text-primary hover:underline flex items-center gap-1">
+              <button onClick={() => onPost(t.post_id!)} className="text-[0.6875rem] font-medium text-primary hover:underline flex items-center gap-1">
                 <Link2 className="h-2.5 w-2.5" /> Ver post
               </button>
             )}

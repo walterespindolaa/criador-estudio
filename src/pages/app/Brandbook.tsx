@@ -1,26 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TituloTela } from "@/components/TituloTela";
-import { motion } from "framer-motion";
 import {
-  BookOpen, Users, Mic, Palette, Plus, Trash2, BookMarked, Download, Pencil, Bot, Wand2, Trophy, SmilePlus, Crown,
-  Briefcase, UserRound, ArrowRight, Check, Loader2, Compass, Eye, Heart, Lightbulb, Sparkles, type LucideIcon,
+  BookOpen, Users, Mic, Palette, Plus, Trash2, BookMarked, Pencil, Bot, Wand2, Trophy, SmilePlus, Crown,
+  Briefcase, UserRound, Check, Compass, Eye, Heart, Lightbulb, Sparkles, type LucideIcon,
 } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { InfoTooltip } from "@/components/shared/InfoTooltip";
-import { useBrandItems } from "@/hooks/useBrandItems";
+import { StickerCelebration } from "@/components/shared/StickerCelebration";
+import { useBrandItems, type BrandItem } from "@/hooks/useBrandItems";
 import { BrandbookImport, type CampoDef } from "@/components/brandbook/BrandbookImport";
 import { useMoodboard } from "@/hooks/useMoodboard";
 import { usePersonas, MAX_PERSONAS } from "@/hooks/usePersonas";
 import { usePillars } from "@/hooks/usePillars";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { useActiveAccount } from "@/contexts/AccountContext";
 import { usePdfExport } from "@/hooks/usePdfExport";
 import { cn } from "@/lib/utils";
+import { tomVars } from "@/lib/visualCriador";
+import { corDoItem, emEtiquetas, porcentagem, promessaDaMarca } from "@/lib/brandbook-resumo";
 import { GuidedSection } from "@/components/brandbook/GuidedSection";
 import { BrandValuesSection } from "@/components/brandbook/BrandValuesSection";
+import { ResumoDaMarca, type CorDoResumo } from "@/components/brandbook/ResumoDaMarca";
 import { PersonaStructuredForm, type TagField } from "@/components/brandbook/PersonaStructuredForm";
 import { QUESTION_SECTIONS, idDaPergunta, type QuestionSectionKey } from "@/lib/brandbook-perguntas";
 import { PilaresSection } from "@/components/brandbook/PilaresSection";
@@ -46,34 +48,31 @@ interface PersonaData {
 const PERSONA_ICON_MAP: Record<string, LucideIcon> = {
   bot: Bot, wand: Wand2, trophy: Trophy, smile: SmilePlus, crown: Crown, briefcase: Briefcase,
 };
-
 /* ═══════════════════════════════════════════════════════════════════════════
    AS CINCO ABAS (Walter, 20/09/2026: "muito esquisita e confusa")
 
-   A tela tinha três camadas de navegação que não falavam a mesma língua: seis
-   cards no topo (Identidade, Visual, Comunicação, Público, Valores, Tom), seis
-   abas com OUTROS nomes (Moodboard, Linha Editorial, Persona...), e dentro da
-   Visão Geral mais cinco cards com barras. "Identidade" no card de cima era
-   as perguntas de sensação; "Identidade" na aba era cores e fontes. Três
-   barras de progresso mediam três coisas diferentes.
+   Uma camada só de navegação: cinco abas, com contador, na ordem em que uma
+   marca se constrói. As chaves das seções no banco NÃO mudaram; só o
+   agrupamento na tela.
 
-   Agora é uma camada só: cinco abas, com contador, na ordem em que uma marca
-   se constrói. É o mesmo desenho do brandbook do cliente que a social mídia
-   usa (pílulas com feitos/total), que é a tela que o Walter apontou como a
-   boa. As chaves das seções no banco NÃO mudaram; só o agrupamento na tela.
+   Walter, 29/12/2026 ("melhore... o brandbook, na pegada do Refero"): as abas
+   seguem o padrão das telas do criador. Botões de 44px, a escolhida na cor
+   cheia do grupo "Minha marca" (amarelo) e as outras na cor clara. Antes cada
+   aba tinha uma cor própria (âmbar, violeta, azul, verde, rosa), que brigava
+   com a cor do grupo no menu. A barra gruda no topo no celular: é o índice da
+   página, sempre a um toque. Cada aba conta também o que não é pergunta (cor,
+   fonte, etiqueta de tom, pilar, persona), porque uma marca com trinta
+   respostas e nenhuma cor não está pronta.
    ═══════════════════════════════════════════════════════════════════════════ */
-/* CADA ABA TEM UMA COR (Walter, 20/09/2026: "dar um pouco mais de vida").
-   As classes vêm escritas por inteiro, e não montadas com template, porque o
-   Tailwind só gera o CSS do que ele lê no código. */
-type CorDaAba = {
-  /** A pílula ativa: fundo cheio. */
-  ativa: string;
-  /** O ícone na pílula inativa e no card do grupo. */
-  badge: string;
-  /** O contador quando o grupo está completo. */
-  feito: string;
-  /** A faixa de introdução da aba. */
-  faixa: string;
+type ExtraId = "cor" | "fonte" | "tom" | "pilar" | "persona";
+
+/** O que conta pra marca ficar pronta além das perguntas, e onde fica na tela. */
+const EXTRAS: Record<ExtraId, { rotulo: string; alvo: string; foco?: string }> = {
+  cor: { rotulo: "Escolher as cores da marca", alvo: "brandbook-itens-cor", foco: "brandbook-novo-cor" },
+  fonte: { rotulo: "Dizer as fontes que você usa", alvo: "brandbook-itens-fonte", foco: "brandbook-novo-fonte" },
+  tom: { rotulo: "Dar o tom de voz em poucas palavras", alvo: "brandbook-itens-tom", foco: "brandbook-novo-tom" },
+  pilar: { rotulo: "Criar o primeiro pilar de conteúdo", alvo: "brandbook-pilares" },
+  persona: { rotulo: "Cadastrar a primeira persona", alvo: "brandbook-personas" },
 };
 
 type Aba = {
@@ -83,43 +82,38 @@ type Aba = {
   /** A frase que abre a aba: pra que servem estas respostas. */
   intro: string;
   secoes: readonly QuestionSectionKey[];
-  cor: CorDaAba;
+  extras: readonly ExtraId[];
 };
 
 const ABAS: readonly Aba[] = [
   {
     valor: "essencia", rotulo: "Quem você é", icone: UserRound,
     intro: "Sua história, seu porquê e o que você acredita. É daqui que a Cria IA tira a voz de quem fala, não só o assunto.",
-    secoes: ["sobre-voce", "moodboard-contexto", "visao-de-mundo"],
-    cor: { ativa: "data-[state=active]:bg-amber-600 data-[state=active]:border-amber-600", badge: "bg-amber-100 text-amber-700", feito: "bg-amber-100 text-amber-800", faixa: "bg-amber-50 border-amber-100 text-amber-950/80" },
+    secoes: ["sobre-voce", "moodboard-contexto", "visao-de-mundo"], extras: [],
   },
   {
     valor: "identidade", rotulo: "Identidade", icone: Palette,
-    intro: "Como a marca se sente e se parece: sensações, estética, cores, fontes e o que te inspira.",
-    secoes: ["moodboard-identidade", "moodboard-visual", "moodboard-inspiracoes"],
-    cor: { ativa: "data-[state=active]:bg-violet-600 data-[state=active]:border-violet-600", badge: "bg-violet-100 text-violet-700", feito: "bg-violet-100 text-violet-800", faixa: "bg-violet-50 border-violet-100 text-violet-950/80" },
+    intro: "Como a marca se sente e se parece: cores, fontes, sensações e o que te inspira.",
+    secoes: ["moodboard-identidade", "moodboard-visual", "moodboard-inspiracoes"], extras: ["cor", "fonte"],
   },
   {
     valor: "linha-editorial", rotulo: "Linha editorial", icone: BookOpen,
     intro: "Sobre o que você fala. Os pilares em cima, e as perguntas embaixo ajudam a chegar neles.",
-    secoes: ["linha-editorial"],
-    cor: { ativa: "data-[state=active]:bg-sky-600 data-[state=active]:border-sky-600", badge: "bg-sky-100 text-sky-700", feito: "bg-sky-100 text-sky-800", faixa: "bg-sky-50 border-sky-100 text-sky-950/80" },
+    secoes: ["linha-editorial"], extras: ["pilar"],
   },
   {
     valor: "persona", rotulo: "Persona", icone: Users,
-    intro: "Pra quem você fala. Cadastre a pessoa e responda o que sabe dela; o resto a Cria IA ajuda a montar.",
-    secoes: ["persona-brand"],
-    cor: { ativa: "data-[state=active]:bg-emerald-600 data-[state=active]:border-emerald-600", badge: "bg-emerald-100 text-emerald-700", feito: "bg-emerald-100 text-emerald-800", faixa: "bg-emerald-50 border-emerald-100 text-emerald-950/80" },
+    intro: "Pra quem você fala. Cadastre a pessoa e responda o que sabe dela.",
+    secoes: ["persona-brand"], extras: ["persona"],
   },
   {
     valor: "tom-de-voz", rotulo: "Tom de voz", icone: Mic,
-    intro: "Como você fala. As etiquetas curtas vão primeiro pro prompt; as respostas longas dão o contexto.",
-    secoes: ["tom-de-voz"],
-    cor: { ativa: "data-[state=active]:bg-rose-600 data-[state=active]:border-rose-600", badge: "bg-rose-100 text-rose-700", feito: "bg-rose-100 text-rose-800", faixa: "bg-rose-50 border-rose-100 text-rose-950/80" },
+    intro: "Como você fala. As etiquetas curtas vão primeiro pra IA; as respostas longas dão o contexto.",
+    secoes: ["tom-de-voz"], extras: ["tom"],
   },
 ];
 
-/** Um ícone por grupo de perguntas. A cor vem da aba. */
+/** Um ícone por grupo de perguntas. */
 const ICONE_DA_SECAO: Record<QuestionSectionKey, LucideIcon> = {
   "sobre-voce": UserRound,
   "moodboard-contexto": Compass,
@@ -145,6 +139,35 @@ const INTRO_DA_SECAO: Partial<Record<QuestionSectionKey, string>> = {
   "tom-de-voz": "Estilo, vocabulário e o que fica de fora.",
 };
 
+/* ONDE O CRIA USA CADA GRUPO (Walter, 29/12/2026). A pessoa preenchia sem
+   saber pra quê. Uma linha embaixo de cada grupo diz onde aquilo aparece. Tudo
+   vai junto no contexto de marca que a Cria IA recebe (useBrandContext); a
+   linha aponta o lugar onde cada grupo mais pesa. */
+const USADO_EM: Record<QuestionSectionKey, string> = {
+  "sobre-voce": "Usado nas legendas e nos roteiros, pra IA contar a sua história e não uma genérica.",
+  "moodboard-contexto": "Usado nas ideias e no Cria Plano, pra puxar o seu diferencial.",
+  "visao-de-mundo": "Usado nas ideias e nos ganchos, pra o conteúdo ter posição.",
+  "moodboard-identidade": "Usado nas legendas e nas artes, pra manter a mesma sensação.",
+  "moodboard-visual": "Usado nos pedidos de arte e de cena.",
+  "moodboard-inspiracoes": "Usado nas ideias, como referência de estilo.",
+  "linha-editorial": "Usado nas ideias, no Cria Plano e na análise de links.",
+  "persona-brand": "Usado nas ideias e nas legendas, pra falar com quem te segue.",
+  "tom-de-voz": "Usado em toda legenda, roteiro e resposta da Cria IA.",
+};
+
+/** Pra onde o "Próximo que falta" e os pedaços vazios do resumo levam. */
+type Destino =
+  | { aba: string; tipo: "pergunta"; section: QuestionSectionKey; key: string }
+  | { aba: string; tipo: "extra"; extra: ExtraId };
+
+const abaDaSecao = (s: QuestionSectionKey) => ABAS.find((a) => a.secoes.includes(s))?.valor ?? ABAS[0].valor;
+const abaDoExtra = (e: ExtraId) => ABAS.find((a) => a.extras.includes(e))?.valor ?? ABAS[0].valor;
+
+/* Quanto esperar depois da última tecla antes de gravar. Curto o bastante pra
+   pessoa ver o "Salvo" ainda no campo, longo o bastante pra não gravar a cada
+   palavra. */
+const ESPERA_DO_SALVAR_MS = 1500;
+
 /* Os campos que a gente importa pro criador e ESPALHA nas seções do brandbook.
    Cada chave abaixo tem um destino certo (ver distribuirDoPdf): cor/fonte vão
    pra Identidade; direção visual pro Visual; tom e o que evitar pro Tom de Voz;
@@ -168,8 +191,8 @@ const CAMPOS_CRIADOR: CampoDef[] = [
   { chave: "personaInterests", rotulo: "Interesses do público", multi: true },
   { chave: "personaChannels", rotulo: "Canais do público", multi: true },
 ];
-
 const Brandbook = () => {
+  const { activeAccountId } = useActiveAccount();
   const { entries: moodboardEntries, isLoading: moodboardLoading, saveAnswer } = useMoodboard();
   const { brandItems, createBrandItem, deleteBrandItem: deleteBrandItemMutation, isLoading: brandLoading } = useBrandItems();
   const {
@@ -178,7 +201,7 @@ const Brandbook = () => {
     deletePersona: deletePersonaMutation,
     isLoading: personaLoading,
   } = usePersonas();
-  const { pillars } = usePillars();
+  const { pillars, isLoading: pillarsLoading } = usePillars();
   // Brandbook é da CONTA ATIVA, nome/nicho no PDF e no slug refletem ela.
   const { profile: activeProfile } = useActiveProfile();
   const { exportPdf } = usePdfExport();
@@ -186,11 +209,14 @@ const Brandbook = () => {
   const [exporting, setExporting] = useState(false);
 
   const [answers, setAnswers] = useState<Record<string, EntryMap>>({});
+  /* A cópia em ref existe pra quem grava fora do render (o temporizador do
+     salvar sozinho, a saída da tela) ler sempre o texto mais novo. */
+  const answersRef = useRef<Record<string, EntryMap>>({});
+  const aplicarRespostas = useCallback((prox: Record<string, EntryMap>) => {
+    answersRef.current = prox;
+    setAnswers(prox);
+  }, []);
   const [activeTab, setActiveTab] = useState<string>(ABAS[0].valor);
-
-  const [newItemName, setNewItemName] = useState("");
-  const [newItemValue, setNewItemValue] = useState("");
-  const [activeSection, setActiveSection] = useState<string | null>(null);
 
   const emptyPersona: PersonaData = {
     id: null, name: "", icon: "bot", age_range: "", gender: "",
@@ -201,16 +227,30 @@ const Brandbook = () => {
   const [savingPersona, setSavingPersona] = useState(false);
 
   const allSectionKeys = useMemo(() => Object.keys(QUESTION_SECTIONS) as QuestionSectionKey[], []);
-  const loaded = !moodboardLoading && !brandLoading && !personaLoading;
 
-  const answersHydratedRef = useRef(false);
-  /* O que está GRAVADO, por pergunta. É a comparação que decide se sair do
-     campo precisa ir ao banco: sem isso, cada clique fora de um campo intocado
-     viraria um upsert. */
+  /* O que está GRAVADO, por pergunta. É a comparação que decide se precisa ir
+     ao banco: sem isso, cada clique fora de um campo intocado viraria um
+     upsert. */
   const persistidoRef = useRef<Record<string, string>>({});
+  const temporizadoresRef = useRef<Record<string, number>>({});
+  const emVooRef = useRef<Set<string>>(new Set());
+  const gravarRef = useRef(saveAnswer.mutateAsync);
+  gravarRef.current = saveAnswer.mutateAsync;
 
+  /* CARREGA AS RESPOSTAS UMA VEZ POR CONTA (Walter, 29/12/2026, revisão da
+     tela). Antes carregava uma vez na vida da tela, com dois furos:
+       1. se a conta ativa ainda não tinha chegado, a consulta ficava desligada
+          e "não está carregando" era verdade: a tela travava com tudo vazio;
+       2. trocar de conta (Meu perfil, cliente) com a tela aberta deixava as
+          respostas da conta anterior na frente.
+     Agora a chave é a conta. O que estava esperando pra gravar da conta
+     anterior é descartado, porque o gravar já aponta pra conta nova. */
+  const [contaCarregada, setContaCarregada] = useState<string | null>(null);
   useEffect(() => {
-    if (answersHydratedRef.current || moodboardLoading) return;
+    if (!activeAccountId || moodboardLoading || contaCarregada === activeAccountId) return;
+    Object.values(temporizadoresRef.current).forEach((t) => window.clearTimeout(t));
+    temporizadoresRef.current = {};
+    persistidoRef.current = {};
     const grouped: Record<string, EntryMap> = {};
     allSectionKeys.forEach(k => { grouped[k] = {}; });
     moodboardEntries.forEach(e => {
@@ -219,51 +259,104 @@ const Brandbook = () => {
         persistidoRef.current[`${e.section}/${e.question_key}`] = e.answer || "";
       }
     });
-    setAnswers(grouped);
-    answersHydratedRef.current = true;
-  }, [moodboardEntries, allSectionKeys, moodboardLoading]);
+    aplicarRespostas(grouped);
+    setFeedback(null);
+    setContaCarregada(activeAccountId);
+  }, [activeAccountId, moodboardEntries, allSectionKeys, moodboardLoading, contaCarregada, aplicarRespostas]);
+
+  const loaded = contaCarregada === activeAccountId && !!activeAccountId && !brandLoading && !personaLoading && !pillarsLoading;
 
   /* ═════════════════════════════════════════════════════════════════════════
      SALVAR SOZINHO
 
-     Antes cada grupo tinha um botão Salvar que gravava as perguntas do grupo.
-     Trocar de aba sem clicar nele não perdia nada na tela, mas perdia tudo no
-     F5, e ninguém percebia até voltar no dia seguinte. Agora a resposta grava
-     ao sair do campo, só se mudou, e o cabeçalho mostra "Salvando" e "Salvo".
+     A resposta gravava só ao sair do campo. No celular isso perdia texto: o
+     iPhone não tira o foco do campo quando a pessoa toca na barra de baixo pra
+     ir pra outra tela, então o "sair do campo" não acontecia e a tela
+     desmontava com a resposta só na memória (Walter, 29/12/2026, revisão).
+     Agora grava em três momentos: um instante depois da última tecla, ao sair
+     do campo, e ao sair da tela ou do app (o que ainda estiver esperando vai
+     na hora). O retorno aparece embaixo do campo, com Desfazer.
      ═════════════════════════════════════════════════════════════════════════ */
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
-  const pendentesRef = useRef(0);
+  const [feedback, setFeedback] = useState<{ id: string; estado: "salvando" | "salvo" | "erro"; antes?: string } | null>(null);
+  const salvarPerguntaRef = useRef<(section: string, key: string) => Promise<void>>(async () => {});
   const salvarPergunta = useCallback(async (section: string, key: string) => {
-    const atual = answers[section]?.[key] ?? "";
-    const chave = `${section}/${key}`;
-    if ((persistidoRef.current[chave] ?? "") === atual) return;
-    pendentesRef.current += 1;
-    setSaveState("saving");
+    const id = `${section}/${key}`;
+    window.clearTimeout(temporizadoresRef.current[id]);
+    delete temporizadoresRef.current[id];
+    const atual = answersRef.current[section]?.[key] ?? "";
+    const antes = persistidoRef.current[id] ?? "";
+    // Um envio por pergunta de cada vez: dois em paralelo podem chegar fora de
+    // ordem e o texto velho ficar por cima do novo.
+    if (antes === atual || emVooRef.current.has(id)) return;
+    emVooRef.current.add(id);
+    setFeedback({ id, estado: "salvando" });
+    let gravou = false;
     try {
-      await saveAnswer.mutateAsync({ section, question_key: key, answer: atual });
-      persistidoRef.current[chave] = atual;
+      await gravarRef.current({ section, question_key: key, answer: atual });
+      persistidoRef.current[id] = atual;
+      gravou = true;
+      setFeedback({ id, estado: "salvo", antes });
     } catch {
+      setFeedback({ id, estado: "erro" });
       toast.error("Não consegui salvar essa resposta. Tenta de novo.");
     } finally {
-      pendentesRef.current -= 1;
-      if (pendentesRef.current === 0) {
-        setSaveState("saved");
-        window.setTimeout(() => setSaveState((s) => (s === "saved" ? "idle" : s)), 2000);
+      emVooRef.current.delete(id);
+      // Digitou mais enquanto gravava: manda o resto.
+      if (gravou && (answersRef.current[section]?.[key] ?? "") !== atual) {
+        temporizadoresRef.current[id] = window.setTimeout(() => void salvarPerguntaRef.current(section, key), 300);
       }
     }
-  }, [answers, saveAnswer]);
+  }, []);
+  salvarPerguntaRef.current = salvarPergunta;
 
-  /* DITADO SALVA SOZINHO (24/10/2026). O texto do microfone só entrava na
-     tela: tocar no microfone tira o foco do campo antes do texto chegar, então
-     o "salvar ao sair do campo" nunca disparava e um F5 perdia a resposta.
-     Marca a pergunta e salva no render seguinte, quando answers já tem o texto. */
-  const [ditadoASalvar, setDitadoASalvar] = useState<string | null>(null);
+  // O "Salvo" some sozinho; o Desfazer vai junto.
   useEffect(() => {
-    if (!ditadoASalvar) return;
-    const [secao, chave] = ditadoASalvar.split("/");
-    setDitadoASalvar(null);
-    void salvarPergunta(secao, chave);
-  }, [ditadoASalvar, salvarPergunta]);
+    if (feedback?.estado !== "salvo") return;
+    const t = window.setTimeout(() => setFeedback((f) => (f === feedback ? null : f)), 6000);
+    return () => window.clearTimeout(t);
+  }, [feedback]);
+
+  const handleChange = useCallback((section: string, key: string, value: string) => {
+    const prev = answersRef.current;
+    aplicarRespostas({ ...prev, [section]: { ...prev[section], [key]: value } });
+    const id = `${section}/${key}`;
+    window.clearTimeout(temporizadoresRef.current[id]);
+    temporizadoresRef.current[id] = window.setTimeout(() => void salvarPerguntaRef.current(section, key), ESPERA_DO_SALVAR_MS);
+  }, [aplicarRespostas]);
+
+  /* DITADO SALVA NA HORA (24/10/2026). Tocar no microfone tira o foco do campo
+     antes do texto chegar, então o "salvar ao sair do campo" nunca disparava. */
+  const aoDitar = useCallback((section: string, key: string, value: string) => {
+    handleChange(section, key, value);
+    void salvarPergunta(section, key);
+  }, [handleChange, salvarPergunta]);
+
+  /* DESFAZER A ÚLTIMA MUDANÇA. Volta o texto que estava gravado antes e grava
+     de novo. Tocar em Desfazer outra vez refaz, porque o "antes" passa a ser o
+     texto que acabou de sair. */
+  const desfazer = useCallback((section: string, key: string) => {
+    if (feedback?.id !== `${section}/${key}` || feedback.estado !== "salvo" || feedback.antes === undefined) return;
+    handleChange(section, key, feedback.antes);
+    void salvarPergunta(section, key);
+  }, [feedback, handleChange, salvarPergunta]);
+
+  // Sair da tela, trocar de app ou fechar a aba: grava o que estava esperando.
+  useEffect(() => {
+    const descarregar = () => {
+      for (const id of Object.keys(temporizadoresRef.current)) {
+        const [secao, chave] = id.split("/");
+        void salvarPerguntaRef.current(secao, chave);
+      }
+    };
+    const aoEsconder = () => { if (document.visibilityState === "hidden") descarregar(); };
+    document.addEventListener("visibilitychange", aoEsconder);
+    window.addEventListener("pagehide", descarregar);
+    return () => {
+      document.removeEventListener("visibilitychange", aoEsconder);
+      window.removeEventListener("pagehide", descarregar);
+      descarregar();
+    };
+  }, []);
 
   /* ═════════════════════════════════════════════════════════════════════════
      IMPORTAR O BRANDBOOK DE UM (OU DOIS) PDF/IMAGEM E DISTRIBUIR NAS SEÇÕES
@@ -344,7 +437,7 @@ const Brandbook = () => {
     ];
 
     let preenchidos = 0;
-    const novosAnswers: Record<string, EntryMap> = { ...answers };
+    const novosAnswers: Record<string, EntryMap> = { ...answersRef.current };
     for (const g of guiados) {
       const v = (g.valor ?? "").trim();
       if (!v) continue;
@@ -355,7 +448,7 @@ const Brandbook = () => {
       novosAnswers[g.section] = { ...(novosAnswers[g.section] ?? {}), [g.key]: v };
       preenchidos++;
     }
-    if (preenchidos > 0) setAnswers(novosAnswers);
+    if (preenchidos > 0) aplicarRespostas(novosAnswers);
 
     // 3) Público-alvo: cria UMA persona a partir do que o arquivo trouxe, só se
     //    ainda não existir nenhuma. Nunca mexe numa persona que a pessoa criou.
@@ -394,26 +487,33 @@ const Brandbook = () => {
     );
   };
 
-  const addBrandItem = async (type: string) => {
-    if (!newItemName.trim()) return;
+  const adicionarItem = async (type: string, name: string, value: string | null) => {
     try {
-      await createBrandItem.mutateAsync({
-        type,
-        name: newItemName.trim(),
-        value: newItemValue || null,
-        position: brandItems.filter(i => i.type === type).length,
-      });
-      setNewItemName(""); setNewItemValue("");
+      await createBrandItem.mutateAsync({ type, name, value, position: brandItems.filter(i => i.type === type).length });
+      return true;
     } catch {
-      toast.error("Erro ao adicionar item.");
+      toast.error("Não consegui adicionar. Tenta de novo.");
+      return false;
     }
   };
 
-  const handleDeleteBrandItem = async (id: string) => {
+  /* Remover tem volta: o aviso traz o Desfazer, que recria o item igual. É o
+     que deixa o "Editar" das listas ser um toque só, sem janela de confirmar. */
+  const removerItem = async (item: BrandItem) => {
     try {
-      await deleteBrandItemMutation.mutateAsync(id);
+      await deleteBrandItemMutation.mutateAsync(item.id);
+      toast(`Removido: ${item.name}`, {
+        action: {
+          label: "Desfazer",
+          onClick: () => {
+            createBrandItem
+              .mutateAsync({ type: item.type, name: item.name, value: item.value, position: item.position ?? undefined })
+              .catch(() => toast.error("Não consegui trazer de volta."));
+          },
+        },
+      });
     } catch {
-      toast.error("Erro ao remover item.");
+      toast.error("Não consegui remover. Tenta de novo.");
     }
   };
 
@@ -503,33 +603,37 @@ const Brandbook = () => {
     setExporting(true);
     try {
       const slug = (activeProfile?.name || "brandbook").toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+      // O exportPdf entrega pelo salvarArquivo: no app de loja abre a folha de
+      // compartilhar, no site baixa.
       await exportPdf(pdfRef, `brandbook-${slug || "creator"}`);
-      toast.success("PDF exportado!");
+      toast.success("PDF pronto.");
     } catch {
-      toast.error("Erro ao exportar PDF.");
+      toast.error("Não consegui gerar o PDF. Tenta de novo.");
     } finally {
       setExporting(false);
     }
   };
 
-  // ─── Helpers ────────────────────────────────────────
-  const handleChange = (section: string, key: string, value: string) => {
-    setAnswers(prev => ({ ...prev, [section]: { ...prev[section], [key]: value } }));
-  };
-
+  // ─── Contas da completude ────────────────────────────────────────
   const respondida = useCallback((section: string, key: string) =>
     (answers[section]?.[key] ?? "").trim().length > 0, [answers]);
 
-  const contarSecao = useCallback((sectionKey: QuestionSectionKey) => {
-    const qs = QUESTION_SECTIONS[sectionKey].questions;
-    return { feitas: qs.filter(q => respondida(sectionKey, q.key)).length, total: qs.length };
-  }, [respondida]);
+  const extraFeito = useCallback((e: ExtraId) => {
+    if (e === "pilar") return pillars.length > 0;
+    if (e === "persona") return personas.length > 0;
+    return brandItems.some((i) => i.type === e);
+  }, [pillars.length, personas.length, brandItems]);
 
-  const contarAba = useCallback((aba: Aba) =>
-    aba.secoes.reduce((acc, s) => {
-      const c = contarSecao(s);
-      return { feitas: acc.feitas + c.feitas, total: acc.total + c.total };
-    }, { feitas: 0, total: 0 }), [contarSecao]);
+  const contarAba = useCallback((aba: Aba) => {
+    let feitas = aba.extras.filter(extraFeito).length;
+    let total = aba.extras.length;
+    for (const s of aba.secoes) {
+      const qs = QUESTION_SECTIONS[s].questions;
+      feitas += qs.filter((q) => respondida(s, q.key)).length;
+      total += qs.length;
+    }
+    return { feitas, total };
+  }, [respondida, extraFeito]);
 
   const geral = useMemo(() =>
     ABAS.reduce((acc, a) => {
@@ -537,28 +641,124 @@ const Brandbook = () => {
       return { feitas: acc.feitas + c.feitas, total: acc.total + c.total };
     }, { feitas: 0, total: 0 }), [contarAba]);
 
-  /* "PRÓXIMA EM BRANCO": acha a primeira pergunta vazia, na ordem das abas,
-     troca de aba e foca o campo. É o atalho de quem chega com dez minutos e
-     quer avançar sem procurar onde parou. */
-  const proximaEmBranco = useMemo(() => {
+  /* "PRÓXIMO QUE FALTA": o primeiro item em branco, na ordem das abas e, em
+     cada aba, na ordem em que aparece na tela (listas curtas antes das
+     perguntas). É o atalho de quem chega com dez minutos e quer avançar sem
+     procurar onde parou. */
+  const proximo = useMemo((): (Destino & { rotulo: string }) | null => {
     for (const aba of ABAS) {
+      for (const e of aba.extras) {
+        if (!extraFeito(e)) return { aba: aba.valor, tipo: "extra", extra: e, rotulo: EXTRAS[e].rotulo };
+      }
       for (const s of aba.secoes) {
         for (const q of QUESTION_SECTIONS[s].questions) {
-          if (!respondida(s, q.key)) return { aba: aba.valor, section: s, key: q.key };
+          if (!respondida(s, q.key)) return { aba: aba.valor, tipo: "pergunta", section: s, key: q.key, rotulo: q.label };
         }
       }
     }
     return null;
-  }, [respondida]);
+  }, [respondida, extraFeito]);
 
-  const irParaProxima = () => {
-    if (!proximaEmBranco) return;
-    setActiveTab(proximaEmBranco.aba);
-    requestAnimationFrame(() => {
-      const el = document.getElementById(idDaPergunta(proximaEmBranco.section, proximaEmBranco.key));
-      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  /* Abre a aba, abre o grupo (ele pode estar fechado), rola e foca. */
+  const [abrir, setAbrir] = useState<{ secao: string; n: number } | null>(null);
+  const irPara = useCallback((dest: Destino) => {
+    setActiveTab(dest.aba);
+    if (dest.tipo === "pergunta") setAbrir((a) => ({ secao: dest.section, n: (a?.n ?? 0) + 1 }));
+    // Dois quadros: um pra aba trocar, outro pro grupo abrir.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const alvo = document.getElementById(dest.tipo === "pergunta" ? idDaPergunta(dest.section, dest.key) : EXTRAS[dest.extra].alvo);
+      alvo?.scrollIntoView({ behavior: "smooth", block: dest.tipo === "pergunta" ? "center" : "start" });
+      const idFoco = dest.tipo === "extra" ? EXTRAS[dest.extra].foco : undefined;
+      const foco = dest.tipo === "pergunta" ? alvo : idFoco ? document.getElementById(idFoco) : null;
       // O foco vem depois da rolagem pra ele não puxar a página no meio da animação.
-      window.setTimeout(() => el?.focus(), 350);
+      window.setTimeout(() => foco?.focus({ preventScroll: true }), 350);
+    }));
+  }, []);
+
+  const preencherDoResumo = useCallback((pedaco: "promessa" | "tom" | "cor") => {
+    if (pedaco === "promessa") irPara({ aba: abaDaSecao("linha-editorial"), tipo: "pergunta", section: "linha-editorial", key: "ideia-central" });
+    else irPara({ aba: abaDoExtra(pedaco), tipo: "extra", extra: pedaco });
+  }, [irPara]);
+
+  // ─── O que vai no resumo do topo ─────────────────────────────────
+  const resumo = useMemo(() => {
+    const nomes = (tipo: string) => brandItems.filter((i) => i.type === tipo).map((i) => i.name.trim()).filter(Boolean);
+    const tomItens = nomes("tom");
+    // Cada item já é uma etiqueta: não quebra na vírgula ("Registro, não declaração" é uma só).
+    let tons = tomItens.filter((t) => t.length <= 32).slice(0, 5);
+    // Tom que veio como frase (do PDF ou do começo do app) não cabe em etiqueta: mostra o começo dele.
+    if (tons.length === 0 && tomItens[0]) tons = [tomItens[0].length > 48 ? `${tomItens[0].slice(0, 45).trimEnd()}...` : tomItens[0]];
+    if (tons.length === 0) tons = emEtiquetas(answers["tom-de-voz"]?.["estilo"], 4);
+    const vistas = new Set<string>();
+    const cores: CorDoResumo[] = [];
+    for (const item of brandItems) {
+      if (item.type !== "cor") continue;
+      const hex = corDoItem(item);
+      if (!hex || vistas.has(hex)) continue;
+      vistas.add(hex);
+      cores.push({ id: item.id, hex, nome: item.name });
+      if (cores.length >= 7) break;
+    }
+    return { tons, cores, fontes: nomes("fonte").slice(0, 2), promessa: promessaDaMarca(answers), usa: nomes("expressao"), evita: nomes("evitar") };
+  }, [brandItems, answers]);
+
+  const copiar = async (texto: string, aviso: string) => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      toast.success(aviso);
+    } catch {
+      toast.error("Não consegui copiar agora.");
+    }
+  };
+
+  /* O resumo em texto, pra colar numa conversa, num briefing ou no ChatGPT.
+     Só entra a linha que tem conteúdo. */
+  const copiarResumo = () => {
+    const linhas = [
+      [activeProfile?.name, activeProfile?.niche].filter(Boolean).join(", "),
+      resumo.promessa && `Promessa: ${resumo.promessa}`,
+      resumo.tons.length > 0 && `Tom de voz: ${resumo.tons.join(", ")}`,
+      resumo.usa.length > 0 && `Palavras que uso: ${resumo.usa.join(", ")}`,
+      resumo.evita.length > 0 && `Evito: ${resumo.evita.join(", ")}`,
+      pillars.length > 0 && `Pilares: ${pillars.map((p) => p.name).join(", ")}`,
+      personas[0]?.name && `Público: ${personas[0].name}`,
+      resumo.cores.length > 0 && `Cores: ${resumo.cores.map((c) => c.hex).join(", ")}`,
+      resumo.fontes.length > 0 && `Fontes: ${resumo.fontes.join(", ")}`,
+    ].filter((l): l is string => typeof l === "string" && l.length > 0);
+    if (linhas.length === 0) { toast.message("Ainda não tem o que copiar. Comece pelo próximo que falta."); return; }
+    void copiar(linhas.join("\n"), "Resumo da marca copiado.");
+  };
+
+  /* A MARCA FICOU PRONTA. Só comemora quando o último item entra NESTA visita:
+     quem abre a tela já completa não vê a festa de novo. */
+  const pronta = geral.total > 0 && geral.feitas === geral.total;
+  const prontaAntesRef = useRef<boolean | null>(null);
+  const [comemorar, setComemorar] = useState(false);
+  const [acabouDeCompletar, setAcabouDeCompletar] = useState(false);
+  useEffect(() => {
+    if (!loaded) { prontaAntesRef.current = null; return; }
+    if (prontaAntesRef.current === false && pronta) { setComemorar(true); setAcabouDeCompletar(true); }
+    prontaAntesRef.current = pronta;
+  }, [loaded, pronta]);
+  const fimDaFesta = useCallback(() => setComemorar(false), []);
+
+  // A aba escolhida rola pro meio da barra (só de lado, sem mexer na página).
+  const barraRef = useRef<HTMLDivElement>(null);
+  const conteudoRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const barra = barraRef.current;
+    const botao = barra?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!barra || !botao) return;
+    barra.scrollTo({ left: botao.offsetLeft - (barra.clientWidth - botao.offsetWidth) / 2, behavior: "smooth" });
+  }, [activeTab, loaded]);
+
+  const trocarDeAba = (valor: string) => {
+    setActiveTab(valor);
+    // Com a barra grudada no topo, a aba nova começa do começo dela, e não no
+    // meio de onde a anterior estava rolada.
+    requestAnimationFrame(() => {
+      const el = conteudoRef.current;
+      if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
     });
   };
 
@@ -573,16 +773,26 @@ const Brandbook = () => {
     return prompt;
   };
 
+  /* Esqueleto no lugar do círculo girando: a tela já nasce com o desenho que
+     vai ter, e nada pula quando os dados chegam. */
   if (!loaded) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className="max-w-4xl pb-20 md:pb-0 flex flex-col gap-3 animate-pulse" aria-busy="true" aria-label="Carregando o brandbook">
+        <div className="h-10 w-44 rounded-[13px] bg-muted md:hidden" />
+        <div className="h-64 rounded-[22px] bg-muted/60" />
+        <div className="h-14 rounded-2xl bg-muted/40" />
+        <div className="flex gap-2 overflow-hidden">
+          {[0, 1, 2, 3].map((i) => <div key={i} className="h-11 w-32 shrink-0 rounded-2xl bg-muted/60" />)}
+        </div>
+        <div className="h-40 rounded-[22px] bg-muted/40" />
+        <div className="h-40 rounded-[22px] bg-muted/40" />
       </div>
     );
   }
 
-  const renderGuidedSection = (sectionKey: QuestionSectionKey, cor: CorDaAba, showChatPrompt = false) => {
+  const renderGuidedSection = (sectionKey: QuestionSectionKey, showChatPrompt = false) => {
     const config = QUESTION_SECTIONS[sectionKey];
+    const prefixo = `${sectionKey}/`;
     return (
       <GuidedSection
         key={sectionKey}
@@ -590,269 +800,214 @@ const Brandbook = () => {
         title={config.title}
         descricao={INTRO_DA_SECAO[sectionKey]}
         icone={ICONE_DA_SECAO[sectionKey]}
-        cor={{ badge: cor.badge, feito: cor.feito }}
+        usadoEm={USADO_EM[sectionKey]}
         questions={config.questions}
         answers={answers[sectionKey] ?? {}}
         onAnswerChange={(key, value) => handleChange(sectionKey, key, value)}
         onBlur={(key) => void salvarPergunta(sectionKey, key)}
-        onDitado={(key, value) => { handleChange(sectionKey, key, value); setDitadoASalvar(`${sectionKey}/${key}`); }}
+        onDitado={(key, value) => aoDitar(sectionKey, key, value)}
+        feedback={feedback?.id.startsWith(prefixo)
+          ? { chave: feedback.id.slice(prefixo.length), estado: feedback.estado, podeDesfazer: feedback.antes !== undefined }
+          : null}
+        onDesfazer={(key) => desfazer(sectionKey, key)}
+        abrirSinal={abrir?.secao === sectionKey ? abrir.n : 0}
         chatPrompt={showChatPrompt && "chatPrompt" in config ? buildPrompt(sectionKey) : null}
       />
     );
   };
 
-  const completo = geral.total > 0 && geral.feitas === geral.total;
+  const aba = ABAS.find((a) => a.valor === activeTab) ?? ABAS[0];
 
   return (
-    <div className="max-w-4xl pb-20 md:pb-0">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        {/* ── CABEÇALHO ──
-            Uma linha: título (no celular), progresso em número, o estado do
-            salvar sozinho e o PDF. A barra "Completude geral" e o card "Sua
-            marca em um só lugar" mediam a mesma coisa duas vezes. */}
-        {/* flex-wrap + título sem quebra (25/09/2026): no celular o selo de
-            progresso e o botão do PDF espremiam o título até ele quebrar no
-            meio da palavra ("Brandbo / ok"). Agora, sem espaço, os botões
-            descem pra linha de baixo e a palavra fica inteira. */}
-        <div className="flex flex-wrap items-start justify-between mb-5 gap-3">
-          <div className="flex items-center gap-3 min-w-0 md:hidden">
-            <TituloTela tom="amarelo" icone={BookMarked} titulo="Brandbook" />
-            <InfoTooltip text="O Brandbook define a identidade da sua marca. As respostas aqui personalizam todas as sugestões da Cria IA para o seu estilo e público." side="bottom" />
-          </div>
-          <div className="flex items-center gap-2 shrink-0 ml-auto flex-wrap justify-end" data-tour="brandbook-hub">
-            <span className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-body font-semibold tabular-nums",
-              completo ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-border bg-card text-foreground",
-            )}>
-              {completo && <Check className="h-3.5 w-3.5" />}
-              {geral.feitas}/{geral.total} respondidas
-            </span>
-            <span className={cn(
-              "text-[0.71875rem] font-body text-muted-foreground inline-flex items-center gap-1 min-w-[64px] transition-opacity",
-              saveState === "idle" ? "opacity-0" : "opacity-100",
-            )} aria-live="polite">
-              {saveState === "saving" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3 text-emerald-600" />}
-              {saveState === "saving" ? "Salvando" : "Salvo"}
-            </span>
-            <Button variant="outline" size="sm" onClick={handleExportPdf} disabled={exporting} className="gap-1.5" aria-label="Baixar PDF do brandbook">
-              <Download className="h-4 w-4" />
-              <span className="hidden sm:inline">{exporting ? "Exportando..." : "Exportar PDF"}</span>
-            </Button>
-          </div>
-        </div>
+    <div className="max-w-4xl pb-20 md:pb-0 flex flex-col gap-3 min-w-0" style={tomVars("amarelo")}>
+      {/* No computador o nome da tela já está na barra de cima; aqui só no celular. */}
+      <div className="flex items-center gap-2 min-w-0 md:hidden">
+        <TituloTela tom="amarelo" icone={BookMarked} titulo="Brandbook" />
+        <InfoTooltip text="O Brandbook é a memória da sua marca. Tudo que você responde aqui a Cria IA usa pra escrever do seu jeito, pro seu público." side="bottom" />
+      </div>
 
-        {/* ── IMPORTAR ──
-            Era um bloco tracejado de 300px que dominava a entrada da tela, e
-            existia de novo dentro da aba Identidade. Virou uma barra, uma vez,
-            no topo: quem tem PDF vê; quem vai responder na mão passa reto. */}
-        <div id="brandbook-importar" data-tour="brandbook-importar" className="scroll-mt-24 mb-4">
-          <BrandbookImport
-            alvo="criador"
-            campos={CAMPOS_CRIADOR}
-            atual={identidadeAtual}
-            compacto
-            titulo="Tem manual de marca ou moodboard em PDF? O Cria lê e preenche."
-            descricao="Até 2 arquivos, PDF ou imagem. Você revisa antes de salvar. Consome 1 geração da cota da Cria IA."
-            onSalvar={distribuirDoPdf}
-          />
-        </div>
+      <ResumoDaMarca
+        nome={activeProfile?.name ?? ""}
+        nicho={activeProfile?.niche ?? null}
+        avatarUrl={activeProfile?.avatar_url ?? null}
+        promessa={resumo.promessa}
+        tons={resumo.tons}
+        cores={resumo.cores}
+        fontes={resumo.fontes}
+        feitas={geral.feitas}
+        total={geral.total}
+        porcento={porcentagem(geral.feitas, geral.total)}
+        proximo={proximo?.rotulo ?? null}
+        onProximo={() => { if (proximo) irPara(proximo); }}
+        onPreencher={preencherDoResumo}
+        onCopiarCor={(hex) => void copiar(hex, `Copiado: ${hex}`)}
+        onCopiarResumo={copiarResumo}
+        onPdf={() => void handleExportPdf()}
+        exportando={exporting}
+        acabouDeCompletar={acabouDeCompletar}
+      />
 
-        {/* ── PRÓXIMA EM BRANCO ──
-            Só aparece enquanto falta alguma. É o convite pra responder: diz o
-            que falta, em número, e leva direto no campo. */}
-        {proximaEmBranco && (
-          <button
-            type="button"
-            onClick={irParaProxima}
-            className="w-full mb-4 rounded-2xl border border-primary/20 bg-primary/[0.05] px-4 py-3 flex items-center gap-3 text-left hover:bg-primary/[0.08] transition-colors group"
-          >
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary text-primary-foreground shrink-0">
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-[0.84375rem] font-display font-bold text-foreground">
-                Continuar de onde parou
-              </span>
-              <span className="block text-[0.75rem] font-body text-muted-foreground truncate">
-                {geral.total - geral.feitas === 1
-                  ? "Falta 1 resposta. "
-                  : `Faltam ${geral.total - geral.feitas} respostas. `}
-                Próxima: {QUESTION_SECTIONS[proximaEmBranco.section].questions.find((q) => q.key === proximaEmBranco.key)?.label}
-              </span>
-            </span>
-          </button>
+      {/* ── IMPORTAR ──
+          Uma barra, uma vez: quem tem PDF vê; quem vai responder na mão passa reto. */}
+      <div id="brandbook-importar" data-tour="brandbook-importar" className="scroll-mt-24">
+        <BrandbookImport
+          alvo="criador"
+          campos={CAMPOS_CRIADOR}
+          atual={identidadeAtual}
+          compacto
+          titulo="Tem manual de marca ou moodboard em PDF? O Cria lê e preenche."
+          descricao="Até 2 arquivos, PDF ou imagem. Você revisa antes de salvar. Consome 1 geração da cota da Cria IA."
+          onSalvar={distribuirDoPdf}
+        />
+      </div>
+
+      {/* ── AS ABAS, GRUDADAS NO TOPO NO CELULAR ──
+          56px do topo do app + a área segura do aparelho, igual à Foto com
+          frase. Fundo liso (sem desfoque) pra rolar leve. */}
+      <div
+        ref={barraRef}
+        role="tablist"
+        aria-label="Partes do brandbook"
+        data-tour="brandbook-abas"
+        className="sticky top-[calc(var(--topo-app)+57px)] z-30 -mx-4 flex gap-2 overflow-x-auto bg-background px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:static md:mx-0 md:px-0"
+      >
+        {ABAS.map((a) => {
+          const c = contarAba(a);
+          const ativa = a.valor === aba.valor;
+          return (
+            <button
+              key={a.valor}
+              type="button"
+              role="tab"
+              id={`aba-${a.valor}`}
+              aria-selected={ativa}
+              aria-controls="brandbook-conteudo"
+              onClick={() => trocarDeAba(a.valor)}
+              className={cn(
+                "inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl px-3.5 text-[0.8125rem] font-body font-extrabold transition-colors",
+                ativa ? "tom-forte" : "tom-claro",
+              )}
+            >
+              <a.icone className="h-4 w-4 shrink-0" strokeWidth={2.2} />
+              <span className="whitespace-nowrap">{a.rotulo}</span>
+              {c.feitas === c.total
+                ? <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-label="completa" />
+                : <span className="text-[0.6875rem] font-bold tabular-nums opacity-80">{c.feitas}/{c.total}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        ref={conteudoRef}
+        id="brandbook-conteudo"
+        role="tabpanel"
+        aria-labelledby={`aba-${aba.valor}`}
+        className="flex flex-col gap-3 min-w-0 scroll-mt-[calc(var(--topo-app)+124px)] md:scroll-mt-4"
+      >
+        <p className="flex items-start gap-1.5 px-1 text-[0.8125rem] font-body leading-snug text-muted-foreground">
+          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          {aba.intro}
+        </p>
+
+        {/* Os pilares vêm ANTES das perguntas (circuito 13): são a decisão
+            concreta; as perguntas ajudam a chegar nelas. O PilaresSection já
+            desenha os próprios cards. */}
+        {aba.valor === "linha-editorial" && (
+          <div id="brandbook-pilares" className="scroll-mt-36"><PilaresSection /></div>
         )}
 
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <div className="overflow-x-auto -mx-1 px-1 mb-5">
-            <TabsList data-tour="brandbook-abas" className="w-max justify-start gap-2 rounded-none bg-transparent p-0 h-auto flex-nowrap">
-              {ABAS.map((aba) => {
-                const c = contarAba(aba);
-                const ok = c.feitas === c.total;
-                return (
-                  /* Mesma pílula do brandbook do cliente (BrandbookEditor.Aba):
-                     borda própria, contador ao lado, ativa em cheio. */
-                  <TabsTrigger
-                    key={aba.valor}
-                    value={aba.valor}
-                    className={cn(
-                      "group rounded-full border border-border bg-card pl-1.5 pr-3 py-1.5 gap-2 shrink-0 transition-all hover:-translate-y-px hover:shadow-sm",
-                      "data-[state=active]:text-white data-[state=active]:shadow-md",
-                      aba.cor.ativa,
-                    )}
-                  >
-                    <span className={cn(
-                      "grid h-6 w-6 place-items-center rounded-full transition-colors",
-                      aba.cor.badge,
-                      "group-data-[state=active]:bg-white/20 group-data-[state=active]:text-white",
-                    )}>
-                      <aba.icone className="h-3.5 w-3.5" strokeWidth={2} />
-                    </span>
-                    <span className="text-[0.8125rem] font-display font-semibold whitespace-nowrap">{aba.rotulo}</span>
-                    <span className={cn(
-                      "text-[0.65625rem] font-body font-bold tabular-nums rounded-full px-1.5 py-0.5",
-                      ok ? aba.cor.feito : "bg-muted text-muted-foreground",
-                      "group-data-[state=active]:bg-white/25 group-data-[state=active]:text-white",
-                    )}>
-                      {c.feitas}/{c.total}
-                    </span>
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
-          </div>
-
-          {ABAS.map((aba) => (
-            <TabsContent key={aba.valor} value={aba.valor} className="mt-0">
-              <motion.div key={aba.valor} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="space-y-4">
-                <div className={cn("rounded-xl border px-4 py-2.5 flex items-start gap-2.5", aba.cor.faixa)}>
-                  <Sparkles className="h-4 w-4 shrink-0 mt-0.5 opacity-70" />
-                  <p className="text-[0.8125rem] font-body leading-relaxed">{aba.intro}</p>
+        {aba.valor === "persona" && (
+          <section id="brandbook-personas" className="scroll-mt-36 rounded-[22px] bg-card border border-border p-4 sm:p-5 min-w-0">
+            <div className="flex items-center gap-3">
+              <span className="tom-claro grid h-10 w-10 shrink-0 place-items-center rounded-[13px]">
+                <Users className="h-[18px] w-[18px]" strokeWidth={2} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-display font-bold text-base leading-tight text-foreground">Suas personas</h3>
+                <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">Até {MAX_PERSONAS}. A primeira é a principal.</p>
+              </div>
+              {personas.length > 0 && personas.length < MAX_PERSONAS && (
+                <button type="button" onClick={openNewPersona} className="tom-forte inline-flex h-11 shrink-0 items-center gap-1.5 rounded-2xl px-3.5 text-[0.8125rem] font-body font-extrabold">
+                  <Plus className="h-4 w-4" strokeWidth={2.4} /> Nova
+                </button>
+              )}
+            </div>
+            <div className="mt-3">
+              {personas.length === 0 ? (
+                <button
+                  type="button"
+                  onClick={openNewPersona}
+                  className="w-full rounded-2xl border border-dashed border-border px-3 py-6 text-center hover:border-primary/40 transition-colors"
+                >
+                  <span className="block text-[0.875rem] font-body font-bold text-foreground">Cadastrar a primeira persona</span>
+                  <span className="block text-[0.75rem] text-muted-foreground font-body mt-0.5">Nome, dores, desejos e onde ela está.</span>
+                </button>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {personas.map(p => {
+                    const firstPain = p.pain_points?.[0];
+                    const PersonaIcon = PERSONA_ICON_MAP[p.icon ?? "bot"] ?? Bot;
+                    return (
+                      <div key={p.id} className="flex min-w-0 items-center gap-1 rounded-2xl border border-border bg-background p-1.5">
+                        {/* O cartão inteiro abre a edição: antes era um botão "Editar" de 32px embaixo. */}
+                        <button type="button" onClick={() => openEditPersona(p.id)} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 text-left" aria-label={`Editar ${p.name || "persona"}`}>
+                          <span className="tom-claro grid h-11 w-11 shrink-0 place-items-center rounded-[13px]">
+                            <PersonaIcon className="h-5 w-5" strokeWidth={1.75} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[0.875rem] font-body font-bold text-foreground">{p.name || "Persona sem nome"}</span>
+                            <span className="text-[0.75rem] font-body leading-snug text-muted-foreground line-clamp-2 [overflow-wrap:anywhere]">
+                              {firstPain ? `Dor: ${firstPain}` : "Sem dores cadastradas"}
+                            </span>
+                          </span>
+                          <Pencil className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeletingPersonaId(p.id)}
+                          aria-label={`Excluir ${p.name || "persona"}`}
+                          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
+              )}
+            </div>
+            <p className="mt-3 flex items-start gap-1.5 text-[0.75rem] font-body leading-snug text-muted-foreground">
+              <Sparkles className="mt-0.5 h-3 w-3 shrink-0" />
+              Usado nas ideias e nas legendas: a Cria IA escreve pras dores e desejos dela.
+            </p>
+          </section>
+        )}
 
-                {/* Os pilares vêm ANTES das perguntas (circuito 13): são a
-                    decisão concreta; as perguntas ajudam a chegar nelas.
-                    O PilaresSection já desenha os próprios cards. */}
-                {aba.valor === "linha-editorial" && <PilaresSection />}
+        {/* As listas curtas (cores, fontes, etiquetas de tom) vêm antes das
+            perguntas longas: são o que se preenche em um minuto e o que a IA
+            lê primeiro. */}
+        {aba.valor === "identidade" && (
+          <BrandValuesSection brandItems={brandItems} tipos={["cor", "fonte"]} onAdicionar={adicionarItem} onRemover={(item) => void removerItem(item)} />
+        )}
+        {aba.valor === "tom-de-voz" && (
+          <BrandValuesSection brandItems={brandItems} tipos={["tom", "expressao", "evitar"]} onAdicionar={adicionarItem} onRemover={(item) => void removerItem(item)} />
+        )}
 
-                {aba.valor === "persona" && (
-                  <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm">
-                    <div className="flex items-start justify-between gap-3 mb-4">
-                      <div>
-                        <h3 className="font-display font-bold text-base text-foreground">Suas personas</h3>
-                        <p className="text-[0.75rem] font-body text-muted-foreground mt-0.5">Até {MAX_PERSONAS}. A primeira é a principal.</p>
-                      </div>
-                      <Button onClick={openNewPersona} disabled={personas.length >= MAX_PERSONAS} size="sm" className="gap-1.5 shrink-0">
-                        <Plus className="h-4 w-4" /> Nova
-                      </Button>
-                    </div>
-                    {personas.length === 0 ? (
-                      <button
-                        type="button"
-                        onClick={openNewPersona}
-                        className="w-full rounded-xl border border-dashed border-border py-8 text-center hover:border-primary/40 hover:bg-primary/[0.03] transition-colors"
-                      >
-                        <Users className="h-7 w-7 text-muted-foreground/50 mx-auto mb-2" />
-                        <p className="text-sm font-body font-semibold text-foreground">Cadastrar a primeira persona</p>
-                        <p className="text-xs text-muted-foreground font-body mt-0.5">Nome, dores, desejos e onde ela está.</p>
-                      </button>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {personas.map(p => {
-                          const firstPain = p.pain_points?.[0];
-                          const PersonaIcon = PERSONA_ICON_MAP[p.icon ?? "bot"] ?? Bot;
-                          return (
-                            <div key={p.id} className="rounded-xl border border-border bg-background p-4 flex flex-col gap-3 hover:border-primary/30 transition-colors">
-                              <div className="flex items-start gap-3">
-                                <div className="h-11 w-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                                  <PersonaIcon className="h-5 w-5" strokeWidth={1.5} />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-body font-semibold text-foreground truncate">{p.name || "Persona sem nome"}</p>
-                                  {firstPain ? (
-                                    <p className="text-xs text-muted-foreground font-body mt-0.5 line-clamp-2">
-                                      <span className="text-muted-foreground/70">Dor: </span>{firstPain}
-                                    </p>
-                                  ) : (
-                                    <p className="text-xs text-muted-foreground/60 font-body mt-0.5 italic">Sem dores cadastradas</p>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Button variant="outline" size="sm" className="flex-1 gap-1.5" onClick={() => openEditPersona(p.id)}>
-                                  <Pencil className="h-3.5 w-3.5" /> Editar
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="text-muted-foreground hover:text-destructive"
-                                  onClick={() => setDeletingPersonaId(p.id)}
-                                  aria-label={`Excluir ${p.name || "persona"}`}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
+        {aba.secoes.map((s) => renderGuidedSection(s, s === "linha-editorial" || s === "persona-brand" || s === "tom-de-voz"))}
 
-                {aba.secoes.map((s) => renderGuidedSection(s, aba.cor, s === "linha-editorial" || s === "persona-brand" || s === "tom-de-voz"))}
+        {/* Objetivos vêm do onboarding v3 (brand_items type "objetivo"). */}
+        {aba.valor === "essencia" && (
+          <BrandValuesSection brandItems={brandItems} tipos={["objetivo"]} onAdicionar={adicionarItem} onRemover={(item) => void removerItem(item)} />
+        )}
+      </div>
 
-                {/* Objetivos vêm do onboarding v3 (brand_items type "objetivo").
-                    Antes iam pra IA e não apareciam em lugar nenhum pra editar. */}
-                {aba.valor === "essencia" && (
-                  <BrandValuesSection
-                    brandItems={brandItems}
-                    tipos={["objetivo"]}
-                    activeSection={activeSection}
-                    newItemName={newItemName}
-                    newItemValue={newItemValue}
-                    onActiveSectionChange={setActiveSection}
-                    onNewItemNameChange={setNewItemName}
-                    onNewItemValueChange={setNewItemValue}
-                    onAddBrandItem={addBrandItem}
-                    onDeleteBrandItem={handleDeleteBrandItem}
-                  />
-                )}
-
-                {aba.valor === "identidade" && (
-                  <BrandValuesSection
-                    brandItems={brandItems}
-                    tipos={["cor", "fonte"]}
-                    activeSection={activeSection}
-                    newItemName={newItemName}
-                    newItemValue={newItemValue}
-                    onActiveSectionChange={setActiveSection}
-                    onNewItemNameChange={setNewItemName}
-                    onNewItemValueChange={setNewItemValue}
-                    onAddBrandItem={addBrandItem}
-                    onDeleteBrandItem={handleDeleteBrandItem}
-                  />
-                )}
-
-                {aba.valor === "tom-de-voz" && (
-                  <BrandValuesSection
-                    brandItems={brandItems}
-                    tipos={["tom", "expressao", "evitar"]}
-                    activeSection={activeSection}
-                    newItemName={newItemName}
-                    newItemValue={newItemValue}
-                    onActiveSectionChange={setActiveSection}
-                    onNewItemNameChange={setNewItemName}
-                    onNewItemValueChange={setNewItemValue}
-                    onAddBrandItem={addBrandItem}
-                    onDeleteBrandItem={handleDeleteBrandItem}
-                  />
-                )}
-              </motion.div>
-            </TabsContent>
-          ))}
-        </Tabs>
-      </motion.div>
+      <StickerCelebration
+        show={comemorar}
+        title="Marca pronta!"
+        subtitle="A Cria IA já escreve com a sua voz."
+        onDone={fimDaFesta}
+      />
 
       <Dialog open={editingPersona !== null} onOpenChange={(open) => { if (!open) setEditingPersona(null); }}>
         <DialogContent className="max-w-3xl w-full max-h-[90vh] overflow-y-auto">

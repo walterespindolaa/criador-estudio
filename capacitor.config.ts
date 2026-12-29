@@ -9,9 +9,19 @@ const config: CapacitorConfig = {
   appName: "Cria",
   webDir: "dist",
   ios: {
-    // Cor de fundo enquanto a página carrega, igual ao manifest do PWA.
-    backgroundColor: "#FFFFFF",
+    /* Walter, 29/12/2026 ("precisa ser todo aplicativo RÁPIDO e FLUIDO"): era
+       branco, e entre a tela de abertura do iPhone (laranja) e a primeira tela
+       do app aparecia um clarão branco. Agora é o mesmo laranja da abertura
+       nativa (#EA4918, medido no Splash.imageset) e da abertura do index.html:
+       laranja nativo, laranja da página, app. Só aparece antes da página pintar:
+       depois o fundo do <html> cobre tudo e o Capacitor já desliga o elástico
+       da rolagem, então o laranja não vaza por trás do app. */
+    backgroundColor: "#EA4918",
     contentInset: "never",
+  },
+  android: {
+    // Mesmo motivo do iOS: sem clarão entre a abertura nativa e a página.
+    backgroundColor: "#EA4918",
   },
   plugins: {
     // Push do app (04/12/2026): com o app aberto, o aviso aparece como banner e

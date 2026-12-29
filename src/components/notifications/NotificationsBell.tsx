@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell, Trophy, Lightbulb, CheckCircle2, CheckCheck, ChevronRight, X, Flame, UserPlus, Clock, Package, Clapperboard, Handshake, CalendarDays, FileText, Video, Cake, MessageCircle, Sun, ShieldAlert, Wallet, Target } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useNotifications, type Notification } from "@/hooks/useNotifications";
-import { generateNotifications } from "@/lib/notifications";
+import { generateNotifications, marcarAvisoAberto } from "@/lib/notifications";
 import { confirmar } from "@/components/shared/Confirm";
 import { abrirDestino } from "@/lib/abrirDestino";
 
@@ -40,6 +40,8 @@ const TYPE_ICONS: Record<string, { icon: typeof Bell; color: string }> = {
   renovacao_cliente: { icon: CalendarDays, color: "text-secondary" },
   parceiro: { icon: Handshake, color: "text-violet-600" },
   sistema: { icon: ShieldAlert, color: "text-destructive" },
+  // Token do Instagram morreu (instagram-refresh, 29/12/2026).
+  instagram_reconectar: { icon: ShieldAlert, color: "text-destructive" },
   // Cria Parceiros (fase 3)
   demanda_nova: { icon: Clapperboard, color: "text-violet-600" },
   demanda_ajuste: { icon: MessageCircle, color: "text-orange-500" },
@@ -288,8 +290,40 @@ export function NotificationsBell() {
 
   const handleMarkAllRead = () => {
     if (unreadCount === 0) return;
+    setNovasAoAbrir(new Set());
     markAllAsRead.mutate();
   };
+
+  /* ABRIR O SINO JÁ CONTA COMO VISTO (Walter, 29/12/2026). Só o toque em cada
+     aviso marcava como lido, e quase ninguém toca em todos: 1773 avisos, 43
+     lidos, e a bolinha vermelha nunca zerava. Agora abrir o painel zera a
+     bolinha, como no Instagram. Os avisos que eram novos nessa abertura
+     continuam destacados até o painel fechar, pra pessoa ver o que chegou. */
+  const [novasAoAbrir, setNovasAoAbrir] = useState<Set<string>>(new Set());
+  const aoAbrirOuFechar = (abrindo: boolean) => {
+    setOpen(abrindo);
+    if (!abrindo) { setNovasAoAbrir(new Set()); return; }
+    setNovasAoAbrir(new Set(notifications.filter((n) => !n.read).map((n) => n.id)));
+    if (unreadCount > 0) markAllAsRead.mutate();
+  };
+  const comDestaque = useMemo(
+    () => (novasAoAbrir.size ? notifications.map((n) => (novasAoAbrir.has(n.id) ? { ...n, read: false } : n)) : notifications),
+    [notifications, novasAoAbrir],
+  );
+
+  /* Tocou no push do navegador (PWA): o service worker avisa por mensagem e a
+     linha do sino fica lida (29/12/2026). No app de loja quem faz isso é o
+     lib/pushApp. */
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const ouvir = (e: MessageEvent) => {
+      const d = e.data as { tipo?: string; url?: string; notifId?: string | null } | null;
+      if (d?.tipo !== "cria-aviso-aberto") return;
+      void marcarAvisoAberto({ id: d.notifId, link: d.url });
+    };
+    navigator.serviceWorker.addEventListener("message", ouvir);
+    return () => navigator.serviceWorker.removeEventListener("message", ouvir);
+  }, []);
 
   const handleClearAll = async () => {
     if (notifications.length === 0) return;
@@ -313,7 +347,7 @@ export function NotificationsBell() {
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={aoAbrirOuFechar}>
       <PopoverTrigger asChild>
         <button aria-label={unreadCount > 0 ? `Notificações (${unreadCount} não lidas)` : "Notificações"} className="relative p-2 hover:bg-accent/60 rounded-xl transition-colors">
           <Bell className="h-5 w-5 text-muted-foreground hover:text-foreground" />
@@ -326,8 +360,8 @@ export function NotificationsBell() {
       </PopoverTrigger>
       <PopoverContent className="w-[min(400px,calc(100vw-1rem))] p-0 rounded-[22px] border border-foreground/15 overflow-hidden" align="end" collisionPadding={8}>
         <PainelNotificacoes
-          notifications={notifications}
-          unreadCount={unreadCount}
+          notifications={comDestaque}
+          unreadCount={open ? novasAoAbrir.size : unreadCount}
           onAbrir={abrir}
           onExcluir={(id) => deleteOne.mutate(id)}
           onMarcarLidas={handleMarkAllRead}

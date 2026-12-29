@@ -18,6 +18,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Check, Clock, PlayCircle, Search } from "lucide-react";
 import { ModuleHero } from "@/components/brand/ModuleHero";
+import { TituloTela } from "@/components/TituloTela";
+import { tomVars } from "@/lib/visualCriador";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -185,7 +187,7 @@ function Player({ t, lista, prog, base }: { t: Tutorial; lista: Tutorial[]; prog
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex max-w-2xl flex-col gap-1">
               <span className="font-body text-xs font-bold uppercase tracking-wider text-[#B3195E] dark:text-[#F08DB8]">{t.modulo_nome} · {rotuloDe(t)}</span>
-              <h1 className="font-display text-2xl font-extrabold leading-tight sm:text-3xl">{t.titulo}</h1>
+              <h1 className="font-display text-[1.625rem] font-extrabold leading-tight tracking-tight">{t.titulo}</h1>
               {t.descricao && <p className="font-body text-[0.9375rem] leading-relaxed text-muted-foreground">{t.descricao}</p>}
             </div>
             <Button
@@ -301,33 +303,53 @@ export default function Tutoriais() {
   const codigos = new Set(daTrilha.map((t) => t.modulo));
   const emProducao = trilhas.flatMap((tr) => EM_PRODUCAO[tr]).filter((m) => !codigos.has(m.modulo));
 
+  const seletorAdmin = ehAdmin ? (
+    <Select value={trilha} onValueChange={(v) => setTrilhaAdmin(v as Trilha)}>
+      <SelectTrigger className="h-11 w-[210px] bg-background/70" aria-label="Trilha (só admin)"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        {(Object.keys(TRILHA_NOME) as Trilha[]).map((k) => <SelectItem key={k} value={k}>Trilha: {TRILHA_NOME[k]}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  ) : undefined;
+  const barraDoVisto = daTrilha.length > 0 ? (
+    <div className={cn("flex max-w-md items-center gap-3 font-body text-sm text-muted-foreground", naAgencia && "pb-5")}>
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-[#E8458B] transition-all" style={{ width: `${(vistos / daTrilha.length) * 100}%` }} />
+      </div>
+      <span className="shrink-0">Você já viu {vistos} de {daTrilha.length}</span>
+    </div>
+  ) : null;
+
   return (
-    <div className="mx-auto w-full max-w-7xl">
-      <ModuleHero
-        title="Tutoriais"
-        subtitle="Vídeos curtos com a tela do Cria. Um assunto por vídeo, no seu ritmo."
-        color="rosa"
-        actions={ehAdmin ? (
-          <Select value={trilha} onValueChange={(v) => setTrilhaAdmin(v as Trilha)}>
-            <SelectTrigger className="h-9 w-[210px] bg-background/70" aria-label="Trilha (só admin)"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {(Object.keys(TRILHA_NOME) as Trilha[]).map((k) => <SelectItem key={k} value={k}>Trilha: {TRILHA_NOME[k]}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        ) : undefined}
-      >
-        {daTrilha.length > 0 && (
-          <div className="flex max-w-md items-center gap-3 pb-5 font-body text-sm text-muted-foreground">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-[#E8458B] transition-all" style={{ width: `${(vistos / daTrilha.length) * 100}%` }} />
+    <div className={cn("mx-auto w-full max-w-7xl", !naAgencia && "pb-24 md:pb-0")}>
+      {naAgencia ? (
+        <ModuleHero
+          title="Tutoriais"
+          subtitle="Vídeos curtos com a tela do Cria. Um assunto por vídeo, no seu ritmo."
+          color="rosa"
+          actions={seletorAdmin}
+        >
+          {barraDoVisto}
+        </ModuleHero>
+      ) : (
+        /* Walter, 29/12/2026: no criador o topo segue o padrão das telas
+           secundárias (quadradinho lilás do grupo Aprender), sem a capa colorida,
+           que repetia o nome que a barra de cima já mostra no computador. Na
+           social mídia a faixa do módulo continua como estava. */
+        <div className="mb-5 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 md:hidden">
+              <TituloTela tom="lilas" icone={PlayCircle} titulo="Tutoriais" />
+              <p className="mt-0.5 font-body text-[0.8125rem] text-muted-foreground">Vídeos curtos com a tela do Cria. Um assunto por vídeo, no seu ritmo.</p>
             </div>
-            <span className="shrink-0">Você já viu {vistos} de {daTrilha.length}</span>
+            {seletorAdmin}
           </div>
-        )}
-      </ModuleHero>
+          {barraDoVisto}
+        </div>
+      )}
 
       {continuar && !termo && (
-        <section className="mb-8 grid items-center gap-5 rounded-3xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,320px)_1fr] sm:p-5">
+        <section className="mb-8 grid items-center gap-5 rounded-[22px] border border-border bg-card p-4 sm:grid-cols-[minmax(0,320px)_1fr] sm:p-5">
           <Link to={`${base}?v=${continuar.t.slug}`} aria-label={`Continuar: ${continuar.t.titulo}`}>
             <Thumb t={continuar.t} className="rounded-2xl">
               <span className="absolute inset-0 m-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E8458B]/95 text-white shadow-lg">
@@ -357,7 +379,7 @@ export default function Tutoriais() {
       {isLoading && <p className="font-body text-sm text-muted-foreground">Carregando os vídeos...</p>}
 
       {!isLoading && daTrilha.length === 0 && (
-        <div className="rounded-3xl border border-dashed border-border bg-card p-8 text-center font-body text-muted-foreground">
+        <div className="rounded-2xl border border-dashed border-border p-8 text-center font-body text-muted-foreground">
           Os vídeos da sua trilha estão sendo gravados. Assim que o primeiro ficar pronto, ele aparece aqui.
         </div>
       )}

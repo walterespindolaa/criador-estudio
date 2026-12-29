@@ -1,7 +1,8 @@
 /* COMPARTILHAR COM O CRIA NO APP DE LOJA (26/11/2026). O iPhone (extensão
    CompartilharComCria) e o Android (CompartilhadoPlugin) guardam o que a pessoa
    compartilhou; aqui o site pega e entrega pro mesmo cartão do PWA
-   (components/pwa/SharedIntake), que salva como ideia ou referência. */
+   (components/pwa/SharedIntake). Link vira Salvo sozinho (29/12/2026); foto,
+   vídeo e texto solto continuam pedindo um nome antes de salvar. */
 
 export type ArquivoCompartilhado = { blob: Blob; tipo: string };
 export type PacoteCompartilhado = { texto: string; arquivos: ArquivoCompartilhado[]; em: number };
@@ -36,6 +37,7 @@ export async function buscarCompartilhado(): Promise<boolean> {
       } catch { /* arquivo sumiu: segue com o resto */ }
     }
     guardado.pacote = { texto: (r.texto ?? "").trim(), arquivos, em: r.em ?? Date.now() };
+    avisarChegada();
     return true;
   } catch {
     return false;
@@ -44,6 +46,25 @@ export async function buscarCompartilhado(): Promise<boolean> {
 
 export function temPacote(): boolean {
   return !!guardado.pacote;
+}
+
+/** Olha o que chegou sem tirar da fila (pra decidir pra onde levar a pessoa). */
+export function espiarPacote(): PacoteCompartilhado | null {
+  return guardado.pacote ?? null;
+}
+
+/* SEGUNDO COMPARTILHAMENTO COM O CARTÃO ABERTO (Walter, 29/12/2026). O cartão
+   só lia o pacote quando o endereço mudava pra ?compartilhado=1. Com ele já
+   aberto o endereço não muda, e o segundo link se perdia. Agora cada chegada
+   dispara um aviso na janela e o cartão escuta. */
+const EVENTO_CHEGADA = "cria:compartilhado";
+function avisarChegada() {
+  try { window.dispatchEvent(new Event(EVENTO_CHEGADA)); } catch { /* sem janela */ }
+}
+export function aoChegarCompartilhado(fn: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(EVENTO_CHEGADA, fn);
+  return () => window.removeEventListener(EVENTO_CHEGADA, fn);
 }
 
 /* O cartão de Ideias lê uma vez só. */

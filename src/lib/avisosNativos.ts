@@ -25,6 +25,19 @@ type AvisoMarcado = {
   extra: { rota: string };
 };
 
+/* DOIS AVISOS IGUAIS ÀS 9H (Walter, 29/12/2026). Com o push da Apple ligado, o
+   resumo do dia do servidor (daily-notifications, tipo resumo_dia) chega às 9h
+   falando do mesmo post que o "Seu post de hoje" daqui. Fica um só: quando este
+   aparelho já provou que recebe push do servidor (lib/pushApp grava esta
+   chave), o aviso local das 9h não é marcado. O "Hora boa pra postar" continua,
+   então o dia nunca fica sem aviso, mesmo se o resumo do servidor não sair
+   (categoria desligada ou teto do dia). Sem a prova, nada muda. */
+export const CHAVE_PUSH_CHEGA = "cria-push-app-chega";
+
+function servidorJaAvisaDeManha(): boolean {
+  try { return localStorage.getItem(CHAVE_PUSH_CHEGA) === "1"; } catch { return false; }
+}
+
 const BASE_ID = 7_000_000;
 const PUBLICADO = new Set(["publicado", "postado"]);
 
@@ -34,7 +47,7 @@ function dataLocal(iso: string, hora: number, minuto = 0): Date {
 }
 
 /* Monta os avisos (função pura, testada à parte). */
-export function montarAvisos(posts: PostParaAviso[], agora = new Date()): AvisoMarcado[] {
+export function montarAvisos(posts: PostParaAviso[], agora = new Date(), opcoes: { semAvisoDaManha?: boolean } = {}): AvisoMarcado[] {
   const porDia = new Map<string, PostParaAviso[]>();
   for (const p of posts) {
     if (!p.scheduled_date || PUBLICADO.has((p.status ?? "").toLowerCase())) continue;
@@ -53,7 +66,7 @@ export function montarAvisos(posts: PostParaAviso[], agora = new Date()): AvisoM
     const rota = `/app/criando?post=${primeiro.id}`;
 
     const manha = dataLocal(iso, 9);
-    if (manha > agora) {
+    if (manha > agora && !opcoes.semAvisoDaManha) {
       avisos.push({
         id: BASE_ID + i * 10 + 1,
         title: doDia.length > 1 ? `Seus ${doDia.length} posts de hoje` : "Seu post de hoje",
@@ -89,7 +102,7 @@ export function ehAvisoDoCria(id: number): boolean {
 
 export async function marcarAvisos(posts: PostParaAviso[]): Promise<void> {
   const { LocalNotifications } = await import("@capacitor/local-notifications");
-  const avisos = montarAvisos(posts);
+  const avisos = montarAvisos(posts, new Date(), { semAvisoDaManha: servidorJaAvisaDeManha() });
 
   const pendentes = await LocalNotifications.getPending();
   const nossos = pendentes.notifications.filter((n) => ehAvisoDoCria(n.id));

@@ -1685,15 +1685,48 @@ Post mais salvo: ${data.topSaved || '-'}
 Nicho: ${data.nicho || '-'}`
         maxTokens = 700
         break
-      case 'autopilot-cronograma':
+      case 'autopilot-cronograma': {
+        /* REDES DO PLANO (Walter, 29/12/2026: "ter a opção de escolher se é pra
+           Instagram, se é pra TikTok, se é pra LinkedIn... e também se é um mix").
+           Antes o plano era sempre de Instagram: a rede vinha como texto solto e
+           o formato era fixo em reels, carrossel e foto. Agora vem a lista
+           `redes` (só as quatro que o app conhece; qualquer outra coisa é
+           ignorada) e as regras de formato, duração e tom entram por rede. App
+           antigo, que ainda manda só `plataformas` em texto, continua valendo, e
+           sem nada cai no Instagram como sempre foi. */
+        const REDES_OK = ['instagram', 'tiktok', 'youtube', 'linkedin']
+        const pedidas: string[] = (Array.isArray(data.redes) ? data.redes : String(data.plataformas || '').split(/[,;|/]/))
+          .map((r: unknown) => String(r ?? '').trim().toLowerCase())
+        const redes = REDES_OK.filter((r) => pedidas.includes(r)).slice(0, 4)
+        if (!redes.length) redes.push('instagram')
+        const mix = redes.length > 1
+        const GUIA: Record<string, { nome: string; formatos: string; regra: string }> = {
+          instagram: { nome: 'Instagram', formatos: 'reels|carrossel|foto',
+            regra: 'Reels de 15 a 45 s em pé, com o gancho nos 2 primeiros segundos; carrossel de 6 a 10 páginas com capa que segura; foto com frase forte. Legenda curta, com pedido de salvar ou mandar pra alguém. Tom próximo, de conversa.' },
+          tiktok: { nome: 'TikTok', formatos: 'video|foto',
+            regra: 'Vídeo em pé de 15 a 40 s, gancho FALADO no primeiro segundo, corte rápido, cara de feito no celular, sem abertura nem vinheta. "foto" é a sequência de fotos com texto na tela. Legenda de 1 linha. Tom solto, direto, com humor quando couber.' },
+          youtube: { nome: 'YouTube', formatos: 'shorts|video',
+            regra: 'Shorts de até 60 s em pé, gancho no primeiro segundo. "video" é o vídeo longo de 6 a 12 minutos: promessa clara nos 30 primeiros segundos e 3 a 5 blocos. O título é o que a pessoa buscaria. Na legenda (descrição) diga o que a pessoa vai aprender e, no vídeo longo, a ideia da capa.' },
+          linkedin: { nome: 'LinkedIn', formatos: 'texto|documento|carrossel|foto|video',
+            regra: '"texto" é o post escrito: primeira linha que segura antes do "ver mais", parágrafos de 1 ou 2 linhas, em primeira pessoa, com um aprendizado de trabalho e uma pergunta no fim. "documento" é o PDF em páginas (6 a 10), igual a um carrossel. Tom profissional sem ser duro, no máximo 3 hashtags. A legenda é o próprio texto do post, mais longa que nas outras redes (até 900 caracteres).' },
+        }
+        const formatosOk = [...new Set(redes.flatMap((r) => GUIA[r].formatos.split('|')))].join('|')
         operationPrompt = `Você é um estrategista de conteúdo brasileiro montando um cronograma pronto pra um criador.
 
 OBJETIVO: ${data.qtd || 8} posts pro período (${data.periodo || 'semana'}), no TOM DA MARCA, com variedade de formatos e pilares, SEM repetir o que a pessoa já fez, priorizando o que performou.
 
+REDES DO PLANO: ${redes.map((r) => GUIA[r].nome).join(', ')}.
+${redes.map((r) => `- ${GUIA[r].nome} (plataforma "${r}", formatos ${GUIA[r].formatos}): ${GUIA[r].regra}`).join('\n')}
+${mix
+  ? `- É um MIX: toda rede escolhida aparece no plano, em proporção parecida, e cada post nasce pensado pra UMA rede principal ("plataforma"), no formato, tamanho e tom dela.
+- "redes": todas as redes em que esse post sai, a principal primeiro. Reaproveite quando fizer sentido: o mesmo vídeo curto em pé pode sair no Reels, no TikTok e no Shorts; LinkedIn e vídeo longo do YouTube quase sempre pedem peça própria. Nunca liste rede fora das escolhidas.
+- "adaptar": 1 frase curta dizendo o que muda nas outras redes de "redes" (duração, legenda, tom, formato). Ex.: "No TikTok corte pra 20 s e troque a legenda por 1 linha; no LinkedIn vira texto com o mesmo aprendizado". Se o post sai numa rede só, "adaptar" vem vazio.`
+  : `- O plano inteiro é pra ${GUIA[redes[0]].nome}: todo post vem com "plataforma":"${redes[0]}", "redes":["${redes[0]}"] e "adaptar" vazio.`}
+
 REGRAS:
 - Gancho forte na 1ª linha (sem clichê tipo "Olá"/"Você sabia").
-- Varie formatos entre reels, carrossel e foto, nada repetitivo. NÃO sugira "story"/"stories": eles têm um módulo próprio (Cria Stories). O cronograma é só pra posts de feed.
-- Cada post traz uma legenda curta PRONTA pra usar.
+- Varie os formatos de cada rede, nada repetitivo. O "formato" de cada post tem que ser um dos formatos da rede principal dele. NÃO sugira "story"/"stories": eles têm um módulo próprio (Cria Stories). O cronograma é só pra posts.
+- Cada post traz uma legenda PRONTA pra usar, no tamanho que a rede principal pede.
 - "porque": 1 frase ligando à estratégia/dados/nicho (ex.: "Reels foi seu maior alcance").
 - Considere o FOCO informado.
 - NÃO repita títulos/temas dos posts recentes listados.
@@ -1701,15 +1734,17 @@ REGRAS:
 - Se vierem CONCEITOS escolhidos, o plano inteiro segue esses conceitos (é o fio do plano). Com dois conceitos, alterne e conte uma história ao longo das semanas. Cada post diz de qual conceito é.
 - "gancho": a primeira frase que a pessoa vai falar ou escrever, pronta, curta.
 - "semana": em qual semana do período o post entra (1 = primeira). Distribua igual entre as semanas.
-- "resumo.titulo": uma frase que resume o plano (ex.: "12 posts em 4 semanas, com a Black Friday no meio"). "resumo.fio": uma frase com a lógica da ordem.
+- "resumo.titulo": uma frase que resume o plano (ex.: "12 posts em 4 semanas, com a Black Friday no meio"). "resumo.fio": uma frase com a lógica da ordem${mix ? ' e de como as redes se dividem' : ''}.
 
 RESPONDA APENAS com JSON válido, sem texto antes ou depois:
-{"resumo":{"titulo":"frase","fio":"frase"},"posts":[{"titulo":"gancho/título","gancho":"primeira frase","formato":"reels|carrossel|foto","plataforma":"instagram","pilar":"nome do pilar","conceito":"nome do conceito ou vazio","semana":1,"legenda":"legenda pronta curta","porque":"motivo curto"}]}`
+{"resumo":{"titulo":"frase","fio":"frase"},"posts":[{"titulo":"gancho/título","gancho":"primeira frase","formato":"${formatosOk}","plataforma":"${redes.join('|')}","redes":["${redes[0]}"],"adaptar":"","pilar":"nome do pilar","conceito":"nome do conceito ou vazio","semana":1,"legenda":"legenda pronta","porque":"motivo curto"}]}`
+        const redeTroca = REDES_OK.includes(String(data.trocar?.rede || '').toLowerCase()) && redes.includes(String(data.trocar?.rede).toLowerCase())
+          ? String(data.trocar.rede).toLowerCase() : ''
         userPrompt = `Nicho: ${data.nicho || 'lifestyle'}
 ${data.conceitos ? `CONCEITOS ESCOLHIDOS (o fio do plano): ${data.conceitos}` : ''}
 ${data.semanas ? `Semanas no período: ${data.semanas}` : ''}
-${data.trocar ? `SUBSTITUIR UM POST: gere 1 post só, no formato "${data.trocar.formato || ''}" e conceito "${data.trocar.conceito || ''}", diferente de "${data.trocar.titulo || ''}" e dos outros do plano: ${data.trocar.outros || '-'}` : ''}
-Plataformas: ${data.plataformas || 'instagram'}
+${data.trocar ? `SUBSTITUIR UM POST: gere 1 post só, ${redeTroca ? `pra rede principal "${redeTroca}", ` : ''}no formato "${data.trocar.formato || ''}" e conceito "${data.trocar.conceito || ''}", diferente de "${data.trocar.titulo || ''}" e dos outros do plano: ${data.trocar.outros || '-'}` : ''}
+Plataformas: ${redes.join(', ')}
 Pilares disponíveis: ${data.pilares || '-'}
 Foco: ${data.foco || 'crescimento'}
 Quantidade: ${data.qtd || 8}
@@ -1721,6 +1756,7 @@ ${data.publico ? `Público-alvo: ${data.publico}` : ''}
 ${data.brandContext ? `\nMARCA DO CRIADOR:\n${data.brandContext}` : ''}`
         maxTokens = 8192
         break
+      }
       case 'story-plan-generate': {
         const perDia = Math.max(1, Math.min(6, Number(data.perDia) || 3))
         const dias = Math.max(1, Math.min(15, Number(data.dias) || 7))

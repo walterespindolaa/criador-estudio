@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Bot, Check, Loader2, PencilLine, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Ban, Bot, Check, Globe, Loader2, PencilLine, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Logo } from "@/components/shared/Logo";
@@ -33,6 +33,26 @@ type Detalhes = {
   client: { id: string; name: string; uri?: string; logo_uri?: string };
   user: { id: string; email: string };
 };
+
+/* PRA ONDE O ACESSO VAI (Walter, 29/12/2026, auditoria do conector, achado A2).
+   A tela mostrava só o nome que o próprio app declara, e qualquer um registra
+   um app chamado "Claude". O que não dá pra inventar é o endereço que recebe o
+   acesso (redirect_uri), então ele aparece em destaque. Endereço das IAs
+   conhecidas ganha selo; qualquer outro ganha aviso forte, começa com o
+   "Salvar" desligado e só conecta depois de a pessoa marcar que conhece. */
+const DOMINIOS_CONHECIDOS = ["claude.ai", "claude.com", "chatgpt.com", "openai.com", "perplexity.ai", "gemini.google.com"];
+
+function destinoDe(redirectUri: string): { dominio: string; conhecido: boolean } {
+  try {
+    const u = new URL(redirectUri);
+    const dominio = u.hostname.toLowerCase();
+    const conhecido = u.protocol === "https:" &&
+      DOMINIOS_CONHECIDOS.some((d) => dominio === d || dominio.endsWith(`.${d}`));
+    return { dominio: dominio || redirectUri, conhecido };
+  } catch {
+    return { dominio: redirectUri || "endereço não informado", conhecido: false };
+  }
+}
 
 function irPara(url: string) {
   window.location.assign(url);
@@ -82,6 +102,7 @@ function Pedido({ authorizationId }: { authorizationId: string }) {
   const [erro, setErro] = useState<string | null>(null);
   const [podeSalvar, setPodeSalvar] = useState(true);
   const [enviando, setEnviando] = useState<"sim" | "nao" | null>(null);
+  const [conheco, setConheco] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -90,7 +111,10 @@ function Pedido({ authorizationId }: { authorizationId: string }) {
       if (error || !data) { setErro("Este pedido de conexão venceu ou não existe. Volte na IA e conecte de novo."); return; }
       // Já autorizado antes: o Supabase devolve direto o endereço de volta.
       if ("redirect_url" in data) { irPara(data.redirect_url); return; }
-      setDet(data as Detalhes);
+      const d = data as Detalhes;
+      // Endereço desconhecido começa só lendo: salvar tem que ser escolha da pessoa.
+      if (!destinoDe(d.redirect_uri).conhecido) setPodeSalvar(false);
+      setDet(d);
     });
     return () => { vivo = false; };
   }, [authorizationId]);
@@ -126,6 +150,8 @@ function Pedido({ authorizationId }: { authorizationId: string }) {
   if (erro) return <p className="text-center text-sm text-muted-foreground py-10">{erro}</p>;
   if (!det) return <Carregando />;
 
+  const destino = destinoDe(det.redirect_uri);
+
   return (
     <div className="space-y-6">
       <div className="text-center space-y-3">
@@ -142,6 +168,40 @@ function Pedido({ authorizationId }: { authorizationId: string }) {
         </p>
       </div>
 
+      <div className={destino.conhecido
+        ? "rounded-2xl border border-border p-4"
+        : "rounded-2xl border-2 border-destructive bg-destructive/5 p-4"}>
+        <div className="flex gap-3">
+          {destino.conhecido
+            ? <Globe className="h-5 w-5 shrink-0 text-primary mt-0.5" />
+            : <AlertTriangle className="h-5 w-5 shrink-0 text-destructive mt-0.5" />}
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">O acesso vai ser entregue para</p>
+            <p className="text-base font-bold text-foreground break-all leading-snug">{destino.dominio}</p>
+            {destino.conhecido ? (
+              <p className="text-xs text-muted-foreground mt-1">Endereço conhecido de uma IA.</p>
+            ) : (
+              <p className="text-xs text-destructive mt-1 leading-relaxed">
+                O Cria não conhece este endereço. O nome "{det.client.name}" é escolhido por quem criou o app e pode ser
+                falso. Só conecte se foi você que começou esta conexão agora e confia neste endereço. Na dúvida, toque em
+                "Agora não".
+              </p>
+            )}
+          </div>
+        </div>
+        {!destino.conhecido && (
+          <label className="mt-3 flex items-start gap-3 cursor-pointer min-h-11">
+            <input
+              type="checkbox"
+              className="mt-1 h-5 w-5 shrink-0 accent-[hsl(var(--destructive))]"
+              checked={conheco}
+              onChange={(e) => setConheco(e.target.checked)}
+            />
+            <span className="text-sm text-foreground">Eu conheço {destino.dominio} e quero conectar mesmo assim.</span>
+          </label>
+        )}
+      </div>
+
       <div className="rounded-2xl border border-border divide-y divide-border">
         <div className="flex gap-3 p-4">
           <ShieldCheck className="h-5 w-5 shrink-0 text-primary mt-0.5" />
@@ -154,16 +214,25 @@ function Pedido({ authorizationId }: { authorizationId: string }) {
           <PencilLine className="h-5 w-5 shrink-0 text-primary mt-0.5" />
           <div className="flex-1">
             <p className="text-sm font-medium text-foreground">Salvar ideias e rascunhos</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Nunca publica, nunca agenda e nunca apaga nada.</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Cria ideia e rascunho de post, até 20 por hora. Você pode desligar depois.</p>
           </div>
           <Switch checked={podeSalvar} onCheckedChange={setPodeSalvar} aria-label="Permitir salvar ideias e rascunhos" />
         </label>
+        <div className="flex gap-3 p-4">
+          <Ban className="h-5 w-5 shrink-0 text-muted-foreground mt-0.5" />
+          <div>
+            <p className="text-sm font-medium text-foreground">O que ela nunca faz</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Não publica, não agenda, não apaga, não mexe em cobrança, senha ou equipe e não vê a senha das suas redes.
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="space-y-2">
-        <Button className="w-full h-12" onClick={aprovar} disabled={enviando !== null}>
+        <Button className="w-full h-12" onClick={aprovar} disabled={enviando !== null || (!destino.conhecido && !conheco)}>
           {enviando === "sim" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-          Conectar
+          {destino.conhecido ? "Conectar" : "Conectar mesmo assim"}
         </Button>
         <Button variant="ghost" className="w-full h-11" onClick={recusar} disabled={enviando !== null}>
           {enviando === "nao" && <Loader2 className="h-4 w-4 animate-spin" />}

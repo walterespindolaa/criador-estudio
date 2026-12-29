@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -71,9 +71,12 @@ export function useSalvarPerfilCriakut() {
       return ins.data as PerfilCriakut;
     },
     onSuccess: () => invalidar(qc),
+    /* Walter, 29/12/2026: o banco agora recusa texto com palavrão e publicar
+       página suspensa, com frase pronta. Antes todo erro virava a mesma frase
+       genérica e a pessoa não sabia o que trocar. */
     onError: (e: Error) => toast.error(slugOcupado(e.message)
       ? "Esse endereço já é de outra pessoa. Escolha outro."
-      : "Não consegui salvar o perfil."),
+      : msgErro(e, "Não consegui salvar o perfil.")),
   });
 }
 
@@ -96,7 +99,7 @@ export function useSalvarServicos() {
       }
     },
     onSuccess: () => invalidar(qc),
-    onError: () => toast.error("Não consegui salvar os serviços."),
+    onError: (e) => toast.error(msgErro(e, "Não consegui salvar os serviços.")),
   });
 }
 
@@ -137,14 +140,15 @@ export function useSeguir() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    /* Walter, 29/12/2026: seguir era insert direto na tabela e passava por cima
+       do bloqueio (quem eu bloqueei ainda me seguia). Agora é função do banco,
+       que confere bloqueio e página suspensa. */
     mutationFn: async ({ alvo, seguir }: { alvo: string; seguir: boolean }) => {
-      const r = seguir
-        ? await sbFrom("criakut_seguir").insert({ seguidor: user!.id, seguido: alvo })
-        : await sbFrom("criakut_seguir").delete().eq("seguidor", user!.id).eq("seguido", alvo);
-      if (r.error) throw r.error;
+      if (!user?.id) throw new Error("Entre de novo.");
+      await rpc<void>("criakut_seguir_alternar", { _alvo: alvo, _seguir: seguir });
     },
     onSuccess: () => invalidar(qc),
-    onError: () => toast.error("Não consegui atualizar."),
+    onError: (e) => toast.error(msgErro(e, "Não consegui atualizar.")),
   });
 }
 
@@ -252,13 +256,18 @@ export function useCancelarPedido() {
   });
 }
 
+/* Walter, 29/12/2026: o mural trazia 60 de uma vez e parava ali. Agora vem de
+   30 em 30, com "ver mais" no fim da lista. */
+const PAGINA_MURAL = 30;
 export function useMural(filtro: { funcao: string | null; tipo: string | null; texto: string }) {
   const { user } = useAuth();
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ["criakut-mural", user?.id, filtro],
     enabled: !!user?.id,
-    queryFn: () => rpc<PedidoMural[]>("criakut_mural", {
-      _funcao: filtro.funcao, _tipo: filtro.tipo, _texto: filtro.texto.trim() || null, _limite: 60, _pular: 0 }).then((d) => d ?? []),
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => rpc<PedidoMural[]>("criakut_mural", {
+      _funcao: filtro.funcao, _tipo: filtro.tipo, _texto: filtro.texto.trim() || null, _limite: PAGINA_MURAL, _pular: pageParam }).then((d) => d ?? []),
+    getNextPageParam: (ultima, todas) => (ultima.length < PAGINA_MURAL ? undefined : todas.length * PAGINA_MURAL),
   });
 }
 
@@ -394,12 +403,18 @@ export function useApagarRecado() {
   });
 }
 
+/* Walter, 29/12/2026 (Apple 1.2): denúncia em todo conteúdo de usuário. Além de
+   recado, tópico, resposta e página, entram mensagem da conversa, trabalho do
+   mural, peça do portfólio e depoimento. */
+export type TipoDenuncia = "recado" | "topico" | "resposta" | "perfil" | "mensagem" | "pedido" | "portfolio" | "depoimento";
+export const CONTATO_CRIAKUT = "contato@criasocialclub.com.br";
+
 export function useDenunciar() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (d: { tipo: "recado" | "topico" | "resposta" | "perfil"; alvo: string; motivo: string }) =>
+    mutationFn: (d: { tipo: TipoDenuncia; alvo: string; motivo: string }) =>
       rpc<void>("criakut_denunciar", { _tipo: d.tipo, _alvo: d.alvo, _motivo: d.motivo }),
-    onSuccess: () => { toast.success("Denúncia enviada. A gente olha."); invalidarFase3(qc); },
+    onSuccess: () => { toast.success("Denúncia enviada. A gente olha em até 24 horas."); invalidarFase3(qc); },
     onError: (e) => toast.error(msgErro(e, "Não consegui denunciar.")),
   });
 }
@@ -423,10 +438,40 @@ export function useBloquear() {
       toast.success(d.bloquear ? "Pessoa bloqueada. Você não vê mais o que ela escreve." : "Pessoa desbloqueada.");
       invalidarFase3(qc);
       void qc.invalidateQueries({ queryKey: ["criakut-bloqueados"] });
+      // Bloqueio agora tira a pessoa da busca, do mural e de "quem visitou".
+      void qc.invalidateQueries({ queryKey: ["criakut-busca"] });
+      void qc.invalidateQueries({ queryKey: ["criakut-busca-destaques"] });
+      void qc.invalidateQueries({ queryKey: ["criakut-mural"] });
+      void qc.invalidateQueries({ queryKey: ["criakut-visitas"] });
     },
     onError: (e) => toast.error(msgErro(e, "Não consegui agora.")),
   });
 }
+
+/* Walter, 29/12/2026: apagar só a página do Criakut, sem apagar a conta. O
+   banco recusa com frase pronta se há proposta em andamento, Destaque no
+   cartão ou suspensão. */
+export function useApagarPaginaCriakut() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => rpc<void>("criakut_apagar_pagina"),
+    onSuccess: () => {
+      toast.success("Página apagada. Sua conta do Cria continua igual.");
+      void qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0] ?? "").startsWith("criakut-") });
+    },
+    onError: (e) => toast.error(msgErro(e, "Não consegui apagar a página.")),
+  });
+}
+
+/* O que a página e o painel do admin ganharam com a suspensão. Fica aqui (e
+   não em lib/criakut.ts) porque só as telas do Criakut usam. */
+export type Suspensao = { suspensa_em?: string | null; suspensa_motivo?: string | null };
+export type PaginaSuspensa = { user_id: string; nome: string; slug: string; suspensa_em: string; motivo: string | null };
+export type DenunciaFila = {
+  tipo: TipoDenuncia; alvo_id: string; quantas: number; ultima: string; motivos: string[] | null; texto: string | null;
+  imagem?: string | null; oculto: boolean | null; autor: PainelAdminCriakut["denuncias"][number]["autor"];
+  autor_id?: string | null; autor_suspenso?: boolean;
+};
 
 /** Marca a visita na página de outra pessoa (uma vez por abertura). */
 export async function registrarVisitaCriakut(slug: string) {
@@ -563,6 +608,7 @@ export function useAcaoAdminCriakut() {
       | { tipo: "moderar"; alvo: string; qual: string; ocultar: boolean }
       | { tipo: "comunidade"; id: string | null; slug: string; nome: string; descricao: string; emoji: string; cor: string; ativa: boolean; ordem: number; publico: string }
       | { tipo: "fixar"; topico: string; fixo: boolean }
+      | { tipo: "suspender"; user: string; suspender: boolean; motivo: string }
       | { tipo: "decidir"; id: string; aprovar: boolean; motivo: string }) => {
       switch (a.tipo) {
         case "config": return rpc<unknown>("criakut_admin_config", { _chave: a.chave, _ligar: a.ligar });
@@ -570,6 +616,7 @@ export function useAcaoAdminCriakut() {
         case "moderar": return rpc<unknown>("criakut_admin_moderar", { _tipo: a.qual, _alvo: a.alvo, _ocultar: a.ocultar });
         case "comunidade": return rpc<unknown>("criakut_admin_comunidade_salvar", { _id: a.id, _slug: a.slug, _nome: a.nome, _descricao: a.descricao, _emoji: a.emoji, _cor: a.cor, _ativa: a.ativa, _ordem: a.ordem, _publico: a.publico });
         case "fixar": return rpc<unknown>("criakut_admin_fixar", { _topico: a.topico, _fixo: a.fixo });
+        case "suspender": return rpc<unknown>("criakut_admin_suspender", { _user: a.user, _suspender: a.suspender, _motivo: a.motivo || null });
         case "decidir": return rpc<unknown>("criakut_admin_comunidade_decidir", { _id: a.id, _aprovar: a.aprovar, _motivo: a.motivo || null });
       }
     },

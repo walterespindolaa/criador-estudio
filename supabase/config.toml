@@ -72,6 +72,11 @@ project_id = "ecbzfjzoqidowrsfsfih"
     verify_jwt = false
   [functions.apple-assinatura]
     verify_jwt = false
+  # Walter, 29/12/2026: o Pub/Sub da Google Play chama sem JWT. Sem esta linha
+  # um deploy pelo repo voltava a exigir JWT e os avisos de renovação,
+  # cancelamento e reembolso do Android levavam 401.
+  [functions.google-assinatura]
+    verify_jwt = false
   [functions.claim-purchase]
     verify_jwt = false
   [functions.manager-add-client]
@@ -187,4 +192,10 @@ project_id = "ecbzfjzoqidowrsfsfih"
     verify_jwt = false
   # Conector do Cria (MCP): o 401 e a descoberta do OAuth respondem sem token; o JWT é conferido dentro da função.
   [functions.cria-mcp]
+    verify_jwt = false
+  [functions.bancos-cron]
+    verify_jwt = false
+  [functions.criar-meu-perfil]
+    verify_jwt = false
+  [functions.site-track]
     verify_jwt = false

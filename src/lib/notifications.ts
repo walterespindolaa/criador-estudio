@@ -66,7 +66,7 @@ async function runGenerate(userId: string) {
 
   const posts = postsRes.data || [];
   const weeklyGoal = profileRes.data?.weekly_goal || 3;
-  const existingNotifs = (existingRes.data as any[]) || [];
+  const existingNotifs = ((existingRes.data ?? []) as { type: string; created_at: string | null }[]);
 
   // Weekly published count
   const weekPublished = posts.filter(p =>
@@ -82,7 +82,7 @@ async function runGenerate(userId: string) {
       title: "Meta semanal batida!",
       description: `Você publicou ${weekPublished} posts esta semana. Parabéns!`,
       link: "/app/plano",
-    } as any);
+    } as never);
   }
 
   // 2. No posts in 3+ days
@@ -109,7 +109,7 @@ async function runGenerate(userId: string) {
   const pl = (n: number, um: string, varios: string) => (n === 1 ? um : varios);
   const trocarLembrete = async (type: string, title: string, description: string) => {
     await supabase.from("notifications").delete().eq("user_id", userId).eq("type", type);
-    await supabase.from("notifications").insert({ user_id: userId, type, title, description, link: "/app/criando" } as any);
+    await supabase.from("notifications").insert({ user_id: userId, type, title, description, link: "/app/criando" } as never);
   };
   const emProducao = posts.filter(p => ["roteiro", "gravando", "editando", "agendado"].includes(p.status ?? ""));
   const prontos = emProducao.filter(p => p.status === "editando" || p.status === "agendado");
@@ -171,6 +171,22 @@ async function runGenerate(userId: string) {
       title: tip.t,
       description: tip.d,
       link: "/app/biblioteca",
-    } as any);
+    } as never);
   }
+}
+
+/* TOCOU NO PUSH, O AVISO FICA LIDO (Walter, 29/12/2026). Antes só o toque dentro
+   do sino marcava como lido; quem chegava pelo push via a linha como nova pra
+   sempre (1773 avisos, 43 lidos). Marca pelo id quando o push trouxer; senão,
+   pelo link, que é o mesmo que foi no push. A RLS só deixa mexer nos avisos da
+   própria pessoa. Nunca derruba a navegação: se falhar, o aviso só segue novo. */
+export async function marcarAvisoAberto(aviso: { id?: string | null; link?: string | null }): Promise<void> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user.id;
+    if (!userId) return;
+    const base = supabase.from("notifications").update({ read: true }).eq("user_id", userId).eq("read", false);
+    if (aviso.id) await base.eq("id", aviso.id);
+    else if (aviso.link) await base.eq("link", aviso.link);
+  } catch { /* sem rede ou sem sessão: fica como novo */ }
 }

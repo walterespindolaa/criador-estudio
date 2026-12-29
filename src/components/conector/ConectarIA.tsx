@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Bot, Check, Copy, ExternalLink, Loader2, Lock, Sparkles, Unplug } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { tomVars, type Tom } from "@/lib/visualCriador";
 import { toast } from "sonner";
 
 /* CRIA NA SUA IA (Walter, 24/12/2026): "no cria, onde que aparece pra pessoa
@@ -16,7 +17,16 @@ import { toast } from "sonner";
    Os menus de cada IA mudam de nome com frequência (o ChatGPT trocou de
    "Conectores" pra "Plugins" em 2026), então os passos falam do caminho e não
    prometem rótulo exato. Muse fica como "em breve": ele não aceita conector por
-   endereço, precisa da Chave do Cria (fase 2). */
+   endereço, precisa da Chave do Cria (fase 2).
+
+   VISUAL (Walter, 29/12/2026: "Cria na sua IA está diferente das demais, todas
+   precisam estar num padrão"). Era a cara padrão do shadcn (abas cinza
+   pequenas, texto sem a letra do Cria, cartões soltos). Agora usa as mesmas
+   peças das outras telas: cartão de linha fina com raio 22, rótulo de seção em
+   caixa alta, as IAs em botões grandes na cor do grupo (cheia na escolhida,
+   clara nas outras, igual às abas de Ideias e Insights) e tudo que é toque com
+   44px. A cor segue o menu: rosa no criador (Mundo CRIA), lilás na social
+   mídia. Só aparência: nenhuma função mudou. */
 
 export const ENDERECO_CONECTOR = "https://ecbzfjzoqidowrsfsfih.supabase.co/functions/v1/cria-mcp";
 
@@ -34,7 +44,7 @@ const IAS: { id: IA; nome: string; emBreve?: boolean }[] = [
 
 const PASSOS: Record<Exclude<IA, "muse">, { abrir: { rotulo: string; url: string }; passos: string[]; obs: string }> = {
   claude: {
-    abrir: { rotulo: "Abrir o Claude", url: "https://claude.ai/settings/connectors" },
+    abrir: { rotulo: "Abrir o Claude", url: "https://claude.ai/customize/connectors" },
     passos: [
       "No Claude, vá em Configurações e depois em Conectores.",
       "Toque em Adicionar conector personalizado. Nome: Cria. Cole o endereço acima.",
@@ -92,6 +102,9 @@ function papelDe(a?: Acesso): Papel[] {
   return lista.length ? lista : ["criador"];
 }
 
+// Mesmo rótulo de seção do Cria Frase e das outras telas do Mundo CRIA.
+const ROTULO = "text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground";
+
 function copiar(texto: string, aviso: string) {
   void navigator.clipboard.writeText(texto).then(
     () => toast.success(aviso),
@@ -102,6 +115,7 @@ function copiar(texto: string, aviso: string) {
 export function ConectarIA() {
   const [ia, setIa] = useState<IA>("claude");
   const [copiado, setCopiado] = useState(false);
+  const tom: Tom = useLocation().pathname.startsWith("/socialmidia") ? "lilas" : "rosa";
   const { data: acesso, isLoading } = useQuery({
     queryKey: ["mcp-acesso"],
     queryFn: async () => {
@@ -122,88 +136,90 @@ export function ConectarIA() {
   const frases = papelDe(acesso).flatMap((p) => FRASES[p]);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h2 className="font-display text-xl font-bold text-foreground leading-tight">Converse com o Cria no seu ChatGPT, Claude ou Perplexity</h2>
-        <p className="text-sm text-muted-foreground leading-relaxed">
+    <div className="flex flex-col gap-4 font-body" style={tomVars(tom)}>
+      <div className="rounded-[22px] border border-border bg-card p-4 md:p-5">
+        <h2 className="font-display text-[1.1875rem] md:text-[1.375rem] font-extrabold text-foreground leading-tight">Converse com o Cria no seu ChatGPT, Claude ou Perplexity</h2>
+        <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
           A IA lê seus posts, ideias e clientes e salva ideias e rascunhos pra você. Nunca publica, nunca agenda e nunca apaga nada.
         </p>
       </div>
 
       {bloqueado && (
-        <div className="rounded-2xl border border-border bg-muted/40 p-4 space-y-3">
-          <p className="flex items-center gap-2 text-sm font-medium text-foreground"><Lock className="h-4 w-4" /> Seu teste acabou</p>
-          <p className="text-xs text-muted-foreground">O Cria na sua IA vem no teste de 7 dias e a partir do plano Essencial (ou de um módulo, na social mídia).</p>
-          <Button asChild size="sm" className="w-full sm:w-auto"><Link to="/app/assinar">Ver planos</Link></Button>
+        <div className="rounded-[22px] border border-border bg-card p-4 flex flex-col gap-3">
+          <p className="flex items-center gap-2 text-[0.9375rem] font-display font-extrabold text-foreground"><Lock className="h-4 w-4" /> Seu teste acabou</p>
+          <p className="text-[0.8125rem] text-muted-foreground leading-relaxed">O Cria na sua IA vem no teste de 7 dias e a partir do plano Essencial (ou de um módulo, na social mídia).</p>
+          <Button asChild className="h-11 w-full sm:w-auto sm:self-start"><Link to="/app/assinar">Ver planos</Link></Button>
         </div>
       )}
 
-      <div className="rounded-2xl border border-border bg-card p-4 space-y-2">
-        <p className="text-xs font-medium text-muted-foreground">Endereço do conector</p>
+      <section className="rounded-[22px] border border-border bg-card p-4 md:p-5 flex flex-col gap-2">
+        <p className={ROTULO}>Endereço do conector</p>
         <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 truncate rounded-lg bg-muted px-3 py-2.5 text-xs text-foreground">{ENDERECO_CONECTOR}</code>
-          <Button size="sm" className="h-10 shrink-0" onClick={() => { copiar(ENDERECO_CONECTOR, "Endereço copiado."); setCopiado(true); }}>
+          <code className="flex h-11 min-w-0 flex-1 items-center rounded-xl bg-muted px-3 text-xs text-foreground"><span className="truncate">{ENDERECO_CONECTOR}</span></code>
+          <Button className="h-11 shrink-0 px-5" onClick={() => { copiar(ENDERECO_CONECTOR, "Endereço copiado."); setCopiado(true); }}>
             {copiado ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {copiado ? "Copiado" : "Copiar"}
           </Button>
         </div>
-      </div>
+      </section>
 
-      <div className="space-y-3">
-        <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-muted p-1" role="tablist" aria-label="Escolha a IA">
+      <section className="rounded-[22px] border border-border bg-card p-4 md:p-5 flex flex-col gap-3.5">
+        <p className={ROTULO}>Qual IA você usa?</p>
+        <div className="grid grid-cols-4 gap-2" role="tablist" aria-label="Escolha a IA">
           {IAS.map((x) => (
             <button key={x.id} type="button" role="tab" aria-selected={ia === x.id} onClick={() => setIa(x.id)}
-              className={cn("min-h-10 rounded-lg px-1 text-xs font-medium transition-colors",
-                ia === x.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>
-              {x.nome}
-              {x.emBreve && <span className="block text-[0.625rem] leading-none opacity-70">em breve</span>}
+              className={cn("flex h-12 min-w-0 flex-col items-center justify-center rounded-2xl px-1 text-[0.75rem] sm:text-[0.8125rem] font-extrabold leading-tight transition-colors",
+                ia === x.id ? "tom-forte" : "tom-claro")}>
+              <span className="max-w-full truncate">{x.nome}</span>
+              {x.emBreve && <span className="text-[0.6875rem] font-semibold leading-none opacity-80">em breve</span>}
             </button>
           ))}
         </div>
 
         {ia === "muse" ? (
-          <div className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+          <div className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground leading-relaxed">
             O Muse ainda não aceita conector por endereço. Estamos preparando a Chave do Cria pra ele: assim que sair, aparece aqui.
           </div>
         ) : (
-          <div className="rounded-2xl border border-border bg-card p-4 space-y-4">
-            <ol className="space-y-3">
+          <>
+            <ol className="flex flex-col gap-3">
               {PASSOS[ia].passos.map((p, i) => (
                 <li key={i} className="flex gap-3 text-sm text-foreground">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-[0.75rem] font-bold text-primary-foreground">{i + 1}</span>
-                  <span className="leading-snug pt-0.5">{p}</span>
+                  <span className="tom-forte grid h-7 w-7 shrink-0 place-items-center rounded-[9px] text-[0.8125rem] font-extrabold">{i + 1}</span>
+                  <span className="leading-snug pt-1">{p}</span>
                 </li>
               ))}
             </ol>
-            <Button asChild variant="outline" className="w-full h-11">
+            <Button asChild variant="outline" className="w-full h-11 font-bold">
               <a href={PASSOS[ia].abrir.url} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-4 w-4" /> {PASSOS[ia].abrir.rotulo}
               </a>
             </Button>
-            <p className="text-xs text-muted-foreground">{PASSOS[ia].obs}</p>
-          </div>
+            <p className="text-[0.75rem] text-muted-foreground leading-relaxed">{PASSOS[ia].obs}</p>
+          </>
         )}
-      </div>
+      </section>
 
-      <div className="space-y-2">
-        <p className="flex items-center gap-2 text-sm font-medium text-foreground"><Sparkles className="h-4 w-4 text-primary" /> Depois de conectar, peça assim</p>
-        <ul className="space-y-2">
+      <section className="rounded-[22px] border border-border bg-card p-4 md:p-5 flex flex-col gap-2.5">
+        <p className={cn(ROTULO, "flex items-center gap-1")}><Sparkles className="h-3 w-3 text-primary" /> Depois de conectar, peça assim</p>
+        <ul className="flex flex-col gap-1.5">
           {frases.map((f) => (
             <li key={f}>
               <button type="button" onClick={() => copiar(f, "Frase copiada. Cole no chat da sua IA.")}
-                className="flex w-full items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-left text-sm text-foreground active:scale-[0.99]">
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5 text-left text-[0.84375rem] text-foreground hover:border-primary/40 active:scale-[0.99] transition-colors">
                 <span className="flex-1 leading-snug">{f.endsWith(" ") ? `${f}...` : f}</span>
                 <Copy className="h-4 w-4 shrink-0 text-muted-foreground" />
               </button>
             </li>
           ))}
         </ul>
-      </div>
+        <p className="text-[0.71875rem] text-muted-foreground">Toque numa frase pra copiar e cole no chat da sua IA.</p>
+      </section>
 
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-foreground">IAs conectadas</p>
+      <section className="flex flex-col gap-2">
+        <p className={ROTULO}>IAs conectadas</p>
         <ListaIAsConectadas />
-      </div>
+      </section>
     </div>
   );
 }
@@ -258,21 +274,27 @@ export function ListaIAsConectadas() {
   };
 
   if (!lista) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
-  if (!lista.length) return <p className="rounded-2xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">Nenhuma IA conectada ainda.</p>;
+  if (!lista.length) return (
+    <div className="rounded-2xl border border-dashed border-border px-6 py-8 text-center font-body">
+      <Bot className="mx-auto mb-2 h-7 w-7 text-muted-foreground/40" strokeWidth={1.5} />
+      <p className="text-sm text-muted-foreground">Nenhuma IA conectada ainda.</p>
+    </div>
+  );
 
   return (
-    <ul className="rounded-2xl border border-border divide-y divide-border bg-card">
+    <ul className="rounded-[22px] border border-border divide-y divide-border bg-card font-body">
       {lista.map((c) => (
-        <li key={c.client_id} className="p-4 space-y-3">
+        <li key={c.client_id} className="px-4 py-3 flex flex-col gap-1">
           <div className="flex items-center gap-3">
             <Bot className="h-5 w-5 shrink-0 text-muted-foreground" />
-            <p className="flex-1 text-sm font-medium text-foreground truncate">{c.nome}</p>
-            <Button variant="ghost" size="sm" onClick={() => desconectar(c)} disabled={mexendo === c.client_id}>
+            <p className="flex-1 text-sm font-bold text-foreground truncate">{c.nome}</p>
+            {/* 44px de altura: é botão de toque no celular (era 32px). */}
+            <Button variant="ghost" className="h-11 px-3 text-xs font-semibold" onClick={() => desconectar(c)} disabled={mexendo === c.client_id}>
               <Unplug className="h-4 w-4" /> Desconectar
             </Button>
           </div>
-          <label className="flex items-center gap-3 cursor-pointer">
-            <span className="flex-1 text-xs text-muted-foreground">Salvar ideias e rascunhos</span>
+          <label className="flex min-h-11 items-center gap-3 cursor-pointer">
+            <span className="flex-1 text-[0.8125rem] text-muted-foreground">Salvar ideias e rascunhos</span>
             <Switch checked={c.pode_escrever} onCheckedChange={(v) => trocarSalvar(c, v)} disabled={mexendo === c.client_id}
               aria-label={`Permitir que ${c.nome} salve ideias e rascunhos`} />
           </label>

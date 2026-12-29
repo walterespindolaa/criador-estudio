@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bookmark, Plus, Loader2, Search, Play, MoreVertical, Trash2, FolderInput, ExternalLink, PenLine, ScanSearch, Instagram, Music2, Linkedin, Youtube, Link2, ImageOff, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
+import { Bookmark, Plus, Loader2, Search, Play, Trash2, FolderInput, ExternalLink, PenLine, ScanSearch, Instagram, Music2, Linkedin, Youtube, Link2, ImageOff, RefreshCw, ChevronLeft, ChevronRight, ClipboardPaste, Lightbulb, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { useSavedRefs, useSavedFolders, useAddSavedRef, useUpdateSavedRef, useDeleteSavedRef, useRefreshSavedCover, useRecoverMissingCovers, type SavedRef } from "@/hooks/useSavedRefs";
+import { useSavedRefs, useSavedFolders, useAddSavedRef, useUpdateSavedRef, useDeleteSavedRef, useRefreshSavedCover, useRecoverMissingCovers, salvoChegando, type SavedRef } from "@/hooks/useSavedRefs";
+import { useIdeas } from "@/hooks/useIdeas";
+import { analiseDoSalvo, ideiaDoSalvo } from "@/components/ideas/ideiaDoSalvo";
+import { primeiroLink } from "@/lib/compartilhadoNativo";
 import { usePosts } from "@/hooks/usePosts";
 import { confirmar, perguntar } from "@/components/shared/Confirm";
 import { AnaliseLink } from "@/components/ideas/AnaliseLink";
@@ -31,6 +34,10 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
   const refreshCover = useRefreshSavedCover();
   const recoverCovers = useRecoverMissingCovers();
   const { createPost } = usePosts();
+  const { createIdea } = useIdeas();
+  const campoLink = useRef<HTMLInputElement>(null);
+  // Salvos que já viraram ideia nesta visita (o botão vira "Na lista").
+  const [viraram, setViraram] = useState<Set<string>>(new Set());
 
   // Salvos SEM capa (thumbnail vazio/null): só esses entram no lote.
   const missingCovers = useMemo(() => refs.filter((r) => !r.thumbnail_url).map((r) => ({ id: r.id, url: r.url })), [refs]);
@@ -73,9 +80,46 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
     return folderSel;
   };
 
-  const save = () => {
-    if (!url.trim()) return;
-    add.mutate({ url: url.trim(), folder: resolveFolder() || null }, { onSuccess: () => { setUrl(""); } });
+  /* LINK REPETIDO ABRE O QUE JÁ EXISTE (Walter, 29/12/2026): em vez de salvar
+     duas vezes, mostra a análise do salvo que já estava lá. `abrir` fica falso
+     quando o link chegou sozinho (compartilhar do Android), pra não abrir
+     janela a cada recarregada. */
+  const guardar = (link: string, abrir = true) => {
+    const limpo = link.trim();
+    if (!limpo) return;
+    add.mutate({ url: limpo, folder: resolveFolder() || null }, {
+      onSuccess: (r) => { setUrl(""); if (r.existente && abrir) setAnalisarId(r.id); },
+    });
+  };
+  const save = () => guardar(url);
+
+  /* COLAR LINK (29/12/2026): um toque lê a área de transferência e já salva.
+     O iPhone pergunta "Permitir colar"; se a pessoa negar, ou o navegador não
+     deixar ler, o campo ganha o foco pra ela colar do jeito de sempre. */
+  const colar = async () => {
+    let texto = "";
+    try { texto = (await navigator.clipboard?.readText?.()) ?? ""; } catch { texto = ""; }
+    const link = primeiroLink(texto);
+    if (link) { guardar(link); return; }
+    campoLink.current?.focus();
+    toast(texto.trim() ? "O que está copiado não é um link. Cole o link aqui no campo." : "Segure no campo e toque em Colar.");
+  };
+
+  // Link que chegou pelo compartilhar do Android (?url= ou ?text=): salva sozinho, uma vez.
+  const chegouSalvo = useRef(false);
+  useEffect(() => {
+    if (chegouSalvo.current || !initialUrl || !/^https?:\/\//i.test(initialUrl)) return;
+    chegouSalvo.current = true;
+    guardar(initialUrl, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialUrl]);
+
+  const virarIdeia = async (r: SavedRef) => {
+    try {
+      await createIdea.mutateAsync(ideiaDoSalvo(r));
+      setViraram((v) => new Set(v).add(r.id));
+      toast.success("Ideia guardada no seu banco.");
+    } catch { toast.error("Não consegui guardar a ideia."); }
   };
 
   const move = async (r: SavedRef) => {
@@ -114,10 +158,16 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
           <Bookmark className="h-4 w-4 text-primary" />
           <p className="text-sm font-display font-bold text-foreground">Salvar um link</p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2">
-          <Input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }} placeholder="Cole o link do Instagram, TikTok ou LinkedIn…" className="flex-1" />
-          <Button onClick={save} disabled={add.isPending || !url.trim()} className="shrink-0">
-            {add.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
+        <Button onClick={() => void colar()} disabled={add.isPending} className="h-11 w-full rounded-full">
+          {add.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ClipboardPaste className="h-4 w-4 mr-2" />}
+          Colar link
+        </Button>
+        <div className="flex gap-2">
+          <Input ref={campoLink} type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done"
+            aria-label="Link do post" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }}
+            placeholder="ou digite o link aqui" className="h-11 flex-1" />
+          <Button variant="outline" onClick={save} disabled={add.isPending || !url.trim()} className="h-11 shrink-0">
+            <Plus className="h-4 w-4 mr-1.5" />
             Salvar
           </Button>
         </div>
@@ -140,7 +190,7 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
             <Input value={newFolder} onChange={(e) => setNewFolder(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }} placeholder="Pasta (ex.: Ganchos)" className="w-full sm:w-52 h-9" autoFocus={folders.length > 0 && folderSel === FOLDER_NEW} />
           )}
         </div>
-        <p className="text-[0.6875rem] font-body text-muted-foreground">Puxa a capa e a legenda do post automaticamente. Toque em Analisar pra ver o gancho, o formato e a sua versão.</p>
+        <p className="text-[0.75rem] font-body text-muted-foreground">Vale link do Instagram, TikTok, YouTube e LinkedIn. O Cria puxa a capa, lê o gancho e já deixa pronto pra virar ideia.</p>
         <ComoCompartilhar />
       </div>
 
@@ -189,7 +239,7 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
         <div className="border border-dashed border-border rounded-2xl py-14 text-center">
           <Bookmark className="h-7 w-7 text-muted-foreground/40 mx-auto mb-2" strokeWidth={1.5} />
           <p className="text-sm font-body text-foreground font-medium">{refs.length === 0 ? "Nenhum salvo ainda" : "Nada nesse filtro"}</p>
-          <p className="text-xs font-body text-muted-foreground mt-1">{refs.length === 0 ? "Cole um link do Instagram, TikTok ou LinkedIn acima." : "Tenta outra pasta ou busca."}</p>
+          <p className="text-xs font-body text-muted-foreground mt-1">{refs.length === 0 ? "Copie o link de um post e toque em Colar link." : "Tenta outra pasta ou busca."}</p>
         </div>
       ) : (
         <>
@@ -197,10 +247,10 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
             {paged.map((r) => (
               <SavedCard key={r.id} r={r} open={menuId === r.id} onToggleMenu={() => setMenuId(menuId === r.id ? null : r.id)}
                 onOpen={() => window.open(r.url, "_blank", "noopener")}
-                onCriar={() => criarPost(r)} onAnalisar={() => { setMenuId(null); setAnalisarId(r.id); }} onMove={() => move(r)} onDelete={async () => { setMenuId(null); if (await confirmar({ titulo: "Excluir esta referência salva?", acao: "Excluir", destrutivo: true })) del.mutate(r.id); }}
+                onCriar={() => criarPost(r)} onIdeia={() => void virarIdeia(r)} virouIdeia={viraram.has(r.id)} onAnalisar={() => { setMenuId(null); setAnalisarId(r.id); }} onMove={() => move(r)} onDelete={async () => { setMenuId(null); if (await confirmar({ titulo: "Excluir esta referência salva?", acao: "Excluir", destrutivo: true })) del.mutate(r.id); }}
                 onRefreshCover={() => refreshCover.mutate({ id: r.id, url: r.url })}
                 refreshing={refreshCover.isPending && refreshCover.variables?.id === r.id}
-                loadingCover={add.pendingPreviewIds.has(r.id)} />
+                loadingCover={salvoChegando(r)} />
             ))}
           </div>
           {/* Controles de página: só quando há mais de uma página. */}
@@ -222,68 +272,80 @@ export function SavedRefs({ initialUrl }: { initialUrl?: string }) {
   );
 }
 
-function SavedCard({ r, open, onToggleMenu, onOpen, onCriar, onAnalisar, onMove, onDelete, onRefreshCover, refreshing, loadingCover }: {
-  r: SavedRef; open: boolean; onToggleMenu: () => void; onOpen: () => void; onCriar: () => void; onAnalisar: () => void; onMove: () => void; onDelete: () => void;
+function SavedCard({ r, open, onToggleMenu, onOpen, onCriar, onIdeia, virouIdeia, onAnalisar, onMove, onDelete, onRefreshCover, refreshing, loadingCover }: {
+  r: SavedRef; open: boolean; onToggleMenu: () => void; onOpen: () => void; onCriar: () => void; onIdeia: () => void; virouIdeia: boolean; onAnalisar: () => void; onMove: () => void; onDelete: () => void;
   onRefreshCover: () => void; refreshing: boolean; loadingCover: boolean;
 }) {
-  const pressTimer = useRef<number | null>(null);
   const [imgFailed, setImgFailed] = useState(false);
-  const startPress = () => { pressTimer.current = window.setTimeout(() => onToggleMenu(), 500); };
-  const cancelPress = () => { if (pressTimer.current) { clearTimeout(pressTimer.current); pressTimer.current = null; } };
+  void open; void onToggleMenu; // o menu de toque longo saiu: todas as ações estão à vista no cartão
   const PlatIcon = r.platform === "tiktok" ? Music2 : r.platform === "linkedin" ? Linkedin : r.platform === "youtube" ? Youtube : r.platform === "instagram" ? Instagram : Link2;
   // Sem capa OU capa quebrou (URL de CDN expirada): mostra placeholder decente.
   const showPlaceholder = !r.thumbnail_url || imgFailed;
+  const provisorio = r.id.startsWith("temp-");
+  // O gancho da leitura rápida (29/12/2026): é o que a pessoa quer levar do post.
+  const gancho = analiseDoSalvo(r)?.rapida?.gancho;
+  const semCapa = showPlaceholder && !loadingCover;
   return (
-    <div className="relative rounded-xl border border-border bg-card overflow-hidden group"
-      onTouchStart={startPress} onTouchEnd={cancelPress} onTouchMove={cancelPress}>
-      <button onClick={onOpen} className="block w-full text-left">
-        <div className="aspect-[4/5] bg-muted relative">
+    <div className={cn("relative rounded-xl border border-border bg-card overflow-hidden group", provisorio && "opacity-80")}>
+      <div className="aspect-[4/5] bg-muted relative">
+        <button onClick={onOpen} aria-label="Abrir o post original" className="absolute inset-0 block w-full text-left">
           {!showPlaceholder ? (
             <img src={r.thumbnail_url!} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" onError={() => setImgFailed(true)} />
           ) : loadingCover ? (
-            // Capa vindo em segundo plano: shimmer discreto pra a pessoa saber que está carregando.
+            // Capa vindo do servidor: a pessoa pode sair do app que ela chega do mesmo jeito.
             <div className="absolute inset-0 grid place-items-center bg-gradient-to-b from-muted to-muted/60 animate-pulse">
-              <div className="flex flex-col items-center gap-1 text-muted-foreground/60">
+              <div className="flex flex-col items-center gap-1 text-muted-foreground">
                 <Loader2 className="h-5 w-5 animate-spin" strokeWidth={1.5} />
-                <span className="text-[0.5rem] font-body">puxando capa…</span>
+                <span className="text-[0.6875rem] font-body">puxando a capa</span>
               </div>
             </div>
           ) : (
             <div className="absolute inset-0 grid place-items-center bg-gradient-to-b from-muted to-muted/60">
-              <div className="flex flex-col items-center gap-1 text-muted-foreground/50">
+              <div className="flex flex-col items-center gap-1 text-muted-foreground/70">
                 <PlatIcon className="h-7 w-7" strokeWidth={1.5} />
-                <span className="text-[0.5rem] font-body inline-flex items-center gap-1"><ImageOff className="h-2.5 w-2.5" /> sem capa</span>
+                <span className="text-[0.6875rem] font-body inline-flex items-center gap-1"><ImageOff className="h-3 w-3" /> sem capa</span>
               </div>
             </div>
           )}
           {r.media_type === "video" && (
             <span className="absolute top-1.5 left-1.5 grid h-6 w-6 place-items-center rounded-full bg-black/45 text-white"><Play className="h-3 w-3" /></span>
           )}
-          {r.status === "usado" && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-secondary/90 text-white text-[0.5rem] font-bold px-1.5 py-0.5">usado</span>}
+          {r.status === "usado" && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-secondary/90 text-white text-[0.6875rem] font-bold px-1.5 py-0.5">usado</span>}
           <span className="absolute top-1.5 right-1.5 grid h-5 w-5 place-items-center rounded-full bg-black/40 text-white"><PlatIcon className="h-2.5 w-2.5" /></span>
-        </div>
-      </button>
-      {/* Mobile (2 col): textos maiores pra ler; a partir de sm o grid aperta e volta ao micro. */}
-      <div className="p-2 sm:p-1.5">
-        {r.author && <p className="text-xs sm:text-[0.625rem] font-body font-semibold text-foreground truncate">@{r.author}</p>}
-        {r.caption && <p className="text-[0.6875rem] sm:text-[0.59375rem] font-body text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{r.caption}</p>}
-        {r.folder && <span className="inline-block mt-1 text-[0.5625rem] sm:text-[0.5rem] font-body px-1.5 py-0.5 rounded-full bg-primary/10 text-primary truncate max-w-full">{r.folder}</span>}
+        </button>
+        {/* Salvo que ficou sem capa: um botão à vista pra buscar de novo (29/12/2026). */}
+        {semCapa && !provisorio && (
+          <button onClick={onRefreshCover} disabled={refreshing}
+            className="absolute inset-x-2 bottom-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-border bg-card text-[0.75rem] font-body font-semibold text-foreground disabled:opacity-60">
+            <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} /> Buscar capa de novo
+          </button>
+        )}
       </div>
-      {/* Ações visíveis abaixo do post. No mobile os alvos crescem (h-9) pra tocar; no desktop encolhem. */}
+      {/* Mobile (2 col): textos maiores pra ler; a partir de sm o grid aperta. */}
+      <div className="p-2 sm:p-1.5">
+        {r.author && <p className="text-xs sm:text-[0.6875rem] font-body font-semibold text-foreground truncate">@{r.author}</p>}
+        {gancho
+          ? <p className="text-[0.75rem] sm:text-[0.6875rem] font-body text-foreground line-clamp-3 mt-0.5 leading-snug"><b>Gancho:</b> {gancho}</p>
+          : r.caption
+            ? <p className="text-[0.6875rem] font-body text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{r.caption}</p>
+            : loadingCover && <p className="text-[0.6875rem] font-body text-muted-foreground mt-0.5">Lendo o post...</p>}
+        {r.folder && <span className="inline-block mt-1 text-[0.6875rem] font-body px-1.5 py-0.5 rounded-full bg-primary/10 text-primary truncate max-w-full">{r.folder}</span>}
+      </div>
+      {/* Ações à vista. No celular os alvos têm 44px; no computador o grid aperta e eles encolhem. */}
       <div className="px-2 pb-2 sm:px-1.5 sm:pb-1.5 space-y-1.5 sm:space-y-1">
-        <div className="grid grid-cols-2 gap-1.5 sm:gap-1">
-          <Button size="sm" variant="outline" className="h-9 sm:h-7 text-xs sm:text-[0.625rem] px-1" onClick={onAnalisar}>
-            <ScanSearch className="h-3.5 w-3.5 sm:h-3 sm:w-3 mr-1" /> {r.analise ? "Análise" : "Analisar"}
+        <div className="grid grid-cols-1 gap-1.5 sm:gap-1">
+          <Button size="sm" className="h-11 sm:h-8 text-xs sm:text-[0.6875rem] px-1" onClick={onIdeia} disabled={virouIdeia || provisorio}>
+            {virouIdeia ? <><Check className="h-3.5 w-3.5 mr-1" /> No banco de ideias</> : <><Lightbulb className="h-3.5 w-3.5 mr-1" /> Virar ideia</>}
           </Button>
-          <Button size="sm" className="h-9 sm:h-7 text-xs sm:text-[0.625rem] px-1" onClick={onCriar}>
-            <PenLine className="h-3.5 w-3.5 sm:h-3 sm:w-3 mr-1" /> Criar post
+          <Button size="sm" variant="outline" className="h-11 sm:h-8 text-xs sm:text-[0.6875rem] px-1" onClick={onAnalisar} disabled={provisorio}>
+            <ScanSearch className="h-3.5 w-3.5 mr-1" /> Ver análise
           </Button>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-1">
-          <button onClick={onOpen} title="Abrir original" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground"><ExternalLink className="h-4 w-4 sm:h-3 sm:w-3" /></button>
-          <button onClick={onRefreshCover} disabled={refreshing} title="Atualizar capa" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground disabled:opacity-50"><RefreshCw className={cn("h-4 w-4 sm:h-3 sm:w-3", refreshing && "animate-spin")} /></button>
-          <button onClick={onMove} title="Mover de pasta" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground"><FolderInput className="h-4 w-4 sm:h-3 sm:w-3" /></button>
-          <button onClick={onDelete} title="Excluir" className="flex-1 h-9 sm:h-6 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4 sm:h-3 sm:w-3" /></button>
+          <button onClick={onCriar} disabled={provisorio} title="Criar post" aria-label="Criar post" className="flex-1 h-11 sm:h-7 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground disabled:opacity-50"><PenLine className="h-4 w-4 sm:h-3.5 sm:w-3.5" /></button>
+          <button onClick={onOpen} title="Abrir original" aria-label="Abrir original" className="flex-1 h-11 sm:h-7 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground"><ExternalLink className="h-4 w-4 sm:h-3.5 sm:w-3.5" /></button>
+          <button onClick={onMove} disabled={provisorio} title="Mover de pasta" aria-label="Mover de pasta" className="flex-1 h-11 sm:h-7 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-foreground disabled:opacity-50"><FolderInput className="h-4 w-4 sm:h-3.5 sm:w-3.5" /></button>
+          <button onClick={onDelete} disabled={provisorio} title="Excluir" aria-label="Excluir" className="flex-1 h-11 sm:h-7 grid place-items-center rounded-md bg-muted/60 text-muted-foreground hover:text-destructive disabled:opacity-50"><Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" /></button>
         </div>
       </div>
     </div>

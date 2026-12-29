@@ -1400,13 +1400,13 @@ const LinkInBio = () => {
   if (profileLoading || isLoading) return <PageSkeleton />;
 
   return (
-    <div className="pb-20 md:pb-0">
+    <div className="pb-24 md:pb-0">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
         <div className="flex items-center justify-between mb-6 gap-3">
           <div className="flex items-center gap-3 min-w-0 md:hidden">
             <div className="min-w-0">
               <TituloTela tom="amarelo" icone={Link2} titulo="Link in Bio" />
-              <p className="text-muted-foreground font-body mt-0.5 text-sm">
+              <p className="text-muted-foreground font-body mt-0.5 text-[0.8125rem]">
                 Sua mini landing page com todos os links que importam.
               </p>
             </div>
@@ -1545,13 +1545,13 @@ const LinkInBio = () => {
                           ? "bg-primary text-primary-foreground border-primary shadow-sm"
                           : "border-border bg-background text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/[0.06]",
                       )}>
-                      {t.n && <span aria-hidden className={cn("mr-1.5 inline-grid place-items-center w-[18px] h-[18px] rounded-full text-[0.65625rem] font-bold align-[1px]",
+                      {t.n && <span aria-hidden className={cn("mr-1.5 inline-grid place-items-center w-[18px] h-[18px] rounded-full text-[0.6875rem] font-bold align-[1px]",
                         ativa ? "bg-primary-foreground/25" : "bg-primary/10 text-primary")}>{t.n}</span>}
                       {t.nome}
                       {alerta && (
                         <span
                           aria-label={`${leadsNovos} lead(s) novo(s)`}
-                          className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-destructive text-destructive-foreground text-[0.625rem] font-bold grid place-items-center">
+                          className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-destructive text-destructive-foreground text-[0.6875rem] font-bold grid place-items-center">
                           {leadsNovos > 9 ? "9+" : leadsNovos}
                         </span>
                       )}
@@ -1901,7 +1901,7 @@ const LinkInBio = () => {
                               />
                             ))}
                           </div>
-                          <span className="text-[0.625rem] font-body font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+                          <span className="text-[0.6875rem] font-body font-medium text-muted-foreground group-hover:text-foreground transition-colors">
                             {theme.label}
                           </span>
                         </button>
@@ -2308,7 +2308,7 @@ const LinkInBio = () => {
                       <div key={ld.id} className="flex items-start justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2">
                         <div className="min-w-0">
                           {ld.tipo && ld.tipo !== "contato" && (
-                            <span className={cn("inline-block mb-1 text-[0.625rem] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded",
+                            <span className={cn("inline-block mb-1 text-[0.6875rem] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded",
                               ld.tipo === "parceria" ? "bg-violet-100 text-violet-700" : "bg-emerald-100 text-emerald-700")}>
                               {ld.tipo === "parceria" ? "Parceria" : "Pedido no WhatsApp"}
                             </span>
@@ -2502,7 +2502,7 @@ function LinkCard({
           >
             <GripVertical className="h-4 w-4" />
           </button>
-          <span className="text-[0.625rem] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-foreground/10 text-foreground/70 shrink-0">
+          <span className="text-[0.6875rem] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-foreground/10 text-foreground/70 shrink-0">
             Título
           </span>
           <Input
@@ -2623,7 +2623,7 @@ function LinkCard({
                   style={{ width: `${widthPct}%` }}
                 />
               </div>
-              <span className="text-[0.625rem] font-mono text-muted-foreground tabular-nums w-6 text-right">
+              <span className="text-[0.6875rem] font-mono text-muted-foreground tabular-nums w-6 text-right">
                 {clicks}
               </span>
             </div>

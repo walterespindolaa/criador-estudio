@@ -18,6 +18,29 @@
 
 import { ErroRede, type EnvioEmAndamento, type ResultadoPublicacao, type TokensDaConexao } from './redes.ts';
 
+/* AUDITORIA DO YOUTUBE (Walter, 29/12/2026). Enquanto o YouTube não termina a
+   auditoria do app do Cria (YouTube API Services, formulário de conformidade),
+   ele mantém como PRIVADO todo vídeo enviado pela API, mesmo que a pessoa
+   escolha "Pública". Com o segredo YOUTUBE_AUDITADO=true na Supabase o aviso
+   some, sem precisar subir a função de novo. A tela tem a chave irmã em
+   src/hooks/usePublicarRedes.ts (YOUTUBE_AUDITADO): trocar as duas juntas. */
+export const YOUTUBE_AUDITADO = Deno.env.get('YOUTUBE_AUDITADO')?.trim() === 'true';
+
+/** Cota do dia estourada: não é erro da pessoa nem do vídeo. Quem publica
+    reagenda pra `tentarEm` sem gastar tentativa (Walter, 29/12/2026). */
+export class ErroCotaYouTube extends ErroRede {
+  constructor(message: string, public tentarEm: string) { super(message); }
+}
+
+/** A cota do projeto no Google zera à meia-noite do Pacífico (07h ou 08h UTC,
+    conforme o horário de verão de lá). 08h10 UTC cobre os dois casos. */
+function quandoACotaZera(): string {
+  const d = new Date();
+  d.setUTCHours(8, 10, 0, 0);
+  if (d.getTime() <= Date.now()) d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString();
+}
+
 export const ESCOPOS_YOUTUBE = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
 
 function credenciais() {
@@ -49,8 +72,14 @@ function erroGoogle(status: number, j: Record<string, unknown> | null, contexto:
   const err = (j?.error ?? {}) as { message?: string; errors?: Array<{ reason?: string }> };
   const motivo = err.errors?.[0]?.reason ?? '';
   if (status === 401) return new ErroRede('A conexão com o YouTube venceu. Reconecte o YouTube.', true, true);
-  if (motivo === 'quotaExceeded' || motivo === 'uploadLimitExceeded') {
-    return new ErroRede('O YouTube atingiu o limite de envios do dia. O Cria tenta de novo amanhã.');
+  // Walter, 29/12/2026: cota do dia não gasta tentativa. Antes o robô tentava
+  // de novo em 10 e 20 minutos, batia na mesma cota e largava o post com erro.
+  if (motivo === 'quotaExceeded' || motivo === 'dailyLimitExceeded') {
+    return new ErroCotaYouTube('O YouTube atingiu o limite de envios de hoje pelo Cria. O vídeo sai sozinho amanhã cedo.', quandoACotaZera());
+  }
+  // Limite do próprio canal (o YouTube conta em 24 horas corridas).
+  if (motivo === 'uploadLimitExceeded') {
+    return new ErroCotaYouTube('Este canal atingiu o limite de envios do YouTube nas últimas 24 horas. O Cria tenta de novo amanhã.', new Date(Date.now() + 24 * 3600_000).toISOString());
   }
   if (motivo === 'youtubeSignupRequired') return new ErroRede('Esta conta Google ainda não tem canal no YouTube. Crie o canal e reconecte.', true, true);
   if (status === 403 && /scope|insufficient/i.test(String(err.message))) {
@@ -114,6 +143,11 @@ export const youtube = {
     tags?: string[]; categoria?: string | null; idioma?: string | null; miniaturaUrl?: string | null;
     /** Envio que parou na rodada anterior (mesmo arquivo): continua dele. */
     retomar?: EnvioEmAndamento | null;
+    /** Chamado assim que o YouTube abre a sessão de envio. Quem publica guarda
+        a sessão: se a função morrer no meio, a próxima tentativa continua
+        dela (ou descobre que o vídeo já subiu) em vez de enviar outro igual
+        (Walter, 29/12/2026). */
+    aoAbrirSessao?: (envio: EnvioEmAndamento) => Promise<void>;
   }): Promise<ResultadoPublicacao> {
     const o = args.opcoes;
     if (!['public', 'unlisted', 'private'].includes(String(o.privacyStatus))) {
@@ -187,6 +221,7 @@ export const youtube = {
       if (!ini.ok) throw erroGoogle(ini.status, await ini.json().catch(() => null), 'iniciar envio');
       sessao = ini.headers.get('location');
       if (!sessao) throw new ErroRede('O YouTube não devolveu o endereço de envio.');
+      await args.aoAbrirSessao?.({ sessao, total, enviado: 0, midiaUrl: args.midiaUrl });
     }
 
     const PEDACO = 32 * 256 * 1024; // 8 MB

@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download, ImagePlus, Loader2, RefreshCw, Sparkles, Type, Wand2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { tomVars } from "@/lib/visualCriador";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "sonner";
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -201,8 +202,9 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
     finally { setSalvando(""); }
   }
 
+  // Pílula de 44px e linha fina, igual às pílulas de rede das Tendências (Walter, 29/12/2026).
   const chip = (ativo: boolean) =>
-    `shrink-0 rounded-full border-[1.5px] px-3 py-1.5 text-[0.78125rem] font-body font-semibold transition-colors disabled:opacity-40 ${ativo ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/40"}`;
+    `shrink-0 inline-flex items-center h-11 rounded-full border px-4 text-[0.8125rem] font-body font-bold transition-colors disabled:opacity-40 ${ativo ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/40"}`;
   // Rótulo de seção no padrão das telas do Mundo CRIA (Walter, 16/12/2026: "precisa ter a cara do Cria").
   const rotulo = "text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground";
 
@@ -252,8 +254,13 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
   const [aba, setAba] = useState<"frase" | "estilo" | "cores">("frase");
   const emInicio = inline && !comecou && !foto && !frase.trim();
 
-  const segmento = (ativo: boolean) => cn("flex-1 px-3 py-2 text-[0.8125rem] font-body font-bold transition-colors disabled:opacity-40",
-    ativo ? "bg-foreground text-background" : "bg-card text-foreground");
+  /* ABAS E CHAVES NO PADRÃO NOVO (Walter, 29/12/2026: "Cria Frase está diferente
+     das demais, todas precisam estar num padrão"). Eram segmentos colados com o
+     escolhido em preto, o visual antigo. Agora são os botões grandes das outras
+     telas (Ideias, Insights, Criando): 44px, cor cheia no escolhido e cor clara
+     nos outros, no rosa do Mundo CRIA. Quem usa põe TOM_FRASE no contêiner. */
+  const segmento = (ativo: boolean) => cn("min-w-0 h-11 rounded-2xl px-3 text-[0.8125rem] font-body font-extrabold leading-tight transition-colors disabled:opacity-40",
+    ativo ? "tom-forte" : "tom-claro");
 
   const inputFoto = (
     <input ref={celRef} type="file" accept="image/*,.heic,.heif" hidden
@@ -277,12 +284,12 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
   const posicao = (
     <div className="flex flex-col items-center gap-2">
       <div className="flex items-center gap-2 w-full max-w-[300px]">
-        <div className="flex flex-1 rounded-xl border-[1.5px] border-border overflow-hidden" role="group" aria-label="O que o arraste move">
+        <div className="grid flex-1 grid-cols-2 gap-2" style={TOM_FRASE} role="group" aria-label="O que o arraste move">
           <button type="button" className={segmento(alvo === "texto")} aria-pressed={alvo === "texto"} onClick={() => setAlvo("texto")}>Mover texto</button>
           <button type="button" className={segmento(alvo === "foto")} aria-pressed={alvo === "foto"} disabled={!foto} onClick={() => setAlvo("foto")}>Mover foto</button>
         </div>
         <button type="button" title="Voltar ao padrão" aria-label="Voltar ao padrão"
-          className="grid place-items-center h-10 w-10 rounded-xl border-[1.5px] border-border bg-card text-muted-foreground hover:text-foreground shrink-0"
+          className="grid place-items-center h-11 w-11 rounded-2xl border border-border bg-card text-muted-foreground hover:text-foreground shrink-0"
           onClick={() => { setPosTexto({ x: 0, y: 0 }); setEnquadre({ zoom: 1, x: 0, y: 0 }); }}><RefreshCw className="h-4 w-4" /></button>
       </div>
       {alvo === "texto" && textoFixo && (
@@ -310,13 +317,13 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
       {canvas}
       <div className="flex-1 min-w-0 flex flex-col gap-2">
         <div className="flex gap-1.5">
-          <div className="flex flex-1 rounded-xl border-[1.5px] border-border overflow-hidden" role="group" aria-label="O que o arraste move">
-            <button type="button" className={cn(segmento(alvo === "texto"), "px-1 py-1.5 text-[0.75rem]")} aria-pressed={alvo === "texto"} onClick={() => setAlvo("texto")}>Texto</button>
-            <button type="button" className={cn(segmento(alvo === "foto"), "px-1 py-1.5 text-[0.75rem]")} aria-pressed={alvo === "foto"} disabled={!foto} onClick={() => setAlvo("foto")}>Foto</button>
+          <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5" style={TOM_FRASE} role="group" aria-label="O que o arraste move">
+            <button type="button" className={cn(segmento(alvo === "texto"), "px-1 text-[0.75rem]")} aria-pressed={alvo === "texto"} onClick={() => setAlvo("texto")}>Texto</button>
+            <button type="button" className={cn(segmento(alvo === "foto"), "px-1 text-[0.75rem]")} aria-pressed={alvo === "foto"} disabled={!foto} onClick={() => setAlvo("foto")}>Foto</button>
           </div>
           <button type="button" title="Voltar ao padrão" aria-label="Voltar ao padrão"
-            className="grid place-items-center h-[34px] w-[34px] rounded-xl border-[1.5px] border-border bg-card text-muted-foreground shrink-0"
-            onClick={() => { setPosTexto({ x: 0, y: 0 }); setEnquadre({ zoom: 1, x: 0, y: 0 }); }}><RefreshCw className="h-3.5 w-3.5" /></button>
+            className="grid place-items-center h-11 w-11 rounded-2xl border border-border bg-card text-muted-foreground shrink-0"
+            onClick={() => { setPosTexto({ x: 0, y: 0 }); setEnquadre({ zoom: 1, x: 0, y: 0 }); }}><RefreshCw className="h-4 w-4" /></button>
         </div>
         {alvo === "foto" && foto ? (
           <input type="range" min={100} max={300} step={5} value={Math.round(enquadre.zoom * 100)}
@@ -335,11 +342,11 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
         </p>
         <div className="flex flex-col gap-1.5">
           {onUsar && (
-            <Button type="button" size="sm" className="rounded-full h-9" disabled={!!salvando} onClick={usar}>
+            <Button type="button" size="sm" className="rounded-full h-11 text-[0.8125rem]" disabled={!!salvando} onClick={usar}>
               {salvando === "usar" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Usar no post
             </Button>
           )}
-          <Button type="button" size="sm" variant={onUsar ? "outline" : "default"} className="rounded-full h-9" disabled={!!salvando} onClick={baixar}>
+          <Button type="button" size="sm" variant={onUsar ? "outline" : "default"} className="rounded-full h-11 text-[0.8125rem]" disabled={!!salvando} onClick={baixar}>
             {salvando === "baixar" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar
           </Button>
         </div>
@@ -348,7 +355,7 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
   );
 
   const abas = (
-    <div className="flex rounded-xl border-[1.5px] border-border overflow-hidden" role="tablist" aria-label="Ajustes">
+    <div className="grid grid-cols-3 gap-2" style={TOM_FRASE} role="tablist" aria-label="Ajustes">
       {([["frase", "Foto e frase"], ["estilo", "Estilo"], ["cores", "Cores"]] as const).map(([k, t]) => (
         <button key={k} type="button" role="tab" aria-selected={aba === k} className={segmento(aba === k)} onClick={() => setAba(k)}>{t}</button>
       ))}
@@ -373,18 +380,18 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
       <p className={rotulo}>Foto</p>
       <div className="flex gap-2 overflow-x-auto pb-1">
         <button type="button" onClick={() => celRef.current?.click()}
-          className={cn("shrink-0 h-[72px] w-16 rounded-xl border-[1.5px] bg-card flex flex-col items-center justify-center gap-1 text-[0.6875rem] font-body font-semibold",
+          className={cn("shrink-0 h-[72px] w-16 rounded-xl border bg-card flex flex-col items-center justify-center gap-1 text-[0.6875rem] font-body font-semibold",
             fotoSel === "celular" ? "border-primary text-primary" : "border-border")}>
           {abrindoFoto ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}{fotoSel === "celular" ? "Trocar" : "Galeria"}
         </button>
         {fotos.map((f) => (
           <button key={f.id} type="button" onClick={() => void escolherFoto(f.url, f.id)}
-            className={cn("shrink-0 h-[72px] w-16 rounded-xl overflow-hidden border-[1.5px]", fotoSel === f.id ? "border-primary ring-2 ring-primary/30" : "border-border")}>
+            className={cn("shrink-0 h-[72px] w-16 rounded-xl overflow-hidden border", fotoSel === f.id ? "border-primary ring-2 ring-primary/30" : "border-border")}>
             <img src={f.thumb} alt="" className="h-full w-full object-cover" />
           </button>
         ))}
         <button type="button" onClick={() => { setFoto(null); setFotoSel("nenhuma"); }}
-          className={cn("shrink-0 h-[72px] w-16 rounded-xl border-[1.5px] bg-card flex flex-col items-center justify-center gap-1 text-[0.6875rem] font-body font-semibold",
+          className={cn("shrink-0 h-[72px] w-16 rounded-xl border bg-card flex flex-col items-center justify-center gap-1 text-[0.6875rem] font-body font-semibold",
             fotoSel === "nenhuma" ? "border-primary text-primary" : "border-border")}>
           <Type className="h-4 w-4" />Só texto
         </button>
@@ -397,7 +404,7 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
       <div className="flex items-center justify-between">
         <p className={rotulo}>Frase</p>
         <button type="button" disabled={adaptando} onClick={sugerir}
-          className="inline-flex items-center gap-1 text-[0.78125rem] font-body font-bold text-primary disabled:opacity-50">
+          className="-my-2 inline-flex min-h-11 items-center gap-1 text-[0.78125rem] font-body font-bold text-primary disabled:opacity-50">
           {adaptando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />} Sugerir com a Cria IA
         </button>
       </div>
@@ -407,7 +414,7 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
       <div className="flex flex-col gap-1.5">
         {modelos.slice(0, 5).map((m) => (
           <button key={m} type="button" disabled={adaptando} onClick={() => void adaptar(m)}
-            className="text-left rounded-xl border-[1.5px] border-border bg-card px-3 py-2 text-[0.8125rem] font-body text-foreground hover:border-primary/40 disabled:opacity-50">
+            className="min-h-11 text-left rounded-xl border border-border bg-background px-3 py-2.5 text-[0.8125rem] font-body text-foreground hover:border-primary/40 disabled:opacity-50">
             <Modelo texto={m} />
           </button>
         ))}
@@ -429,7 +436,7 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
       <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
         <button type="button" onClick={() => { setModo("auto"); setPasso(0); }}
           className="flex flex-col gap-1 text-left min-w-0">
-          <span className={cn("grid place-items-center rounded-xl border-[1.5px] bg-primary/10 text-primary", proporcao === "9:16" ? "aspect-[9/16]" : "aspect-[4/5]",
+          <span className={cn("grid place-items-center rounded-xl border bg-primary/10 text-primary", proporcao === "9:16" ? "aspect-[9/16]" : "aspect-[4/5]",
             modo === "auto" ? "border-primary ring-2 ring-primary/30" : "border-border")}>
             <Wand2 className="h-5 w-5" />
           </span>
@@ -444,9 +451,9 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
         ))}
       </div>
       <p className={cn(rotulo, "pt-1")}>Formato</p>
-      <div className="flex rounded-xl border-[1.5px] border-border overflow-hidden max-w-[320px]" role="group" aria-label="Formato">
+      <div className="grid grid-cols-2 gap-2 max-w-[360px]" style={TOM_FRASE} role="group" aria-label="Formato">
         {(["4:5", "9:16"] as Proporcao[]).map((p) => (
-          <button key={p} type="button" aria-pressed={proporcao === p} className={segmento(proporcao === p)} onClick={() => setProporcao(p)}>{p === "4:5" ? "Feed 4:5" : "Story e reels 9:16"}</button>
+          <button key={p} type="button" aria-pressed={proporcao === p} className={cn(segmento(proporcao === p), "px-2 text-[0.78125rem]")} onClick={() => setProporcao(p)}>{p === "4:5" ? "Feed 4:5" : "Story e reels 9:16"}</button>
         ))}
       </div>
     </div>
@@ -454,10 +461,10 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
 
   const bolinha = (c: string, ativo: boolean, onClick: () => void) => (
     <button key={c} type="button" role="radio" aria-checked={ativo} aria-label={c} onClick={onClick}
-      className={cn("h-8 w-8 rounded-full border border-border", ativo && "ring-2 ring-offset-2 ring-primary")} style={{ background: c }} />
+      className={cn("h-11 w-11 rounded-full border border-border", ativo && "ring-2 ring-offset-2 ring-offset-card ring-primary")} style={{ background: c }} />
   );
   const arcoIris = (valor: string, aoMudar: (v: string) => void, rot: string) => (
-    <label className="relative h-8 w-8 rounded-full border border-border overflow-hidden cursor-pointer" title="Escolher outra cor"
+    <label className="relative h-11 w-11 rounded-full border border-border overflow-hidden cursor-pointer" title="Escolher outra cor"
       style={{ background: "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)" }}>
       <input type="color" value={valor} onChange={(e) => aoMudar(e.target.value.toUpperCase())} className="absolute inset-0 opacity-0 cursor-pointer" aria-label={rot} />
     </label>
@@ -485,7 +492,7 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
         <span className="tabular-nums w-9 text-muted-foreground font-normal">{transp}%</span>
       </label>
       {foto && (
-        <label className="flex items-center gap-2 text-[0.8125rem] font-body font-semibold">
+        <label className="flex min-h-11 items-center gap-2 text-[0.8125rem] font-body font-semibold">
           <input type="checkbox" checked={escurecer} onChange={(e) => setEscurecer(e.target.checked)} className="accent-primary h-4 w-4" /> Escurecer a foto
         </label>
       )}
@@ -523,7 +530,7 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
             <div className="flex flex-col gap-1.5">
               {modelos.slice(0, 4).map((m) => (
                 <button key={m} type="button" disabled={adaptando} onClick={() => { setComecou(true); setFotoSel("nenhuma"); void adaptar(m); }}
-                  className="text-left rounded-xl border-[1.5px] border-border bg-background px-3 py-2.5 text-[0.84375rem] font-body text-foreground hover:border-primary/40 disabled:opacity-50">
+                  className="min-h-11 text-left rounded-xl border border-border bg-background px-3 py-2.5 text-[0.84375rem] font-body text-foreground hover:border-primary/40 disabled:opacity-50">
                   <Modelo texto={m} />
                 </button>
               ))}
@@ -564,7 +571,7 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
           {/* O X padrão da janela fica embaixo do cabeçalho grudado: este acompanha a rolagem. */}
           <div className="flex items-center justify-between gap-2">
             <DialogHeader><DialogTitle className="font-display font-extrabold text-left">Cria Frase</DialogTitle></DialogHeader>
-            <DialogClose className="grid h-9 w-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Fechar"><X className="h-4 w-4" /></DialogClose>
+            <DialogClose className="grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Fechar"><X className="h-4 w-4" /></DialogClose>
           </div>
           {previaCompacta}
         </div>
@@ -573,6 +580,9 @@ export function FotoComFrase({ open, onOpenChange, fotos, assunto, nome, arroba,
     </Dialog>
   );
 }
+
+// Cor do Cria Frase: o rosa do grupo Mundo CRIA no menu (também na janela dentro do post).
+const TOM_FRASE = tomVars("rosa");
 
 // Layouts que só fazem sentido com foto (os mesmos que o Automático pula sem foto).
 const PRECISA_FOTO = new Set<LayoutId>(["polaroid", "respiro", "manuscrita", "canto", "vidro"]);
@@ -601,6 +611,6 @@ function Miniatura({ layout, base, ativo, prontas }: { layout: LayoutId; base: O
   }, [layout, proporcao, frase, foto, cor, corTexto, transparencia, nome, arroba, escurecer, enquadre, prontas]);
   return (
     <canvas ref={ref} aria-hidden
-      className={cn("w-full h-auto rounded-xl border-[1.5px] bg-muted", ativo ? "border-primary ring-2 ring-primary/30" : "border-border")} />
+      className={cn("w-full h-auto rounded-xl border bg-muted", ativo ? "border-primary ring-2 ring-primary/30" : "border-border")} />
   );
 }

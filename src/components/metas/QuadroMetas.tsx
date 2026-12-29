@@ -4,7 +4,7 @@ import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { cn } from "@/lib/utils";
-import { parseDateOnly } from "@/lib/date-br";
+import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import type { StructuredGoal, Milestone } from "@/hooks/useGoals";
 import type { Post } from "@/hooks/usePosts";
 import type { Reflection } from "@/hooks/useReflections";
@@ -61,7 +61,7 @@ export function AvisoDuplicadas({ grupo, onFicarComUma, ocupado }: { grupo: Stru
         <p className="text-[0.78125rem] font-body truncate">"{grupo[0].title}"</p>
       </div>
       <button type="button" onClick={onFicarComUma} disabled={ocupado}
-        className="shrink-0 h-8 rounded-full border border-border bg-card px-3.5 text-[0.75rem] font-body font-extrabold disabled:opacity-60">
+        className="shrink-0 h-11 rounded-2xl border border-border bg-card px-3.5 text-[0.8125rem] font-body font-extrabold disabled:opacity-60">
         {ocupado ? "Ajustando..." : "Ficar com uma"}
       </button>
     </div>
@@ -131,7 +131,7 @@ export function CartaoMeta({
     <div className={cn("rounded-2xl border border-border bg-card", sombra)}>
       <button type="button" onClick={onAbrir} className="w-full text-left p-4 sm:p-5" aria-expanded={aberto}>
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="rounded-full border border-black/10 px-2 py-px text-[0.625rem] font-body font-extrabold uppercase tracking-wide text-foreground" style={{ background: cat.cor }}>{cat.label}</span>
+          <span className="rounded-full border border-black/10 px-2 py-px text-[0.6875rem] font-body font-extrabold uppercase tracking-wide text-foreground" style={{ background: cat.cor }}>{cat.label}</span>
           <span className="text-[0.75rem] font-body italic text-[#00A652]">{auto ? "atualiza sozinha pelo Instagram" : "você atualiza"}</span>
           {goal.status !== "em_andamento" && (
             <span className="text-[0.6875rem] font-body font-bold text-muted-foreground">{STATUS.find((s) => s.value === goal.status)?.label}</span>
@@ -152,7 +152,7 @@ export function CartaoMeta({
                 {Array.from({ length: 10 }).map((_, i) => <span key={i} className={cn(i > 0 && "border-l border-foreground/70")} />)}
               </div>
             </div>
-            <div className="flex justify-between text-[0.625rem] font-body text-muted-foreground tabular-nums mt-0.5">
+            <div className="flex justify-between text-[0.6875rem] font-body text-muted-foreground tabular-nums mt-0.5">
               <span>0</span><span className="hidden sm:inline">{fmt(alvo / 4)}</span><span>{fmt(alvo / 2)}</span><span className="hidden sm:inline">{fmt((alvo * 3) / 4)}</span><span>{fmt(alvo)}</span>
             </div>
           </>
@@ -182,14 +182,14 @@ export function CartaoMeta({
                 Onde estou
                 <input type="number" value={valor} onChange={(e) => setValor(e.target.value)}
                   onBlur={() => { const n = parseFloat(valor); if (!Number.isNaN(n) && n !== atual) onValor(n); }}
-                  className="h-9 w-28 rounded-lg border border-border bg-background px-2 text-[0.8125rem] tabular-nums" />
+                  className="h-11 w-28 rounded-lg border border-border bg-background px-2 text-[1rem] tabular-nums" />
                 <span className="text-muted-foreground">de {fmt(alvo)}</span>
               </label>
             )}
             <label className="flex items-center gap-2 text-[0.78125rem] font-body font-semibold">
               Situação
               <select value={goal.status ?? "em_andamento"} onChange={(e) => onStatus(e.target.value)}
-                className="h-9 rounded-lg border border-border bg-background px-2 text-[0.8125rem]">
+                className="h-11 rounded-lg border border-border bg-background px-2 text-[1rem]">
                 {STATUS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </label>
@@ -200,22 +200,24 @@ export function CartaoMeta({
             <div className="space-y-1">
               {marcos.map((m) => (
                 <div key={m.id} className="flex items-center gap-2">
-                  <button type="button" onClick={() => onMarco(m)} aria-label={m.completed ? "Desmarcar" : "Marcar"}
-                    className={cn("grid h-5 w-5 place-items-center rounded-[4px] border border-border", m.completed && "bg-[#00A652] text-white")}>
-                    {m.completed && <Check className="h-3 w-3" strokeWidth={3} />}
+                  {/* O quadradinho continua pequeno; o botão em volta tem 44px pro dedo (Walter, 29/12/2026). */}
+                  <button type="button" onClick={() => onMarco(m)} aria-label={m.completed ? "Desmarcar" : "Marcar"} className="-my-1 -ml-3 grid h-11 w-11 shrink-0 place-items-center">
+                    <span className={cn("grid h-5 w-5 place-items-center rounded-[4px] border border-border", m.completed && "bg-[#00A652] text-white")}>
+                      {m.completed && <Check className="h-3 w-3" strokeWidth={3} />}
+                    </span>
                   </button>
                   <span className={cn("flex-1 text-[0.84375rem] font-body", m.completed && "line-through text-muted-foreground")}>{m.name}</span>
-                  <button type="button" onClick={() => onRemoverMarco(m.id)} aria-label="Remover marco" className="p-1 text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => onRemoverMarco(m.id)} aria-label="Remover marco" className="-my-1 -mr-3 grid h-11 w-11 shrink-0 place-items-center text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               ))}
             </div>
             <form className="flex gap-2 mt-2" onSubmit={(e) => { e.preventDefault(); if (!novoMarco.trim()) return; onNovoMarco(novoMarco.trim()); setNovoMarco(""); }}>
               <input value={novoMarco} onChange={(e) => setNovoMarco(e.target.value)} placeholder="Novo marco e Enter"
-                className="flex-1 min-w-0 h-9 rounded-lg border border-border focus:border-foreground/40 bg-background px-3 text-[0.8125rem] font-body outline-none" />
-              <button type="submit" disabled={!novoMarco.trim()} className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-card disabled:opacity-40" aria-label="Adicionar marco"><Plus className="h-4 w-4" /></button>
+                className="flex-1 min-w-0 h-11 rounded-lg border border-border focus:border-foreground/40 bg-background px-3 text-[1rem] font-body outline-none" />
+              <button type="submit" disabled={!novoMarco.trim()} className="grid h-11 w-11 place-items-center rounded-lg border border-border bg-card disabled:opacity-40" aria-label="Adicionar marco"><Plus className="h-4 w-4" /></button>
             </form>
           </div>
-          <button type="button" onClick={onRemover} className="text-[0.75rem] font-body font-bold text-destructive inline-flex items-center gap-1"><Trash2 className="h-3.5 w-3.5" /> Remover meta</button>
+          <button type="button" onClick={onRemover} className="h-11 text-[0.8125rem] font-body font-bold text-destructive inline-flex items-center gap-1"><Trash2 className="h-3.5 w-3.5" /> Remover meta</button>
         </div>
       )}
     </div>
@@ -224,8 +226,9 @@ export function CartaoMeta({
 
 /* ─── posts por mês, com o número em cima de cada barra ─── */
 export function PostsPorMes({ posts }: { posts: Post[] }) {
-  const ano = new Date().getFullYear();
-  const mesAtual = new Date().getMonth();
+  // Ano e mês pelo dia de Brasília (Walter, 29/12/2026): no réveillon, o
+  // relógio de um aparelho fora do fuso já mostrava o ano seguinte vazio.
+  const [ano, mesAtual] = (() => { const h = hojeBR(); return [Number(h.slice(0, 4)), Number(h.slice(5, 7)) - 1]; })();
   const contas = useMemo(() => {
     const c = Array(12).fill(0) as number[];
     for (const p of posts) {
@@ -247,7 +250,7 @@ export function PostsPorMes({ posts }: { posts: Post[] }) {
             {n > 0 && <span className="text-[0.6875rem] font-body font-extrabold tabular-nums mb-0.5">{n}</span>}
             <div className={cn("w-full max-w-[34px] rounded-t-md border border-border", i === mesAtual ? "bg-[#EB4918]" : "bg-[#E9E1CF]")}
               style={{ height: n > 0 ? `${Math.max(8, (n / max) * 100)}px` : "3px", borderBottomWidth: n > 0 ? 2 : 0 }} />
-            <span className="text-[0.65625rem] font-body text-muted-foreground mt-1">{MESES[i]}</span>
+            <span className="text-[0.6875rem] font-body text-muted-foreground mt-1">{MESES[i]}</span>
           </div>
         ))}
       </div>

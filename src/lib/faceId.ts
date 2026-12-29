@@ -21,8 +21,11 @@ export async function lerBiometria(): Promise<Biometria> {
   try {
     const { bio: b } = await plugin();
     const r = await b.checkBiometry();
-    // biometryType: 1 Touch ID, 2 Face ID (enum do plugin).
-    const nome = r.biometryType === 1 ? "Touch ID" : "Face ID";
+    // biometryType: 1 Touch ID, 2 Face ID (enum do plugin). No Android os
+    // valores são outros (digital, rosto, íris) e o aparelho não tem "Face
+    // ID": a tela dizia Face ID num Samsung (Walter, 29/12/2026).
+    const android = (window as Window & { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.() === "android";
+    const nome = android ? "biometria" : r.biometryType === 1 ? "Touch ID" : "Face ID";
     return { disponivel: r.isAvailable, nome };
   } catch {
     return { disponivel: false, nome: "Face ID" };

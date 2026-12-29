@@ -13,21 +13,29 @@ import { useSouParceiro } from "@/hooks/useParceiro";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ConsentBanner } from "@/components/ConsentBanner";
 import { LoadingScreen } from "@/components/shared/LoadingScreen";
+/* Walter, 29/12/2026 ("todo aplicativo RÁPIDO e FLUIDO"): tela() e casca() são o
+   lazy() de sempre, mais o endereço da tela. Com o endereço registrado, o
+   arquivo da tela começa a chegar quando o dedo encosta no link, na ociosidade
+   e na abertura, em vez de só depois do clique. Tela nova que entra por link
+   do menu deve usar tela(); o que não é aberto por link (portal público,
+   retorno de login) pode seguir no lazy(). Ver src/components/carregando/telas.ts. */
+import { tela, casca } from "@/components/carregando/telas";
+import { BarraDeTroca } from "@/components/carregando/BarraDeTroca";
 import MetaPixelTracker from "@/components/MetaPixelTracker";
 // AppLayout (casca do criador) também é lazy: quem entra pela LP, login ou
 // página pública de cliente não precisa baixar sidebar, tour e bell do app.
-const AppLayout = lazy(() => import("./components/AppLayout"));
+const AppLayout = casca(() => import("./components/AppLayout"), "/app");
 // Telas públicas/auth agora são lazy: não puxam framer-motion no boot de quem já
 // está logado (nem no primeiro paint de quem só quer entrar). Todas caem no mesmo
 // <Suspense> do topo. Login/Signup são o caminho crítico do primeiro acesso.
-const Login = lazy(() => import("./pages/Login"));
+const Login = tela(() => import("./pages/Login"), "/login");
 // Volta do "Continuar com o Google" (25/11/2026).
 const EntrarGoogle = lazy(() => import("./pages/EntrarGoogle"));
-const Signup = lazy(() => import("./pages/Signup"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const Onboarding = lazy(() => import("./pages/Onboarding"));
-const OnboardingAgencia = lazy(() => import("./pages/OnboardingAgencia"));
-const OnboardingParceiro = lazy(() => import("./pages/OnboardingParceiro"));
+const Signup = tela(() => import("./pages/Signup"), "/signup", "/cadastro/agencia$");
+const ResetPassword = tela(() => import("./pages/ResetPassword"), "/reset-password");
+const Onboarding = tela(() => import("./pages/Onboarding"), "/onboarding");
+const OnboardingAgencia = tela(() => import("./pages/OnboardingAgencia"), "/comecar-agencia");
+const OnboardingParceiro = tela(() => import("./pages/OnboardingParceiro"), "/comecar-parceiro");
 const Obrigado = lazy(() => import("./pages/Obrigado"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -49,7 +57,7 @@ const EmailPronto = lazy(() => import("./pages/EmailPronto"));
 const ConfirmarEmail = lazy(() => import("./pages/ConfirmarEmail"));
 const Privacidade = lazy(() => import("./pages/Privacidade"));
 const OauthConsent = lazy(() => import("./pages/OauthConsent"));
-const ConectarIAPage = lazy(() => import("./pages/app/ConectarIAPage"));
+const ConectarIAPage = tela(() => import("./pages/app/ConectarIAPage"), "/app/conectar-ia", "/socialmidia/conectar-ia");
 const Suporte = lazy(() => import("./pages/Suporte"));
 const ExcluirDados = lazy(() => import("./pages/ExcluirDados"));
 import { UpdatePrompt } from "@/components/UpdatePrompt";
@@ -64,43 +72,43 @@ import { useProfile } from "@/hooks/useProfile";
 import { deriveTier } from "@/hooks/useTier";
 import { useActiveAccount } from "@/contexts/AccountContext";
 
-const Dashboard = lazy(() => import("./pages/app/Dashboard"));
-const Ideias = lazy(() => import("./pages/app/Ideias"));
-const Tarefas = lazy(() => import("./pages/app/Tarefas"));
-const Criando = lazy(() => import("./pages/app/Criando"));
-const Aprovacao = lazy(() => import("./pages/app/Aprovacao"));
-const Modulos = lazy(() => import("./pages/app/Modulos"));
-const Feed = lazy(() => import("./pages/app/Feed"));
-const Relatorios = lazy(() => import("./pages/app/Relatorios"));
-const Admin = lazy(() => import("./pages/app/Admin"));
-const Metas = lazy(() => import("./pages/app/Metas"));
-const Biblioteca = lazy(() => import("./pages/app/Biblioteca"));
-const Arquivos = lazy(() => import("./pages/app/Arquivos"));
-const Historico = lazy(() => import("./pages/app/Historico"));
-const Configuracoes = lazy(() => import("./pages/app/Configuracoes"));
-const Aprender = lazy(() => import("./pages/app/Aprender"));
-const Tutoriais = lazy(() => import("./pages/app/Tutoriais"));
-const Brandbook = lazy(() => import("./pages/app/Brandbook"));
-const LinkInBio = lazy(() => import("./pages/app/LinkInBio"));
-const MinhasDemandas = lazy(() => import("./pages/app/MinhasDemandas"));
-const Criakut = lazy(() => import("./pages/criakut/Criakut"));
-const ParceiroEntregues = lazy(() => import("./pages/parceiro/Entregues"));
-const ParceiroMarcas = lazy(() => import("./pages/parceiro/Marcas"));
-const ParceiroCaches = lazy(() => import("./pages/parceiro/Caches"));
-const ParceiroAgenda = lazy(() => import("./pages/parceiro/MinhaAgenda"));
-const ParceiroExtrato = lazy(() => import("./pages/parceiro/Extrato"));
-const Collabs = lazy(() => import("./pages/app/Collabs"));
-const Insights = lazy(() => import("./pages/app/Insights"));
-const Autopilot = lazy(() => import("./pages/app/Autopilot"));
-const MediaKit = lazy(() => import("./pages/app/MediaKit"));
-const Tendencias = lazy(() => import("./pages/app/Tendencias"));
-const CriaStories = lazy(() => import("./pages/app/CriaStories"));
-const CriaPrompter = lazy(() => import("./pages/app/CriaPrompter"));
-const FotoComFrasePage = lazy(() => import("./pages/app/FotoComFrasePage"));
-const FigurinhasPage = lazy(() => import("./pages/app/FigurinhasPage"));
-const PrompterGravar = lazy(() => import("./pages/app/PrompterGravar"));
+const Dashboard = tela(() => import("./pages/app/Dashboard"), "/app$");
+const Ideias = tela(() => import("./pages/app/Ideias"), "/app/ideias");
+const Tarefas = tela(() => import("./pages/app/Tarefas"), "/app/tarefas");
+const Criando = tela(() => import("./pages/app/Criando"), "/app/criando");
+const Aprovacao = tela(() => import("./pages/app/Aprovacao"), "/app/aprovacao");
+const Modulos = tela(() => import("./pages/app/Modulos"), "/app/modulos");
+const Feed = tela(() => import("./pages/app/Feed"), "/app/feed");
+const Relatorios = tela(() => import("./pages/app/Relatorios"), "/app/relatorios");
+const Admin = tela(() => import("./pages/app/Admin"), "/app/cf-admin-panel");
+const Metas = tela(() => import("./pages/app/Metas"), "/app/metas");
+const Biblioteca = tela(() => import("./pages/app/Biblioteca"), "/app/biblioteca");
+const Arquivos = tela(() => import("./pages/app/Arquivos"), "/app/arquivos");
+const Historico = tela(() => import("./pages/app/Historico"), "/app/historico");
+const Configuracoes = tela(() => import("./pages/app/Configuracoes"), "/app/configuracoes");
+const Aprender = tela(() => import("./pages/app/Aprender"), "/app/aprender");
+const Tutoriais = tela(() => import("./pages/app/Tutoriais"), "/app/tutoriais", "/socialmidia/tutoriais");
+const Brandbook = tela(() => import("./pages/app/Brandbook"), "/app/brandbook");
+const LinkInBio = tela(() => import("./pages/app/LinkInBio"), "/app/linkinbio");
+const MinhasDemandas = tela(() => import("./pages/app/MinhasDemandas"), "/socialmidia/demandas");
+const Criakut = tela(() => import("./pages/criakut/Criakut"), "/app/criakut", "/socialmidia/criakut");
+const ParceiroEntregues = tela(() => import("./pages/parceiro/Entregues"), "/socialmidia/entregues");
+const ParceiroMarcas = tela(() => import("./pages/parceiro/Marcas"), "/socialmidia/marcas");
+const ParceiroCaches = tela(() => import("./pages/parceiro/Caches"), "/socialmidia/caches");
+const ParceiroAgenda = tela(() => import("./pages/parceiro/MinhaAgenda"), "/socialmidia/minha-agenda");
+const ParceiroExtrato = tela(() => import("./pages/parceiro/Extrato"), "/socialmidia/extrato");
+const Collabs = tela(() => import("./pages/app/Collabs"), "/app/collabs");
+const Insights = tela(() => import("./pages/app/Insights"), "/app/insights");
+const Autopilot = tela(() => import("./pages/app/Autopilot"), "/app/autopilot");
+const MediaKit = tela(() => import("./pages/app/MediaKit"), "/app/media-kit");
+const Tendencias = tela(() => import("./pages/app/Tendencias"), "/app/tendencias");
+const CriaStories = tela(() => import("./pages/app/CriaStories"), "/app/stories");
+const CriaPrompter = tela(() => import("./pages/app/CriaPrompter"), "/app/prompter$");
+const FotoComFrasePage = tela(() => import("./pages/app/FotoComFrasePage"), "/app/foto-com-frase");
+const FigurinhasPage = tela(() => import("./pages/app/FigurinhasPage"), "/app/figurinhas");
+const PrompterGravar = tela(() => import("./pages/app/PrompterGravar"), "/app/prompter/gravar");
 const TrocarSenha = lazy(() => import("./pages/app/TrocarSenha"));
-const Assinar = lazy(() => import("./pages/app/Assinar"));
+const Assinar = tela(() => import("./pages/app/Assinar"), "/app/assinar");
 const BioPage = lazy(() => import("./pages/BioPage"));
 const Ativar = lazy(() => import("./pages/Ativar"));
 const AprovarPortal = lazy(() => import("./pages/AprovarPortal"));
@@ -114,7 +122,7 @@ const AgendarPublica = lazy(() => import("./pages/AgendarPublica"));
 const ConectarInstagram = lazy(() => import("./pages/ConectarInstagram"));
 const CadastroPublico = lazy(() => import("./pages/CadastroPublico"));
 const EnviarAcessos = lazy(() => import("./pages/EnviarAcessos"));
-const ManagerLayout = lazy(() => import("./components/accounts/ManagerLayout"));
+const ManagerLayout = casca(() => import("./components/accounts/ManagerLayout"), "/socialmidia");
 /* Guard de PAPEL, não de módulo: quem só produz pras agências não entra nas
    telas de operação por URL. Import direto (não lazy) porque ele é só um
    redirect e precisa decidir antes de qualquer tela carregar. */
@@ -122,22 +130,28 @@ import { SoOperacao } from "./components/accounts/SoOperacao";
 import { ehAppNativo } from "@/lib/nativo";
 import { TravaFaceId } from "@/components/nativo/TravaFaceId";
 import { VoltaDoApp } from "@/components/nativo/VoltaDoApp";
-import { RecebeCompartilhado } from "@/components/nativo/RecebeCompartilhado";
-import { AvisosDoDia } from "@/components/nativo/AvisosDoDia";
-import { SobeFilaOffline } from "@/components/nativo/SobeFilaOffline";
-const ManagerHome = lazy(() => import("./pages/socialmidia/ManagerHome"));
-const CriaPost = lazy(() => import("./pages/socialmidia/CriaPost"));
-const CriaCrm = lazy(() => import("./pages/socialmidia/CriaCrm"));
-const CriaCrmClient = lazy(() => import("./pages/socialmidia/CriaCrmClient"));
-const CriaCaixa = lazy(() => import("./pages/socialmidia/CriaCaixa"));
-const Parceria = lazy(() => import("./pages/socialmidia/Parceria"));
-const RelatorioGerencial = lazy(() => import("./pages/socialmidia/RelatorioGerencial"));
-const Comissoes = lazy(() => import("./pages/socialmidia/Comissoes"));
-const Contas = lazy(() => import("./pages/socialmidia/Contas"));
-const ConfiguracoesGestor = lazy(() => import("./pages/socialmidia/ConfiguracoesGestor"));
-const Clientes = lazy(() => import("./pages/socialmidia/Clientes"));
-const ClienteHub = lazy(() => import("./pages/socialmidia/ClienteHub"));
-const HubCria = lazy(() => import("./pages/socialmidia/HubCria"));
+/* Walter, 29/12/2026 ("todo aplicativo RÁPIDO"): estes três só fazem algo dentro
+   do app de loja, mas iam no primeiro pacote de TODO mundo (uns 30 KB com as
+   bibliotecas de aviso e de widget). Agora são um arquivo à parte, baixado só
+   no app de loja; no site e no PWA nem são pedidos. A trava do Face ID e a
+   volta do Google continuam no pacote: precisam estar prontas no primeiro quadro. */
+const RecebeCompartilhado = lazy(() => import("@/components/nativo/RecebeCompartilhado").then((m) => ({ default: m.RecebeCompartilhado })));
+const AvisosDoDia = lazy(() => import("@/components/nativo/AvisosDoDia").then((m) => ({ default: m.AvisosDoDia })));
+const SobeFilaOffline = lazy(() => import("@/components/nativo/SobeFilaOffline").then((m) => ({ default: m.SobeFilaOffline })));
+const NO_APP_DE_LOJA = ehAppNativo();
+const ManagerHome = tela(() => import("./pages/socialmidia/ManagerHome"), "/socialmidia$", "/socialmidia/dashboard");
+const CriaPost = tela(() => import("./pages/socialmidia/CriaPost"), "/socialmidia/criapost");
+const CriaCrm = tela(() => import("./pages/socialmidia/CriaCrm"), "/socialmidia/criacrm$", "/socialmidia/criacrm/clientes$", "/socialmidia/criacrm/tarefas$", "/socialmidia/criacrm/calendario$", "/socialmidia/criacrm/pipeline$", "/socialmidia/criacrm/metas$", "/socialmidia/criacrm/contratos$", "/socialmidia/criacrm/linkbio$");
+const CriaCrmClient = tela(() => import("./pages/socialmidia/CriaCrmClient"), "/socialmidia/criacrm");
+const CriaCaixa = tela(() => import("./pages/socialmidia/CriaCaixa"), "/socialmidia/criacaixa");
+const Parceria = tela(() => import("./pages/socialmidia/Parceria"), "/socialmidia/parceria");
+const RelatorioGerencial = tela(() => import("./pages/socialmidia/RelatorioGerencial"), "/socialmidia/relatorio");
+const Comissoes = tela(() => import("./pages/socialmidia/Comissoes"), "/socialmidia/comissoes");
+const Contas = tela(() => import("./pages/socialmidia/Contas"), "/socialmidia/contas");
+const ConfiguracoesGestor = tela(() => import("./pages/socialmidia/ConfiguracoesGestor"), "/socialmidia/configuracoes");
+const Clientes = tela(() => import("./pages/socialmidia/Clientes"), "/socialmidia/clientes$");
+const ClienteHub = tela(() => import("./pages/socialmidia/ClienteHub"), "/socialmidia/clientes");
+const HubCria = tela(() => import("./pages/socialmidia/HubCria"), "/socialmidia/hubcria");
 
 // Landing do /app: social mídia (gestor) cai direto no dashboard principal DELE
 // (/socialmidia/dashboard), não no /app do criador. Cobre os dois sinais de gestor:
@@ -165,11 +179,11 @@ function AppHome() {
   }
   return <Dashboard />;
 }
-const Aprovacoes = lazy(() => import("./pages/socialmidia/Aprovacoes"));
-const AgendaCriacao = lazy(() => import("./pages/socialmidia/AgendaCriacao"));
-const CriaCaptacao = lazy(() => import("./pages/socialmidia/CriaCaptacao"));
-const Equipe = lazy(() => import("./pages/socialmidia/Equipe"));
-const Lixeira = lazy(() => import("./pages/app/Lixeira"));
+const Aprovacoes = tela(() => import("./pages/socialmidia/Aprovacoes"), "/socialmidia/aprovacoes");
+const AgendaCriacao = tela(() => import("./pages/socialmidia/AgendaCriacao"), "/socialmidia/agenda");
+const CriaCaptacao = tela(() => import("./pages/socialmidia/CriaCaptacao"), "/socialmidia/captacao");
+const Equipe = tela(() => import("./pages/socialmidia/Equipe"), "/socialmidia/equipe");
+const Lixeira = tela(() => import("./pages/app/Lixeira"), "/app/lixeira", "/socialmidia/lixeira");
 
 // Avisa o usuário quando uma query falha (antes os erros eram engolidos →
 // skeleton infinito / tela vazia). Throttle pra não floodar com vários toasts.
@@ -187,6 +201,19 @@ const traduzErro = (e: unknown): string => {
   if (/no_access|forbidden|permission|row-level/i.test(m)) return "Você não tem acesso a isso.";
   if (/duplicate|unique/i.test(m)) return "Isso já existe.";
   return m.length > 3 && m.length < 140 ? m : "Não consegui salvar. Tente de novo.";
+};
+
+/* TENTAR DE NOVO SÓ QUANDO ADIANTA (Walter, 29/12/2026: "sem travas e gargalos e
+   demoras"). O padrão repetia toda consulta que falhava, depois de 1 s. Pra
+   queda de rede isso é certo. Pra "sem permissão", "não existe" ou dado
+   inválido a resposta é a mesma na segunda vez: a tela só ficava 1 s a mais no
+   esqueleto antes de mostrar o erro. Sessão vencida (PGRST3xx) continua
+   repetindo, porque o token renova sozinho. */
+const naoAdiantaRepetir = (e: unknown): boolean => {
+  const o = (e ?? {}) as { status?: number; code?: string; context?: { status?: number } };
+  const status = o.status ?? o.context?.status;
+  if (typeof status === "number" && status >= 400 && status < 500 && status !== 401 && status !== 408 && status !== 429) return true;
+  return typeof o.code === "string" && /^(22|23|42|P0001|PGRST1|PGRST2)/.test(o.code);
 };
 
 let lastMutationErrorToast = 0;
@@ -217,7 +244,7 @@ const queryClient = new QueryClient({
       // que fica minutos em segundo plano, isso acontecia o TEMPO TODO.
       // 24h: volta instantâneo, e o staleTime cuida de atualizar por baixo.
       gcTime: 1000 * 60 * 60 * 24,
-      retry: 1,
+      retry: (falhas, erro) => falhas < 1 && !naoAdiantaRepetir(erro),
       refetchOnWindowFocus: false,
       // Voltou a ter internet? Revalida. É o caso do metrô, do elevador.
       refetchOnReconnect: true,
@@ -321,14 +348,22 @@ const App = () => (
           {/* Dentro do roteador: a versão nova entra na troca de tela. */}
           <UpdatePrompt />
           <ScrollRestore />
+          {/* Walter, 29/12/2026: troca de tela que demora mostra uma barrinha no
+              topo (a tela atual continua visível), e é daqui que sai o aviso de
+              que a abertura do index.html já pode sumir. */}
+          <BarraDeTroca />
           {/* App de loja: volta do Google pelo endereço do app (26/11/2026). */}
           <VoltaDoApp />
-          {/* App de loja: o que chegou pelo Compartilhar (26/11/2026). */}
-          <RecebeCompartilhado />
-          {/* App de loja: "Seu post de hoje" e "Hora boa pra postar" (26/11/2026). */}
-          <AvisosDoDia />
-          {/* App de loja: ideias guardadas sem internet sobem depois (26/11/2026). */}
-          <SobeFilaOffline />
+          {NO_APP_DE_LOJA && (
+            <Suspense fallback={null}>
+              {/* App de loja: o que chegou pelo Compartilhar (26/11/2026). */}
+              <RecebeCompartilhado />
+              {/* App de loja: "Seu post de hoje" e "Hora boa pra postar" (26/11/2026). */}
+              <AvisosDoDia />
+              {/* App de loja: ideias guardadas sem internet sobem depois (26/11/2026). */}
+              <SobeFilaOffline />
+            </Suspense>
+          )}
           <MetaPixelTracker />
           <RastroDeTelas />
           <ConsentBanner />

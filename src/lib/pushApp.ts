@@ -11,6 +11,9 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { ehAppNativo, plataformaDoApp } from "@/lib/nativo";
+import { abrirDestino } from "@/lib/abrirDestino";
+import { CHAVE_PUSH_CHEGA } from "@/lib/avisosNativos";
+import { marcarAvisoAberto } from "@/lib/notifications";
 
 const sbRpc = supabase.rpc.bind(supabase) as unknown as (
   fn: string, args?: Record<string, unknown>,
@@ -38,10 +41,25 @@ export async function prepararPushApp(abrir: (rota: string) => void): Promise<vo
   await PushNotifications.addListener("registrationError", (e) => {
     console.warn("[push-app] a Apple não deu o token:", e.error);
   });
+  /* Walter, 29/12/2026: chegou push com o app aberto, então a entrega da Apple
+     está funcionando neste aparelho. O aviso local das 9h ("Seu post de hoje")
+     deixa de ser marcado, porque o resumo do dia do servidor já cobre: sem isso
+     a pessoa recebia dois avisos iguais na mesma hora (ver avisosNativos). */
+  const entregaProvada = () => { try { localStorage.setItem(CHAVE_PUSH_CHEGA, "1"); } catch { /* segue com os dois avisos */ } };
+  await PushNotifications.addListener("pushNotificationReceived", entregaProvada);
   await PushNotifications.addListener("pushNotificationActionPerformed", (acao) => {
-    const url = (acao.notification.data as { url?: string } | undefined)?.url;
-    // Mesmo link do PWA. Só caminho interno: link de fora não abre por aqui.
-    if (url && url.startsWith("/")) abrir(url);
+    entregaProvada();
+    const dados = acao.notification.data as { url?: string; notif_id?: string } | undefined;
+    const url = dados?.url;
+    /* Walter, 29/12/2026: tocar no aviso marca a linha do sino como lida (pelo
+       id quando o servidor mandar, senão pelo link). Antes ficava como nova pra
+       sempre e o contador do sino não queria dizer nada. */
+    void marcarAvisoAberto({ id: dados?.notif_id, link: url });
+    /* Walter, 29/12/2026: "Seu post saiu agora" leva pro post no Instagram, que
+       é endereço de fora, e aqui só passava caminho começando com "/": tocar no
+       aviso não abria nada. O abrirDestino navega dentro do app quando é caminho
+       do Cria e abre fora (navegador ou app do Instagram) quando não é. */
+    if (url) abrirDestino(abrir, url);
   });
 }
 
@@ -69,6 +87,8 @@ export async function soltarAparelho(): Promise<void> {
   if (!pushAppDisponivel()) return;
   let token: string | null = null;
   try { token = localStorage.getItem(CHAVE_TOKEN); } catch { /* segue sem */ }
+  // Outra conta pode entrar neste aparelho: a prova de entrega recomeça do zero.
+  try { localStorage.removeItem(CHAVE_PUSH_CHEGA); } catch { /* segue */ }
   if (!token) return;
   try { await sbRpc("push_aparelho_remover", { _token: token }); } catch { /* sem rede: o próximo login troca o dono */ }
 }

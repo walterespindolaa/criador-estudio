@@ -1,5 +1,4 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { useTravarRolagem } from "@/hooks/useTravarRolagem";
 import { Navigate, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -9,8 +8,8 @@ import { FaixaComunidade, IconeComunidade, useAbrirComunidade } from "@/componen
 import { NotificationNudge } from "@/components/NotificationNudge";
 import { FeedbackButton, FeedbackDialog } from "@/components/FeedbackButton";
 import {
-  Home, Boxes, Briefcase, Handshake, DollarSign, Users, Layers, ListChecks, Menu, ChevronRight, Gift, PackageCheck, CalendarCheck, FileText,
-  Settings as SettingsIcon, LogOut, Send, Users2, Wallet, Lock, Contact, Sparkles, CalendarDays, Camera, Trash2, UserPlus, Search, MessageSquarePlus, BarChart3, PlayCircle, type LucideIcon, UsersRound, Maximize2, Minimize2, Bot } from "lucide-react";
+  Home, Boxes, Briefcase, Handshake, DollarSign, Users, Layers, ListChecks, Gift, PackageCheck, CalendarCheck, FileText,
+  Settings as SettingsIcon, LogOut, Lock, Contact, Sparkles, CalendarDays, Trash2, UserPlus, Search, BarChart3, PlayCircle, type LucideIcon, UsersRound, Maximize2, Minimize2, Bot, Building2 } from "lucide-react";
 import { useCriandoNaTela } from "@/lib/criandoNaTela";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
@@ -48,8 +47,12 @@ import { LABELS } from "@/lib/labels";
 import { useAtalhoMeuCria } from "@/hooks/useMeuPerfil";
 import { useEntregasPraRevisar } from "@/hooks/useEntregasPraRevisar";
 import { brlCentavos } from "@/lib/money";
-import { IconeTom, FaixaModulo } from "@/components/visual/Criador";
-import { TOM, TOM_DO_MODULO, tomDaRota, tomVars, type Tom } from "@/lib/visualCriador";
+import { FaixaModulo } from "@/components/visual/Criador";
+import { TOM, tomDaRota } from "@/lib/visualCriador";
+import { MenuLateral, type ItemDoMenu, type TelaDoMenu } from "@/components/menu/MenuLateral";
+import { MenuCelular, type AbaDaBarra, type GrupoDaFolha, type ItemDaFolha } from "@/components/menu/MenuCelular";
+import { useMenuFixado } from "@/hooks/useMenuFixado";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const brl = brlCentavos;
 const MODULE_ROUTE: Record<string, string> = {
@@ -72,15 +75,15 @@ const MODULE_TEAM_CODE: Record<string, string> = {
   cria_captacao: "cria_captacao",
 };
 
-// Seção "Negócio" do rail (Equipe e Comissões têm tratamento próprio no render).
+// Área "Negócio" do menu (a Equipe entra antes, só pra quem opera agência).
 const BUSINESS_NAV = [
   // Relatório GERENCIAL da operação (31/08): produção + financeiro + carteira
   // num período com comparativo. É visão de dona de negócio, então mora aqui.
-  { to: "/socialmidia/relatorio", label: "Relatório", icon: BarChart3 },
-  { to: "/socialmidia/parceria", label: LABELS.indique, icon: Handshake },
+  { to: "/socialmidia/relatorio", label: "Relatório", icon: BarChart3, desc: "Produção, financeiro e carteira no período" },
+  { to: "/socialmidia/parceria", label: LABELS.indique, icon: Handshake, desc: "Indique o CRIA e ganhe comissão" },
   // Comissões saiu do menu (Walter, 19/10/2026): o extrato inteiro já mora
   // dentro do Indique e ganhe. A rota /socialmidia/comissoes continua viva.
-  { to: "/socialmidia/contas", label: "Suas contas", icon: Users },
+  { to: "/socialmidia/contas", label: "Suas contas", icon: Users, desc: "Assentos e clientes do plano" },
 ] as const;
 
 // Títulos do HeroBand por rota (gestão)
@@ -155,9 +158,12 @@ export default function ManagerLayout() {
   /* CONFIGURAÇÕES VIRARAM PÁGINA (06/11/2026, mockup aprovado). A engrenagem
      leva pra /socialmidia/configuracoes em vez de abrir a janela antiga. */
   const abrirConfiguracoes = () => navigate("/socialmidia/configuracoes");
-  const [railHovered, setRailHovered] = useState(false);
-  // Tocou num item no tablet: a tela troca e o menu aberto por cima fecha.
-  useEffect(() => { setRailHovered(false); }, [location.pathname]);
+  /* MENU IGUAL AO DO CRIADOR (Walter, 29/12/2026: "verifiquei que o menu do
+     criador ta diferente do de social media, tem que padronizar tambem"). Sai
+     o menu que abria ao passar o mouse; entra a mesma peça do criador
+     (MenuLateral): aberto ou recolhido pelo botão de fixar, e a escolha vale
+     pros dois lados (mesma chave no aparelho). */
+  const [railPinned, toggleRailPin] = useMenuFixado();
   /* SEM PRETO NA SOCIAL MÍDIA (Walter, 01/12/2026: "quase todos pretos do
      sistema para visao social media" não combinam). Marca o <html> e guarda a
      cor da tela (--ctx-*): o index.css troca todo "selecionado" preto (aba,
@@ -177,7 +183,6 @@ export default function ManagerLayout() {
   }, [location.pathname]);
   const [selectedModule, setSelectedModule] = useState<ModuleWithStatus | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
-  useTravarRolagem(moreOpen);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   // Tema: managers agora escolhem o próprio accent (igual usuário normal). Sem trava de roxo.
@@ -210,54 +215,6 @@ export default function ManagerLayout() {
   const comunidade = useAbrirComunidade();
   // O Indique e ganhe já mostra as comissões de quem é parceira aprovada.
   const onNavComissoes = () => navigate("/socialmidia/parceria");
-
-  // Item do rail flutuante. Expande com o nome quando o rail está em hover.
-  const railNode = (
-    Icon: LucideIcon,
-    label: string,
-    opts: { active?: boolean; onClick: () => void; corner?: ReactNode; tipBadge?: ReactNode; dataTour?: string; verde?: boolean; tom?: Tom },
-  ) => (
-    <button
-      key={label}
-      type="button"
-      onClick={opts.onClick}
-      aria-label={label}
-      data-tour={opts.dataTour}
-      style={opts.tom && opts.active ? tomVars(opts.tom) : undefined}
-      className={cn(
-        "relative flex h-10 w-full items-center rounded-2xl transition-colors",
-        railHovered ? "gap-3 px-2.5 justify-start" : "justify-center",
-        opts.verde
-          ? "bg-[#D9F2E0] text-[#0A0A0A] ring-2 ring-inset ring-[#01A652] hover:brightness-[0.98]"
-          : opts.active
-          // Item ativo na cor clara do próprio módulo, texto escuro e o
-          // quadradinho na cor cheia (Walter, 01/12/2026: o preto "não tá legal").
-          ? (opts.tom ? "item-ativo-tom" : "bg-primary/15 text-primary")
-          : opts.tom ? "text-[hsl(var(--sidebar-foreground))] hover:bg-muted" : "text-[hsl(var(--sidebar-foreground))] hover:bg-primary/10 hover:text-primary",
-        opts.tom && "h-[42px]",
-      )}
-    >
-      {/* Ícone no quadradinho com a cor da área (visual criador, Walter,
-          01/12/2026). Itens sem tom (Comunidade e o rodapé) seguem soltos. */}
-      {opts.tom ? (
-        <span className="relative shrink-0">
-          <IconeTom tom={opts.tom} ativo={opts.active}><Icon className="h-4 w-4" /></IconeTom>
-          {opts.corner}
-        </span>
-      ) : (
-        <span className="relative grid h-6 w-6 shrink-0 place-items-center">
-          <Icon className="h-[18px] w-[18px]" />
-          {opts.corner}
-        </span>
-      )}
-      {railHovered && (
-        <span className={cn("flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap text-sm font-body", opts.tom ? "font-extrabold" : "font-medium")}>
-          <span className="truncate">{label}</span>{opts.tipBadge}
-        </span>
-      )}
-      {opts.active && !railHovered && !opts.tom && <span className="absolute -left-2 top-1/2 h-4 w-1 -translate-y-1/2 rounded bg-primary" />}
-    </button>
-  );
 
   // ATENÇÃO: todo hook precisa ficar ACIMA das guardas abaixo (os returns de
   // LoadingScreen/Navigate). Hook chamado depois de um return condicional roda
@@ -387,242 +344,196 @@ export default function ManagerLayout() {
     </div>
   ) : null;
 
+  /* ═══ O MENU, EM DADOS (Walter, 29/12/2026: "o menu do criador ta diferente
+     do de social media, tem que padronizar tambem") ═══
+     Antes o menu da social mídia era desenhado aqui dentro, duas vezes (o do
+     computador e o do celular), cada um com a própria lista. Agora a casca é a
+     mesma do criador (MenuLateral e MenuCelular) e aqui fica UMA lista só, que
+     alimenta os dois. O que continua sendo daqui: quais itens, pra quem
+     aparecem (módulos liberados por pessoa, parceiro, equipe) e os contadores.
+     Nenhuma rota mudou. */
+  type Entrada = {
+    id: string; label: string; desc?: string; icon: LucideIcon;
+    to?: string; onClick?: () => void; ativo?: boolean;
+    selo?: ReactNode; canto?: ReactNode; avatar?: ReactNode; dataTour?: string;
+  };
+  const tela = (id: string, label: string, icon: LucideIcon, to: string, desc?: string, extra?: Partial<Entrada>): Entrada =>
+    ({ id, label, icon, to, desc, ativo: isActive(to), ...extra });
+  // Contador no canto do ícone (menu recolhido) e à direita do nome (menu aberto e celular).
+  const cantoContador = (n: number, cor: string) => (
+    <span className={cn("absolute -right-2.5 -top-2 grid h-[17px] min-w-[17px] place-items-center rounded-full px-1 text-[0.59375rem] font-extrabold ring-2 ring-[hsl(var(--sidebar-background))]", cor)}>{n}</span>
+  );
+  const seloContador = (n: number, cor: string, dica?: string) => (
+    <span title={dica} className={cn("grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-[0.65625rem] font-extrabold", cor)}>{n}</span>
+  );
+  const AMARELO = "bg-[#FFCF03] text-[#0A0A0A]";
+
+  /* DIA A DIA: itens diretos, um clique (como Início e Cria IA no criador). */
+  const diaADia: Entrada[] = [
+    tela("inicio", "Início", Home, "/socialmidia/dashboard"),
+    /* MINHAS DEMANDAS no topo (19/10/2026, "precisa ficar mais visível").
+       Vermelho = atrasadas, roxo = abertas. */
+    ...(souParceiro ? [tela("demandas", "Minhas demandas", Briefcase, "/socialmidia/demandas", "O que as agências te pediram", {
+      canto: filaParceiro.length > 0
+        ? cantoContador(atrasadasParceiro > 0 ? atrasadasParceiro : filaParceiro.length, atrasadasParceiro > 0 ? "bg-red-600 text-white" : "bg-violet-600 text-white")
+        : undefined,
+      selo: filaParceiro.length > 0 ? (
+        <span className="flex shrink-0 gap-1">
+          {atrasadasParceiro > 0 && seloContador(atrasadasParceiro, "bg-red-600 text-white", "atrasadas")}
+          {seloContador(filaParceiro.length, "bg-violet-600 text-white", "abertas")}
+        </span>
+      ) : undefined,
+    })] : []),
+    /* MEU CRIA (18/10/2026): atalho pro lado criador, só com plano ou teste valendo. */
+    ...(atalhoMeuCria ? [{
+      id: "meu-cria", label: "Meu Cria", desc: `O seu lado criador · ${atalhoMeuCria.pilula.texto}`, icon: Sparkles as LucideIcon, onClick: atalhoMeuCria.abrir,
+      avatar: (
+        <span className="relative grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary via-pink-500 to-violet-500 font-display text-[0.6875rem] font-extrabold text-white">
+          {(atalhoMeuCria.nome.trim().charAt(0) || "C").toUpperCase()}
+          {atalhoMeuCria.avatar && (
+            <img src={atalhoMeuCria.avatar} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" />
+          )}
+        </span>
+      ),
+      selo: (
+        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[0.625rem] font-extrabold",
+          atalhoMeuCria.pilula.pago ? "bg-gradient-to-r from-fuchsia-600 to-violet-600 text-white" : "bg-primary/12 text-primary")}>
+          {atalhoMeuCria.pilula.texto}
+        </span>
+      ),
+    } satisfies Entrada] : []),
+    /* VISÃO AMPLA DO PARCEIRO (Walter, 18/10/2026): a designer também atende
+       cliente próprio, então Clientes, Agenda e Aprovações valem pra ela. */
+    ...(canClients ? [tela("clientes", "Clientes", Contact, "/socialmidia/clientes", "Sua carteira, cliente por cliente")] : []),
+    ...(canAgenda ? [tela("agenda", "Agenda", CalendarDays, "/socialmidia/agenda", "Gravações, reuniões e prazos")] : []),
+    /* Contador amarelo (01/12/2026): entregas da equipe esperando revisão. */
+    tela("aprovacoes", "Aprovações", ListChecks, "/socialmidia/aprovacoes", "O que espera cliente ou revisão", {
+      canto: entregasPraRevisar.length > 0 ? cantoContador(entregasPraRevisar.length, AMARELO) : undefined,
+      selo: entregasPraRevisar.length > 0 ? seloContador(entregasPraRevisar.length, AMARELO) : undefined,
+    }),
+    /* CRIAKUT: só pra quem tem acesso (pausado até o relançamento). */
+    ...(temCriakut ? [tela("criakut", "Criakut", UsersRound, "/socialmidia/criakut", "Ache e contrate social mídia, designer, editor e filmmaker", {
+      canto: souParceiro ? <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-pink-500 ring-2 ring-[hsl(var(--sidebar-background))]" /> : undefined,
+    })] : []),
+  ];
+
+  /* PARCEIRO: quem produz pras agências tem a bancada AQUI dentro, na mesma
+     casca da própria operação. Uma conta, dois papéis (31/08 e 18/10/2026).
+     Meus cachês mora aqui: é o dinheiro do trabalho de parceiro (14/09/2026). */
+  const bancada: Entrada[] = souParceiro ? [
+    tela("minha-agenda", "Minha agenda", CalendarCheck, "/socialmidia/minha-agenda", "Prazos de entrega no calendário"),
+    tela("entregues", "Entregues", PackageCheck, "/socialmidia/entregues", "O que você já entregou"),
+    tela("extrato", "Extrato do mês", FileText, "/socialmidia/extrato", "Peças e valores do período"),
+    tela("marcas", "Marcas que atendo", Layers, "/socialmidia/marcas", "As marcas de cada agência"),
+    tela("caches", "Meus cachês", DollarSign, "/socialmidia/caches", "O que você tem a receber, entrega por entrega"),
+  ] : [];
+
+  /* MÓDULOS. Cada módulo é um item (Walter, 09/09/2026: ninguém descobre um
+     produto escondido): o ativo abre a tela, o que falta abre a apresentação
+     com preço. hub_extra é pacote de crédito, não é destino, então não entra.
+     O Cria Radar entra UMA vez só: quem tem acesso (dona ou equipe liberada)
+     vai direto pra tela; sem acesso, entra como módulo a conhecer. */
+  const modulosDoMenu: Entrada[] = [
+    ...modules
+      .filter((m) => m.code !== "hub_extra" && !(hasHubCria && m.code === "hub_cria"))
+      .map((m): Entrada => {
+        const ativo = m.status === "active" || m.status === "past_due";
+        const rota = MODULE_ROUTE[m.code];
+        return {
+          id: `modulo-${m.code}`,
+          label: m.name,
+          desc: ativo ? "Toque para abrir" : m.coming_soon ? "Em breve" : "Conhecer o módulo",
+          icon: (MODULE_ICON[m.code] ?? Boxes) as LucideIcon,
+          onClick: () => openModule(m),
+          ativo: !!rota && isActive(rota),
+          selo: (
+            <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-semibold",
+              ativo ? "bg-emerald-500/12 text-emerald-600 ring-1 ring-inset ring-emerald-500/25" : m.coming_soon ? "bg-foreground/[0.07] text-muted-foreground" : "bg-primary/12 text-primary ring-1 ring-inset ring-primary/20")}>
+              {ativo ? <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> : !m.coming_soon && <Lock className="h-2.5 w-2.5" strokeWidth={2.6} />}
+              {ativo ? "Ativo" : m.coming_soon ? "Em breve" : brl(m.price_cents)}
+            </span>
+          ),
+        };
+      }),
+    ...(hasHubCria ? [tela("modulo-hub_cria", "Cria Radar", Search, "/socialmidia/hubcria", "Espiar os concorrentes dos seus clientes")] : []),
+  ];
+
+  /* NEGÓCIO. Equipe só pra quem opera agência (não pro parceiro puro).
+     Comissões saiu do menu (19/10/2026): o extrato mora no Indique e ganhe. */
+  const negocio: Entrada[] = [
+    ...(veEquipe && !parceiroPuro ? [tela("equipe", "Equipe", UserPlus, "/socialmidia/equipe", actingAsTeam ? "Produção e conversas com parceiros" : "Produção, conversas e pessoas")] : []),
+    ...BUSINESS_NAV.map((n) => tela(n.to, n.label, n.icon as LucideIcon, n.to, n.desc)),
+  ];
+
+  /* Conector do Cria (Walter, 24/12/2026): vale pra dona, equipe e parceiro. */
+  const sistema: Entrada[] = [
+    tela("conectar-ia", "Cria na sua IA", Bot, "/socialmidia/conectar-ia", "Seu Cria no ChatGPT e no Claude"),
+    tela("tutoriais", "Tutoriais", PlayCircle, "/socialmidia/tutoriais", "Vídeos curtos de cada tela"),
+    tela("lixeira", "Lixeira", Trash2, "/socialmidia/lixeira", "Recuperar o que você excluiu"),
+    tela("configuracoes", "Configurações", SettingsIcon, "/socialmidia/configuracoes", "Perfil, visual e integrações", { dataTour: "nav-config" }),
+  ];
+
+  // ── Computador: itens diretos em cima, cada área numa linha que abre o painel ao lado.
+  const paraLinha = (e: Entrada): ItemDoMenu => ({ id: e.id, label: e.label, icon: e.icon, to: e.to, onClick: e.onClick, ativo: e.ativo ?? false, selo: e.selo, canto: e.canto, avatar: e.avatar, dataTour: e.dataTour });
+  const paraTela = (e: Entrada): TelaDoMenu => ({ id: e.id, label: e.label, icon: e.icon, to: e.to, onClick: e.onClick, ativo: e.ativo ?? false, selo: e.selo });
+  const menuTopo: ItemDoMenu[] = [
+    ...diaADia.map(paraLinha),
+    ...(bancada.length ? [{ id: "parceiro", label: "Parceiro", icon: Layers, tom: "lilas" as const, telas: bancada.map(paraTela) }] : []),
+    ...(modulosDoMenu.length ? [{ id: "modulos", label: "Módulos", icon: Boxes, tom: "rosa" as const, telas: modulosDoMenu.map(paraTela) }] : []),
+    ...(negocio.length ? [{ id: "negocio", label: "Negócio", icon: Building2, tom: "verde" as const, telas: negocio.map(paraTela) }] : []),
+  ];
+  const menuRodape: ItemDoMenu[] = [
+    // COMUNIDADE fixa no rodapé do menu (mockup aprovado 19/11/2026).
+    ...(comunidade.url ? [{ id: "comunidade", label: "Comunidade", icon: IconeComunidade as unknown as LucideIcon, onClick: comunidade.abrir, destaque: "verde" as const }] : []),
+    ...sistema.map(paraLinha),
+    { id: "sair", label: "Sair", icon: LogOut, onClick: () => { void handleSignOut(); } },
+  ];
+
+  // ── Celular: as abas da barra de baixo e os mesmos grupos na folha do Menu.
+  const paraFolha = (e: Entrada): ItemDaFolha => ({ id: e.id, titulo: e.label, desc: e.desc, icon: e.icon, to: e.to, onClick: e.onClick, ativo: e.ativo ?? false, selo: e.selo });
+  const doDia = (id: string) => diaADia.find((e) => e.id === id);
+  const aba = (id: string, titulo: string, contador?: AbaDaBarra["contador"]): AbaDaBarra[] => {
+    const e = doDia(id);
+    return e?.to ? [{ id, titulo, icon: e.icon, to: e.to, ativo: !!e.ativo, contador }] : [];
+  };
+  /* Barra do parceiro (visão ampla, 18/10/2026): clientes dela, a fila de
+     demandas (o que mais usa no celular) e aprovações. Sem parceiro: Clientes,
+     Agenda e Aprovações. Quem não tem a permissão simplesmente não ganha a aba. */
+  const abasDaBarra: AbaDaBarra[] = [
+    ...aba("inicio", "Início"),
+    ...aba("clientes", "Clientes"),
+    ...(souParceiro
+      ? aba("demandas", "Demandas", { n: atrasadasParceiro > 0 ? atrasadasParceiro : filaParceiro.length, vermelho: atrasadasParceiro > 0 })
+      : aba("agenda", "Agenda")),
+    ...aba("aprovacoes", "Aprov.", { n: entregasPraRevisar.length }),
+  ];
+  const gruposDaFolha: GrupoDaFolha[] = [
+    // Início já é a primeira aba da barra; as demandas vão no grupo Parceiro.
+    { titulo: "Dia a dia", tom: "laranja" as const, itens: diaADia.filter((e) => e.id !== "inicio" && e.id !== "demandas").map(paraFolha) },
+    { titulo: "Parceiro", tom: "lilas" as const, itens: [...diaADia.filter((e) => e.id === "demandas"), ...bancada].map(paraFolha) },
+    { titulo: "Módulos", tom: "rosa" as const, itens: modulosDoMenu.map(paraFolha) },
+    { titulo: "Negócio", tom: "verde" as const, itens: negocio.map(paraFolha) },
+    { titulo: "Mais", tom: "areia" as const, itens: sistema.map(paraFolha) },
+  ].filter((g) => g.itens.length > 0);
+  const papelNoMenu = parceiroPuro ? "Parceiro" : actingAsTeam ? "Equipe" : "Social mídia";
+
   return (
     <VideoPublicConfirmProvider>
     <TourProvider>
     <div className="min-h-screen app-canvas relative" data-visual="criador" data-parceiro-puro={parceiroPuro ? "" : undefined} data-papel-definido={papelDefinido ? "" : undefined} style={{ ["--active-font-display" as string]: "'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif" }}>
       <BgShapes styleKey={(profile as { theme_bg?: string | null } | null | undefined)?.theme_bg} />
-      {/* Rail flutuante (desktop), expande no hover mostrando os nomes */}
-      {/* Tablet: aberto por cima, com fundo que fecha ao tocar (29/11/2026). */}
-      {railHovered && (
-        <div aria-hidden className="fixed inset-0 z-30 hidden bg-foreground/20 md:block xl:hidden" onClick={() => setRailHovered(false)} />
-      )}
-      <nav
-        onMouseEnter={() => setRailHovered(true)}
-        onMouseLeave={() => setRailHovered(false)}
-        className={cn(
-          "fixed left-3 xl:left-5 top-[calc(50%+0.75rem)] z-40 hidden max-h-[calc(100vh-2.5rem)] supports-[height:100dvh]:max-h-[calc(100dvh-2.5rem)] -translate-y-1/2 flex-col overflow-hidden rounded-[24px] border border-[hsl(var(--sidebar-border))] bg-[hsl(var(--sidebar-background))] py-2.5 shadow-[0_22px_60px_-22px_rgba(35,25,70,0.3)] backdrop-blur-xl transition-[width] duration-200 md:flex",
-          railHovered ? "w-[240px] items-stretch" : "w-[64px] items-stretch",
-        )}
-      >
-        <div className={cn("mx-2 mb-2 flex shrink-0 items-center gap-2", railHovered ? "px-1" : "justify-center")}>
-          {railHovered ? <Logo pequeno className="h-7 w-auto" /> : <Logo icon pequeno className="h-[38px] w-[38px] rounded-[12px]" />}
-        </div>
-        {/* MIOLO QUE ROLA (Walter, 06/10/2026). No iPad deitado a tela tem
-            ~740px úteis e o rail passou disso: centralizado, cortava em cima e
-            embaixo sem rolar. Agora o cartão tem teto na altura visível (dvh,
-            que desconta as barras do Safari) e só o miolo rola. O px-2 mora
-            aqui dentro pra marca de "ativo" (-left-2) não ser cortada. */}
-        <div className="cria-rail-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-2">
-        <div className="flex w-full flex-col items-stretch gap-1">
-          {railHovered && <p className="px-2 pt-1 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Dia a dia</p>}
-          {railNode(Home, "Início", { active: isActive("/socialmidia/dashboard"), onClick: () => navigate("/socialmidia/dashboard"), tom: "laranja" })}
-          {/* MINHAS DEMANDAS no topo (19/10/2026, mockup aprovado). Antes ficava
-              no bloco "Parceiro" lá embaixo e só se lia passando o mouse. */}
-          {souParceiro && (
-            <button
-              key="minhas-demandas"
-              type="button"
-              onClick={() => navigate("/socialmidia/demandas")}
-              aria-label={`Minhas demandas${atrasadasParceiro ? `, ${atrasadasParceiro} atrasada(s)` : ""}`}
-              title={!railHovered ? "Minhas demandas" : undefined}
-              className={cn(
-                "relative flex min-h-10 w-full items-center rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 to-pink-50 text-foreground transition-colors hover:from-violet-100 hover:to-pink-100",
-                railHovered ? "gap-3 px-2.5 py-1.5 justify-start" : "justify-center py-2",
-                isActive("/socialmidia/demandas") && "ring-2 ring-violet-300",
-              )}
-            >
-              <span className="relative grid h-6 w-6 shrink-0 place-items-center text-violet-600">
-                <Briefcase className="h-[18px] w-[18px]" />
-                {!railHovered && filaParceiro.length > 0 && (
-                  <span className={cn("absolute -right-2.5 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[0.625rem] font-bold text-white ring-2 ring-[hsl(var(--sidebar-background))]",
-                    atrasadasParceiro > 0 ? "bg-red-600" : "bg-violet-600")}>
-                    {atrasadasParceiro > 0 ? atrasadasParceiro : filaParceiro.length}
-                  </span>
-                )}
-              </span>
-              {railHovered && (
-                <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                  <span className="truncate text-sm font-body font-bold">Minhas demandas</span>
-                  <span className="ml-auto flex shrink-0 gap-1">
-                    {atrasadasParceiro > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1.5 text-[0.65625rem] font-bold text-white" title="atrasadas">{atrasadasParceiro}</span>}
-                    {filaParceiro.length > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-violet-600 px-1.5 text-[0.65625rem] font-bold text-white" title="abertas">{filaParceiro.length}</span>}
-                  </span>
-                </span>
-              )}
-            </button>
-          )}
-          {/* MEU CRIA (18/10/2026): atalho pro lado criador, só com plano ou teste valendo. */}
-          {atalhoMeuCria && (
-            <button
-              key="meu-cria"
-              type="button"
-              onClick={atalhoMeuCria.abrir}
-              aria-label="Meu Cria"
-              title={!railHovered ? "Meu Cria" : undefined}
-              className={cn(
-                "relative flex h-10 w-full items-center rounded-2xl bg-gradient-to-r from-primary/10 to-pink-500/10 text-[hsl(var(--sidebar-foreground))] transition-colors hover:from-primary/15 hover:to-pink-500/15",
-                railHovered ? "gap-3 px-2.5 justify-start" : "justify-center",
-              )}
-            >
-              <span className="relative grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary via-pink-500 to-violet-500 font-display text-[0.6875rem] font-extrabold text-white">
-                {(atalhoMeuCria.nome.trim().charAt(0) || "C").toUpperCase()}
-                {atalhoMeuCria.avatar && (
-                  <img src={atalhoMeuCria.avatar} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" />
-                )}
-              </span>
-              {railHovered && (
-                <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap text-sm font-body font-medium">
-                  <span className="truncate">Meu Cria</span>
-                  <span className={cn("ml-auto shrink-0 rounded-full px-2 py-0.5 text-[0.625rem] font-extrabold",
-                    atalhoMeuCria.pilula.pago ? "bg-gradient-to-r from-fuchsia-600 to-violet-600 text-white" : "bg-primary/12 text-primary")}>
-                    {atalhoMeuCria.pilula.texto}
-                  </span>
-                </span>
-              )}
-            </button>
-          )}
-          {/* VISÃO AMPLA DO PARCEIRO (Walter, 18/10/2026, mockup aprovado). Antes
-             o parceiro puro não via Clientes, Agenda nem Aprovações (31/08: "menu
-             infinito"). Agora a designer também atende cliente próprio e tem o
-             Meu perfil: uma conta, dois papéis. A bancada dela vira a seção
-             "Parceiro" logo abaixo. A home continua a dela (ParceiroHome). */}
-          {canClients && railNode(Contact, "Clientes", { active: isActive("/socialmidia/clientes"), onClick: () => navigate("/socialmidia/clientes"), tom: "rosa" })}
-          {canAgenda && railNode(CalendarDays, "Agenda", { active: isActive("/socialmidia/agenda"), onClick: () => navigate("/socialmidia/agenda"), tom: "azul" })}
-          {/* Cria Captação NÃO é mais item fixo: virou módulo pago e entra na
-              seção "Módulos" abaixo (pelo loop de `modules`), com cadeado/preço
-              pra quem não tem e ponto verde pra quem ativou. */}
-          {/* Contador amarelo (01/12/2026): o mesmo número do "Aprov." do dock. */}
-          {railNode(ListChecks, "Aprovações", {
-            active: isActive("/socialmidia/aprovacoes"),
-            onClick: () => navigate("/socialmidia/aprovacoes"),
-            tom: "amarelo",
-            corner: !railHovered && entregasPraRevisar.length > 0
-              ? <span className="absolute -right-2 -top-1.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#FFCF03] px-1 text-[0.59375rem] font-extrabold text-[#0A0A0A]">{entregasPraRevisar.length}</span>
-              : undefined,
-            tipBadge: entregasPraRevisar.length > 0
-              ? <span className="ml-auto rounded-full bg-[#FFCF03] px-2 py-0.5 text-[0.6875rem] font-extrabold text-[#0A0A0A]">{entregasPraRevisar.length}</span>
-              : undefined,
-          })}
-          {/* CRIAKUT MAIS VISÍVEL (Walter, 18/10/2026). Morava no meio de
-             "Negócio". Subiu pra cá. Pro parceiro, que é quem mais ganha sendo
-             achado, vira um cartão em destaque com o menu aberto (e bolinha com
-             o menu fechado). Pra social mídia, item normal: "não precisa dar
-             tanta ênfase". Continua valendo só pra quem tem acesso. */}
-          {temCriakut && (souParceiro && railHovered ? (
-            <button
-              key="criakut-destaque"
-              type="button"
-              onClick={() => navigate("/socialmidia/criakut")}
-              className={cn(
-                "my-1 w-full rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 to-pink-500/10 p-3 text-left transition-colors hover:from-primary/15 hover:to-pink-500/15",
-                isActive("/socialmidia/criakut") && "ring-2 ring-primary/40",
-              )}
-            >
-              <span className="block font-display text-[0.9375rem] font-bold leading-tight text-foreground">Criakut</span>
-              <span className="mt-0.5 block font-body text-[0.71875rem] leading-snug text-muted-foreground">Ache social mídia, designer, editor e filmmaker. E seja achado.</span>
-              <span className="mt-2 inline-flex rounded-full bg-primary px-2.5 py-0.5 font-body text-[0.6875rem] font-bold text-primary-foreground">Abrir comunidade</span>
-            </button>
-          ) : railNode(UsersRound, "Criakut", {
-            tom: "areia",
-            active: isActive("/socialmidia/criakut"),
-            onClick: () => navigate("/socialmidia/criakut"),
-            corner: souParceiro ? <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-pink-500 ring-2 ring-[hsl(var(--sidebar-background))]" /> : undefined,
-          }))}
-          {/* ── PARCEIRO: quem produz pras agências tem a fila AQUI dentro,
-              na mesma casca da própria operação. Uma conta, dois papéis. ── */}
-          {souParceiro && railHovered && <p className="px-2 pt-2 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Parceiro</p>}
-          {souParceiro && railNode(CalendarCheck, "Minha agenda", { active: isActive("/socialmidia/minha-agenda"), onClick: () => navigate("/socialmidia/minha-agenda"), tom: "azul" })}
-          {souParceiro && railNode(PackageCheck, "Entregues", { active: isActive("/socialmidia/entregues"), onClick: () => navigate("/socialmidia/entregues"), tom: "verde" })}
-          {souParceiro && railNode(FileText, "Extrato do mês", { active: isActive("/socialmidia/extrato"), onClick: () => navigate("/socialmidia/extrato"), tom: "areia" })}
-          {souParceiro && railNode(Layers, "Marcas que atendo", { active: isActive("/socialmidia/marcas"), onClick: () => navigate("/socialmidia/marcas"), tom: "rosa" })}
-          {/* Meus cachês mora na bancada (antes ficava em "Negócio"): é o
-             dinheiro do trabalho de parceiro, junto do extrato. */}
-          {souParceiro && railNode(DollarSign, "Meus cachês", {
-            tom: "verde",
-            active: isActive("/socialmidia/caches"),
-            onClick: () => navigate("/socialmidia/caches"),
-          })}
-          {railHovered && (modules.length > 0 || hasHubCria) && <p className="px-2 pt-2 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Módulos</p>}
-          {/* O PARCEIRO VÊ CADA MÓDULO NO MENU (Walter, 09/09/2026). Antes ele
-             tinha UMA porta ("Módulos do Cria") que levava pra vitrine na home,
-             pra não enfileirar cadeados. Só que assim os módulos existiam só
-             como card no rodapé de uma página: ninguém descobre um produto que
-             mora escondido. Agora cada um é um item, com o cadeado, e o clique
-             abre a mesma apresentação com preço que o resto do app usa. Quem
-             assina, o item vira destino de verdade. */}
-          {modules
-            // hub_extra é PACOTE DE CRÉDITO, não é módulo nem destino: ele não
-            // pode virar item de menu (a pessoa clica esperando abrir algo).
-            .filter((m) => m.code !== "hub_extra")
-            .map((m) => {
-            const Icon = (MODULE_ICON[m.code] ?? Boxes) as LucideIcon;
-            const active = m.status === "active" || m.status === "past_due";
-            const route = MODULE_ROUTE[m.code];
-            const corner = active
-              ? <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-[hsl(var(--sidebar-background))]" />
-              : (
-                // Selinho de cadeado com fundo sólido (espelha a bolinha verde do
-                // ativo): o ícone solto cinza-claro parecia bug de renderização.
-                <span className="absolute right-0 top-0 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-foreground/75 ring-2 ring-[hsl(var(--sidebar-background))]">
-                  <Lock className="h-2 w-2 text-background" strokeWidth={3} />
-                </span>
-              );
-            const tipBadge = (
-              <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-semibold",
-                active ? "bg-emerald-500/12 text-emerald-600 ring-1 ring-inset ring-emerald-500/25" : m.coming_soon ? "bg-foreground/[0.07] text-muted-foreground" : "bg-primary/12 text-primary ring-1 ring-inset ring-primary/20")}>
-                {active && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
-                {active ? "Ativo" : m.coming_soon ? "Em breve" : brl(m.price_cents)}
-              </span>
-            );
-            return railNode(Icon, m.name, { active: !!route && isActive(route), onClick: () => openModule(m), corner, tipBadge, tom: TOM_DO_MODULO[m.code] ?? "areia" });
-          })}
-          <div className="my-2 h-px w-full bg-border" />
-          {railHovered && <p className="px-2 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Negócio</p>}
-          {veEquipe && !parceiroPuro && railNode(UserPlus, "Equipe", { active: isActive("/socialmidia/equipe"), onClick: () => navigate("/socialmidia/equipe"), tom: "lilas" })}
-          {/* Parceiro puro: do bloco Negócio só as Comissões interessam
-             (Relatório/Parceria/Contas são coisa de quem tem operação). */}
-          {/* Comissões é o programa de AFILIADO (cupom Stripe), não o cachê do
-             parceiro. O item "Meus cachês" apontava pra MESMA tela de "Marcas
-             que atendo", com active:false: dois itens abrindo a mesma coisa e
-             nenhum acendendo (Walter, 09/09/2026). Agora vai com âncora, a
-             tela rola até o bloco de cachês e o item acende. */}
-          {/* O ITEM SUMIA NA HORA DE PAGAR (Walter, 14/09/2026). Isto aqui era
-             `parceiroPuro &&`, ou seja: o parceiro perdia o acesso ao que tem a
-             receber no instante em que assinava qualquer módulo do Cria. A tela
-             do dinheiro dele é de QUEM É PARCEIRO, não de quem não comprou
-             nada. Agora acompanha `souParceiro`, igual aos outros três itens da
-             seção (demandas, entregues, marcas). */}
-          {/* PARCERIA e LIXEIRA faltavam pro parceiro (Walter, 09/09/2026).
-             Indicar o CRIA e ganhar comissão vale pra ele igual, e apagar sem
-             ter como recuperar é o tipo de porta que não pode faltar. */}
-          {BUSINESS_NAV.map((n) => {
-            const onClick = () => navigate(n.to);
-            return railNode(n.icon as LucideIcon, n.label, { active: isActive(n.to), onClick, tom: tomDaRota(n.to) });
-          })}
-        </div>
-        <div className="flex-1" />
-        <div className="my-2 h-px w-full bg-border" />
-        <div className="flex w-full flex-col items-stretch gap-1">
-          {/* COMUNIDADE fixa no rodapé do menu (mockup aprovado 19/11/2026). */}
-          {comunidade.url && railNode(IconeComunidade as unknown as LucideIcon, "Comunidade", { onClick: comunidade.abrir, verde: true })}
-          {/* Conector do Cria (Walter, 24/12/2026): vale pra dona, equipe e parceiro. */}
-          {railNode(Bot, "Cria na sua IA", { active: isActive("/socialmidia/conectar-ia"), onClick: () => navigate("/socialmidia/conectar-ia"), tom: "lilas" })}
-          {railNode(PlayCircle, "Tutoriais", { active: isActive("/socialmidia/tutoriais"), onClick: () => navigate("/socialmidia/tutoriais") })}
-          {railNode(Trash2, "Lixeira", { active: isActive("/socialmidia/lixeira"), onClick: () => navigate("/socialmidia/lixeira") })}
-          {railNode(SettingsIcon, "Configurações", { active: isActive("/socialmidia/configuracoes"), onClick: abrirConfiguracoes, dataTour: "nav-config" })}
-          {railNode(LogOut, "Sair", { onClick: handleSignOut })}
-        </div>
-        </div>
-      </nav>
+      {/* Menu lateral do computador: a mesma peça do criador (29/12/2026). */}
+      <MenuLateral topo={menuTopo} rodape={menuRodape} pinned={railPinned} onTogglePin={toggleRailPin} />
 
-      {/* Tablet (768 a 1279): rail fino e menos recuo (29/11/2026). */}
-      <div className="flex min-h-screen flex-col md:pl-[88px] xl:pl-[104px]">
+      {/* Tablet (768 a 1279): rail fino e menos recuo (29/11/2026). Fixado, o
+          menu ocupa 248px + folgas e o conteúdo abre espaço, só no computador
+          (mesma conta do AppLayout do criador). */}
+      <div className={cn("flex min-h-screen flex-col md:transition-[padding-left] md:duration-200", railPinned ? "md:pl-[88px] xl:pl-[288px]" : "md:pl-[88px] xl:pl-[104px]")}>
         {/* HeroBand (desktop), sangra full-width por trás do rail */}
-        <div className="hidden md:block md:-ml-[88px] md:w-[calc(100%+88px)] xl:-ml-[104px] xl:w-[calc(100%+104px)]">
+        <div className={cn("hidden md:block md:-ml-[88px] md:w-[calc(100%+88px)]", railPinned ? "xl:-ml-[288px] xl:w-[calc(100%+288px)]" : "xl:-ml-[104px] xl:w-[calc(100%+104px)]")}>
           {/* Fora do Início e do Criakut o nome da tela mora na faixa do módulo,
               logo abaixo; aqui ele fica só pro leitor de tela. */}
-          <HeroBand eyebrow={heroEyebrow} title={isDash || naCriakut ? heroTitle : <span className="sr-only">{heroTitle}</span>} avatar={avatarNode}>
+          <HeroBand wideInset={railPinned} eyebrow={heroEyebrow} title={isDash || naCriakut ? heroTitle : <span className="sr-only">{heroTitle}</span>} avatar={avatarNode}>
             {/* Indique e ganhe: sempre visível. Parceira vai direto pras comissões. */}
             <button type="button" onClick={onNavComissoes}
               title={isPartner ? "Ver suas comissões" : "Indique o CRIA e ganhe comissão recorrente"}
@@ -642,21 +553,30 @@ export default function ManagerLayout() {
           </HeroBand>
         </div>
 
-        {/* HEADER MOBILE DA SOCIAL MÍDIA não existia.
-            O sino de notificações morava SÓ dentro da HeroBand, que é `hidden md:block`.
-            Ou seja: no celular, o gestor não tinha como ver notificação nenhuma -
-            nem aprovação de cliente, nem lead. Todo o sistema de push apontava pra
-            uma tela que ele não conseguia abrir.
-            Mesma estrutura do lado do criador: 2 à esquerda, logo no centro, 2 à direita. */}
+        {/* TOPO DO CELULAR IGUAL AO DO CRIADOR (Walter, 29/12/2026: "o menu do
+            criador ta diferente do de social media, tem que padronizar"). Eram
+            três botões de cada lado (busca, ajuda e feedback; cliente, conta,
+            sino e engrenagem). Agora é o mesmo desenho do criador (12/11/2026):
+            a foto à esquerda leva pras Configurações (no lugar da engrenagem),
+            o selo no meio sobe a página, e ajuda, busca e avisos ficam à
+            direita. O feedback mora no fim do Menu, como no criador. O sino
+            continua aqui: sem ele o gestor não vê aprovação nem lead no celular.
+            O atalho de cliente fica do lado da foto pra o selo seguir no meio
+            em 390px (à direita seriam cinco botões). */}
         <header
           className="min-h-14 sticky top-[var(--topo-app)] z-40 grid grid-cols-[1fr_auto_1fr] items-center px-3 bg-background border-b border-border md:hidden"
         >
-          <div className="flex items-center gap-0.5 justify-self-start">
-            <GlobalSearch />
-            <HelpButton trilhas={trilhasDoVideo} />
-            {/* Enviar feedback também no celular (antes só existia na HeroBand
-                do desktop, então o gestor mobile não tinha o botão). */}
-            <FeedbackButton origin="gestor" />
+          <div className="flex min-w-0 items-center gap-0.5 justify-self-start">
+            <button type="button" onClick={abrirConfiguracoes} aria-label="Meu perfil e configurações" data-tour="nav-config-m"
+              className="shrink-0 rounded-full border border-border bg-primary p-[2px] active:scale-95 transition-transform">
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
+                <AvatarFallback className="bg-primary font-display text-sm font-bold text-primary-foreground">
+                  {firstName.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+            </button>
+            {canClients && <ClientSwitcher noClaro />}
           </div>
 
           {/* A logo central sobe a página atual pro topo (não navega pra home).
@@ -672,20 +592,12 @@ export default function ManagerLayout() {
           </button>
 
           <div className="flex items-center gap-0.5 justify-self-end">
-            {canClients && <ClientSwitcher />}
             {/* Pular direto PRA DENTRO da conta do cliente (impersonar), da barra
                 dela mesma. Só aparece se ela tiver contas gerenciadas. */}
             <AccountSwitcher compact />
+            <HelpButton trilhas={trilhasDoVideo} />
+            <GlobalSearch />
             <NotificationsBell />
-            <button
-              type="button"
-              onClick={abrirConfiguracoes}
-              aria-label="Configurações"
-              data-tour="nav-config-m"
-              className="p-2 rounded-xl text-muted-foreground hover:bg-accent/60 hover:text-foreground transition-colors"
-            >
-              <SettingsIcon className="h-5 w-5" />
-            </button>
           </div>
         </header>
 
@@ -720,7 +632,8 @@ export default function ManagerLayout() {
             {/* Comunidade só no Início (Walter, 23/11/2026). */}
             {isDash && <FaixaComunidade semMargem />}
             <BroadcastBanner audience="social" />
-            <NotificationNudge />
+            {/* Walter, 29/12/2026: convite de avisos só no Início (era em toda tela). */}
+            {isDash && <NotificationNudge />}
             {!paginaComFaixaPropria && (
               <FaixaModulo tom={tomDaTela} claro={tomDaTela === "areia" || tomDaTela === "amarelo"} titulo={heroTitle} className="mb-5 sm:mb-6" />
             )}
@@ -732,202 +645,42 @@ export default function ManagerLayout() {
         </main>
       </div>
 
-      {/* Dock flutuante mobile, estilo pessoa física */}
-      {(() => {
-        /* DOCK NO VISUAL CRIADOR (Walter, 01/12/2026, mockup aprovado): mesmo
-           item e mesma ordem, ícone no quadradinho com a cor da área, item
-           ativo na cor clara do módulo (o preto saiu, Walter 01/12/2026) e
-           contador amarelo (vermelho segue pra atrasada). */
-        const dockItem = (active: boolean, Icon: typeof Home, label: string, onClick: () => void, badge?: { n: number; vermelho: boolean }, tom: Tom = "areia") => (
-          <button key={label} type="button" onClick={onClick} style={active ? tomVars(tom) : undefined}
-            className={cn("relative flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-1 rounded-[18px] px-2 py-1.5 transition-colors",
-              active ? "item-ativo-tom" : "text-foreground")}>
-            <span className="relative">
-              <IconeTom tom={tom} ativo={active} tamanho={28}><Icon className="h-4 w-4" strokeWidth={2} /></IconeTom>
-              {badge && badge.n > 0 && (
-                <span className={cn("absolute -right-2.5 -top-1.5 grid h-[17px] min-w-[17px] place-items-center rounded-full px-1 text-[0.59375rem] font-extrabold",
-                  badge.vermelho ? "bg-red-600 text-white" : "bg-[#FFCF03] text-[#0A0A0A]")}>{badge.n}</span>
-              )}
-            </span>
-            <span className="text-[0.65625rem] font-body font-extrabold leading-none">{label}</span>
+      {/* BARRA DE BAIXO E MENU DO CELULAR: a mesma peça do criador (Walter,
+          29/12/2026). Mesmas abas e a mesma ordem de antes (Início, Clientes,
+          Agenda ou Demandas, Aprovações), agora na barra de vidro inteira com
+          o marcador que desliza e o Menu com nome; a folha do Menu ganhou a
+          foto no topo, a busca e os grupos que abrem e fecham. */}
+      <MenuCelular
+        abas={abasDaBarra}
+        grupos={gruposDaFolha}
+        cabecalho={{
+          nome: profile?.name || "Seu perfil",
+          avatarUrl: profile?.avatar_url,
+          linha: (
+            <button type="button" onClick={() => { setMoreOpen(false); abrirConfiguracoes(); }} className="text-left text-[0.75rem] font-body font-bold text-muted-foreground">
+              {papelNoMenu} · <span className="text-primary">configurações</span>
+            </button>
+          ),
+        }}
+        chaveAbertos="cria_menu_celular_sm_abertos_v1"
+        // Padrão: o que não está na barra de baixo e mais se usa (módulos e a bancada do parceiro).
+        abertosPadrao={["Módulos", "Parceiro"]}
+        aberto={moreOpen}
+        onAbertoChange={setMoreOpen}
+        abrirComunidade={comunidade.url ? comunidade.abrir : undefined}
+        onFeedback={() => setFeedbackOpen(true)}
+        onSair={() => { void handleSignOut(); }}
+        /* Visão geral do kanban do cliente (05/11/2026): mesmo botão do
+           criador, só aparece com o Criando aberto no cliente. */
+        flutuante={criandoNaTela ? (
+          <button type="button" onClick={alternarVisaoGeral} aria-label={visaoGeral ? "Sair da visão geral" : "Visão geral"}
+            className={cn("h-[52px] w-[52px] rounded-full flex items-center justify-center active:scale-95 transition-transform",
+              visaoGeral ? "bg-gradient-to-br from-primary to-pink-400 shadow-lg shadow-primary/30" : "dock-pill")}>
+            {visaoGeral ? <Minimize2 className="h-5 w-5 text-white" strokeWidth={2} />
+                        : <Maximize2 className="h-5 w-5 text-muted-foreground" strokeWidth={1.9} />}
           </button>
-        );
-        // MENU "MAIS" no mesmo padrão do cliente final (BottomBar.tsx):
-        // gaveta que sobe do rodapé, com SEÇÕES, uma linha por item, ícone em
-        // quadradinho, descrição do que aquilo faz e chevron. A grade de ícones
-        // secos que existia aqui não dizia o que cada coisa era.
-        const moreSections: { title: string; items: { label: string; desc?: string; icon: LucideIcon; onClick: () => void; ativo?: boolean; tom?: Tom }[] }[] = [
-          // Meu Cria em primeiro no celular (mesma regra do rail: só com plano ou teste).
-          ...(atalhoMeuCria ? [{
-            title: "Meu Cria",
-            items: [{ label: "Abrir meu Cria", desc: `O seu lado criador · ${atalhoMeuCria.pilula.texto}`, icon: Sparkles as LucideIcon, onClick: atalhoMeuCria.abrir }],
-          }] : []),
-          // Criakut subiu pro topo (18/10/2026): mais visível, igual ao rail.
-          ...(temCriakut ? [{
-            title: "Comunidade",
-            items: [{ label: "Criakut", desc: "Ache e contrate social mídia, designer, editor e filmmaker", icon: UsersRound as LucideIcon, tom: "areia" as Tom, onClick: () => navigate("/socialmidia/criakut") }],
-          }] : []),
-          // Bancada do parceiro no celular: o dock só leva Demandas.
-          ...(souParceiro ? [{
-            title: "Parceiro",
-            items: [
-              { label: "Minhas demandas", desc: "O que as agências te pediram", icon: Briefcase as LucideIcon, onClick: () => navigate("/socialmidia/demandas") },
-              { label: "Minha agenda", desc: "Prazos de entrega no calendário", icon: CalendarCheck as LucideIcon, onClick: () => navigate("/socialmidia/minha-agenda") },
-              { label: "Entregues", desc: "O que você já entregou", icon: PackageCheck as LucideIcon, onClick: () => navigate("/socialmidia/entregues") },
-              { label: "Extrato do mês", desc: "Peças e valores do período", icon: FileText as LucideIcon, onClick: () => navigate("/socialmidia/extrato") },
-              { label: "Marcas que atendo", desc: "As marcas de cada agência", icon: Layers as LucideIcon, onClick: () => navigate("/socialmidia/marcas") },
-              { label: "Meus cachês", desc: "O que você tem a receber, entrega por entrega", icon: DollarSign as LucideIcon, onClick: () => navigate("/socialmidia/caches") },
-            ],
-          }] : []),
-          // Cria Captação saiu do "Dia a dia": agora é módulo pago e aparece na
-          // seção "Módulos" (pelo loop de `modules`), igual aos outros.
-          {
-            title: "Módulos",
-            // O parceiro tinha UMA entrada aqui ("Módulos do Cria") que levava
-            // pra vitrine na home. Agora vê cada módulo, igual a todo mundo, com
-            // o cadeado e a apresentação com preço no clique (Walter, 09/09).
-            items: [
-              // O CRIA RADAR APARECIA TRÊS VEZES no menu do celular:
-              //   1. o módulo hub_cria, vindo do banco;
-              //   2. o "Pacote Extra" (hub_extra), que também é uma linha em `modules`
-              //      mas ele NÃO é um lugar pra abrir, é um pacote de créditos;
-              //   3. um item fixo, escrito na mão logo abaixo.
-              // Some com os dois primeiros: o Radar entra uma vez só, no item de baixo,
-              // que é o que realmente leva pra tela dele.
-              ...modules
-                .filter((m) => m.code !== "hub_extra" && !(hasHubCria && m.code === "hub_cria"))
-                .map((m) => ({
-                  label: m.name,
-                  desc: (m.status === "active" || m.status === "past_due") ? "Toque para abrir" : m.coming_soon ? "Em breve" : "Conhecer o módulo",
-                  icon: (MODULE_ICON[m.code] ?? Boxes) as LucideIcon,
-                  ativo: m.status === "active" || m.status === "past_due",
-                  tom: TOM_DO_MODULO[m.code],
-                  onClick: () => openModule(m),
-                })),
-              ...(hasHubCria ? [{ label: "Cria Radar", desc: "Espiar os concorrentes dos seus clientes", icon: Search as LucideIcon, ativo: true, tom: "amarelo" as Tom, onClick: () => navigate("/socialmidia/hubcria") }] : []),
-            ],
-          },
-          {
-            title: "Negócio",
-            // Visão ampla (18/10/2026): parceiro vê o Negócio inteiro. Os cachês
-            // foram pra seção Parceiro. Equipe continua só pra quem opera agência.
-            items: [
-              ...(veEquipe && !parceiroPuro ? [{ label: "Equipe", desc: actingAsTeam ? "Produção e conversas com parceiros" : "Produção, conversas e pessoas", icon: UserPlus as LucideIcon, tom: "lilas" as Tom, onClick: () => navigate("/socialmidia/equipe") }] : []),
-              { label: "Relatório da operação", desc: "Produção, financeiro e carteira no período", icon: BarChart3 as LucideIcon, tom: "verde" as Tom, onClick: () => navigate("/socialmidia/relatorio") },
-              { label: souParceiro ? LABELS.indique : "Parceria", desc: "Indique o CRIA e ganhe comissão", icon: Handshake as LucideIcon, tom: "amarelo" as Tom, onClick: () => navigate("/socialmidia/parceria") },
-              { label: "Suas contas", desc: "Assentos e clientes do plano", icon: Users as LucideIcon, onClick: () => navigate("/socialmidia/contas") },
-            ],
-          },
-          {
-            title: "Sistema",
-            items: [
-              ...(comunidade.url ? [{ label: "Comunidade do Cria", desc: "Dicas e cupons no WhatsApp", icon: IconeComunidade as unknown as LucideIcon, onClick: comunidade.abrir }] : []),
-              { label: "Cria na sua IA", desc: "Seu Cria no ChatGPT e no Claude", icon: Bot as LucideIcon, tom: "lilas" as Tom, onClick: () => navigate("/socialmidia/conectar-ia") },
-              { label: "Tutoriais", desc: "Vídeos curtos de cada tela", icon: PlayCircle as LucideIcon, onClick: () => navigate("/socialmidia/tutoriais") },
-              { label: "Enviar feedback", desc: "Uma ideia ou um problema no app", icon: MessageSquarePlus as LucideIcon, onClick: () => setFeedbackOpen(true) },
-              { label: "Lixeira", desc: "Recuperar o que você excluiu", icon: Trash2 as LucideIcon, onClick: () => navigate("/socialmidia/lixeira") },
-              { label: "Configurações", desc: "Perfil, visual e integrações", icon: SettingsIcon as LucideIcon, onClick: abrirConfiguracoes },
-            ],
-          },
-        ];
-        return (
-          <>
-            {moreOpen && (
-              <>
-                {/* Véu escuro. A faixa de baixo, que ele não alcança no iPhone instalado, ganha um remendo em useTravarRolagem. */}
-                <div className="fixed inset-0 z-40 md:hidden bg-foreground/20 backdrop-blur-sm touch-none" onClick={() => setMoreOpen(false)} />
-              </>
-            )}
-            {moreOpen && (
-              <div
-                className="fixed left-0 right-0 z-40 md:hidden bg-card border-t border-border rounded-t-[28px] shadow-warm-lg overflow-hidden flex flex-col"
-                style={{ bottom: 0, maxHeight: "82vh", paddingBottom: "calc(96px + env(safe-area-inset-bottom, 0px))" }}
-              >
-                <div className="px-5 pt-3 pb-2 shrink-0">
-                  <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted-foreground/25" />
-                  <h2 className="text-xl font-display font-extrabold text-foreground">Menu</h2>
-                </div>
-
-                {/* min-h-0: sem ele o filho de um flex-col cresce até o tamanho do conteúdo, é
-              cortado pelo pai (overflow-hidden) e nunca rola; o dedo então rolava a
-              página de trás. overscroll-contain: ao chegar no fim, não passa pra trás. */}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-2">
-                  {moreSections.filter((s) => s.items.length > 0).map((sec) => (
-                    <div key={sec.title} className="mb-2">
-                      <p className="text-[0.6875rem] uppercase tracking-wider font-bold text-muted-foreground/70 px-3 pt-2.5 pb-1">{sec.title}</p>
-                      <div className="space-y-0.5">
-                        {sec.items.map((item) => (
-                          <button key={sec.title + item.label} type="button"
-                            onClick={() => { setMoreOpen(false); item.onClick(); }}
-                            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl active:bg-muted/60 transition-colors text-left">
-                            <IconeTom tom={item.tom ?? "areia"} tamanho={40} className="rounded-xl">
-                              <item.icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                            </IconeTom>
-                            <div className="min-w-0 flex-1">
-                              <span className="block text-[0.9375rem] font-body font-semibold text-foreground truncate">{item.label}</span>
-                              {item.desc && <span className="block text-[0.71875rem] font-body text-muted-foreground truncate mt-0.5">{item.desc}</span>}
-                            </div>
-                            <ChevronRight className="h-4 w-4 text-muted-foreground/50 shrink-0" strokeWidth={2} />
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-
-                  <button type="button" onClick={() => { setMoreOpen(false); handleSignOut(); }}
-                    className="mt-2 mb-1 w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl active:bg-destructive/10 transition-colors">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-destructive/10 text-destructive">
-                      <LogOut className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                    </span>
-                    <span className="text-[0.9375rem] font-body font-semibold text-destructive">Sair</span>
-                  </button>
-                </div>
-              </div>
-            )}
-            <div className="barra-de-baixo fixed bottom-0 left-0 right-0 z-50 md:hidden pointer-events-none"
-                 style={{ paddingBottom: "calc(14px + env(safe-area-inset-bottom, 0px))" }}>
-              <div className="flex items-center justify-center gap-2.5 px-3 pointer-events-auto">
-                <div className="dock-pill flex items-center gap-0.5 rounded-[30px] p-1.5">
-                  {dockItem(isActive("/socialmidia/dashboard"), Home, "Início", () => navigate("/socialmidia/dashboard"), undefined, "laranja")}
-                  {/* Dock do parceiro (visão ampla, 18/10/2026): clientes dela,
-                     a fila de demandas (o que mais usa no celular) e aprovações.
-                     O resto da bancada está no menu "Mais", seção Parceiro. */}
-                  {souParceiro ? (
-                    <>
-                      {canClients && dockItem(isActive("/socialmidia/clientes"), Contact, "Clientes", () => navigate("/socialmidia/clientes"), undefined, "rosa")}
-                      {dockItem(isActive("/socialmidia/demandas"), Briefcase, "Demandas", () => navigate("/socialmidia/demandas"),
-                        { n: atrasadasParceiro > 0 ? atrasadasParceiro : filaParceiro.length, vermelho: atrasadasParceiro > 0 }, "lilas")}
-                      {dockItem(isActive("/socialmidia/aprovacoes"), ListChecks, "Aprov.", () => navigate("/socialmidia/aprovacoes"), { n: entregasPraRevisar.length, vermelho: false }, "amarelo")}
-                    </>
-                  ) : (
-                    <>
-                      {canClients && dockItem(isActive("/socialmidia/clientes"), Contact, "Clientes", () => navigate("/socialmidia/clientes"), undefined, "rosa")}
-                      {canAgenda && dockItem(isActive("/socialmidia/agenda"), CalendarDays, "Agenda", () => navigate("/socialmidia/agenda"), undefined, "azul")}
-                      {dockItem(isActive("/socialmidia/aprovacoes"), ListChecks, "Aprov.", () => navigate("/socialmidia/aprovacoes"), { n: entregasPraRevisar.length, vermelho: false }, "amarelo")}
-                    </>
-                  )}
-                </div>
-                {/* Visão geral do kanban do cliente (05/11/2026): mesmo botão do
-                    dock do criador, só aparece com o Criando aberto no cliente. */}
-                {criandoNaTela && (
-                  <button type="button" onClick={alternarVisaoGeral} aria-label={visaoGeral ? "Sair da visão geral" : "Visão geral"}
-                    className={cn("h-[52px] w-[52px] rounded-full flex items-center justify-center active:scale-95 transition-transform",
-                      visaoGeral ? "bg-gradient-to-br from-primary to-pink-400 shadow-lg shadow-primary/30" : "dock-pill")}>
-                    {visaoGeral ? <Minimize2 className="h-5 w-5 text-white" strokeWidth={2} />
-                                : <Maximize2 className="h-5 w-5 text-muted-foreground" strokeWidth={1.9} />}
-                  </button>
-                )}
-                {/* Hambúrguer, igual ao do cliente final. A seta pra cima sugeria
-                    "expandir a tela", não "abrir o menu". */}
-                <button type="button" onClick={() => setMoreOpen(!moreOpen)} aria-label="Menu"
-                  className="dock-pill h-[52px] w-[52px] rounded-full flex items-center justify-center active:scale-95 transition-transform">
-                  <IconeTom tom="areia" ativo={moreOpen} tamanho={32}><Menu className="h-[18px] w-[18px]" strokeWidth={2} /></IconeTom>
-                </button>
-              </div>
-            </div>
-          </>
-        );
-      })()}
+        ) : undefined}
+      />
 
       <ModulePopup module={selectedModule} onClose={() => setSelectedModule(null)} />
       <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} origin="gestor" />

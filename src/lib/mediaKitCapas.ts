@@ -73,13 +73,52 @@ export function estiloCapa(capa: string | null | undefined, accent: string | nul
   return { fundo: "#FFFBEF", desenho: c, mancha: null, texto: PRETO, script: principal, aro: principal, destaque: principal, selo: { fundo: "#FFCF03", texto: PRETO } };
 }
 
-export type MostrarKit = { numeros: boolean; audiencia: boolean; desempenho: boolean; conteudos: boolean; valores: boolean };
-export const MOSTRAR_PADRAO: MostrarKit = { numeros: true, audiencia: true, desempenho: true, conteudos: true, valores: true };
+export type MostrarKit = { numeros: boolean; audiencia: boolean; desempenho: boolean; conteudos: boolean; valores: boolean; marcas: boolean };
+export const MOSTRAR_PADRAO: MostrarKit = { numeros: true, audiencia: true, desempenho: true, conteudos: true, valores: true, marcas: true };
 
 export function lerMostrar(v: unknown): MostrarKit {
   const o = (v && typeof v === "object" ? v : {}) as Partial<Record<keyof MostrarKit, unknown>>;
   const b = (k: keyof MostrarKit) => (typeof o[k] === "boolean" ? (o[k] as boolean) : MOSTRAR_PADRAO[k]);
-  return { numeros: b("numeros"), audiencia: b("audiencia"), desempenho: b("desempenho"), conteudos: b("conteudos"), valores: b("valores") };
+  return { numeros: b("numeros"), audiencia: b("audiencia"), desempenho: b("desempenho"), conteudos: b("conteudos"), valores: b("valores"), marcas: b("marcas") };
+}
+
+/* ORDEM DOS BLOCOS (Walter, 29/12/2026: "escolher quais blocos aparecem e a
+   ordem"). Os números ficam sempre colados na capa (é a primeira coisa que a
+   marca procura); o resto a pessoa sobe e desce. A ordem mora dentro do mesmo
+   json do "mostrar" (chave "ordem"), então vale pro kit geral e pra cada
+   versão sem coluna nova. */
+export type BlocoKit = "audiencia" | "valores" | "desempenho" | "conteudos" | "marcas";
+export const ORDEM_PADRAO: BlocoKit[] = ["audiencia", "valores", "desempenho", "conteudos", "marcas"];
+
+/** Lê a ordem gravada: ignora nome estranho e repetido, e põe no fim o bloco que faltar. */
+export function lerOrdem(v: unknown): BlocoKit[] {
+  const bruto = v && typeof v === "object" && !Array.isArray(v) ? (v as { ordem?: unknown }).ordem : v;
+  const lista = Array.isArray(bruto) ? bruto : [];
+  const out: BlocoKit[] = [];
+  for (const x of lista) if (ORDEM_PADRAO.includes(x as BlocoKit) && !out.includes(x as BlocoKit)) out.push(x as BlocoKit);
+  for (const x of ORDEM_PADRAO) if (!out.includes(x)) out.push(x);
+  return out;
+}
+
+/** Sobe (-1) ou desce (+1) um bloco. Na ponta, devolve a mesma ordem. */
+export function moverBloco(ordem: BlocoKit[], bloco: BlocoKit, passo: -1 | 1): BlocoKit[] {
+  const i = ordem.indexOf(bloco);
+  const j = i + passo;
+  if (i < 0 || j < 0 || j >= ordem.length) return ordem;
+  const out = [...ordem];
+  [out[i], out[j]] = [out[j], out[i]];
+  return out;
+}
+
+/** Marcas do kit: texto curto, sem repetir (ignorando maiúscula), no máximo 24. */
+export function lerMarcas(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  for (const x of v) {
+    const t = typeof x === "string" ? x.trim().slice(0, 40) : "";
+    if (t && !out.some((y) => y.toLowerCase() === t.toLowerCase())) out.push(t);
+  }
+  return out.slice(0, 24);
 }
 
 /** Endereço do link: minúsculo, sem acento, só letras, números, ponto, hífen e sublinhado. */

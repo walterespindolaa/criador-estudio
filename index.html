@@ -37,10 +37,23 @@
     <link rel="dns-prefetch" href="https://ecbzfjzoqidowrsfsfih.supabase.co" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,500;0,6..12,600;0,6..12,700;1,6..12,400&display=swap" rel="stylesheet" />
+    <!-- FONTES SEM TRAVAR A TELA (Walter, 29/12/2026: "precisa ser todo aplicativo
+         RÁPIDO e FLUIDO"). As três folhas do Google eram <link rel="stylesheet">
+         comuns: o navegador não pinta NADA (nem roda o script do tema, que vinha
+         depois) enquanto elas não chegam da rede. No app de loja os arquivos do
+         Cria são locais, então a tela branca da abertura era só a espera do
+         fonts.googleapis.com, e sem internet a espera ia até o limite de tempo.
+         Agora elas entram como "print" e viram "all" quando chegam: a tela pinta
+         na hora e a letra troca sozinha (display=swap). A folha do corpo do app
+         tem preload pra chegar antes; as de enfeite vêm por último. -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,500;0,6..12,600;0,6..12,700;1,6..12,400&display=swap" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,500;0,6..12,600;0,6..12,700;1,6..12,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <!-- As fontes dos outros temas (DM, Space Grotesk, Outfit, Quicksand, Nunito, Sora, Inter) entram sob demanda: src/lib/fontesSobDemanda.ts -->
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Caveat:wght@700&family=Grand+Hotel&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Caveat:wght@700&family=Grand+Hotel&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,500;0,6..12,600;0,6..12,700;1,6..12,400&display=swap" rel="stylesheet" />
+    </noscript>
     <link rel="manifest" href="/manifest.json">
     <!-- theme-color estava roxo (#8B5CF6), cor que não existe mais na identidade.
          Agora é o laranja do CRIA, e muda no modo escuro. -->
@@ -62,6 +75,13 @@
           r.classList.add(escuro ? "dark" : "light");
           r.style.colorScheme = escuro ? "dark" : "light";
         } catch (e) {}
+        /* App de loja (Walter, 29/12/2026): a abertura continua laranja, igual à
+           tela de abertura do iPhone e do Android, até o app pintar. O Capacitor
+           injeta window.Capacitor antes deste script. */
+        try {
+          var c = window.Capacitor;
+          if (c && c.isNativePlatform && c.isNativePlatform()) document.documentElement.classList.add("cc-nativo");
+        } catch (e) {}
       })();
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -80,11 +100,45 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <!-- A logo aparece no loading entre páginas. Sem preload, o PNG só baixa na
-         hora e pisca em branco na primeira vez. Pré-carrega as duas (clara e
-         escura) pra ela pintar na hora. -->
+    <!-- A logo da abertura e do carregando é UM arquivo só, pintado por máscara
+         (Walter, 29/12/2026). Antes pré-carregava a clara e a escura (160 KB). -->
     <link rel="preload" as="image" href="/logo-cria.png" />
-    <link rel="preload" as="image" href="/logo-cria-white.png" />
+    <!-- ABERTURA E CARREGANDO (Walter, 29/12/2026: "se não dá pra ser mais bonita e
+         animada, mas sempre priorizando usabilidade, interface e rapidez").
+         Este CSS mora aqui, e não no pacote, pra existir antes de qualquer
+         arquivo chegar: a abertura pinta junto com o HTML e nunca há tela branca.
+         O componente src/components/carregando/Carregando.tsx usa as MESMAS
+         classes, então abertura, troca de tela e seção têm um desenho só.
+         Só transform e opacity (não trava a rolagem nem a troca de tela). -->
+    <style>
+      html{background:#FDFBF5}html.dark{background:#161512}
+      .cc{--cc-f:hsl(var(--background,40 33% 98%));--cc-m:#EA4918;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--cc-f)}
+      html.dark .cc{--cc-f:hsl(var(--background,45 8% 8%))}
+      .cc-tela{min-height:100vh;min-height:100dvh}
+      .cc-secao{min-height:55vh;background:none;animation:cc-surge .25s ease-out .2s both}
+      .cc-linha{min-height:96px;background:none;animation:cc-surge .25s ease-out .2s both}
+      .cc-miolo{position:relative}
+      .cc-logo{display:block;width:132px;aspect-ratio:900/493;background:var(--cc-m);-webkit-mask:url(/logo-cria.png) center/contain no-repeat;mask:url(/logo-cria.png) center/contain no-repeat;animation:cc-pulso 1.4s ease-in-out infinite}
+      .cc-secao .cc-logo{width:104px}.cc-linha .cc-logo{width:72px}
+      .cc-pontos{position:absolute;left:0;right:0;top:100%;margin-top:6px;display:flex;justify-content:center;gap:7px}
+      .cc-pontos i{width:7px;height:7px;border-radius:50%;background:#FFCF03;animation:cc-pula 1.05s ease-in-out infinite}
+      .cc-pontos i:nth-child(2){background:#FF77B9;animation-delay:.14s}
+      .cc-pontos i:nth-child(3){background:#0061EE;animation-delay:.28s}
+      .cc-texto{margin:40px 0 0;font:500 14px/1.4 system-ui,sans-serif;color:#8a8478}
+      #cria-abertura{position:fixed;inset:0;z-index:2147483000;transition:opacity .22s ease-out}
+      #cria-abertura.cc-sai{opacity:0;pointer-events:none}
+      html.cc-nativo #cria-abertura{--cc-f:#EA4918;--cc-m:#FFCF03}
+      html.cc-nativo #cria-abertura .cc-logo{width:36.5vh}
+      html.cc-nativo #cria-abertura .cc-pontos{margin-top:0}
+      html.cc-nativo #cria-abertura .cc-pontos i{background:#FDFBF5}
+      .cc-barra{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;z-index:2147482000;overflow:hidden;pointer-events:none;animation:cc-surge .2s ease-out both}
+      .cc-barra i{display:block;width:40%;height:100%;border-radius:3px;background:#EA4918;animation:cc-corre 1s ease-in-out infinite}
+      @keyframes cc-pulso{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+      @keyframes cc-pula{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-7px);opacity:1}}
+      @keyframes cc-surge{from{opacity:0}to{opacity:1}}
+      @keyframes cc-corre{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+      @media (prefers-reduced-motion:reduce){.cc-logo,.cc-pontos i,.cc-barra i{animation:none}.cc-pontos i{opacity:.8}.cc-barra i{width:100%;opacity:.6}#cria-abertura{transition:none}}
+    </style>
   <meta property="og:title" content="Cria Social Club | Seu Estúdio Criativo">
   <meta name="twitter:title" content="Cria Social Club | Seu Estúdio Criativo">
   <meta property="og:description" content="Da ideia ao publicado: organize, planeje e crie conteúdo para redes sociais em um só lugar.">
@@ -92,6 +146,11 @@
 </head>
 
   <body>
+    <!-- Abertura instantânea: HTML e CSS puros, sem JS. Fica por cima até o app
+         ter a primeira tela de verdade (quem tira é src/components/carregando/abertura.ts). -->
+    <div id="cria-abertura" class="cc" role="status" aria-label="Carregando o Cria">
+      <div class="cc-miolo"><span class="cc-logo"></span><span class="cc-pontos"><i></i><i></i><i></i></span></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

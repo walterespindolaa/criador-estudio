@@ -36,6 +36,12 @@ export function AvisosDoApp() {
     setPedindo(false);
   };
 
+  // Walter, 29/12/2026: no Android ainda não há push do servidor (falta o
+  // Firebase), só os avisos que o próprio aparelho agenda. O texto prometia
+  // "tudo que chega no sino" e não entregava.
+  const oQueAvisa = plataformaDoApp() === "android"
+    ? "O Cria avisa do post de hoje e do que espera aprovação."
+    : "O Cria avisa do post de hoje, do que espera aprovação e de tudo que chega no sino.";
   const ajustes = plataformaDoApp() === "android" ? "Configurações do Android, em Apps, Cria, Notificações" : "Ajustes do iPhone, em Cria, Notificações";
 
   return (
@@ -45,8 +51,8 @@ export function AvisosDoApp() {
         <div className="min-w-0 flex-1">
           <p className="text-[13.5px] font-display font-bold text-foreground">Avisos do dia</p>
           <p className="text-[12.5px] font-body text-muted-foreground leading-relaxed mt-1">
-            {estado === "ligado" && "Ligados. O Cria avisa do post de hoje, do que espera aprovação e de tudo que chega no sino."}
-            {estado === "pedir" && "O Cria avisa do post de hoje, do que espera aprovação e de tudo que chega no sino."}
+            {estado === "ligado" && `Ligados. ${oQueAvisa}`}
+            {estado === "pedir" && oQueAvisa}
             {estado === "negado" && `Desligados. Pra ligar, abra ${ajustes}.`}
             {estado === "carregando" && "Conferindo..."}
           </p>

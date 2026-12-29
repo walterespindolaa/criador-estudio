@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useProfile } from "@/hooks/useProfile";
 import { useAcaoAdminCriakut, useAcaoComunidade, useBaseCriakut, useComunidade, useComunidades, useComunidadesParecidas, useMeuPerfilCriakut, useTopico } from "@/hooks/useCriakut";
 import { PUBLICOS, nomeFuncao, quandoFoi, type AutorMini, type ComunidadeItem, type PublicoComunidade } from "@/lib/criakut";
-import { Avatar, DenunciarDialog, SeloDestaque } from "./Pecas";
+import { Avatar, DenunciarDialog, SeloDestaque, chipTom } from "./Pecas";
 import { CapaComunidade, EscolherTemaComunidade, palpiteTema, temaComunidade } from "./CapaComunidade";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +72,7 @@ function Lista({ onAbrir }: { onAbrir: (slug: string) => void }) {
         <div className="flex flex-wrap gap-1.5">
           {([["todas", "Todas"], ["minhas", "Minhas"], ...PUBLICOS.filter((p) => p.valor !== "todos" && publicosVistos.has(p.valor)).map((p) => [p.valor, `Pra ${p.nome.toLowerCase()}`])] as [typeof filtro, string][]).map(([k, n]) => (
             <button key={k} type="button" onClick={() => setFiltro(k)}
-              className={cn("rounded-full border px-3 py-1 text-[0.78125rem] font-semibold", filtro === k ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>{n}</button>
+              className={chipTom(filtro === k)}>{n}</button>
           ))}
         </div>
       </div>
@@ -99,7 +99,7 @@ function Lista({ onAbrir }: { onAbrir: (slug: string) => void }) {
                   <span>{x.membros} {x.membros === 1 ? "membro" : "membros"} · {x.topicos} {x.topicos === 1 ? "tópico" : "tópicos"}</span>
                   <span className="flex items-center gap-2">
                     {admin && <button type="button" className="hover:text-foreground" onClick={() => setEditando(x)}>editar</button>}
-                    {x.sou_membro && <span className="rounded-full bg-foreground px-2.5 py-0.5 text-[0.6875rem] font-semibold text-background">Você está</span>}
+                    {x.sou_membro && <span className="tom-forte rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold">Você está</span>}
                   </span>
                 </div>
               </div>
@@ -253,7 +253,7 @@ function Dentro({ slug, onVoltar, onTopico }: { slug: string; onVoltar: () => vo
   const semPagina = !meu.isLoading && !meu.data;
   return (
     <div>
-      <button type="button" onClick={onVoltar} className="mb-3 inline-flex items-center gap-1 text-[0.8125rem] font-bold"><ArrowLeft className="h-4 w-4" /> comunidades</button>
+      <button type="button" onClick={onVoltar} className="-ml-1 mb-1 inline-flex min-h-[44px] items-center gap-1 px-1 text-[0.8125rem] font-bold"><ArrowLeft className="h-4 w-4" /> comunidades</button>
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <aside className="space-y-4">
           <div className={cn(card, "text-center")}>
@@ -346,7 +346,7 @@ function Topico({ id, onVoltar }: { id: string; onVoltar: () => void }) {
   };
   return (
     <div className="mx-auto max-w-3xl">
-      <button type="button" onClick={onVoltar} className="mb-3 inline-flex items-center gap-1 text-[0.8125rem] font-bold"><ArrowLeft className="h-4 w-4" /> <CapaComunidade tema={t.comunidade.emoji} forma="mini" className="h-6 w-6 rounded-md" /> {t.comunidade.nome}</button>
+      <button type="button" onClick={onVoltar} className="-ml-1 mb-1 inline-flex min-h-[44px] items-center gap-1 px-1 text-[0.8125rem] font-bold"><ArrowLeft className="h-4 w-4" /> <CapaComunidade tema={t.comunidade.emoji} forma="mini" className="h-6 w-6 rounded-md" /> {t.comunidade.nome}</button>
       <div className={card}>
         <h1 className="font-display text-[1.5rem] font-bold leading-snug">{t.fixo && <Pin className="mr-1 inline h-4 w-4 text-violet-600" />}{t.titulo}</h1>
         <div className="mt-3 grid grid-cols-[auto_1fr] gap-2.5">
@@ -354,11 +354,11 @@ function Topico({ id, onVoltar }: { id: string; onVoltar: () => void }) {
           <div className="min-w-0">
             <p className="text-[0.78125rem]"><NomeAutor autor={t.autor} /> <span className="text-muted-foreground">· {quandoFoi(t.criado_em)}</span></p>
             {t.texto && <p className="mt-1 whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed">{t.texto}</p>}
-            <div className="mt-1.5 flex gap-3 text-[0.71875rem] text-muted-foreground">
-              {(t.meu || souAdmin) && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={async () => { if (await confirmar({ titulo: "Apagar esse tópico e as respostas dele?", acao: "Apagar" })) acao.mutate({ tipo: "apagar", alvo: "topico", id: t.id }, { onSuccess: onVoltar }); }}><Trash2 className="h-3 w-3" /> apagar</button>}
-              {!t.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "topico", id: t.id, autor: t.autor })}><Flag className="h-3 w-3" /> denunciar</button>}
-              {souAdmin && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => admin.mutate({ tipo: "fixar", topico: t.id, fixo: !t.fixo })}><Pin className="h-3 w-3" /> {t.fixo ? "desafixar" : "fixar"}</button>}
-              {souAdmin && t.oculto && <button type="button" className="text-red-600" onClick={() => admin.mutate({ tipo: "moderar", qual: "topico", alvo: t.id, ocultar: false })}>reexibir</button>}
+            <div className="-ml-1.5 flex flex-wrap gap-x-2 text-[0.8125rem] text-muted-foreground">
+              {(t.meu || souAdmin) && <button type="button" className="inline-flex min-h-[44px] items-center gap-1.5 px-1.5 hover:text-foreground" onClick={async () => { if (await confirmar({ titulo: "Apagar esse tópico e as respostas dele?", acao: "Apagar" })) acao.mutate({ tipo: "apagar", alvo: "topico", id: t.id }, { onSuccess: onVoltar }); }}><Trash2 className="h-3.5 w-3.5" /> apagar</button>}
+              {!t.meu && <button type="button" className="inline-flex min-h-[44px] items-center gap-1.5 px-1.5 hover:text-foreground" onClick={() => setDenuncia({ tipo: "topico", id: t.id, autor: t.autor })}><Flag className="h-3.5 w-3.5" /> denunciar</button>}
+              {souAdmin && <button type="button" className="inline-flex min-h-[44px] items-center gap-1.5 px-1.5 hover:text-foreground" onClick={() => admin.mutate({ tipo: "fixar", topico: t.id, fixo: !t.fixo })}><Pin className="h-3.5 w-3.5" /> {t.fixo ? "desafixar" : "fixar"}</button>}
+              {souAdmin && t.oculto && <button type="button" className="inline-flex min-h-[44px] items-center px-1.5 text-red-600" onClick={() => admin.mutate({ tipo: "moderar", qual: "topico", alvo: t.id, ocultar: false })}>reexibir</button>}
             </div>
           </div>
         </div>
@@ -372,10 +372,10 @@ function Topico({ id, onVoltar }: { id: string; onVoltar: () => void }) {
             <div className="min-w-0">
               <p className="text-[0.78125rem]"><NomeAutor autor={r.autor} /> <span className="text-muted-foreground">· {quandoFoi(r.criado_em)}</span>{r.oculto && <span className="ml-1 text-[0.625rem] font-bold text-red-600">OCULTA</span>}</p>
               <p className="mt-0.5 whitespace-pre-wrap break-words text-[0.84375rem] leading-relaxed">{r.texto}</p>
-              <div className="mt-1 flex gap-3 text-[0.71875rem] text-muted-foreground">
-                {(r.meu || souAdmin) && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={async () => { if (await confirmar({ titulo: "Apagar essa resposta?", acao: "Apagar" })) acao.mutate({ tipo: "apagar", alvo: "resposta", id: r.id }); }}><Trash2 className="h-3 w-3" /> apagar</button>}
-                {!r.meu && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDenuncia({ tipo: "resposta", id: r.id, autor: r.autor })}><Flag className="h-3 w-3" /> denunciar</button>}
-                {souAdmin && r.oculto && <button type="button" className="text-red-600" onClick={() => admin.mutate({ tipo: "moderar", qual: "resposta", alvo: r.id, ocultar: false })}>reexibir</button>}
+              <div className="-ml-1.5 flex flex-wrap gap-x-2 text-[0.8125rem] text-muted-foreground">
+                {(r.meu || souAdmin) && <button type="button" className="inline-flex min-h-[44px] items-center gap-1.5 px-1.5 hover:text-foreground" onClick={async () => { if (await confirmar({ titulo: "Apagar essa resposta?", acao: "Apagar" })) acao.mutate({ tipo: "apagar", alvo: "resposta", id: r.id }); }}><Trash2 className="h-3.5 w-3.5" /> apagar</button>}
+                {!r.meu && <button type="button" className="inline-flex min-h-[44px] items-center gap-1.5 px-1.5 hover:text-foreground" onClick={() => setDenuncia({ tipo: "resposta", id: r.id, autor: r.autor })}><Flag className="h-3.5 w-3.5" /> denunciar</button>}
+                {souAdmin && r.oculto && <button type="button" className="inline-flex min-h-[44px] items-center px-1.5 text-red-600" onClick={() => admin.mutate({ tipo: "moderar", qual: "resposta", alvo: r.id, ocultar: false })}>reexibir</button>}
               </div>
             </div>
           </div>
@@ -394,7 +394,8 @@ function Topico({ id, onVoltar }: { id: string; onVoltar: () => void }) {
           </div>
         )}
       </div>
-      <DenunciarDialog alvo={denuncia} onClose={() => setDenuncia(null)} />
+      {/* Bloqueou pela denúncia: o tópico some pra ela, então volta pra comunidade. */}
+      <DenunciarDialog alvo={denuncia} onClose={() => setDenuncia(null)} onBloqueou={onVoltar} />
     </div>
   );
 }

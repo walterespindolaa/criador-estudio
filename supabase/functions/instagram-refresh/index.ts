@@ -9,6 +9,38 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const REFRESH_WINDOW_DAYS = 10;
 
+type Conexao = { id: string; access_token: string | null; user_id: string | null; crm_client_id: string | null; username: string | null };
+
+/* TOKEN MORTO AVISA ALGUÉM (Walter, 29/12/2026). A conexão virava
+   needs_reconnect em silêncio: a pessoa só descobria quando o post agendado não
+   saía ou os Insights paravam. Agora entra um aviso no sino, com o link da tela
+   onde se reconecta. Uma vez só: a conexão marcada sai da fila deste robô (o
+   filtro needs_reconnect = false lá embaixo) e só volta depois de reconectar.
+   Roda às 3h30, dentro do silêncio da noite, então fica no sino sem push.
+   Aviso nunca derruba a renovação das outras conexões. */
+// deno-lint-ignore no-explicit-any
+async function avisarReconectar(admin: any, c: Conexao) {
+  try {
+    if (!c.user_id) return;
+    // "Meu perfil" da social mídia é uma conta sem login: quem lê o sino é a dona.
+    const { data: perfil } = await admin.from('profiles').select('perfil_de').eq('id', c.user_id).maybeSingle();
+    const quem = (perfil as { perfil_de?: string | null } | null)?.perfil_de ?? c.user_id;
+    // Conexão de cliente (Cria Post) reconecta nos posts dele (convite do Instagram); a própria, em Conexões.
+    const link = c.crm_client_id ? `/socialmidia/clientes/${c.crm_client_id}/posts` : '/app/configuracoes?aba=conexoes';
+    const conta = c.username ? `@${c.username}` : 'Seu Instagram';
+    const { data: ja } = await admin.from('notifications').select('id')
+      .eq('user_id', quem).eq('type', 'instagram_reconectar').eq('link', link).eq('read', false).limit(1);
+    if ((ja ?? []).length) return;
+    await admin.from('notifications').insert({
+      user_id: quem, type: 'instagram_reconectar', read: false, link,
+      title: 'Reconecte o Instagram',
+      description: `${conta} perdeu a conexão com o Cria. Insights e posts agendados ficam parados até reconectar.`,
+    } as never);
+  } catch (e) {
+    console.error('[instagram-refresh] aviso de reconectar falhou', c.id, String(e));
+  }
+}
+
 Deno.serve(async (req) => {
   // Auth interna: só o cron (com o segredo) pode disparar.
   const secret = req.headers.get('x-internal-secret');
@@ -35,7 +67,7 @@ Deno.serve(async (req) => {
     // Conexões que expiram na janela (ou sem data conhecida), renova todas.
     const { data: conns, error } = await admin
       .from('social_connections')
-      .select('id, access_token, token_expires_at')
+      .select('id, access_token, token_expires_at, user_id, crm_client_id, username')
       .eq('provider', 'instagram')
       // Token já marcado como morto sai da fila: só volta quando a pessoa
       // reconectar (o instagram-oauth zera a marca).
@@ -51,7 +83,7 @@ Deno.serve(async (req) => {
     let refreshed = 0;
     let failed = 0;
     let dead = 0; // tokens em falha DEFINITIVA (400/401/403): não adianta re-tentar.
-    for (const c of (conns ?? []) as Array<{ id: string; access_token: string | null }>) {
+    for (const c of (conns ?? []) as Array<Conexao>) {
       if (!c.access_token) continue;
       try {
         const r = await fetch(
@@ -72,6 +104,7 @@ Deno.serve(async (req) => {
             dead++;
             await admin.from('social_connections')
               .update({ needs_reconnect: true } as never).eq('id', c.id);
+            await avisarReconectar(admin, c);
           }
           failed++;
           continue;

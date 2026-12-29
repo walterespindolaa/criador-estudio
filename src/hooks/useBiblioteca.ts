@@ -73,7 +73,18 @@ export function useBibliotecaExtra() {
         if (error) throw error;
       }
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: favKey }),
+    /* A estrela acende NA HORA (Walter, 29/12/2026: "rápido e fluido"). Antes
+       esperava o banco responder e a lista só reordenava depois; se der erro,
+       volta como estava. */
+    onMutate: async ({ tipo, id, ligado }) => {
+      await qc.cancelQueries({ queryKey: favKey });
+      const antes = qc.getQueryData<{ item_type: string; item_id: string }[]>(favKey);
+      qc.setQueryData<{ item_type: string; item_id: string }[]>(favKey, (l = []) =>
+        ligado ? l.filter((f) => !(f.item_type === tipo && f.item_id === id)) : [...l, { item_type: tipo, item_id: id }]);
+      return { antes };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.antes) qc.setQueryData(favKey, ctx.antes); },
+    onSettled: () => qc.invalidateQueries({ queryKey: favKey }),
   });
 
   /** Soma um uso. Nunca derruba a ação principal (copiar, mandar pro post). */

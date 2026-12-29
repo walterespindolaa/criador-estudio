@@ -27,6 +27,9 @@ import {
   COR, FORMAS, TelaOnb, TopoOnb, TituloOnb, BotaoOnb, MicroOnb, Bicho, SeloPicotado,
   estiloMarcado, campoOnb, rotuloOnb,
 } from "@/components/onboarding/Pecas";
+import { CartaoAvisos } from "@/components/onboarding/CartaoAvisos";
+import { guardarFotoDoRascunho, lerFotoDoRascunho, limparFotoDoRascunho } from "@/components/onboarding/rascunho";
+import { ehAppNativo } from "@/lib/nativo";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ONBOARDING DO CRIADOR v3 (24/10/2026, mockup aprovado pelo Walter)
@@ -197,18 +200,39 @@ const Onboarding = () => {
   const [lembrete, setLembrete] = useState<boolean>((rascunho?.lembrete as boolean) ?? true);
   const [sobre, setSobre] = useState<string>((rascunho?.sobre as string) ?? "");
   const [respostasBrandbook, setRespostasBrandbook] = useState(0);
-  const [primeiraIdeia, setPrimeiraIdeia] = useState("");
+  /* FOTO E PRIMEIRA IDEIA SOBREVIVEM A RECARREGAR (Walter, 29/12/2026). O
+     rascunho parava de gravar na tela da fala: quem recarregava na tela da
+     ideia ou no fim perdia o que tinha escrito, e a foto se perdia em qualquer
+     tela (só existia na memória). Agora a ideia entra no rascunho e a foto fica
+     guardada à parte (components/onboarding/rascunho). `ideiaGuardada` lembra o
+     texto que já foi pro banco, pra voltar na tela não gravar a ideia de novo. */
+  const [primeiraIdeia, setPrimeiraIdeia] = useState((rascunho?.primeiraIdeia as string) ?? "");
+  const [ideiaGuardada, setIdeiaGuardada] = useState((rascunho?.ideiaGuardada as string) ?? "");
   const [ideiaSugerida, setIdeiaSugerida] = useState(0);
   const [guardandoIdeia, setGuardandoIdeia] = useState(false);
+  /* WHATSAPP SÓ UMA VEZ (Walter, 29/12/2026). O cadastro já pergunta o WhatsApp
+     (e grava em profiles.phone). Quem respondeu lá não vê a pergunta de novo
+     aqui: sobra só a cidade. */
+  const whatsDoCadastro = !ehMeuPerfil && (
+    !!(user?.user_metadata as { whatsapp?: string } | undefined)?.whatsapp
+    || !!(perfilDaSessao as { phone?: string | null } | null)?.phone
+  );
   const { data: igConexao } = useSocialConnection();
   const igConectado = !!igConexao || voltouDoInstagram;
 
   // Nome já veio do cadastro: não pedir de novo.
   useEffect(() => {
     if (name.trim()) return;
+    /* "Criador" NÃO É NOME (Walter, 29/12/2026). Conta criada com a Apple nasce
+       com o nome padrão "Criador" no perfil (handle_new_user), porque a Apple
+       manda o nome depois, só nos metadados. O perfil ganhava a preferência e a
+       tela dizia "Oi, Criador!". Agora o padrão é ignorado: vale o nome dos
+       metadados (Apple, Google ou cadastro) e, sem nenhum, o campo fica vazio. */
+    const deVerdade = (n?: string | null) => { const x = n?.trim(); return x && x.toLowerCase() !== "criador" ? x : undefined; };
+    const meta = user?.user_metadata as { name?: string; full_name?: string } | undefined;
     const doCadastro = ehMeuPerfil
-      ? meuPerfil?.name?.trim()
-      : (perfilDaSessao?.name?.trim() || (user?.user_metadata?.name as string | undefined)?.trim());
+      ? deVerdade(meuPerfil?.name)
+      : (deVerdade(perfilDaSessao?.name) || deVerdade(meta?.name) || deVerdade(meta?.full_name));
     if (doCadastro) setName(doCadastro);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, ehMeuPerfil, meuPerfil?.name, perfilDaSessao?.name]);
@@ -220,11 +244,12 @@ const Onboarding = () => {
   }, []);
 
   useEffect(() => {
-    if (!donoId || step > TELA_FALA) return;
+    if (!donoId) return;
     try {
-      localStorage.setItem(chaveRascunho, JSON.stringify({ step, name, handle, telefone, cidade, niches, platforms, objetivos, tom, weeklyGoal, lembrete, sobre }));
+      // A tela guardada para na fala: dali em diante a IA já trabalhou (ver stepInicial).
+      localStorage.setItem(chaveRascunho, JSON.stringify({ step: Math.min(step, TELA_FALA), name, handle, telefone, cidade, niches, platforms, objetivos, tom, weeklyGoal, lembrete, sobre, primeiraIdeia, ideiaGuardada }));
     } catch { /* modo privado */ }
-  }, [donoId, chaveRascunho, step, name, handle, telefone, cidade, niches, platforms, objetivos, tom, weeklyGoal, lembrete, sobre]);
+  }, [donoId, chaveRascunho, step, name, handle, telefone, cidade, niches, platforms, objetivos, tom, weeklyGoal, lembrete, sobre, primeiraIdeia, ideiaGuardada]);
 
   const conectarInstagramAgora = () => {
     void connectInstagram(null, `/onboarding?step=${step}`, ehMeuPerfil ? donoId : null);
@@ -239,6 +264,15 @@ const Onboarding = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const primeiroNome = name.trim().split(" ")[0] ?? "";
   const initial = name.trim().charAt(0).toUpperCase() || "C";
+
+  // Foto escolhida antes de recarregar volta do rascunho (29/12/2026).
+  useEffect(() => {
+    if (!donoId) return;
+    const guardada = lerFotoDoRascunho(chaveRascunho);
+    if (!guardada) return;
+    setAvatarFile((atual) => atual ?? guardada);
+    setAvatarPreview((atual) => atual ?? URL.createObjectURL(guardada));
+  }, [donoId, chaveRascunho]);
 
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const [rawImageSrc, setRawImageSrc] = useState<string | null>(null);
@@ -260,6 +294,7 @@ const Onboarding = () => {
   const handleAvatarCropped = (croppedBlob: Blob) => {
     const cropped = new File([croppedBlob], "avatar.jpg", { type: "image/jpeg" });
     setAvatarFile(cropped);
+    guardarFotoDoRascunho(chaveRascunho, croppedBlob);
     setAvatarPreview((prev) => {
       if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
       return URL.createObjectURL(croppedBlob);
@@ -544,6 +579,8 @@ const Onboarding = () => {
   const guardarIdeia = async () => {
     const texto = sanitizeText(primeiraIdeia.trim());
     if (!texto) { goNext(); return; }
+    // Já foi pro banco antes de recarregar ou de voltar na tela: não grava de novo.
+    if (texto === ideiaGuardada) { goNext(); return; }
     if (!donoId) return;
     setGuardandoIdeia(true);
     const titulo = texto.length > 120 ? `${texto.slice(0, 117).trimEnd()}...` : texto;
@@ -552,6 +589,7 @@ const Onboarding = () => {
     } as never);
     setGuardandoIdeia(false);
     if (error) { toast.error("Não consegui guardar a ideia. Tenta de novo?"); return; }
+    setIdeiaGuardada(texto);
     goNext();
   };
 
@@ -581,6 +619,19 @@ const Onboarding = () => {
     } as never).select("id").single();
     if (error || !post) { console.warn("[onboarding] post de amanhã não criou", error?.message); return; }
     await supabase.from("ideas").update({ promoted_to_post_id: (post as { id: string }).id } as never).eq("id", ideia.id);
+    /* App de loja (Walter, 29/12/2026): o aviso das 9h é marcado quando o app
+       abre, e este post nasce depois disso. Sem marcar agora, "te aviso amanhã
+       às 9h" só valia pra quem reabrisse o app antes. Só marca se a pessoa já
+       ligou os avisos: aqui não é lugar de disparar o pedido do sistema. */
+    if (ehAppNativo()) {
+      try {
+        const { LocalNotifications } = await import("@capacitor/local-notifications");
+        if ((await LocalNotifications.checkPermissions()).display === "granted") {
+          const { marcarAvisos } = await import("@/lib/avisosNativos");
+          await marcarAvisos([{ id: (post as { id: string }).id, title: ideia.title, platform: rede, scheduled_date: amanhaISO(), status: "ideia" }]);
+        }
+      } catch { /* sem plugin ou sem permissão: o app marca na próxima abertura */ }
+    }
   };
   const enterApp = async () => {
     if (entrando) return;
@@ -598,6 +649,7 @@ const Onboarding = () => {
     await qc.invalidateQueries();
     if (!ehMeuPerfil) track("StartTrial", { content_name: "onboarding_complete" });
     try { localStorage.removeItem(chaveRascunho); } catch { /* ok */ }
+    limparFotoDoRascunho(chaveRascunho);
     /* CAI NO INÍCIO (24/10/2026). Antes caía em Ideias e a pessoa não via os
        Primeiros passos nem os selos 002 e 003 que a tela final acabou de
        prometer. O tour fica pra depois nesta sessão: o painel já guia. */
@@ -737,7 +789,7 @@ const Onboarding = () => {
             <div className="mt-6 flex flex-col gap-3.5">
               <div>
                 <label className={rotuloOnb} htmlFor="onb-nome">Como a gente te chama?</label>
-                <input id="onb-nome" className={campoOnb} value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome ou apelido" maxLength={60} autoComplete="given-name" />
+                <input id="onb-nome" className={campoOnb} value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome ou apelido" maxLength={60} autoComplete="given-name" autoCapitalize="words" enterKeyHint="done" />
               </div>
 
               <div className="flex items-center gap-3 rounded-[20px] border-2 p-3.5" style={{ background: COR.papel, borderColor: igConectado ? COR.verde : COR.borda }}>
@@ -758,20 +810,22 @@ const Onboarding = () => {
                   <label className={rotuloOnb} htmlFor="onb-arroba">Ou só o seu @ por enquanto</label>
                   <div className="relative">
                     <AtSign className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: COR.apagado }} />
-                    <input id="onb-arroba" className={`${campoOnb} pl-10`} value={handle} onChange={(e) => setHandle(e.target.value.replace(/^@/, ""))} placeholder="seuperfil" maxLength={40} autoCapitalize="none" />
+                    <input id="onb-arroba" className={`${campoOnb} pl-10`} value={handle} onChange={(e) => setHandle(e.target.value.replace(/^@/, ""))} placeholder="seuperfil" maxLength={40} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" />
                   </div>
                 </div>
               )}
 
               <button type="button" onClick={() => setMaisAberto((v) => !v)} aria-expanded={maisAberto} className="flex min-h-11 items-center gap-1.5 text-left text-[0.84375rem] font-semibold" style={{ color: "#4A463D" }}>
                 <ChevronDown className={`h-4 w-4 transition-transform ${maisAberto ? "rotate-180" : ""}`} strokeWidth={2.6} />
-                WhatsApp e cidade (opcional)
+                {whatsDoCadastro ? "Sua cidade (opcional)" : "WhatsApp e cidade (opcional)"}
               </button>
               {maisAberto && (
                 /* Abre já à vista: antes os campos nasciam escondidos atrás do botão. */
                 <div className="flex gap-2.5" ref={maisRef}>
-                  <input className={campoOnb} style={{ flex: 1.2 }} value={telefone} onChange={(e) => setTelefone(mascararTelefone(e.target.value))} inputMode="tel" placeholder="(47) 99999-0000" aria-label="WhatsApp" maxLength={16} />
-                  <input className={campoOnb} style={{ flex: 1 }} value={cidade} onChange={(e) => setCidade(e.target.value)} placeholder="Itajaí, SC" aria-label="Cidade" maxLength={80} />
+                  {!whatsDoCadastro && (
+                    <input className={campoOnb} style={{ flex: 1.2 }} value={telefone} onChange={(e) => setTelefone(mascararTelefone(e.target.value))} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(47) 99999-0000" aria-label="WhatsApp" maxLength={16} />
+                  )}
+                  <input className={campoOnb} style={{ flex: 1 }} value={cidade} onChange={(e) => setCidade(e.target.value)} placeholder="Itajaí, SC" aria-label="Cidade" maxLength={80} autoComplete="address-level2" autoCapitalize="words" />
                 </div>
               )}
             </div>
@@ -1068,6 +1122,15 @@ const Onboarding = () => {
                   {postAmanha && <Check className="h-3.5 w-3.5" style={{ color: COR.papel }} strokeWidth={3.5} />}
                 </span>
               </button>
+            )}
+
+            {/* Convite pros avisos (29/12/2026): explica antes de o sistema
+                perguntar. Dá pra seguir sem ligar. Meu perfil fica de fora: os
+                avisos são da conta da social mídia, não do perfil. */}
+            {setupDone && !ehMeuPerfil && (
+              <CartaoAvisos
+                titulo={postAmanha && todasIdeias.length > 0 ? "Te aviso amanhã às 9h" : "Te aviso no dia do post"}
+                texto={postAmanha && todasIdeias.length > 0 ? "Um lembrete do seu 1º post, direto no celular." : "Um lembrete de manhã quando tiver post marcado."} />
             )}
 
             {/* O brandbook já começou: mostra quanto, e que o resto fica nos

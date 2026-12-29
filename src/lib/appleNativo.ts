@@ -47,5 +47,13 @@ export async function entrarComAppleNoApp(): Promise<ResultadoApple> {
   if (nome && !data.user?.user_metadata?.name) {
     await supabase.auth.updateUser({ data: { name: nome, full_name: nome } });
   }
+  /* Walter, 29/12/2026: a conta criada com a Apple nascia chamada "Criador". O
+     perfil é criado pelo banco na hora do cadastro (handle_new_user), antes de
+     o nome da Apple chegar, e fica com o padrão. Aqui o nome de verdade entra no
+     perfil, mas só por cima do padrão: nome que a pessoa já escolheu não muda.
+     Se falhar, o onboarding ainda preenche pelos metadados. */
+  if (nome && data.user?.id) {
+    try { await supabase.from("profiles").update({ name: nome }).eq("id", data.user.id).eq("name", "Criador"); } catch { /* segue */ }
+  }
   return { ok: true, cancelado: false };
 }

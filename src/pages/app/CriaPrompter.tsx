@@ -25,6 +25,10 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { usePosts, type Post } from "@/hooks/usePosts";
+import { tomVars } from "@/lib/visualCriador";
+import { FORMAT_LABELS, normalizarFormato } from "@/lib/constants";
+import { formatColorVars, FORMAT_CHIP_SOFT_CLASS } from "@/lib/format-colors";
+import { CaixaVazia, CartaoEsqueleto, ROTULO, segmento } from "@/components/plano/pecas";
 import {
   usePrompterScripts, useSavePrompterScript, useDeletePrompterScript,
   useRenamePrompterFolder, useDeletePrompterFolder, useSendPostToPrompter,
@@ -37,6 +41,14 @@ import {
    "Na fase Produzindo" espelha a coluna do Criando (status = gravando) e
    transforma o post em roteiro com 1 toque, sempre na versão mais recente.
    A trava de plano mora na rota (App.tsx → UpgradeGate feature="prompter").
+
+   LAPIDADA DA LISTA (Walter, 29/12/2026, com print do iPhone: "ajustar essas
+   partes"). No print, o "Novo roteiro" saía verde escuro numa tela rosa e as
+   três abas quebravam em duas linhas. Agora o botão e as abas usam a cor do
+   Mundo CRIA, as abas são três colunas iguais numa linha só (nome curto no
+   celular), os cartões seguem o padrão (borda fina, canto de 22px, botões de
+   44px) e o carregamento mostra o formato dos cartões. Só a lista mudou: o
+   player e a gravação ficaram como estavam.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const SOURCE_LABEL: Record<PrompterScript["source"], string | null> = {
@@ -62,7 +74,7 @@ type EditorState = { open: false } | { open: true; id?: string; title: string; s
 export default function CriaPrompter() {
   const navigate = useNavigate();
   const { data: scripts = [], isLoading } = usePrompterScripts();
-  const { posts, updatePost, deletePost } = usePosts();
+  const { posts, isLoading: carregandoPosts, updatePost, deletePost } = usePosts();
   const { user } = useAuth();
   const saveMut = useSavePrompterScript();
   const delMut = useDeletePrompterScript();
@@ -82,7 +94,6 @@ export default function CriaPrompter() {
     () => Array.from(new Set(scripts.map((s) => s.folder).filter(Boolean))).sort() as string[],
     [scripts],
   );
-  const visible = curFolder === "all" ? scripts : scripts.filter((s) => s.folder === curFolder);
   const producing = useMemo(() => posts.filter((p) => p.status === "gravando"), [posts]);
 
   const gravar = (id: string) => navigate(`/app/prompter/gravar/${id}`);
@@ -212,11 +223,11 @@ export default function CriaPrompter() {
 
   const seloPrazo = (iso: string | null) => {
     const d = diasAte(iso);
-    if (d === null) return <span className="text-[0.71875rem] font-body font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">sem data pra postar</span>;
+    if (d === null) return <span className="text-[0.75rem] font-body font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">sem data pra postar</span>;
     const texto = d < 0 ? `era pra ${dataCurta(iso!)}` : d === 0 ? "posta hoje" : d === 1 ? "posta amanhã" : `posta ${dataCurta(iso!)}`;
     return (
-      <span className={cn("text-[0.71875rem] font-body font-semibold px-2 py-0.5 rounded-full",
-        d <= 2 ? "bg-[#FDE7DF] text-[#9A2E0E]" : "bg-[#E6EEFA] text-[#1F4E9A]")}>{texto}</span>
+      /* Cor da paleta (visualCriador) em vez de hex solto: laranja pro que está em cima da hora, azul pro resto. */
+      <span style={tomVars(d <= 2 ? "laranja" : "azul")} className="tom-claro text-[0.75rem] font-body font-semibold px-2 py-0.5 rounded-full">{texto}</span>
     );
   };
 
@@ -224,15 +235,15 @@ export default function CriaPrompter() {
     const spoken = postToSpokenScript(p);
     const words = wordCount(spoken);
     return (
-      <div key={p.id} className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-2">
+      <div key={p.id} className="bg-card border border-border rounded-[22px] p-4 flex flex-col gap-2">
         <div className="flex items-center gap-1.5 flex-wrap">
           {p.format && (
-            <span className="text-[0.65625rem] font-body font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary">{p.format}</span>
+            <span style={formatColorVars(p.format)} className={cn("text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full", FORMAT_CHIP_SOFT_CLASS)}>{FORMAT_LABELS[normalizarFormato(p.format)] ?? p.format}</span>
           )}
           {seloPrazo(p.scheduled_date)}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Mais ações">
+              <button className="ml-auto -mr-2 -my-1.5 grid h-11 w-11 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Mais ações">
                 <MoreHorizontal className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
@@ -255,25 +266,25 @@ export default function CriaPrompter() {
         <p className="text-[0.8125rem] font-body text-muted-foreground leading-relaxed line-clamp-2">
           {spoken ? spoken.replace(/\*\*/g, "") : "Sem roteiro ainda: preencha gancho e roteiro no post."}
         </p>
-        <p className="text-[0.71875rem] font-body text-muted-foreground">
+        <p className="text-[0.75rem] font-body text-muted-foreground">
           Criado em {criadoEm(p.created_at)}{spoken ? ` · ${words} palavras · ~${minutos(words)} min` : " · roteiro vazio"}
         </p>
         <div className="mt-auto pt-2.5 border-t border-border/60 flex items-center gap-2 flex-wrap">
           {gravado ? (
             <>
-              <span className="text-[0.78125rem] font-body font-semibold text-primary inline-flex items-center gap-1.5">
+              <span className="min-w-0 text-[0.8125rem] font-body font-semibold text-foreground inline-flex items-center gap-1.5">
                 <Check className="h-3.5 w-3.5" /> Gravado em {criadoEm(gravadosAqui[p.id] ?? p.updated_at)} · está em Pronto
               </span>
-              <Button size="sm" variant="outline" className="ml-auto h-9" onClick={() => desfazerGravado(p)}>Desfazer</Button>
+              <Button variant="outline" className="ml-auto h-11 px-4 text-[0.8125rem] font-bold" onClick={() => desfazerGravado(p)}>Desfazer</Button>
             </>
           ) : (
             <>
-              <Button size="sm" className="h-9" disabled={sendingId === p.id} onClick={() => gravarPost(p)}>
-                {sendingId === p.id ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
+              <Button className="h-11 px-5 text-[0.8125rem] flex-1 sm:flex-none" disabled={sendingId === p.id} onClick={() => gravarPost(p)}>
+                {sendingId === p.id ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Play className="h-4 w-4 mr-1.5" />}
                 Gravar
               </Button>
-              <Button size="sm" variant="outline" className="h-9" disabled={updatePost.isPending} onClick={() => jaGravei(p)}>
-                <Check className="h-3.5 w-3.5 mr-1.5" /> Já gravei
+              <Button variant="outline" className="h-11 px-4 text-[0.8125rem] font-bold flex-1 sm:flex-none" disabled={updatePost.isPending} onClick={() => jaGravei(p)}>
+                <Check className="h-4 w-4 mr-1.5" /> Já gravei
               </Button>
             </>
           )}
@@ -290,15 +301,15 @@ export default function CriaPrompter() {
     const naFila = !!s.na_fila && !s.gravado_em;
     const abrirEditor = () => setEditor({ open: true, id: s.id, title: s.title, script: s.script, folder: s.folder ?? "" });
     return (
-      <div key={s.id} className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-2">
+      <div key={s.id} className="bg-card border border-border rounded-[22px] p-4 flex flex-col gap-2">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[0.65625rem] font-body font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary">{srcLabel ?? "Roteiro"}</span>
-          {s.folder && <span className="text-[0.71875rem] font-body font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground inline-flex items-center gap-1"><FolderOpen className="h-3 w-3" /> {s.folder}</span>}
-          {ctx === "biblioteca" && naFila && <span className="text-[0.71875rem] font-body font-semibold px-2 py-0.5 rounded-full bg-[#FDE7DF] text-[#9A2E0E]">pra gravar</span>}
-          {ctx === "biblioteca" && s.gravado_em && <span className="text-[0.71875rem] font-body font-semibold px-2 py-0.5 rounded-full bg-[#E3F4EA] text-[#13663A]">gravado {criadoEm(s.gravado_em)}</span>}
+          <span className="tom-claro text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full">{srcLabel ?? "Roteiro"}</span>
+          {s.folder && <span className="max-w-[45%] text-[0.75rem] font-body font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground inline-flex items-center gap-1"><FolderOpen className="h-3 w-3 shrink-0" /> <span className="truncate">{s.folder}</span></span>}
+          {ctx === "biblioteca" && naFila && <span style={tomVars("laranja")} className="tom-claro text-[0.75rem] font-body font-semibold px-2 py-0.5 rounded-full">pra gravar</span>}
+          {ctx === "biblioteca" && s.gravado_em && <span style={tomVars("verde")} className="tom-claro text-[0.75rem] font-body font-semibold px-2 py-0.5 rounded-full">gravado {criadoEm(s.gravado_em)}</span>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Mais ações">
+              <button className="ml-auto -mr-2 -my-1.5 grid h-11 w-11 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Mais ações">
                 <MoreHorizontal className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
@@ -331,29 +342,29 @@ export default function CriaPrompter() {
         <p className="text-[0.8125rem] font-body text-muted-foreground leading-relaxed line-clamp-2">
           {s.script.slice(0, 200) || "Roteiro vazio"}
         </p>
-        <p className="text-[0.71875rem] font-body text-muted-foreground">
+        <p className="text-[0.75rem] font-body text-muted-foreground">
           Criado em {criadoEm(s.created_at)} · {words} palavras · ~{minutos(words)} min
         </p>
         <div className="mt-auto pt-2.5 border-t border-border/60 flex items-center gap-2 flex-wrap">
           {ctx === "gravado" ? (
             <>
-              <span className="text-[0.78125rem] font-body font-semibold text-primary inline-flex items-center gap-1.5">
+              <span className="min-w-0 text-[0.8125rem] font-body font-semibold text-foreground inline-flex items-center gap-1.5">
                 <Check className="h-3.5 w-3.5" /> Gravado em {criadoEm(s.gravado_em ?? s.updated_at)}
               </span>
-              <Button size="sm" variant="outline" className="ml-auto h-9" disabled={filaMut.isPending} onClick={() => roteiroPraFila(s)}>Desfazer</Button>
+              <Button variant="outline" className="ml-auto h-11 px-4 text-[0.8125rem] font-bold" disabled={filaMut.isPending} onClick={() => roteiroPraFila(s)}>Desfazer</Button>
             </>
           ) : (
             <>
-              <Button size="sm" className="h-9" onClick={() => gravar(s.id)}>
-                <Play className="h-3.5 w-3.5 mr-1.5" /> Gravar
+              <Button className="h-11 px-5 text-[0.8125rem] flex-1 sm:flex-none" onClick={() => gravar(s.id)}>
+                <Play className="h-4 w-4 mr-1.5" /> Gravar
               </Button>
               {ctx === "fila" ? (
-                <Button size="sm" variant="outline" className="h-9" disabled={filaMut.isPending} onClick={() => roteiroJaGravei(s)}>
-                  <Check className="h-3.5 w-3.5 mr-1.5" /> Já gravei
+                <Button variant="outline" className="h-11 px-4 text-[0.8125rem] font-bold flex-1 sm:flex-none" disabled={filaMut.isPending} onClick={() => roteiroJaGravei(s)}>
+                  <Check className="h-4 w-4 mr-1.5" /> Já gravei
                 </Button>
               ) : (
-                <Button size="sm" variant="outline" className="h-9" onClick={abrirEditor}>
-                  <Pencil className="h-3.5 w-3.5 mr-1.5" /> Editar
+                <Button variant="outline" className="h-11 px-4 text-[0.8125rem] font-bold flex-1 sm:flex-none" onClick={abrirEditor}>
+                  <Pencil className="h-4 w-4 mr-1.5" /> Editar
                 </Button>
               )}
             </>
@@ -364,79 +375,91 @@ export default function CriaPrompter() {
   };
 
   const ABAS = [
-    { k: "gravar" as const, nome: "Pra gravar", n: producing.length + filaRoteiros.length, dica: "Roteiro novo e post na fase Produzindo do Criando entram aqui sozinhos." },
-    { k: "roteiros" as const, nome: "Meus roteiros", n: roteirosAvulsos.length, dica: "Roteiros avulsos, separados por pasta." },
-    { k: "gravados" as const, nome: "Já gravados", n: gravados.length + roteirosGravados.length, dica: "Desfazer devolve pra Pra gravar." },
+    { k: "gravar" as const, nome: "Pra gravar", curto: "Pra gravar", n: producing.length + filaRoteiros.length, dica: "Roteiro novo e post na fase Produzindo do Criando entram aqui sozinhos." },
+    { k: "roteiros" as const, nome: "Meus roteiros", curto: "Roteiros", n: roteirosAvulsos.length, dica: "Roteiros avulsos, separados por pasta." },
+    { k: "gravados" as const, nome: "Já gravados", curto: "Gravados", n: gravados.length + roteirosGravados.length, dica: "Desfazer devolve pra Pra gravar." },
   ];
 
+  const novoRoteiro = () => setEditor({ open: true, title: "", script: "", folder: curFolder === "all" ? "" : curFolder });
+  /* Carregando: três cartões no formato dos que vão chegar, em vez da rodinha. */
+  const esqueleto = (
+    <div role="status" aria-label="Carregando" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <CartaoEsqueleto /><CartaoEsqueleto /><CartaoEsqueleto className="hidden sm:flex" />
+    </div>
+  );
+
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-24 md:pb-0">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}
+      className="pb-24 md:pb-0 flex flex-col gap-4" style={tomVars("rosa")}>
       {/* Header */}
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3">
-          {/* Walter, 04/12/2026: no computador o nome da tela já está na barra de cima; aqui só no celular. */}
-          <div>
-            <TituloTela tom="rosa" icone={Video} titulo="Cria Prompter" className="md:hidden" />
-            <p className="text-[0.8125rem] font-body text-muted-foreground">
-              Teleprompter com comando de voz: o texto segue a sua fala. Grave direto daqui.
-            </p>
-          </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        {/* Walter, 04/12/2026: no computador o nome da tela já está na barra de cima; aqui só no celular. */}
+        <div className="min-w-0">
+          <TituloTela tom="rosa" icone={Video} titulo="Cria Prompter" className="md:hidden" />
+          <p className="text-[0.8125rem] font-body text-muted-foreground mt-1 md:mt-0">
+            Teleprompter com comando de voz: o texto segue a sua fala. Grave direto daqui.
+          </p>
         </div>
-        <Button data-tour="prompter-novo" onClick={() => { setEditor({ open: true, title: "", script: "", folder: curFolder === "all" ? "" : curFolder }); }}>
-          <Plus className="h-4 w-4 mr-1.5" /> Novo roteiro
-        </Button>
+        {/* Walter, 29/12/2026: o botão saía na cor do tema (verde escuro no
+            aparelho dele) numa tela rosa. Agora é a cor cheia do Mundo CRIA,
+            largura toda no celular. */}
+        <button type="button" data-tour="prompter-novo" onClick={novoRoteiro}
+          className="tom-forte h-11 w-full sm:w-auto shrink-0 rounded-full px-5 inline-flex items-center justify-center gap-1.5 text-[0.875rem] font-body font-extrabold transition-opacity hover:opacity-90">
+          <Plus className="h-4 w-4" strokeWidth={2.6} /> Novo roteiro
+        </button>
       </div>
 
-      {/* Abas */}
-      <div data-tour="prompter-abas" role="tablist" aria-label="Seções do Prompter" className="mt-6 flex items-center gap-2 flex-wrap border-b border-border pb-3">
-        {ABAS.map((a) => (
-          <button key={a.k} role="tab" aria-selected={aba === a.k} onClick={() => setAba(a.k)}
-            className={cn("h-10 px-3.5 rounded-full border text-[0.84375rem] font-body font-semibold inline-flex items-center gap-2 transition-colors",
-              aba === a.k ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-foreground/80 hover:text-foreground")}>
-            {a.k === "gravar" ? <Kanban className="h-4 w-4" /> : a.k === "roteiros" ? <FolderOpen className="h-4 w-4" /> : <Check className="h-4 w-4" />}
-            {a.nome}
-            <span className={cn("min-w-[22px] h-[22px] px-1.5 rounded-full grid place-items-center text-[0.71875rem]",
-              aba === a.k ? "bg-white/20" : "bg-muted")}>{a.n}</span>
-          </button>
-        ))}
-        <span className="ml-auto text-[0.78125rem] font-body text-muted-foreground hidden md:inline">{ABAS.find((a) => a.k === aba)?.dica}</span>
+      {/* Abas: três colunas iguais numa linha só. Em 390px sobram 358px de
+          largura; tirando os 2 vãos de 8px, cada aba fica com 114px, e o maior
+          rótulo ("Pra gravar" + contador) ocupa perto de 100px. No print do
+          Walter (29/12/2026) elas eram pílulas do tamanho do texto e a terceira
+          caía pra linha de baixo. */}
+      <div className="flex flex-col gap-2">
+        <div data-tour="prompter-abas" role="tablist" aria-label="Seções do Prompter" className="grid grid-cols-3 gap-2">
+          {ABAS.map((a) => (
+            <button key={a.k} type="button" role="tab" aria-selected={aba === a.k} aria-label={`${a.nome}, ${a.n}`} onClick={() => setAba(a.k)}
+              className={cn(segmento(aba === a.k), "inline-flex items-center justify-center gap-1.5")}>
+              {a.k === "gravar" ? <Kanban className="hidden sm:block h-4 w-4 shrink-0" /> : a.k === "roteiros" ? <FolderOpen className="hidden sm:block h-4 w-4 shrink-0" /> : <Check className="hidden sm:block h-4 w-4 shrink-0" />}
+              <span className="truncate sm:hidden">{a.curto}</span>
+              <span className="truncate hidden sm:inline">{a.nome}</span>
+              <span className={cn("shrink-0 min-w-[20px] h-5 px-1 rounded-full grid place-items-center text-[0.6875rem] tabular-nums",
+                aba === a.k ? "bg-black/10" : "bg-background/70 dark:bg-white/10")}>{a.n > 99 ? "99+" : a.n}</span>
+            </button>
+          ))}
+        </div>
+        <p className="text-[0.8125rem] font-body text-muted-foreground">{ABAS.find((a) => a.k === aba)?.dica}</p>
       </div>
 
       {/* Pra gravar */}
       {aba === "gravar" && (
-        producing.length === 0 && filaRoteiros.length === 0 ? (
-          <div className="mt-6 border border-dashed border-border rounded-2xl py-12 px-6 text-center">
-            <Clapperboard className="h-8 w-8 text-muted-foreground/60 mx-auto mb-3" />
-            <p className="text-sm font-body text-foreground font-medium">Nada pra gravar agora</p>
-            <p className="text-xs font-body text-muted-foreground mt-1 max-w-sm mx-auto leading-relaxed">
-              Roteiro novo que você cria aqui e post do Criando que chega em Produzindo aparecem nesta aba.
-            </p>
-            <div className="mt-4 flex items-center justify-center gap-2 flex-wrap">
-              <Button onClick={() => setEditor({ open: true, title: "", script: "", folder: "" })}><Plus className="h-4 w-4 mr-1.5" /> Novo roteiro</Button>
-              <Button variant="outline" onClick={() => navigate("/app/criando")}>Abrir o Criando</Button>
-            </div>
-          </div>
+        (carregandoPosts || isLoading) && producing.length === 0 && filaRoteiros.length === 0 ? esqueleto
+        : producing.length === 0 && filaRoteiros.length === 0 ? (
+          <CaixaVazia icone={Clapperboard} titulo="Nada pra gravar agora"
+            texto="Roteiro novo que você cria aqui e post do Criando que chega em Produzindo aparecem nesta aba.">
+            <Button className="h-11" onClick={novoRoteiro}><Plus className="h-4 w-4 mr-1.5" /> Novo roteiro</Button>
+            <Button variant="outline" className="h-11" onClick={() => navigate("/app/criando")}>Abrir o Criando</Button>
+          </CaixaVazia>
         ) : (
-          <div data-tour="prompter-lista" className="mt-5 space-y-6">
+          <div data-tour="prompter-lista" className="flex flex-col gap-5">
             {producingOrdenados.com.length > 0 && (
-              <section>
-                <h2 className="text-sm font-display font-bold text-foreground mb-2.5">Com data pra postar <span className="text-xs font-body font-normal text-muted-foreground">· o mais urgente primeiro</span></h2>
+              <section className="flex flex-col gap-2">
+                <h2 className={ROTULO}>Com data pra postar · o mais urgente primeiro</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {producingOrdenados.com.map((p) => cardDoPost(p))}
                 </div>
               </section>
             )}
             {producingOrdenados.sem.length > 0 && (
-              <section>
-                <h2 className="text-sm font-display font-bold text-foreground mb-2.5">Sem data marcada <span className="text-xs font-body font-normal text-muted-foreground">· mais novos primeiro</span></h2>
+              <section className="flex flex-col gap-2">
+                <h2 className={ROTULO}>Sem data marcada · mais novos primeiro</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {producingOrdenados.sem.map((p) => cardDoPost(p))}
                 </div>
               </section>
             )}
             {filaRoteiros.length > 0 && (
-              <section>
-                <h2 className="text-sm font-display font-bold text-foreground mb-2.5">Roteiros avulsos <span className="text-xs font-body font-normal text-muted-foreground">· mais novos primeiro</span></h2>
+              <section className="flex flex-col gap-2">
+                <h2 className={ROTULO}>Roteiros avulsos · mais novos primeiro</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {filaRoteiros.map((r) => cardDoRoteiro(r, "fila"))}
                 </div>
@@ -448,16 +471,12 @@ export default function CriaPrompter() {
 
       {/* Já gravados */}
       {aba === "gravados" && (
-        gravados.length === 0 && roteirosGravados.length === 0 ? (
-          <div className="mt-6 border border-dashed border-border rounded-2xl py-12 px-6 text-center">
-            <Check className="h-8 w-8 text-muted-foreground/60 mx-auto mb-3" />
-            <p className="text-sm font-body text-foreground font-medium">Nada marcado como gravado ainda</p>
-            <p className="text-xs font-body text-muted-foreground mt-1 max-w-sm mx-auto leading-relaxed">
-              Depois de gravar, toca em "Já gravei" no card. Post do Criando anda pra Pronto; roteiro avulso fica listado aqui.
-            </p>
-          </div>
+        (carregandoPosts || isLoading) && gravados.length === 0 && roteirosGravados.length === 0 ? esqueleto
+        : gravados.length === 0 && roteirosGravados.length === 0 ? (
+          <CaixaVazia icone={Check} titulo="Nada marcado como gravado ainda"
+            texto={'Depois de gravar, toque em "Já gravei" no cartão. Post do Criando anda pra Pronto; roteiro avulso fica listado aqui.'} />
         ) : (
-          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {gravados.map((p) => cardDoPost(p, true))}
             {roteirosGravados.map((r) => cardDoRoteiro(r, "gravado"))}
           </div>
@@ -466,75 +485,55 @@ export default function CriaPrompter() {
 
       {/* Meus roteiros */}
       {aba === "roteiros" && (<>
-      <div data-tour="prompter-pastas" className="mt-5 flex items-center gap-2 flex-wrap">
-        <button
-          onClick={() => setCurFolder("all")}
-          className={cn(
-            "px-3.5 h-8 rounded-full text-[0.8125rem] font-body font-medium border transition-colors",
-            curFolder === "all" ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground hover:text-foreground",
-          )}
-        >
-          Todos
-        </button>
-        {foldersAvulsos.map((f) => (
-          <div
-            key={f}
-            className={cn(
-              "flex items-center rounded-full border transition-colors overflow-hidden",
-              curFolder === f ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-muted-foreground",
-            )}
-          >
-            <button onClick={() => setCurFolder(f)} className={cn("pl-3.5 pr-1 h-8 text-[0.8125rem] font-body font-medium", curFolder !== f && "hover:text-foreground")}>
-              {f}
-            </button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="h-8 pr-2 pl-0.5 opacity-70 hover:opacity-100" aria-label={`Opções da pasta ${f}`}>
-                  <ChevronDown className="h-3.5 w-3.5" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem onClick={() => setRenameFolder({ from: f, value: f })}>
-                  <Pencil className="h-3.5 w-3.5 mr-2" /> Renomear pasta
-                </DropdownMenuItem>
-                <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmDelFolder(f)}>
-                  <Trash2 className="h-3.5 w-3.5 mr-2" /> Excluir pasta
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        ))}
-        <span className="text-[0.6875rem] font-body text-muted-foreground inline-flex items-center gap-1">
-          <FolderOpen className="h-3.5 w-3.5" /> pasta se define ao salvar o roteiro
-        </span>
-      </div>
+      {/* Pastas: rolam de lado numa linha só (antes quebravam em várias). */}
+      {foldersAvulsos.length > 0 && (
+        <div data-tour="prompter-pastas" className="flex items-center gap-2 overflow-x-auto snap-x scroll-px-4 -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap pb-1">
+          <button type="button" aria-pressed={curFolder === "all"} onClick={() => setCurFolder("all")}
+            className={cn("shrink-0 snap-start h-11 rounded-full px-4 text-[0.8125rem] font-body font-bold transition-colors", curFolder === "all" ? "tom-forte" : "tom-claro")}>
+            Todos
+          </button>
+          {foldersAvulsos.map((f) => (
+            <div key={f} className={cn("shrink-0 snap-start flex items-center rounded-full transition-colors", curFolder === f ? "tom-forte" : "tom-claro")}>
+              <button type="button" aria-pressed={curFolder === f} onClick={() => setCurFolder(f)} className="max-w-[180px] truncate pl-4 pr-1 h-11 text-[0.8125rem] font-body font-bold">
+                {f}
+              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" className="h-11 w-9 grid place-items-center opacity-70 hover:opacity-100" aria-label={`Opções da pasta ${f}`}>
+                    <ChevronDown className="h-4 w-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem onClick={() => setRenameFolder({ from: f, value: f })}>
+                    <Pencil className="h-3.5 w-3.5 mr-2" /> Renomear pasta
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmDelFolder(f)}>
+                    <Trash2 className="h-3.5 w-3.5 mr-2" /> Excluir pasta
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="text-[0.75rem] font-body text-muted-foreground inline-flex items-center gap-1.5">
+        <FolderOpen className="h-3.5 w-3.5 shrink-0" /> A pasta você escolhe ao salvar o roteiro.
+      </p>
 
-      <div className="mt-4">
-        {isLoading ? (
-          <div className="py-12 text-center"><Loader2 className="h-5 w-5 text-primary mx-auto animate-spin" /></div>
-        ) : roteirosVisiveis.length === 0 ? (
-          <div className="border border-dashed border-border rounded-2xl py-12 px-6 text-center">
-            <Clapperboard className="h-8 w-8 text-muted-foreground/60 mx-auto mb-3" />
-            <p className="text-sm font-body text-foreground font-medium">
-              {curFolder === "all" ? "Nenhum roteiro aqui ainda" : `Nada na pasta "${curFolder}"`}
-            </p>
-            <p className="text-xs font-body text-muted-foreground mt-1 max-w-sm mx-auto leading-relaxed">
-              Crie um roteiro do zero, ou gere um no Cria IA / Cria Stories e mande pra cá. Depois é só tocar em Gravar e ler olhando pra câmera.
-            </p>
-            <Button className="mt-4" onClick={() => setEditor({ open: true, title: "", script: "", folder: curFolder === "all" ? "" : curFolder })}>
-              <Plus className="h-4 w-4 mr-1.5" /> Criar o primeiro
-            </Button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {roteirosVisiveis.map((s) => cardDoRoteiro(s, "biblioteca"))}
-          </div>
-        )}
-      </div>
+      {isLoading ? esqueleto : roteirosVisiveis.length === 0 ? (
+        <CaixaVazia icone={Clapperboard} titulo={curFolder === "all" ? "Nenhum roteiro aqui ainda" : `Nada na pasta "${curFolder}"`}
+          texto="Crie um roteiro do zero, ou gere um na Cria IA ou no Cria Stories e mande pra cá. Depois é só tocar em Gravar e ler olhando pra câmera.">
+          <Button className="h-11" onClick={novoRoteiro}><Plus className="h-4 w-4 mr-1.5" /> Criar o primeiro</Button>
+        </CaixaVazia>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {roteirosVisiveis.map((s) => cardDoRoteiro(s, "biblioteca"))}
+        </div>
+      )}
       </>)}
 
       {/* Como funciona */}
-      <div data-tour="prompter-voz" className="mt-8 bg-card border border-border rounded-2xl p-4">
+      <div data-tour="prompter-voz" className="bg-card border border-border rounded-[22px] p-4">
         <div className="flex items-center gap-2 mb-2">
           <Mic className="h-4 w-4 text-primary" />
           <h2 className="text-sm font-display font-bold text-foreground">Como usar na gravação</h2>
@@ -563,13 +562,13 @@ export default function CriaPrompter() {
           </DialogHeader>
           {editor.open && (
             <div className="space-y-3">
-              <Input
+              <Input className="h-11 rounded-2xl"
                 placeholder="Título do roteiro"
                 value={editor.title}
                 onChange={(e) => setEditor({ ...editor, title: e.target.value })}
               />
               <div>
-                <Input
+                <Input className="h-11 rounded-2xl"
                   list="prompter-folders"
                   placeholder="Pasta (opcional) digite pra criar uma nova"
                   value={editor.folder}
@@ -583,17 +582,17 @@ export default function CriaPrompter() {
                 placeholder="Cole ou escreva seu roteiro aqui..."
                 value={editor.script}
                 onChange={(e) => setEditor({ ...editor, script: e.target.value })}
-                className="min-h-[200px] font-body text-[0.9375rem] leading-relaxed"
+                className="min-h-[200px] rounded-2xl font-body text-[0.9375rem] leading-relaxed"
               />
-              <p className="text-[0.6875rem] font-body text-muted-foreground">
+              <p className="text-[0.75rem] font-body text-muted-foreground">
                 {wordCount(editor.script)} palavras · ~{Math.max(1, Math.ceil(wordCount(editor.script) / 140))} min a 140 wpm ·
                 Dica: <b>**destaque**</b> e <b>[pausa]</b>
               </p>
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditor({ open: false })}>Cancelar</Button>
-            <Button onClick={salvar} disabled={saveMut.isPending}>
+            <Button variant="outline" className="h-11" onClick={() => setEditor({ open: false })}>Cancelar</Button>
+            <Button className="h-11" onClick={salvar} disabled={saveMut.isPending}>
               {saveMut.isPending ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Sparkles className="h-4 w-4 mr-1.5" />}
               Salvar
             </Button>

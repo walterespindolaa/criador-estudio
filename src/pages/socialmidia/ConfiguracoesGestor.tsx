@@ -24,6 +24,7 @@ import { useManagerOutlet } from "@/components/accounts/managerOutlet";
 import { THEME_PRESETS } from "@/lib/themes";
 import { isPushEnabled } from "@/lib/push";
 import { ConectarIA } from "@/components/conector/ConectarIA";
+import { ExcluirConta } from "@/components/settings/ExcluirConta";
 import { ConfigShell, CartaoResumo, CartaoSair, Selo, type ItemConfig } from "@/components/settings/ConfigShell";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -414,12 +415,13 @@ export default function ConfiguracoesGestor() {
 
           <TabsContent value="conta" className="mt-0">
             <div className="max-w-2xl">
-              <SectionHeader title="Segurança" desc="A senha da sua conta." />
+              <SectionHeader title="Segurança" desc="A senha e a exclusão da sua conta." />
               <div className={CAIXA}>
                 <h3 className="font-display font-semibold text-sm text-foreground flex items-center gap-2"><Lock className="h-4 w-4" /> Senha</h3>
                 <p className="text-xs text-muted-foreground font-body">Atualize sua senha pra manter a conta segura.</p>
                 <Button variant="outline" onClick={() => navigate("/app/trocar-senha")} className="w-full sm:w-auto">Trocar senha</Button>
               </div>
+              <div className="mt-4"><ExcluirConta /></div>
             </div>
           </TabsContent>
         </ConfigShell>

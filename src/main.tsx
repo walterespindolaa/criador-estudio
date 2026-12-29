@@ -13,6 +13,7 @@ import { estaInstalado } from "./lib/pwa";
 import { ehAppNativo } from "./lib/nativo";
 import { carregarFontesDoTema } from "./lib/fontesSobDemanda";
 import { guardarPedidoDeBoasVindas } from "./lib/tours/boasVindas";
+import { aquecer, ligarPrecarga } from "./components/carregando/telas";
 
 /* Link com ?boasvindas=1 (Walter, 30/11/2026): guarda o pedido antes de qualquer
    redirecionamento. A tela de entrada e o /app trocam o endereço e o parâmetro
@@ -84,6 +85,33 @@ try {
 // Letra base segue o texto grande do iPhone e do iPad (29/11/2026).
 ligarEscalaDoTexto();
 ligarCorrecaoDoTecladoIos();
+
+/* ABERTURA EM PARALELO (Walter, 29/12/2026: "todo aplicativo RÁPIDO e FLUIDO, sem
+   travas e gargalos e demoras"). Antes a abertura era uma fila: conferir a
+   sessão, SÓ ENTÃO baixar a casca (menu, topo, barra), SÓ ENTÃO baixar a tela.
+   Agora os arquivos da casca e da tela começam a chegar aqui, junto com a
+   conferência da sessão. Na raiz ("/") ainda não se sabe o destino, então vale
+   o palpite: quem tem sessão guardada volta pra casca que usou por último; quem
+   não tem e está no app instalado vai pro login. Palpite errado só baixa um
+   arquivo a mais, não muda pra onde a pessoa vai. */
+try {
+  const caminho = window.location.pathname;
+  if (caminho !== "/") {
+    void aquecer(caminho);
+  } else {
+    let temSessao = false;
+    for (let i = 0; i < localStorage.length; i++) {
+      if (/^sb-.+-auth-token$/.test(localStorage.key(i) ?? "")) { temSessao = true; break; }
+    }
+    if (temSessao) {
+      void aquecer(localStorage.getItem("cria.ultima_casca") === "socialmidia" ? "/socialmidia/dashboard" : "/app");
+    } else if (estaInstalado() || ehAppNativo()) {
+      void aquecer("/login");
+    }
+  }
+} catch { /* localStorage indisponível: as telas baixam na hora, como antes */ }
+// Links da página inteira: a tela começa a chegar quando o dedo encosta.
+ligarPrecarga();
 
 createRoot(document.getElementById("root")!).render(
   <I18nProvider>

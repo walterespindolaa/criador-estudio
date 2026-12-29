@@ -58,6 +58,16 @@ serve(async (req) => {
 
     const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
+    // Walter, 29/12/2026 (auditoria, M3): esta porta é anônima e grava em bucket
+    // público, e não tinha freio nenhum. Mesmo contador das outras portas do
+    // portal (token_rate_ok, por minuto): 10 anexos por minuto por link. O freio
+    // vem ANTES de conferir o token, então também segura quem fica chutando link.
+    const { data: dentroDoLimite, error: eFreio } = await svc.rpc("token_rate_ok", { _token: `anexo:${token.slice(0, 80)}`, _limite: 10 });
+    if (eFreio) console.error("[material-anexo] freio falhou:", eFreio.message);
+    if (eFreio || dentroDoLimite !== true) {
+      return json({ error: "muitas_tentativas", message: "Muitos envios seguidos. Espere um minuto e tente de novo." }, 429);
+    }
+
     // O token manda em tudo: é ele que diz de qual cliente é a pasta. Sem isso,
     // qualquer um escreveria em qualquer prefixo.
     const { data: tok } = await svc

@@ -151,6 +151,13 @@ export function TourProvider({ children }: { children: ReactNode }) {
     if (!seenLoaded || !user?.id || active || pendingId || boasVindas) return;
     const variante = varianteDaRota(location.pathname);
     if (!variante || !deveMostrarBoasVindas(seenRef.current, variante)) return;
+    /* NA PRIMEIRA VISITA, NÃO (Walter, 29/12/2026). Quem acabou de sair do
+       cadastro inicial caía no Início e, meio segundo depois, vinham cinco telas
+       de tutorial por cima da primeira ação (os Primeiros passos). O cadastro já
+       deixa a marca `cria.tour-adiado` nesta sessão; com ela o tutorial espera a
+       próxima visita, quando a pessoa já mexeu no app. A marca some ao fechar o
+       app, e o "?" e o link ?boasvindas=1 abrem a qualquer hora. */
+    try { if (sessionStorage.getItem("cria.tour-adiado") === "1") return; } catch { /* sem armazenamento: mostra agora */ }
     let id = 0;
     let tentativas = 0;
     const tentar = () => {

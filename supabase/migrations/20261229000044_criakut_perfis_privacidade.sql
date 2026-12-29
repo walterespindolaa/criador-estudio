@@ -1,0 +1,12 @@
+-- Walter, 29/12/2026: a policy criakut_perfis_ler deixava qualquer pessoa
+-- logada ler a LINHA INTEIRA de qualquer página publicada pela API (REST),
+-- inclusive a cidade de quem desligou "mostrar minha cidade" e o endereço da
+-- capa original. Ninguém no app lê a página dos outros direto: tudo passa por
+-- criakut_perfil e criakut_procurar (security definer), que já escondem esses
+-- campos. Então a leitura direta fica só da própria linha, que a policy
+-- criakut_perfis_dono (ALL, user_id = auth.uid()) já cobre.
+-- Depende da migration 43: o seguir deixou de usar policy que lia esta tabela.
+-- Efeito colateral esperado: criakut_portfolio_ler e criakut_servicos_ler
+-- consultam criakut_perfis por dentro, então pela API passam a devolver só o
+-- que é da própria pessoa (o app lê os dos outros por criakut_perfil).
+drop policy if exists criakut_perfis_ler on public.criakut_perfis;

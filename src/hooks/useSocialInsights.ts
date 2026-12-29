@@ -1,3 +1,5 @@
+// Walter, 29/12/2026: a volta do Instagram passa pela confirmação com a sessão de quem pediu.
+import { marcarVoltaDoInstagram } from "@/lib/oauthNativo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { irParaConexao } from "@/lib/oauthNativo";
 import { supabase } from "@/integrations/supabase/client";
@@ -390,7 +392,7 @@ export async function connectInstagram(clientId?: string | null, returnTo?: stri
     // A função autentica pelo header e devolve um "ticket" (state) de uso único
     // o JWT NÃO vai mais na URL do OAuth.
     const { data, error } = await supabase.functions.invoke("get-instagram-config", {
-      body: { crm_client_id: clientId ?? null, return_to: returnTo ?? null, ...(accountId && !clientId ? { account_id: accountId } : {}) },
+      body: { crm_client_id: clientId ?? null, return_to: marcarVoltaDoInstagram(returnTo), ...(accountId && !clientId ? { account_id: accountId } : {}) },
     });
     if (error || !(data as { client_id?: string })?.client_id || !(data as { state?: string })?.state) {
       toast.error("Integração ainda não configurada. Tente novamente em breve.");

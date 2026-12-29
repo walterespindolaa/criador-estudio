@@ -2,9 +2,6 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,12 +9,54 @@ import { toast } from "sonner";
 import { Lock, Eye, EyeOff } from "lucide-react";
 import { Logo } from "@/components/shared/Logo";
 import { useT } from "@/lib/i18n";
+import { useForceLightTheme } from "@/hooks/useForceLightTheme";
+import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
 type ResetFormData = { password: string; confirmPassword: string };
+
+/* MESMA CARA DO LOGIN (Walter, 29/12/2026). Esta tela era um formulário solto
+   no meio da página, com min-h-screen (no iPhone o teclado e a barra do Safari
+   cortavam o botão) e sem respeitar o entalhe. Agora usa a estrutura do Login:
+   topo amarelo com a logo, folha que sobe de baixo no celular, cartão no
+   computador, 100dvh e as áreas seguras do aparelho. */
+const DISPLAY = "[font-family:'Baloo_2',sans-serif]";
+const CAMPO = "w-full h-[54px] rounded-2xl border-2 bg-white text-[1rem] text-[#0A0A0A] placeholder:text-[#8A8478] outline-none transition-[border-color,box-shadow] focus:border-[#0061EE] focus:shadow-[0_0_0_4px_rgba(0,97,238,.15)]";
+const ROTULO = cn(DISPLAY, "text-[0.9375rem] font-bold text-[#0A0A0A]");
+const BLOB = "rounded-[55%_45%_40%_60%/50%_60%_40%_50%]";
+
+function Cena({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip bg-[#FFCF03] font-body text-[#0A0A0A] lg:items-center lg:justify-center lg:bg-[#F5F3E7]">
+      <div className="relative shrink-0 overflow-hidden px-[22px] pb-6 lg:pb-8" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 22px)" }}>
+        <div aria-hidden className={cn("pointer-events-none absolute -right-[90px] -top-[70px] h-[200px] w-[230px] bg-[#FF77B9] lg:hidden", BLOB)} />
+        <Logo variant="light" className="relative h-9 w-auto lg:h-[50px]" />
+      </div>
+      <motion.main initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}
+        className="relative flex-1 rounded-t-[32px] border-t-2 border-[#0A0A0A] bg-[#FDFBF5] px-[22px] pt-[26px] lg:w-[440px] lg:flex-none lg:rounded-[32px] lg:border-2 lg:px-9 lg:pb-[30px] lg:pt-10 lg:shadow-[0_10px_0_#0A0A0A]"
+        style={{ paddingBottom: "max(24px, env(safe-area-inset-bottom, 0px))" }}>
+        <div className="mx-auto w-full max-w-[440px]">{children}</div>
+      </motion.main>
+    </div>
+  );
+}
+
+/** A resposta do Supabase em português, com o que fazer. */
+function fraseDoErro(e: { message?: string; status?: number; code?: string; name?: string }): string {
+  const m = (e.message ?? "").toLowerCase();
+  if ((typeof navigator !== "undefined" && navigator.onLine === false) || e.name === "AuthRetryableFetchError" || /failed to fetch|network|load failed/.test(m))
+    return "Sem conexão com o Cria. Confira a internet e tente de novo.";
+  if (e.code === "same_password" || /different from the old/.test(m)) return "Essa já é a sua senha atual. Escolha uma senha diferente.";
+  if (e.code === "weak_password" || /weak|pwned|should be at least|should contain/.test(m)) return "Essa senha é fraca ou muito comum. Use pelo menos 8 caracteres, misturando letras e números.";
+  if (e.status === 429 || /rate limit|too many/.test(m)) return "Muitas tentativas seguidas. Espere um minuto e tente de novo.";
+  if (e.code === "session_not_found" || /session|jwt|expired|not authenticated/.test(m)) return "O link expirou. Peça um link novo na tela de login, em Esqueci a senha.";
+  return "Não deu pra salvar a senha agora. Tente de novo em instantes.";
+}
 
 const ResetPassword = () => {
   const navigate = useNavigate();
   const t = useT();
+  useForceLightTheme();
   const [loading, setLoading] = useState(false);
   const [isRecovery, setIsRecovery] = useState(false);
   // Enquanto o token do link ainda está sendo processado não mostramos "inválido".
@@ -106,7 +145,10 @@ const ResetPassword = () => {
     const { error } = await supabase.auth.updateUser({ password: data.password });
     setLoading(false);
     if (error) {
-      toast.error(error.message || t("reset.error"));
+      /* O Supabase responde em inglês ("New password should be different from
+         the old password"). A frase crua ia pra tela (Walter, 29/12/2026). */
+      console.error("[nova senha]", error.status, error.message);
+      toast.error(fraseDoErro(error));
     } else {
       toast.success(t("reset.success"));
       // "/" (RootRedirect) manda cada um pro seu lugar: parceiro → /parceiro,
@@ -120,86 +162,73 @@ const ResetPassword = () => {
   // antes do Supabase terminar de ler a URL).
   if (checking) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-8">
-        <div className="text-center">
-          <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4 animate-pulse" />
-          <p className="text-muted-foreground font-body">{t("common.loading")}</p>
+      <Cena>
+        <div className="flex flex-col items-center gap-3 py-8 text-center">
+          <Lock className="h-10 w-10 animate-pulse text-[#5B574E]" />
+          <p className="text-[0.9375rem] text-[#5B574E]">{t("common.loading")}</p>
         </div>
-      </div>
+      </Cena>
     );
   }
 
   if (!isRecovery) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-8">
-        <div className="text-center">
-          <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <p className="text-muted-foreground font-body">{t("reset.invalidLink")}</p>
-          <Button variant="link" onClick={() => navigate("/login")} className="mt-4">
+      <Cena>
+        <div className="flex flex-col items-center gap-4 py-4 text-center">
+          <Lock className="h-10 w-10 text-[#5B574E]" />
+          <h1 className={cn(DISPLAY, "text-[1.75rem] font-extrabold leading-[1.05]")}>Esse link não vale mais</h1>
+          <p className="text-[0.9375rem] leading-[1.5] text-[#5B574E]">{t("reset.invalidLink")}</p>
+          <button type="button" onClick={() => navigate("/login")}
+            className={cn(DISPLAY, "h-[52px] w-full rounded-full border-2 border-[#0A0A0A] bg-[#FDFBF5] text-[1.0625rem] font-bold text-[#0A0A0A] hover:bg-white")}>
             {t("reset.backToLogin")}
-          </Button>
+          </button>
         </div>
-      </div>
+      </Cena>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-8">
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm">
-        <div className="mb-2">
-          <Logo className="h-10 w-auto" />
+    <Cena>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4 lg:gap-5">
+        <div>
+          <h1 className={cn(DISPLAY, "text-[1.75rem] font-extrabold leading-[1.05] lg:text-[2rem]")}>{t("reset.newPassword")}</h1>
+          <p className="mt-2 text-[0.9375rem] leading-[1.5] text-[#5B574E]">{t("reset.subtitle")}</p>
         </div>
-        <h3 className="text-2xl font-display font-semibold text-foreground mb-2">{t("reset.newPassword")}</h3>
-        <p className="text-muted-foreground font-body mb-8">{t("reset.subtitle")}</p>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-          <div className="space-y-2">
-            <Label className="font-body">{t("reset.newPassword")}</Label>
-            <div className="relative">
-              <Input
-                type={showPassword ? "text" : "password"}
-                placeholder={t("signup.passwordPlaceholder")}
-                {...register("password")}
-                className="rounded-xl h-12 pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
-                tabIndex={-1}
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            {errors.password && <p className="text-xs text-destructive mt-1">{errors.password.message}</p>}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="nova-senha" className={ROTULO}>{t("reset.newPassword")}</label>
+          <div className="relative">
+            {/* autoComplete="new-password": o gerenciador de senhas oferece criar e guardar a senha nova. */}
+            <input id="nova-senha" type={showPassword ? "text" : "password"} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              placeholder={t("signup.passwordPlaceholder")} {...register("password")} aria-invalid={!!errors.password}
+              className={cn(CAMPO, errors.password ? "border-[#D9480F]" : "border-[#CFC8B6]", "pl-4 pr-14")} />
+            <button type="button" onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
+              className="absolute right-1.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-xl text-[#3D3A33] hover:text-[#0A0A0A]">
+              {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            </button>
           </div>
-          <div className="space-y-2">
-            <Label className="font-body">{t("signup.confirmPassword")}</Label>
-            <div className="relative">
-              <Input
-                type={showConfirm ? "text" : "password"}
-                placeholder={t("signup.confirmPlaceholder")}
-                {...register("confirmPassword")}
-                className="rounded-xl h-12 pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirm((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                aria-label={showConfirm ? t("auth.hidePassword") : t("auth.showPassword")}
-                tabIndex={-1}
-              >
-                {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            {errors.confirmPassword && <p className="text-xs text-destructive mt-1">{errors.confirmPassword.message}</p>}
+          {errors.password && <p role="alert" className="text-[0.84375rem] text-[#B3330C]">{errors.password.message}</p>}
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="confirma-senha" className={ROTULO}>{t("signup.confirmPassword")}</label>
+          <div className="relative">
+            <input id="confirma-senha" type={showConfirm ? "text" : "password"} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              placeholder={t("signup.confirmPlaceholder")} {...register("confirmPassword")} aria-invalid={!!errors.confirmPassword}
+              className={cn(CAMPO, errors.confirmPassword ? "border-[#D9480F]" : "border-[#CFC8B6]", "pl-4 pr-14")} />
+            <button type="button" onClick={() => setShowConfirm((v) => !v)}
+              aria-label={showConfirm ? t("auth.hidePassword") : t("auth.showPassword")}
+              className="absolute right-1.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-xl text-[#3D3A33] hover:text-[#0A0A0A]">
+              {showConfirm ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            </button>
           </div>
-          <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
-            {loading ? t("reset.saving") : t("reset.save")}
-          </Button>
-        </form>
-      </motion.div>
-    </div>
+          {errors.confirmPassword && <p role="alert" className="text-[0.84375rem] text-[#B3330C]">{errors.confirmPassword.message}</p>}
+        </div>
+        <button type="submit" disabled={loading}
+          className={cn(DISPLAY, "mt-1 h-14 w-full rounded-full border-2 border-[#0A0A0A] bg-[#EA4918] text-[1.125rem] font-extrabold text-white shadow-[0_5px_0_#0A0A0A] transition-all hover:bg-[#FF5A24] active:translate-y-0.5 active:shadow-[0_2px_0_#0A0A0A] disabled:opacity-70")}>
+          {loading ? t("reset.saving") : t("reset.save")}
+        </button>
+      </form>
+    </Cena>
   );
 };
 

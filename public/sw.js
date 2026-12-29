@@ -340,7 +340,8 @@ self.addEventListener("push", (event) => {
     // tag por destino: 10 avisos do mesmo lugar viram 1 banner atualizado, não 10.
     tag: "cria-" + url,
     renotify: true,
-    data: { url },
+    // notifId: id da linha do sino, quando o servidor mandar (29/12/2026).
+    data: { url, notifId: data.notif_id || null },
   };
   event.waitUntil(
     Promise.all([
@@ -354,12 +355,25 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || "/app";
+  const notifId = (event.notification.data && event.notification.data.notifId) || null;
+  /* Walter, 29/12/2026: "Seu post saiu agora" leva pro post no Instagram. Antes
+     o clique mandava a janela do Cria navegar pra esse endereço de fora: o
+     navegador recusa (só deixa navegar dentro do próprio site) e nada abria.
+     Endereço de fora abre numa janela nova; a do Cria só ganha o foco. */
+  let externo = false;
+  try { externo = new URL(url, self.location.origin).origin !== self.location.origin; } catch (_e) { externo = false; }
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const client of list) {
+        // Avisa o app aberto pra marcar o aviso como lido no sino (29/12/2026).
+        try { client.postMessage({ tipo: "cria-aviso-aberto", url, notifId }); } catch (_e) { /* janela fechando */ }
+      }
+      if (externo) return self.clients.openWindow ? self.clients.openWindow(url) : undefined;
+      for (const client of list) {
         if ("focus" in client) {
-          client.navigate(url);
-          return client.focus();
+          // navigate pode recusar (janela de outro escopo): o foco vale mesmo assim.
+          const ida = "navigate" in client ? client.navigate(url).catch(function () {}) : Promise.resolve();
+          return Promise.resolve(ida).then(function () { return client.focus(); });
         }
       }
       if (self.clients.openWindow) return self.clients.openWindow(url);

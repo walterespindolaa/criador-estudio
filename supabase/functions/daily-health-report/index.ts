@@ -30,6 +30,13 @@ const STALE_HOURS: Record<string, number> = {
   "trend-bank-refresh": 24 * 5,
 };
 
+/* Robôs que só gravam quando têm trabalho (Walter, 29/12/2026): o publicador
+   do Instagram e o das outras redes rodam quando existe post na fila, o aviso
+   de teste dos módulos e o e-mail de tendências rodam por evento ou por semana.
+   Ficar dias sem gravar é normal e virava alarme falso todo dia. O que
+   interessa de verdade neles é post vencido parado na fila, conferido abaixo. */
+const SEM_HORARIO = new Set(["instagram-publish", "redes-publicar", "aviso_teste_modulos", "email-tendencias-semana"]);
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
@@ -73,10 +80,21 @@ Deno.serve(async (req) => {
     const problemas: string[] = [];
     for (const c of (crons ?? []) as { job: string; last_run_at: string; ok: boolean; detail: string | null }[]) {
       if (c.ok === false) { problemas.push(`${c.job} falhou${c.detail ? " (" + c.detail.slice(0, 40) + ")" : ""}`); continue; }
+      if (SEM_HORARIO.has(c.job)) continue;
       const limite = (STALE_HOURS[c.job] ?? 26) * 3600 * 1000;
       const idadeMs = now - new Date(c.last_run_at).getTime();
       if (idadeMs > limite) problemas.push(`${c.job} sem rodar há ${Math.round(idadeMs / 3600000)}h`);
     }
+
+    // 2b) Post que já devia ter saído e segue na fila há mais de 15 minutos
+    // (Walter, 29/12/2026). É o sinal real de publicador parado.
+    const vencido = new Date(now - 15 * 60 * 1000).toISOString();
+    const { count: igParados } = await svc.from("posts").select("id", { count: "exact", head: true })
+      .eq("publish_status", "na_fila").eq("auto_publish", true).is("deleted_at", null).lt("publicar_em", vencido);
+    const { count: redesParados } = await svc.from("post_publicacoes").select("id", { count: "exact", head: true })
+      .eq("status", "na_fila").neq("rede", "instagram").lt("publicar_em", vencido);
+    if ((igParados ?? 0) > 0) problemas.push(`${igParados} post(s) do Instagram vencido(s) na fila há mais de 15 min`);
+    if ((redesParados ?? 0) > 0) problemas.push(`${redesParados} post(s) de outras redes vencido(s) na fila há mais de 15 min`);
 
     // 3) Monta o resumo.
     const saudavel = nErro === 0 && problemas.length === 0;

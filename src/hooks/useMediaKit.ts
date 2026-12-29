@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { toast } from "sonner";
-import type { MostrarKit } from "@/lib/mediaKitCapas";
+import type { MostrarKit, BlocoKit } from "@/lib/mediaKitCapas";
+import { dentroDoAppDeLoja, salvarArquivo } from "@/lib/salvarArquivo";
 
 // types.ts é travado, cast padrão (igual useSocialInsights/useModules).
 type AnyTable = (table: string) => ReturnType<typeof supabase.from>;
@@ -11,6 +12,8 @@ const sbFrom = supabase.from.bind(supabase) as unknown as AnyTable;
 
 export type AudienceBand = { label: string; pct: number };
 export type KitService = { name: string; desc: string; price: string };
+/** O json "mostrar" guarda os blocos ligados e, desde 29/12/2026, a ordem deles. */
+export type MostrarGravado = Partial<MostrarKit> & { ordem?: BlocoKit[] };
 
 export type MediaKitProfile = {
   headline: string | null;
@@ -36,8 +39,11 @@ export type MediaKitProfile = {
   capa: string | null;
   slug: string | null;
   publico: boolean;
-  mostrar: Partial<MostrarKit> | null;
+  mostrar: MostrarGravado | null;
   aviso_mensal: boolean;
+  /* MARCAS COM QUEM JÁ TRABALHOU (Walter, 29/12/2026). Coluna nova: antes do
+     SQL de 29/12 ela não vem do banco e fica vazia. */
+  marcas: string[] | null;
 };
 
 export const MEDIA_KIT_DEFAULTS: MediaKitProfile = {
@@ -69,10 +75,11 @@ export const MEDIA_KIT_DEFAULTS: MediaKitProfile = {
   publico: false,
   mostrar: null,
   aviso_mensal: true,
+  marcas: [],
 };
 
 /** Colunas que só existem depois do SQL de 07/11 (link público do kit). */
-const COLUNAS_NOVAS = ["capa", "slug", "publico", "mostrar", "aviso_mensal"] as const;
+const COLUNAS_NOVAS = ["capa", "slug", "publico", "mostrar", "aviso_mensal", "marcas"] as const;
 const faltaColuna = (e: { code?: string; message?: string } | null) =>
   !!e && (e.code === "PGRST204" || e.code === "42703" || /column .* does not exist|could not find the .* column/i.test(e.message ?? ""));
 const faltaTabela = (e: { code?: string; message?: string } | null) =>
@@ -121,7 +128,9 @@ export function useSaveMediaKitProfile() {
         const semNovas = Object.fromEntries(Object.entries(linha).filter(([k]) => !(COLUNAS_NOVAS as readonly string[]).includes(k)));
         const { error: e2 } = await sbFrom("media_kit_profiles").upsert(semNovas as never, { onConflict: "user_id" });
         if (e2) throw e2;
-        if (COLUNAS_NOVAS.some((k) => k in patch)) throw new Error("FALTA_SQL");
+        const faltou = COLUNAS_NOVAS.filter((k) => k in patch);
+        if (faltou.length === 1 && faltou[0] === "marcas") throw new Error("FALTA_SQL_MARCAS");
+        if (faltou.length) throw new Error("FALTA_SQL");
         return;
       }
       if (error) {
@@ -135,6 +144,7 @@ export function useSaveMediaKitProfile() {
     onError: (e) => {
       const msg = e instanceof Error ? e.message : "";
       if (msg === "FALTA_SQL") toast.error("O link do kit ainda não está ligado no banco. Falta rodar o SQL do media kit.");
+      else if (msg === "FALTA_SQL_MARCAS") toast.error("As marcas entram assim que o banco for atualizado (SQL de 29/12).");
       else if (msg === "SLUG_EM_USO") toast.error("Esse endereço já é de outra pessoa. Tente outro.");
       else toast.error("Não consegui salvar o media kit.");
     },
@@ -142,7 +152,7 @@ export function useSaveMediaKitProfile() {
 }
 
 /* ── VERSÕES POR MARCA ─────────────────────────────────────────────── */
-export type VersaoKit = { id: string; nome: string; slug: string; capa: string | null; accent: string | null; mostrar: Partial<MostrarKit> | null };
+export type VersaoKit = { id: string; nome: string; slug: string; capa: string | null; accent: string | null; mostrar: MostrarGravado | null };
 
 export function useVersoesKit() {
   const dono = useDonoDoKit();
@@ -160,7 +170,7 @@ export function useVersoesKit() {
     },
   });
   const criar = useMutation({
-    mutationFn: async (v: { nome: string; slug: string; capa: string | null; accent: string | null; mostrar: Partial<MostrarKit> | null }) => {
+    mutationFn: async (v: { nome: string; slug: string; capa: string | null; accent: string | null; mostrar: MostrarGravado | null }) => {
       if (!dono) throw new Error("Sem sessão");
       const { data, error } = await sbFrom("media_kit_versoes").insert({ user_id: dono, ...v } as never).select("id,nome,slug,capa,accent,mostrar").single();
       if (error) {
@@ -234,6 +244,9 @@ export type KitPublico = {
   posts: { title: string; format: string; reach: number; saves: number; thumbnail_url: string | null }[];
   atualizado_em: string | null;
   versao: string | null;
+  /** Só vêm depois do SQL de 29/12/2026 (marcas e ordem dos blocos). */
+  marcas?: string[] | null;
+  ordem?: string[] | null;
 };
 
 export async function buscarKitPublico(slug: string, versao: string | null, contar: boolean): Promise<KitPublico | null> {
@@ -325,12 +338,25 @@ export function useCustomMediaKit() {
     onError: () => toast.error("Erro ao remover."),
   });
 
+  /* ABRIR O PDF (Walter, 29/12/2026, lapidada do Media Kit). Dois botões
+     mortos aqui: no iPhone o Safari barra window.open depois de um await (a
+     aba só abre no mesmo toque), e no app de loja não existe aba nova. Agora:
+     no app, baixa o PDF e abre a folha de compartilhar (ver, salvar, mandar);
+     no navegador, a aba abre NA HORA do toque e recebe o endereço depois. */
   const openFile = async () => {
     const cur = query.data;
     if (!cur) return;
+    if (dentroDoAppDeLoja()) {
+      const { data, error } = await supabase.storage.from(BUCKET).download(cur.storage_path);
+      if (error || !data) { toast.error("Não consegui abrir o arquivo."); return; }
+      await salvarArquivo(data, cur.name.toLowerCase().endsWith(".pdf") ? cur.name : `${cur.name}.pdf`, "Media kit");
+      return;
+    }
+    const aba = window.open("", "_blank");
     const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(cur.storage_path, 60 * 60);
-    if (error || !data?.signedUrl) { toast.error("Não consegui abrir o arquivo."); return; }
-    window.open(data.signedUrl, "_blank", "noopener");
+    if (error || !data?.signedUrl) { aba?.close(); toast.error("Não consegui abrir o arquivo."); return; }
+    if (aba) { aba.opener = null; aba.location.href = data.signedUrl; }
+    else window.location.href = data.signedUrl;
   };
 
   return { file: query.data ?? null, isLoading: query.isLoading, upload, remove, openFile };

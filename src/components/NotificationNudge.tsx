@@ -4,6 +4,17 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { pushSupported, isPushEnabled, enablePush } from "@/lib/push";
 import { podePedirPushAgora } from "@/lib/pwa";
+import { useProfile } from "@/hooks/useProfile";
+import { useSouParceiro } from "@/hooks/useParceiro";
+
+/* TEXTO POR PAPEL (Walter, 29/12/2026). O convite prometia "leads, aprovações
+   de cliente" pra todo mundo. Criador não tem cliente pra aprovar e prestador
+   não recebe lead: cada um lê o que de fato vai chegar no aparelho dele. */
+const TEXTO = {
+  criador: { convite: "O post do dia, a hora boa de postar e o aviso de quando ele sair.", ligou: "Avisos ligados. Te aviso do post do dia e de quando ele sair." },
+  social: { convite: "Cliente aprovou, pediu ajuste ou comentou, lead novo e entrega de parceiro.", ligou: "Avisos ligados. Te aviso de aprovação, ajuste, lead e entrega." },
+  parceiro: { convite: "Demanda nova, pedido de ajuste, prazo e cachê pago.", ligou: "Avisos ligados. Te aviso de demanda nova, ajuste, prazo e cachê." },
+} as const;
 
 const COUNT_KEY = "push_nudge_count";
 const DISMISS_KEY = "push_nudge_dismissed";
@@ -19,6 +30,12 @@ export function NotificationNudge() {
   const { user } = useAuth();
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { profile } = useProfile();
+  const { data: souParceiro } = useSouParceiro();
+  const tipo = (profile as { account_type?: string | null } | null)?.account_type;
+  // Prestador puro primeiro: ele também entra pela área da social mídia.
+  const papel = tipo === "parceiro" || (souParceiro && tipo !== "manager") ? "parceiro" : tipo === "manager" ? "social" : "criador";
+  const texto = TEXTO[papel];
 
   useEffect(() => {
     let active = true;
@@ -62,21 +79,21 @@ export function NotificationNudge() {
     try {
       const res = await enablePush(user.id);
       if (res.ok) {
-        toast.success("Notificações ativadas! Você vai receber leads, aprovações e lembretes.");
+        toast.success(texto.ligou);
         localStorage.setItem(DISMISS_KEY, "1");
         setShow(false);
       } else if (res.reason === "denied") {
-        toast.error("Permissão negada. Ative as notificações nas configurações do navegador.");
+        toast.error("Permissão negada. Ligue as notificações do Cria nas configurações do navegador.");
       } else if (res.reason === "unsupported") {
-        toast.error("Seu navegador não suporta notificações push.");
+        toast.error("Este navegador não suporta notificações.");
       } else if (res.reason === "sw_timeout") {
-        toast.error("Demorou pra preparar as notificações. Recarregue a página e tente de novo.");
+        toast.error("Demorou pra preparar os avisos. Recarrega a página e tenta de novo.");
       } else {
-        toast.error("Não foi possível ativar agora. Tente de novo.");
+        toast.error("Não deu pra ligar agora. Tenta de novo.");
       }
     } catch (e) {
       console.error("activate push failed", e);
-      toast.error("Não foi possível ativar as notificações.");
+      toast.error("Não deu pra ligar os avisos. Tenta de novo.");
     } finally {
       setBusy(false);
     }
@@ -90,9 +107,9 @@ export function NotificationNudge() {
         <Bell className="h-4 w-4" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-body font-semibold text-foreground">Ative as notificações</p>
+        <p className="text-sm font-body font-semibold text-foreground">Ligue os avisos</p>
         <p className="text-xs font-body text-muted-foreground">
-          Receba leads, aprovações de cliente e lembretes direto no seu aparelho.
+          {texto.convite}
         </p>
       </div>
       <button
@@ -101,7 +118,7 @@ export function NotificationNudge() {
         disabled={busy}
         className="shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
       >
-        {busy ? "Ativando…" : "Ativar"}
+        {busy ? "Ligando…" : "Ligar"}
       </button>
       <button
         type="button"

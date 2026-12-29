@@ -1,1334 +1,652 @@
-import { useMemo, useState } from "react";
-import { TituloTela } from "@/components/TituloTela";
+import { useMemo, useState, type CSSProperties } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  AlertTriangle,
-  ArrowRight,
-  BarChart3,
-  CalendarDays,
-  CheckCircle2,
-  ExternalLink,
-  Flame,
-  Instagram,
-  Layers,
-  Lightbulb,
-  Link2,
-  Loader2,
-  Sparkles,
-  TrendingDown,
-  TrendingUp,
-} from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { useSequenciaSemanal } from "@/hooks/useSequencia";
-import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import { ArrowDown, ArrowRight, ArrowUp, BarChart3, ExternalLink, Flame, Instagram, Lightbulb, Loader2, Minus, RefreshCw, Share2, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { TituloTela } from "@/components/TituloTela";
+import { Capa } from "@/components/historico/Capa";
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { usePosts } from "@/hooks/usePosts";
 import { usePillars } from "@/hooks/usePillars";
-import { useIdeas } from "@/hooks/useIdeas";
+import { useHistoricoPosts, usePostsEmCriacao, type PostHistorico } from "@/hooks/useHistorico";
+import { useSequenciaSemanal } from "@/hooks/useSequencia";
 import {
-  useSocialConnection,
-  useMediaInsights,
-  useSocialAccountOwner,
-  connectInstagram,
+  estadoConexaoIg, useDailyMetrics, useMediaInsights, useSocialAccountOwner, useSocialConnection, useSyncInstagram,
   type MediaInsight,
 } from "@/hooks/useSocialInsights";
-import {
-  computeCrossAnalysis,
-  interacoesDe,
-  crossHeadlines,
-  fmtNum,
-  formatMediaLabel,
-  type CrossItem,
-} from "@/components/insights/insightsUtils";
-import { cn } from "@/lib/utils";
-import { hojeBR } from "@/lib/date-br";
-import { FORMAT_LABELS, FORMATS, PLATFORMS } from "@/lib/constants";
-import { BestTimeToPost } from "@/components/insights/BestTimeToPost";
-import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { callAIContextBuilder } from "@/lib/ai/claude";
-import { toast } from "sonner";
+import { FORMAT_LABELS, normalizarFormato } from "@/lib/constants";
+import { hojeBR } from "@/lib/date-br";
+import { FORMAT_CHIP_SOFT_CLASS, FORMAT_DOT_CLASS, formatColorVars } from "@/lib/format-colors";
+import { compacto } from "@/lib/historico";
+import {
+  PERIODOS_REL, comparar, diaBR, fraseContagem, fraseMedida, intervaloCurto, janelaDoPeriodo, manchete, mediaDe,
+  melhoresMomentos, motivoDoPost, noDia, noIntervalo, porChave, proximosPassos, seguidoresNoPeriodo, semanasDoPeriodo,
+  somaDe, topPorAlcance,
+  type Comparacao, type Fatia, type ItemRel, type Momento, type PeriodoRel,
+} from "@/lib/relatorio";
+import { gerarRecap } from "@/lib/relatorioRecap";
+import { salvarArquivo } from "@/lib/salvarArquivo";
+import { somarDiasISO } from "@/lib/sequencia";
+import { cn } from "@/lib/utils";
+import { tomVars } from "@/lib/visualCriador";
 
-type PeriodKey = "7" | "30" | "90" | "year";
+/* ═══════════════════════════════════════════════════════════════════════════
+   RELATÓRIOS (Walter, 29/12/2026: "faça a página de relatórios e histórico ser
+   mais útil também").
 
-const PERIOD_OPTIONS: { key: PeriodKey; label: string; days: number }[] = [
-  { key: "7", label: "Últimos 7 dias", days: 7 },
-  { key: "30", label: "30 dias", days: 30 },
-  { key: "90", label: "90 dias", days: 90 },
-  { key: "year", label: "Este ano", days: 365 },
-];
+   Antes: 4 cartões (dois deles nem obedeciam ao período), três cartões de
+   "campeão", duas listas de frases e seis gráficos. No celular ninguém achava
+   a resposta em 5 segundos.
 
-// Paleta oficial do Cria (laranja é a --primary). "Sem pilar" usa um cinza neutro.
-const CRIA_PALETTE = ["#EA4918", "#0061EE", "#01A652", "#FF77B9", "#FFCF03", "#4B3FA8"];
-const NEUTRAL = "#94A3B8";
+   Agora a tela responde três perguntas, nessa ordem: o que aconteceu (uma
+   frase com o número do período e a comparação com o anterior), o que
+   funcionou (os posts que mais alcançaram gente, com o motivo) e o que fazer
+   agora (2 ou 3 passos tirados dos números por regra, sem IA). O resto vira
+   barra simples que cabe em 390px. As contas ficam em src/lib/relatorio.ts.
+   ═══════════════════════════════════════════════════════════════════════════ */
 
-const FORMAT_COLORS: Record<string, string> = {
-  reels: "#EA4918", // laranja (primary)
-  carrossel: "#0061EE", // azul
-  foto: "#01A652", // verde
-  story: "#FF77B9", // rosa
-  video: "#4B3FA8", // roxo
-  shorts: "#FFCF03", // amarelo
-  live: "#0061EE", // azul
+const cartao = "rounded-[22px] border border-border bg-card";
+const NOME_REDE: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", linkedin: "LinkedIn" };
+const nomeFormato = (f: string) => FORMAT_LABELS[f] ?? (f ? f.charAt(0).toUpperCase() + f.slice(1) : "Post");
+const nomeRede = (r: string) => NOME_REDE[r] ?? r.charAt(0).toUpperCase() + r.slice(1);
+
+const num = (v: unknown): number | null => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
 };
 
-// Rótulos do formatMediaLabel (plural) -> cor Cria, pros gráficos de performance do IG.
-const MEDIA_LABEL_COLORS: Record<string, string> = {
-  Reels: "#EA4918",
-  Carrosséis: "#0061EE",
-  Fotos: "#01A652",
-  Stories: "#FF77B9",
-  Vídeos: "#4B3FA8",
-  Outros: NEUTRAL,
+/* Todo vídeo do Instagram é Reels desde 2023 (mesma regra da tela de Insights). */
+function formatoDaMidia(mi: MediaInsight): string {
+  const doPost = normalizarFormato(mi.posts?.format);
+  if (doPost) return doPost;
+  const t = (mi.media_type ?? "").toLowerCase();
+  if (t === "reels" || t === "video") return "reels";
+  if (t === "carousel_album") return "carrossel";
+  if (t === "image") return "foto";
+  if (t === "story") return "story";
+  return "";
+}
+
+const primeiraLinha = (t: string | null) => {
+  const l = (t ?? "").split("\n").map((x) => x.trim()).find(Boolean) ?? "";
+  return l.length > 70 ? `${l.slice(0, 68).trimEnd()}...` : l;
 };
-
-const PLATFORM_COLORS: Record<string, string> = {
-  instagram: "#EA4918",
-  tiktok: "#4B3FA8",
-  youtube: "#0061EE",
-};
-
-// Lê uma métrica numérica do jsonb de uma mídia do IG.
-const mVal = (mi: MediaInsight, k: string) => Number(mi.metrics?.[k] ?? 0);
-// Interações totais: usa total_interactions quando vier, senão soma os componentes.
-const mInteractions = (mi: MediaInsight) =>
-  mVal(mi, "total_interactions") ||
-  mVal(mi, "likes") + mVal(mi, "comments") + mVal(mi, "saved") + mVal(mi, "saves") + mVal(mi, "shares");
-const mSaved = (mi: MediaInsight) => mVal(mi, "saved") || mVal(mi, "saves");
-
-const PLATFORM_LABELS: Record<string, string> = {
-  instagram: "Instagram",
-  tiktok: "TikTok",
-  youtube: "YouTube",
-};
-
-function pad(n: number) {
-  return n < 10 ? `0${n}` : String(n);
-}
-
-function isoDay(d: Date) {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-function startOfWeekIso(d: Date) {
-  const day = (d.getDay() + 6) % 7;
-  const out = new Date(d);
-  out.setDate(d.getDate() - day);
-  out.setHours(0, 0, 0, 0);
-  return out;
-}
-
-function formatPercent(n: number) {
-  if (!Number.isFinite(n)) return "-";
-  const rounded = Math.round(n);
-  return `${rounded > 0 ? "+" : ""}${rounded}%`;
-}
-
-const WEEKDAY_LABELS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-
-function mean(nums: number[]) {
-  if (nums.length === 0) return 0;
-  return nums.reduce((acc, n) => acc + n, 0) / nums.length;
-}
-
-// 1.2k / 980, número compacto para views/alcance
-function formatCompact(n: number) {
-  if (!Number.isFinite(n)) return "-";
-  if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k`;
-  return Math.round(n).toString();
-}
-
-// eng% já vem em pontos percentuais (ex.: 3.4 -> "3,4%")
-function formatEngagement(n: number) {
-  if (!Number.isFinite(n)) return "-";
-  const rounded = n >= 10 ? Math.round(n).toString() : n.toFixed(1);
-  return `${rounded.replace(".", ",")}%`;
-}
 
 const Relatorios = () => {
   const { user } = useAuth();
-  const { profile, isLoading: profileLoading } = useProfile();
-  // niche e weekly_goal são da CONTA ATIVA (relatório/IA são sobre ela);
-  // profile.role (isAdmin) continua da SESSÃO.
-  const { profile: activeProfile } = useActiveProfile();
-  const { posts, isLoading: postsLoading } = usePosts();
+  const { isLoading: perfilCarregando } = useProfile();
+  // Nicho e meta semanal são da CONTA ATIVA (o relatório é sobre ela).
+  const { profile: ativo } = useActiveProfile();
+  // Mesma lista do Histórico (todos os publicados, só as colunas leves): as
+  // duas telas dividem o cache e a troca entre elas é instantânea.
+  const { data: posts = [], isLoading: postsCarregando } = useHistoricoPosts();
+  const { data: emCriacao = 0 } = usePostsEmCriacao();
   const { pillars } = usePillars();
-  const { ideas } = useIdeas();
-  const { data: conn, isLoading: connLoading } = useSocialConnection();
+  const { data: conn, isLoading: connCarregando } = useSocialConnection();
   const { data: media = [] } = useMediaInsights();
-  // Conectar o Instagram é ação do DONO da conta ativa (gestora conectaria o dela).
-  const { isOwnAccount, contaParaConectar } = useSocialAccountOwner();
+  const { isOwnAccount } = useSocialAccountOwner();
+  const sync = useSyncInstagram();
   const navigate = useNavigate();
 
-  const [period, setPeriod] = useState<PeriodKey>("30");
-  const [insight, setInsight] = useState<string>("");
-  const [insightLoading, setInsightLoading] = useState(false);
+  const [periodo, setPeriodo] = useState<PeriodoRel>("30");
+  const [insight, setInsight] = useState("");
+  const [insightCarregando, setInsightCarregando] = useState(false);
+  const [gerando, setGerando] = useState(false);
 
-  const isAdmin = profile?.role === "admin";
+  const cfg = PERIODOS_REL.find((p) => p.key === periodo) ?? PERIODOS_REL[1];
+  const hoje = hojeBR();
+  const j = useMemo(() => janelaDoPeriodo(periodo, hoje), [periodo, hoje]);
+  const meta = ativo?.weekly_goal ?? 3;
 
-  const periodCfg = PERIOD_OPTIONS.find((p) => p.key === period) ?? PERIOD_OPTIONS[1];
+  const { data: diario } = useDailyMetrics(periodo === "7" || periodo === "30" ? 30 : j.dias + 2);
 
-  const now = useMemo(() => new Date(), []);
-  const periodStart = useMemo(() => {
-    const d = new Date(now);
-    d.setDate(d.getDate() - periodCfg.days);
-    return d;
-  }, [now, periodCfg]);
-  const previousStart = useMemo(() => {
-    const d = new Date(periodStart);
-    d.setDate(d.getDate() - periodCfg.days);
-    return d;
-  }, [periodStart, periodCfg]);
+  const nomePilar = useMemo(() => Object.fromEntries(pillars.map((p) => [p.id, p.name])) as Record<string, string>, [pillars]);
+  const corPilar = useMemo(() => Object.fromEntries(pillars.map((p) => [p.id, p.color ?? ""])) as Record<string, string>, [pillars]);
 
-  const periodPosts = useMemo(
-    () => posts.filter((p) => p.published_at && new Date(p.published_at) >= periodStart),
-    [posts, periodStart]
-  );
-  const previousPosts = useMemo(
-    () =>
-      posts.filter(
-        (p) =>
-          p.published_at &&
-          new Date(p.published_at) >= previousStart &&
-          new Date(p.published_at) < periodStart
-      ),
-    [posts, previousStart, periodStart]
-  );
-
-  const publishedCount = periodPosts.length;
-  const previousPublishedCount = previousPosts.length;
-  const publishedDelta = previousPublishedCount === 0
-    ? publishedCount > 0
-      ? 100
-      : 0
-    : ((publishedCount - previousPublishedCount) / previousPublishedCount) * 100;
-
-  const inCreationCount = useMemo(
-    () => posts.filter((p) => p.status && p.status !== "publicado").length,
-    [posts]
-  );
-  const ideasCount = ideas.length;
-
-  const weeklyGoal = activeProfile?.weekly_goal ?? 3;
-
-  const weeksData = useMemo(() => {
-    type WeekRow = { week: string; total: number; [pillarKey: string]: string | number };
-    const buckets = new Map<string, WeekRow>();
-    periodPosts.forEach((post) => {
-      if (!post.published_at) return;
-      const d = new Date(post.published_at);
-      const weekStart = startOfWeekIso(d);
-      const key = isoDay(weekStart);
-      const label = `${pad(weekStart.getDate())}/${pad(weekStart.getMonth() + 1)}`;
-      const row: WeekRow = buckets.get(key) ?? { week: label, total: 0 };
-      const pillarKey = post.pillar_id ?? "sem-pilar";
-      const prev = typeof row[pillarKey] === "number" ? (row[pillarKey] as number) : 0;
-      row[pillarKey] = prev + 1;
-      row.total = row.total + 1;
-      buckets.set(key, row);
-    });
-    return Array.from(buckets.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([, row]) => row);
-  }, [periodPosts]);
-
-  const consistency = useMemo(() => {
-    if (weeksData.length === 0) return 0;
-    const hitWeeks = weeksData.filter((w) => w.total >= weeklyGoal).length;
-    return Math.round((hitWeeks / weeksData.length) * 100);
-  }, [weeksData, weeklyGoal]);
-
-  const pillarDistribution = useMemo(() => {
-    const counts = new Map<string, number>();
-    periodPosts.forEach((post) => {
-      const key = post.pillar_id ?? "sem-pilar";
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    });
-    return Array.from(counts.entries())
-      .map(([id, value]) => {
-        const pillar = pillars.find((p) => p.id === id);
-        return {
-          id,
-          name: pillar?.name ?? "Sem pilar",
-          color: pillar?.color ?? "#94A3B8",
-          value,
-        };
-      })
-      .sort((a, b) => b.value - a.value);
-  }, [periodPosts, pillars]);
-
-  const formatDistribution = useMemo(() => {
-    const counts = new Map<string, number>();
-    periodPosts.forEach((post) => {
-      counts.set(post.format, (counts.get(post.format) ?? 0) + 1);
-    });
-    const sorted = FORMATS.map((f) => ({
-      format: f,
-      label: FORMAT_LABELS[f] || f,
-      value: counts.get(f) ?? 0,
-      color: FORMAT_COLORS[f] ?? "#94A3B8",
-    })).filter((row) => row.value > 0);
-    return sorted.sort((a, b) => b.value - a.value);
-  }, [periodPosts]);
-
-  const platformDistribution = useMemo(() => {
-    const counts = new Map<string, number>();
-    periodPosts.forEach((post) => {
-      counts.set(post.platform, (counts.get(post.platform) ?? 0) + 1);
-    });
-    return PLATFORMS.map((p) => ({
-      platform: p,
-      label: PLATFORM_LABELS[p] ?? p,
-      value: counts.get(p) ?? 0,
-      color: PLATFORM_COLORS[p] ?? "#94A3B8",
-    }));
-  }, [periodPosts]);
-
-  /* Sequência (Walter, 27/11/2026): mesma conta do Início, em src/lib/sequencia.
-     Antes valia "1 post na semana"; agora a semana conta quando bate a meta
-     semanal, com a semana atual aberta sem quebrar. */
-  const seq = useSequenciaSemanal(posts, weeklyGoal, hojeBR());
-  const streak = { current: seq.atual, longest: seq.maior };
-
-  // ── DESEMPENHO: lê os dados REAIS do Instagram (useMediaInsights) ──
-  // Nada de preencher à mão: alcance/interações vêm direto da API da Meta.
-  const igConnected = !!conn;
-
-  // Índice pilar_id -> {name,color} pra cruzar o vínculo IG->CRIA.
-  const pillarById = useMemo(() => {
-    const map = new Map<string, { name: string; color: string }>();
-    pillars.forEach((p) => map.set(p.id, { name: p.name, color: p.color ?? NEUTRAL }));
-    return map;
-  }, [pillars]);
-  const pillarColorByName = useMemo(() => {
-    const map = new Map<string, string>();
-    pillars.forEach((p) => map.set(p.name, p.color ?? NEUTRAL));
-    return map;
-  }, [pillars]);
-
-  // Mídia do IG dentro do período selecionado (posted_at é o carimbo real da Meta).
-  const periodMedia = useMemo(
-    () => media.filter((mi) => mi.posted_at && new Date(mi.posted_at) >= periodStart),
-    [media, periodStart]
-  );
-  const prevMedia = useMemo(
-    () =>
-      media.filter(
-        (mi) =>
-          mi.posted_at &&
-          new Date(mi.posted_at) >= previousStart &&
-          new Date(mi.posted_at) < periodStart
-      ),
-    [media, previousStart, periodStart]
-  );
-
-  // Shape CrossItem pros utils de cruzamento (mesma conta usada na tela de Insights).
-  const crossItems = useMemo<CrossItem[]>(
-    () =>
-      periodMedia.map((mi) => ({
-        media_type: mi.media_type,
-        posted_at: mi.posted_at,
-        reach: mVal(mi, "reach"),
-        interactions: interacoesDe(mi.metrics as Record<string, number> | null),
-        pillar: mi.posts?.pillar_id ? pillarById.get(mi.posts.pillar_id)?.name ?? null : null,
-        hook: mi.posts?.hook ?? null,
-      })),
-    [periodMedia, pillarById]
-  );
-  const cross = useMemo(() => computeCrossAnalysis(crossItems), [crossItems]);
-
-  // Só faz leitura de desempenho quando conectado e com alcance/interações reais.
-  const hasPerformance = igConnected && cross.hasData;
-  // Há posts do IG vinculados a posts do CRIA com pilar? (habilita a leitura por pilar)
-  const hasLinkedPillar = crossItems.some((i) => i.pillar);
-  // Há mídia do IG vinculada a um post do CRIA no período (independe de ter pilar).
-  // Sem isso o card de pilar dizia "vincule seus posts" mesmo com o vínculo JÁ feito:
-  // o vínculo existe, mas o post do CRIA está sem pilar (pillar_id nulo), então o
-  // cruzamento por pilar não enxergava nada. Aqui separamos "não vinculou" de
-  // "vinculou mas sem pilar" pra orientar a ação certa (definir o pilar, não vincular).
-  const hasLinkedPosts = periodMedia.some((mi) => !!mi.post_id);
-  const linkedWithoutPillar = hasLinkedPosts && !hasLinkedPillar;
-
-  const avgReach = cross.overallAvgReach;
-  const prevAvgReach = useMemo(() => {
-    const withReach = prevMedia.filter((mi) => mVal(mi, "reach") > 0);
-    return mean(withReach.map((mi) => mVal(mi, "reach")));
-  }, [prevMedia]);
-  // Só há delta REAL quando existe base de comparação (período anterior > 0).
-  // Sem base (conta nova / não postou antes) NÃO inventamos "+100%": isso ia
-  // parar no relatório white-label entregue ao cliente final como crescimento falso.
-  const hasReachBaseline = prevAvgReach > 0;
-  const avgReachDelta = hasReachBaseline ? ((avgReach - prevAvgReach) / prevAvgReach) * 100 : 0;
-
-  const avgEngagement = useMemo(() => {
-    const withReach = periodMedia.filter((mi) => mVal(mi, "reach") > 0);
-    if (withReach.length === 0) return 0;
-    return mean(withReach.map((mi) => (mInteractions(mi) / mVal(mi, "reach")) * 100));
-  }, [periodMedia]);
-
-  // Engajamento médio do período anterior (pra dizer se subiu/caiu, sem inventar).
-  const prevAvgEngagement = useMemo(() => {
-    const withReach = prevMedia.filter((mi) => mVal(mi, "reach") > 0);
-    if (withReach.length === 0) return 0;
-    return mean(withReach.map((mi) => (mInteractions(mi) / mVal(mi, "reach")) * 100));
-  }, [prevMedia]);
-
-  // Retenção real dos Reels no período: tempo médio assistido (ms) direto da Meta.
-  // Só existe quando o Instagram devolve ig_reels_avg_watch_time; senão fica null.
-  const reelsWatch = useMemo(() => {
-    const list = periodMedia
-      .filter((mi) => mi.media_type === "REELS" || mi.media_type === "VIDEO")
-      .map((mi) => mVal(mi, "ig_reels_avg_watch_time"))
-      .filter((ms) => ms > 0);
-    if (list.length === 0) return null;
-    return { count: list.length, avgSec: mean(list) / 1000 };
-  }, [periodMedia]);
-
-  // Alcance médio por formato (rótulo plural do IG) com a cor Cria.
-  const formatPerf = useMemo(
-    () =>
-      cross.byFormat.map((g) => ({
-        label: g.label,
-        avg: g.avgReach,
-        count: g.count,
-        color: MEDIA_LABEL_COLORS[g.label] ?? NEUTRAL,
-      })),
-    [cross]
-  );
-  const topFormatDelta =
-    formatPerf.length > 0 && avgReach > 0 ? ((formatPerf[0].avg - avgReach) / avgReach) * 100 : 0;
-
-  // Alcance médio por pilar (só posts vinculados) com a cor do pilar no banco.
-  const pillarPerf = useMemo(
-    () =>
-      cross.byPillar.map((g, i) => ({
-        label: g.label,
-        avg: g.avgReach,
-        count: g.count,
-        color: pillarColorByName.get(g.label) ?? CRIA_PALETTE[i % CRIA_PALETTE.length],
-      })),
-    [cross, pillarColorByName]
-  );
-
-  const topWeekday = cross.byWeekday[0] ?? null;
-
-  // Top 3 mídias por alcance (desempate por salvos), clicáveis abrindo o permalink.
-  const topPosts = useMemo(() => {
-    return [...periodMedia]
-      .sort((a, b) => mVal(b, "reach") - mVal(a, "reach") || mSaved(b) - mSaved(a))
-      .slice(0, 3)
-      .map((mi) => {
-        const pillar = mi.posts?.pillar_id ? pillarById.get(mi.posts.pillar_id) : null;
-        const formatLabel = formatMediaLabel(mi.media_type);
-        const reach = mVal(mi, "reach");
-        return {
-          id: mi.id,
-          title: mi.posts?.title || formatLabel,
-          permalink: mi.permalink,
-          formatLabel,
-          formatColor: MEDIA_LABEL_COLORS[formatLabel] ?? NEUTRAL,
-          pillarName: pillar?.name ?? null,
-          pillarColor: pillar?.color ?? NEUTRAL,
-          reach,
-          saved: mSaved(mi),
-          eng: reach > 0 ? (mInteractions(mi) / reach) * 100 : 0,
-        };
+  /* Um item por post COM número: cada mídia do Instagram (ligada ou não a um
+     post do Cria) e cada post do Cria com resultado preenchido à mão que não
+     esteja ligado a uma mídia (senão contaria duas vezes). */
+  const { todosItens, midiaDoPost } = useMemo(() => {
+    const porId = new Map<string, PostHistorico>(posts.map((p) => [p.id, p]));
+    const ligada = new Map<string, MediaInsight>();
+    const out: ItemRel[] = [];
+    for (const mi of media) {
+      if (mi.post_id && !ligada.has(mi.post_id)) ligada.set(mi.post_id, mi);
+      const post = mi.post_id ? porId.get(mi.post_id) : undefined;
+      const m = mi.metrics ?? {};
+      const formato = formatoDaMidia(mi);
+      out.push({
+        id: `ig-${mi.id}`,
+        titulo: mi.posts?.title || post?.title || primeiraLinha(mi.caption) || nomeFormato(formato),
+        formato, rede: "instagram", quando: mi.posted_at,
+        alcance: num(m.reach), salvos: num(m.saved) ?? num(m.saves), compart: num(m.shares),
+        capa: post?.cover_url || mi.thumbnail_url, link: mi.permalink,
+        postId: post ? post.id : null, pilarId: mi.posts?.pillar_id ?? post?.pillar_id ?? null,
       });
-  }, [periodMedia, pillarById]);
-
-  // Constância: posts publicados por semana (dados do CRIA) vs meta/ritmo.
-  const weeksInPeriod = Math.max(1, Math.round(periodCfg.days / 7));
-  const postsPerWeek = publishedCount / weeksInPeriod;
-  const paceAbove = postsPerWeek >= weeklyGoal;
-
-  // Leitura "O que tá indo bem": além das frases de direção dos cruzamentos (formato,
-  // engajamento, pilar, dia, período, gancho), cruza com sinais reais que só existem
-  // aqui: variação de alcance/engajamento vs período anterior, retenção dos Reels e o
-  // post âncora bem acima da média. Nada inventado: se o dado não existe, a frase não sai.
-  const goodPoints = useMemo(() => {
-    if (!hasPerformance) return [] as string[];
-    const out: string[] = [];
-
-    // Alcance médio subindo vs período anterior (comparação honesta, dado real).
-    if (prevAvgReach > 0 && avgReachDelta >= 8) {
-      out.push(
-        `Seu alcance médio subiu ${Math.round(avgReachDelta)}% vs o período anterior (${fmtNum(avgReach)} por post agora). O que você mudou está funcionando, mantenha a linha.`
-      );
     }
+    for (const p of posts) {
+      if (ligada.has(p.id) || p.result_reach == null) continue;
+      out.push({
+        id: p.id, titulo: p.title || "Sem título", formato: normalizarFormato(p.format), rede: p.platform, quando: p.published_at,
+        alcance: num(p.result_reach), salvos: num(p.result_saves), compart: num(p.result_shares),
+        capa: p.cover_url, link: p.ig_permalink, postId: p.id, pilarId: p.pillar_id,
+      });
+    }
+    return { todosItens: out, midiaDoPost: ligada };
+  }, [media, posts]);
 
-    // Direcionamentos dos cruzamentos (formato/engajamento/pilar/dia/período/gancho).
-    out.push(...crossHeadlines(cross));
+  const d = useMemo(() => {
+    const itens = todosItens.filter((i) => noIntervalo(i.quando, j.ini, j.fim));
+    const itensAntes = todosItens.filter((i) => noIntervalo(i.quando, j.iniAntes, j.fimAntes));
+    const doPeriodo = posts.filter((p) => noIntervalo(p.published_at, j.ini, j.fim));
+    const deAntes = posts.filter((p) => noIntervalo(p.published_at, j.iniAntes, j.fimAntes));
 
-    // Retenção dos Reels: tempo médio assistido, o sinal que o algoritmo mais premia.
-    if (reelsWatch && reelsWatch.avgSec >= 1) {
-      const avg = reelsWatch.avgSec.toFixed(1).replace(".", ",");
-      out.push(
-        `Seus Reels seguraram ${avg}s de tempo médio assistido em ${reelsWatch.count} ${reelsWatch.count === 1 ? "vídeo" : "vídeos"}. Retenção é o que mais destrava alcance, siga nesse ritmo de edição.`
-      );
-    }
+    /* A contagem é a do Cria (é ela que vale pra meta e pra sequência). Só
+       quando ninguém marcou post como publicado no Cria, mas o Instagram
+       mostra posts no período, a frase conta os do Instagram e diz isso. */
+    const igAgora = itens.filter((i) => i.id.startsWith("ig-")).length;
+    const noInstagram = doPeriodo.length === 0 && igAgora > 0;
+    const qtd = noInstagram ? igAgora : doPeriodo.length;
+    const qtdAntes = noInstagram ? itensAntes.filter((i) => i.id.startsWith("ig-")).length : deAntes.length;
 
-    // Post âncora: um destaque bem acima da média mostra a fórmula a repetir.
-    const top = topPosts[0];
-    if (top && avgReach > 0 && top.reach >= avgReach * 1.5) {
-      const x = (top.reach / avgReach).toFixed(1).replace(".0", "").replace(".", ",");
-      out.push(
-        `Seu melhor post alcançou ${fmtNum(top.reach)} (${x}x a sua média) com ${fmtNum(top.saved)} salvos. Destrinche o gancho e o tema dele e repita a fórmula.`
-      );
-    }
+    /* Post com menos de 3 dias ainda está rodando no Instagram: se entrasse na
+       média puxava o alcance pra baixo e o relatório dizia "caiu" sem ter caído. */
+    const corteNovo = somarDiasISO(hoje, -3);
+    const maduros = itens.filter((i) => (diaBR(i.quando) ?? "") <= corteNovo);
+    const base = maduros.some((i) => i.alcance != null) ? maduros : itens;
+    const novosFora = itens.filter((i) => i.alcance != null).length - base.filter((i) => i.alcance != null).length;
 
-    // Engajamento subindo vs período anterior (audiência mais reativa).
-    if (prevAvgEngagement > 0 && avgEngagement > prevAvgEngagement * 1.1) {
-      const d = Math.round(((avgEngagement - prevAvgEngagement) / prevAvgEngagement) * 100);
-      out.push(
-        `Engajamento médio subiu ${d}% vs o período anterior (${formatEngagement(avgEngagement)} por post). Sua audiência está mais reativa ao que você posta.`
-      );
-    }
+    const alcMedio = mediaDe(base.map((i) => i.alcance));
+    const salvos = somaDe(itens.map((i) => i.salvos));
+    const cPosts = comparar(qtd, qtdAntes);
+    const cAlc = comparar(alcMedio, mediaDe(itensAntes.map((i) => i.alcance)));
+    const cSalvos = comparar(salvos, somaDe(itensAntes.map((i) => i.salvos)));
 
-    // Teto de 6 pra não virar um paredão no mobile (as mais fortes vêm primeiro).
-    return out.slice(0, 6);
-  }, [hasPerformance, cross, prevAvgReach, avgReachDelta, avgReach, reelsWatch, topPosts, prevAvgEngagement, avgEngagement]);
+    const alcanceDoPost = (p: PostHistorico) => num(midiaDoPost.get(p.id)?.metrics?.reach) ?? num(p.result_reach);
+    const quebra = noInstagram
+      ? itens.map((i) => ({ formato: i.formato, rede: i.rede, pilar: i.pilarId, alcance: i.alcance }))
+      : doPeriodo.map((p) => ({ formato: normalizarFormato(p.format), rede: p.platform, pilar: p.pillar_id, alcance: alcanceDoPost(p) }));
+    const formatos = porChave(quebra, (x) => x.formato, nomeFormato, (x) => x.alcance);
+    const redes = porChave(quebra, (x) => x.rede, nomeRede, (x) => x.alcance);
+    const pilares = porChave(quebra, (x) => x.pilar, (k) => nomePilar[k] ?? "Pilar removido", (x) => x.alcance);
 
-  // Leitura "O que dá pra melhorar": vínculo sem pilar, pilar sem post, alcance caindo,
-  // formato fraco, constância baixa e ressalva de amostra pequena. Tudo com número real.
-  const improvePoints = useMemo(() => {
-    if (!hasPerformance) return [] as string[];
-    const out: string[] = [];
-    // Vinculou posts mas sem pilar definido: orienta a DEFINIR o pilar (não a vincular).
-    if (linkedWithoutPillar) {
-      out.push(
-        `Você já vinculou posts do Instagram, mas eles estão sem pilar definido no CRIA. Defina o pilar de cada um pra descobrir qual tema rende mais.`
-      );
-    } else if (hasLinkedPillar) {
-      // Pilar sem post publicado no período (só quando há vínculos pra afirmar isso).
-      const active = new Set(crossItems.filter((i) => i.pillar).map((i) => i.pillar));
-      const missing = pillars.filter((p) => !active.has(p.name));
-      if (missing.length > 0) {
-        const names = missing.slice(0, 2).map((p) => `"${p.name}"`).join(" e ");
-        out.push(`Você não publicou nada de ${names} no período. Vale equilibrar os pilares.`);
-      }
-    }
-    // Alcance médio caindo vs período anterior (sinal real de atenção).
-    if (prevAvgReach > 0 && avgReachDelta <= -8) {
-      out.push(
-        `Seu alcance médio caiu ${Math.abs(Math.round(avgReachDelta))}% vs o período anterior (${fmtNum(avgReach)} por post). Reveja tema, gancho e formato dos últimos posts.`
-      );
-    }
-    // Formato com alcance abaixo da média geral.
-    // Só com amostra (>= 3 posts do formato): "Fotos rendem abaixo" com 1 foto
-    // era ruído virando conselho.
-    const formatosComBase = cross.byFormat.filter((g) => !g.poucos);
-    if (formatosComBase.length > 1 && avgReach > 0) {
-      const weak = formatosComBase[formatosComBase.length - 1];
-      if (weak.avgReach > 0 && weak.avgReach < avgReach * 0.75) {
-        out.push(
-          `${weak.label} vêm rendendo abaixo do seu normal (${fmtNum(weak.avgReach)} de alcance típico em ${weak.count} posts). Repense o tema ou teste outro formato.`
-        );
-      }
-    }
-    // Constância abaixo do ritmo.
-    if (!paceAbove) {
-      const perWeek = postsPerWeek.toFixed(1).replace(".0", "").replace(".", ",");
-      out.push(
-        `Você publicou ${perWeek}/semana, abaixo do seu ritmo de ${weeklyGoal}. Consistência puxa alcance.`
-      );
-    }
-    // Amostra pequena: honestidade antes de firula (números oscilam com poucos posts).
-    if (periodMedia.length > 0 && periodMedia.length < 4) {
-      out.push(
-        `Só ${periodMedia.length} ${periodMedia.length === 1 ? "post" : "posts"} com alcance no período. A base ainda é pequena, então trate os números como tendência, não veredito.`
-      );
-    }
-    return out;
-  }, [hasPerformance, linkedWithoutPillar, hasLinkedPillar, crossItems, pillars, cross, avgReach, prevAvgReach, avgReachDelta, paceAbove, postsPerWeek, weeklyGoal, periodMedia]);
+    const top = topPorAlcance(itens, 3);
+    const momentos = melhoresMomentos(itens);
+    /* Mesma fonte da frase do topo: se ela contou os posts do Instagram, as
+       semanas também contam (senão a tela dizia "publicou 2" e mostrava zero). */
+    const diasPublicados = (noInstagram ? todosItens.filter((i) => i.id.startsWith("ig-")).map((i) => diaBR(i.quando)) : posts.map((p) => diaBR(p.published_at)))
+      .filter((x): x is string => !!x);
+    const constancia = semanasDoPeriodo(diasPublicados, j, meta, hoje);
+    const semNumeros = doPeriodo.filter((p) => p.platform === "instagram" && alcanceDoPost(p) == null).length;
+    const comAlcance = base.filter((i) => i.alcance != null).length;
+    const abertaTotal = constancia.semanas.find((x) => x.aberta)?.total ?? 0;
 
-  const handleGenerateInsight = async () => {
-    if (insightLoading) return;
-    setInsightLoading(true);
+    return { itens, qtd, qtdAntes, noInstagram, alcMedio, salvos, cPosts, cAlc, cSalvos, novosFora, formatos, redes, pilares, top, momentos, constancia, semNumeros, comAlcance, abertaTotal };
+  }, [todosItens, midiaDoPost, posts, j, hoje, meta, nomePilar]);
+
+  // Mesma conta de sequência do Início (src/lib/sequencia).
+  const seq = useSequenciaSemanal(posts, meta, hoje);
+  const seg = useMemo(() => {
+    const s = seguidoresNoPeriodo(diario, j.ini);
+    return { atual: s.atual ?? conn?.followers_count ?? null, delta: s.delta };
+  }, [diario, j.ini, conn?.followers_count]);
+
+  const conectado = !!conn;
+  const { reconectar } = estadoConexaoIg(conn);
+  const irConectar = () => navigate("/app/configuracoes?aba=conexoes");
+
+  // No modo Instagram a semana aberta também vem dele (a sequência do Início segue contando só o Cria).
+  const faltamSemana = d.noInstagram ? Math.max(0, seq.meta - d.abertaTotal) : seq.faltamSemana;
+  const feitosSemana = d.noInstagram ? d.abertaTotal : seq.feitosSemana;
+
+  const passos = useMemo(() => proximosPassos({
+    posts: d.qtd, emCriacao, conectado, podeConectar: isOwnAccount, faltamSemana, meta: seq.meta,
+    constancia: d.constancia, formatos: d.formatos, top: d.top[0] ?? null, alcanceMedio: d.alcMedio, comAlcance: d.comAlcance,
+    alcance: d.cAlc, momentos: d.momentos, semNumeros: d.semNumeros, soNoInstagram: d.noInstagram ? d.qtd : 0,
+  }), [d, emCriacao, conectado, isOwnAccount, faltamSemana, seq.meta]);
+
+  const frase = manchete({ posts: d.qtd, antes: d.qtdAntes, periodo, noInstagram: d.noInstagram });
+  const apoio = d.alcMedio == null
+    ? (conectado ? null : "Conecte o Instagram pra saber quanta gente cada post alcançou.")
+    : d.cAlc.pct != null && Math.abs(d.cAlc.pct) >= 5
+      ? `Seu alcance médio ${d.cAlc.sentido} ${Math.abs(d.cAlc.pct)}%: cada post chegou em ${compacto(d.alcMedio)} pessoas.`
+      : `Cada post chegou em ${compacto(d.alcMedio)} pessoas, em média.`;
+
+  const motivo = (i: ItemRel) => motivoDoPost(i, d.itens, nomeFormato);
+
+  const compartilhar = async () => {
+    if (gerando) return;
+    setGerando(true);
+    try {
+      const cP = fraseContagem(d.cPosts);
+      const blob = await gerarRecap({
+        periodo: periodo === "ano" ? "Este ano" : `Últimos ${cfg.label}`,
+        intervalo: intervaloCurto(j.ini, j.fim),
+        nome: ativo?.name?.split(" ")[0] ?? null,
+        posts: d.qtd,
+        comparacao: cP && d.qtdAntes > 0 ? (cP === "igual" ? `o mesmo que ${cfg.antes}` : `${cP} que ${cfg.antes}`) : null,
+        numeros: [
+          ...(d.alcMedio != null ? [{ rotulo: "alcance médio por post", valor: compacto(d.alcMedio), nota: fraseMedida(d.cAlc) }] : []),
+          ...(d.salvos != null ? [{ rotulo: "salvamentos", valor: compacto(d.salvos), nota: fraseMedida(d.cSalvos) }] : []),
+          ...(seg.atual != null ? [{ rotulo: "seguidores", valor: compacto(seg.atual), nota: seg.delta != null && seg.delta !== 0 ? `${seg.delta > 0 ? "+" : ""}${seg.delta.toLocaleString("pt-BR")} no período` : null }] : []),
+        ],
+        destaque: d.top[0] ? { titulo: d.top[0].titulo, motivo: motivo(d.top[0]) } : null,
+        sequencia: seq.atual,
+      });
+      await salvarArquivo(blob, `resumo-cria-${j.ini}-a-${j.fim}.png`, "Meu resumo no Cria");
+    } catch (e) {
+      console.error("[relatorios] resumo falhou", e);
+      toast.error("Não deu pra gerar o resumo agora.");
+    } finally {
+      setGerando(false);
+    }
+  };
+
+  const gerarInsight = async () => {
+    if (insightCarregando) return;
+    setInsightCarregando(true);
     setInsight("");
     try {
-      const summary = {
-        periodo: periodCfg.label,
-        posts_publicados: publishedCount,
-        posts_em_criacao: inCreationCount,
-        ideias_no_banco: ideasCount,
-        consistencia_pct: consistency,
-        meta_semanal: weeklyGoal,
-        distribuicao_formato: formatDistribution.map((f) => ({ formato: f.label, qtd: f.value })),
-        distribuicao_pilar: pillarDistribution.map((p) => ({ pilar: p.name, qtd: p.value })),
-        distribuicao_plataforma: platformDistribution
-          .filter((p) => p.value > 0)
-          .map((p) => ({ plataforma: p.label, qtd: p.value })),
-        streak_semanas: streak.current,
-        streak_maior: streak.longest,
-        nicho: activeProfile?.niche,
-        constancia_posts_por_semana: Number(postsPerWeek.toFixed(1)),
-        desempenho: hasPerformance
+      const resumo = {
+        periodo: cfg.agora,
+        posts_publicados: d.qtd,
+        posts_periodo_anterior: d.qtdAntes,
+        posts_em_criacao: emCriacao,
+        meta_semanal: meta,
+        semanas_na_meta: `${d.constancia.batidas} de ${d.constancia.contam}`,
+        sequencia_semanas: seq.atual,
+        sequencia_recorde: seq.maior,
+        nicho: ativo?.niche,
+        por_formato: d.formatos.map((f) => ({ formato: f.nome, posts: f.posts, alcance_medio: f.alcanceMedio })),
+        por_pilar: d.pilares.map((f) => ({ pilar: f.nome, posts: f.posts, alcance_medio: f.alcanceMedio })),
+        por_rede: d.redes.map((f) => ({ rede: f.nome, posts: f.posts })),
+        desempenho: d.alcMedio != null
           ? {
-              posts_analisados: periodMedia.length,
-              alcance_medio: Math.round(avgReach),
-              alcance_medio_delta_pct: hasReachBaseline ? Math.round(avgReachDelta) : null,
-              engajamento_medio_pct: Number(avgEngagement.toFixed(1)),
-              formato_que_mais_rende: formatPerf[0]
-                ? { formato: formatPerf[0].label, alcance_medio: Math.round(formatPerf[0].avg) }
-                : null,
-              pilar_que_mais_alcanca: pillarPerf[0]
-                ? { pilar: pillarPerf[0].label, alcance_medio: Math.round(pillarPerf[0].avg) }
-                : null,
-              melhor_dia: topWeekday
-                ? { dia: topWeekday.label, alcance_medio: Math.round(topWeekday.avgReach) }
-                : null,
-              engajamento_medio_delta_pct:
-                prevAvgEngagement > 0
-                  ? Math.round(((avgEngagement - prevAvgEngagement) / prevAvgEngagement) * 100)
-                  : null,
-              retencao_reels_seg: reelsWatch ? Number(reelsWatch.avgSec.toFixed(1)) : null,
-              pontos_positivos: goodPoints,
-              pontos_de_melhoria: improvePoints,
+              posts_com_numero: d.itens.filter((i) => i.alcance != null).length,
+              alcance_medio: Math.round(d.alcMedio),
+              alcance_medio_variacao_pct: d.cAlc.pct,
+              salvamentos: d.salvos,
+              salvamentos_variacao_pct: d.cSalvos.pct,
+              seguidores: seg.atual,
+              seguidores_ganhos_no_periodo: seg.delta,
+              melhores_posts: d.top.map((i) => ({ titulo: i.titulo, alcance: i.alcance, salvos: i.salvos, motivo: motivo(i) })),
+              melhor_dia: d.momentos.dias[0]?.nome ?? null,
+              melhor_horario: d.momentos.faixas[0]?.nome ?? null,
             }
           : null,
+        proximos_passos_ja_sugeridos: passos.map((p) => p.titulo),
       };
-
       const raw = await callAIContextBuilder({
         userId: user?.id,
         operation: "cria-chat",
         data: {
           mensagem:
-            "Você é a Cria, analista de conteúdo. Olhe os dados abaixo e me dê 2-3 insights curtos e acionáveis. Comente não só a consistência e a distribuição, mas também o que está PERFORMANDO: use o bloco 'desempenho' (dados reais do Instagram: formato que mais rende, pilar que mais alcança, melhor dia, engajamento médio e sua variação vs período anterior, a variação de alcance médio vs período anterior, a retenção média dos Reels em segundos, os pontos_positivos e os pontos_de_melhoria) pra recomendar o que eu deveria priorizar e testar essa semana. Cite números concretos. Se um campo vier null, não fale dele. Se 'desempenho' vier null, foque em consistência e me sugira conectar o Instagram pra ver o desempenho real. Linguagem natural, em português brasileiro, sem markdown.",
-          nicho: activeProfile?.niche,
-          analise: summary,
+            "Você é a Cria, analista de conteúdo. Olhe os dados abaixo e me dê 2 ou 3 leituras curtas e acionáveis, em linguagem simples, pra quem não é analista. Diga o que aconteceu, por que importa e o que testar essa semana. Cite números concretos. Não repita os proximos_passos_ja_sugeridos, traga algo além deles. Se um campo vier null, não fale dele. Se 'desempenho' vier null, foque na constância e sugira conectar o Instagram. Português brasileiro, sem markdown e sem travessão.",
+          nicho: ativo?.niche,
+          analise: resumo,
         },
       });
-      const text =
-        typeof raw === "string" ? raw.replace(/```\w*\n?|\n?```/g, "").trim() : String(raw ?? "");
-      setInsight(text || "Não consegui gerar insights agora. Tenta de novo daqui a pouco.");
+      const texto = typeof raw === "string" ? raw.replace(/```\w*\n?|\n?```/g, "").trim() : String(raw ?? "");
+      setInsight(texto || "Não consegui ler seus números agora. Tenta de novo daqui a pouco.");
     } catch (e) {
-      console.error("Insight failed", e);
-      toast.error("Não consegui gerar o insight agora.");
+      console.error("[relatorios] leitura da Cria falhou", e);
+      toast.error("Não consegui gerar a leitura agora.");
     } finally {
-      setInsightLoading(false);
+      setInsightCarregando(false);
     }
   };
 
-  if (profileLoading || (postsLoading && posts.length === 0)) {
-    return (
-      <div className="pb-20 md:pb-0">
-        <PageSkeleton />
-      </div>
-    );
+  if (perfilCarregando || postsCarregando) {
+    return <div className="pb-24 md:pb-0"><PageSkeleton /></div>;
   }
 
-  // Relatórios liberado pra TODOS os usuários (não só admin): já integramos a Meta e
-  // seguimos ajustando essa parte. A trava "Apenas Admin" foi removida de propósito.
-  // (Mantido isAdmin no arquivo caso volte a valer pra algum bloco específico.)
-  void isAdmin;
+  const temAlgo = d.qtd > 0 || d.itens.length > 0;
+  const atualizadoEm = conn?.updated_at
+    ? new Date(conn.updated_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })
+    : null;
 
   return (
-    <div className="pb-20 md:pb-0">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3 md:hidden">
-            <div>
-              <TituloTela tom="verde" icone={BarChart3} titulo="Seus relatórios" />
-              <p className="text-sm text-muted-foreground font-body mt-2">
-                Acompanhe sua evolução como criador.
-              </p>
-            </div>
-          </div>
+    <div className="max-w-5xl pb-24 md:pb-0" style={tomVars("verde")}>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
+        <div className="flex items-center justify-between gap-3 md:hidden">
+          <TituloTela tom="verde" icone={BarChart3} titulo="Relatórios" />
+        </div>
 
-          <div data-tour="rel-periodo" className="flex items-center gap-0.5 bg-muted/50 rounded-full p-1 flex-wrap">
-            {PERIOD_OPTIONS.map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => setPeriod(opt.key)}
-                className={cn(
-                  "px-3 py-1.5 rounded-full text-xs font-body font-medium transition-all",
-                  period === opt.key
-                    ? "bg-card text-foreground shadow-warm-sm font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {opt.label}
-              </button>
+        {/* PERÍODO: vale pra tela inteira. */}
+        <div className="flex items-center gap-2">
+          <div data-tour="rel-periodo" className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {PERIODOS_REL.map((o) => (
+              <button key={o.key} type="button" onClick={() => setPeriodo(o.key)} aria-pressed={periodo === o.key}
+                className={cn("shrink-0 snap-start h-11 rounded-2xl px-4 text-[0.8125rem] font-body font-extrabold whitespace-nowrap transition-colors",
+                  periodo === o.key ? "tom-forte" : "tom-claro")}>{o.label}</button>
             ))}
           </div>
+          <button type="button" onClick={() => void compartilhar()} disabled={gerando} aria-label="Compartilhar resumo"
+            className="shrink-0 inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-border bg-card px-3.5 text-[0.8125rem] font-body font-extrabold text-foreground disabled:opacity-60">
+            {gerando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
+            <span className="hidden sm:inline">Compartilhar resumo</span>
+          </button>
         </div>
 
-        {/* Metric cards */}
-        <div data-tour="rel-metricas" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
-          <MetricCard
-            label="Posts publicados"
-            value={publishedCount}
-            delta={publishedDelta}
-            gradient="from-emerald-500/15 to-teal-500/5"
-            iconBg="bg-emerald-500"
-          />
-          <MetricCard
-            label="Em criação"
-            value={inCreationCount}
-            gradient="from-blue-500/15 to-sky-500/5"
-            iconBg="bg-blue-500"
-          />
-          <MetricCard
-            label="Ideias no banco"
-            value={ideasCount}
-            gradient="from-violet-500/15 to-pink-400/5"
-            iconBg="bg-violet-500"
-          />
-          <MetricCard
-            label="Consistência"
-            value={`${consistency}%`}
-            subLabel={`${weeksData.filter((w) => w.total >= weeklyGoal).length}/${weeksData.length} semanas`}
-            gradient="from-amber-500/15 to-orange-500/5"
-            iconBg="bg-amber-500"
-          />
-        </div>
+        {/* 1. O QUE ACONTECEU */}
+        <section className="tom-forte rounded-[28px] p-5 sm:p-7">
+          <p className="text-[0.75rem] font-body font-extrabold uppercase tracking-[0.08em] opacity-85">
+            {periodo === "ano" ? "Este ano" : `Últimos ${cfg.label}`} · {intervaloCurto(j.ini, j.fim)}
+          </p>
+          <h2 className="mt-2 font-display text-[1.625rem] sm:text-[2rem] font-extrabold leading-[1.12] tracking-tight">{frase}</h2>
+          {apoio && <p className="mt-2 text-[0.9375rem] font-body font-semibold leading-snug opacity-95">{apoio}</p>}
+        </section>
 
-        {/* ─── DESEMPENHO (lê os dados reais do Instagram) ─────────── */}
-        <section data-tour="rel-desempenho" className="mb-8">
-          {/* Header da seção */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg sm:text-xl font-display font-extrabold text-foreground tracking-tight">
-                Desempenho
-              </h2>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[0.625rem] font-body font-bold uppercase tracking-wider">
-                Instagram
-              </span>
-              {hasPerformance && (
-                <span className="text-xs font-body text-muted-foreground">
-                  {periodMedia.length} posts no período
-                </span>
-              )}
-            </div>
-            {hasPerformance && (
-              <p className="text-xs font-body text-muted-foreground">
-                alcance médio: <span className="font-semibold text-foreground">{fmtNum(avgReach)}</span>
-                {" · "}
-                <span
-                  className={cn(
-                    "font-semibold",
-                    !hasReachBaseline
-                      ? "text-muted-foreground"
-                      : avgReachDelta > 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : avgReachDelta < 0
-                          ? "text-red-600 dark:text-red-400"
-                          : "text-muted-foreground"
-                  )}
-                >
-                  {hasReachBaseline ? formatPercent(avgReachDelta) : "-"}
-                </span>{" "}
-                vs período anterior · eng.{" "}
-                <span className="font-semibold text-foreground">{formatEngagement(avgEngagement)}</span>
-              </p>
+        <div>
+          <div data-tour="rel-metricas" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <Numero rotulo="Posts publicados" valor={d.qtd.toLocaleString("pt-BR")} comp={d.cPosts} texto={fraseContagem(d.cPosts)} />
+            <Numero rotulo="Alcance médio por post" valor={compacto(d.alcMedio)} comp={d.cAlc} texto={fraseMedida(d.cAlc)}
+              vazio={d.alcMedio == null ? (conectado ? "sem posts com alcance" : "conecte o Instagram") : null} />
+            <Numero rotulo="Salvamentos" valor={compacto(d.salvos)} comp={d.cSalvos} texto={fraseMedida(d.cSalvos)}
+              vazio={d.salvos == null ? (conectado ? "sem número ainda" : "conecte o Instagram") : null} />
+            {seg.atual != null ? (
+              <Numero rotulo="Seguidores" valor={compacto(seg.atual)}
+                comp={seg.delta == null ? { dif: 0, pct: null, sentido: "sem-base" } : { dif: seg.delta, pct: null, sentido: seg.delta > 0 ? "subiu" : seg.delta < 0 ? "caiu" : "igual" }}
+                texto={seg.delta == null ? null : seg.delta === 0 ? "igual" : `${seg.delta > 0 ? "+" : ""}${seg.delta.toLocaleString("pt-BR")} no período`}
+                vazio={seg.delta == null ? "sem histórico do período" : null} />
+            ) : (
+              <Numero rotulo="Semanas na meta" valor={`${d.constancia.batidas} de ${d.constancia.contam}`} comp={null} texto={null} vazio={`meta: ${meta} por semana`} />
             )}
           </div>
+          <p className="mt-2 text-[0.75rem] font-body text-muted-foreground leading-snug">
+            Comparado com {cfg.antes.replace(/^n(o|os) /, (_m, a: string) => `${a} `)} ({intervaloCurto(j.iniAntes, j.fimAntes)}).
+            {d.novosFora > 0 && ` ${d.novosFora === 1 ? "1 post com menos de 3 dias ficou" : `${d.novosFora} posts com menos de 3 dias ficaram`} fora da média de alcance, porque ainda ${d.novosFora === 1 ? "está" : "estão"} rodando.`}
+          </p>
+        </div>
 
-          {connLoading ? (
-            <div className="rounded-2xl bg-card border border-border shadow-warm-sm p-8 text-center">
-              <Loader2 className="h-5 w-5 text-muted-foreground animate-spin mx-auto" />
-            </div>
-          ) : !igConnected ? (
-            /* Não conectado: convite discreto pra conectar o IG (+ histórico manual). */
-            <div className="rounded-2xl bg-card border border-border shadow-warm-sm p-6 sm:p-8">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#515BD4] grid place-items-center shrink-0">
-                  <Instagram className="h-6 w-6 text-white" strokeWidth={1.75} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-base font-display font-semibold text-foreground">
-                    {isOwnAccount ? "Conecte seu Instagram pra ver seu desempenho real" : "Instagram ainda não conectado"}
-                  </h3>
-                  <p className="text-sm font-body text-muted-foreground leading-relaxed mt-0.5">
-                    {isOwnAccount
-                      ? "Alcance, engajamento, melhores posts e o que dá pra melhorar, direto da sua conta, sem precisar preencher nada à mão."
-                      : "Peça pro dono da conta conectar o Instagram dele em Insights. Assim que ele conectar, o desempenho real aparece aqui."}
-                  </p>
-                </div>
-                {isOwnAccount && (
-                  <Button
-                    onClick={() => connectInstagram(null, null, contaParaConectar)}
-                    className="gap-2 shrink-0 bg-gradient-to-r from-[#DD2A7B] to-[#8134AF] text-white hover:opacity-90 w-full sm:w-auto"
-                  >
-                    <Instagram className="h-4 w-4" /> Conectar Instagram
-                  </Button>
-                )}
-              </div>
-              <div className="mt-4 pt-4 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => navigate("/app/historico")}
-                  className="text-xs font-body text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
-                >
-                  Prefere preencher os resultados à mão? Ir pro Histórico
-                  <ArrowRight className="h-3 w-3" />
-                </button>
-              </div>
-            </div>
-          ) : !hasPerformance ? (
-            /* Conectado, mas sem mídia/alcance ainda (conta nova ou sem sync). */
-            <div className="rounded-2xl bg-card border border-border shadow-warm-sm p-8 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center mx-auto mb-4">
-                <BarChart3 className="h-6 w-6 text-foreground/70" strokeWidth={1.75} />
-              </div>
-              <h3 className="text-base font-display font-semibold text-foreground mb-1.5">
-                {conn?.username ? `@${conn.username} conectado` : "Instagram conectado"}
-              </h3>
-              <p className="text-sm font-body text-muted-foreground leading-relaxed max-w-md mx-auto mb-5">
-                Seu desempenho aparece aqui conforme acompanhamos sua conta. Assim que houver posts com
-                alcance no período, mostramos o que mais rende.
-              </p>
-              <Button variant="secondary" size="sm" onClick={() => navigate("/app/insights")}>
-                <ArrowRight className="h-3.5 w-3.5 mr-1.5" /> Ver Insights
-              </Button>
-            </div>
-          ) : (
-            <>
-              {/* Winner cards (formato/pilar/dia campeão, dados reais do IG) */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mb-4">
-                <WinnerCard
-                  icon={<Flame className="h-4 w-4 text-white" strokeWidth={1.75} />}
-                  iconBg="bg-gradient-to-br from-primary to-rose-500"
-                  label="Formato que mais rende"
-                  value={formatPerf[0]?.label ?? "-"}
-                  valueColor={formatPerf[0]?.color}
-                  sub={`${fmtNum(formatPerf[0]?.avg ?? 0)} de alcance médio`}
-                  delta={topFormatDelta}
-                  deltaLabel="vs média geral"
-                />
-                <WinnerCard
-                  icon={<Layers className="h-4 w-4 text-white" strokeWidth={1.75} />}
-                  iconBg="bg-gradient-to-br from-[#4B3FA8] to-[#0061EE]"
-                  label={
-                    hasLinkedPillar
-                      ? "Pilar que mais alcança"
-                      : linkedWithoutPillar
-                        ? "Pilar (defina no post)"
-                        : "Pilar (vincule pra ver)"
-                  }
-                  value={hasLinkedPillar ? pillarPerf[0]?.label ?? "-" : "-"}
-                  valueColor={hasLinkedPillar ? pillarPerf[0]?.color : undefined}
-                  sub={
-                    hasLinkedPillar
-                      ? `${fmtNum(pillarPerf[0]?.avg ?? 0)} de alcance médio`
-                      : linkedWithoutPillar
-                        ? "Defina o pilar dos posts vinculados"
-                        : "Vincule seus posts do IG"
-                  }
-                />
-                <WinnerCard
-                  icon={<CalendarDays className="h-4 w-4 text-white" strokeWidth={1.75} />}
-                  iconBg="bg-gradient-to-br from-[#0061EE] to-[#01A652]"
-                  label="Melhor dia pra publicar"
-                  value={topWeekday?.label ?? "-"}
-                  sub={`${fmtNum(topWeekday?.avgReach ?? 0)} de alcance médio`}
-                />
-              </div>
-
-              {/* Leitura: o que tá indo bem x o que dá pra melhorar */}
-              {(goodPoints.length > 0 || improvePoints.length > 0) && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
-                  {goodPoints.length > 0 && (
-                    <div className="rounded-2xl border border-emerald-200/60 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                      <div className="flex items-center gap-2 mb-2">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" strokeWidth={2} />
-                        <p className="text-sm font-display font-bold text-foreground">O que tá indo bem</p>
-                      </div>
-                      <ul className="space-y-2 text-[0.8125rem] font-body text-foreground/90">
-                        {goodPoints.map((h, i) => (
-                          <li key={i} className="flex gap-2">
-                            <TrendingUp className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5 dark:text-emerald-400" />
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
+        {/* 2. O QUE FAZER AGORA */}
+        {passos.length > 0 && (
+          <section>
+            <Cabeca titulo="O que fazer agora" sub="tirado dos seus números" />
+            <ol className="grid gap-2.5 md:grid-cols-3">
+              {passos.map((p, i) => (
+                <li key={p.id} className={cn(cartao, "flex flex-col p-4")}>
+                  <div className="flex items-start gap-3">
+                    <span className="tom-forte grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-sm font-extrabold">{i + 1}</span>
+                    <div className="min-w-0">
+                      <p className="font-display text-[1.0625rem] font-extrabold leading-tight text-foreground">{p.titulo}</p>
+                      <p className="mt-1 text-[0.8125rem] font-body leading-snug text-muted-foreground">{p.porque}</p>
                     </div>
-                  )}
-                  {improvePoints.length > 0 && (
-                    <div className="rounded-2xl border border-amber-200/60 bg-amber-50 p-4 dark:border-amber-500/20 dark:bg-amber-500/10">
-                      <div className="flex items-center gap-2 mb-2">
-                        <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" strokeWidth={2} />
-                        <p className="text-sm font-display font-bold text-foreground">O que dá pra melhorar</p>
-                      </div>
-                      <ul className="space-y-2 text-[0.8125rem] font-body text-foreground/90">
-                        {improvePoints.map((h, i) => (
-                          <li key={i} className="flex gap-2">
-                            <ArrowRight className="h-4 w-4 text-amber-600 shrink-0 mt-0.5 dark:text-amber-400" />
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Alcance médio por formato + Top posts */}
-              <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.25fr] gap-4">
-                <ChartCard title="Alcance médio por formato" subtitle="Onde está o resultado, não só o volume">
-                  <ResponsiveContainer width="100%" height={260}>
-                    <BarChart data={formatPerf} layout="vertical" margin={{ top: 8, right: 16, left: 16, bottom: 0 }}>
-                      <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(v: number) => fmtNum(v)} />
-                      <YAxis dataKey="label" type="category" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} width={70} />
-                      <Tooltip
-                        cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
-                        contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }}
-                        formatter={(value: number) => [`${fmtNum(value)} de alcance médio`, "Média"]}
-                      />
-                      <Bar dataKey="avg" radius={[0, 6, 6, 0]}>
-                        {formatPerf.map((row) => (
-                          <Cell key={row.label} fill={row.color} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartCard>
-
-                <ChartCard title="Seus posts que mais performaram" subtitle="Top 3 por alcance · toque pra abrir no Instagram">
-                  <div className="space-y-2">
-                    {topPosts.map((p, i) => {
-                      const Row = p.permalink ? "a" : "div";
-                      return (
-                        <Row
-                          key={p.id}
-                          {...(p.permalink
-                            ? { href: p.permalink, target: "_blank", rel: "noreferrer" }
-                            : {})}
-                          className={cn(
-                            "flex items-center gap-3 rounded-xl border border-border bg-muted/30 p-3",
-                            p.permalink && "hover:bg-muted/60 transition-colors cursor-pointer"
-                          )}
-                        >
-                          <span className="shrink-0 w-7 h-7 rounded-lg bg-card border border-border flex items-center justify-center text-sm font-display font-extrabold text-foreground/70">
-                            {i + 1}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-body font-semibold text-foreground truncate flex items-center gap-1">
-                              {p.title || "Sem título"}
-                              {p.permalink && <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0" />}
-                            </p>
-                            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                              <span
-                                className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[0.625rem] font-body font-medium text-white"
-                                style={{ backgroundColor: p.formatColor }}
-                              >
-                                {p.formatLabel}
-                              </span>
-                              {p.pillarName && (
-                                <span
-                                  className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[0.625rem] font-body font-medium text-white"
-                                  style={{ backgroundColor: p.pillarColor }}
-                                >
-                                  {p.pillarName}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <div className="shrink-0 flex items-center gap-3 text-right">
-                            <div>
-                              <p className="text-sm font-display font-bold text-foreground leading-none">{fmtNum(p.reach)}</p>
-                              <p className="text-[0.5625rem] uppercase tracking-wider font-body text-muted-foreground mt-0.5">alcance</p>
-                            </div>
-                            <div>
-                              <p className="text-sm font-display font-bold text-foreground leading-none">{fmtNum(p.saved)}</p>
-                              <p className="text-[0.5625rem] uppercase tracking-wider font-body text-muted-foreground mt-0.5">salvos</p>
-                            </div>
-                            <div>
-                              <p className="text-sm font-display font-bold text-primary leading-none">{formatEngagement(p.eng)}</p>
-                              <p className="text-[0.5625rem] uppercase tracking-wider font-body text-muted-foreground mt-0.5">eng.</p>
-                            </div>
-                          </div>
-                        </Row>
-                      );
-                    })}
                   </div>
-                </ChartCard>
-              </div>
+                  {p.acao && (
+                    <Link to={p.acao.rota} className="tom-claro mt-3 inline-flex h-11 items-center justify-center gap-1.5 self-start rounded-2xl px-4 text-[0.8125rem] font-body font-extrabold md:mt-auto md:pt-0">
+                      {p.acao.rotulo} <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
-              {/* Alcance médio por pilar (só posts vinculados) OU aviso pra vincular */}
-              {hasLinkedPillar ? (
-                <ChartCard title="Alcance médio por pilar" subtitle="Qual tema rende mais (posts vinculados ao CRIA)" className="mt-4">
-                  <ResponsiveContainer width="100%" height={Math.max(140, pillarPerf.length * 46)}>
-                    <BarChart data={pillarPerf} layout="vertical" margin={{ top: 8, right: 16, left: 16, bottom: 0 }}>
-                      <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(v: number) => fmtNum(v)} />
-                      <YAxis dataKey="label" type="category" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} width={90} />
-                      <Tooltip
-                        cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
-                        contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }}
-                        formatter={(value: number) => [`${fmtNum(value)} de alcance médio`, "Média"]}
-                      />
-                      <Bar dataKey="avg" radius={[0, 6, 6, 0]}>
-                        {pillarPerf.map((row) => (
-                          <Cell key={row.label} fill={row.color} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartCard>
-              ) : (
-                <div className="mt-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/20 p-4">
-                  <Link2 className="h-5 w-5 text-muted-foreground shrink-0" />
-                  <p className="flex-1 text-[0.8125rem] font-body text-muted-foreground">
-                    {linkedWithoutPillar
-                      ? "Seus posts vinculados ainda estão sem pilar definido. Defina o pilar de cada post pra ver o alcance médio por pilar e o tema que mais rende."
-                      : "Vincule seus posts do Instagram aos do CRIA pra ver o alcance médio por pilar e o tema que mais rende."}
+        {/* 3. O QUE MAIS FUNCIONOU */}
+        <section data-tour="rel-desempenho">
+          <Cabeca titulo="O que mais funcionou" sub="os posts que alcançaram mais gente" />
+          {connCarregando ? (
+            <div className={cn(cartao, "p-8 text-center")}><Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /></div>
+          ) : (
+            <div className="space-y-2.5">
+              {d.top.length > 0 && (
+                <ol className="grid gap-2.5 lg:grid-cols-3">
+                  {d.top.map((i, k) => <Destaque key={i.id} item={i} posicao={k + 1} motivo={motivo(i)} />)}
+                </ol>
+              )}
+
+              {reconectar ? (
+                <Aviso titulo="A conexão com o Instagram expirou" texto="Os números pararam de atualizar. Reconecte pra voltar a ver alcance e salvos."
+                  acao={isOwnAccount ? { rotulo: "Reconectar Instagram", onClick: irConectar } : null} />
+              ) : !conectado ? (
+                <Aviso titulo="Instagram não conectado"
+                  texto={isOwnAccount
+                    ? "Hoje o relatório só conta os posts. Conectado, ele mostra alcance, salvos e o que mais funcionou, sem preencher nada à mão."
+                    : "Só o dono da conta pode conectar. Peça pra ele conectar o Instagram nas configurações."}
+                  acao={isOwnAccount ? { rotulo: "Conectar Instagram", onClick: irConectar } : null} />
+              ) : d.top.length === 0 ? (
+                <Aviso titulo="Nenhum post com alcance neste período" texto="Troque o período ou puxe os números mais recentes do Instagram."
+                  acao={{ rotulo: sync.isPending ? "Atualizando..." : "Atualizar agora", onClick: () => sync.mutate(), carregando: sync.isPending }} />
+              ) : null}
+
+              {conectado && !reconectar && d.top.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <p className="flex min-w-0 items-center gap-1.5 text-[0.75rem] font-body text-muted-foreground">
+                    <Instagram className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{conn?.username ? `@${conn.username}` : "Instagram"}{atualizadoEm ? ` · atualizado em ${atualizadoEm}` : ""}</span>
                   </p>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => navigate(linkedWithoutPillar ? "/app/criando" : "/app/insights")}
-                    className="shrink-0"
-                  >
-                    {linkedWithoutPillar ? "Definir pilar dos posts" : "Vincular nos Insights"}
-                    <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
-                  </Button>
+                  <button type="button" onClick={() => sync.mutate()} disabled={sync.isPending}
+                    className="inline-flex h-11 items-center gap-1.5 rounded-2xl px-3 text-[0.8125rem] font-body font-extrabold text-foreground disabled:opacity-60">
+                    <RefreshCw className={cn("h-4 w-4", sync.isPending && "animate-spin")} /> Atualizar
+                  </button>
                 </div>
               )}
-            </>
+            </div>
           )}
         </section>
 
-        {/* Constância: leitura do ritmo vs meta semanal */}
-        {publishedCount > 0 && (
-          <div
-            className={cn(
-              "mb-4 flex items-start gap-3 rounded-2xl border p-4",
-              paceAbove
-                ? "border-emerald-200/60 bg-emerald-50 dark:border-emerald-500/20 dark:bg-emerald-500/10"
-                : "border-amber-200/60 bg-amber-50 dark:border-amber-500/20 dark:bg-amber-500/10"
-            )}
-          >
-            {paceAbove ? (
-              <TrendingUp className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5 dark:text-emerald-400" strokeWidth={2} />
-            ) : (
-              <TrendingDown className="h-5 w-5 text-amber-600 shrink-0 mt-0.5 dark:text-amber-400" strokeWidth={2} />
-            )}
-            <p className="text-[0.8125rem] font-body text-foreground/90 leading-snug">
-              Você publicou{" "}
-              <span className="font-semibold text-foreground">
-                {postsPerWeek.toFixed(1).replace(".0", "").replace(".", ",")}/semana
-              </span>{" "}
-              no período,{" "}
-              {paceAbove ? (
-                <>
-                  no seu ritmo ou acima da meta de {weeklyGoal} por semana. Constância mantida, segue firme.
-                </>
-              ) : (
-                <>
-                  abaixo do seu ritmo de {weeklyGoal} por semana. Consistência puxa alcance, vale ajustar o
-                  calendário.
-                </>
-              )}{" "}
-              Você bateu a meta em {weeksData.filter((w) => w.total >= weeklyGoal).length} de {weeksData.length}{" "}
-              {weeksData.length === 1 ? "semana" : "semanas"} ({consistency}%).
-            </p>
-          </div>
+        {/* 4. ONDE VOCÊ PUBLICOU */}
+        {temAlgo && (d.formatos.length > 0 || d.redes.length > 0) && (
+          <section>
+            <Cabeca titulo="O que você publicou" sub="quantos posts e quanto cada tipo alcançou" />
+            <div className="grid gap-2.5 md:grid-cols-3">
+              <Barras titulo="Por formato" fatias={d.formatos} pintar={(f) => ({ className: FORMAT_DOT_CLASS, style: formatColorVars(f.chave) })} />
+              <Barras titulo="Por rede" fatias={d.redes} pintar={() => ({ style: { background: "var(--tom-forte)" } })} />
+              <Barras titulo="Por pilar" fatias={d.pilares} vazio="Seus posts do período estão sem pilar."
+                pintar={(f) => ({ style: { background: corPilar[f.chave] || "var(--tom-forte)" } })} />
+            </div>
+          </section>
         )}
 
-        {/* Posts por semana */}
-        <ChartCard title="Posts por semana" subtitle="Distribuição por pilar de conteúdo">
-          {weeksData.length === 0 ? (
-            <EmptyChart message="Nenhum post publicado no período." />
-          ) : (
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={weeksData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                <XAxis dataKey="week" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
-                <Tooltip
-                  cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
-                  contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }}
-                />
-                {pillarDistribution.map((p) => (
-                  <Bar key={p.id} dataKey={p.id} stackId="pillars" fill={p.color} name={p.name} radius={[6, 6, 0, 0]} />
-                ))}
-                <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </ChartCard>
-
-        {/* Grids: pilar, formato, plataforma */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
-          <ChartCard title="Distribuição por pilar" subtitle="Onde está seu volume de conteúdo">
-            {pillarDistribution.length === 0 ? (
-              <EmptyChart message="Sem posts no período." />
-            ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <PieChart>
-                  <Pie
-                    data={pillarDistribution}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={55}
-                    outerRadius={95}
-                    paddingAngle={3}
-                  >
-                    {pillarDistribution.map((entry) => (
-                      <Cell key={entry.id} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }}
-                    formatter={(value: number, name: string) => [`${value} posts`, name]}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" />
-                </PieChart>
-              </ResponsiveContainer>
-            )}
-          </ChartCard>
-
-          <ChartCard title="Distribuição por formato" subtitle="Reels, carrossel, foto...">
-            {formatDistribution.length === 0 ? (
-              <EmptyChart message="Sem posts no período." />
-            ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={formatDistribution} layout="vertical" margin={{ top: 8, right: 16, left: 16, bottom: 0 }}>
-                  <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
-                  <YAxis dataKey="label" type="category" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} width={70} />
-                  <Tooltip
-                    cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
-                    contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }}
-                  />
-                  <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                    {formatDistribution.map((row) => (
-                      <Cell key={row.format} fill={row.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </ChartCard>
-        </div>
-
-        {/* Plataforma */}
-        <ChartCard title="Distribuição por plataforma" subtitle="Onde você posta mais" className="mt-6">
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={platformDistribution} margin={{ top: 8, right: 16, left: -16, bottom: 0 }}>
-              <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
-              <Tooltip
-                cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
-                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }}
-              />
-              <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                {platformDistribution.map((row) => (
-                  <Cell key={row.platform} fill={row.color} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        {/* Streak + BestTime + AI insight */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
-          {/* Streak */}
-          <div className="bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-500/10 dark:to-red-500/5 rounded-xl border border-orange-200/40 dark:border-orange-500/20 p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center">
-                <Flame className="h-4 w-4 text-white" strokeWidth={1.75} />
+        {/* 5. MELHOR DIA E HORÁRIO: só fala quando tem base. */}
+        {temAlgo && (
+          <section>
+            <Cabeca titulo="Melhor dia e horário" sub="quando seus posts alcançam mais gente" />
+            {d.momentos.suficiente ? (
+              <div className="grid gap-2.5 md:grid-cols-2">
+                <Momentos titulo={d.momentos.dias[0] ? `Vai melhor ${noDia(d.momentos.dias[0].nome)}` : "Por dia"} itens={d.momentos.dias.slice(0, 3)} />
+                <Momentos titulo={d.momentos.faixas[0] ? `Vai melhor ${d.momentos.faixas[0].nome}` : "Por horário"} itens={d.momentos.faixas.slice(0, 3)} />
               </div>
-              <div>
-                <h3 className="text-sm font-display font-semibold text-foreground">Streak de publicação</h3>
-                <p className="text-[0.625rem] text-muted-foreground font-body">Semanas seguidas batendo a meta</p>
-              </div>
+            ) : (
+              <Aviso titulo="Ainda não dá pra dizer"
+                texto={`Pra apontar um dia sem chutar, precisa de 8 posts com alcance no período e pelo menos 3 no mesmo dia. Você tem ${d.momentos.comDado}.`}
+                acao={periodo === "7" || periodo === "30" ? { rotulo: "Ver 90 dias", onClick: () => setPeriodo("90") } : null} />
+            )}
+          </section>
+        )}
+
+        {/* 6. CONSTÂNCIA */}
+        <section>
+          <Cabeca titulo="Constância" sub={`meta: ${meta} ${meta === 1 ? "post" : "posts"} por semana`} />
+          <div className={cn(cartao, "p-4 sm:p-5")}>
+            <p className="font-display text-[1.25rem] font-extrabold leading-tight text-foreground">
+              {d.constancia.contam === 0
+                ? "A semana ainda está aberta."
+                : `Você bateu a meta em ${d.constancia.batidas} de ${d.constancia.contam} ${d.constancia.contam === 1 ? "semana" : "semanas"}.`}
+            </p>
+            <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1.5">
+              {d.constancia.semanas.map((s) => (
+                <span key={s.inicio}
+                  title={`Semana de ${s.inicio.slice(8, 10)}/${s.inicio.slice(5, 7)}: ${s.total} ${s.total === 1 ? "post" : "posts"}`}
+                  className={cn("grid aspect-square place-items-center rounded-xl font-display text-sm font-extrabold tabular-nums",
+                    s.bateu ? "tom-forte" : s.aberta ? "border border-dashed border-border text-muted-foreground" : "bg-muted text-muted-foreground")}>
+                  {s.total}
+                </span>
+              ))}
             </div>
-            <p className="text-3xl font-display font-extrabold text-orange-700 dark:text-orange-400">
-              {streak.current}{" "}
-              <span className="text-sm font-body font-medium text-muted-foreground">
-                {streak.current === 1 ? "semana" : "semanas"}
+            <p className="mt-2 text-[0.75rem] font-body text-muted-foreground leading-snug">
+              Cada quadrado é uma semana, da mais antiga pra atual, com quantos posts saíram. Verde bateu a meta. A semana de hoje, tracejada, só conta quando bater.
+              {d.noInstagram && " Contando os posts do Instagram, porque nenhum post do período está marcado como publicado no Cria. A sequência conta só os do Cria."}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-3 text-[0.8125rem] font-body text-foreground">
+              <span className="inline-flex items-center gap-1.5 font-extrabold"><Flame className="h-4 w-4 text-primary" />
+                {seq.atual > 0 ? `${seq.atual} ${seq.atual === 1 ? "semana seguida" : "semanas seguidas"} na meta` : "Sem sequência agora"}
               </span>
-            </p>
-            <p className="text-xs font-body text-foreground/70 mt-2 leading-relaxed">
-              {streak.current > 0
-                ? `Você bateu a meta ${streak.current === 1 ? "nesta última semana" : `em ${streak.current} semanas seguidas`}!`
-                : "Comece sua sequência publicando essa semana."}
-            </p>
-            {streak.longest > 0 && (
-              <p className="text-[0.6875rem] text-muted-foreground font-body mt-1.5">
-                Recorde: {streak.longest} {streak.longest === 1 ? "semana" : "semanas"}
-              </p>
-            )}
-          </div>
-
-          {/* Best time */}
-          <BestTimeToPost media={media} niche={activeProfile?.niche} />
-
-          {/* AI Insight */}
-          <div className="bg-gradient-to-br from-primary/10 via-purple-500/5 to-pink-500/10 rounded-xl border border-primary/15 p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-pink-400 flex items-center justify-center">
-                <Sparkles className="h-4 w-4 text-white" strokeWidth={1.75} />
-              </div>
-              <div>
-                <h3 className="text-sm font-display font-semibold text-foreground">Insight da cria</h3>
-                <p className="text-[0.625rem] text-muted-foreground font-body">Análise dos seus dados</p>
-              </div>
+              {seq.maior > 0 && <span className="text-muted-foreground">recorde: {seq.maior} {seq.maior === 1 ? "semana" : "semanas"}</span>}
+              {faltamSemana > 0 && <span className="text-muted-foreground">esta semana: {feitosSemana} de {seq.meta}</span>}
             </div>
-
-            {insight ? (
-              <p className="text-sm font-body text-foreground/85 leading-relaxed whitespace-pre-line mb-3">
-                {insight}
-              </p>
-            ) : (
-              <p className="text-xs text-muted-foreground font-body mb-3">
-                Toque abaixo para que a Cria analise seus números e sugira o próximo passo.
-              </p>
-            )}
-
-            <Button
-              variant="secondary"
-              size="sm"
-              className="w-full"
-              onClick={handleGenerateInsight}
-              disabled={insightLoading}
-            >
-              {insightLoading ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Analisando...
-                </>
-              ) : insight ? (
-                <>
-                  <Sparkles className="h-3.5 w-3.5 mr-1.5" /> Gerar outro insight
-                </>
-              ) : (
-                <>
-                  <Lightbulb className="h-3.5 w-3.5 mr-1.5" /> Gerar insight
-                </>
-              )}
-            </Button>
           </div>
-        </div>
+        </section>
+
+        {/* 7. LEITURA DA CRIA (IA, só quando a pessoa pede) */}
+        <section className={cn(cartao, "p-4 sm:p-5")}>
+          <div className="flex items-center gap-2.5">
+            <span className="tom-claro grid h-10 w-10 shrink-0 place-items-center rounded-[13px]"><Sparkles className="h-5 w-5" /></span>
+            <div className="min-w-0">
+              <h2 className="font-display text-[1.0625rem] font-extrabold leading-tight text-foreground">Leitura da Cria</h2>
+              <p className="text-[0.75rem] font-body text-muted-foreground">Uma segunda opinião sobre os números deste período.</p>
+            </div>
+          </div>
+          {insight && <p className="mt-3 whitespace-pre-line text-[0.875rem] font-body leading-relaxed text-foreground/90">{insight}</p>}
+          <button type="button" onClick={() => void gerarInsight()} disabled={insightCarregando}
+            className="tom-claro mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl px-4 text-[0.8125rem] font-body font-extrabold disabled:opacity-60 sm:w-auto">
+            {insightCarregando ? <><Loader2 className="h-4 w-4 animate-spin" /> Lendo seus números...</> : <><Lightbulb className="h-4 w-4" /> {insight ? "Pedir outra leitura" : "Pedir a leitura"}</>}
+          </button>
+        </section>
+
+        <Link to="/app/historico" className={cn(cartao, "flex min-h-[3.5rem] items-center justify-between gap-3 px-4 py-3")}>
+          <span className="min-w-0">
+            <span className="block font-display text-[1rem] font-extrabold leading-tight text-foreground">Ver todos os posts no Histórico</span>
+            <span className="block text-[0.75rem] font-body text-muted-foreground">Busque, filtre e reaproveite o que já deu certo.</span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+        </Link>
       </motion.div>
     </div>
   );
 };
 
-type MetricCardProps = {
-  label: string;
-  value: number | string;
-  delta?: number;
-  subLabel?: string;
-  gradient: string;
-  iconBg: string;
-};
-
-function MetricCard({ label, value, delta, subLabel, gradient, iconBg }: MetricCardProps) {
+function Cabeca({ titulo, sub }: { titulo: string; sub?: string }) {
   return (
-    <div className={cn("relative overflow-hidden rounded-2xl border border-border/50 p-4 bg-gradient-to-br", gradient)}>
-      <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center mb-2 shadow-sm", iconBg)}>
-        <BarChart3 className="h-4 w-4 text-white" strokeWidth={1.75} />
-      </div>
-      <p className="text-2xl font-display font-extrabold text-foreground tracking-tight">{value}</p>
-      <div className="flex items-center justify-between mt-1">
-        <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground">{label}</p>
-        {typeof delta === "number" && (
-          <span
-            className={cn(
-              "inline-flex items-center gap-0.5 text-[0.625rem] font-body font-semibold px-1.5 py-0.5 rounded-full",
-              delta > 0 ? "bg-emerald-100 text-emerald-700" : delta < 0 ? "bg-red-100 text-red-700" : "bg-muted text-muted-foreground"
-            )}
-          >
-            {delta > 0 ? (
-              <TrendingUp className="h-3 w-3" />
-            ) : delta < 0 ? (
-              <TrendingDown className="h-3 w-3" />
-            ) : (
-              <ArrowRight className="h-3 w-3" />
-            )}
-            {formatPercent(delta)}
-          </span>
-        )}
-      </div>
-      {subLabel && <p className="text-[0.625rem] text-muted-foreground font-body mt-0.5">{subLabel}</p>}
+    <div className="mb-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+      <h2 className="font-display text-lg font-extrabold text-foreground">{titulo}</h2>
+      {sub && <span className="text-[0.75rem] font-body text-muted-foreground">{sub}</span>}
     </div>
   );
 }
 
-type WinnerCardProps = {
-  icon: React.ReactNode;
-  iconBg: string;
-  label: string;
-  value: string;
-  valueColor?: string;
-  sub: string;
-  delta?: number;
-  deltaLabel?: string;
-};
-
-function WinnerCard({ icon, iconBg, label, value, valueColor, sub, delta, deltaLabel }: WinnerCardProps) {
+/* Um número com a comparação escrita ("3 a mais", "subiu 18%"), seta e cor.
+   Sem base de comparação, diz isso em vez de mostrar uma porcentagem inventada. */
+function Numero({ rotulo, valor, comp, texto, vazio }: { rotulo: string; valor: string; comp: Comparacao | null; texto: string | null; vazio?: string | null }) {
+  const s = comp?.sentido;
   return (
-    <div className="rounded-2xl bg-card border border-border shadow-warm-sm p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0", iconBg)}>
-          {icon}
-        </div>
-        <p className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground">
-          {label}
-        </p>
-      </div>
-      <p
-        className="text-xl font-display font-extrabold text-foreground tracking-tight truncate"
-        style={valueColor ? { color: valueColor } : undefined}
-      >
-        {value}
+    <div className={cn(cartao, "min-w-0 p-3.5 sm:p-4")}>
+      <p className="text-[0.75rem] font-body font-bold leading-tight text-muted-foreground">{rotulo}</p>
+      <p className="mt-1.5 font-display text-[1.75rem] font-extrabold leading-none tabular-nums text-foreground">{valor}</p>
+      <p className={cn("mt-1.5 flex items-center gap-1 text-[0.75rem] font-body font-extrabold leading-tight",
+        vazio || !texto ? "font-semibold text-muted-foreground"
+          : s === "subiu" ? "text-emerald-700 dark:text-emerald-400" : s === "caiu" ? "text-red-600 dark:text-red-400" : "text-muted-foreground")}>
+        {vazio ? vazio : !texto ? "sem base pra comparar" : (
+          <>
+            {s === "subiu" ? <ArrowUp className="h-3.5 w-3.5 shrink-0" /> : s === "caiu" ? <ArrowDown className="h-3.5 w-3.5 shrink-0" /> : <Minus className="h-3.5 w-3.5 shrink-0" />}
+            <span className="min-w-0">{texto}</span>
+          </>
+        )}
       </p>
-      <div className="flex items-center justify-between gap-2 mt-1">
-        <p className="text-[0.6875rem] font-body text-muted-foreground">{sub}</p>
-        {typeof delta === "number" && (
-          <span
-            className={cn(
-              "inline-flex items-center gap-0.5 text-[0.625rem] font-body font-semibold px-1.5 py-0.5 rounded-full shrink-0",
-              delta > 0 ? "bg-emerald-100 text-emerald-700" : delta < 0 ? "bg-red-100 text-red-700" : "bg-muted text-muted-foreground"
-            )}
-            title={deltaLabel}
-          >
-            {delta > 0 ? <TrendingUp className="h-3 w-3" /> : delta < 0 ? <TrendingDown className="h-3 w-3" /> : <ArrowRight className="h-3 w-3" />}
-            {formatPercent(delta)}
-          </span>
-        )}
-      </div>
     </div>
   );
 }
 
-type ChartCardProps = {
-  title: string;
-  subtitle?: string;
-  className?: string;
-  children: React.ReactNode;
-};
-
-function ChartCard({ title, subtitle, className, children }: ChartCardProps) {
+/* Post de destaque: capa, título, o motivo em uma linha e os números. Abre o
+   post no Histórico (onde dá pra reaproveitar) ou, sem post no Cria, no Instagram. */
+function Destaque({ item, posicao, motivo }: { item: ItemRel; posicao: number; motivo: string }) {
+  const dentro = (
+    <>
+      <span className="relative shrink-0">
+        <Capa src={item.capa} formato={item.formato} className="w-16" />
+        <span className="tom-forte absolute -left-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full font-display text-[0.75rem] font-extrabold">{posicao}</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 font-display text-[1rem] font-extrabold leading-tight text-foreground">{item.titulo}</span>
+        <span className="mt-1 block text-[0.8125rem] font-body font-bold leading-snug text-[color:var(--tom-texto)] dark:text-emerald-400">{motivo}</span>
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] font-body tabular-nums text-muted-foreground">
+          <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-extrabold", FORMAT_CHIP_SOFT_CLASS)} style={formatColorVars(item.formato)}>{nomeFormato(item.formato)}</span>
+          <span><b className="text-foreground">{compacto(item.alcance)}</b> alcance</span>
+          {item.salvos != null && <span><b className="text-foreground">{compacto(item.salvos)}</b> {item.salvos === 1 ? "salvo" : "salvos"}</span>}
+        </span>
+      </span>
+      {item.postId ? <ArrowRight className="h-4 w-4 shrink-0 self-center text-muted-foreground" /> : item.link ? <ExternalLink className="h-4 w-4 shrink-0 self-center text-muted-foreground" /> : null}
+    </>
+  );
+  const classe = cn(cartao, "flex min-h-[5.5rem] items-start gap-3 p-3");
   return (
-    <div className={cn("bg-card rounded-xl border border-border p-5 shadow-warm-sm", className)}>
-      <div className="mb-4">
-        <h3 className="text-sm font-display font-semibold text-foreground">{title}</h3>
-        {subtitle && <p className="text-[0.6875rem] text-muted-foreground font-body mt-0.5">{subtitle}</p>}
-      </div>
-      {children}
+    <li>
+      {item.postId ? <Link to={`/app/historico?post=${item.postId}`} className={classe}>{dentro}</Link>
+        : item.link ? <a href={item.link} target="_blank" rel="noreferrer" className={classe}>{dentro}</a>
+        : <div className={classe}>{dentro}</div>}
+    </li>
+  );
+}
+
+/* Barras simples em vez de gráfico: cabem em 390px, não têm eixo pra ler e o
+   número fica escrito ao lado. A barra mede quantos posts; o alcance vem em texto. */
+function Barras({ titulo, fatias, pintar, vazio }: { titulo: string; fatias: Fatia[]; pintar: (f: Fatia) => { className?: string; style?: CSSProperties }; vazio?: string }) {
+  const max = Math.max(1, ...fatias.map((f) => f.posts));
+  return (
+    <div className={cn(cartao, "p-4")}>
+      <p className="mb-3 font-display text-[0.9375rem] font-extrabold text-foreground">{titulo}</p>
+      {fatias.length === 0 ? <p className="text-[0.8125rem] font-body text-muted-foreground">{vazio ?? "Sem posts no período."}</p> : (
+        <div className="space-y-3">
+          {fatias.slice(0, 6).map((f) => {
+            const cor = pintar(f);
+            return (
+              <div key={f.chave}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="min-w-0 truncate text-[0.8125rem] font-body font-extrabold text-foreground">{f.nome}</span>
+                  <span className="shrink-0 text-[0.8125rem] font-body tabular-nums text-foreground">{f.posts} {f.posts === 1 ? "post" : "posts"}</span>
+                </div>
+                <div className="mt-1 h-3 overflow-hidden rounded-full bg-muted">
+                  <div className={cn("h-full rounded-full", cor.className)} style={{ ...cor.style, width: `${Math.max(4, (f.posts / max) * 100)}%` }} />
+                </div>
+                <p className="mt-1 text-[0.75rem] font-body tabular-nums text-muted-foreground">
+                  {f.alcanceMedio != null ? `${compacto(f.alcanceMedio)} de alcance médio${f.comAlcance < f.posts ? ` (em ${f.comAlcance} com número)` : ""}` : "sem número de alcance"}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
 
-function EmptyChart({ message }: { message: string }) {
+function Momentos({ titulo, itens }: { titulo: string; itens: Momento[] }) {
+  const max = Math.max(1, ...itens.map((i) => i.alcanceMedio));
   return (
-    <div className="h-[200px] flex items-center justify-center text-center px-6">
-      <p className="text-sm text-muted-foreground font-body">{message}</p>
+    <div className={cn(cartao, "p-4")}>
+      <p className="mb-3 font-display text-[1.0625rem] font-extrabold leading-tight text-foreground">{titulo}</p>
+      <div className="space-y-2.5">
+        {itens.map((i) => (
+          <div key={i.nome} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-2">
+            <span className="truncate text-[0.8125rem] font-body font-bold text-foreground">{i.nome}</span>
+            <span className="h-3 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-[color:var(--tom-forte)]" style={{ width: `${Math.max(4, (i.alcanceMedio / max) * 100)}%` }} /></span>
+            <span className="text-[0.8125rem] font-display font-extrabold tabular-nums text-foreground">{compacto(i.alcanceMedio)}</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2.5 text-[0.75rem] font-body text-muted-foreground">Alcance médio por post. Só entra dia ou horário com 3 posts ou mais.</p>
+    </div>
+  );
+}
+
+function Aviso({ titulo, texto, acao }: { titulo: string; texto: string; acao?: { rotulo: string; onClick: () => void; carregando?: boolean } | null }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-[22px] border border-dashed border-border p-4 sm:flex-row sm:items-center">
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-[1rem] font-extrabold leading-tight text-foreground">{titulo}</p>
+        <p className="mt-1 text-[0.8125rem] font-body leading-snug text-muted-foreground">{texto}</p>
+      </div>
+      {acao && (
+        <button type="button" onClick={acao.onClick} disabled={acao.carregando}
+          className="tom-forte inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl px-4 text-[0.8125rem] font-body font-extrabold disabled:opacity-60">
+          {acao.carregando && <Loader2 className="h-4 w-4 animate-spin" />} {acao.rotulo}
+        </button>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +40,32 @@ export const FORMAS = [
  *  (o "Outro?" dos nichos, WhatsApp e cidade, as setas do parceiro). Agora ele
  *  é `sticky` dentro da coluna: continua grudado embaixo enquanto a pessoa
  *  rola, mas ocupa o próprio espaço, então nada fica embaixo dele. */
+/* BOTÃO À VISTA COM O TECLADO ABERTO (Walter, 29/12/2026). No iPhone (Safari,
+   PWA e app de loja) o teclado não encolhe a página: ele cobre a parte de
+   baixo, e o rodapé grudado ficava atrás dele. A pessoa digitava o nome e não
+   achava o "Continuar". O visualViewport diz quanto da tela o teclado tomou;
+   o rodapé sobe esse tanto. No Android a página encolhe sozinha e a conta dá
+   zero. Sem plugin novo. Abaixo de 80px não é teclado (é a barra do
+   navegador indo e voltando), então ignora. */
+function useAlturaDoTeclado(): number {
+  const [altura, setAltura] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const medir = () => {
+      const coberto = Math.round(window.innerHeight - vv.height - vv.offsetTop);
+      setAltura(coberto > 80 ? coberto : 0);
+    };
+    medir();
+    vv.addEventListener("resize", medir);
+    vv.addEventListener("scroll", medir);
+    return () => { vv.removeEventListener("resize", medir); vv.removeEventListener("scroll", medir); };
+  }, []);
+  return altura;
+}
+
 export function TelaOnb({ children, rodape, className }: { children: ReactNode; rodape?: ReactNode; className?: string }) {
+  const teclado = useAlturaDoTeclado();
   return (
     <div className="min-h-[100dvh] w-full font-body" style={{ background: COR.creme, color: COR.tinta }}>
       <div className="relative mx-auto flex min-h-[100dvh] w-full max-w-[440px] flex-col">
@@ -48,9 +73,12 @@ export function TelaOnb({ children, rodape, className }: { children: ReactNode; 
           {children}
         </div>
         {rodape && (
-          <div className="sticky bottom-0 z-30" style={{ background: `linear-gradient(to top, ${COR.creme} 82%, rgba(245,243,231,0))` }}>
-            <div className="flex w-full flex-col items-center gap-2.5 px-5 pt-5"
-              style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
+          <div className="group/rodape sticky z-30" data-teclado={teclado ? "aberto" : undefined}
+            style={{ bottom: teclado, background: `linear-gradient(to top, ${COR.creme} 82%, rgba(245,243,231,0))` }}>
+            {/* Com o teclado aberto sobra pouca tela: o rodapé encolhe (sem a
+                frase miúda e sem a folga da barra de início do iPhone). */}
+            <div className={cn("flex w-full flex-col items-center gap-2.5 px-5", teclado ? "pt-3" : "pt-5")}
+              style={{ paddingBottom: teclado ? "0.625rem" : "max(1.25rem, env(safe-area-inset-bottom))" }}>
               {rodape}
             </div>
           </div>
@@ -106,7 +134,7 @@ export function BotaoOnb({ children, onClick, disabled, type = "button" }: { chi
 }
 
 export function MicroOnb({ children }: { children: ReactNode }) {
-  return <p className="m-0 text-center text-[0.78125rem]" style={{ color: COR.apagado }}>{children}</p>;
+  return <p className="m-0 text-center text-[0.78125rem] group-data-[teclado=aberto]/rodape:hidden" style={{ color: COR.apagado }}>{children}</p>;
 }
 
 /** Bolha com dois olhos (os bichinhos do Cria). */

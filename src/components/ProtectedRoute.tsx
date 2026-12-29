@@ -72,7 +72,13 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
     // outras). Então ela precisa ser a exceção da trava: sem isto, quem está
     // bloqueado é mandado pra cá, e daqui é mandado pra cá de novo, pra sempre.
     // Trancar a porta de quem está tentando te pagar é o pior loop possível.
-    const ehPlanos = pathname === "/app/assinar";
+    /* TESTE ACABOU, MAS A CONTA É DELA (Walter, 29/12/2026; Apple 5.1.1(v)).
+       Quem está com o teste vencido precisa conseguir excluir a conta, baixar
+       os dados e sair sem assinar. Antes toda rota do criador mandava pra tela
+       de planos e Configurações ficava inalcançável. Trocar a senha já mora
+       fora desta trava (AuthOnlyRoute) e a exportação é um pedido feito de
+       dentro de Configurações, então liberar essa rota basta. */
+    const ehPlanos = pathname === "/app/assinar" || pathname === "/app/configuracoes" || pathname.startsWith("/app/configuracoes/");
     if (souParceiro && !pathname.startsWith("/socialmidia")) return <Navigate to="/socialmidia/demandas" replace />;
     // Plano que a pessoa clicou na LP (03/11/2026) chega destacado na tela de planos.
     const planoLp = (user.user_metadata as { plano_escolhido?: string } | undefined)?.plano_escolhido;

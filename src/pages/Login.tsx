@@ -133,7 +133,10 @@ const Login = () => {
   const [abrindoApple, setAbrindoApple] = useState(false);
   const [tela, setTela] = useState<Tela>("entrar");
   const [loading, setLoading] = useState(false);
-  const [erroLogin, setErroLogin] = useState(false);
+  /* QUAL FOI O ERRO (Walter, 29/12/2026). Antes tudo virava "E-mail ou senha
+     não batem": sem internet, muitas tentativas e e-mail sem confirmar davam a
+     mesma frase, e a pessoa trocava a senha à toa. */
+  const [erroLogin, setErroLogin] = useState<false | "senha" | "rede" | "muitas" | "confirmar">(false);
   const [forgotLoading, setForgotLoading] = useState(false);
   const [erroEnvio, setErroEnvio] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -155,10 +158,25 @@ const Login = () => {
   const onSubmitLogin = async (data: LoginFormData) => {
     setLoading(true);
     setErroLogin(false);
-    const { error } = await signIn(data.email, data.password);
+    let error: { message?: string; status?: number; code?: string; name?: string } | null = null;
+    try {
+      error = (await signIn(data.email, data.password)).error;
+    } catch (e) {
+      error = { name: "AuthRetryableFetchError", message: String(e) };
+    }
     setLoading(false);
     if (error) {
-      setErroLogin(true);
+      const msg = (error.message ?? "").toLowerCase();
+      const semRede = (typeof navigator !== "undefined" && navigator.onLine === false)
+        || error.name === "AuthRetryableFetchError" || error.status === 0
+        || /failed to fetch|network|load failed|fetch/.test(msg);
+      if (semRede) setErroLogin("rede");
+      else if (error.status === 429 || error.code === "over_request_rate_limit" || /rate limit|too many/.test(msg)) setErroLogin("muitas");
+      else if (error.code === "email_not_confirmed" || /not confirmed/.test(msg)) setErroLogin("confirmar");
+      else {
+        if (error.status && error.status >= 500) console.error("[login]", error.status, error.message);
+        setErroLogin(error.status && error.status >= 500 ? "rede" : "senha");
+      }
     } else {
       // "/" (RootRedirect) decide o destino: parceiro cai em /parceiro, o resto
       // em /app. Ir direto pro /app jogava o designer no app de criador.
@@ -185,7 +203,8 @@ const Login = () => {
     setTela("esqueci");
   };
 
-  const bordaCampo = erroLogin ? "border-[#D9480F]" : "border-[#CFC8B6]";
+  const noApp = ehAppNativo();
+  const bordaCampo = erroLogin === "senha" ? "border-[#D9480F]" : "border-[#CFC8B6]";
   const botaoGrande = cn(DISPLAY, "h-14 w-full rounded-full border-2 border-[#0A0A0A] text-[1.125rem] font-extrabold text-white shadow-[0_5px_0_#0A0A0A] lg:shadow-[0_6px_0_#0A0A0A] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_2px_0_#0A0A0A] disabled:opacity-70 disabled:hover:translate-y-0");
   const rotulo = cn(DISPLAY, "text-[0.9375rem] font-bold text-[#0A0A0A]");
 
@@ -203,9 +222,15 @@ const Login = () => {
       </div>
       <div className="relative mx-auto hidden lg:block h-[100dvh] min-h-[680px] max-w-[1440px]">
         <div aria-hidden className={cn("absolute left-[700px] top-[96px] h-[78px] w-[84px] bg-[#FFCF03]", BLOB_B)} />
-        <a href="https://criasocialclub.com.br" aria-label="Cria, voltar pro site" className="absolute left-14 top-11">
-          <Logo variant="light" className="h-[50px] w-auto" />
-        </a>
+        {/* No app de loja a logo não leva pro site de vendas (29/12/2026): a
+            pessoa saía do app e caía numa página que vende assinatura por fora. */}
+        {noApp ? (
+          <span className="absolute left-14 top-11"><Logo variant="light" className="h-[50px] w-auto" /></span>
+        ) : (
+          <a href="https://criasocialclub.com.br" aria-label="Cria, voltar pro site" className="absolute left-14 top-11">
+            <Logo variant="light" className="h-[50px] w-auto" />
+          </a>
+        )}
         <div className="absolute left-14 top-[132px] w-[640px] [@media(max-height:780px)]:top-[110px]">
           <p className={cn(SCRIPT, "mb-1 origin-left -rotate-3 text-[2.625rem] text-[#D9480F]")}>bora criar?</p>
           <h1 className={cn(DISPLAY, "text-[4rem] font-extrabold leading-[0.98] tracking-[-1px] [@media(max-height:780px)]:text-[3.375rem]")}>
@@ -223,9 +248,13 @@ const Login = () => {
       <div className="relative lg:hidden shrink-0 overflow-hidden px-[22px]" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 22px)" }}>
         <div aria-hidden className={cn("pointer-events-none absolute -right-[90px] -top-[70px] h-[230px] w-[250px] bg-[#FF77B9]", BLOB_B)} />
         <div aria-hidden className={cn("pointer-events-none absolute -bottom-[60px] -left-[50px] h-[150px] w-[170px] bg-[#0061EE]", BLOB_A)} />
-        <a href="https://criasocialclub.com.br" aria-label="Cria, voltar pro site" className="relative inline-block">
-          <Logo variant="light" className="h-9 w-auto" />
-        </a>
+        {noApp ? (
+          <span className="relative inline-block"><Logo variant="light" className="h-9 w-auto" /></span>
+        ) : (
+          <a href="https://criasocialclub.com.br" aria-label="Cria, voltar pro site" className="relative inline-block">
+            <Logo variant="light" className="h-9 w-auto" />
+          </a>
+        )}
         {tela === "entrar" ? <MesaMini /> : <div className="h-6" />}
       </div>
 
@@ -265,14 +294,9 @@ const Login = () => {
                   e-mail cai na mesma conta: o Supabase junta sozinho. */}
               {/* No app de loja só aparece junto com o Entrar com Apple (lib/nativo). */}
               {mostrarGoogle() && (<>
-              <BotaoGoogle texto="Continuar com o Google" carregando={abrindoGoogle} onClick={async () => {
-                setAbrindoGoogle(true);
-                const { error } = await entrarComGoogle();
-                // No app o Google abre por cima; ao voltar, a tela de volta assume.
-                if (error) { setAbrindoGoogle(false); toast.error("Não deu pra abrir o Google. Tenta de novo ou entra com e-mail."); }
-                else if (ehAppNativo()) setAbrindoGoogle(false);
-              }} />
-              {/* Entrar com a Apple: só no app do iPhone (26/11/2026). */}
+              {/* Entrar com a Apple: só no app do iPhone (26/11/2026). Fica ACIMA do
+                  Google (29/12/2026): no iPhone é o botão que a pessoa espera primeiro
+                  e o que a Apple pede em destaque igual ou maior. */}
               {mostrarApple() && (
                 <BotaoApple texto="Continuar com a Apple" carregando={abrindoApple} onClick={async () => {
                   setAbrindoApple(true);
@@ -282,6 +306,13 @@ const Login = () => {
                   else if (!r.cancelado) toast.error("Não deu pra entrar com a Apple. Tenta de novo ou entra com e-mail.");
                 }} />
               )}
+              <BotaoGoogle texto="Continuar com o Google" carregando={abrindoGoogle} onClick={async () => {
+                setAbrindoGoogle(true);
+                const { error } = await entrarComGoogle();
+                // No app o Google abre por cima; ao voltar, a tela de volta assume.
+                if (error) { setAbrindoGoogle(false); toast.error("Não deu pra abrir o Google. Tenta de novo ou entra com e-mail."); }
+                else if (ehAppNativo()) setAbrindoGoogle(false);
+              }} />
               {/* Quem não tem conta e entra pelo Google aqui ganha uma conta
                   nova: o aviso é o aceite dos termos dela (Walter, 26/11/2026). */}
               <p className="-mt-1 text-center text-[0.8125rem] leading-snug text-[#6A665D]">
@@ -297,7 +328,7 @@ const Login = () => {
                   <Mail aria-hidden className="pointer-events-none absolute left-4 top-1/2 hidden h-[18px] w-[18px] -translate-y-1/2 text-[#5B574E] lg:block" />
                   <input id="email" type="email" autoComplete="email" inputMode="email" placeholder="seu@email.com"
                     {...register("email", { onChange: () => setErroLogin(false) })}
-                    aria-invalid={!!errors.email || erroLogin}
+                    aria-invalid={!!errors.email || erroLogin === "senha"}
                     className={cn(campo, bordaCampo, "px-4 lg:pl-[46px]")} />
                 </div>
                 {errors.email && <p className="text-[0.84375rem] text-[#B3330C]">{errors.email.message}</p>}
@@ -314,7 +345,7 @@ const Login = () => {
                   <Lock aria-hidden className="pointer-events-none absolute left-4 top-1/2 hidden h-[18px] w-[18px] -translate-y-1/2 text-[#5B574E] lg:block" />
                   <input id="password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="sua senha"
                     {...register("password", { onChange: () => setErroLogin(false) })}
-                    aria-invalid={!!errors.password || erroLogin}
+                    aria-invalid={!!errors.password || erroLogin === "senha"}
                     className={cn(campo, bordaCampo, "pl-4 pr-14 lg:pl-[46px]")} />
                   <button type="button" onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
@@ -324,8 +355,12 @@ const Login = () => {
                 </div>
                 {errors.password && <p className="text-[0.84375rem] text-[#B3330C]">{errors.password.message}</p>}
                 {erroLogin && (
-                  <p role="alert" className="flex items-center gap-1.5 text-[0.84375rem] text-[#B3330C]">
-                    <AlertCircle className="h-4 w-4 shrink-0" /> E-mail ou senha não batem. Confere e tenta de novo.
+                  <p role="alert" className="flex items-start gap-1.5 text-[0.84375rem] leading-snug text-[#B3330C]">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    {erroLogin === "rede" ? "Sem conexão com o Cria. Confira a internet e tente de novo."
+                      : erroLogin === "muitas" ? "Muitas tentativas seguidas. Espere um minuto e tente de novo."
+                      : erroLogin === "confirmar" ? "Falta confirmar o seu e-mail. Abra o link que mandamos pra você (olhe também o spam)."
+                      : "E-mail ou senha não batem. Confere e tenta de novo."}
                   </p>
                 )}
               </div>
@@ -382,10 +417,12 @@ const Login = () => {
           )}
         </div>
 
-        <a href="https://criasocialclub.com.br"
-          className="absolute -bottom-12 left-1/2 hidden -translate-x-1/2 whitespace-nowrap text-[0.875rem] font-semibold text-[#3D3A33] underline underline-offset-[3px] hover:text-[#0A0A0A] lg:block">
-          Voltar pro site
-        </a>
+        {!noApp && (
+          <a href="https://criasocialclub.com.br"
+            className="absolute -bottom-12 left-1/2 hidden -translate-x-1/2 whitespace-nowrap text-[0.875rem] font-semibold text-[#3D3A33] underline underline-offset-[3px] hover:text-[#0A0A0A] lg:block">
+            Voltar pro site
+          </a>
+        )}
       </motion.main>
     </div>
   );

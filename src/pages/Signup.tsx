@@ -24,14 +24,14 @@ import { ehAppNativo, mostrarApple, mostrarGoogle } from "@/lib/nativo";
    O cartão era estreito e empilhava tudo numa coluna (logo, título, os 3
    tipos de conta, 4 campos, termos, botão): passava da altura de um notebook.
    Agora, no computador, o cartão é mais largo e em duas colunas (nome ao lado
-   do e-mail, senha ao lado da confirmação), a logo e a frase saem do cartão
+   do e-mail, senha na linha de baixo), a logo e a frase saem do cartão
    pra cena, e tudo cabe numa tela. No celular segue uma coluna, numa folha
    que sobe de baixo, igual ao login.
    A lógica (compra paga na LP, aceite dos termos, parceiro com papel, destino
    depois do cadastro) é a mesma de antes.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-type SignupFormData = { name: string; email: string; password: string; confirmPassword: string };
+type SignupFormData = { name: string; email: string; password: string };
 type Tipo = "creator" | "manager" | "parceiro";
 
 const BLOB_A = "rounded-[38%_62%_55%_45%/48%_42%_58%_52%]";
@@ -91,16 +91,11 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
   const [conferindo, setConferindo] = useState<SignupFormData | null>(null);
   const [emailValue, setEmailValue] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
 
   const signupSchema = z.object({
     name: z.string().min(1, t("signup.nameRequired")).max(100, t("signup.maxName")),
     email: z.string().email(t("auth.invalidEmail")),
     password: z.string().min(8, t("auth.minPassword")).max(128, t("auth.maxPassword")),
-    confirmPassword: z.string(),
-  }).refine((data) => data.password === data.confirmPassword, {
-    message: t("signup.passwordsNoMatch"),
-    path: ["confirmPassword"],
   });
 
   const { register, handleSubmit, setError, formState: { errors } } = useForm<SignupFormData>({
@@ -232,7 +227,7 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
         /* Entrou direto: o e-mail de confirmação sai pela fila do Cria. Se
            falhar, a faixa dentro do app tem o "Reenviar". */
         void supabase.functions.invoke("confirmar-email", { body: { action: "enviar" } }).catch(() => { /* a faixa cobre */ });
-        toast.success("Conta criada! Bem-vinda ao CRIA.");
+        toast.success("Conta criada. Que bom ter você no Cria.");
         navigate(accountType === "manager" ? "/comecar-agencia"
           : accountType === "parceiro" ? "/comecar-parceiro"
           : "/onboarding", { replace: true });
@@ -262,7 +257,7 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
       </div>
       <div className="relative mx-auto hidden lg:block h-[100dvh] min-h-[700px] max-w-[1440px]">
         <div aria-hidden className={cn("absolute left-[560px] top-[110px] h-[78px] w-[84px] bg-[#0061EE]", BLOB_B)} />
-        <a href="https://criasocialclub.com.br" aria-label="Cria, voltar pro site" className="absolute left-14 top-11">
+        <a href={ehAppNativo() ? undefined : "https://criasocialclub.com.br"} aria-label="Cria, voltar pro site" className="absolute left-14 top-11">
           <Logo variant="light" className="h-[50px] w-auto" />
         </a>
         <div className="absolute left-14 top-[150px] w-[560px] [@media(max-height:780px)]:top-[120px]">
@@ -302,7 +297,7 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
       {/* ── Topo do celular ── */}
       <div className="relative lg:hidden shrink-0 overflow-hidden px-[22px] pb-5" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 20px)" }}>
         <div aria-hidden className={cn("pointer-events-none absolute -right-[90px] -top-[70px] h-[200px] w-[230px] bg-[#FF77B9]", BLOB_B)} />
-        <a href="https://criasocialclub.com.br" aria-label="Cria, voltar pro site" className="relative inline-block">
+        <a href={ehAppNativo() ? undefined : "https://criasocialclub.com.br"} aria-label="Cria, voltar pro site" className="relative inline-block">
           <Logo variant="light" className="h-9 w-auto" />
         </a>
         <p className={cn(DISPLAY, "relative mt-3 text-[1.625rem] font-extrabold leading-[1.05]")}>Hoje é o dia em que o caos acaba.</p>
@@ -429,13 +424,9 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
             {/* No app de loja só aparece junto com o Entrar com Apple (lib/nativo). */}
             {mostrarGoogle() && (<>
             <div className="flex flex-col gap-2.5">
-              <BotaoGoogle texto="Criar conta com o Google" carregando={abrindoGoogle} onClick={async () => {
-                setAbrindoGoogle(true);
-                const { error } = await entrarComGoogle(escolhasDaTela());
-                if (error) { setAbrindoGoogle(false); toast.error("Não deu pra abrir o Google. Tenta de novo ou cria com e-mail."); }
-                else if (ehAppNativo()) setAbrindoGoogle(false);
-              }} />
-              {/* Entrar com a Apple: só no app do iPhone (26/11/2026). */}
+              {/* Entrar com a Apple: só no app do iPhone (26/11/2026). Walter,
+                  29/12/2026: vem antes do Google, a Apple pede destaque igual ou
+                  maior pro botão dela. */}
               {mostrarApple() && (
                 <BotaoApple texto="Continuar com a Apple" carregando={abrindoApple} onClick={async () => {
                   setAbrindoApple(true);
@@ -445,6 +436,12 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
                   else if (!r.cancelado) toast.error("Não deu pra entrar com a Apple. Tenta de novo ou cria com e-mail.");
                 }} />
               )}
+              <BotaoGoogle texto="Criar conta com o Google" carregando={abrindoGoogle} onClick={async () => {
+                setAbrindoGoogle(true);
+                const { error } = await entrarComGoogle(escolhasDaTela());
+                if (error) { setAbrindoGoogle(false); toast.error("Não deu pra abrir o Google. Tenta de novo ou cria com e-mail."); }
+                else if (ehAppNativo()) setAbrindoGoogle(false);
+              }} />
               <p className="text-center text-[0.8125rem] leading-snug text-[#6A665D]">
                 Ao continuar, você aceita os{" "}
                 <Link to="/termos" onClick={(e) => abrirPaginaDoSite(e, "/termos")} target="_blank" className="font-semibold text-[#0050C8] underline underline-offset-2">Termos de Uso</Link>.
@@ -457,33 +454,27 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
             <div className="grid grid-cols-1 gap-x-3 gap-y-3.5 lg:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="name" className={rotulo}>{t("signup.name")}</label>
-                <input id="name" type="text" autoComplete="name" placeholder="Nome ou apelido"
+                <input id="name" type="text" autoComplete="name" autoCapitalize="words" enterKeyHint="next" placeholder="Nome ou apelido"
                   {...register("name")} aria-invalid={!!errors.name} className={campo} />
                 {errors.name && <p className={erroTxt}>{errors.name.message}</p>}
               </div>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="email" className={rotulo}>{t("auth.email")}</label>
-                <input id="email" type="email" autoComplete="email" inputMode="email" placeholder="seu@email.com"
+                <input id="email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" placeholder="seu@email.com"
                   {...register("email")} aria-invalid={!!errors.email} className={campo} />
                 {errors.email && <p className={erroTxt}>{errors.email.message}</p>}
               </div>
-              <div className="flex flex-col gap-1.5">
+              {/* Walter, 29/12/2026: saiu o "confirmar senha". O olho já deixa
+                  conferir o que foi digitado, e o campo a mais era o que mais
+                  travava o cadastro no celular. A senha ocupa a linha inteira. */}
+              <div className="flex flex-col gap-1.5 lg:col-span-2">
                 <label htmlFor="password" className={rotulo}>{t("auth.password")}</label>
                 <div className="relative">
-                  <input id="password" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder={t("signup.passwordPlaceholder")}
+                  <input id="password" type={showPassword ? "text" : "password"} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={t("signup.passwordPlaceholder")}
                     {...register("password")} aria-invalid={!!errors.password} className={cn(campo, "pr-12")} />
                   {olho(showPassword, () => setShowPassword((v) => !v))}
                 </div>
                 {errors.password && <p className={erroTxt}>{errors.password.message}</p>}
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="confirmPassword" className={rotulo}>{t("signup.confirmPassword")}</label>
-                <div className="relative">
-                  <input id="confirmPassword" type={showConfirm ? "text" : "password"} autoComplete="new-password" placeholder={t("signup.confirmPlaceholder")}
-                    {...register("confirmPassword")} aria-invalid={!!errors.confirmPassword} className={cn(campo, "pr-12")} />
-                  {olho(showConfirm, () => setShowConfirm((v) => !v))}
-                </div>
-                {errors.confirmPassword && <p className={erroTxt}>{errors.confirmPassword.message}</p>}
               </div>
               <div className="flex flex-col gap-1.5 rounded-[20px] border-2 border-dashed border-[#01A652] bg-[#EAF5EC] px-3.5 py-3 lg:col-span-2">
                 <label htmlFor="whatsapp" className={rotulo}>
@@ -492,7 +483,7 @@ const Signup = ({ defaultManager = false }: { defaultManager?: boolean }) => {
                 </label>
                 <div className="flex items-center gap-2">
                   <span className="flex h-[50px] shrink-0 items-center rounded-2xl border-2 border-[#CFC8B6] bg-white px-3 text-[0.9375rem]">+55</span>
-                  <input id="whatsapp" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 00000-0000"
+                  <input id="whatsapp" type="tel" inputMode="tel" autoComplete="tel-national" enterKeyHint="done" placeholder="(00) 00000-0000"
                     value={whats} aria-invalid={!!erroWhats} className={campo}
                     onChange={(e) => { setWhats(mascaraWhats(e.target.value)); if (erroWhats) setErroWhats(null); }} />
                 </div>

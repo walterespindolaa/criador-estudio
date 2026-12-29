@@ -7,7 +7,7 @@ import { useProfile } from "@/hooks/useProfile";
 import {
   conectarRede, formatoLinkedInDaMidia, NOME_REDE, useAgendarRede, useConexaoRede, useCrmDoPost, useCriadorTikTok,
   useMidiaDoPost, usePublicacaoRede, usePublicarAgoraRede, useVencimentoRede, type RedeNova, useVoltaDoLoginDaRede,
-  usePostParaYouTube, redeLiberada, CardDoPostCtx,
+  usePostParaYouTube, redeLiberada, CardDoPostCtx, envioParado, publicacaoTravada, TIKTOK_AUDITADO, YOUTUBE_AUDITADO,
 } from "@/hooks/usePublicarRedes";
 import { useQueryClient } from "@tanstack/react-query";
 import { YT_CATEGORIAS, YT_IDIOMAS, YT_TAGS_MAX, YT_TITULO_MAX, contarTags, hashtagsDaDescricao, lerYoutube } from "@/lib/youtube";
@@ -15,8 +15,8 @@ import { YT_CATEGORIAS, YT_IDIOMAS, YT_TAGS_MAX, YT_TITULO_MAX, contarTags, hash
 /* ═══════════════════════════════════════════════════════════════════════════
    PUBLICAR NO TIKTOK E NO YOUTUBE (mockup aprovado em 03/11/2026)
 
-   Só aparece pro master (profile.role = "admin") enquanto o fluxo é testado.
-   O banco e as funções também barram quem não é master.
+   As três redes estão liberadas pra todo mundo (LinkedIn 25/11, YouTube 29/11,
+   TikTok 24/12/2026). O banco e as funções conferem de novo.
 
    Regras de tela do TikTok (sem elas a auditoria reprova): nome da conta que
    vai postar, privacidade SEM valor marcado, interações desmarcadas e em cinza
@@ -30,7 +30,7 @@ import { YT_CATEGORIAS, YT_IDIOMAS, YT_TAGS_MAX, YT_TITULO_MAX, contarTags, hash
    vídeo), texto até 3.000, quem pode ver, e aviso de reconectar nos últimos
    7 dias da conexão (o LinkedIn não renova sozinho).
    TikTok e YouTube saíram da tela em 03/11/2026 e voltaram em 25/11/2026
-   (commit 42e317c da main, só master). A aba que abre é a da rede do post.
+   (commit 42e317c da main). A aba que abre é a da rede do post.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const REDES_NA_TELA: RedeNova[] = ["linkedin", "youtube", "tiktok"];
@@ -105,8 +105,7 @@ export function PublicarNasRedes({ postId, legenda, titulo, plataforma, aoVivo, 
     return (
       <button type="button" onClick={() => setAberto(true)}
         className="w-full flex items-center gap-2 rounded-2xl border border-dashed border-border bg-card px-3.5 py-2.5 text-left hover:bg-muted/40">
-        <span className="text-[0.78125rem] font-body font-semibold text-muted-foreground">{master ? "Publicar também no LinkedIn, YouTube ou TikTok" : "Publicar também no LinkedIn ou YouTube"}</span>
-        {master && <span className="ml-auto text-[0.65625rem] font-body font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-900">TikTok: só master</span>}
+        <span className="text-[0.78125rem] font-body font-semibold text-muted-foreground">Publicar também no LinkedIn, YouTube ou TikTok</span>
       </button>
     );
   }
@@ -115,7 +114,6 @@ export function PublicarNasRedes({ postId, legenda, titulo, plataforma, aoVivo, 
     <div className="rounded-2xl border border-border bg-card p-3.5 space-y-3">
       <div className="flex items-center gap-2">
         <p className="text-[0.8125rem] font-body font-bold text-foreground">Publicar também em</p>
-        {master && <span className="text-[0.65625rem] font-body font-bold rounded-full px-2 py-0.5 bg-amber-100 text-amber-900">TikTok: só master</span>}
         {!daRede && <button type="button" onClick={() => setAberto(false)} className="ml-auto text-[0.75rem] font-body text-muted-foreground hover:text-foreground">fechar</button>}
       </div>
       {redesDaPessoa.length > 1 && <div className="flex gap-1.5">
@@ -156,9 +154,18 @@ function Cabecalho({ postId, rede }: { postId: string; rede: RedeNova }) {
         )}
       </div>
       {pub.erro && pub.status !== "publicado" && <p className="text-[0.75rem] font-body text-amber-900 flex gap-1.5"><AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />{pub.erro}</p>}
+      {/* Walter, 29/12/2026: "Enviando" há mais de 15 minutos é envio que
+          parou. Antes a caixa ficava presa assim pra sempre. */}
+      {envioParado(pub) && <p className="text-[0.75rem] font-body text-amber-900 flex gap-1.5"><AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />O envio parou no meio. O Cria tenta de novo sozinho em instantes; se preferir, publique de novo agora.</p>}
+      {/* Walter, 29/12/2026: sem a auditoria do YouTube, o vídeo fica privado
+          mesmo que a escolha tenha sido outra. A caixa não pode dar a entender
+          que está público. */}
+      {rede === "youtube" && !YOUTUBE_AUDITADO && pub.status === "publicado" && (pub.opcoes as Record<string, unknown> | null)?.privacyStatus !== "private" && (
+        <p className="text-[0.75rem] font-body text-muted-foreground flex gap-1.5"><AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />O vídeo subiu, mas o YouTube mantém como privado até terminar a análise do app do Cria.</p>
+      )}
       {/* Saiu com um porém (ex.: o YouTube recusou a miniatura). */}
       {pub.erro && pub.status === "publicado" && <p className="text-[0.75rem] font-body text-muted-foreground flex gap-1.5"><AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />{pub.erro}</p>}
-      {pub.status === "publicado" && programadoPara(pub.opcoes) && (
+      {pub.status === "publicado" && YOUTUBE_AUDITADO && programadoPara(pub.opcoes) && (
         <p className="text-[0.75rem] font-body text-foreground">Programado no YouTube: sai sozinho em <b>{programadoPara(pub.opcoes)}</b>.</p>
       )}
       {pub.status === "processando" && <p className="text-[0.75rem] font-body text-muted-foreground">{rede === "youtube"
@@ -203,6 +210,11 @@ function PainelTikTok({ postId, legenda }: { postId: string; legenda?: string | 
   const criador = useCriadorTikTok(postId, conectado);
   const agendar = useAgendarRede(postId, "tiktok");
   const agora = usePublicarAgoraRede(postId, "tiktok");
+  /* Walter, 29/12/2026: enquanto o TikTok não audita o app do Cria
+     (TIKTOK_AUDITADO), ele só aceita post privado. A tela só oferece "Só eu",
+     pra ninguém escolher "Todo mundo" e levar erro na hora de sair. Continua
+     sem valor marcado: a pessoa escolhe (regra de tela do TikTok). */
+  const soPrivado = !TIKTOK_AUDITADO;
 
   const [texto, setTexto] = useState("");
   const [privacidade, setPrivacidade] = useState<string>("");
@@ -220,10 +232,10 @@ function PainelTikTok({ postId, legenda }: { postId: string; legenda?: string | 
   if (criador.isLoading) return <p className="text-[0.78125rem] font-body text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Consultando a conta do TikTok…</p>;
   if (criador.error) return <p className="text-[0.78125rem] font-body text-amber-900">{(criador.error as Error).message}</p>;
   const c = criador.data;
-  const opcoesPriv = c?.privacidades ?? [];
+  const opcoesPriv = (c?.privacidades ?? []).filter((p) => !soPrivado || p === "SELF_ONLY");
   const comercialIncompleto = comercial && !suaMarca && !deMarca;
   const somenteEuProibido = deMarca && privacidade === "SELF_ONLY";
-  const travado = pub?.status === "publicando" || pub?.status === "processando" || pub?.status === "publicado";
+  const travado = publicacaoTravada(pub);
   const podeAgendar = !!privacidade && !comercialIncompleto && !somenteEuProibido && texto.length <= 2200;
   const opcoes = {
     privacy_level: privacidade, disable_comment: !comentario, disable_duet: !dueto, disable_stitch: !costura,
@@ -249,6 +261,7 @@ function PainelTikTok({ postId, legenda }: { postId: string; legenda?: string | 
           <option value="" disabled>Escolha…</option>
           {opcoesPriv.map((p) => <option key={p} value={p} disabled={deMarca && p === "SELF_ONLY"}>{PRIVACIDADE[p] ?? p}</option>)}
         </select>
+        {soPrivado && <p className="text-[0.75rem] font-body text-muted-foreground leading-snug">Por enquanto o TikTok mantém como privado ("Só eu") todo post enviado pelo Cria, até terminar a análise do nosso app. A conta do TikTok também precisa estar como privada na hora de publicar.</p>}
       </div>
       <div className="space-y-1.5">
         <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Permitir</p>
@@ -261,7 +274,8 @@ function PainelTikTok({ postId, legenda }: { postId: string; legenda?: string | 
         {comercial && (
           <div className="space-y-1.5">
             <Marca marcado={suaMarca} onClick={() => setSuaMarca((v) => !v)}>Sua marca <span className="text-muted-foreground font-normal">(aparece "Conteúdo promocional")</span></Marca>
-            <Marca marcado={deMarca} onClick={() => setDeMarca((v) => !v)}>Conteúdo de marca <span className="text-muted-foreground font-normal">(aparece "Parceria paga")</span></Marca>
+            {/* Conteúdo de marca não pode sair como "Só eu": enquanto só existe "Só eu", fica em cinza. */}
+            <Marca marcado={deMarca} desligado={soPrivado} nota={soPrivado ? "precisa de post público" : undefined} onClick={() => setDeMarca((v) => !v)}>Conteúdo de marca <span className="text-muted-foreground font-normal">(aparece "Parceria paga")</span></Marca>
             {comercialIncompleto && <p className="text-[0.75rem] font-body text-amber-900">Marque se é a sua marca, conteúdo de marca, ou os dois.</p>}
             {somenteEuProibido && <p className="text-[0.75rem] font-body text-amber-900">Conteúdo de marca não pode sair como "Só eu". Escolha outra privacidade.</p>}
           </div>
@@ -329,7 +343,7 @@ function PainelYouTube({ postId, titulo: tituloTela, aoVivo, antesDeAgir }: { po
   const instante = data ? new Date(`${data}T${hora}:00-03:00`) : null;
   const dataValida = !!instante && instante.getTime() > Date.now() + 15 * 60_000;
   const diaTxt = instante ? instante.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" }).replace(".", "") : "";
-  const travado = pub?.status === "publicando" || pub?.status === "processando" || pub?.status === "publicado";
+  const travado = publicacaoTravada(pub);
   const pronto = !!visib && criancas !== null && tituloVideo.length > 0;
   const podeAgendar = pronto && (quando === "agora" || dataValida);
   const opcoes = { privacyStatus: visib, selfDeclaredMadeForKids: criancas, containsSyntheticMedia: ia, tipo };
@@ -392,6 +406,8 @@ function PainelYouTube({ postId, titulo: tituloTela, aoVivo, antesDeAgir }: { po
       <div className="space-y-1">
         <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Visibilidade</p>
         <div className="flex gap-2"><Opcao ativo={visib === "public"} onClick={() => setVisib("public")}>Pública</Opcao><Opcao ativo={visib === "unlisted"} onClick={() => setVisib("unlisted")}>Não listada</Opcao><Opcao ativo={visib === "private"} onClick={() => setVisib("private")}>Privada</Opcao></div>
+        {/* Walter, 29/12/2026: aviso da auditoria do YouTube (YOUTUBE_AUDITADO). */}
+        {!YOUTUBE_AUDITADO && <p className="text-[0.75rem] font-body text-muted-foreground leading-snug">Por enquanto o YouTube mantém como privado todo vídeo enviado pelo Cria, até terminar a análise do nosso app. A sua escolha fica guardada no vídeo.</p>}
       </div>
       <div className="space-y-1">
         <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">É conteúdo feito para crianças?</p>
@@ -422,12 +438,16 @@ function PainelYouTube({ postId, titulo: tituloTela, aoVivo, antesDeAgir }: { po
           </p>
         ))}
         {quando === "data" && dataValida && visib === "public" && (
-          <p className="text-[0.71875rem] font-body text-muted-foreground leading-snug">O vídeo sobe agora como privado e programado. Na hora marcada o YouTube solta sozinho, já processado. Mudou a data do post depois? Ajuste no YouTube Studio.</p>
+          <p className="text-[0.71875rem] font-body text-muted-foreground leading-snug">{YOUTUBE_AUDITADO
+            ? "O vídeo sobe agora como privado e programado. Na hora marcada o YouTube solta sozinho, já processado. Mudou a data do post depois? Ajuste no YouTube Studio."
+            : "O vídeo sobe agora como privado e programado. Enquanto durar a análise do app do Cria, o YouTube pode não soltar sozinho na hora marcada: confira no YouTube Studio."}</p>
         )}
       </div>
 
-      {pub?.status === "publicado" && !programadoPara(pub.opcoes) && <p className="text-[0.75rem] font-body text-green-800 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />Já está no YouTube.</p>}
-      <p className="text-[0.71875rem] font-body text-muted-foreground text-center">Ao publicar, você concorda com os Termos do YouTube.</p>
+      {pub?.status === "publicado" && !programadoPara(pub.opcoes) && <p className="text-[0.75rem] font-body text-green-800 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />{YOUTUBE_AUDITADO || (pub.opcoes as Record<string, unknown> | null)?.privacyStatus === "private" ? "Já está no YouTube." : "Já está no YouTube, como privado."}</p>}
+      {/* Walter, 29/12/2026: a auditoria do YouTube pede o link dos Termos de
+          Serviço na tela em que a pessoa publica, não só o nome deles. */}
+      <p className="text-[0.71875rem] font-body text-muted-foreground text-center">Ao publicar, você concorda com os <a className="underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">Termos de Serviço do YouTube</a>.</p>
       <Button className="w-full h-12 rounded-full text-[0.9375rem] font-extrabold" disabled={!podeAgendar || travado || agendar.isPending || agora.isPending} onClick={publicar}>
         {agendar.isPending || agora.isPending
           ? <Loader2 className="h-4 w-4 animate-spin" />
@@ -461,7 +481,7 @@ function PainelLinkedIn({ postId, legenda }: { postId: string; legenda?: string 
   const venceTxt = vence ? new Date(vence).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : null;
   const f = midia ? formatoLinkedInDaMidia(midia) : null;
   const erroMidia = f && "erro" in f ? f.erro : null;
-  const travado = pub?.status === "publicando" || pub?.status === "processando" || pub?.status === "publicado";
+  const travado = publicacaoTravada(pub);
   const semTexto = !!f && !("erro" in f) && f.formato === "texto" && !texto.trim();
   const podeAgendar = !!f && !erroMidia && !semTexto && texto.length <= 3000;
   const opcoes = { visibility: visib };

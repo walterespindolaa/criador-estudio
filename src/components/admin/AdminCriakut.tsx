@@ -5,7 +5,7 @@ import { confirmar, perguntar } from "@/components/shared/Confirm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { useAcaoAdminCriakut, usePainelAdminCriakut } from "@/hooks/useCriakut";
+import { useAcaoAdminCriakut, usePainelAdminCriakut, type DenunciaFila, type PaginaSuspensa } from "@/hooks/useCriakut";
 import { quandoFoi } from "@/lib/criakut";
 import { CapaComunidade } from "@/components/criakut/CapaComunidade";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,16 @@ import { cn } from "@/lib/utils";
    por pessoa. Tudo passa por funções que conferem is_admin() no banco.
    Comunidades se criam e editam na própria aba Comunidades do Criakut. */
 
-const TIPO: Record<string, string> = { recado: "Recado", topico: "Tópico", resposta: "Resposta", perfil: "Página" };
+const TIPO: Record<string, string> = {
+  recado: "Recado", topico: "Tópico", resposta: "Resposta", perfil: "Página",
+  mensagem: "Mensagem de conversa", pedido: "Trabalho do mural", portfolio: "Peça do portfólio", depoimento: "Depoimento",
+};
+/* O que o botão vermelho faz em cada tipo (Walter, 29/12/2026). Página agora é
+   suspensa de verdade: a dona não consegue publicar de novo sozinha. */
+const ACAO_ESCONDER: Record<string, string> = {
+  recado: "Esconder", topico: "Esconder", resposta: "Esconder", perfil: "Suspender página",
+  mensagem: "Remover mensagem", pedido: "Tirar do mural", portfolio: "Apagar peça", depoimento: "Apagar depoimento",
+};
 
 export function AdminCriakut() {
   const q = usePainelAdminCriakut();
@@ -24,6 +33,13 @@ export function AdminCriakut() {
   if (q.isLoading) return <Loader2 className="mx-auto my-16 h-5 w-5 animate-spin text-muted-foreground" />;
   if (q.isError || !q.data) return <p className="py-10 text-center text-muted-foreground">Não consegui abrir o painel do Criakut.</p>;
   const { painel: p, funil } = q.data;
+  const denuncias = p.denuncias as unknown as DenunciaFila[];
+  const suspensas = ((p as unknown as { suspensas?: PaginaSuspensa[] }).suspensas ?? []);
+  /* Suspender pede o motivo, que aparece pra dona da página no aviso. */
+  const suspender = async (user: string, nome: string) => {
+    const motivo = await perguntar({ titulo: `Suspender a página de ${nome}?`, descricao: "A página some pra todo mundo e a pessoa não consegue publicar de novo. Ela vê este motivo.", valor: "Conteúdo fora das regras do Criakut.", acao: "Suspender" });
+    if (motivo !== null) acao.mutate({ tipo: "suspender", user, suspender: true, motivo }, { onSuccess: () => toast.success("Página suspensa.") });
+  };
   const taxa = p.propostas_mes ? Math.round((p.fechadas_mes / p.propostas_mes) * 100) : 0;
 
   const convidar = () => {
@@ -99,18 +115,31 @@ export function AdminCriakut() {
       )}
 
       <div className="rounded-2xl border border-border bg-card p-4">
-        <p className="mb-2 font-display text-[1rem] font-bold">Denúncias abertas ({p.denuncias.length})</p>
-        {p.denuncias.length === 0 ? <p className="text-[0.8125rem] text-muted-foreground">Nenhuma.</p> : (
+        <p className="mb-1 font-display text-[1rem] font-bold">Denúncias abertas ({denuncias.length})</p>
+        <p className="mb-2 text-[0.75rem] text-muted-foreground">Cada denúncia nova chega no seu sino. O combinado com a Apple é agir em até 24 horas.</p>
+        {denuncias.length === 0 ? <p className="text-[0.8125rem] text-muted-foreground">Nenhuma.</p> : (
           <div className="divide-y divide-border">
-            {p.denuncias.map((d) => (
+            {denuncias.map((d) => (
               <div key={d.tipo + d.alvo_id} className="flex flex-wrap items-start gap-3 py-3 text-[0.8125rem]">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[0.71875rem] text-muted-foreground">{TIPO[d.tipo]} de <b className="text-foreground">{d.autor?.nome ?? "?"}</b> · {d.quantas} {d.quantas === 1 ? "denúncia" : "denúncias"} · {quandoFoi(d.ultima)} {d.oculto && <span className="font-bold text-red-600">· OCULTO</span>}</p>
-                  <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap">{d.texto ?? "(apagado)"}</p>
+                {d.imagem && <a href={d.imagem} target="_blank" rel="noopener noreferrer" className="shrink-0"><img src={d.imagem} alt="Peça denunciada" loading="lazy" className="h-20 w-16 rounded-lg object-cover" /></a>}
+                <div className="min-w-0 flex-1 basis-[220px]">
+                  <p className="text-[0.71875rem] text-muted-foreground">{TIPO[d.tipo] ?? d.tipo} de <b className="text-foreground">{d.autor?.nome ?? "?"}</b> · {d.quantas} {d.quantas === 1 ? "denúncia" : "denúncias"} · {quandoFoi(d.ultima)}
+                    {d.oculto && <span className="font-bold text-red-600"> · OCULTO</span>}
+                    {d.autor_suspenso && <span className="font-bold text-red-600"> · PÁGINA SUSPENSA</span>}</p>
+                  <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap break-words">{d.texto ?? "(apagado)"}</p>
                   {d.motivos?.length ? <p className="mt-0.5 text-[0.71875rem] text-muted-foreground">Motivos: {d.motivos.join(" / ")}</p> : null}
                 </div>
-                <div className="flex gap-1.5">
-                  <Button size="sm" variant="destructive" disabled={acao.isPending} onClick={() => acao.mutate({ tipo: "moderar", qual: d.tipo, alvo: d.alvo_id, ocultar: true })}>{d.tipo === "perfil" ? "Esconder página" : "Esconder"}</Button>
+                <div className="flex flex-wrap gap-1.5">
+                  {d.tipo === "perfil"
+                    ? <Button size="sm" variant="destructive" disabled={acao.isPending} onClick={() => void suspender(d.alvo_id, d.autor?.nome ?? "essa pessoa")}>Suspender página</Button>
+                    : <Button size="sm" variant="destructive" disabled={acao.isPending} onClick={async () => {
+                        if (await confirmar({ titulo: `${ACAO_ESCONDER[d.tipo] ?? "Esconder"}?`, descricao: d.tipo === "portfolio" || d.tipo === "depoimento" || d.tipo === "mensagem" ? "Não dá pra desfazer." : undefined, acao: ACAO_ESCONDER[d.tipo] ?? "Esconder" }))
+                          acao.mutate({ tipo: "moderar", qual: d.tipo, alvo: d.alvo_id, ocultar: true });
+                      }}>{ACAO_ESCONDER[d.tipo] ?? "Esconder"}</Button>}
+                  {/* Caso grave ou reincidente: suspende a página de quem escreveu, direto da fila. */}
+                  {d.tipo !== "perfil" && d.autor_id && !d.autor_suspenso && (
+                    <Button size="sm" variant="outline" disabled={acao.isPending} onClick={() => void suspender(d.autor_id!, d.autor?.nome ?? "essa pessoa")}>Suspender autor</Button>
+                  )}
                   <Button size="sm" variant="outline" disabled={acao.isPending} onClick={() => acao.mutate({ tipo: "moderar", qual: d.tipo, alvo: d.alvo_id, ocultar: false })}>Está ok</Button>
                 </div>
               </div>
@@ -118,6 +147,26 @@ export function AdminCriakut() {
           </div>
         )}
       </div>
+
+      {suspensas.length > 0 && (
+        <div className="rounded-2xl border border-red-200 bg-card p-4 dark:border-red-900">
+          <p className="mb-2 font-display text-[1rem] font-bold">Páginas suspensas ({suspensas.length})</p>
+          <div className="divide-y divide-border">
+            {suspensas.map((x) => (
+              <div key={x.user_id} className="flex flex-wrap items-center gap-3 py-2.5 text-[0.8125rem]">
+                <div className="min-w-0 flex-1 basis-[220px]">
+                  <b>{x.nome}</b> <span className="text-[0.71875rem] text-muted-foreground">· criakut/{x.slug} · {quandoFoi(x.suspensa_em)}</span>
+                  {x.motivo && <p className="text-[0.75rem] text-muted-foreground">Motivo: {x.motivo}</p>}
+                </div>
+                <Button size="sm" variant="outline" disabled={acao.isPending} onClick={async () => {
+                  if (await confirmar({ titulo: `Liberar a página de ${x.nome}?`, descricao: "Ela volta escondida: quem publica de novo é a própria pessoa.", acao: "Liberar", destrutivo: false }))
+                    acao.mutate({ tipo: "suspender", user: x.user_id, suspender: false, motivo: "" }, { onSuccess: () => toast.success("Página liberada.") });
+                }}>Liberar</Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-2xl border border-border bg-card">
         <table className="w-full text-[0.78125rem]">

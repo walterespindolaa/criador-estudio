@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type InputHTMLAttributes } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -323,9 +323,25 @@ export default function CadastroPublico() {
       );
     }
 
+    /* TECLADO CERTO E PREENCHIMENTO DO APARELHO (Walter, 29/12/2026). O cliente
+       responde no celular: e-mail abre o teclado com @, telefone e documento o
+       numérico, e o aparelho oferece nome, e-mail, telefone e endereço que já
+       sabe. O @ do Instagram não vira maiúscula nem é "corrigido". */
+    const ehEmpresa = /raz[aã]o social/i.test(c.label ?? "");
+    const dica: InputHTMLAttributes<HTMLInputElement> =
+      c.tipo === "email" ? { autoComplete: "email", inputMode: "email", autoCapitalize: "none", autoCorrect: "off", spellCheck: false }
+      : c.tipo === "tel" ? { autoComplete: "tel", inputMode: "tel" }
+      : c.chave === "cnpj" ? { autoComplete: "off", inputMode: "numeric" }
+      : c.chave === "company_name" ? { autoComplete: ehEmpresa ? "organization" : "name", autoCapitalize: "words" }
+      : c.chave === "owner_name" ? { autoComplete: "name", autoCapitalize: "words" }
+      : c.chave === "instagram" ? { autoComplete: "off", autoCapitalize: "none", autoCorrect: "off", spellCheck: false }
+      : c.chave === "address" ? { autoComplete: "street-address" }
+      : c.chave === "city" ? { autoComplete: "address-level2", autoCapitalize: "words" }
+      : {};
     return (
       <input value={v} onChange={(e) => set(c.chave, e.target.value)}
         type={c.tipo === "email" ? "email" : c.tipo === "tel" ? "tel" : "text"}
+        name={c.chave} enterKeyHint="next" {...dica}
         style={{ ...campo, ...borda }} />
     );
   };

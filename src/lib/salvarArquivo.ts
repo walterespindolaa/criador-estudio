@@ -60,10 +60,22 @@ function cancelou(e: unknown) {
 export async function salvarArquivo(blob: Blob, nome: string, titulo?: string): Promise<void> {
   const cap = capacitor();
   if (cap) {
-    const { Filesystem, Share } = cap.Plugins ?? {};
-    // Plugins @capacitor/filesystem e @capacitor/share: quando o app os tem,
-    // o arquivo vai pro cache do app e a folha de compartilhar abre com ele.
-    if (Filesystem?.writeFile && Share?.share) {
+    // Walter, 29/12/2026 (revisão do app pra loja): no Capacitor 8 o
+    // `Capacitor.Plugins` só é preenchido quando o módulo do plugin é
+    // importado. Ninguém importava, então no Android o botão de salvar não
+    // fazia nada (PDF, capa do Reels, figurinha, foto com frase) e no iPhone
+    // só funcionava pelo compartilhar do navegador. Import sob demanda: o
+    // plugin só é baixado dentro do app.
+    let Filesystem: PluginsNativos["Filesystem"];
+    let Share: PluginsNativos["Share"];
+    try {
+      const [fs, sh] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
+      Filesystem = fs.Filesystem as unknown as PluginsNativos["Filesystem"];
+      Share = sh.Share as unknown as PluginsNativos["Share"];
+    } catch {
+      ({ Filesystem, Share } = cap.Plugins ?? {});
+    }
+    if (Filesystem && Share) {
       try {
         const { uri } = await Filesystem.writeFile({ path: nome, data: await emBase64(blob), directory: "CACHE" });
         // Só "files": com "url" junto o iPhone mostrava "2 Documentos" (o mesmo PDF duas vezes).

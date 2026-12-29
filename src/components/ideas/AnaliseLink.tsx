@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Lightbulb, ExternalLink, Check } from "lucide-react";
+import { Loader2, Lightbulb, ExternalLink, Check, Copy, Mic, PenLine, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -10,14 +10,18 @@ import { useTier } from "@/hooks/useTier";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useBrandContext } from "@/hooks/useBrandContext";
 import { useIdeas } from "@/hooks/useIdeas";
-import type { SavedRef } from "@/hooks/useSavedRefs";
+import { useUpdateSavedRef, type SavedRef } from "@/hooks/useSavedRefs";
+import { usePosts } from "@/hooks/usePosts";
+import { useSavePrompterScript } from "@/hooks/usePrompterScripts";
+import { formatoPelaRede } from "@/lib/volta";
+import { analiseDoSalvo, falaDoRoteiro, ideiaDoSalvo, nomeDaParte, roteiroEmTexto, type RoteiroAdaptado } from "@/components/ideas/ideiaDoSalvo";
 import type { ResultadoAnalise } from "@/hooks/useVideoAnalysis";
 import { LinhaDoTempo } from "@/components/hubcria/AnaliseProfunda";
 import {
   chamarReferencias, useCreatorRefs, useUsoDoMes, autorDoSalvo,
   type AnaliseDoLink, type LeituraAudio,
 } from "@/hooks/useReferencias";
-import { LIMITES_MES, numeroCurto } from "../../../supabase/functions/_shared/referencias-regras";
+import { LIMITES_MES, PLANO_MINIMO, numeroCurto, tierAlcanca } from "../../../supabase/functions/_shared/referencias-regras";
 
 /* ANÁLISE POR LINK (Walter, 30/11/2026, mockup telas 5 e 6).
    Três níveis e cada um só roda quando a pessoa toca:
@@ -26,7 +30,13 @@ import { LIMITES_MES, numeroCurto } from "../../../supabase/functions/_shared/re
    - Com o áudio, a partir do Pro: transcrição do Radar.
    - Profunda, Studio, 5 por mês: o vídeo assistido (video-analyze).
    O link é lido uma vez e serve pra todo mundo; só a "sua versão" é por pessoa.
-   Tudo fica guardado no post salvo. */
+   Tudo fica guardado no post salvo.
+
+   29/12/2026 (Walter): a leitura rápida começa sozinha ao abrir (quem tocou em
+   "Ver análise" quer a análise, não outro botão) e entrou o "Roteiro adaptado
+   pra sua marca": a engenharia reversa inteira, que só existia no Radar da
+   social mídia, agora com o Brandbook do criador. Dali vai pro Prompter ou
+   vira post. */
 
 const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 type RespNivel = { status: string; message?: string; audio?: LeituraAudio; profunda?: ResultadoAnalise; usados?: number; limite?: number };
@@ -52,6 +62,21 @@ export function AnaliseLink({ salvo, aoFechar }: { salvo: SavedRef; aoFechar: ()
   const [profunda, setProfunda] = useState<ResultadoAnalise | null>(null);
   const [aviso, setAviso] = useState<{ audio?: string; profunda?: string }>({});
   const [virou, setVirou] = useState(false);
+  const { createPost } = usePosts();
+  const salvarNoPrompter = useSavePrompterScript();
+  const atualizarSalvo = useUpdateSavedRef();
+  const [roteiro, setRoteiro] = useState<RoteiroAdaptado | null>(analiseDoSalvo(salvo)?.roteiro ?? null);
+  const [escrevendo, setEscrevendo] = useState(false);
+  const [avisoRoteiro, setAvisoRoteiro] = useState<string | null>(null);
+  const [destino, setDestino] = useState<"prompter" | "post" | null>(null);
+
+  // A leitura pode chegar do servidor com a janela aberta (o salvo acabou de ser criado).
+  useEffect(() => {
+    const nova = analiseDoSalvo(salvo);
+    if (!nova) return;
+    setA((v) => ({ ...nova, ...v }));
+    if (nova.roteiro) setRoteiro((v) => v ?? nova.roteiro ?? null);
+  }, [salvo]);
 
   const autor = autorDoSalvo(salvo);
   const jaReferencia = refs.some((r) => r.status === "ativo" && r.handle === autor && r.network === salvo.platform);
@@ -104,23 +129,74 @@ export function AnaliseLink({ salvo, aoFechar }: { salvo: SavedRef; aoFechar: ()
   // Profunda já feita: busca do cache (não gasta).
   useEffect(() => {
     if (guardada?.profunda === true && tier === "studio") void lerProfunda();
+    // Sem leitura ainda: começa sozinha. Salvo recém-criado espera o servidor,
+    // que já está lendo (pedir aqui também gastaria a leitura do dia em dobro).
+    const recente = Date.now() - new Date(salvo.created_at).getTime() < 90_000;
+    if (!guardada?.rapida && !recente) void leituraRapida();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* A ideia nasce com a rede do salvo (antes TikTok e LinkedIn viravam ideia
+     de Instagram) e com a "sua versão" no título, nunca o link cru. */
   const virarIdeia = async () => {
-    if (!a?.sua_versao) return;
     try {
-      await createIdea.mutateAsync({
-        title: a.sua_versao.slice(0, 280),
-        notes: [a.rapida ? `Gancho do original: ${a.rapida.gancho}\nFormato: ${a.rapida.formato}\nPor que funcionou: ${a.rapida.porque}` : "", `Referência: ${salvo.url}`].filter(Boolean).join("\n\n"),
-        platform: salvo.platform === "youtube" ? "youtube" : "instagram",
-        origin: "referencia",
-      });
+      await createIdea.mutateAsync(ideiaDoSalvo({ ...salvo, analise: { ...(salvo.analise ?? {}), ...(a ?? {}) } }));
       setVirou(true);
       toast.success("Ideia guardada no seu banco.");
     } catch { toast.error("Não consegui guardar a ideia."); }
   };
 
+  const podeRoteiro = tierAlcanca(tier, PLANO_MINIMO.roteiro);
+  const escreverRoteiro = async () => {
+    setEscrevendo(true); setAvisoRoteiro(null);
+    try {
+      const r = await chamarReferencias<{ status: string; roteiro?: RoteiroAdaptado }>("link_roteiro", activeAccountId, { ...extra, brandContext: brandContext ?? "" });
+      if (!vivo.current) return;
+      if (r.status === "ok" && r.roteiro) { setRoteiro(r.roteiro); atualizarSalvos(); }
+      else setAvisoRoteiro(r.status === "bloqueado" ? "O roteiro adaptado faz parte do Pro." : "Não deu pra escrever o roteiro agora. Tente de novo.");
+    } catch (e) { if (vivo.current) setAvisoRoteiro(e instanceof Error ? e.message : "Não deu pra escrever o roteiro agora."); }
+    finally { if (vivo.current) setEscrevendo(false); }
+  };
+
+  const tituloRoteiro = (roteiro?.titulo || a?.sua_versao || "Roteiro adaptado").slice(0, 120);
+  const mandarProPrompter = async () => {
+    if (!roteiro) return;
+    setDestino("prompter");
+    try {
+      const id = await salvarNoPrompter.mutateAsync({ title: tituloRoteiro, script: falaDoRoteiro(roteiro), source: "ia" });
+      toast.success("Roteiro no Prompter.", id ? { action: { label: "Gravar agora", onClick: () => navigate(`/app/prompter/gravar/${id}`) } } : undefined);
+    } catch { /* o hook já avisa */ } finally { if (vivo.current) setDestino(null); }
+  };
+  const virarPost = async () => {
+    if (!roteiro) return;
+    setDestino("post");
+    try {
+      const rede = formatoPelaRede(salvo.platform);
+      const post = await createPost.mutateAsync({
+        title: tituloRoteiro,
+        platform: rede.platform,
+        format: salvo.platform === "instagram" && salvo.media_type === "carousel" ? "carrossel" : rede.format,
+        status: "ideia",
+        script: roteiroEmTexto({ ...roteiro, legenda: "" }),
+        caption: roteiro.legenda || null,
+        notes: `Roteiro adaptado de: ${salvo.url}`,
+      } as never);
+      atualizarSalvo.mutate({ id: salvo.id, patch: { status: "usado", used_post_id: (post as { id?: string })?.id ?? null } });
+      toast.success("Post criado no Criando, com o roteiro e a legenda.");
+      aoFechar();
+      navigate("/app/criando");
+    } catch { toast.error("Não consegui criar o post."); } finally { if (vivo.current) setDestino(null); }
+  };
+  const copiarRoteiro = async () => {
+    if (!roteiro) return;
+    try { await navigator.clipboard.writeText(roteiroEmTexto(roteiro)); toast.success("Roteiro copiado."); }
+    catch { toast.error("Não deu pra copiar. Selecione o texto e copie."); }
+  };
+
+  // Salvo recém-criado: o servidor está lendo; o botão só volta se passar de 90 s.
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => { const t = window.setTimeout(() => setAgora(Date.now()), 30_000); return () => clearTimeout(t); }, [agora]);
+  const esperandoServidor = !a?.rapida && agora - new Date(salvo.created_at).getTime() < 90_000;
   const st = a?.stats;
   const numeros = st ? [st.views ? `${numeroCurto(st.views)} views` : st.likes != null ? `${numeroCurto((st.likes ?? 0) + (st.comments ?? 0))} curtidas e comentários` : "", st.multiplo ? `${String(st.multiplo).replace(".", ",")}x a média dele` : ""].filter(Boolean).join(" · ") : "";
   const ehVideo = salvo.media_type === "video" || salvo.media_type == null;
@@ -151,15 +227,58 @@ export function AnaliseLink({ salvo, aoFechar }: { salvo: SavedRef; aoFechar: ()
                 <b>Sua versão:</b> {a.sua_versao}
               </div>
             )}
-            {a.sua_versao && (
-              <Button className="w-full h-11 rounded-full" variant={virou ? "outline" : "default"} disabled={virou || createIdea.isPending} onClick={() => void virarIdeia()}>
-                {virou ? <><Check className="h-4 w-4 mr-1" /> No seu banco de ideias</> : <><Lightbulb className="h-4 w-4 mr-1" /> Virar ideia</>}
+            <Button className="w-full h-11 rounded-full" variant={virou ? "outline" : "default"} disabled={virou || createIdea.isPending} onClick={() => void virarIdeia()}>
+              {virou ? <><Check className="h-4 w-4 mr-1" /> No seu banco de ideias</> : <><Lightbulb className="h-4 w-4 mr-1" /> Virar ideia</>}
+            </Button>
+
+            <Rotulo selo="PRO">Roteiro adaptado pra sua marca</Rotulo>
+            {roteiro ? (
+              <div className="space-y-2 rounded-[22px] border border-border bg-card p-3">
+                {roteiro.titulo && <p className="font-display text-[0.9375rem] font-extrabold text-foreground">{roteiro.titulo}</p>}
+                <ol className="space-y-2">
+                  {roteiro.blocos.map((b, i) => (
+                    <li key={`${i}-${b.funcao}`} className="text-[0.8125rem] font-body text-foreground">
+                      <p className="text-[0.6875rem] font-extrabold uppercase tracking-wider text-muted-foreground">{i + 1}. {nomeDaParte(b.funcao)}</p>
+                      <p className="mt-0.5 leading-snug">{b.fala}</p>
+                      {b.na_tela && <p className="mt-0.5 text-[0.75rem] text-muted-foreground">Na tela: {b.na_tela}</p>}
+                    </li>
+                  ))}
+                </ol>
+                {roteiro.legenda && (
+                  <div className="rounded-xl bg-muted p-2.5">
+                    <p className="text-[0.6875rem] font-body font-extrabold uppercase tracking-wider text-muted-foreground">Legenda</p>
+                    <p className="mt-0.5 whitespace-pre-wrap text-[0.8125rem] font-body text-foreground">{roteiro.legenda}</p>
+                  </div>
+                )}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Button className="h-11 rounded-full" disabled={destino !== null} onClick={() => void mandarProPrompter()}>
+                    {destino === "prompter" ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Mic className="h-4 w-4 mr-1.5" />} Mandar pro Prompter
+                  </Button>
+                  <Button variant="outline" className="h-11 rounded-full" disabled={destino !== null} onClick={() => void virarPost()}>
+                    {destino === "post" ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <PenLine className="h-4 w-4 mr-1.5" />} Virar post
+                  </Button>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <button type="button" onClick={() => void copiarRoteiro()} className="inline-flex h-11 items-center gap-1.5 px-1 text-[0.8125rem] font-body font-semibold text-muted-foreground hover:text-foreground">
+                    <Copy className="h-3.5 w-3.5" /> Copiar
+                  </button>
+                  <button type="button" disabled={escrevendo} onClick={() => void escreverRoteiro()} className="inline-flex h-11 items-center gap-1.5 px-1 text-[0.8125rem] font-body font-semibold text-muted-foreground hover:text-foreground disabled:opacity-60">
+                    {escrevendo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Escrever outro
+                  </button>
+                </div>
+              </div>
+            ) : podeRoteiro ? (
+              <Button variant="outline" className="w-full h-11 rounded-full" disabled={escrevendo} onClick={() => void escreverRoteiro()}>
+                {escrevendo ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Escrevendo o roteiro...</> : <><ScrollText className="h-4 w-4 mr-1.5" /> Roteiro adaptado pra sua marca</>}
               </Button>
+            ) : (
+              <Trava texto="O roteiro inteiro desse post, reescrito pro seu nicho e no seu tom, pronto pro Prompter." plano="pro" podeAssinar={podeAssinar} navigate={navigate} />
             )}
+            {avisoRoteiro && <Nota>{avisoRoteiro}</Nota>}
           </div>
         ) : (
-          <Button className="w-full h-11 rounded-full" disabled={lendo} onClick={() => void leituraRapida()}>
-            {lendo ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Lendo o post…</> : "Fazer a leitura rápida"}
+          <Button className="w-full h-11 rounded-full" disabled={lendo || esperandoServidor} onClick={() => void leituraRapida()}>
+            {lendo || esperandoServidor ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Lendo o post...</> : "Fazer a leitura rápida"}
           </Button>
         )}
 

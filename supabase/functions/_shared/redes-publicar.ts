@@ -13,7 +13,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { ErroRede, REDES, type EnvioEmAndamento, type ResultadoPublicacao } from './redes.ts';
 import { tiktok } from './rede-tiktok.ts';
-import { youtube } from './rede-youtube.ts';
+import { ErroCotaYouTube, youtube, YOUTUBE_AUDITADO } from './rede-youtube.ts';
 import { linkedin } from './rede-linkedin.ts';
 import { prepararMidiaDoPost } from './ig-midia.ts';
 
@@ -33,19 +33,17 @@ async function avisar(admin: SupabaseClient, ids: string[], titulo: string, desc
   await admin.from('notifications').insert(unicos.map((user_id) => ({ user_id, type: 'cria_post', title: titulo, description: descricao, link, read: false })) as never);
 }
 
-/** TikTok e YouTube só pro master enquanto o fluxo é testado (Walter, 03/11/2026). */
+/** Conta master do Cria. Hoje as três redes estão liberadas pra todos, então
+    isto só decide o acesso de uma rede nova que ainda esteja em teste. */
 export async function ehMaster(admin: SupabaseClient, userId: string): Promise<boolean> {
   const { data } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle();
   return (data as { role?: string | null } | null)?.role === 'admin';
 }
 
-/** Redes liberadas pra todo mundo. Walter, 25/11/2026: "linkedin acho que ja
-    da pra liberar pra todos". YouTube e TikTok seguem só pro master até o
-    Google e o TikTok aprovarem os apps. Mesma regra do app (redeLiberada) e do
-    banco (validar_publicacao_rede, migration 20261125000005). */
-// YouTube pra todos desde 29/11/2026 (Walter: "ajuste todo fluxo pra liberar para alem do master";
-// app verificado pelo Google).
-// TikTok pra todos desde 24/12/2026 (Walter: "Libera pra todos"; app Live no TikTok).
+/** Redes liberadas pra todo mundo: LinkedIn desde 25/11/2026 (Walter: "linkedin
+    acho que ja da pra liberar pra todos"), YouTube desde 29/11/2026 e TikTok
+    desde 24/12/2026 (Walter: "Libera pra todos"). Mesma lista do app
+    (redeLiberada) e do banco (validar_publicacao_rede). */
 export const REDES_PRA_TODOS: RedeNova[] = ['linkedin', 'youtube', 'tiktok'];
 export async function podeUsarRede(admin: SupabaseClient, userId: string, rede: RedeNova): Promise<boolean> {
   return REDES_PRA_TODOS.includes(rede) || await ehMaster(admin, userId);
@@ -112,11 +110,38 @@ export async function publicarLinha(admin: SupabaseClient, pubId: string, actor:
   const gravar = (campos: Record<string, unknown>) =>
     admin.from('post_publicacoes').update({ ...campos, updated_at: new Date().toISOString() } as never).eq('id', pub.id);
 
+  // O que está em opcoes no banco AGORA (os avisos de "sessão aberta" e
+  // "envio iniciado" gravam no meio da rodada; quem grava depois não pode
+  // apagar o que eles guardaram).
+  let opcoesVivas: Record<string, unknown> = { ...((pub.opcoes ?? {}) as Record<string, unknown>) };
+  // Esta rodada abriu um envio novo no TikTok (init feito).
+  let ttIniciado = false;
+
   const falhar = async (e: ErroRede) => {
+    /* COTA DO YOUTUBE (Walter, 29/12/2026). Estourou a cota do dia: volta pra
+       fila pra depois que a cota zera, sem gastar tentativa, tanto no robô
+       quanto no "Publicar agora". No máximo 3 dias seguidos; depois vira erro
+       pra alguém olhar. A sessão de envio (_envio) fica guardada: amanhã o
+       vídeo continua de onde parou. */
+    const cotas = Number(opcoesVivas._cota ?? 0);
+    if (e instanceof ErroCotaYouTube && cotas < 3) {
+      await gravar({
+        status: 'na_fila', publicar_em: e.tentarEm, erro: e.message,
+        tentativas: Math.max(0, (pub.tentativas ?? 1) - 1),
+        opcoes: { ...opcoesVivas, _cota: cotas + 1 },
+      });
+      if (cotas === 0) {
+        await avisar(admin, [String(p?.user_id ?? ''), quem], `${nome}: sai amanhã`, `"${String(p?.title ?? 'Post').slice(0, 60)}": ${e.message}`, link);
+      }
+      return { estado: 'aguardando', mensagem: e.message };
+    }
     const volta = doRobo && !e.definitivo && (pub.tentativas ?? 1) < MAX_TENTATIVAS;
     await gravar({
       status: volta ? 'na_fila' : 'erro', erro: e.message,
       ...(volta ? { publicar_em: new Date(Date.now() + (pub.tentativas ?? 1) * 10 * 60_000).toISOString() } : {}),
+      // TikTok: o envio desta rodada parou no meio (o erro veio depois do
+      // init). Esse publish_id não serve mais: a próxima tentativa começa do zero.
+      ...(ttIniciado ? { external_id: null, opcoes: semEnvio(opcoesVivas) } : {}),
     });
     if (!volta) await avisar(admin, [String(p?.user_id ?? ''), quem], `Não deu pra publicar no ${nome}`, `"${String(p?.title ?? 'Post').slice(0, 60)}": ${e.message}`, link);
     return { estado: 'erro', mensagem: e.message };
@@ -159,6 +184,17 @@ export async function publicarLinha(admin: SupabaseClient, pubId: string, actor:
     const opcoes = (pub.opcoes ?? {}) as Record<string, unknown>;
     const texto = String(pub.texto ?? p.caption ?? '').trim();
 
+    /* LINHA QUE TRAVOU (Walter, 29/12/2026). Se a função morre no meio, a
+       linha fica "publicando" e o robô pega de novo depois de 15 minutos
+       (migration 20261229000010). Isso não pode virar laço: travou mais de
+       uma vez além das tentativas normais, vira erro e avisa. O TikTok passa
+       antes pela conferência do envio antigo (abaixo), que é barata e pode
+       descobrir que o vídeo já saiu. */
+    const travouDemais = doRobo && (pub.tentativas ?? 1) > MAX_TENTATIVAS + 1;
+    if (travouDemais && pub.rede !== 'tiktok') {
+      throw new ErroRede(`O envio pro ${nome} travou mais de uma vez. Confira se o vídeo já está no ${nome} antes de publicar de novo.`, true);
+    }
+
     if (pub.rede === 'linkedin') {
       const ruim = (prep.itens ?? []).find((i) => i.estado === 'erro');
       if (ruim) throw new ErroRede(ruim.erro ?? 'Uma mídia do post não pôde ser preparada.', true);
@@ -182,7 +218,39 @@ export async function publicarLinha(admin: SupabaseClient, pubId: string, actor:
       if (!criador.privacidades.includes(String(opcoes.privacy_level))) {
         throw new ErroRede('A privacidade escolhida não está disponível pra esta conta. Escolha de novo no post.', true);
       }
-      r = await tiktok.publicar({ accessToken: cx.token, midiaUrl: v.url!, texto, opcoes, limiteMs });
+      /* NÃO MANDAR DUAS VEZES (Walter, 29/12/2026). O publish_id fica guardado
+         logo depois do init (opcoes._tt). Se a rodada anterior morreu sem
+         registrar o resultado, esta confere o envio antigo antes de mandar
+         outro: já saiu ou está processando, só acompanha; falhou, venceu ou
+         parou no meio do envio, começa de novo. */
+      const antigo = (opcoes._tt ?? null) as { id?: string; total?: number } | null;
+      if (antigo?.id) {
+        const env = await tiktok.consultarEnvio(cx.token, antigo.id);
+        if (env && env.status === 'PUBLISH_COMPLETE') {
+          return await aplicar(admin, pub, await tiktok.consultarStatus(cx.token, antigo.id, criador.usuario), p, quem, link);
+        }
+        const chegouInteiro = !!env && env.status !== 'FAILED'
+          && (env.enviados === null || (Number(antigo.total ?? 0) > 0 && env.enviados >= Number(antigo.total)));
+        if (chegouInteiro) {
+          // Sem a contagem de bytes não dá pra ter certeza: acompanha por até
+          // 2 horas (conferirProcessando) em vez de arriscar post repetido.
+          if (env!.enviados === null) pub.opcoes = { ...opcoes, _tt_incerto: new Date().toISOString() };
+          return await aplicar(admin, pub, { estado: 'processando', externalId: antigo.id }, p, quem, link);
+        }
+      }
+      if (travouDemais) {
+        throw new ErroRede('O envio pro TikTok travou mais de uma vez. Confira se o vídeo já está no TikTok antes de publicar de novo.', true);
+      }
+      r = await tiktok.publicar({
+        accessToken: cx.token, midiaUrl: v.url!, texto, opcoes, limiteMs,
+        aoIniciar: async (publishId, total) => {
+          ttIniciado = true;
+          opcoesVivas = { ...semEnvio(opcoesVivas), _tt: { id: publishId, total } };
+          await gravar({ external_id: publishId, opcoes: opcoesVivas });
+        },
+      });
+      // Chegou inteiro: daqui pra frente quem acompanha é o conferirProcessando.
+      ttIniciado = false;
     } else {
       // Campos do post de YouTube (posts.youtube, 25/11/2026): título do vídeo, tags, categoria, idioma, miniatura.
       const yt = (p.youtube ?? {}) as { titulo?: string | null; tags?: unknown; categoria?: string | null; idioma?: string | null; miniatura_url?: string | null };
@@ -193,6 +261,13 @@ export async function publicarLinha(admin: SupabaseClient, pubId: string, actor:
       const retomar = (opcoes._envio ?? null) as EnvioEmAndamento | null;
       r = await youtube.publicar({
         accessToken: cx.token, midiaUrl, titulo, texto, opcoes, ehShort, limiteMs, retomar,
+        // Guarda a sessão assim que ela abre: se a função morrer no meio, a
+        // próxima rodada continua dela ou descobre que o vídeo já subiu, em
+        // vez de enviar outro igual (Walter, 29/12/2026).
+        aoAbrirSessao: async (envio) => {
+          opcoesVivas = { ...opcoesVivas, _envio: envio };
+          await gravar({ opcoes: opcoesVivas });
+        },
         tags: Array.isArray(yt.tags) ? yt.tags.map(String) : [], categoria: yt.categoria, idioma: yt.idioma, miniaturaUrl: yt.miniatura_url,
       });
     }
@@ -240,10 +315,14 @@ async function arquivoParaYouTube(url: string): Promise<string> {
   return url;
 }
 
-/** opcoes sem o _envio (envio retomável terminado ou abandonado). */
+/** opcoes sem as marcas de envio em andamento: _envio (sessão do YouTube),
+    _tt (publish_id do TikTok guardado no init) e _cota (dias de cota
+    estourada). Usado quando o envio terminou ou foi abandonado. */
 function semEnvio(opcoes: unknown): Record<string, unknown> {
   const o = { ...((opcoes ?? {}) as Record<string, unknown>) };
   delete o._envio;
+  delete o._tt;
+  delete o._cota;
   return o;
 }
 
@@ -263,18 +342,30 @@ async function aplicar(admin: SupabaseClient, pub: Pub, r: ResultadoPublicacao, 
     return { estado: 'enviando', mensagem: `Vídeo grande: ${pct}% enviado. O Cria continua sozinho e avisa quando sair no ${nome}.` };
   }
   if (r.estado === 'publicado') {
-    await admin.from('post_publicacoes').update({ status: 'publicado', external_id: r.externalId, permalink: r.permalink ?? null, erro: r.aviso ?? null, publicado_em: agora, opcoes: semEnvio(pub.opcoes), updated_at: agora } as never).eq('id', pub.id);
+    const limpas = semEnvio(pub.opcoes);
+    delete limpas._tt_incerto;
+    await admin.from('post_publicacoes').update({ status: 'publicado', external_id: r.externalId, permalink: r.permalink ?? null, erro: r.aviso ?? null, publicado_em: agora, opcoes: limpas, updated_at: agora } as never).eq('id', pub.id);
     // YouTube programado (publishAt): já subiu, mas só aparece na hora marcada.
     const quando = pub.rede === 'youtube' ? String((pub.opcoes ?? {}).publishAt ?? '') : '';
     const programado = quando && Date.parse(quando) > Date.now()
       ? new Date(quando).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
       : null;
+    /* YOUTUBE SEM AUDITORIA (Walter, 29/12/2026). Enquanto o YouTube não
+       termina a auditoria do app do Cria, o vídeo enviado pela API fica
+       privado mesmo que a pessoa tenha escolhido outra visibilidade. O aviso
+       não pode dizer "já está no ar" nem prometer que sai sozinho na hora. */
+    const seguraPrivado = pub.rede === 'youtube' && !YOUTUBE_AUDITADO && String((pub.opcoes ?? {}).privacyStatus ?? '') !== 'private';
+    const avisoPrivado = 'O vídeo subiu pro YouTube, mas o YouTube mantém como privado até terminar a análise do app do Cria.';
     await avisar(admin, [String(p.user_id ?? ''), quem],
-      programado ? `Programado no ${nome}` : `Publicado no ${nome}`,
-      programado ? `"${String(p.title ?? 'Post').slice(0, 60)}" já subiu e sai sozinho em ${programado}.` : `"${String(p.title ?? 'Post').slice(0, 60)}" já está no ar.`,
+      seguraPrivado ? `Enviado pro ${nome}` : programado ? `Programado no ${nome}` : `Publicado no ${nome}`,
+      seguraPrivado ? `"${String(p.title ?? 'Post').slice(0, 60)}": ${avisoPrivado}`
+        : programado ? `"${String(p.title ?? 'Post').slice(0, 60)}" já subiu e sai sozinho em ${programado}.` : `"${String(p.title ?? 'Post').slice(0, 60)}" já está no ar.`,
       link);
     await moverCard(admin, pub, p, programado ? 'agendado' : 'publicado', agora);
-    return { estado: 'publicado', programado: !!programado, ...(programado ? { mensagem: `Enviado. O YouTube publica sozinho em ${programado}.` } : {}) };
+    return {
+      estado: 'publicado', programado: !!programado,
+      ...(seguraPrivado ? { mensagem: avisoPrivado } : programado ? { mensagem: `Enviado. O YouTube publica sozinho em ${programado}.` } : {}),
+    };
   }
   if (r.estado === 'processando') {
     await admin.from('post_publicacoes').update({ status: 'processando', external_id: r.externalId, ...(r.permalink ? { permalink: r.permalink } : {}), erro: null, opcoes: semEnvio(pub.opcoes), updated_at: agora } as never).eq('id', pub.id);
@@ -310,6 +401,23 @@ async function conferirMiniatura(admin: SupabaseClient, pub: Pub, token: string,
   await admin.from('post_publicacoes').update({ updated_at: new Date().toISOString() } as never).eq('id', pub.id);
 }
 
+/* O @ DO TIKTOK (Walter, 29/12/2026). O link "Ver no TikTok" precisa do
+   creator_username; conexão antiga guardou o nome de exibição, que dá link
+   quebrado. Busca o @ só quando o post saiu com endereço público e aproveita
+   pra corrigir a conexão. Se a consulta falhar, fica sem link: melhor que
+   link errado. */
+async function statusDoTikTok(admin: SupabaseClient, cx: { connectionId: string; usuario: string | null; token: string }, publishId: string): Promise<ResultadoPublicacao> {
+  const r = await tiktok.consultarStatus(cx.token, publishId, null);
+  // Post "só eu" não tem endereço público: o TikTok devolve só o publish_id.
+  if (r.estado !== 'publicado' || r.externalId === publishId) return r;
+  const cr = await tiktok.criador(cx.token).catch(() => null);
+  const arroba = cr?.usuario ?? null;
+  if (arroba && arroba !== cx.usuario) {
+    await admin.from('social_connections').update({ username: arroba } as never).eq('id', cx.connectionId);
+  }
+  return { ...r, permalink: arroba ? `https://www.tiktok.com/@${arroba}/video/${r.externalId}` : null };
+}
+
 /** TikTok e vídeo do LinkedIn: consulta quem está "processando" e fecha como publicado ou erro. */
 export async function conferirProcessando(admin: SupabaseClient, pubId: string) {
   const { data: row } = await admin.from('post_publicacoes')
@@ -328,8 +436,19 @@ export async function conferirProcessando(admin: SupabaseClient, pubId: string) 
         accessToken: cx.token, autor: cx.contaId ?? '', video: pub.external_id,
         texto: String(pub.texto ?? p.caption ?? '').trim(), opcoes: (pub.opcoes ?? {}) as Record<string, unknown>,
       })
-      : await tiktok.consultarStatus(cx.token, pub.external_id, cx.usuario);
+      : await statusDoTikTok(admin, cx, pub.external_id);
     if (r.estado === 'processando') {
+      /* Envio do TikTok que o Cria não sabe se chegou inteiro (a rodada morreu
+         depois do init e o TikTok não informou os bytes). O endereço de envio
+         vale 1 hora: passou de 2 horas sem sair nem falhar, não vai sair.
+         Fecha como erro e limpa o publish_id, pra um novo "Publicar agora"
+         mandar o vídeo de novo (Walter, 29/12/2026). */
+      const incerto = Date.parse(String((pub.opcoes ?? {})._tt_incerto ?? ''));
+      if (pub.rede === 'tiktok' && Number.isFinite(incerto) && Date.now() - incerto > 2 * 3600_000) {
+        await admin.from('post_publicacoes').update({ external_id: null, opcoes: semEnvio(pub.opcoes) } as never).eq('id', pub.id);
+        await aplicar(admin, pub, { estado: 'erro', erro: 'O TikTok não confirmou o recebimento do vídeo. Confira no TikTok se ele saiu; se não saiu, publique de novo.', tentarDeNovo: false }, p, quem, link);
+        return;
+      }
       await admin.from('post_publicacoes').update({ updated_at: new Date().toISOString() } as never).eq('id', pub.id);
       return;
     }

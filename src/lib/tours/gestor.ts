@@ -788,6 +788,8 @@ export const TOURS_GESTOR: TourConfig[] = [
         mobileTarget: '[data-tour="nav-config-m"]',
         title: "Sua primeira parada",
         body: "A engrenagem abre as Configurações. Vale ajustar antes de tudo, porque a logo daqui sai nos relatórios e nos links que os seus clientes recebem.",
+        // Walter, 29/12/2026: no celular o topo ficou igual ao do criador, a foto leva pras Configurações.
+        mobileBody: "A sua foto, no canto de cima, abre as Configurações. Vale ajustar antes de tudo, porque a logo daqui sai nos relatórios e nos links que os seus clientes recebem.",
       },
       {
         target: '[data-tour="config-abas"]',

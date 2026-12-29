@@ -282,7 +282,7 @@ Deno.serve(async (req) => {
         if (jaTem.has(uid)) continue;
         rows.push({
           user_id: uid, type: "prazo_amanha",
-          title: titulos.length === 1 ? "⏳ Amanhã sai um post que ainda não está pronto" : `⏳ Amanhã saem ${titulos.length} posts que ainda não estão prontos`,
+          title: titulos.length === 1 ? "Amanhã sai um post que ainda não está pronto" : `Amanhã saem ${titulos.length} posts que ainda não estão prontos`,
           description: titulos.length === 1 ? `"${titulos[0].slice(0, 60)}". Dá tempo de fechar hoje.` : `${titulos.slice(0, 3).map((t) => `"${t.slice(0, 32)}"`).join(", ")}. Dá tempo de fechar hoje.`,
           link: "/app/criando",
         });
@@ -326,7 +326,8 @@ Deno.serve(async (req) => {
         if (a.amanha.length) partes.push(a.amanha.length === 1 ? `amanhã: "${a.amanha[0].slice(0, 40)}"` : `${a.amanha.length} vencem amanhã`);
         rows.push({
           user_id: uid, type: "demanda_prazo_amanha",
-          title: a.hoje.length ? "⏰ Entrega vence hoje" : "⏰ Entrega vence amanhã",
+          // Walter, 29/12/2026: título de aviso sem emoji, como o resto dos avisos.
+          title: a.hoje.length ? "Entrega vence hoje" : "Entrega vence amanhã",
           description: partes.join(" · ") + ".",
           // Uma peça só: abre ela. Várias: a fila.
           link: a.ids.length === 1 ? `/socialmidia/demandas?post=${a.ids[0]}` : "/socialmidia/demandas",

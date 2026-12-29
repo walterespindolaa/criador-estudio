@@ -14,7 +14,7 @@ import { AppFooter } from "@/components/shared/AppFooter";
 import {
   Lightbulb, Plus, Home, ChevronRight, CheckCircle2, LayoutGrid, ListChecks, Kanban, Target,
   FolderOpen, BookOpen, BookMarked, Link2, Handshake, BarChart3, FileBarChart, History, GraduationCap,
-  PlayCircle, Settings, Gem, IdCard, Trash2, CalendarRange, Mic, Clapperboard, TrendingUp, Users, Shield, Sparkles,
+  PlayCircle, Settings, Gem, IdCard, Trash2, CalendarRange, Mic, Clapperboard, TrendingUp, Bot, Users, Shield, Sparkles,
   Type, type LucideIcon, Sticker } from "lucide-react";
 import { useProfile } from "@/hooks/useProfile";
 import { useSouParceiro } from "@/hooks/useParceiro";
@@ -30,6 +30,7 @@ import { applyThemeFont } from "@/components/settings/SettingsVisual";
 import ContaPausada from "@/pages/ContaPausada";
 import { AppSidebar } from "@/components/AppSidebar";
 import { AppRail } from "@/components/AppRail";
+import { useMenuFixado } from "@/hooks/useMenuFixado";
 import { BarraSuperior, CartaoInicioMobile } from "@/components/BarraSuperior";
 import { CapturaRapidaDialog } from "@/components/dashboard/CapturaRapidaDialog";
 import { ehAppNativo } from "@/lib/nativo";
@@ -57,9 +58,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-// Menu fixado aberto (por aparelho). O estado mora aqui, e não no AppRail,
-// porque a margem do conteúdo e o recuo da HeroBand dependem dele.
-const RAIL_PIN_KEY = "cria_rail_fixado";
 
 /* PÁGINAS DO CRIADOR NA BARRA SUPERIOR (Walter, 08/11/2026, mockup aprovado):
    título, ícone e uma frase curta do que a página faz. Sai o emoji da
@@ -90,6 +88,9 @@ const PAGINAS: Record<string, InfoPagina> = {
   prompter: { titulo: "Cria Prompter", frase: "grave com o roteiro rolando na tela", icone: Mic },
   stories: { titulo: "Cria Stories", frase: "a semana de stories com roteiro", icone: Clapperboard },
   tendencias: { titulo: "Tendências", frase: "o que está em alta no seu nicho", icone: TrendingUp },
+  // Walter, 29/12/2026: faltava esta tela na lista e a barra de cima do
+  // computador mostrava só "Cria" com a estrela.
+  "conectar-ia": { titulo: "Cria na sua IA", frase: "seu Cria dentro do ChatGPT, do Claude e do Perplexity", icone: Bot },
   "foto-com-frase": { titulo: "Cria Frase", frase: "sua foto com frase em alta, pronta pra postar", icone: Type },
   figurinhas: { titulo: "Cria Figurinhas", frase: "toca numa e cola no story", icone: Sticker },
   criakut: { titulo: "Criakut", icone: Users },
@@ -113,16 +114,10 @@ const AppLayout = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [railPinned, setRailPinned] = useState<boolean>(() => {
-    try { return localStorage.getItem(RAIL_PIN_KEY) === "1"; } catch { return false; }
-  });
-  const toggleRailPin = () => {
-    setRailPinned((v) => {
-      const next = !v;
-      try { localStorage.setItem(RAIL_PIN_KEY, next ? "1" : "0"); } catch { /* noop */ }
-      return next;
-    });
-  };
+  // Menu fixado aberto (por aparelho). O estado mora aqui, e não no AppRail,
+  // porque a margem do conteúdo depende dele. O gancho é o mesmo da social
+  // mídia (Walter, 29/12/2026, menu padronizado): fixou num lado, vale no outro.
+  const [railPinned, toggleRailPin] = useMenuFixado();
 
   useLastSeen();
   // Janela de captura do botão "Nova ideia" (topo do dashboard).
@@ -503,7 +498,11 @@ const AppLayout = () => {
             <main className="flex-1 pb-[96px] md:pb-0 w-full overflow-x-clip">
               <div className="max-w-screen-2xl mx-auto px-4 py-4 md:px-8 md:py-6">
                 <BroadcastBanner audience="criadora" />
-                <NotificationNudge />
+                {/* Walter, 29/12/2026: o convite de avisos saiu do topo de todas as
+                    telas e ficou só no Início. Em toda tela ele virou ruído (5 de
+                    73 pessoas ligaram) e empurrava o conteúdo. O pedido com
+                    contexto agora mora no fim do onboarding. */}
+                {/^\/app\/?(dashboard)?$/.test(location.pathname) && <NotificationNudge />}
                 <Suspense fallback={<LoadingScreen compact />}>
                   <Outlet />
                 </Suspense>

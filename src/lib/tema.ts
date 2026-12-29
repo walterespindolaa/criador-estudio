@@ -118,7 +118,14 @@ function pintarBarra(resolvido: ModoResolvido) {
     Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { StatusBar?: { setStyle?: (o: { style: string }) => Promise<void> } } };
   }).Capacitor;
   try {
-    if (plugins?.isNativePlatform?.()) void plugins.Plugins?.StatusBar?.setStyle?.({ style: resolvido === "dark" ? "DARK" : "LIGHT" })?.catch?.(() => {});
+    // Walter, 29/12/2026: mesmo motivo do salvarArquivo. Sem importar o
+    // módulo, `Plugins.StatusBar` vinha vazio e o relógio ficava escuro em
+    // fundo escuro quando o tema do Cria era diferente do tema do aparelho.
+    if (plugins?.isNativePlatform?.()) {
+      void import("@capacitor/status-bar")
+        .then(({ StatusBar, Style }) => StatusBar.setStyle({ style: resolvido === "dark" ? Style.Dark : Style.Light }))
+        .catch(() => {});
+    }
   } catch { /* sem plugin, segue */ }
 }
 

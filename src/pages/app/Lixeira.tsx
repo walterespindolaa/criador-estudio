@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { TituloTela } from "@/components/TituloTela";
+import { tomVars } from "@/lib/visualCriador";
 import { motion } from "framer-motion";
 import { ArrowUpDown, Check, Loader2, RotateCcw, Search, X, Trash2 } from "lucide-react";
 import {
@@ -124,7 +125,7 @@ export default function Lixeira() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-      className={cn("pb-24 md:pb-6", selecionados.length > 0 && "pb-40 md:pb-24")}>
+      className={cn("pb-24 md:pb-6", selecionados.length > 0 && "pb-40 md:pb-24")} style={tomVars("areia")}>
       {/* TOPO: o cesto e o resumo que importa. */}
       <div data-tour="lixeira-header" className="flex items-center gap-3 sm:gap-4 mb-4">
         <Cesto className="w-14 h-12 sm:w-[86px] sm:h-[72px] shrink-0" />
@@ -158,20 +159,20 @@ export default function Lixeira() {
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar no que foi jogado fora"
-              className="w-full h-11 rounded-full border-[1.5px] border-foreground/80 bg-card pl-11 pr-10 text-sm font-body outline-none focus:border-primary" />
+              className="w-full h-11 rounded-full border border-border bg-card pl-11 pr-10 text-sm font-body outline-none focus:border-primary" />
             {busca && (
               <button type="button" onClick={() => setBusca("")} aria-label="Limpar busca"
                 className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
             )}
           </div>
-          <div className="flex items-center gap-1.5 mt-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center gap-1.5 mt-2.5 overflow-x-auto snap-x pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Pilula on={tipo === "tudo"} onClick={() => setTipo("tudo")}>Tudo <span className="opacity-70">{todos.length}</span></Pilula>
             {tiposPresentes.map((k) => (
               <Pilula key={k} on={tipo === k} onClick={() => setTipo(k)}>{tipoDe(k).plural} <span className="opacity-70">{contagem[k]}</span></Pilula>
             ))}
             {/* Botão que alterna (o select nativo do iPhone ficava gigante e cortado). */}
             <button type="button" onClick={() => setOrdem((o) => (o === "vence" ? "recente" : "vence"))}
-              className="ml-auto shrink-0 h-8 rounded-full border border-border bg-card px-3 text-xs font-body font-bold text-foreground inline-flex items-center gap-1">
+              className="ml-auto shrink-0 snap-start h-11 rounded-full border border-border bg-card px-3.5 text-[0.8125rem] font-body font-bold text-foreground inline-flex items-center gap-1">
               <ArrowUpDown className="h-3.5 w-3.5" /> {ordem === "vence" ? "Vence primeiro" : "Mais recentes"}
             </button>
           </div>
@@ -257,8 +258,8 @@ export default function Lixeira() {
 function Pilula({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick}
-      className={cn("shrink-0 h-8 rounded-full border px-3.5 text-xs font-body font-bold transition-colors",
-        on ? "bg-foreground text-background border-foreground" : "border-border bg-card text-foreground/80 hover:border-foreground/40")}>
+      className={cn("shrink-0 snap-start h-11 rounded-2xl px-4 text-[0.8125rem] font-body font-extrabold whitespace-nowrap transition-colors",
+        on ? "tom-forte" : "tom-claro")}>
       {children}
     </button>
   );
@@ -275,9 +276,9 @@ function Papel({ row, inclinacao, marcado, emPrevia, onMarcar, onAbrir }: {
     <div
       role="button" tabIndex={0} onClick={onAbrir} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onAbrir(); } }}
       className={cn("relative cursor-pointer rounded-[14px] border bg-card px-3.5 py-3 text-left transition-all hover:-translate-y-0.5",
-        "shadow-[2px_3px_0_rgba(0,0,0,.08)]",
+        "shadow-sm",
         emPrevia ? "border-[#0061EE] ring-2 ring-[#0061EE]/30" : "border-border",
-        marcado && "border-foreground")}
+        marcado && "border-primary")}
       style={{
         transform: `rotate(${inclinacao}deg)`,
         backgroundImage: "linear-gradient(115deg, transparent 46%, rgba(0,0,0,.035) 47%, transparent 49%), linear-gradient(62deg, transparent 58%, rgba(0,0,0,.03) 59%, transparent 61%)",
@@ -285,11 +286,11 @@ function Papel({ row, inclinacao, marcado, emPrevia, onMarcar, onAbrir }: {
       <div className="flex items-center gap-2">
         <button type="button" onClick={(e) => { e.stopPropagation(); onMarcar(); }} aria-pressed={marcado}
           aria-label={marcado ? `Desmarcar ${row.label}` : `Marcar ${row.label}`}
-          className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-[5px] border-2 transition-colors",
-            marcado ? "bg-foreground border-foreground text-background" : "border-foreground/40 bg-card")}>
+          className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-[5px] border transition-colors",
+            marcado ? "bg-primary border-primary text-primary-foreground" : "border-foreground/40 bg-card")}>
           {marcado && <Check className="h-3 w-3" strokeWidth={3} />}
         </button>
-        <span className="rounded-full px-2 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wide" style={{ background: t.cor, color: t.texto ?? "#fff" }}>{t.nome}</span>
+        <span className="rounded-full px-2 py-0.5 text-[0.6875rem] font-body font-extrabold uppercase tracking-wide" style={{ background: t.cor, color: t.texto ?? "#fff" }}>{t.nome}</span>
         <span className={cn("ml-auto font-display font-extrabold italic text-[0.9375rem] -rotate-2", perto ? "text-[#EB4918]" : "text-foreground/80")}>
           {dias === 0 ? "hoje" : `${dias} ${dias === 1 ? "dia" : "dias"}`}
         </span>
@@ -308,7 +309,7 @@ function Previa({ row, solta, onRestaurar, onApagar }: { row: TrashRow; solta?: 
   const quando = new Date(row.deleted_at);
   return (
     <div className={cn(!solta && "rounded-2xl border border-border bg-card p-4")}>
-      <span className="rounded-full px-2 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wide" style={{ background: t.cor, color: t.texto ?? "#fff" }}>{t.nome}</span>
+      <span className="rounded-full px-2 py-0.5 text-[0.6875rem] font-body font-extrabold uppercase tracking-wide" style={{ background: t.cor, color: t.texto ?? "#fff" }}>{t.nome}</span>
       <p className="mt-2 text-lg font-display font-extrabold text-foreground leading-tight">{row.label}</p>
       {row.detalhe && <p className="text-[0.78125rem] font-body text-muted-foreground mt-0.5">{row.detalhe}</p>}
       <p className="text-[0.78125rem] font-body text-muted-foreground mt-2">

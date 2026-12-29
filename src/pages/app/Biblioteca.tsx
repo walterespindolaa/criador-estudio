@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { TituloTela } from "@/components/TituloTela";
-import { motion } from "framer-motion";
+import { tomVars } from "@/lib/visualCriador";
 import { Search, Plus, Pencil, Trash2, Star, X, SlidersHorizontal, Copy, Check, FileText, BookOpen } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { confirmar } from "@/components/shared/Confirm";
 import { useReferenceLibrary, useUserLibrary, type LibraryUserTable } from "@/hooks/useLibrary";
 import { useBibliotecaExtra, type FavTipo, type UsoTipo } from "@/hooks/useBiblioteca";
+import { copiarTexto } from "@/lib/copiarECompartilhar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    BIBLIOTECA EM FICHÁRIO (Walter, 07/11/2026: "poderia ser mais bonita e útil
@@ -32,7 +33,27 @@ import { useBibliotecaExtra, type FavTipo, type UsoTipo } from "@/hooks/useBibli
      · cada ficha mostra exemplo, rede, quantas vezes você usou, e o hook vai
        direto pro campo Hook de um post (ou de um rascunho novo);
      · curados e meus na mesma lista, com selo "Meu".
+
+   ACHAR E REUSAR NA HORA (Walter, 29/12/2026: "melhore a biblioteca", na
+   pegada de Notion, Raindrop e Notas do iPhone):
+     · as divisórias coloridas viraram fichas de 44px numa fileira só, no
+       padrão das outras telas. A COR DA CATEGORIA FICOU, como bolinha na
+       ficha: ela ajuda a achar, mas a aba colada no painel tinha 36px de
+       toque e o painel pautado comia 24px de largura no celular;
+     · os tipos de hook saíram de dentro de "Filtros" e ficam à mão, numa
+       fileira que rola;
+     · favoritos primeiro, depois o que você mais usa, depois o resto;
+     · a lista carrega de 24 em 24 (eram centenas de fichas de uma vez, e a
+       digitação da busca engasgava);
+     · "+" ao lado da busca guarda um item seu em dois toques (o botão ficava
+       no FIM da lista, depois de todas as fichas). O "Buscar" do computador
+       não fazia nada: saiu;
+     · o texto do que é seu se edita na própria ficha;
+     · Copiar funciona no app de loja e só diz "Copiado" quando copiou.
    ═══════════════════════════════════════════════════════════════════════════ */
+
+/** Quantas fichas entram por vez na tela. */
+const POR_VEZ = 24;
 
 type Aba = "hooks" | "formatos" | "prompts" | "templates" | "favoritos";
 type SheetType = "hook" | "format" | "prompt";
@@ -90,6 +111,8 @@ type Ficha = {
   objetivos: string[];
   template?: PostTemplate;
   editar?: { tipo: SheetType; dados: FormData & { id: string } };
+  /** Tudo que a busca olha, já sem acento e em minúscula (montado uma vez). */
+  alvo: string;
 };
 
 const Biblioteca = () => {
@@ -112,6 +135,10 @@ const Biblioteca = () => {
   const [filtrosCelular, setFiltrosCelular] = useState(false);
   const [usarHook, setUsarHook] = useState<Ficha | null>(null);
   const buscaRef = useRef<HTMLInputElement>(null);
+  // A digitação não espera a lista: o filtro roda com o texto "atrasado".
+  const buscaLenta = useDeferredValue(busca);
+  const [limite, setLimite] = useState(POR_VEZ);
+  const fimRef = useRef<HTMLDivElement>(null);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetType, setSheetType] = useState<SheetType>("hook");
@@ -126,7 +153,7 @@ const Biblioteca = () => {
 
   /* TODAS AS FICHAS NUMA LISTA SÓ */
   const fichas = useMemo<Ficha[]>(() => {
-    const out: Ficha[] = [];
+    const out: Omit<Ficha, "alvo">[] = [];
     const vistos = new Set<string>();
     for (const h of referenceHooks) {
       const k = `${h.category}|${norm(h.hook_text)}`;
@@ -182,7 +209,16 @@ const Biblioteca = () => {
         objetivos: OBJETIVOS.filter((o) => o.templates.includes(t.category)).map((o) => o.key), template: t,
       });
     }
-    return out;
+    // Texto da busca pronto de uma vez: texto, título, exemplo, dica e as
+    // etiquetas (tipo, rede, formato, objetivo e "meu").
+    return out.map((f) => ({
+      ...f,
+      alvo: norm([
+        f.titulo, f.texto, f.exemplo, f.dica, f.tag, f.meu ? "meu minha" : "",
+        ...f.redes.map((r) => REDE[r] ?? r), f.formato ? FORMATO[f.formato] ?? f.formato : "",
+        ...f.objetivos.map((k) => OBJETIVOS.find((o) => o.key === k)?.label ?? ""),
+      ].filter(Boolean).join(" ")),
+    }));
   }, [referenceHooks, userHooks, referenceFormats, userFormats, referencePrompts, userPrompts]);
 
   const ehFavorito = (f: Ficha) => (f.favNativo ?? false) || favoritos.has(`${f.favTipo}:${f.id}`);
@@ -190,13 +226,10 @@ const Biblioteca = () => {
 
   /* O FILTRO, menos a aba: a contagem de cada divisória sai daqui. */
   const filtradas = useMemo(() => {
-    const t = norm(busca.trim());
+    const palavras = norm(buscaLenta.trim()).split(/\s+/).filter(Boolean);
     const obj = objetivo ? OBJETIVOS.find((o) => o.key === objetivo) : null;
     return fichas.filter((f) => {
-      if (t) {
-        const alvo = norm(`${f.titulo ?? ""} ${f.texto} ${f.exemplo ?? ""} ${f.tag} ${f.dica ?? ""}`);
-        if (!t.split(/\s+/).every((p) => alvo.includes(p))) return false;
-      }
+      if (palavras.length && !palavras.every((p) => f.alvo.includes(p))) return false;
       if (obj && (f.aba === "hooks" || f.aba === "templates") && !f.objetivos.includes(obj.key)) return false;
       if (rede && f.redes.length > 0 && !f.redes.includes(rede)) return false;
       if (formato && (f.aba === "formatos" || f.aba === "templates") && f.formato !== formato) return false;
@@ -205,7 +238,7 @@ const Biblioteca = () => {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fichas, busca, objetivo, rede, formato, mostrar, usoPorItem]);
+  }, [fichas, buscaLenta, objetivo, rede, formato, mostrar, usoPorItem]);
 
   const contagem = useMemo(() => {
     const c: Record<Aba, number> = { hooks: 0, formatos: 0, prompts: 0, templates: 0, favoritos: 0 };
@@ -217,10 +250,24 @@ const Biblioteca = () => {
   const daAba = useMemo(() => {
     let l = aba === "favoritos" ? filtradas.filter(ehFavorito) : filtradas.filter((f) => f.aba === aba);
     if (aba === "hooks" && tipoHook) l = l.filter((f) => f.tag === tipoHook);
-    // Os seus primeiro, depois favoritos, depois o resto na ordem da base.
-    return [...l].sort((a, b) => (Number(b.meu) - Number(a.meu)) || (Number(ehFavorito(b)) - Number(ehFavorito(a))));
+    // Favoritos presos no topo, depois o que você mais usa, depois os seus e
+    // por fim o resto na ordem da base (a ordenação é estável).
+    return [...l].sort((a, b) =>
+      (Number(ehFavorito(b)) - Number(ehFavorito(a))) || (vezes(b) - vezes(a)) || (Number(b.meu) - Number(a.meu)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtradas, aba, tipoHook, favoritos]);
+  }, [filtradas, aba, tipoHook, favoritos, usoPorItem]);
+
+  // Mudou o filtro, volta pro começo da lista.
+  useEffect(() => { setLimite(POR_VEZ); }, [aba, tipoHook, buscaLenta, objetivo, rede, formato, mostrar]);
+  // Chegou perto do fim, entram mais 24 (sem botão pra apertar).
+  const temMais = daAba.length > limite;
+  useEffect(() => {
+    const alvo = fimRef.current;
+    if (!alvo || !temMais || typeof IntersectionObserver === "undefined") return;
+    const o = new IntersectionObserver((e) => { if (e[0]?.isIntersecting) setLimite((n) => n + POR_VEZ); }, { rootMargin: "600px" });
+    o.observe(alvo);
+    return () => o.disconnect();
+  }, [temMais, limite]);
 
   const tiposDeHook = useMemo(() => {
     const m: Record<string, number> = {};
@@ -249,9 +296,33 @@ const Biblioteca = () => {
     : [];
 
   /* AÇÕES */
-  const copiar = async (f: Ficha) => {
-    try { await navigator.clipboard.writeText(f.texto); toast.success("Copiado."); } catch { toast.error("Não consegui copiar."); return; }
+  const copiar = async (f: Ficha): Promise<boolean> => {
+    if (!(await copiarTexto(f.texto))) { toast.error("Não consegui copiar. Segure o texto pra copiar."); return false; }
     if (f.usoTipo) registrarUso.mutate({ tipo: f.usoTipo, id: f.id, meu: f.meu });
+    return true;
+  };
+
+  /** Formato vira rascunho: a estrutura entra no roteiro do post novo. */
+  const usarFormato = async (f: Ficha) => {
+    const formatoDoPost = ({ reels: "reels", carrossel: "carrossel", story: "story", estatico: "foto", foto: "foto" } as Record<string, string>)[f.formato ?? ""] ?? "reels";
+    try {
+      await createPost.mutateAsync({ title: f.titulo || "Novo post", script: f.texto, status: "ideia", platform: f.redes[0] && REDE[f.redes[0]] ? f.redes[0] : "instagram", format: formatoDoPost });
+      registrarUso.mutate({ tipo: "format", id: f.id, meu: f.meu });
+      toast.success("Rascunho criado com essa estrutura no roteiro.", { action: { label: "Abrir", onClick: () => navigate("/app/criando") } });
+    } catch { toast.error("Erro ao criar o rascunho."); }
+  };
+
+  /** Edição na própria ficha: só o texto principal. Tipo e rede ficam no formulário. */
+  const salvarTexto = async (f: Ficha, texto: string): Promise<boolean> => {
+    const t = texto.trim();
+    if (!f.editar || !t) return false;
+    try {
+      if (f.editar.tipo === "hook") await saveUserHook.mutateAsync({ mode: "update", id: f.id, values: { hook_text: t } });
+      else if (f.editar.tipo === "format") await saveUserFormat.mutateAsync({ mode: "update", id: f.id, values: { structure: t } });
+      else await saveUserPrompt.mutateAsync({ mode: "update", id: f.id, values: { prompt_text: t } });
+      toast.success("Atualizado.");
+      return true;
+    } catch { toast.error("Erro ao salvar."); return false; }
   };
 
   const favoritar = async (f: Ficha) => {
@@ -276,7 +347,8 @@ const Biblioteca = () => {
   const openSheet = (type: SheetType, item?: FormData & { id?: string }) => {
     setSheetType(type);
     setEditingId(item?.id || null);
-    setFormData(item ? { ...item } : {});
+    // Item novo já nasce com o tipo escolhido: é digitar e guardar.
+    setFormData(item ? { ...item } : { category: type === "hook" ? (tipoHook ?? "curiosidade") : "geral", platform: rede ?? "instagram" });
     setSheetOpen(true);
   };
 
@@ -309,19 +381,21 @@ const Biblioteca = () => {
   const limparFiltros = () => { setBusca(""); setObjetivo(null); setRede(null); setFormato(null); setMostrar("todos"); setTipoHook(null); };
   const temFiltro = !!(busca || objetivo || rede || formato || mostrar !== "todos" || tipoHook);
 
-  const chip = (on: boolean) => cn("rounded-full border px-3 py-1 text-xs font-body font-semibold transition-colors whitespace-nowrap",
-    on ? "bg-foreground text-background border-foreground" : "border-border bg-background text-foreground/80 hover:border-foreground/40");
+  // Fileira que rola de lado no celular (sangra até a borda) e quebra linha no computador.
+  const fileira = "mt-3 flex gap-2 overflow-x-auto snap-x scroll-px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:flex-wrap";
+  // Walter, 29/12/2026: filtro escolhido no amarelo da Minha marca, não mais em preto, e com 44px de toque.
+  const chip = (on: boolean) => cn("h-11 rounded-2xl px-3.5 text-[0.8125rem] font-body font-extrabold transition-colors whitespace-nowrap",
+    on ? "tom-forte" : "tom-claro");
 
-  const novoMeu = aba === "formatos" ? { tipo: "format" as const, label: "Guardar um formato meu" }
-    : aba === "prompts" ? { tipo: "prompt" as const, label: "Guardar um prompt meu" }
-    : aba === "hooks" ? { tipo: "hook" as const, label: "Guardar um hook meu" } : null;
+  // O "+" guarda o tipo da aba aberta (em Templates e Favoritos, um hook).
+  const tipoNovo: SheetType = aba === "formatos" ? "format" : aba === "prompts" ? "prompt" : "hook";
 
   const painelFiltros = (
     <div className="space-y-3">
-      <div className="rounded-[18px] border border-border bg-card p-4">
+      <div className="rounded-[22px] border border-border bg-card p-4">
         <div className="flex items-center justify-between">
           <p className="font-display font-extrabold text-[0.9375rem]">Filtrar</p>
-          {temFiltro && <button type="button" onClick={limparFiltros} className="text-[0.71875rem] font-body font-semibold text-muted-foreground underline">limpar</button>}
+          {temFiltro && <button type="button" onClick={limparFiltros} className="-my-2 min-h-11 px-1 text-[0.8125rem] font-body font-semibold text-muted-foreground underline">limpar</button>}
         </div>
         {(aba === "formatos" || aba === "templates") && (
           <>
@@ -348,25 +422,25 @@ const Biblioteca = () => {
       </div>
 
       {aba === "hooks" && tiposDeHook.length > 0 && (
-        <div className="rounded-[18px] border border-border bg-card p-4">
+        <div className="rounded-[22px] border border-border bg-card p-4">
           <p className="font-display font-extrabold text-[0.9375rem] mb-2">Tipos de hook</p>
           {(verTodosTipos ? tiposDeHook : tiposDeHook.slice(0, 5)).map(([t, n]) => (
             <button key={t} type="button" onClick={() => setTipoHook(tipoHook === t ? null : t)}
-              className={cn("w-full flex items-center justify-between py-1.5 border-b border-dashed border-border last:border-0 text-[0.8125rem] font-body capitalize",
+              className={cn("w-full flex min-h-11 items-center justify-between border-b border-dashed border-border last:border-0 text-[0.8125rem] font-body capitalize",
                 tipoHook === t ? "font-extrabold text-foreground" : "text-foreground/85")}>
               <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: corDoTipo(t) }} />{t}</span>
               <span className="font-bold tabular-nums">{n}</span>
             </button>
           ))}
           {tiposDeHook.length > 5 && (
-            <button type="button" onClick={() => setVerTodosTipos((v) => !v)} className="mt-1 text-[0.75rem] font-body font-semibold text-muted-foreground">
+            <button type="button" onClick={() => setVerTodosTipos((v) => !v)} className="mt-1 min-h-11 text-[0.8125rem] font-body font-semibold text-muted-foreground">
               {verTodosTipos ? "mostrar menos" : `+ ${tiposDeHook.length - 5} tipos`}
             </button>
           )}
         </div>
       )}
 
-      <div className="rounded-[18px] border border-border bg-[#FFCF03] text-[#1D1B18] p-4">
+      <div className="rounded-[22px] border border-border bg-[#FFCF03] text-[#1D1B18] p-4">
         <p className="font-display font-extrabold text-[0.9375rem]">O que você mais usa</p>
         <p className="text-[0.78125rem] font-body mt-1 leading-snug">
           {maisUsa
@@ -378,100 +452,128 @@ const Biblioteca = () => {
   );
 
   return (
-    <div className="max-w-6xl pb-24 md:pb-0">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <TituloTela tom="amarelo" icone={BookOpen} titulo="Biblioteca" className="md:hidden mb-4" />
+    <div className="max-w-6xl pb-24 md:pb-0" style={tomVars("amarelo")}>
+      <div>
+        <div className="md:hidden mb-4">
+          <TituloTela tom="amarelo" icone={BookOpen} titulo="Biblioteca" />
+          <p className="text-muted-foreground font-body text-[0.8125rem] mt-0.5">o que você guardou pra usar depois</p>
+        </div>
 
-        {/* BUSCA */}
-        <div className="relative">
-          <Search className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
-          <input ref={buscaRef} value={busca} onChange={(e) => setBusca(e.target.value)}
-            placeholder="Procure por palavra: segredo, erro, antes e depois..."
-            className="w-full h-12 sm:h-14 rounded-full border border-border bg-card pl-11 sm:pl-14 pr-12 sm:pr-32 text-[0.9375rem] sm:text-base font-body outline-none focus: focus:translate-y-[2px] transition-all" />
-          {busca ? (
-            <button type="button" onClick={() => { setBusca(""); buscaRef.current?.focus(); }} aria-label="Limpar busca"
-              className="absolute right-3 sm:right-28 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
-          ) : null}
-          <button type="button" onClick={() => buscaRef.current?.focus()}
-            className="hidden sm:block absolute right-2 top-1/2 -translate-y-1/2 h-10 px-6 rounded-full bg-[#EB4918] text-white font-body font-extrabold text-sm">Buscar</button>
+        {/* BUSCA + GUARDAR */}
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <input ref={buscaRef} value={busca} onChange={(e) => setBusca(e.target.value)} type="search" enterKeyHint="search" autoCorrect="off"
+              placeholder="Buscar: segredo, erro, vender, reels..." aria-label="Buscar na biblioteca"
+              className="w-full h-12 rounded-full border border-border bg-card pl-11 pr-12 text-base font-body outline-none focus:border-primary transition-colors [&::-webkit-search-cancel-button]:hidden" />
+            {busca ? (
+              <button type="button" onClick={() => { setBusca(""); buscaRef.current?.focus(); }} aria-label="Limpar busca"
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+            ) : null}
+          </div>
+          <button type="button" onClick={() => openSheet(tipoNovo)} aria-label="Guardar um item meu"
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 sm:px-5 text-sm font-body font-extrabold tom-forte">
+            <Plus className="h-5 w-5" /> <span className="hidden sm:inline">Guardar</span>
+          </button>
+        </div>
+
+        {/* CATEGORIAS: uma fileira que rola, com a cor de cada uma na bolinha. */}
+        <div data-tour="biblioteca-abas" className={fileira}>
+          {ABAS.map((a) => {
+            const on = aba === a.key;
+            return (
+              <button key={a.key} type="button" aria-pressed={on} onClick={() => { setAba(a.key); setTipoHook(null); }}
+                className={cn(chip(on), "shrink-0 snap-start inline-flex items-center gap-2")}>
+                <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-1 ring-black/10" style={{ background: a.cor }} />
+                {a.label} <span className="text-[0.75rem] font-bold opacity-70 tabular-nums">{contagem[a.key]}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* OBJETIVO */}
-        <div className="mt-3 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap pb-1">
-          {OBJETIVOS.map((o) => (
-            <button key={o.key} type="button" onClick={() => setObjetivo(objetivo === o.key ? null : o.key)}
-              className={cn("shrink-0 rounded-full border border-border px-3.5 sm:px-4 py-1.5 sm:py-2 text-[0.78125rem] sm:text-[0.8125rem] font-body font-extrabold transition-all",
-                objetivo === o.key ? " -translate-y-0.5" : "bg-card")}
-              style={objetivo === o.key ? { background: o.cor, color: "#1D1B18" } : undefined}>{o.label}</button>
-          ))}
-          <button type="button" onClick={() => setFiltrosCelular((v) => !v)}
-            className={cn("order-first lg:hidden shrink-0 inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-[0.78125rem] font-body font-extrabold",
-              filtrosCelular || (temFiltro && !busca && !objetivo) ? "bg-foreground text-background" : "bg-card")}>
+        <div className={fileira}>
+          <button type="button" onClick={() => setFiltrosCelular((v) => !v)} aria-expanded={filtrosCelular}
+            className={cn("lg:hidden shrink-0 snap-start inline-flex items-center gap-1.5 h-11 rounded-2xl px-4 text-[0.8125rem] font-body font-extrabold transition-colors",
+              filtrosCelular || rede || formato || mostrar !== "todos" ? "tom-forte" : "tom-claro")}>
             <SlidersHorizontal className="h-3.5 w-3.5" /> Filtros
           </button>
+          {OBJETIVOS.map((o) => (
+            <button key={o.key} type="button" aria-pressed={objetivo === o.key} onClick={() => setObjetivo(objetivo === o.key ? null : o.key)}
+              className={cn("shrink-0 snap-start h-11 rounded-2xl border px-4 text-[0.8125rem] font-body font-extrabold transition-colors whitespace-nowrap",
+                objetivo === o.key ? "border-transparent" : "border-border bg-card")}
+              style={objetivo === o.key ? { background: o.cor, color: "#1D1B18" } : undefined}>{o.label}</button>
+          ))}
         </div>
 
         {filtrosCelular && <div className="lg:hidden mt-3">{painelFiltros}</div>}
 
+        {/* TIPOS DE HOOK à mão (antes só dentro de Filtros). */}
+        {aba === "hooks" && tiposDeHook.length > 1 && (
+          <div className={cn(fileira, "lg:hidden")}>
+            <button type="button" className={cn(chip(!tipoHook), "shrink-0 snap-start")} onClick={() => setTipoHook(null)}>Todos</button>
+            {tiposDeHook.map(([t, n]) => (
+              <button key={t} type="button" aria-pressed={tipoHook === t} onClick={() => setTipoHook(tipoHook === t ? null : t)}
+                className={cn(chip(tipoHook === t), "shrink-0 snap-start inline-flex items-center gap-1.5 capitalize")}>
+                <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: corDoTipo(t) }} />{t} <span className="text-[0.75rem] font-bold opacity-70 tabular-nums">{n}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="mt-5 grid lg:grid-cols-[minmax(0,1fr)_260px] gap-5 items-start">
           <div className="min-w-0">
-            {/* DIVISÓRIAS DO FICHÁRIO */}
-            <div data-tour="biblioteca-abas" className="flex gap-1 sm:gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:pl-4 sm:pr-0">
-              {ABAS.map((a) => {
-                const on = aba === a.key;
-                return (
-                  <button key={a.key} type="button" onClick={() => { setAba(a.key); setTipoHook(null); }}
-                    className={cn("shrink-0 rounded-t-[14px] px-3.5 sm:px-4 font-display font-extrabold text-[0.8125rem] sm:text-sm transition-all",
-                      on ? "pt-2.5 pb-2.5 relative z-10 -mb-px" : "pt-2 pb-1.5 mt-1 opacity-75 hover:opacity-100")}
-                    style={{ background: a.cor, color: a.texto }}>
-                    {a.label} <span className="ml-0.5 text-[0.6875rem] font-body font-bold opacity-80 tabular-nums">{contagem[a.key]}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="relative rounded-[18px] sm:rounded-tl-[18px] border border-border bg-card dark:bg-card p-3 sm:p-5 min-h-[320px]"
-              style={{ backgroundImage: "repeating-linear-gradient(transparent 0 31px, rgba(201,182,150,.22) 31px 32px)" }}>
-              {daAba.length === 0 ? (
-                <div className="py-14 text-center">
-                  <p className="font-display font-extrabold text-lg">Nada por aqui{busca.trim() ? ` com "${busca.trim()}"` : ""}</p>
-                  {aba === "favoritos" && !busca && (
-                    <p className="text-[0.8125rem] font-body text-muted-foreground mt-1">Toque na estrela de uma ficha pra ela aparecer aqui.</p>
-                  )}
-                  {outrasAbasComResultado.length > 0 && (
-                    <div className="mt-3 flex flex-wrap justify-center gap-2">
-                      <span className="text-[0.8125rem] font-body text-muted-foreground self-center">Achei em:</span>
-                      {outrasAbasComResultado.map((a) => (
-                        <button key={a.key} type="button" onClick={() => setAba(a.key)} className="rounded-full border border-border px-3 py-1 text-xs font-body font-extrabold"
-                          style={{ background: a.cor, color: a.texto }}>{a.label} ({contagem[a.key]})</button>
-                      ))}
-                    </div>
-                  )}
-                  {temFiltro && <button type="button" onClick={limparFiltros} className="mt-3 text-[0.8125rem] font-body font-semibold underline">Limpar filtros</button>}
+            {temFiltro && daAba.length > 0 && (
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <p className="text-[0.8125rem] font-body text-muted-foreground"><b className="text-foreground tabular-nums">{daAba.length}</b> {daAba.length === 1 ? "ficha" : "fichas"}</p>
+                <button type="button" onClick={limparFiltros} className="min-h-11 text-[0.8125rem] font-body font-semibold underline">Limpar filtros</button>
+              </div>
+            )}
+            {daAba.length === 0 ? (
+              <div className="rounded-[22px] border border-dashed border-border px-5 py-12 text-center">
+                <p className="font-display font-extrabold text-lg">Nada por aqui{busca.trim() ? ` com "${busca.trim()}"` : ""}</p>
+                {aba === "favoritos" && !busca && (
+                  <p className="text-[0.8125rem] font-body text-muted-foreground mt-1">Toque na estrela de uma ficha pra ela ficar presa aqui e no topo das listas.</p>
+                )}
+                {outrasAbasComResultado.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    <span className="text-[0.8125rem] font-body text-muted-foreground">Achei em:</span>
+                    {outrasAbasComResultado.map((a) => (
+                      <button key={a.key} type="button" onClick={() => setAba(a.key)} className={cn(chip(false), "inline-flex items-center gap-2")}>
+                        <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: a.cor }} />{a.label} ({contagem[a.key]})
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  {temFiltro && <button type="button" onClick={limparFiltros} className={chip(false)}>Limpar filtros</button>}
+                  {aba !== "templates" && <button type="button" onClick={() => openSheet(tipoNovo)} className={cn(chip(true), "inline-flex items-center gap-1.5")}><Plus className="h-4 w-4" /> Guardar um meu</button>}
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-6 pt-2">
-                  {daAba.map((f) => (
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                  {daAba.slice(0, limite).map((f) => (
                     <FichaCard key={f.chave} f={f} vezes={vezes(f)} favorito={ehFavorito(f)} podeFavoritar={podeFavoritar(f)}
-                      onCopiar={() => void copiar(f)} onFavoritar={() => void favoritar(f)}
-                      onUsar={f.aba === "hooks" ? () => setUsarHook(f) : f.template ? () => void usarTemplate(f.template!) : undefined}
+                      onCopiar={() => copiar(f)} onFavoritar={() => void favoritar(f)}
+                      onUsar={f.aba === "hooks" ? () => setUsarHook(f) : f.template ? () => void usarTemplate(f.template!) : f.aba === "formatos" ? () => void usarFormato(f) : undefined}
+                      onSalvarTexto={f.editar ? (t) => salvarTexto(f, t) : undefined}
                       onEditar={f.editar ? () => openSheet(f.editar!.tipo, f.editar!.dados) : undefined}
                       onExcluir={f.editar ? () => void deleteItem(f.editar!.tipo, f.id) : undefined} />
                   ))}
-                  {novoMeu && !busca && (
-                    <button type="button" onClick={() => openSheet(novoMeu.tipo)}
-                      className="min-h-[150px] rounded-[18px] border-2 border-dashed border-foreground/40 text-[0.84375rem] font-body font-bold text-muted-foreground hover:text-foreground hover:border-foreground inline-flex items-center justify-center gap-1.5">
-                      <Plus className="h-4 w-4" /> {novoMeu.label}
-                    </button>
-                  )}
                 </div>
-              )}
-            </div>
+                {temMais && (
+                  <div ref={fimRef} className="mt-4 flex justify-center">
+                    <button type="button" onClick={() => setLimite((n) => n + POR_VEZ)} className={chip(false)}>Mostrar mais ({daAba.length - limite})</button>
+                  </div>
+                )}
+              </>
+            )}
           </div>
 
           <aside className="hidden lg:block lg:sticky lg:top-4">{painelFiltros}</aside>
         </div>
-      </motion.div>
+      </div>
 
       {/* USAR NO POST */}
       <UsarNoPost
@@ -501,13 +603,20 @@ const Biblioteca = () => {
 
       {/* CRIAR/EDITAR O QUE É MEU */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent className="bg-background">
+        <SheetContent className="bg-background overflow-y-auto">
           <SheetHeader>
             <SheetTitle className="font-display">
               {editingId ? "Editar" : "Guardar"} {sheetType === "hook" ? "hook" : sheetType === "format" ? "formato" : "prompt"}
             </SheetTitle>
           </SheetHeader>
           <div className="mt-6 space-y-4">
+            {!editingId && (
+              <div className="flex gap-2">
+                {([["hook", "Hook"], ["format", "Formato"], ["prompt", "Prompt"]] as const).map(([t, nome]) => (
+                  <button key={t} type="button" aria-pressed={sheetType === t} onClick={() => { setSheetType(t); setFormData((p) => ({ ...p, category: t === "hook" ? (tipoHook ?? "curiosidade") : "geral" })); }} className={cn(chip(sheetType === t), "flex-1 px-2")}>{nome}</button>
+                ))}
+              </div>
+            )}
             {sheetType === "hook" && (
               <>
                 <div className="space-y-2">
@@ -519,7 +628,7 @@ const Biblioteca = () => {
                 </div>
                 <div className="space-y-2">
                   <Label className="font-body text-sm">Texto do hook</Label>
-                  <Textarea value={formData.hook_text || ""} onChange={(e) => setFormData((p) => ({ ...p, hook_text: e.target.value }))} placeholder="Ex: Eu errei isso por 2 anos" className="rounded-xl" />
+                  <Textarea autoFocus value={formData.hook_text || ""} onChange={(e) => setFormData((p) => ({ ...p, hook_text: e.target.value }))} placeholder="Ex: Eu errei isso por 2 anos" className="rounded-xl text-base" />
                 </div>
               </>
             )}
@@ -575,7 +684,7 @@ const Biblioteca = () => {
                 </div>
               </>
             )}
-            <Button variant="hero" className="w-full" onClick={saveItem}>{editingId ? "Salvar" : "Guardar"}</Button>
+            <Button variant="hero" className="w-full h-12" onClick={saveItem}>{editingId ? "Salvar" : "Guardar"}</Button>
           </div>
         </SheetContent>
       </Sheet>
@@ -583,83 +692,105 @@ const Biblioteca = () => {
   );
 };
 
-/* UMA FICHA DO FICHÁRIO */
-function FichaCard({ f, vezes, favorito, podeFavoritar, onCopiar, onFavoritar, onUsar, onEditar, onExcluir }: {
+/* UMA FICHA. Sem animação e sem estado global: cada ficha só redesenha quando
+   ela mesma muda (a lista pode ter centenas). */
+function FichaCard({ f, vezes, favorito, podeFavoritar, onCopiar, onFavoritar, onUsar, onSalvarTexto, onEditar, onExcluir }: {
   f: Ficha; vezes: number; favorito: boolean; podeFavoritar: boolean;
-  onCopiar: () => void; onFavoritar: () => void; onUsar?: () => void; onEditar?: () => void; onExcluir?: () => void;
+  onCopiar: () => Promise<boolean>; onFavoritar: () => void; onUsar?: () => void;
+  onSalvarTexto?: (texto: string) => Promise<boolean>; onEditar?: () => void; onExcluir?: () => void;
 }) {
   const [copiado, setCopiado] = useState(false);
   const [aberto, setAberto] = useState(false);
+  const [rascunho, setRascunho] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
   const longo = f.aba !== "hooks";
   const meta = [
     ...f.redes.map((r) => REDE[r] ?? r),
     f.formato && f.aba === "templates" ? FORMATO[f.formato] ?? f.formato : null,
     f.usoTipo ? (vezes ? `usado ${vezes}x` : "nunca usado") : null,
   ].filter(Boolean).join(" · ");
+  const botao = "h-11 rounded-2xl px-3.5 text-[0.8125rem] font-body font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap";
 
   return (
-    <div className="relative flex flex-col rounded-[18px] border border-border bg-card p-4 pt-5">
-      <span className="absolute -top-3 left-4 rounded-full border border-border px-2.5 py-0.5 text-[0.625rem] font-body font-extrabold uppercase tracking-wider text-foreground"
-        style={{ background: f.meu ? "#fff" : corDoTipo(f.tag) }}>
-        {f.meu ? `Meu · ${f.tag}` : f.tag}
-      </span>
+    <div className="flex min-w-0 flex-col rounded-[22px] border border-border bg-card p-4">
+      <div className="mb-2 flex items-start gap-2">
+        <span className="inline-flex min-w-0 items-center rounded-full border border-border px-2.5 py-0.5 text-[0.6875rem] font-body font-extrabold uppercase tracking-wider text-[#1D1B18]"
+          style={{ background: f.meu ? "#fff" : corDoTipo(f.tag) }}>
+          <span className="truncate">{f.meu ? `Meu · ${f.tag}` : f.tag}</span>
+        </span>
+        {podeFavoritar && (
+          <button type="button" onClick={onFavoritar} aria-pressed={favorito} aria-label={favorito ? "Tirar dos favoritos" : "Favoritar"}
+            className="-mr-2.5 -mt-2.5 ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full">
+            <Star className={cn("h-[18px] w-[18px]", favorito ? "fill-[#E0A800] text-[#E0A800]" : "text-muted-foreground")} />
+          </button>
+        )}
+      </div>
 
-      {f.titulo && <p className="font-display font-extrabold text-[0.9375rem] leading-tight mb-1.5">{f.titulo}</p>}
-      {f.aba === "hooks" ? (
-        <p className="font-body font-bold text-[0.96875rem] leading-snug text-foreground">“{f.texto}”</p>
+      {f.titulo && <p className="font-display font-extrabold text-[0.9375rem] leading-tight mb-1.5 break-words">{f.titulo}</p>}
+      {rascunho !== null ? (
+        <div>
+          <textarea autoFocus value={rascunho} onChange={(e) => setRascunho(e.target.value)} rows={longo ? 6 : 3} aria-label="Editar o texto"
+            className="w-full rounded-xl border border-primary bg-background p-3 text-base font-body leading-snug outline-none" />
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <button type="button" disabled={salvando || !rascunho.trim()} className={cn(botao, "tom-forte disabled:opacity-50")}
+              onClick={async () => { setSalvando(true); const ok = await onSalvarTexto!(rascunho); setSalvando(false); if (ok) setRascunho(null); }}>Salvar</button>
+            <button type="button" className={cn(botao, "tom-claro")} onClick={() => setRascunho(null)}>Cancelar</button>
+            {onEditar && <button type="button" className="ml-auto min-h-11 text-[0.8125rem] font-body font-semibold text-muted-foreground underline" onClick={() => { setRascunho(null); onEditar(); }}>tipo e rede</button>}
+          </div>
+        </div>
+      ) : f.aba === "hooks" ? (
+        <p className="font-body font-bold text-[0.96875rem] leading-snug text-foreground break-words">“{f.texto}”</p>
       ) : f.aba === "prompts" ? (
-        <p className={cn("text-[0.8125rem] font-body text-foreground/85 leading-relaxed whitespace-pre-line", !aberto && "line-clamp-5")}>
+        <p className={cn("text-[0.8125rem] font-body text-foreground/85 leading-relaxed whitespace-pre-line break-words", !aberto && "line-clamp-5")}>
           {f.texto.split(/(\[[^\]]+\])/).map((part, j) => part.startsWith("[") ? <span key={j} className="text-[#EB4918] font-bold">{part}</span> : <span key={j}>{part}</span>)}
         </p>
       ) : (
-        <p className={cn("text-[0.8125rem] font-body text-foreground/85 leading-relaxed whitespace-pre-line rounded-lg bg-muted/50 px-3 py-2", !aberto && "line-clamp-5")}>{f.texto}</p>
+        <p className={cn("text-[0.8125rem] font-body text-foreground/85 leading-relaxed whitespace-pre-line break-words rounded-xl bg-muted/50 px-3 py-2", !aberto && "line-clamp-5")}>{f.texto}</p>
       )}
-      {longo && f.texto.length > 180 && (
-        <button type="button" onClick={() => setAberto((v) => !v)} className="self-start mt-1 text-[0.71875rem] font-body font-semibold text-muted-foreground underline">
+      {rascunho === null && longo && f.texto.length > 180 && (
+        <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} className="self-start min-h-11 text-[0.8125rem] font-body font-semibold text-muted-foreground underline">
           {aberto ? "ver menos" : "ver tudo"}
         </button>
       )}
 
       {f.exemplo && (
-        <div className="mt-2.5 rounded-lg border-l-4 border-[#FFCF03] bg-[#FFF8DC] dark:bg-amber-950/30 px-3 py-2 text-[0.78125rem] font-body leading-snug text-foreground/85">
+        <div className="mt-2.5 rounded-xl border-l-4 border-[#FFCF03] bg-[#FFF8DC] dark:bg-amber-950/30 px-3 py-2 text-[0.78125rem] font-body leading-snug text-foreground/85 break-words">
           <b>Exemplo:</b> “{f.exemplo}”
         </div>
       )}
       {f.dica && f.aba !== "hooks" && (
-        <p className="mt-2 text-[0.75rem] font-body text-muted-foreground leading-snug">{f.dica}</p>
+        <p className="mt-2 text-[0.75rem] font-body text-muted-foreground leading-snug break-words">{f.dica}</p>
       )}
 
-      <p className="mt-2.5 text-[0.71875rem] font-body text-muted-foreground">{meta}</p>
+      {meta && <p className="mt-2.5 text-[0.71875rem] font-body text-muted-foreground">{meta}</p>}
 
-      <div className="mt-auto pt-3 flex flex-wrap items-center gap-1.5">
-        {onUsar && (
-          <button type="button" onClick={onUsar} className="h-8 rounded-full bg-foreground text-background px-3.5 text-xs font-body font-extrabold">
-            {f.template ? "Usar template" : "Usar no post"}
-          </button>
-        )}
-        <button type="button" onClick={() => { onCopiar(); setCopiado(true); setTimeout(() => setCopiado(false), 1500); }}
-          className="h-8 rounded-full border border-border bg-background px-3 text-xs font-body font-bold inline-flex items-center gap-1">
-          {copiado ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />} {copiado ? "Copiado" : "Copiar"}
-        </button>
-        {onEditar && (
-          <button type="button" onClick={onEditar} className="h-8 rounded-full border border-border bg-background px-3 text-xs font-body font-bold inline-flex items-center gap-1">
-            <Pencil className="h-3 w-3" /> Editar
-          </button>
-        )}
-        <span className="ml-auto flex items-center gap-1">
-          {onExcluir && (
-            <button type="button" onClick={onExcluir} aria-label="Excluir" className="h-8 w-8 grid place-items-center rounded-full text-muted-foreground hover:text-destructive">
-              <Trash2 className="h-3.5 w-3.5" />
+      {rascunho === null && (
+        <div className="mt-auto pt-3 flex flex-wrap items-center gap-1.5">
+          {onUsar && (
+            <button type="button" onClick={onUsar} className={cn(botao, "tom-forte")}>
+              {f.template ? "Usar template" : f.aba === "formatos" ? "Criar rascunho" : "Usar no post"}
             </button>
           )}
-          {podeFavoritar && (
-            <button type="button" onClick={onFavoritar} aria-label={favorito ? "Tirar dos favoritos" : "Favoritar"}
-              className={cn("h-8 w-8 grid place-items-center rounded-full border", favorito ? "border-[#E0A800] bg-[#FFF3B0]" : "border-border bg-background")}>
-              <Star className={cn("h-3.5 w-3.5", favorito ? "fill-[#E0A800] text-[#E0A800]" : "text-muted-foreground")} />
-            </button>
+          <button type="button" aria-live="polite" className={cn(botao, onUsar ? "tom-claro" : "tom-forte")}
+            onClick={async () => { if (await onCopiar()) { setCopiado(true); setTimeout(() => setCopiado(false), 1500); } }}>
+            {copiado ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copiado ? "Copiado" : "Copiar"}
+          </button>
+          {(onSalvarTexto || onExcluir) && (
+            <span className="ml-auto flex items-center">
+              {onSalvarTexto && (
+                <button type="button" onClick={() => setRascunho(f.texto)} aria-label="Editar" className="h-11 w-11 grid place-items-center rounded-full text-muted-foreground hover:text-foreground">
+                  <Pencil className="h-4 w-4" />
+                </button>
+              )}
+              {onExcluir && (
+                <button type="button" onClick={onExcluir} aria-label="Excluir" className="h-11 w-11 grid place-items-center rounded-full text-muted-foreground hover:text-destructive">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </span>
           )}
-        </span>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -691,14 +822,14 @@ function UsarNoPost({ ficha, posts, onFechar, onEscolher, onRascunho }: {
         </button>
         <div>
           <p className="text-[0.75rem] font-body font-bold uppercase tracking-wide text-muted-foreground mb-2">Ou pôr num post que já está na produção</p>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar post pelo título" className="rounded-full mb-2" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar post pelo título" className="h-11 rounded-full mb-2 text-base" />
           <div className="max-h-[40vh] overflow-y-auto space-y-1.5 pr-1">
             {lista.length === 0 ? (
               <p className="text-[0.8125rem] font-body text-muted-foreground py-4 text-center">Nenhum post em produção{q ? " com esse título" : ""}.</p>
             ) : lista.map((p) => (
               <button key={p.id} type="button" disabled={ocupado}
                 onClick={async () => { setOcupado(true); try { await onEscolher(p.id, p.title || "Sem título"); } finally { setOcupado(false); } }}
-                className="w-full text-left flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 hover:border-foreground/40 disabled:opacity-60">
+                className="w-full min-h-11 text-left flex items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2.5 hover:border-foreground/40 disabled:opacity-60">
                 <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[0.84375rem] font-body font-semibold truncate">{p.title || "Sem título"}</span>

@@ -25,8 +25,9 @@ import { iaFetch, IA_URL, definirContextoIA } from "../_shared/ia.ts";
 import { VOZ_CRIA, humanizarDeep } from "../_shared/voz-cria.ts";
 import {
   calcularMedia, decidirBusca, lerLink, lerPerfil, tierAlcanca, tierDaConta,
-  LIMITES_MES, PLANO_MINIMO, type PostPerfil, type Rede, type Tier,
+  LIMITES_MES, PLANO_MINIMO, ROTEIROS_POR_DIA, type PostPerfil, type Rede, type RedeLink, type Tier,
 } from "../_shared/referencias-regras.ts";
+import { autorDoOg, lerOg, resolverLink } from "../_shared/link-resolver.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
@@ -41,6 +42,8 @@ type Ctx = {
 };
 
 const MODELO_RAPIDO = "google/gemini-2.5-flash-lite";
+// Roteiro é criação: modelo cheio, igual à legenda e ao roteiro do ai-context-builder.
+const MODELO_CHEIO = "google/gemini-2.5-flash";
 
 // ── Utilidades ─────────────────────────────────────────────────────────────
 function resposta(req: Request, corpo: unknown, status = 200) {
@@ -494,9 +497,41 @@ async function lerLinhaLink(svc: SupabaseClient, key: string) {
   return data as any;
 }
 
+type LinkLido = { network: RedeLink; key: string; id: string };
+
+/* O LINK DO PEDIDO, JÁ RESOLVIDO (Walter, 29/12/2026). Link curto do TikTok
+   (vm.tiktok.com), /share/reel/ do Instagram e lnkd.in não trazem o id: o
+   salvo existia e a análise respondia "link inválido". Agora o servidor segue
+   o redirecionamento (só dentro da própria rede) antes de ler, e o link de
+   verdade fica gravado no salvo pra próxima vez não precisar seguir de novo. */
+async function linkDoPedido(ctx: Ctx, body: Record<string, unknown>): Promise<{ url: string; l: LinkLido | null }> {
+  const bruto = String(body.url ?? "").trim();
+  const direto = lerLink(bruto);
+  if (direto) return { url: bruto, l: direto };
+  const { url, resolvido } = await resolverLink(bruto);
+  const l = resolvido ? lerLink(url) : null;
+  if (l && typeof body.savedRefId === "string" && body.savedRefId) {
+    // Erro aqui (ex.: o mesmo post já salvo com o link longo) não atrapalha a leitura.
+    const { error } = await ctx.svc.from("saved_refs").update({ url }).eq("id", body.savedRefId).eq("user_id", ctx.conta);
+    if (error) console.error("[referencias] gravar link final", error.message);
+  }
+  return { url: l ? url : bruto, l };
+}
+
 /** Legenda, números e capa do link. Instagram pelo Apify (1 post), YouTube
- *  pela API (grátis), TikTok pelo oEmbed público (grátis, sem números). */
-async function dadosDoLink(ctx: Ctx, url: string, l: { network: Rede; key: string; id: string }) {
+ *  pela API (grátis), TikTok pelo oEmbed público (grátis, sem números) e
+ *  LinkedIn pela prévia pública da página (grátis, sem números). */
+async function dadosDoLink(ctx: Ctx, url: string, l: LinkLido) {
+  if (l.network === "linkedin") {
+    const og = await lerOg(url, "linkedin");
+    const texto = txt(og.texto || og.titulo, 1500);
+    if (!texto) throw new Error("post_nao_achado");
+    return {
+      author: autorDoOg(og.titulo, "linkedin"), author_handle: null as string | null, caption: texto,
+      thumb: og.imagem && /^https:\/\//i.test(og.imagem) ? await guardarCapa(ctx.svc, og.imagem, `refs/links/${l.key.replace(/[^\w-]/g, "_")}.jpg`) : null,
+      media_type: null as string | null, stats: null, custo: 0,
+    };
+  }
   if (l.network === "youtube") {
     const [v] = await ytVideos([l.id]);
     if (!v) throw new Error("video_nao_achado");
@@ -529,17 +564,28 @@ async function dadosDoLink(ctx: Ctx, url: string, l: { network: Rede; key: strin
   };
 }
 
-/** Grava o que a pessoa leu no post salvo dela (e só se o salvo for da conta). */
-async function guardarNoSalvo(ctx: Ctx, savedId: unknown, patch: Record<string, unknown>) {
+/** Grava o que a pessoa leu no post salvo dela (e só se o salvo for da conta).
+ *  `linha` é o cache do link: se o salvo ainda está sem capa, legenda ou autor,
+ *  aproveita o que a leitura já trouxe (29/12/2026: no Instagram isso evita um
+ *  segundo pedido pago só pra buscar a capa). */
+async function guardarNoSalvo(ctx: Ctx, savedId: unknown, patch: Record<string, unknown>, linha?: any) {
   if (typeof savedId !== "string" || !savedId) return;
-  const { data } = await ctx.svc.from("saved_refs").select("id, analise").eq("id", savedId).eq("user_id", ctx.conta).maybeSingle();
+  const { data } = await ctx.svc.from("saved_refs").select("id, analise, thumbnail_url, caption, author, media_type").eq("id", savedId).eq("user_id", ctx.conta).maybeSingle();
   if (!data) return;
-  const atual = ((data as any).analise ?? {}) as Record<string, unknown>;
-  await ctx.svc.from("saved_refs").update({ analise: { ...atual, ...patch } }).eq("id", savedId);
+  const s = data as any;
+  const atual = (s.analise ?? {}) as Record<string, unknown>;
+  const extra: Record<string, unknown> = {};
+  if (linha) {
+    if (!s.thumbnail_url && linha.thumb) extra.thumbnail_url = linha.thumb;
+    if (!s.caption && linha.caption) extra.caption = String(linha.caption).slice(0, 800);
+    if (!s.author && linha.author) extra.author = linha.author;
+    if (!s.media_type && linha.media_type) extra.media_type = linha.media_type;
+  }
+  await ctx.svc.from("saved_refs").update({ analise: { ...atual, ...patch }, ...extra }).eq("id", savedId);
 }
 
 /** "8x a média dele", quando o perfil de quem postou já está no cache. */
-async function multiploNoPerfil(svc: SupabaseClient, network: Rede, handle: string | null, stats: any): Promise<number | null> {
+async function multiploNoPerfil(svc: SupabaseClient, network: RedeLink, handle: string | null, stats: any): Promise<number | null> {
   if (!handle || !stats) return null;
   const { data } = await svc.from("ref_profile_cache").select("metrica, media").eq("network", network).eq("handle", handle).maybeSingle();
   const c = data as any;
@@ -549,9 +595,8 @@ async function multiploNoPerfil(svc: SupabaseClient, network: Rede, handle: stri
 }
 
 async function linkRapida(ctx: Ctx, body: Record<string, unknown>) {
-  const url = String(body.url ?? "").trim();
-  const l = lerLink(url);
-  if (!l) return resposta(ctx.req, { error: "link_invalido", message: "Esse link não é de um post do Instagram, YouTube ou TikTok." }, 400);
+  const { url, l } = await linkDoPedido(ctx, body);
+  if (!l) return resposta(ctx.req, { error: "link_invalido", message: "Esse link não é de um post do Instagram, TikTok, YouTube ou LinkedIn." }, 400);
   const marca = txt(body.brandContext, 3000);
   let linha = await lerLinhaLink(ctx.svc, l.key);
 
@@ -591,7 +636,7 @@ ${marca ? `\nBRANDBOOK DO CRIADOR (só pra "sua_versao"):\n${marca}` : ""}`,
     linha = await lerLinhaLink(ctx.svc, l.key);
     const sua = txt(out.sua_versao, 300);
     const pacote = { rapida, sua_versao: sua, autor: linha.author, stats: linha.stats, lido_em: new Date().toISOString() };
-    await guardarNoSalvo(ctx, body.savedRefId, pacote);
+    await guardarNoSalvo(ctx, body.savedRefId, pacote, linha);
     return resposta(ctx.req, { ...pacote, network: l.network, cache: false, audio: linha.audio ?? null, profunda: linha.profunda ?? null });
   }
 
@@ -603,7 +648,7 @@ Responda só JSON: {"sua_versao":"uma ideia do criador no mesmo mecanismo, pro n
 ${marca ? `\nBRANDBOOK DO CRIADOR:\n${marca}` : "\nSem Brandbook: escreva pra um criador do mesmo assunto."}`, 400,
   );
   const pacote = { rapida: linha.rapida, sua_versao: txt(out?.sua_versao, 300), autor: linha.author, stats: linha.stats, lido_em: new Date().toISOString() };
-  await guardarNoSalvo(ctx, body.savedRefId, pacote);
+  await guardarNoSalvo(ctx, body.savedRefId, pacote, linha);
   return resposta(ctx.req, { ...pacote, network: l.network, cache: true, audio: linha.audio ?? null, profunda: linha.profunda ?? null });
 }
 
@@ -612,8 +657,7 @@ ${marca ? `\nBRANDBOOK DO CRIADOR:\n${marca}` : "\nSem Brandbook: escreva pra um
    Assíncrono: dispara e a tela pergunta de novo até terminar. */
 async function linkAudio(ctx: Ctx, body: Record<string, unknown>) {
   if (!tierAlcanca(ctx.tier, PLANO_MINIMO.audio)) return resposta(ctx.req, { status: "bloqueado" });
-  const url = String(body.url ?? "").trim();
-  const l = lerLink(url);
+  const { url, l } = await linkDoPedido(ctx, body);
   if (!l) return resposta(ctx.req, { error: "link_invalido" }, 400);
   if (l.network !== "instagram") return resposta(ctx.req, { status: "indisponivel", message: "A leitura do áudio, por enquanto, é só de Reels do Instagram." });
   let linha = await lerLinhaLink(ctx.svc, l.key);
@@ -692,8 +736,7 @@ Responda só JSON: {"gancho_falado":"a primeira frase dita, literal, até 140 ca
    não gasta da conta de ninguém. */
 async function linkProfunda(ctx: Ctx, body: Record<string, unknown>) {
   if (!tierAlcanca(ctx.tier, PLANO_MINIMO.profunda)) return resposta(ctx.req, { status: "bloqueado" });
-  const url = String(body.url ?? "").trim();
-  const l = lerLink(url);
+  const { url, l } = await linkDoPedido(ctx, body);
   if (!l) return resposta(ctx.req, { error: "link_invalido" }, 400);
   if (l.network !== "instagram") return resposta(ctx.req, { status: "indisponivel", message: "A análise profunda, por enquanto, é só de Reels do Instagram." });
   const linha = await lerLinhaLink(ctx.svc, l.key);
@@ -752,6 +795,74 @@ async function linkProfunda(ctx: Ctx, body: Record<string, unknown>) {
   }
 }
 
+/* ROTEIRO ADAPTADO PRA MARCA DO CRIADOR (Walter, 29/12/2026). A engenharia
+   reversa completa só existia no Radar da social mídia (video-analyze, por
+   cliente). O criador ficava só com a "sua versão" de 220 caracteres. Aqui sai
+   o roteiro inteiro, no mesmo formato de blocos do Radar (função, fala, na
+   tela), escrito com o Brandbook de quem pediu.
+   Custo: um pedido de IA (modelo cheio, gravado em ia_chamadas pelo iaFetch).
+   Usa o que o link já tem em cache (leitura rápida, fala transcrita, linha do
+   tempo da profunda): não busca nada de novo. Plano: PLANO_MINIMO.roteiro.
+   Teto: ROTEIROS_POR_DIA por pessoa. O roteiro é da pessoa, mora no salvo. */
+async function linkRoteiro(ctx: Ctx, body: Record<string, unknown>) {
+  if (!tierAlcanca(ctx.tier, PLANO_MINIMO.roteiro)) return resposta(ctx.req, { status: "bloqueado" });
+  const { l } = await linkDoPedido(ctx, body);
+  if (!l) return resposta(ctx.req, { error: "link_invalido", message: "Esse link não é de um post do Instagram, TikTok, YouTube ou LinkedIn." }, 400);
+  const linha = await lerLinhaLink(ctx.svc, l.key);
+  if (!linha?.rapida) return resposta(ctx.req, { error: "sem_rapida", message: "Faça a leitura rápida primeiro." }, 400);
+  if (!await limiteDoDia(ctx.svc, ctx.userId, "ref-link-roteiro", ROTEIROS_POR_DIA)) {
+    return resposta(ctx.req, { error: "rate_limited", message: "Você já pediu muitos roteiros hoje. Amanhã libera de novo." }, 429);
+  }
+  const marca = txt(body.brandContext, 3000);
+  const ehTexto = l.network === "linkedin" || (linha.media_type && linha.media_type !== "video");
+  const estrutura = Array.isArray(linha.profunda?.estrutura)
+    ? (linha.profunda.estrutura as any[]).slice(0, 8).map((b) => `${b.inicio ?? "?"}s a ${b.fim ?? "?"}s, ${txt(b.funcao, 30)}: ${txt(b.o_que_acontece, 160)}`).join("\n")
+    : "";
+  const fala = linha.audio ? `Gancho falado: "${txt(linha.audio.gancho_falado, 200)}". Partes da fala: ${(linha.audio.partes ?? []).join(", ")}. CTA: ${txt(linha.audio.cta, 200)}.` : "";
+  let out: Record<string, unknown> | null = null;
+  try {
+    const r = await iaFetch(IA_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        model: MODELO_CHEIO,
+        response_format: { type: "json_object" },
+        temperature: 0.7,
+        max_tokens: 2200,
+        messages: [{
+          role: "system",
+          content: `Você escreve o roteiro de um criador de conteúdo brasileiro a partir de um post de outro perfil que funcionou. Mantenha a ARQUITETURA do original (como prende, a ordem das partes, onde entra o pedido) e troque todo o assunto pelo nicho, pelo tom e pelas palavras do criador. Nunca copie frase do original.
+Responda só JSON: {"titulo":"até 70 caracteres","blocos":[{"funcao":"prender|contexto|desenvolver|provar|virada|convidar","fala":"${ehTexto ? "o texto desse trecho, pronto pra publicar" : "o que a pessoa fala, pronto pra ler em voz alta"}","na_tela":"${ehTexto ? "o que vai na imagem ou no slide, se tiver; senão vazio" : "o letreiro ou a cena que aparece"}"}],"legenda":"legenda pronta, 2 a 4 frases curtas, com 1 pedido no fim"}
+De 4 a 7 blocos. O primeiro bloco é o gancho e precisa caber em 3 segundos${ehTexto ? " de leitura" : ""}. Frases curtas, de fala.\n\n${VOZ_CRIA}`,
+        }, {
+          role: "user",
+          content: `Rede: ${l.network}. Formato: ${linha.stats?.formato ?? linha.media_type ?? "?"}. Duração do original: ${linha.stats?.duracao ?? "?"}s.
+Gancho do original: ${linha.rapida.gancho}
+Como é montado: ${linha.rapida.formato}
+Por que funcionou: ${linha.rapida.porque}
+${fala}${estrutura ? `\nLinha do tempo do original:\n${estrutura}` : ""}
+Legenda do original (só pra entender o mecanismo):
+"""${txt(linha.caption, 900)}"""
+${marca ? `\nBRANDBOOK DO CRIADOR:\n${marca}` : "\nSem Brandbook: escreva pra um criador do mesmo assunto, em tom de conversa."}`,
+        }],
+      }),
+      signal: AbortSignal.timeout(60000),
+    });
+    if (r.ok) {
+      const j = await r.json();
+      const m = String(j?.choices?.[0]?.message?.content ?? "").match(/\{[\s\S]*\}/);
+      out = m ? humanizarDeep(JSON.parse(m[0])) as Record<string, unknown> : null;
+    } else console.error("[referencias] roteiro ia", r.status);
+  } catch (e) { console.error("[referencias] roteiro", (e as Error).message); }
+  const blocos = Array.isArray(out?.blocos)
+    ? (out!.blocos as any[]).map((b) => ({ funcao: txt(b?.funcao, 30), fala: txt(b?.fala, 600), na_tela: txt(b?.na_tela, 200) })).filter((b) => b.fala).slice(0, 8)
+    : [];
+  if (!blocos.length) return resposta(ctx.req, { error: "ia_falhou", message: "A IA não escreveu o roteiro agora. Tente de novo." }, 502);
+  const roteiro = { titulo: txt(out?.titulo, 90), blocos, legenda: String(out?.legenda ?? "").trim().slice(0, 900), feito_em: new Date().toISOString() };
+  await guardarNoSalvo(ctx, body.savedRefId, { roteiro });
+  await registrarCusto(ctx, "roteiro", l.key, null); // o valor em dólar fica em ia_chamadas
+  return resposta(ctx.req, { status: "ok", roteiro });
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: getCorsHeaders(req) });
@@ -791,6 +902,7 @@ Deno.serve(async (req) => {
       case "link_rapida": return await linkRapida(ctx, body);
       case "link_audio": return await linkAudio(ctx, body);
       case "link_profunda": return await linkProfunda(ctx, body);
+      case "link_roteiro": return await linkRoteiro(ctx, body);
       default: return resposta(req, { error: "acao_invalida" }, 400);
     }
   } catch (e) {

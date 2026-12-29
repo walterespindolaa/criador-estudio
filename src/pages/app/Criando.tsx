@@ -460,6 +460,20 @@ const Criando = () => {
   const startBlank = (rede?: string, formato?: string) => { setPendingFormat(formato ?? null); setPendingRede(rede ?? null); setPickerOpen(false); setSelectedPost(null); setDrawerOpen(true); };
   const openEdit = (post: Post) => { setSelectedPost(post); setDrawerOpen(true); };
 
+  /* NOVO POST JÁ NO DIA (Walter, 29/12/2026: calendário e metas mais útil). O
+     caderno de Calendário e metas manda o dia em location.state.novoNoDia e
+     esta tela abre "Começar um post" com a data, igual ao + de cada dia daqui.
+     O estado é limpo em seguida, pra voltar ou recarregar não reabrir. */
+  const abriuNoDia = useRef(false);
+  useEffect(() => {
+    const d = (location.state as { novoNoDia?: string } | null)?.novoNoDia;
+    if (!d || abriuNoDia.current || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    abriuNoDia.current = true;
+    openNewAtDay(d);
+    navigate(`${pathname}${location.search}`, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const movePostStatus = async (postId: string, newStatus: string) => {
     if (!user) return;
     const updates: { status: string; published_at?: string } = { status: newStatus };

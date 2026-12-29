@@ -58,6 +58,8 @@ export type CollabWithDeliverables = Collab & {
   deliverables: CollabDeliverable[];
   total: number;
   done: number;
+  /** Só no cache, durante uma mudança otimista (ver updateCollab). */
+  _etapaAntes?: CollabStatus;
 };
 
 export type CollabInput = {
@@ -125,15 +127,41 @@ export function useCollabs() {
     onError: () => toast.error("Erro ao criar collab."),
   });
 
+  /* Walter, 29/12/2026 (lapidada das Collabs):
+     1. a tela muda NA HORA (cache otimista) e volta se o banco recusar: mover de
+        etapa no celular esperava a rede e parecia travado;
+     2. updated_at só anda quando a ETAPA muda. Ele é a data usada em "pago em",
+        "fechado no mês" e no histórico por mês; antes, arquivar ou corrigir uma
+        nota de uma collab paga em outubro jogava o dinheiro pra dezembro;
+     3. `_quieto` cala o aviso padrão quando quem chama mostra o próprio (com
+        Desfazer). */
   const updateCollab = useMutation({
-    mutationFn: async ({ id, ...updates }: Partial<Collab> & { id: string }) => {
+    mutationFn: async ({ id, _quieto: _q, ...updates }: Partial<Collab> & { id: string; _quieto?: boolean }) => {
+      const atual = qc.getQueryData<CollabWithDeliverables[]>(["collabs", dono])?.find((c) => c.id === id);
+      const mudouEtapa = updates.status !== undefined && updates.status !== atual?._etapaAntes;
       const { error } = await sbFrom("collabs")
-        .update({ ...updates, updated_at: new Date().toISOString() } as never)
+        // updated_at explícito (o Desfazer devolve a data antiga) ganha do automático.
+        .update({ ...(mudouEtapa ? { updated_at: new Date().toISOString() } : {}), ...updates } as never)
         .eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { invalidate(); toast.success("Collab atualizada."); },
-    onError: () => toast.error("Erro ao atualizar."),
+    onMutate: async ({ id, _quieto: _q, ...updates }) => {
+      await qc.cancelQueries({ queryKey: ["collabs", dono] });
+      const antes = qc.getQueryData<CollabWithDeliverables[]>(["collabs", dono]);
+      qc.setQueryData<CollabWithDeliverables[]>(["collabs", dono], (lista) => (lista ?? []).map((c) => {
+        if (c.id !== id) return c;
+        const mudou = updates.status !== undefined && updates.status !== c.status;
+        // _etapaAntes guarda a etapa que estava no banco, pra mutationFn saber se mudou.
+        return { ...c, ...(mudou ? { updated_at: new Date().toISOString() } : {}), ...updates, _etapaAntes: c._etapaAntes ?? c.status };
+      }));
+      return { antes };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.antes) qc.setQueryData(["collabs", dono], ctx.antes);
+      toast.error("Não deu pra salvar. Tente de novo.");
+    },
+    onSuccess: (_d, v) => { if (!v._quieto) toast.success("Collab atualizada."); },
+    onSettled: () => invalidate(),
   });
 
   const deleteCollab = useMutation({

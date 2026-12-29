@@ -8,6 +8,8 @@
    pra tela e pros testes.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import { toISODateBR } from "@/lib/date-br";
+
 export type MetricasIg = Record<string, unknown> | null | undefined;
 
 export type PostBase = {
@@ -22,6 +24,8 @@ export type PostBase = {
   result_saves?: number | null;
   result_shares?: number | null;
   result_comments?: number | null;
+  hook?: string | null;
+  caption?: string | null;
 };
 
 export type Numeros = {
@@ -64,40 +68,128 @@ export const temNumeros = (n: Numeros) => n.alcance != null || n.views != null |
 
 /* ── Período ────────────────────────────────────────────────────────────── */
 
-export type Periodo = "90d" | "mes" | "ano" | "tudo";
+/* Walter, 29/12/2026: o Histórico virou a memória de tudo que foi publicado,
+   então abre em "Tudo". E o corte do período passou a ser por DIA no fuso do
+   Brasil: antes era a hora exata de agora no fuso do aparelho, e um post das
+   22h caía no dia (e às vezes no mês) errado pra quem abre o app fora do
+   Brasil ou num servidor em UTC. */
+export type Periodo = "tudo" | "mes" | "90d" | "ano";
 export const PERIODOS: { key: Periodo; label: string }[] = [
-  { key: "90d", label: "90 dias" },
-  { key: "mes", label: "Este mês" },
-  { key: "ano", label: "Este ano" },
   { key: "tudo", label: "Tudo" },
+  { key: "mes", label: "Este mês" },
+  { key: "90d", label: "90 dias" },
+  { key: "ano", label: "Este ano" },
 ];
 
-/** [início, fim) do período e do período anterior do mesmo tamanho. */
-export function janelas(periodo: Periodo, agora = new Date()): { atual: [Date, Date] | null; antes: [Date, Date] | null } {
+/** Um intervalo de dias AAAA-MM-DD, com as duas pontas dentro. */
+export type Intervalo = [string, string];
+
+const DIA_MS = 864e5;
+const emMs = (dia: string) => { const [y, m, d] = dia.split("-").map(Number); return Date.UTC(y, (m ?? 1) - 1, d ?? 1); };
+const maisDias = (dia: string, n: number) => new Date(emMs(dia) + n * DIA_MS).toISOString().slice(0, 10);
+const dois = (n: number) => String(n).padStart(2, "0");
+
+/** Período e período anterior do mesmo tamanho. `hoje` é o dia no Brasil. */
+export function janelas(periodo: Periodo, hoje: string = toISODateBR(new Date())): { atual: Intervalo | null; antes: Intervalo | null } {
   if (periodo === "tudo") return { atual: null, antes: null };
+  const [y, m, d] = hoje.split("-").map(Number);
   if (periodo === "90d") {
-    const ini = new Date(agora.getTime() - 90 * 864e5);
-    return { atual: [ini, agora], antes: [new Date(ini.getTime() - 90 * 864e5), ini] };
+    const ini = maisDias(hoje, -89);
+    return { atual: [ini, hoje], antes: [maisDias(ini, -90), maisDias(ini, -1)] };
   }
   if (periodo === "mes") {
-    const ini = new Date(agora.getFullYear(), agora.getMonth(), 1);
-    const iniAntes = new Date(agora.getFullYear(), agora.getMonth() - 1, 1);
     // Mês anterior até o mesmo dia, pra comparar pedaço igual com pedaço igual.
-    const fimAntes = new Date(iniAntes.getTime() + (agora.getTime() - ini.getTime()));
-    return { atual: [ini, agora], antes: [iniAntes, fimAntes < ini ? fimAntes : ini] };
+    const ya = m === 1 ? y - 1 : y;
+    const ma = m === 1 ? 12 : m - 1;
+    const ultimo = new Date(Date.UTC(ya, ma, 0)).getUTCDate();
+    return { atual: [`${y}-${dois(m)}-01`, hoje], antes: [`${ya}-${dois(ma)}-01`, `${ya}-${dois(ma)}-${dois(Math.min(d, ultimo))}`] };
   }
-  const ini = new Date(agora.getFullYear(), 0, 1);
-  const iniAntes = new Date(agora.getFullYear() - 1, 0, 1);
-  const fimAntes = new Date(iniAntes.getTime() + (agora.getTime() - ini.getTime()));
-  return { atual: [ini, agora], antes: [iniAntes, fimAntes < ini ? fimAntes : ini] };
+  const fimAntes = m === 2 && d === 29 ? `${y - 1}-02-28` : `${y - 1}-${dois(m)}-${dois(d)}`;
+  return { atual: [`${y}-01-01`, hoje], antes: [`${y - 1}-01-01`, fimAntes] };
 }
 
-export const dentro = (iso: string | null, j: [Date, Date] | null) => {
+/** Dia (AAAA-MM-DD) de um instante no fuso do Brasil. */
+export function diaBR(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? null : toISODateBR(new Date(t));
+}
+
+export const dentro = (iso: string | null, j: Intervalo | null) => {
   if (!j) return true;
-  if (!iso) return false;
-  const t = new Date(iso).getTime();
-  return t >= j[0].getTime() && t < j[1].getTime();
+  const dia = diaBR(iso);
+  return dia != null && dia >= j[0] && dia <= j[1];
 };
+
+/* ── Busca ─────────────────────────────────────────────────────────────── */
+
+/** Sem acento e em minúsculo: "Rotína" acha "rotina". */
+export const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/**
+ * Busca no título, no gancho e na legenda. Todas as palavras digitadas
+ * precisam aparecer (em qualquer ordem). Antes só o título entrava, e quem
+ * lembrava de uma frase da legenda não achava o post.
+ */
+export function casaBusca(p: Pick<PostBase, "title" | "hook" | "caption">, termo: string): boolean {
+  const palavras = semAcento(termo).split(/\s+/).filter(Boolean);
+  if (palavras.length === 0) return true;
+  const texto = semAcento(`${p.title ?? ""} ${p.hook ?? ""} ${p.caption ?? ""}`);
+  return palavras.every((w) => texto.includes(w));
+}
+
+/* ── Linha do tempo por mês ────────────────────────────────────────────── */
+
+export type MesDoHistorico<T> = { chave: string; nome: string; itens: T[]; alcance: number | null };
+
+/** Agrupa por mês (no fuso do Brasil) mantendo a ordem em que a lista veio. */
+export function porMes<T extends { p: { published_at: string | null }; n: Numeros }>(lista: T[]): MesDoHistorico<T>[] {
+  const out: MesDoHistorico<T>[] = [];
+  for (const x of lista) {
+    const chave = diaBR(x.p.published_at)?.slice(0, 7) ?? "sem-data";
+    let g = out[out.length - 1];
+    if (!g || g.chave !== chave) {
+      g = { chave, nome: chave === "sem-data" ? "sem data" : nomeDoMes(chave), itens: [], alcance: null };
+      out.push(g);
+    }
+    g.itens.push(x);
+    if (x.n.alcance != null) g.alcance = (g.alcance ?? 0) + x.n.alcance;
+  }
+  return out;
+}
+
+/* ── Posts que merecem uma segunda vida ────────────────────────────────── */
+
+export type SegundaVida<T> = { x: T; vezes: number; por: "alcance" | "salvos" };
+
+/**
+ * Post antigo (60 dias ou mais) que rendeu bem acima da média da conta:
+ * 1,3x o alcance médio, ou 1,5x os salvos médios (com pelo menos 10 salvos).
+ * Só com base (5 posts com número), senão "acima da média" não quer dizer
+ * nada. Regra fixa, sem IA.
+ */
+export function segundaVida<T extends { p: { published_at: string | null }; n: Numeros }>(
+  lista: T[], hoje: string = toISODateBR(new Date()), o: { dias?: number; base?: number; quantos?: number } = {},
+): SegundaVida<T>[] {
+  const corte = maisDias(hoje, -(o.dias ?? 60));
+  const media = (k: "alcance" | "salvos") => {
+    const v = lista.map((x) => x.n[k]).filter((n): n is number => n != null);
+    return v.length >= (o.base ?? 5) ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  };
+  const mAlc = media("alcance");
+  const mSal = media("salvos");
+  const out: SegundaVida<T>[] = [];
+  for (const x of lista) {
+    const dia = diaBR(x.p.published_at);
+    if (!dia || dia > corte) continue;
+    const rA = mAlc && x.n.alcance != null ? x.n.alcance / mAlc : 0;
+    const rS = mSal && x.n.salvos != null ? x.n.salvos / mSal : 0;
+    if (rA >= 1.3) out.push({ x, vezes: rA, por: "alcance" });
+    // Piso de 10 salvos: com média perto de zero, 2 salvos já davam "10x a média".
+    else if (rS >= 1.5 && (x.n.salvos ?? 0) >= 10) out.push({ x, vezes: rS, por: "salvos" });
+  }
+  return out.sort((a, b) => b.vezes - a.vezes).slice(0, o.quantos ?? 8);
+}
 
 /* ── Números do topo ───────────────────────────────────────────────────── */
 
@@ -237,7 +329,7 @@ export function pilaresRepetidos(pilares: PilarSimples[], postsPorPilar: Record<
     if (!k) continue;
     m.set(k, [...(m.get(k) ?? []), p]);
   }
-  const acento = (s: string) => (/[^\x00-\x7F]/.test(s) ? 1 : 0);
+  const acento = (s: string) => ([...s].some((c) => c.charCodeAt(0) > 127) ? 1 : 0);
   return [...m.values()]
     .filter((g) => g.length > 1)
     .map((g) => {

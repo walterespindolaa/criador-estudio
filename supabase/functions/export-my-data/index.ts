@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { recusarTokenDeIA } from "../_shared/sem-token-de-ia.ts";
 import { registrarErro, mensagemDe } from "../_shared/log.ts";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -32,6 +33,9 @@ const TABELAS: [string, string][] = [
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // Walter, 29/12/2026: token de IA (conector) não entra aqui, só sessão do app.
+  const barradoIA = recusarTokenDeIA(req, cors);
+  if (barradoIA) return barradoIA;
   const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   try {
     const authHeader = req.headers.get("Authorization");

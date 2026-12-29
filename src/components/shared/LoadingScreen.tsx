@@ -1,4 +1,4 @@
-import { Logo } from "@/components/shared/Logo";
+import { Carregando } from "@/components/carregando/Carregando";
 
 type LoadingScreenProps = {
   label?: string;
@@ -7,20 +7,9 @@ type LoadingScreenProps = {
   compact?: boolean;
 };
 
+/* Walter, 29/12/2026: a logo piscando (animate-pulse numa <img>) deu lugar ao
+   Carregando, o mesmo desenho da abertura do index.html. O nome e as props
+   continuam, pra nenhuma tela que já usa LoadingScreen precisar mudar. */
 export function LoadingScreen({ label, compact = false }: LoadingScreenProps) {
-  return (
-    <div
-      className={
-        (compact ? "min-h-[55vh]" : "min-h-screen") +
-        " bg-background flex flex-col items-center justify-center gap-4"
-      }
-    >
-      <div className="animate-pulse">
-        <Logo className="h-12 w-auto" />
-      </div>
-      {label && (
-        <p className="text-sm text-muted-foreground font-body">{label}</p>
-      )}
-    </div>
-  );
+  return <Carregando tamanho={compact ? "secao" : "tela"} label={label} />;
 }

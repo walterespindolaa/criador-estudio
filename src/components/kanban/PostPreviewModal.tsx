@@ -1,8 +1,9 @@
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState, useEffect, useRef } from "react";
 import { PlatformIcon } from "@/components/shared/PlatformIcon";
-import { Heart, MessageCircle, Send, Bookmark, Play, Music2, Share2, ChevronLeft, ChevronRight, Image, X, FileText } from "lucide-react";
+import { Heart, MessageCircle, Send, Bookmark, Play, Music2, Share2, ChevronLeft, ChevronRight, Image, X, FileText, MoreHorizontal, ThumbsUp, ThumbsDown, Repeat2 } from "lucide-react";
+import { GradeDoPerfil, ImagemDaPrevia, LegendaComMais, PontosDoCarrossel, VideoMudo, ZonasSeguras, ZONA_SEGURA, useArrastarProLado, useProporcaoNoFeed } from "@/components/preview/PecasDaPrevia";
 import { MolduraLinkedIn } from "@/components/shared/MolduraLinkedIn";
 import { VideoMediaSlot } from "./VideoMediaSlot";
 import { YT_CORTE_MAIS, capitulosDoRoteiro, duracaoYouTube, hashtagsDaDescricao, type YoutubeDoPost } from "@/lib/youtube";
@@ -38,8 +39,6 @@ interface PostPreviewContentProps {
   /** Vídeo de cada lâmina, na mesma posição de carouselMedia (null = imagem).
    *  Walter, 24/11/2026: vídeo dentro do carrossel não aparecia na prévia. */
   carouselVideos?: (string | null)[];
-  // No modal, a fila de abas deixa um vao a direita pro X redondo nao cobrir o YT.
-  folgaParaFechar?: boolean;
   /** Painel do editor (19/10/2026): a plataforma já foi escolhida no
    *  formulário; sem as abas IG/TK/YT a prévia ganha 44px de altura. */
   semAbasPlataforma?: boolean;
@@ -127,7 +126,7 @@ function VideoDoDrive({ fileId, poster, className }: { fileId: string; poster: s
 
 // Conteudo puro da previa (sem Dialog), reutilizavel: vive no modal fullscreen do
 // mobile E na coluna direita fixa do desktop dentro do PostEditor.
-export function PostPreviewContent({ title, hook, caption, platform, format, userName, userHandle, avatarUrl, mediaUrl, mediaType, media, thumbnail, coverImage, sections, carouselMedia, carouselVideos, folgaParaFechar, semAbasPlataforma, capa, envioPct, youtube }: PostPreviewContentProps) {
+export function PostPreviewContent({ title, hook, caption, platform, format, userName, userHandle, avatarUrl, mediaUrl, mediaType, media, thumbnail, coverImage, sections, carouselMedia, carouselVideos, semAbasPlataforma, capa, envioPct, youtube }: PostPreviewContentProps) {
   const initials = (userName || "C")[0].toUpperCase();
   // Trocou a capa, ela volta pra frente mesmo depois de um play.
   const [capaVista, setCapaVista] = useState<string | null>(null);
@@ -154,6 +153,12 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
   const fmtIg: "feed" | "reels" | null = /reel|stor|v[ií]deo|video/i.test(format ?? "") ? "reels"
     : /carross|foto|post|est[aá]tic|imagem|feed/i.test(format ?? "") ? "feed" : null;
   const igTab = fmtIg ?? igTabEscolhida;
+  /* STORY TEM CARA DE STORY (Walter, 29/12/2026). Ele caía na moldura do Reels,
+     com legenda e botões do lado que o story não tem. */
+  const ehStory = /stor/i.test(format ?? "");
+  // Zonas seguras e grade do perfil: o que a pessoa confere antes de aprovar a arte.
+  const [zonas, setZonas] = useState(false);
+  const [igVisao, setIgVisao] = useState<"post" | "grade">("post");
   const [ytTab, setYtTab] = useState<"thumbnail" | "shorts">(format === "shorts" ? "shorts" : "thumbnail");
   // Prévia do YouTube com o que o post tem de verdade (Walter, 25/11/2026, mockup aprovado):
   // duração do vídeo, hashtags em cima do título, corte do "mais" e capítulos.
@@ -219,15 +224,32 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
   // driveThumbnail (URL pronta, vem do Storage do upload local OU do Drive)
   // tem prioridade. driveFileId só vira URL lh3 quando é um ID real do Drive,
   // não um path do Storage (que tem "/").
-  const currentCarouselMedia = carouselMedia?.[slideIdx]
-    ? carouselMedia[slideIdx]
-    : currentSlide?.driveThumbnail
-    ? currentSlide.driveThumbnail
-    : currentSlide?.driveFileId
-      ? (currentSlide.driveFileId.includes("/")
-          ? currentSlide.driveFileId
-          : `https://lh3.googleusercontent.com/d/${encodeURIComponent(currentSlide.driveFileId)}=w800`)
-      : null;
+  const midiaDaLamina = (i: number): string | null => {
+    const lamina = carouselSlides[i];
+    return carouselMedia?.[i]
+      ? carouselMedia[i]
+      : lamina?.driveThumbnail
+      ? lamina.driveThumbnail
+      : lamina?.driveFileId
+        ? (lamina.driveFileId.includes("/")
+            ? lamina.driveFileId
+            : `https://lh3.googleusercontent.com/d/${encodeURIComponent(lamina.driveFileId)}=w800`)
+        : null;
+  };
+  const currentCarouselMedia = midiaDaLamina(slideIdx);
+  /* PROPORÇÃO DE VERDADE NO FEED (Walter, 29/12/2026). O Instagram mostra a
+     foto na proporção dela (de 1,91:1 até 3:4) e o carrossel inteiro segue a
+     primeira lâmina. Vídeo no feed segue em 4:5. */
+  const primeiraImagemDoFeed = isCarousel
+    ? (carouselVideos?.[0] ? null : midiaDaLamina(0))
+    : mediaType === "video" ? null : (drivePosterUrl || activeMediaUrl || null);
+  const proporcaoFeed = useProporcaoNoFeed(primeiraImagemDoFeed);
+  const arrastar = useArrastarProLado((passo) =>
+    setCarouselIdx(Math.max(0, Math.min(carouselSlides.length - 1, slideIdx + passo))));
+  // Imagem que representa o post na grade do perfil: capa, primeira lâmina ou a foto.
+  const imagemDaGrade = isCarousel ? midiaDaLamina(0)
+    : mediaType === "video" ? (capa || drivePosterUrl || null)
+    : (drivePosterUrl || activeMediaUrl || null);
   // Lâmina de vídeo: o endereço do player vem em carouselVideos, na mesma posição.
   const videoDaLamina = carouselVideos?.[slideIdx] || null;
   const laminaBunny = !!videoDaLamina && videoDaLamina.includes("iframe.mediadelivery.net");
@@ -248,36 +270,47 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
     </div>
   );
 
-  // Carousel navigation
+  // Carousel navigation. As setas têm 44px de área de toque com o círculo de 28px dentro.
   const CarouselNav = ({ total, current, onChange }: { total: number; current: number; onChange: (i: number) => void }) => (
     <>
       {current > 0 && (
-        <button aria-label="Voltar" onClick={() => onChange(current - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-white/80 rounded-full flex items-center justify-center shadow-md z-20">
-          <ChevronLeft className="h-4 w-4 text-gray-800" />
+        <button type="button" aria-label="Lâmina anterior" onClick={() => onChange(current - 1)} className="absolute left-0 top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center z-20">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-white/80 shadow-md"><ChevronLeft className="h-4 w-4 text-gray-800" /></span>
         </button>
       )}
       {current < total - 1 && (
-        <button aria-label="Avançar" onClick={() => onChange(current + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-white/80 rounded-full flex items-center justify-center shadow-md z-20">
-          <ChevronRight className="h-4 w-4 text-gray-800" />
+        <button type="button" aria-label="Próxima lâmina" onClick={() => onChange(current + 1)} className="absolute right-0 top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center z-20">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-white/80 shadow-md"><ChevronRight className="h-4 w-4 text-gray-800" /></span>
         </button>
       )}
-      <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1 z-20">
-        {Array.from({ length: total }).map((_, i) => (
-          <button key={i} onClick={() => onChange(i)} className={`w-1.5 h-1.5 rounded-full transition-colors ${i === current ? "bg-card" : "bg-white/40"}`} />
-        ))}
-      </div>
-      <div className="absolute top-3 right-3 bg-black/50 text-white text-[0.625rem] px-2 py-0.5 rounded-full font-body z-20">
-        {current + 1}/{total}
-      </div>
+      {/* Os pontos saíram de cima da imagem (Walter, 29/12/2026): no Instagram
+          eles ficam embaixo, na linha dos botões, e é lá que a prévia desenha. */}
+      {total > 1 && (
+        <div className="absolute top-3 right-3 bg-black/60 text-white text-[0.6875rem] px-2 py-0.5 rounded-full font-body z-20 pointer-events-none">
+          {current + 1}/{total}
+        </div>
+      )}
     </>
   );
 
   // Media area for feed (carousel or single)
-  const FeedMedia = () => {
+  /* É função chamada, não componente (Walter, 29/12/2026): como componente
+     criado aqui dentro, cada mudança de estado (abrir a legenda, ligar as
+     zonas) desmontava a mídia e o vídeo voltava pro começo. */
+  const feedMedia = () => {
     if (isCarousel) {
       const imgUrl = currentCarouselMedia;
+      const irPara = (i: number) => setCarouselIdx(Math.max(0, Math.min(carouselSlides.length - 1, i)));
       return (
-        <div className="relative w-full aspect-[4/5] overflow-hidden">
+        <div className="relative w-full overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+          style={{ aspectRatio: proporcaoFeed }}
+          role="group" aria-roledescription="carrossel" aria-label={`Lâmina ${slideIdx + 1} de ${carouselSlides.length}`}
+          tabIndex={carouselSlides.length > 1 ? 0 : -1}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") { e.preventDefault(); irPara(slideIdx + 1); }
+            if (e.key === "ArrowLeft") { e.preventDefault(); irPara(slideIdx - 1); }
+          }}
+          {...arrastar}>
           {videoDaLamina ? (
             laminaBunny ? (
               <VideoMediaSlot key={videoDaLamina} viewUrl={videoDaLamina} className="w-full h-full border-0" />
@@ -287,8 +320,8 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
               <video key={videoDaLamina} src={videoDaLamina} poster={imgUrl || undefined} controls playsInline className="w-full h-full object-cover" />
             )
           ) : imgUrl ? (
-            <img src={imgUrl} alt={`Lâmina ${slideIdx + 1}`} className="w-full h-full object-cover" loading="lazy"
-              onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+            <ImagemDaPrevia key={imgUrl} src={imgUrl} alt={`Lâmina ${slideIdx + 1}`} className="w-full h-full object-cover"
+              onError={(e) => { e.currentTarget.style.display = "none"; }} />
           ) : (
             <GradientPlaceholder>
               {currentSlide?.text && <p className="text-white/60 text-xs text-center px-6 max-w-[200px]">{currentSlide.text}</p>}
@@ -300,7 +333,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
     }
 
     return (
-      <div className="relative w-full aspect-[4/5] overflow-hidden">
+      <div className="relative w-full overflow-hidden bg-muted" style={{ aspectRatio: proporcaoFeed }}>
         {capaPorCima}
         {activeMediaUrl ? (
           isBunnyVideo ? (
@@ -316,25 +349,47 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
           ) : isDriveVideo && driveVideoIdMatch ? (
             mostraCapa ? null : <VideoDoDrive fileId={driveVideoIdMatch[1]} poster={drivePosterUrl} className="absolute inset-0 w-full h-full" />
           ) : (
-            <img src={drivePosterUrl || activeMediaUrl} alt="preview" className="w-full h-full object-cover" loading="lazy" onError={seImagemFalhar} />
+            <ImagemDaPrevia key={drivePosterUrl || activeMediaUrl} src={(drivePosterUrl || activeMediaUrl)!} alt="Mídia do post" className="w-full h-full object-cover" onError={seImagemFalhar} />
           )
         ) : (
           <GradientPlaceholder>
-            {hook && <p className="text-white/70 text-xs font-semibold text-center px-6 max-w-[220px]">"{hook}"</p>}
+            {/* Sem mídia, a prévia diz que falta a mídia (Walter, 29/12/2026): o
+                quadro azul vazio parecia erro de carregamento. */}
+            <p className="text-white/55 text-[0.6875rem] font-body">Ainda sem foto ou vídeo</p>
+            {hook && <p className="mt-1.5 text-white/70 text-xs font-semibold text-center px-6 max-w-[220px]">"{hook}"</p>}
           </GradientPlaceholder>
         )}
       </div>
     );
   };
 
-  // Vertical 9:16 preview (reels, story, tiktok, shorts)
-  const VerticalPreview = ({ variant }: { variant: "reels" | "tiktok" | "shorts" }) => {
+  /* No Instagram quem aparece é o @, não o nome (Walter, 29/12/2026). Quando a
+     conta ainda não tem @ salvo, a identidade devolve o neutro "usuario": aí
+     vale mais mostrar o nome do que um @ que não é de ninguém. */
+  const arroba = userHandle && userHandle !== "usuario" ? userHandle : userName;
+
+  const botaoZonas = (
+    <button type="button" aria-pressed={zonas} onClick={() => setZonas((z) => !z)}
+      className={`h-11 sm:h-8 shrink-0 rounded-xl px-3 text-[0.6875rem] font-body font-semibold transition-colors ${zonas ? "bg-foreground text-background" : "bg-muted/60 text-muted-foreground hover:text-foreground"}`}>
+      Zonas seguras
+    </button>
+  );
+
+  /* VÍDEO EM PÉ, 9:16 (Reels, story, TikTok e Shorts), refeito em 29/12/2026 a
+     pedido do Walter pra bater com cada app: no Reels o @ e o Seguir ficam
+     embaixo, junto da legenda; o story tem barra de progresso e campo de
+     mensagem, sem legenda; o TikTok e o Shorts têm os botões deles. Saíram os
+     números de curtida inventados, como já tinha saído do LinkedIn em
+     25/11/2026. É função chamada, não componente, pelo mesmo motivo do feed. */
+  const vertical = (variant: "reels" | "story" | "tiktok" | "shorts") => {
     const isTiktok = variant === "tiktok";
     const isShorts = variant === "shorts";
+    const isStory = variant === "story";
+    const icone = "h-6 w-6 text-white drop-shadow";
 
     return (
-      <div className="flex justify-center py-4 px-4">
-        <div className="relative overflow-hidden w-full max-w-[260px]"
+      <div className="flex flex-col items-center gap-2 px-4 pb-4 pt-1">
+        <div className="relative overflow-hidden w-full max-w-[260px] bg-neutral-900"
           style={{ aspectRatio: "9/16", borderRadius: 28, boxShadow: "0 20px 60px rgba(0,0,0,0.35)" }}>
           {capaPorCima}
           {/* Background media or gradient */}
@@ -342,79 +397,106 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
             isBunnyVideo ? (
               mostraCapa ? null : <div className="absolute inset-0"><VideoMediaSlot viewUrl={activeMediaUrl!} autoplay={pediuPlay} envioPct={envioPct} className="w-full h-full border-0" /></div>
             ) : isPlayableVideo ? (
-              mostraCapa ? null : <video
-                src={activeMediaUrl}
-                autoPlay={pediuPlay}
-                controls
-                playsInline
-                className="absolute inset-0 w-full h-full object-cover"
-              />
+              mostraCapa ? null : <VideoMudo key={activeMediaUrl} src={activeMediaUrl} comSom={pediuPlay} className="absolute inset-0 w-full h-full" />
             ) : isDriveVideo && driveVideoIdMatch ? (
               mostraCapa ? null : <VideoDoDrive fileId={driveVideoIdMatch[1]} poster={drivePosterUrl} className="absolute inset-0 w-full h-full" />
             ) : (
-              <img src={drivePosterUrl || activeMediaUrl} alt="preview" className="absolute inset-0 w-full h-full object-cover" loading="lazy" onError={seImagemFalhar} />
+              <ImagemDaPrevia key={drivePosterUrl || activeMediaUrl} src={(drivePosterUrl || activeMediaUrl)!} alt="Mídia do post" className="absolute inset-0 w-full h-full object-cover" onError={seImagemFalhar} />
             )
           ) : (
-            <div className="absolute inset-0" style={{ background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)" }} />
+            <div className="absolute inset-0 grid place-items-center px-6 text-center" style={{ background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)" }}>
+              <div>
+                <Play className="mx-auto h-8 w-8 text-white/25" />
+                <p className="mt-2 text-[0.6875rem] font-body text-white/55">Ainda sem vídeo</p>
+                {hook && <p className="mt-1.5 text-xs font-semibold text-white/70">"{hook}"</p>}
+              </div>
+            </div>
           )}
 
           {/* Gradient overlays */}
           <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/70 z-[1] pointer-events-none" />
 
-          {/* Top bar */}
-          {isShorts ? (
-            <div className="absolute top-3 left-0 right-0 text-center z-10 pointer-events-none">
-              <span className="text-white text-[0.625rem] font-bold bg-red-600 px-2.5 py-0.5 rounded">Shorts</span>
-            </div>
+          {isStory ? (
+            <>
+              <div className="absolute inset-x-2 top-2 z-10 h-0.5 overflow-hidden rounded-full bg-white/35 pointer-events-none">
+                <div className="h-full w-2/5 rounded-full bg-white" />
+              </div>
+              <div className="absolute inset-x-3 top-4 z-10 flex items-center gap-2 pointer-events-none">
+                <AvatarCircle size={28} />
+                <p className="min-w-0 truncate text-[0.6875rem] font-semibold text-white">{arroba}</p>
+                <span className="text-[0.625rem] text-white/60">agora</span>
+                <MoreHorizontal className="ml-auto h-4 w-4 text-white" />
+                <X className="h-4 w-4 text-white" />
+              </div>
+              <div className="absolute inset-x-3 bottom-3 z-10 flex items-center gap-2.5 pointer-events-none">
+                <span className="flex h-8 flex-1 items-center rounded-full border border-white/60 px-3 text-[0.625rem] text-white/80">Enviar mensagem</span>
+                <Heart className="h-5 w-5 text-white" />
+                <Send className="h-5 w-5 text-white" />
+              </div>
+            </>
           ) : (
-            <div className="absolute top-3 left-3 flex items-center gap-2 z-10 pointer-events-none">
-              <AvatarCircle size={28} border />
-              <div>
-                <p className="text-white text-[0.6875rem] font-semibold leading-tight">{userName}</p>
-                {!isTiktok && <p className="text-white/50 text-[0.5625rem]">@{userHandle}</p>}
+            <>
+              {/* Top bar */}
+              <div className="absolute inset-x-0 top-3 z-10 px-3 text-center pointer-events-none">
+                {isTiktok
+                  ? <p className="text-[0.6875rem] font-semibold text-white/60">Seguindo <span className="ml-2 text-white">Para você</span></p>
+                  : !isShorts && <p className="text-left text-sm font-bold text-white drop-shadow">Reels</p>}
               </div>
-              {!isTiktok && (
-                <button className="ml-1 border border-white/60 text-white text-[0.5625rem] px-2 py-0.5 rounded-full">Seguir</button>
-              )}
-            </div>
+
+              {/* Side actions */}
+              <div className="absolute right-2.5 bottom-16 flex flex-col gap-4 items-center z-10 pointer-events-none">
+                {isTiktok && (
+                  <div className="flex flex-col items-center">
+                    <AvatarCircle size={34} border />
+                    <span className="-mt-2 grid h-4 w-4 place-items-center rounded-full bg-[#FE2C55] text-[0.625rem] font-bold leading-none text-white">+</span>
+                  </div>
+                )}
+                {isShorts ? <ThumbsUp className={icone} /> : <Heart className={icone} />}
+                {isShorts && <ThumbsDown className={icone} />}
+                <MessageCircle className={icone} />
+                {isTiktok && <Bookmark className={icone} />}
+                {!isTiktok && !isShorts && <Repeat2 className={icone} />}
+                {isTiktok || isShorts ? <Share2 className={icone} /> : <Send className={icone} />}
+                {!isTiktok && <MoreHorizontal className={icone} />}
+              </div>
+
+              {/* Bottom text */}
+              <div className="absolute bottom-4 left-3 right-14 z-10 pointer-events-none">
+                <div className="mb-1.5 flex items-center gap-1.5">
+                  {!isTiktok && <AvatarCircle size={26} />}
+                  <p className="min-w-0 truncate text-[0.6875rem] font-semibold text-white drop-shadow">{isTiktok ? userName : isShorts ? `@${arroba}` : arroba}</p>
+                  {!isTiktok && (
+                    <span className={isShorts
+                      ? "shrink-0 rounded-full bg-white px-2 py-0.5 text-[0.5625rem] font-semibold text-black"
+                      : "shrink-0 rounded-md border border-white/70 px-2 py-0.5 text-[0.5625rem] font-semibold text-white"}>
+                      {isShorts ? "Inscrever-se" : "Seguir"}
+                    </span>
+                  )}
+                </div>
+                {isShorts ? (
+                  /* No Shorts o que aparece é o título do vídeo, não a descrição. */
+                  <p className="text-[0.6875rem] leading-snug text-white line-clamp-2 drop-shadow">{ytTitulo}</p>
+                ) : caption ? (
+                  <LegendaComMais texto={caption} lugar={isTiktok ? "tiktok" : "ig-reels"} sobreVideo
+                    className="pointer-events-auto text-[0.6875rem] leading-snug text-white drop-shadow" />
+                ) : (
+                  <p className="text-[0.6875rem] italic text-white/55">A legenda aparece aqui</p>
+                )}
+                {!isShorts && (
+                  <p className="text-white/70 text-[0.5625rem] mt-1.5 flex items-center gap-1">
+                    <Music2 className="h-2.5 w-2.5 shrink-0" /> <span className="truncate">Áudio original · {arroba}</span>
+                  </p>
+                )}
+              </div>
+            </>
           )}
-
-          {/* Side actions */}
-          <div className="absolute right-2.5 bottom-20 flex flex-col gap-4 items-center z-10 pointer-events-none">
-            {isTiktok && (
-              <div className="flex flex-col items-center gap-0.5">
-                <AvatarCircle size={34} border />
-                <span className="text-white text-[0.5625rem] mt-0.5">+</span>
-              </div>
-            )}
-            <div className="flex flex-col items-center gap-0.5">
-              <Heart className="h-6 w-6 text-white drop-shadow" />
-              <span className="text-white text-[0.5625rem]">{isTiktok ? "98,3k" : isShorts ? "24k" : "1,2k"}</span>
-            </div>
-            <div className="flex flex-col items-center gap-0.5">
-              <MessageCircle className="h-6 w-6 text-white drop-shadow" />
-              <span className="text-white text-[0.5625rem]">{isTiktok ? "1.234" : isShorts ? "482" : "48"}</span>
-            </div>
-            <div className="flex flex-col items-center gap-0.5">
-              {isTiktok ? <Share2 className="h-6 w-6 text-white drop-shadow" /> : <Send className="h-6 w-6 text-white drop-shadow" />}
-              <span className="text-white text-[0.5625rem]">{isTiktok ? "Salvar" : isShorts ? "Salvar" : "Enviar"}</span>
-            </div>
-            {!isTiktok && <Bookmark className="h-6 w-6 text-white drop-shadow" />}
-          </div>
-
-          {/* Bottom text */}
-          <div className="absolute bottom-4 left-3 right-14 z-10 pointer-events-none">
-            {isTiktok && <p className="text-white text-[0.6875rem] font-semibold mb-0.5">@{userHandle}</p>}
-            {(hook || title) && <p className="text-white text-xs font-semibold mb-0.5 line-clamp-2 drop-shadow">{hook || title}</p>}
-            {caption && <p className="text-white/80 text-[0.625rem] line-clamp-2">{caption}</p>}
-            {!isShorts && (
-              <p className="text-white/40 text-[0.5625rem] mt-1 flex items-center gap-1">
-                <Music2 className="h-2.5 w-2.5" /> Som original · {userName}
-              </p>
-            )}
-            {isShorts && <p className="text-white/60 text-[0.625rem] mt-0.5">{userName}</p>}
-          </div>
+          {zonas && <ZonasSeguras rede={variant} />}
         </div>
+        {zonas && (
+          <p className="max-w-[260px] text-center text-[0.6875rem] leading-snug text-muted-foreground">
+            Na parte riscada a tela do {ZONA_SEGURA[variant].nome} passa por cima do vídeo. Deixe texto e rosto na área livre. Medida aproximada.
+          </p>
+        )}
       </div>
     );
   };
@@ -425,11 +507,12 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
           {/* Seletor em pílulas (Walter, 01/09: as abas antigas estavam "muito
               feias perto do sistema"): trilho arredondado, sem linhas duras. */}
           {/* LinkedIn só entra nas abas quando o post é de LinkedIn (25/11/2026). */}
-          <TabsList className={`${semAbasPlataforma ? "hidden" : "grid"} ml-2 mt-2 mb-1 ${platform === "linkedin" ? "grid-cols-4" : "grid-cols-3"} h-8 rounded-xl bg-muted/60 p-0.5 gap-0.5 ${folgaParaFechar ? "mr-12" : "mr-2"}`}>
+          {/* 44px de altura no celular (Walter, 29/12/2026): com 32px o dedo errava a rede. */}
+          <TabsList className={`${semAbasPlataforma ? "hidden" : "grid"} mx-2 mt-2 mb-1.5 ${platform === "linkedin" ? "grid-cols-4" : "grid-cols-3"} h-11 sm:h-8 rounded-xl bg-muted/60 p-0.5 gap-0.5`}>
             {["instagram", "tiktok", "youtube", ...(platform === "linkedin" ? ["linkedin"] : [])].map(p => (
-              <TabsTrigger key={p} value={p} className="font-body text-[0.6875rem] gap-1 rounded-[10px] data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm">
+              <TabsTrigger key={p} value={p} className="h-full font-body text-[0.6875rem] gap-1 rounded-[10px] data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm">
                 <PlatformIcon platform={p} size="sm" />
-                <span className="capitalize">{p === "youtube" ? "YT" : p === "instagram" ? "IG" : p === "linkedin" ? "in" : "TK"}</span>
+                <span>{p === "youtube" ? "YouTube" : p === "instagram" ? "Instagram" : p === "linkedin" ? "LinkedIn" : "TikTok"}</span>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -438,14 +521,35 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
           <TabsContent value="instagram" className="m-0">
             <div className={`mx-2 mb-1.5 grid-cols-2 gap-0.5 rounded-xl bg-muted/40 p-0.5 ${fmtIg ? "hidden" : "grid"}`}>
               {(["feed", "reels"] as const).map(t => (
-                <button key={t} onClick={() => setIgTab(t)}
-                  className={`h-7 rounded-[10px] text-[0.65625rem] font-body font-semibold transition-colors ${igTab === t ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-                  {t === "feed" ? "Feed 4:5" : "Reels / Story"}
+                <button key={t} type="button" onClick={() => setIgTab(t)} aria-pressed={igTab === t}
+                  className={`h-11 sm:h-7 rounded-[10px] text-[0.65625rem] font-body font-semibold transition-colors ${igTab === t ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                  {t === "feed" ? "Feed" : "Reels"}
                 </button>
               ))}
             </div>
 
-            {igTab === "feed" ? (
+            {/* O POST E A GRADE (Walter, 29/12/2026). O perfil é julgado pela grade,
+                que corta em 3:4: a pessoa confere a capa ali antes de aprovar.
+                Story não entra na grade, então só ganha as zonas seguras. */}
+            <div className="mx-2 mb-1.5 flex items-center gap-1.5">
+              {!ehStory && (
+                <div className="grid flex-1 grid-cols-2 gap-0.5 rounded-xl bg-muted/40 p-0.5">
+                  {(["post", "grade"] as const).map(v => (
+                    <button key={v} type="button" onClick={() => setIgVisao(v)} aria-pressed={igVisao === v}
+                      className={`h-11 sm:h-7 rounded-[10px] text-[0.65625rem] font-body font-semibold transition-colors ${igVisao === v ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                      {v === "post" ? "No post" : "Na grade"}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {igTab === "reels" && (ehStory || igVisao === "post") && <div className={ehStory ? "mx-auto" : ""}>{botaoZonas}</div>}
+            </div>
+
+            {igVisao === "grade" && !ehStory ? (
+              <GradeDoPerfil imagem={imagemDaGrade} tipo={igTab === "reels" ? "reels" : isCarousel ? "carrossel" : "foto"}
+                semImagem={mediaType === "video" ? "Sem capa escolhida: o Instagram usa um quadro do vídeo" : "Ainda sem foto ou vídeo"}
+                onErroDaImagem={seImagemFalhar} />
+            ) : igTab === "feed" ? (
               <div>
                 {/* Header */}
                 <div className="flex items-center gap-2 px-3 py-2 bg-card">
@@ -454,25 +558,28 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                       ? <img src={avatarUrl} className="w-full h-full object-cover" alt={userName} loading="lazy" />
                       : <span className="text-xs font-bold text-primary">{initials}</span>}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-foreground truncate">{userName}</p>
-                    <p className="text-[0.625rem] text-muted-foreground">@{userHandle}</p>
-                  </div>
-                  <span className="text-[0.625rem] font-bold text-primary">Seguir</span>
+                  <p className="flex-1 min-w-0 text-xs font-semibold text-foreground truncate">{arroba}</p>
+                  <MoreHorizontal className="h-5 w-5 text-foreground" aria-hidden />
                 </div>
 
                 {/* Media */}
-                <FeedMedia />
+                {feedMedia()}
 
                 {/* Actions & caption */}
                 <div className="px-3 py-2 bg-card">
-                  <div className="flex gap-3 mb-1.5 text-foreground">
+                  {/* Sem "1.234 curtidas" (Walter, 29/12/2026): era número inventado
+                      e cliente lia como dado real, igual ao que saiu do LinkedIn. */}
+                  <div className="relative flex gap-3 mb-1.5 text-foreground" aria-hidden>
                     <Heart className="h-5 w-5" />
                     <MessageCircle className="h-5 w-5" />
                     <Send className="h-5 w-5" />
                     <Bookmark className="h-5 w-5 ml-auto" />
+                    {isCarousel && (
+                      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+                        <PontosDoCarrossel total={carouselSlides.length} atual={slideIdx} />
+                      </div>
+                    )}
                   </div>
-                  <p className="text-[0.625rem] text-muted-foreground mb-1">1.234 curtidas</p>
                   {/* A LEGENDA É A LEGENDA (Walter, 15/09/2026).
                       Aqui era `caption || hook`: com a legenda ainda vazia, a
                       prévia mostrava o GANCHO no lugar dela. No carrossel isso
@@ -482,16 +589,14 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                       olha a prévia e acha que já escreveu.
                       Sem legenda, a prévia mostra que falta escrever. */}
                   {caption ? (
-                    <p className="text-[0.6875rem] text-foreground line-clamp-2">
-                      <span className="font-semibold">{userName}</span>{" "}{caption}
-                    </p>
+                    <LegendaComMais texto={caption} lugar="ig-feed" nome={arroba} className="text-[0.75rem] leading-snug text-foreground" />
                   ) : (
                     <p className="text-[0.6875rem] text-muted-foreground/70 italic">A legenda aparece aqui</p>
                   )}
                 </div>
               </div>
             ) : (
-              <VerticalPreview variant="reels" />
+              vertical(ehStory ? "story" : "reels")
             )}
           </TabsContent>
 
@@ -519,7 +624,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                       <div className="flex items-center justify-between px-3 py-2 text-[0.6875rem] text-white"><span>Documento</span><span>1 / {Math.max(1, nMidias)}</span></div>
                     </div>
                   ) : format !== "texto" ? (
-                    <FeedMedia />
+                    feedMedia()
                   ) : null}
               </MolduraLinkedIn>
             </TabsContent>
@@ -527,15 +632,16 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
 
           {/* TIKTOK */}
           <TabsContent value="tiktok" className="m-0">
-            <VerticalPreview variant="tiktok" />
+            <div className="flex justify-center pt-1">{botaoZonas}</div>
+            {vertical("tiktok")}
           </TabsContent>
 
           {/* YOUTUBE */}
           <TabsContent value="youtube" className="m-0">
             <div className="flex border-b border-border/50 bg-card/50">
               {(["thumbnail", "shorts"] as const).map(t => (
-                <button key={t} onClick={() => setYtTab(t)}
-                  className={`flex-1 py-1.5 text-[0.6875rem] font-body transition-colors ${ytTab === t ? "text-primary border-b-2 border-primary" : "text-muted-foreground"}`}>
+                <button key={t} type="button" onClick={() => setYtTab(t)} aria-pressed={ytTab === t}
+                  className={`flex-1 h-11 sm:h-8 text-[0.6875rem] font-body transition-colors ${ytTab === t ? "text-primary border-b-2 border-primary" : "text-muted-foreground"}`}>
                   {t === "thumbnail" ? "Thumbnail 16:9" : "Shorts"}
                 </button>
               ))}
@@ -623,31 +729,70 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                 )}
               </div>
             ) : (
-              <VerticalPreview variant="shorts" />
+              <>
+                <div className="flex justify-center pt-2">{botaoZonas}</div>
+                {vertical("shorts")}
+              </>
             )}
           </TabsContent>
     </Tabs>
   );
 }
 
-// Wrapper de dialog (mobile / botao "Previa"): mantem a mesma API de antes.
+/* FOLHA DA PRÉVIA (Walter, 29/12/2026). No celular a prévia abria num cartão
+   com overflow-hidden e altura máxima: post de LinkedIn ou de YouTube mais
+   comprido ficava cortado embaixo, sem ter como rolar. Agora é uma folha que
+   sobe de baixo, ocupa a altura da tela respeitando a ilha e a barra do
+   iPhone, rola por dentro e fecha puxando o topo pra baixo, no X ou no Esc.
+   No computador segue um cartão no meio da tela, agora com rolagem. */
 export function PostPreviewModal({ open, onOpenChange, ...rest }: PostPreviewProps) {
+  const folha = useRef<HTMLDivElement>(null);
+  const puxada = useRef<number | null>(null);
+  const moverFolha = (dy: number, solta: boolean) => {
+    const el = folha.current;
+    if (!el) return;
+    el.style.transition = solta ? "transform 180ms ease-out" : "none";
+    el.style.transform = dy > 0 ? `translateY(${dy}px)` : "";
+  };
+  // Só no celular: no computador a folha fica centrada por transform e o arrasto tiraria ela do lugar.
+  const aoTocar = (e: React.TouchEvent) => {
+    puxada.current = window.matchMedia("(max-width: 639px)").matches ? e.touches[0].clientY : null;
+  };
+  const aoPuxar = (e: React.TouchEvent) => {
+    if (puxada.current !== null) moverFolha(e.touches[0].clientY - puxada.current, false);
+  };
+  const aoSoltar = (e: React.TouchEvent) => {
+    if (puxada.current === null) return;
+    const dy = e.changedTouches[0].clientY - puxada.current;
+    puxada.current = null;
+    if (dy > 90) onOpenChange(false);
+    else moverFolha(0, true);
+  };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* O X padrao do DialogContent (absoluto no canto) caia EM CIMA da fila de
           abas IG/TK/YT e parecia um botao perdido (Walter, 04/09). Escondemos o
-          padrao e desenhamos um X redondo com o mesmo alinhamento das abas. */}
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden rounded-3xl border-0 shadow-2xl bg-background [&>button:last-child]:hidden">
-        <div className="relative">
-          <PostPreviewContent {...rest} folgaParaFechar />
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            aria-label="Fechar prévia"
-            className="absolute top-2 right-2 h-8 w-8 rounded-full bg-muted/70 hover:bg-muted text-foreground flex items-center justify-center transition-colors"
-          >
-            <X className="h-4 w-4" strokeWidth={2} />
-          </button>
+          padrao e o X fica no cabecalho da folha, com 44px de area de toque. */}
+      <DialogContent ref={folha} aria-describedby={undefined}
+        className="p-0 gap-0 overflow-hidden border-0 shadow-2xl bg-background [&>button:last-child]:hidden left-0 top-auto bottom-0 translate-x-0 w-full max-w-none h-[calc(100dvh-var(--topo-app)-0.5rem)] max-h-none rounded-t-3xl rounded-b-none data-[state=open]:slide-in-from-bottom-6 sm:left-[50%] sm:top-[50%] sm:bottom-auto sm:translate-x-[-50%] sm:w-[calc(100vw-2rem)] sm:max-w-md sm:h-auto sm:max-h-[88vh] sm:rounded-3xl">
+        <div className="shrink-0 touch-none select-none" onTouchStart={aoTocar} onTouchMove={aoPuxar} onTouchEnd={aoSoltar} onTouchCancel={() => { puxada.current = null; moverFolha(0, true); }}>
+          <span aria-hidden className="mx-auto mt-2 block h-1 w-9 rounded-full bg-muted-foreground/30 sm:hidden" />
+          <div className="flex h-11 items-center pl-4 pr-1">
+            {/* "Prévia" escrito: é uma aproximação, não a tela da rede. */}
+            <DialogTitle className="font-body text-sm font-bold text-foreground">Prévia</DialogTitle>
+            <span className="ml-2 min-w-0 truncate font-body text-[0.6875rem] text-muted-foreground">pode variar um pouco em cada app</span>
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              aria-label="Fechar prévia"
+              className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full text-foreground"
+            >
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-muted/70 transition-colors hover:bg-muted"><X className="h-4 w-4" strokeWidth={2} /></span>
+            </button>
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <PostPreviewContent {...rest} />
         </div>
       </DialogContent>
     </Dialog>

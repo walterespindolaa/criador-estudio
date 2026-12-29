@@ -48,6 +48,8 @@ export const TOM_DA_ROTA: Record<string, Tom> = {
   captacao: "verde",
   hubcria: "amarelo",
   equipe: "lilas",
+  // Walter, 29/12/2026: no menu da social mídia esta tela é lilás, mas a faixa caía no laranja padrão.
+  "conectar-ia": "lilas",
   relatorio: "verde",
   parceria: "amarelo",
   comissoes: "amarelo",

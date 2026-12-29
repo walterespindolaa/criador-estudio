@@ -94,7 +94,13 @@ export const tiktok = {
     const r = await fetch(`${API}/v2/user/info/?fields=open_id,display_name,avatar_url`, { headers: { Authorization: `Bearer ${t.accessToken}` } });
     const j = await r.json().catch(() => null) as Record<string, unknown> | null;
     const u = ((j?.data as Record<string, unknown> | undefined)?.user ?? {}) as Record<string, unknown>;
-    return { ...t, contaId: String(u.open_id ?? t.openId), usuario: (u.display_name as string) ?? null, foto: (u.avatar_url as string) ?? null };
+    // Walter, 29/12/2026: o link "Ver no TikTok" era montado com o nome de
+    // exibição e abria página que não existe. O @ de verdade vem do
+    // creator_info (escopo video.publish, que o Cria já pede). Se a consulta
+    // falhar, fica o nome de exibição só pra mostrar na tela: quem monta o
+    // link (conferirProcessando) busca o @ de novo na hora.
+    const cr = await tiktok.criador(t.accessToken).catch(() => null);
+    return { ...t, contaId: String(u.open_id ?? t.openId), usuario: cr?.usuario ?? (u.display_name as string) ?? null, foto: (u.avatar_url as string) ?? null };
   },
 
   async renovar(refreshToken: string): Promise<TokensDaConexao> {
@@ -119,6 +125,10 @@ export const tiktok = {
 
   async publicar(args: {
     accessToken: string; midiaUrl: string; texto: string; opcoes: Record<string, unknown>; limiteMs: number;
+    /** Chamado logo depois do init, antes de mandar o vídeo: quem publica
+        guarda o publish_id pra uma nova tentativa conferir o status em vez de
+        mandar tudo de novo (Walter, 29/12/2026). */
+    aoIniciar?: (publishId: string, total: number) => Promise<void>;
   }): Promise<ResultadoPublicacao> {
     const o = args.opcoes;
     if (typeof o.privacy_level !== 'string' || !o.privacy_level) {
@@ -133,10 +143,21 @@ export const tiktok = {
     if (!head.ok || !total) throw new ErroRede('Não deu pra ler o tamanho do vídeo. Tenta de novo em alguns minutos.');
     if (total > 4 * 1024 ** 3) throw new ErroRede('O vídeo passa de 4 GB, o limite do TikTok.', true);
 
-    // Pedaços de 10 MB; abaixo de 5 MB vai inteiro. O último absorve o resto.
+    /* CONTA DOS PEDAÇOS (Walter, 29/12/2026). Regra da doc do TikTok (Content
+       Posting API, "Chunk restrictions"): arquivo abaixo de 5 MB vai inteiro,
+       com chunk_size igual ao arquivo; cada pedaço tem de 5 a 64 MB;
+       total_chunk_count = video_size dividido por chunk_size, arredondado pra
+       baixo; o último pedaço leva o resto (pode passar do chunk_size, até
+       128 MB). Antes, vídeo de 5 a 10 MB ia com chunk_size de 10 MB, maior que
+       o próprio arquivo, e o TikTok recusava o init.
+       Agora: se não cabem dois pedaços de 10 MB, o arquivo vai inteiro num
+       pedaço só do tamanho dele (até 20 MB, dentro do limite de 64 MB). Dali
+       pra cima, pedaços de 10 MB e o último com o resto (10 a 20 MB). */
     const MB = 1024 * 1024;
-    const pedaco = total < 5 * MB ? total : 10 * MB;
-    const qtd = Math.max(1, Math.floor(total / pedaco));
+    const PEDACO = 10 * MB;
+    const inteiros = Math.floor(total / PEDACO);
+    const pedaco = inteiros <= 1 ? total : PEDACO;
+    const qtd = inteiros <= 1 ? 1 : inteiros;
 
     const init = await postJson('/v2/post/publish/video/init/', args.accessToken, {
       post_info: {
@@ -154,6 +175,7 @@ export const tiktok = {
     const publishId = String(init.publish_id ?? '');
     const uploadUrl = String(init.upload_url ?? '');
     if (!publishId || !uploadUrl) throw new ErroRede('O TikTok não devolveu o endereço de envio.');
+    await args.aoIniciar?.(publishId, total);
 
     for (let i = 0; i < qtd; i++) {
       if (Date.now() > args.limiteMs) throw new ErroRede('O envio pro TikTok passou do tempo. O Cria tenta de novo.');
@@ -170,6 +192,26 @@ export const tiktok = {
       if (!up.ok && up.status !== 206) throw new ErroRede(`O TikTok recusou o pedaço ${i + 1} de ${qtd} (${up.status}).`);
     }
     return { estado: 'processando', externalId: publishId };
+  },
+
+  /** Situação crua de um envio antigo (Walter, 29/12/2026). Serve pra nova
+      tentativa decidir: já saiu, ainda processa, falhou ou parou no meio do
+      envio (uploaded_bytes menor que o arquivo). null = o TikTok não conhece
+      mais esse publish_id (venceu), então pode mandar de novo. */
+  async consultarEnvio(accessToken: string, publishId: string): Promise<{ status: string; enviados: number | null } | null> {
+    const r = await fetch(`${API}/v2/post/publish/status/fetch/`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json; charset=UTF-8' },
+      body: JSON.stringify({ publish_id: publishId }),
+    });
+    const j = await r.json().catch(() => null) as Record<string, unknown> | null;
+    const codigo = String(((j?.error ?? {}) as { code?: string }).code ?? '');
+    if (codigo === 'invalid_publish_id') return null;
+    const e = erroTikTok(j, 'status');
+    if (e) throw e;
+    if (!r.ok) throw new ErroRede(`TikTok respondeu ${r.status} (status).`);
+    const d = (j?.data ?? {}) as Record<string, unknown>;
+    return { status: String(d.status ?? ''), enviados: typeof d.uploaded_bytes === 'number' ? d.uploaded_bytes : null };
   },
 
   async consultarStatus(accessToken: string, publishId: string, usuario: string | null): Promise<ResultadoPublicacao> {

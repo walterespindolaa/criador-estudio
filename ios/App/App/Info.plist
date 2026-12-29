@@ -41,6 +41,8 @@
 	<string>O Cria usa a câmera pra você gravar vídeo com o Prompter e tirar a foto do story no Montar story.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>O Cria usa o Face ID pra abrir o app sem você digitar a senha.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>O Cria transforma o que você fala em texto pra anotar ideias e preencher sua marca.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>O Cria usa o microfone pra você falar uma ideia e pra gravar vídeo com o Prompter.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
@@ -70,7 +72,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

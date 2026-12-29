@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { irParaConexao } from "@/lib/oauthNativo";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ehAppNativo } from "@/lib/nativo";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { isVideoMedia } from "@/lib/driveMedia";
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   PUBLICAR NO TIKTOK, NO YOUTUBE E NO LINKEDIN (só pro master por enquanto)
+   PUBLICAR NO TIKTOK, NO YOUTUBE E NO LINKEDIN (liberado pra todos)
    TikTok e YouTube em 03/11/2026; LinkedIn perfil pessoal em 25/11/2026
    (Walter: "linkedin vamos implementar já que é rapido").
 
@@ -23,15 +25,27 @@ const sbRpc = supabase.rpc.bind(supabase) as unknown as AnyRpc;
 
 export type RedeNova = "tiktok" | "youtube" | "linkedin";
 export const NOME_REDE: Record<RedeNova, string> = { tiktok: "TikTok", youtube: "YouTube", linkedin: "LinkedIn" };
-// Walter, 25/11/2026: "linkedin acho que ja da pra liberar pra todos".
-// LinkedIn liberado pra todo mundo; YouTube e TikTok seguem só pro master até
-// o Google e o TikTok aprovarem os apps. A mesma regra vale no servidor
-// (podeUsarRede em _shared/redes-publicar.ts) e no banco (migration 20261125000005).
-// YouTube pra todos desde 29/11/2026 (Walter: "ajuste todo fluxo pra liberar para alem do
-// master"; o Google verificou o app).
-// TikTok pra todos desde 24/12/2026 (Walter: "Libera pra todos"; app Live no TikTok
-// desde 23/12/2026). Banco: migration 20261224000001.
+// Redes liberadas pra todo mundo: LinkedIn desde 25/11/2026 (Walter: "linkedin
+// acho que ja da pra liberar pra todos"), YouTube desde 29/11/2026 e TikTok
+// desde 24/12/2026 (Walter: "Libera pra todos"; banco: migration 20261224000001).
+// A mesma lista vale no servidor (podeUsarRede em _shared/redes-publicar.ts).
+// O parâmetro `master` de redeLiberada só decide uma rede nova ainda em teste.
 export const REDES_PRA_TODOS: RedeNova[] = ["linkedin", "youtube", "tiktok"];
+
+/* AUDITORIA DAS REDES (Walter, 29/12/2026). App liberado não é app auditado.
+   São as duas chaves pra virar quando cada auditoria sair, e só aqui:
+
+   TIKTOK_AUDITADO: até o TikTok terminar a auditoria do Content Posting API,
+   ele só aceita post privado vindo do Cria. Com false, a tela só oferece
+   "Só eu" e explica o motivo. Saiu a auditoria: true.
+
+   YOUTUBE_AUDITADO: até o YouTube terminar a auditoria do app (YouTube API
+   Services), ele mantém como privado todo vídeo enviado pela API. Com false,
+   a tela avisa isso e não diz que o vídeo está público. Saiu a auditoria:
+   true aqui E o segredo YOUTUBE_AUDITADO=true na Supabase (o servidor usa o
+   mesmo nome pra acertar o texto do aviso no sino). */
+export const TIKTOK_AUDITADO = false;
+export const YOUTUBE_AUDITADO = false;
 export function redeLiberada(r: RedeNova, master: boolean): boolean {
   return master || REDES_PRA_TODOS.includes(r);
 }
@@ -45,7 +59,24 @@ export type PublicacaoRede = {
   permalink: string | null;
   erro: string | null;
   publicado_em: string | null;
+  updated_at?: string | null;
 };
+
+/* ENVIO QUE PAROU (Walter, 29/12/2026). "Enviando" há mais de 15 minutos quer
+   dizer que a função morreu no meio: o robô retoma sozinho (migration
+   20261229000010) e a tela não pode ficar com os botões presos. Mesmo prazo de
+   redes_travar_publicacao, que já aceita publicar de novo depois dele. */
+const ENVIO_PARADO_MS = 15 * 60_000;
+export function envioParado(pub: PublicacaoRede | null | undefined): boolean {
+  if (pub?.status !== "publicando" || !pub.updated_at) return false;
+  return Date.now() - new Date(pub.updated_at).getTime() > ENVIO_PARADO_MS;
+}
+/** Botões de publicar presos: enviando (ainda vivo), processando ou já publicado. */
+export function publicacaoTravada(pub: PublicacaoRede | null | undefined): boolean {
+  if (!pub) return false;
+  if (pub.status === "publicando") return !envioParado(pub);
+  return pub.status === "processando" || pub.status === "publicado";
+}
 
 export type ConexaoRede = {
   connection_id: string | null;
@@ -116,7 +147,7 @@ export function usePublicacaoRede(postId: string | null | undefined, rede: RedeN
     },
     queryFn: async () => {
       const { data, error } = await sbFrom("post_publicacoes")
-        .select("id, status, titulo, texto, opcoes, permalink, erro, publicado_em")
+        .select("id, status, titulo, texto, opcoes, permalink, erro, publicado_em, updated_at")
         .eq("post_id", postId!).eq("rede", rede).maybeSingle();
       if (error) return null;
       return (data as unknown as PublicacaoRede | null) ?? null;
@@ -142,8 +173,11 @@ export function useCrmDoPost(postId: string | null | undefined, ativo = true) {
 
 export async function conectarRede(rede: RedeNova, crmClientId: string | null) {
   const returnTo = window.location.pathname + window.location.search;
+  /* `nativo`: o servidor devolve no endereço do app de loja em vez do site.
+     `confirma`: este app termina a conexão com a sessão de quem voltou
+     (useVoltaDaConexao). Servidor antigo ignora os dois campos. Walter, 29/12/2026. */
   const { data, error } = await supabase.functions.invoke("redes-oauth", {
-    body: { rede, crm_client_id: crmClientId, return_to: returnTo },
+    body: { rede, crm_client_id: crmClientId, return_to: returnTo, nativo: ehAppNativo(), confirma: true },
   });
   const url = (data as { url?: string } | null)?.url;
   if (error || !url) { toast.error(await erroDaFuncao(error, data)); return; }
@@ -325,29 +359,93 @@ export function estadoConexaoRede(c: { provider: RedeNova; token_expires_at: str
   return { vencida, perto, dias, venceEm: c.token_expires_at };
 }
 
-/** Volta do login da rede (?rede=...&conexao=...): avisa, recarrega as
-    conexões e limpa a URL. Recarrega de novo 1,5 s depois porque a volta pode
-    chegar antes de a conexão gravada aparecer pra leitura (Walter, 25/11/2026:
-    "tive que dar um f5 para ele mostrar"). */
+/* Recarrega as conexões agora e de novo 1,5 s depois, porque a volta pode
+   chegar antes de a conexão gravada aparecer pra leitura (Walter, 25/11/2026:
+   "tive que dar um f5 para ele mostrar"). */
+function recarregarConexoes(qc: QueryClient): () => void {
+  const recarregar = () => {
+    for (const k of ["redes-conexoes-proprias", "rede-conexao", "rede-vencimento", "tiktok-criador"]) {
+      void qc.invalidateQueries({ queryKey: [k] });
+    }
+  };
+  recarregar();
+  const t = window.setTimeout(recarregar, 1500);
+  return () => window.clearTimeout(t);
+}
+
+function avisarConexao(rede: string | null, ok: boolean, motivo: string | null) {
+  if (ok) toast.success(`${NOME_REDE[rede as RedeNova] ?? "Rede"} conectado.`);
+  else toast.error(`Não deu pra conectar: ${motivo || "tente de novo"}`);
+}
+
+/** Resultado pronto na URL (?rede=...&conexao=ok|erro): avisa, recarrega as
+    conexões e limpa a URL. Lê a URL de verdade (window.location), então quem
+    chegar depois não avisa de novo. "confirmar" não é resultado: é o pedido
+    que o useVoltaDaConexao ainda vai terminar. */
+function tratarResultadoDaConexao(qc: QueryClient): (() => void) | undefined {
+  const q = new URLSearchParams(window.location.search);
+  const r = q.get("rede"); const c = q.get("conexao");
+  if (!r || (c !== "ok" && c !== "erro")) return undefined;
+  avisarConexao(r, c === "ok", q.get("m"));
+  q.delete("rede"); q.delete("conexao"); q.delete("m");
+  window.history.replaceState(window.history.state, "", window.location.pathname + (q.toString() ? `?${q}` : ""));
+  return recarregarConexoes(qc);
+}
+
+/** Volta do login da rede nas telas que mostram as conexões. */
 export function useVoltaDoLoginDaRede() {
   const qc = useQueryClient();
+  useEffect(() => tratarResultadoDaConexao(qc), [qc]);
+}
+
+/* A VOLTA DA CONEXÃO, EM QUALQUER TELA (Walter, 29/12/2026). Fica montado uma
+   vez só, no topo do app (VoltaDoApp), porque a volta do login pode cair numa
+   tela que não mostra conexões (ex.: o post que estava aberto numa janela).
+
+   1. TERMINA A CONEXÃO. A rede devolve o code pro servidor, mas quem volta não
+      leva o login do Cria junto. O servidor então só repassa o code pra cá
+      (?conexao=confirmar&cc=...&ct=..., ou ?igc=1 no Instagram) e este app
+      confirma com a sessão de quem está logado. Se a conta logada não é a que
+      pediu a conexão, o servidor recusa: ninguém liga a rede de outra pessoa
+      na própria conta mandando um link de login pra ela.
+   2. AVISA O RESULTADO também quando a volta chega por dentro do app de loja
+      (troca de rota sem recarregar, que não acorda o useVoltaDoLoginDaRede).
+   Instagram: no fim a tela abre de novo com ?ig=connected ou ?ig=error, que é
+   o que Insights, cliente e onboarding já sabem ler. */
+const confirmando = new Set<string>();
+export function useVoltaDaConexao() {
+  const qc = useQueryClient();
+  const { pathname, search } = useLocation();
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    const r = q.get("rede"); const c = q.get("conexao");
-    if (!r || !c) return;
-    if (c === "ok") toast.success(`${NOME_REDE[r as RedeNova] ?? "Rede"} conectado.`);
-    else toast.error(`Não deu pra conectar: ${q.get("m") ?? "tente de novo"}`);
-    q.delete("rede"); q.delete("conexao"); q.delete("m");
-    window.history.replaceState(null, "", window.location.pathname + (q.toString() ? `?${q}` : ""));
-    const recarregar = () => {
-      for (const k of ["redes-conexoes-proprias", "rede-conexao", "rede-vencimento", "tiktok-criador"]) {
-        void qc.invalidateQueries({ queryKey: [k] });
+    const code = q.get("cc"); const state = q.get("ct");
+    const rede = q.get("rede");
+    const daRede = !!rede && q.get("conexao") === "confirmar";
+    const doInstagram = q.get("igc") === "1";
+    if (!daRede && !doInstagram) return tratarResultadoDaConexao(qc);
+    if (!code || !state || confirmando.has(state)) return;
+    confirmando.add(state);
+    const caminho = window.location.pathname;
+    // Tira o code da URL já: não fica no histórico nem vai junto num print.
+    for (const k of ["cc", "ct", "igc", "rede", "conexao", "m"]) q.delete(k);
+    const limpa = caminho + (q.toString() ? `?${q}` : "");
+    window.history.replaceState(window.history.state, "", limpa);
+    void (async () => {
+      const { data, error } = await supabase.functions.invoke(doInstagram ? "instagram-oauth" : "redes-oauth", {
+        body: { acao: "confirmar", code, state },
+      });
+      const ok = !error && (data as { ok?: boolean } | null)?.ok === true;
+      const motivo = ok ? null : await erroDaFuncao(error, data);
+      if (doInstagram) {
+        q.set("ig", ok ? "connected" : "error");
+        if (motivo) q.set("m", motivo.slice(0, 160));
+        window.location.replace(`${caminho}?${q}`);
+        return;
       }
-    };
-    recarregar();
-    const t = window.setTimeout(recarregar, 1500);
-    return () => window.clearTimeout(t);
-  }, [qc]);
+      avisarConexao(rede, ok, motivo);
+      recarregarConexoes(qc);
+    })();
+  }, [qc, pathname, search]);
 }
 
 /** O que o painel do YouTube mostra em "Vai junto": lido do post salvo (25/11/2026). */

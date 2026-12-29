@@ -42,7 +42,18 @@ export function NotificationToggle() {
   const iphoneNaAba = ehIOS() && !estaInstalado();
 
   // App de loja: avisos pelo próprio aparelho, não pelo push da web.
-  if (ehAppNativo()) return <AvisosDoApp />;
+  /* Walter, 29/12/2026: dentro do app não dava pra escolher o que chega. A tela
+     parava no cartão da permissão e nunca mostrava as categorias, e é
+     justamente no app que o push do sino chega (APNs). As preferências são as
+     mesmas do site (profiles.notification_prefs), lidas pelo mesmo gatilho. */
+  if (ehAppNativo()) {
+    return (
+      <div className="space-y-2.5">
+        <AvisosDoApp />
+        <NotificationPrefs />
+      </div>
+    );
+  }
 
   if (iphoneNaAba) {
     return (
@@ -89,7 +100,7 @@ export function NotificationToggle() {
         } else if (r.reason === "unsupported") {
           toast.error("Este navegador não suporta notificações.");
         } else if (r.reason === "sw_timeout") {
-          toast.error("O app demorou pra responder. Feche e abra de novo, e tente outra vez.");
+          toast.error("O app demorou pra responder. Fecha, abre de novo e tenta outra vez.");
         } else {
           // O motivo técnico agora aparece: sem ele, "não foi possível" não
           // dava pra investigar nem aqui nem no suporte.

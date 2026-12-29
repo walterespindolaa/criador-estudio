@@ -23,7 +23,11 @@ export type ResultadoPublicacao = {
 };
 
 class ErroIg extends Error {
-  constructor(msg: string, public tokenMorto = false, public definitivo = false) { super(msg); }
+  /* `limite` (Walter, 29/12/2026): 'chamadas' = o app do Cria fez chamadas
+     demais em pouco tempo (vale pra todo mundo, zera em cerca de 1 hora);
+     'publicacoes' = ESTA conta já publicou o máximo do dia pela API (janela de
+     24 horas). Cada um pede uma espera diferente antes de tentar de novo. */
+  constructor(msg: string, public tokenMorto = false, public definitivo = false, public limite: null | 'chamadas' | 'publicacoes' = null) { super(msg); }
 }
 
 // Traduz o erro da Meta pro que a pessoa consegue resolver.
@@ -33,7 +37,20 @@ function traduzir(err: Record<string, unknown> | undefined, contexto: string): E
   const msg = String(err?.error_user_msg ?? err?.message ?? 'erro desconhecido');
   if (code === 190) return new ErroIg('A conexão com o Instagram venceu. Reconecte o Instagram no Cria e tente de novo.', true, true);
   if (code === 10 || code === 200) return new ErroIg('O Instagram não deu permissão de publicar pra esta conta. Reconecte e aceite "publicar conteúdo".', true, true);
-  if (code === 4 || code === 9 || sub === 2207042) return new ErroIg('Limite do Instagram atingido (até 100 publicações por dia pela API). Tente mais tarde.');
+  /* LIMITES SEPARADOS (Walter, 29/12/2026). Antes o código 4 (chamadas demais
+     do app), o código 9 e o subcódigo 2207042 (limite de publicações da conta)
+     viravam a mesma frase, "100 por dia", mesmo quando a conta não tinha
+     publicado nada. Agora cada um diz o que é, e o código bruto vai pro log
+     pra dar pra conferir depois. As duas frases começam com "Limite do
+     Instagram" de propósito: criarComExtras usa esse começo pra não engolir
+     o erro. */
+  console.error('[ig-publicar] erro da Meta', JSON.stringify({ contexto, code, sub, type: err?.type ?? null, fbtrace_id: err?.fbtrace_id ?? null, msg: String(err?.message ?? '').slice(0, 300) }));
+  if (sub === 2207042) {
+    return new ErroIg('Limite do Instagram atingido: esta conta já publicou o máximo que o Instagram aceita pela API em 24 horas. O Cria tenta de novo mais tarde.', false, false, 'publicacoes');
+  }
+  if (code === 4 || code === 17 || code === 32 || code === 613) {
+    return new ErroIg('Limite do Instagram atingido: muitas chamadas em pouco tempo. Não é o limite de posts da sua conta. O Cria espera cerca de 1 hora e tenta de novo.', false, false, 'chamadas');
+  }
   if (sub === 2207026) return new ErroIg('O formato do vídeo não foi aceito pelo Instagram. Exporte em MP4 (H.264) e troque o vídeo.', false, true);
   if (sub === 2207004 || sub === 2207052 || code === 9004) return new ErroIg('O Instagram não conseguiu baixar a mídia. Clique em Checar mídia e tente de novo.');
   if (sub === 2207009) return new ErroIg('A proporção da imagem não é aceita pelo Instagram (de 4:5 a 1.91:1).', false, true);
@@ -64,6 +81,78 @@ async function esperarContainer(id: string, token: string, ateMs: number): Promi
     await new Promise((res) => setTimeout(res, 4000));
   }
   return false;
+}
+
+/* CONFERE SE O POST JÁ SAIU ANTES DE REPETIR (Walter, 29/12/2026).
+   No perfil do Vetor o media_publish devolveu erro ("limite") em 15, 17, 21,
+   22, 23, 24 e 29/12, mas o post tinha saído. O robô tentou de novo aos 10 e
+   aos 20 minutos e o mesmo post foi pro ar até 3 vezes. A causa do erro na
+   Meta não está provada, então a regra agora é: erro no media_publish não
+   prova que não saiu. Olha o contêiner e os últimos itens do perfil.
+     'sim'     saiu: fecha como publicado (com id e link quando acha).
+     'nao'     provado que não saiu: pode tentar de novo.
+     'incerto' não deu pra saber: para, sem repetir. */
+type Conferencia = { saiu: 'sim' | 'nao' | 'incerto'; mediaId?: string | null; permalink?: string | null; quando?: string | null; motivo: string };
+
+const normLegenda = (t: string) => t.replace(/\s+/g, ' ').trim().slice(0, 120);
+
+async function conferirSeSaiu(
+  admin: SupabaseClient, postId: string, igUser: string, token: string, containerId: string | null,
+  caption: string, ehStory: boolean, desdeMs: number, janelaCurta: boolean,
+): Promise<Conferencia> {
+  /* O status do contêiner NÃO decide sozinho: conferido no Vetor em
+     29/12/2026, o contêiner dizia ERROR e o post estava no ar. Quem manda é
+     o que aparece no perfil; o status só ajuda quando diz PUBLISHED. */
+  let status: string | null = 'SEM_CONTEINER';
+  if (containerId) {
+    try {
+      const c = await chamar('GET', containerId, { fields: 'status_code' }, token, 'Conferindo se saiu');
+      status = String(c.status_code ?? '') || null;
+    } catch { status = null; }
+  }
+
+  type Item = { id: string; caption?: string; timestamp?: string; permalink?: string };
+  let itens: Item[] | null = null;
+  try {
+    const r = ehStory
+      ? await chamar('GET', `${igUser}/stories`, { fields: 'id,timestamp,permalink', limit: '25' }, token, 'Conferindo se saiu')
+      : await chamar('GET', `${igUser}/media`, { fields: 'id,caption,timestamp,permalink', limit: '25' }, token, 'Conferindo se saiu');
+    itens = ((r.data as Item[] | undefined) ?? []).filter((i) => i?.id);
+  } catch { itens = null; }
+
+  let candidatos: Item[] = [];
+  if (itens) {
+    // Mídia que já é de OUTRO post do Cria não conta (dois posts com a mesma legenda).
+    const ids = itens.map((i) => String(i.id));
+    let deOutros = new Set<string>();
+    if (ids.length) {
+      const { data: donos, error } = await admin.from('posts').select('ig_media_id').in('ig_media_id', ids).neq('id', postId);
+      if (error) itens = null;
+      else deOutros = new Set(((donos ?? []) as Array<{ ig_media_id: string | null }>).map((d) => String(d.ig_media_id)));
+    }
+    if (itens) {
+      const alvo = normLegenda(caption);
+      candidatos = itens.filter((i) => {
+        if (deOutros.has(String(i.id))) return false;
+        const t = i.timestamp ? Date.parse(i.timestamp) : NaN;
+        if (!Number.isFinite(t) || t < desdeMs) return false;
+        // Story e post sem legenda: só o horário identifica, e só vale na
+        // conferência logo depois do erro (janela de poucos minutos).
+        if (ehStory || !alvo) return janelaCurta;
+        return normLegenda(String(i.caption ?? '')) === alvo;
+      }).sort((x, y) => Date.parse(String(y.timestamp)) - Date.parse(String(x.timestamp)));
+    }
+  }
+  const achado = candidatos[0] ?? null;
+  const log = (r: Conferencia) => {
+    console.error('[ig-publicar] conferência antes de repetir', JSON.stringify({ postId, containerId, status, itens: itens?.length ?? null, candidatos: candidatos.length, saiu: r.saiu, mediaId: r.mediaId ?? null }));
+    return r;
+  };
+
+  if (achado) return log({ saiu: 'sim', mediaId: String(achado.id), permalink: achado.permalink ?? null, quando: achado.timestamp ?? null, motivo: 'achou no perfil' });
+  if (status === 'PUBLISHED') return log({ saiu: 'sim', mediaId: null, permalink: null, quando: null, motivo: 'contêiner publicado' });
+  if (itens === null) return log({ saiu: 'incerto', motivo: 'não deu pra consultar o perfil no Instagram' });
+  return log({ saiu: 'nao', motivo: `contêiner ${status}, nada no perfil` });
 }
 
 function validarLegenda(caption: string): string | null {
@@ -270,7 +359,7 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
   }
 
   const { data: post } = await admin.from('posts')
-    .select('id, user_id, title, caption, format, external_client_id, approval_status, auto_publish, publish_attempts, ig_container_id, publish_by, publish_sem_aprovacao_motivo, ig_opcoes')
+    .select('id, user_id, title, caption, format, external_client_id, approval_status, auto_publish, publish_attempts, ig_container_id, publish_by, publish_sem_aprovacao_motivo, ig_opcoes, publish_error')
     .eq('id', postId).maybeSingle();
   const p = post as Record<string, unknown> | null;
   // Mídia ou vídeo ainda processando não é erro: se o post está agendado
@@ -288,8 +377,10 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
     await admin.from('posts').update({
       publish_status: volta ? 'na_fila' : 'erro',
       publish_error: e.message,
-      // Espera crescente entre tentativas do robô: 10, 20 min.
-      ...(volta ? { publicar_em: new Date(Date.now() + tentativas * 10 * 60_000).toISOString() } : {}),
+      // Espera crescente entre tentativas do robô: 10, 20 min. Limite da Meta
+      // pede mais (Walter, 29/12/2026): 1 hora pras chamadas do app, 3 horas
+      // pro limite de publicações da conta. Tentar antes só bate no mesmo muro.
+      ...(volta ? { publicar_em: new Date(Date.now() + (e.limite === 'chamadas' ? 60 : e.limite === 'publicacoes' ? 180 : tentativas * 10) * 60_000).toISOString() } : {}),
     } as never).eq('id', postId);
     if (e.tokenMorto) {
       const { data: c } = await admin.rpc('ig_conexao_do_post', { _post_id: postId, _actor: actor });
@@ -340,7 +431,7 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
     // Cota de 24 h da conta (a Meta recusa no media_publish; melhor saber antes).
     const cota = await lerCota(igUser, token);
     if (cota && cota.total > 0 && cota.usado >= cota.total) {
-      throw new ErroIg(`Esta conta já publicou ${cota.usado} de ${cota.total} posts pela API nas últimas 24 horas. O Cria tenta de novo mais tarde.`);
+      throw new ErroIg(`Esta conta já publicou ${cota.usado} de ${cota.total} posts pela API nas últimas 24 horas. O Cria tenta de novo mais tarde.`, false, false, 'publicacoes');
     }
     // O que a Meta deixou de fora ao criar (collab ou marcação recusados).
     const avisos: string[] = [];
@@ -348,8 +439,44 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
     // alguma no meio da publicação, não publica a versão velha (Walter 18/11).
     const midiasNoInicio = await assinaturaMidias(admin, postId);
 
+    // Fecha o post como publicado nos DOIS sistemas de status (criador e Cria Post).
+    const fecharPublicado = async (mediaId: string | null, permalink: string | null, quando: string | null): Promise<ResultadoPublicacao> => {
+      const agora = quando && Number.isFinite(Date.parse(quando)) ? new Date(Date.parse(quando)).toISOString() : new Date().toISOString();
+      await admin.from('posts').update({
+        publish_status: 'publicado', publish_error: null, ig_media_id: mediaId, ig_permalink: permalink,
+        publish_aviso: avisos.length ? avisos.join(' ') : null,
+        ig_container_id: null, published_at: agora, status: 'publicado',
+        ...(p.external_client_id ? { approval_status: 'postado' } : {}),
+      } as never).eq('id', postId);
+      // Aviso de "saiu agora" (Walter 18/11/2026): post agendado sai sem ninguém
+      // online, e a primeira hora é a que mais pesa no alcance. Tipo próprio
+      // (post_saiu): não se junta com outros avisos e não conta no teto de push.
+      // Protegido: aviso que falha não pode virar "erro" e fazer o robô repetir.
+      try { await avisarPostSaiu(admin, p, avisados, avisos, permalink ?? linkPost); } catch (e) { console.error('[ig-publicar] aviso de saiu', String(e)); }
+      // Vídeo do Drive copiado pro Bunny só pra publicar: apaga a cópia.
+      await limparCopiasBunny(admin, postId);
+      return { estado: 'publicado', mensagem: 'Publicado no Instagram.', permalink };
+    };
+    // Não deu pra saber se saiu: para aqui, sem voltar pra fila (Walter, 29/12/2026).
+    const pararSemRepetir = async (): Promise<ResultadoPublicacao> => {
+      const msg = 'O Instagram devolveu erro e não deu pra confirmar se o post saiu. O Cria parou pra não publicar repetido. Confira o perfil: se não saiu, publique de novo.';
+      await admin.from('posts').update({ publish_status: 'erro', publish_error: msg } as never).eq('id', postId);
+      await avisar(admin, avisados, 'Confira se o post saiu no Instagram', `"${String(p.title ?? 'Post').slice(0, 60)}": ${msg}`, linkPost);
+      return { estado: 'erro', mensagem: msg };
+    };
+    const ehStoryDoPost = normalizarFormato(String(p.format ?? '')) === 'story';
+
     // Contêiner de uma tentativa anterior (vídeo que demorou): continua dele.
     let containerId = (p.ig_container_id as string | null) ?? null;
+    /* Antes de repetir (Walter, 29/12/2026): se a tentativa anterior terminou
+       em erro de verdade (não em "ainda processando"), confere se o post já
+       está no perfil. Janela de 48 h, só por legenda igual. */
+    const erroAnterior = String(p.publish_error ?? '');
+    if (erroAnterior && !/processando/i.test(erroAnterior) && Number(p.publish_attempts ?? 0) >= 1) {
+      const conf = await conferirSeSaiu(admin, postId, igUser, token, containerId, caption, ehStoryDoPost, Date.now() - 48 * 3600_000, false);
+      if (conf.saiu === 'sim') return await fecharPublicado(conf.mediaId ?? null, conf.permalink ?? null, conf.quando ?? null);
+      if (conf.saiu === 'incerto') return await pararSemRepetir();
+    }
     if (containerId) {
       try {
         const pronto = await esperarContainer(containerId, token, Math.min(limite, Date.now() + 20_000));
@@ -473,7 +600,23 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
     }
 
     // Publica.
-    const pub = await chamar('POST', `${igUser}/media_publish`, { creation_id: containerId! }, token, 'Publicando');
+    const antesDePublicar = Date.now();
+    let pub: Record<string, unknown>;
+    try {
+      pub = await chamar('POST', `${igUser}/media_publish`, { creation_id: containerId! }, token, 'Publicando');
+    } catch (ePub) {
+      // Erro aqui não prova que não saiu (Walter, 29/12/2026): confere antes
+      // de deixar o robô repetir. Espera um pouco, o perfil demora a mostrar.
+      // No Vetor o post apareceu até 30 s depois do pedido: olha 3 vezes.
+      let conf: Conferencia = { saiu: 'nao', motivo: '' };
+      for (let k = 0; k < 3 && conf.saiu === 'nao'; k++) {
+        await new Promise((res) => setTimeout(res, k === 0 ? 6000 : 12000));
+        conf = await conferirSeSaiu(admin, postId, igUser, token, containerId!, caption, ehStoryDoPost, antesDePublicar - 90_000, true);
+      }
+      if (conf.saiu === 'sim') return await fecharPublicado(conf.mediaId ?? null, conf.permalink ?? null, conf.quando ?? null);
+      if (conf.saiu === 'incerto') return await pararSemRepetir();
+      throw ePub;
+    }
     const mediaId = String(pub.id);
     // Saiu, mas a Meta deixou algo de fora (config_issue): vira aviso no card.
     const ci = String(pub.config_issue ?? '');
@@ -486,26 +629,7 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
       permalink = (info.permalink as string) ?? null;
     } catch { /* o post saiu; o link é só conforto */ }
 
-    // Marca publicado nos DOIS sistemas de status (criador e Cria Post).
-    const agora = new Date().toISOString();
-    await admin.from('posts').update({
-      publish_status: 'publicado', publish_error: null, ig_media_id: mediaId, ig_permalink: permalink,
-      publish_aviso: avisos.length ? avisos.join(' ') : null,
-      ig_container_id: null, published_at: agora, status: 'publicado',
-      ...(p.external_client_id ? { approval_status: 'postado' } : {}),
-    } as never).eq('id', postId);
-
-    // Aviso de "saiu agora" (Walter 18/11/2026): post agendado sai sem ninguém
-    // online, e a primeira hora é a que mais pesa no alcance. O aviso chama
-    // quem cuida do perfil pra compartilhar no story e responder comentários.
-    // Tipo próprio (post_saiu): não se junta com outros avisos e não conta no
-    // teto diário de push, senão o segundo post do dia chegaria calado.
-    await avisarPostSaiu(admin, p, avisados, avisos, permalink ?? linkPost);
-
-    // Vídeo do Drive copiado pro Bunny só pra publicar: apaga a cópia.
-    await limparCopiasBunny(admin, postId);
-
-    return { estado: 'publicado', mensagem: 'Publicado no Instagram.', permalink };
+    return await fecharPublicado(mediaId, permalink, null);
   } catch (e) {
     let err = e instanceof ErroIg ? e : new ErroIg(e instanceof Error ? e.message : String(e));
     // Vídeo original recusado (04/11/2026): troca pela versão do Bunny e

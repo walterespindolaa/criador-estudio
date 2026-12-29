@@ -8,17 +8,17 @@ import {
 import { usePosts } from "@/hooks/usePosts";
 import { useProfile } from "@/hooks/useProfile";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { useCreateFinRecord } from "@/hooks/useFinance";
-import { useModules } from "@/hooks/useModules";
+import { useCollabAcoes } from "@/hooks/useCollabAcoes";
+import { brlReais } from "@/lib/money";
+import { isRefLink, parseRefLinks, refLinkHref } from "@/lib/refLinks";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { STATUS_OPTIONS } from "@/lib/constants";
-import { hojeBR } from "@/lib/date-br";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { PreviaWhatsApp } from "@/components/shared/PreviaWhatsApp";
-import { Carimbo, Clipe, MAO, STATUS_PILULA, brl, dataCurta, diasAte, linhaDaProposta } from "./collabsVisual";
+import { Carimbo, Clipe, MAO, STATUS_PILULA, dataCurta, diasAte, linhaDaProposta } from "./collabsVisual";
 import { origemPublica } from "@/lib/nativo";
 
 /* O CONTRATO DA COLLAB (Walter, 06/11/2026, mockup aprovado). Tocar na pasta
@@ -57,13 +57,15 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
   onArquivar: (c: CollabWithDeliverables) => void;
   onClose: () => void;
 }) {
-  const { createDeliverable, togglePublished, deleteDeliverable, updateDeliverable, updateCollab, generateProposal } = useCollabs();
+  const { createDeliverable, togglePublished, deleteDeliverable, updateDeliverable, generateProposal } = useCollabs();
+  const { mover, receber, temCaixa: hasCaixa } = useCollabAcoes();
   const { posts } = usePosts();
   const { profile } = useProfile();
-  const { modules } = useModules();
-  const createFin = useCreateFinRecord();
   const { isOutraConta } = useActiveProfile();
-  const hasCaixa = modules.some((m) => m.code === "financeiro" && m.status === "active");
+  /* Walter, 29/12/2026: o link do briefing ia cru pro href; colado sem
+     "https://" abria uma página do próprio Cria que não existe. Passa pelos
+     helpers de link (um por linha, então cabe briefing e contrato). */
+  const linksBriefing = parseRefLinks(c.briefing_url).filter(isRefLink);
   const pixKey = isOutraConta ? null : ((profile as { pix_key?: string | null } | null)?.pix_key ?? null);
   const [novo, setNovo] = useState("");
   const [verNotas, setVerNotas] = useState(false);
@@ -84,20 +86,6 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
     { collabId: c.id, brand: c.brand, validUntil: c.proposal_valid_until, terms: c.proposal_terms },
     { onSuccess: (token) => { navigator.clipboard?.writeText(`${origemPublica()}/proposta/${token}`).catch(() => {}); } },
   );
-  const recebido = async () => {
-    updateCollab.mutate({ id: c.id, status: "pago" });
-    if (hasCaixa && (c.value ?? 0) > 0) {
-      try {
-        await createFin.mutateAsync({
-          type: "entrada", context: "pf", category: "Collabs",
-          description: `Publi · ${c.brand}`, amount: c.value ?? 0,
-          status: "pago", payment_method: "Pix", date: hojeBR(),
-        });
-        toast.success("Recebido. Lançado no Cria Caixa.");
-      } catch { /* o lançamento falhou, mas o status já foi marcado */ }
-    }
-  };
-
   return (
     <div className="relative px-5 pt-6 pb-[max(20px,env(safe-area-inset-bottom))] sm:pt-8">
       <Clipe className="right-14 -top-1 sm:top-1" />
@@ -116,7 +104,7 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
       <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
         <div>
           <p className="text-[0.6875rem] font-body text-muted-foreground">Cachê</p>
-          <p className="text-[0.875rem] font-body font-bold text-foreground tabular-nums">{brl(c.value)}</p>
+          <p className="text-[0.875rem] font-body font-bold text-foreground tabular-nums">{c.value != null ? brlReais(c.value) : "a definir"}</p>
         </div>
         <div>
           <p className="text-[0.6875rem] font-body text-muted-foreground">Prazo</p>
@@ -127,12 +115,13 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
       </div>
       {c.objective && <p className="mt-2 text-[0.78125rem] font-body text-muted-foreground"><span className="font-semibold text-foreground">Objetivo:</span> {c.objective}</p>}
 
-      {/* Mover de coluna (no celular não tem arrastar) */}
-      <div className="mt-3 flex flex-wrap gap-1.5">
+      {/* Mover de etapa em um toque. Walter, 29/12/2026: eram pílulas de 20px de
+          altura, difíceis de acertar com o dedo; agora têm 44px e rolam pro lado. */}
+      <div className="-mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {COLLAB_STATUSES.map((s) => (
-          <button key={s} type="button" onClick={() => s !== c.status && updateCollab.mutate({ id: c.id, status: s as CollabStatus })}
-            className={cn("rounded-md px-2 py-0.5 text-[0.6875rem] font-body font-bold border-[1.5px] transition-colors",
-              s === c.status ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
+          <button key={s} type="button" onClick={() => mover(c, s as CollabStatus)}
+            className={cn("h-11 shrink-0 rounded-2xl px-3.5 text-[0.8125rem] font-body font-extrabold border-[1.5px] text-[#1d1b18] transition-opacity",
+              s === c.status ? "border-foreground" : "border-transparent opacity-60 hover:opacity-100")}
             style={{ background: STATUS_PILULA[s] }} aria-pressed={s === c.status}>
             {COLLAB_STATUS_LABEL[s]}
           </button>
@@ -150,11 +139,14 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
             const coluna = post ? COLUNA_DO_POST[post.status] ?? post.status : null;
             return (
               <li key={d.id} className="flex items-center gap-2.5 py-2">
+                {/* O quadradinho tem 20px, mas a área de toque é de 44px. */}
                 <button type="button" onClick={() => togglePublished.mutate({ id: d.id, published: !d.published })}
                   aria-label={d.published ? "Desmarcar publicado" : "Marcar como publicado"}
-                  className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-[4px] border border-border transition-colors",
+                  className="-my-3 -ml-3 -mr-2 grid h-11 w-11 shrink-0 place-items-center">
+                  <span className={cn("grid h-5 w-5 place-items-center rounded-[4px] border border-border transition-colors",
                     d.published && "bg-[#00A652] border-[#00A652] text-white")}>
-                  {d.published && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                    {d.published && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                  </span>
                 </button>
                 <span className={cn("min-w-0 flex-1 truncate text-[0.84375rem] font-body", d.published && "line-through text-muted-foreground")}>{d.label}</span>
                 <LigarPost
@@ -162,7 +154,7 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
                   posts={posts.map((p) => ({ id: p.id, titulo: p.title, coluna: COLUNA_DO_POST[p.status] ?? p.status, cor: COR_COLUNA[p.status] ?? "#eee" }))}
                   onEscolher={(postId) => updateDeliverable.mutate({ id: d.id, post_id: postId })}
                 />
-                <button type="button" onClick={() => deleteDeliverable.mutate(d.id)} className="shrink-0 text-muted-foreground/60 hover:text-[#D93A12]" aria-label="Tirar entregável">
+                <button type="button" onClick={() => deleteDeliverable.mutate(d.id)} className="-my-3 -mr-3 grid h-11 w-9 shrink-0 place-items-center text-muted-foreground/60 hover:text-[#D93A12]" aria-label="Tirar entregável">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </li>
@@ -196,7 +188,7 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
         </div>
         <div className="w-[104px] shrink-0 border-l-2 border-dashed border-foreground bg-[#FFF6C9] p-3 text-center flex flex-col items-center justify-center">
           <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-[#3d3000]">Valor</p>
-          <p className="font-display font-extrabold text-[0.9375rem] leading-tight text-foreground tabular-nums">{c.value != null ? brl(c.value).replace(",00", "") : "a definir"}</p>
+          <p className="font-display font-extrabold text-[0.9375rem] leading-tight text-foreground tabular-nums">{c.value != null ? brlReais(c.value) : "a definir"}</p>
         </div>
       </div>
       {c.proposal_token && <div className="mt-2"><PreviaWhatsApp url={proposalUrl} /></div>}
@@ -218,11 +210,11 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
               ? <Carimbo cor="#00A652">pago {dataCurta(c.updated_at.slice(0, 10))}</Carimbo>
               : <Carimbo>a receber</Carimbo>}
           </span>
-          <span className="text-[0.84375rem] font-body font-bold tabular-nums text-foreground">{brl(c.value)}</span>
+          <span className="text-[0.84375rem] font-body font-bold tabular-nums text-foreground">{c.value != null ? brlReais(c.value) : "a definir"}</span>
         </div>
         {c.status !== "pago" && (
           <>
-            <button type="button" onClick={() => void recebido()} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#00A652] px-4 py-2 text-[0.8125rem] font-body font-bold text-white">
+            <button type="button" onClick={() => void receber(c)} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#00A652] px-4 text-[0.8125rem] font-body font-bold text-white">
               <Wallet className="h-4 w-4" /> Marcar como recebido
             </button>
             <p className="mt-1.5 text-center text-[0.6875rem] font-body text-muted-foreground">
@@ -239,15 +231,15 @@ function Conteudo({ c, onEditar, onArquivar, onClose }: {
 
       {/* Rodapé */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {c.briefing_url && (
-          <a href={c.briefing_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border border-border px-3.5 py-1.5 text-[0.75rem] font-body font-bold">
-            Briefing <ExternalLink className="h-3 w-3" />
+        {linksBriefing.map((l, i) => (
+          <a key={l + i} href={refLinkHref(l)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-1 rounded-full border border-border px-3.5 text-[0.75rem] font-body font-bold">
+            {linksBriefing.length > 1 ? `Briefing ${i + 1}` : "Briefing"} <ExternalLink className="h-3 w-3" />
           </a>
-        )}
-        <button type="button" onClick={() => (c.notes ? setVerNotas((v) => !v) : onEditar(c))} className="rounded-full border border-border px-3.5 py-1.5 text-[0.75rem] font-body font-bold">
+        ))}
+        <button type="button" onClick={() => (c.notes ? setVerNotas((v) => !v) : onEditar(c))} className="h-11 rounded-full border border-border px-3.5 text-[0.75rem] font-body font-bold">
           {c.notes ? (verNotas ? "Esconder notas" : "Notas") : "Escrever notas"}
         </button>
-        <button type="button" onClick={() => { onArquivar(c); onClose(); }} className="ml-auto inline-flex items-center gap-1 rounded-full border border-border px-3.5 py-1.5 text-[0.75rem] font-body font-bold">
+        <button type="button" onClick={() => { onArquivar(c); onClose(); }} className="ml-auto inline-flex h-11 items-center gap-1 rounded-full border border-border px-3.5 text-[0.75rem] font-body font-bold">
           {c.archived ? <><ArchiveRestore className="h-3.5 w-3.5" /> Restaurar</> : <><Archive className="h-3.5 w-3.5" /> Arquivar</>}
         </button>
       </div>

@@ -4,6 +4,7 @@ import { callAIContextBuilder } from "@/lib/ai/claude";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { toast } from "sonner";
 import { storyDaIA, type StoryIA, type TipoStory } from "@/lib/storyRoteiro";
+import { erroDaIA } from "@/lib/erroDaIA";
 
 type AnyTable = (table: string) => ReturnType<typeof supabase.from>;
 const sbFrom = supabase.from.bind(supabase) as unknown as AnyTable;
@@ -235,7 +236,7 @@ export function useGenerateStoryPlan() {
     onError: (e) => {
       const m = e instanceof Error ? e.message : "";
       console.error("story plan generate failed:", e);
-      toast.error(m && !/non-2xx/i.test(m) ? m : "Não consegui gerar o plano agora. Tente de novo.");
+      toast.error(erroDaIA(m, "Não consegui gerar o plano agora. Tente de novo.", "Montar a semana com a Cria IA é do plano Studio."));
     },
   });
 }
@@ -376,9 +377,11 @@ export function useGerarStoriesPrevia() {
         return { date: params.datas[i], slot_time: horario, title: x.title, script: x.script, format: x.format, tipo: x.tipo };
       }).sort((a, b) => (a.date + (a.slot_time ?? "")).localeCompare(b.date + (b.slot_time ?? "")));
     },
+    /* Walter, 29/12/2026 (lapidada): o aviso mostrava o código do erro
+       ("quota_exceeded", "rate_limited") quando a cota do mês acabava ou a IA
+       demorava. Agora o código vira frase (lib/erroDaIA.ts). */
     onError: (e) => {
-      const m = e instanceof Error ? e.message : "";
-      toast.error(/upgrade/i.test(m) ? "Montar a semana com a Cria IA é do plano Studio." : m && !/non-2xx/i.test(m) ? m : "Não consegui montar agora. Tente de novo.");
+      toast.error(erroDaIA(e, "Não consegui montar agora. Tente de novo.", "Montar a semana com a Cria IA é do plano Studio."));
     },
   });
 }

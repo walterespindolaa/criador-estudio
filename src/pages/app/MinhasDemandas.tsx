@@ -108,7 +108,8 @@ const SeloImpedimento = ({ motivo }: { motivo: string }) => (
 
 const EstadoPill = ({ s }: { s: CardDaFila["producao_status"] }) => (
   <span className={cn("shrink-0 text-[0.75rem] font-bold px-3 py-1.5 rounded-full",
-    s === "aguardando" && "bg-foreground text-background",
+    // Walter, 29/12/2026: "Novo" saiu do preto pro laranja, sem selecionado preto na tela.
+    s === "aguardando" && "bg-[#EA4918] text-white",
     s === "em_producao" && "bg-blue-100 text-blue-700",
     s === "ajuste" && "bg-violet-100 text-violet-700",
     s === "entregue" && "bg-green-100 text-green-700")}>
@@ -194,7 +195,7 @@ function FaixaDoDia({ nome, total, atrasadas, venceHoje, fazendo, emAjuste, entr
           <span className="absolute inset-0 grid place-items-center text-center leading-none">
             <span>
               <span className="block font-display font-extrabold text-base sm:text-xl text-foreground">{emDia}/{total}</span>
-              <span className="block text-[0.59375rem] sm:text-[0.625rem] font-body font-bold text-muted-foreground mt-0.5">em dia</span>
+              <span className="block text-[0.6875rem] font-body font-bold text-muted-foreground mt-0.5">em dia</span>
             </span>
           </span>
         </div>
@@ -204,7 +205,7 @@ function FaixaDoDia({ nome, total, atrasadas, venceHoje, fazendo, emAjuste, entr
           <div key={b.l}
             className={cn("rounded-[18px] p-2.5 sm:p-3 flex items-center gap-2.5 sm:gap-3 transition-all",
               b.alerta && b.v > 0
-                ? "bg-card border-[1.5px] border-red-300/80 dark:border-red-500/40 shadow-[0_6px_18px_-10px_rgba(234,73,24,0.55)]"
+                ? "bg-card border border-red-300/80 dark:border-red-500/40 shadow-[0_6px_18px_-10px_rgba(234,73,24,0.55)]"
                 : "bg-white/75 dark:bg-white/5 border border-white/90 dark:border-white/10 backdrop-blur-sm",
               b.v === 0 && "opacity-60")}>
             <span className={cn("h-9 w-9 sm:h-10 sm:w-10 rounded-[13px] grid place-items-center shrink-0", b.fundo)}>
@@ -507,7 +508,7 @@ function SemanaDoParceiro({ fila, hoje, aoAbrir }: {
                     : c.producao_status === "ajuste" ? "bg-violet-50 border-violet-500"
                     : c.producao_status === "em_producao" ? "bg-blue-50 border-blue-500"
                     : "bg-orange-50 border-orange-500")}>
-                  {c.urgente && <span className="block text-[0.625rem] font-extrabold uppercase tracking-wide text-red-700">Urgente</span>}
+                  {c.urgente && <span className="block text-[0.6875rem] font-extrabold uppercase tracking-wide text-red-700">Urgente</span>}
                   <span className="block font-bold truncate">{c.titulo || "Sem título"}</span>
                   <span className="block text-[0.6875rem] text-muted-foreground truncate mt-0.5">{c.cliente_nome}</span>
                 </button>
@@ -767,7 +768,7 @@ function QuadroDoParceiro({ fila, hoje, aoAbrir, papel }: {
         <p className="flex items-center gap-2 px-1 pb-2">
           <span className="w-2 h-2 rounded-full bg-blue-500" />
           <span className="font-display font-bold text-[0.8125rem]">Fazendo</span>
-          <span className="text-[0.53125rem] font-bold uppercase tracking-wide bg-blue-600 text-white rounded-full px-2 py-0.5">suas etapas</span>
+          <span className="text-[0.6875rem] font-bold uppercase tracking-wide bg-blue-600 text-white rounded-full px-2 py-0.5">suas etapas</span>
           <button type="button" onClick={() => setEditandoEtapas(true)}
             className="ml-auto inline-flex items-center gap-1 text-[0.6875rem] font-bold text-blue-800 hover:text-blue-900">
             <Pencil className="h-3 w-3" /> Editar etapas
@@ -849,7 +850,7 @@ function QuadroDoParceiro({ fila, hoje, aoAbrir, papel }: {
                 {e.cliente_nome} · ✓ {new Date(e.entregue_em).toLocaleDateString("pt-BR")}
               </span>
               {acompEntregues?.get(e.post_id)?.cliente_decisao === "aprovado" && (
-                <span className="inline-block mt-1.5 text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">Cliente aprovou</span>
+                <span className="inline-block mt-1.5 text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">Cliente aprovou</span>
               )}
             </button>
           ))}
@@ -911,7 +912,7 @@ function CartaoQuadro({ c, hoje, meta, onOpen }: {
             <span className="shrink-0">⏸</span>
             <span className="truncate">{c.impedimento}</span>
           </span>
-          <span className="text-[0.625rem] text-amber-600 font-semibold shrink-0">Agência avisada</span>
+          <span className="text-[0.6875rem] text-amber-600 font-semibold shrink-0">Agência avisada</span>
         </span>
       )}
       <span className="flex items-center gap-1.5 mt-1.5 flex-wrap">
@@ -943,7 +944,7 @@ function CartaoQuadro({ c, hoje, meta, onOpen }: {
               <div className="flex flex-wrap gap-1">
                 {["Aguardando fotos da cliente", "Aguardando briefing", "Aguardando aprovação de copy"].map((sug) => (
                   <button key={sug} type="button" onClick={() => setMotivoPausa(sug)}
-                    className={cn("text-[0.65625rem] font-body font-bold px-2 py-0.5 rounded-full border transition-colors",
+                    className={cn("text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full border transition-colors",
                       motivoPausa === sug ? "bg-amber-700 text-white border-amber-700" : "bg-card text-amber-900 border-amber-200")}>
                     {sug}
                   </button>
@@ -1299,7 +1300,7 @@ function MesDoParceiro({ fila, hoje, aoAbrir }: {
                   {c.titulo || c.cliente_nome || "Card"}
                 </button>
               ))}
-              {doDia.length > 3 && <p className="text-[0.53125rem] font-bold text-muted-foreground px-1">+{doDia.length - 3}</p>}
+              {doDia.length > 3 && <p className="text-[0.6875rem] font-bold text-muted-foreground px-1">+{doDia.length - 3}</p>}
             </div>
           );
         })}

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { abrirPaginaDoSite } from "@/lib/oauthNativo";
 import { compraPorFora, ehAppNativo } from "@/lib/nativo";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Check, ArrowLeft, Shield, UserCircle, ShieldCheck } from "lucide-react";
+import { Check, ArrowLeft, UserCircle, ShieldCheck, RefreshCw, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useProfile } from "@/hooks/useProfile";
@@ -22,13 +23,14 @@ import { PlanComparison } from "@/components/shared/PlanComparison";
 import { BgShapes } from "@/components/BgShapes";
 import { track, newEventId } from "@/lib/metaPixel";
 import { lerIndicacao } from "@/lib/indicacao";
+import { tomVars, type Tom } from "@/lib/visualCriador";
 
 export default function Assinar() {
   const navigate = useNavigate();
   const { data: souParceiro } = useSouParceiro();
   const { status } = useSubscription();
   const { profile } = useProfile();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { openPortal, isLoading: portalLoading } = useManageSubscription();
   const [searchParams] = useSearchParams();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
@@ -66,17 +68,51 @@ export default function Assinar() {
   const semLojaNoApp = ehAppNativo() && !pelaLoja;
   const [produtosLoja, setProdutosLoja] = useState<{ id: string; preco: string }[] | null>(null);
   const [restaurando, setRestaurando] = useState(false);
-  useEffect(() => {
+  const carregarLoja = useCallback(() => {
     if (!pelaLoja) return;
-    void (pelaApple ? produtosApple() : produtosGoogle()).then(setProdutosLoja).catch(() => setProdutosLoja([]));
+    setProdutosLoja(null);
+    void (pelaApple ? produtosApple() : produtosGoogle()).then(setProdutosLoja).catch((e) => {
+      console.error("[assinar] produtos da loja", e);
+      setProdutosLoja([]);
+    });
   }, [pelaLoja, pelaApple]);
+  useEffect(() => { carregarLoja(); }, [carregarLoja]);
   const planosVisiveis = pelaLoja ? PLANS.filter((p) => !!PRODUTO_LOJA[p.id]) : PLANS;
-  const precoDe = (plan: (typeof PLANS)[number]) =>
-    pelaLoja ? produtosLoja?.find((x) => x.id === PRODUTO_LOJA[plan.id])?.preco ?? plan.price : plan.price;
+  /* PREÇO DA LOJA OU NENHUM (Walter, 29/12/2026). Dentro do app de loja o preço
+     que vale é o que a loja devolve (pode ser outro, em outra moeda). Antes,
+     sem resposta da loja, a tela mostrava o preço do site e deixava o botão
+     ligado: a pessoa via um valor e a loja cobrava outro, ou a compra falhava.
+     Agora, sem os produtos, o preço some e o botão avisa e oferece tentar de novo. */
+  const precoDe = (plan: (typeof PLANS)[number]): string | null =>
+    pelaLoja ? produtosLoja?.find((x) => x.id === PRODUTO_LOJA[plan.id])?.preco ?? null : plan.price;
+  const lojaCarregando = pelaLoja && produtosLoja === null;
+  const lojaFora = pelaLoja && produtosLoja !== null && !planosVisiveis.some((p) => !!precoDe(p));
   const { profile: perfilAtivo } = useActiveProfile();
   const isExpired = ehMeuPerfil
     ? !!perfilAtivo && deriveTier(perfilAtivo) === "none"
     : status === "trial_expired" || status === "blocked";
+
+  /* O QUE ELA JÁ FEZ (29/12/2026). O fim do teste dizia só "seu período
+     encerrou". Agora mostra o que está guardado: quantas ideias e quantos posts.
+     Duas contagens sem trazer linha nenhuma (head), só quando o teste acabou. */
+  const contaDosNumeros = ehMeuPerfil ? activeAccountId : user?.id;
+  const { data: guardado } = useQuery({
+    queryKey: ["assinar-guardado", contaDosNumeros],
+    enabled: isExpired && !!contaDosNumeros,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const [i, p] = await Promise.all([
+        supabase.from("ideas").select("id", { count: "exact", head: true }).eq("user_id", contaDosNumeros!),
+        supabase.from("posts").select("id", { count: "exact", head: true }).eq("user_id", contaDosNumeros!).is("deleted_at", null),
+      ]);
+      return { ideias: i.count ?? 0, posts: p.count ?? 0 };
+    },
+  });
+  const [saindo, setSaindo] = useState(false);
+  const sair = async () => {
+    setSaindo(true);
+    try { await signOut(); } finally { navigate("/login", { replace: true }); }
+  };
 
   // ONDE A PESSOA ESTÁ HOJE. Sem isto a página é um cardápio pra estranho: ela
   // mostrava "Assinar cria Pro" pra quem JÁ É Pro. Uma página de upgrade que não
@@ -258,7 +294,10 @@ export default function Assinar() {
       }
       if (r === "pendente") toast(`A compra está esperando aprovação. Assim que ${pelaApple ? "a Apple" : "a Google"} confirmar, o plano libera sozinho.`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não deu pra concluir a compra.");
+      // As frases de lib/compraApple e compraGoogle já são pra pessoa; o resto vai pro console.
+      console.error("[assinar] compra pela loja", e);
+      const frase = e instanceof Error && /[áéíóúãõç]| o Cria | plano /i.test(e.message) ? e.message : "";
+      toast.error(frase || "Não deu pra concluir a compra. Tente de novo em instantes.");
     }
     setLoadingPlan(null);
   };
@@ -327,8 +366,10 @@ export default function Assinar() {
           if (body?.error) detail = String(body.error);
         }
       } catch { /* ignore */ }
-      console.error(e);
-      toast.error(`Checkout: ${detail}`);
+      /* O detalhe técnico ("Edge Function returned a non-2xx...") ia cru pra
+         tela (29/12/2026). Agora fica no console e a pessoa lê o que fazer. */
+      console.error("[assinar] checkout", detail, e);
+      toast.error("Não deu pra abrir o pagamento agora. Confira a internet e tente de novo.");
       setLoadingPlan(null);
     }
   };
@@ -337,7 +378,9 @@ export default function Assinar() {
      cor própria (azul, cor do tema, preto), o verbo em letra de mão e o Pro
      sobe com selo. A lógica de destaque, plano atual e texto do botão é a
      mesma de antes, só saiu do map pra servir o computador e o celular. */
-  const TINTA = "hsl(var(--foreground))"; // tinta acompanha o modo escuro (29/11/2026)
+  /* VISUAL LIMPO (Walter, 29/12/2026): saíram a borda preta grossa, a sombra
+     dura e o cabeçalho preto do Studio. Cada plano tem um tom (lib/visualCriador)
+     e o cartão é o padrão do app: canto 22, borda fina. */
   const infoPlano = (plan: (typeof PLANS)[number]) => {
     const isLoading = loadingPlan === plan.id;
     // Qualquer checkout em andamento trava todos os botões (evita 2 sessões Stripe).
@@ -353,6 +396,10 @@ export default function Assinar() {
     // O texto do botão muda com ONDE a pessoa está.
     const textoBotao = atual
       ? "Você já está aqui"
+      : lojaFora
+        ? "Não deu pra falar com a loja. Tente de novo."
+      : lojaCarregando
+        ? `Falando com a ${nomeLoja}...`
       : semLojaNoApp
         ? "Assinatura pelo site"
       : isLoading
@@ -366,69 +413,74 @@ export default function Assinar() {
               : `Assinar ${plan.name}`;
     return { isLoading, anyLoading, veioPor, atual, abaixo, destaque, curto, textoBotao };
   };
-  const estiloPlano = (id: PlanId) =>
-    id === "essencial"
-      ? { cab: "bg-[#C9DAFF] text-[#1D1B18]", verbo: "text-foreground", marca: "bg-[#C9DAFF]" }
-      : id === "pro"
-        ? { cab: "bg-primary text-primary-foreground", verbo: "text-primary-foreground", marca: "bg-primary/25" }
-        : { cab: "bg-foreground text-background", verbo: "text-[#FFCF03]", marca: "bg-[#FFCF03]" };
+  const TOM_DO_PLANO: Record<PlanId, Tom> = { essencial: "azul", pro: "laranja", studio: "lilas" };
+  const semCompra = (i: ReturnType<typeof infoPlano>) => i.anyLoading || i.atual || assinaForaDoApp || semLojaNoApp || lojaFora || lojaCarregando;
   const classeBotao = (plan: (typeof PLANS)[number]) => {
     const i = infoPlano(plan);
     return cn(
-      "w-full rounded-full border-2 px-5 py-3 font-body text-[0.9375rem] font-extrabold transition-transform active:translate-y-[1px] disabled:opacity-60",
+      "min-h-12 w-full rounded-full px-5 py-3 font-body text-[0.9375rem] font-extrabold leading-tight transition-transform active:translate-y-[1px] disabled:opacity-60",
       i.atual
-        ? "bg-card text-foreground pointer-events-none opacity-70"
+        ? "border border-border bg-card text-foreground pointer-events-none opacity-70"
         : i.destaque
           ? "bg-primary text-primary-foreground"
-          : plan.id === "studio" && !i.abaixo
-            ? "bg-foreground text-background"
-            : "bg-card text-foreground",
+          : "border border-border bg-card text-foreground",
     );
   };
+  // Sem resposta da loja: um botão pra tentar de novo, logo abaixo do de assinar.
+  const tentarLoja = lojaFora && (
+    <button type="button" onClick={carregarLoja}
+      className="mt-2 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-[0.875rem] font-body font-semibold text-primary">
+      <RefreshCw className="h-4 w-4" /> Tentar de novo
+    </button>
+  );
   const destacadoId = (planosVisiveis.find((p) => infoPlano(p).destaque) ?? planosVisiveis.find((p) => p.highlighted) ?? planosVisiveis[0]).id;
   const celId: PlanId = planoCel && planosVisiveis.some((p) => p.id === planoCel) ? planoCel : destacadoId;
   const renderCartao = (plan: (typeof PLANS)[number], noCelular = false) => {
     const i = infoPlano(plan);
-    const e = estiloPlano(plan.id);
+    const preco = precoDe(plan);
     return (
       <div
         key={plan.id}
         className={cn(
-          "relative rounded-3xl border-2 bg-card flex flex-col",
+          "relative flex flex-col rounded-[22px] border bg-card",
+          i.destaque ? "border-primary" : "border-border",
           !noCelular && i.destaque && "md:-translate-y-3",
           i.abaixo && "opacity-60",
         )}
-        style={{ borderColor: TINTA }}
+        style={tomVars(TOM_DO_PLANO[plan.id])}
       >
         {(i.atual || i.destaque) && (
-          <div
-            className={cn(
-              "absolute -top-7 -right-3 z-10 grid h-[88px] w-[88px] rotate-12 place-items-center rounded-full border-2 text-center font-display text-[0.8125rem] font-extrabold leading-none",
-              i.atual ? "bg-emerald-500 text-white" : "bg-[#FFCF03] text-[#1D1B18]",
-            )}
-            style={{ borderColor: TINTA }}
+          <span
+            className={cn("tom-forte absolute -top-3 right-4 z-10 rounded-full px-3 py-1 text-[0.6875rem] font-body font-extrabold uppercase tracking-wider")}
+            style={tomVars(i.atual ? "verde" : "amarelo")}
           >
-            {i.atual ? (<span>seu plano<br />hoje</span>) : i.veioPor ? (<span>é este<br />que você<br />quer</span>) : (<span>mais<br />escolhido</span>)}
-          </div>
+            {i.atual ? "seu plano hoje" : i.veioPor ? "é este que você quer" : "mais escolhido"}
+          </span>
         )}
-        <div className={cn("rounded-t-[22px] border-b-2 px-5 pb-4 pt-5 pr-20", e.cab)} style={{ borderColor: TINTA }}>
+        <div className="tom-claro rounded-t-[21px] px-5 pb-4 pt-5">
           {/* O VERBO do degrau: a pessoa compra uma mudança, não uma lista. */}
-          <p className={cn("text-[1.75rem] leading-none", e.verbo)} style={{ fontFamily: "'Caveat', cursive", fontWeight: 700 }}>{plan.verbo}</p>
-          <h2 className="mt-1 font-display text-[1.375rem] font-extrabold leading-tight">{plan.name}</h2>
-          <p className="mt-0.5 text-[0.8125rem] font-body leading-snug opacity-85">{plan.tagline}</p>
+          <p className="text-[1.75rem] leading-none" style={{ fontFamily: "'Caveat', cursive", fontWeight: 700 }}>{plan.verbo}</p>
+          <h2 className="mt-1 font-display text-[1.375rem] font-extrabold leading-tight text-foreground">{plan.name}</h2>
+          <p className="mt-0.5 text-[0.8125rem] font-body leading-snug text-foreground/80">{plan.tagline}</p>
         </div>
         <div className="px-5 pt-4">
-          <div className="flex items-end gap-1 whitespace-nowrap">
-            <span className="font-display text-[2.375rem] font-extrabold leading-none text-foreground">{precoDe(plan)}</span>
-            <span className="mb-1 font-body text-sm text-muted-foreground">/mês</span>
-          </div>
+          {preco ? (
+            <div className="flex items-end gap-1 whitespace-nowrap">
+              <span className="font-display text-[2.375rem] font-extrabold leading-none text-foreground">{preco}</span>
+              <span className="mb-1 font-body text-sm text-muted-foreground">/mês</span>
+            </div>
+          ) : (
+            <p className="min-h-[2.375rem] text-[0.8125rem] font-body leading-snug text-muted-foreground">
+              {lojaCarregando ? `Buscando o preço na ${nomeLoja}...` : `O preço aparece quando a ${nomeLoja} responder.`}
+            </p>
+          )}
           {podeTestar && <p className="mt-1 text-xs font-body text-muted-foreground">a partir de {dataCobranca}</p>}
         </div>
         <ul className="flex-1 space-y-2.5 px-5 pb-2 pt-4">
           {plan.features.map((feat, k) => (
             <li key={feat} className={cn("flex items-start gap-2.5 text-sm font-body text-foreground", k === 0 && plan.id !== "essencial" && "font-bold")}>
-              <span className={cn("mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border-2", e.marca)} style={{ borderColor: TINTA }}>
-                <Check className="h-3 w-3 text-foreground" strokeWidth={3} />
+              <span className="tom-claro mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md">
+                <Check className="h-3 w-3" strokeWidth={3} />
               </span>
               {feat}
             </li>
@@ -436,21 +488,19 @@ export default function Assinar() {
         </ul>
         {!noCelular && (
           <div className="px-5 pb-5 pt-3">
-            <button
-              type="button"
-              className={classeBotao(plan)}
-              style={{ borderColor: TINTA }}
-              onClick={() => handleSubscribe(plan.id)}
-              disabled={i.anyLoading || i.atual || assinaForaDoApp || semLojaNoApp}
-            >
+            <button type="button" className={classeBotao(plan)} onClick={() => handleSubscribe(plan.id)} disabled={semCompra(i)}>
               {i.textoBotao}
             </button>
+            {tentarLoja}
           </div>
         )}
         {noCelular && <div className="h-4" />}
       </div>
     );
   };
+
+  const fimDoTeste = isExpired && !podeTestar;
+  const NOTA = "w-full max-w-3xl mb-3 rounded-[22px] border border-border bg-card px-4 py-3 text-left text-[0.8125rem] font-body leading-relaxed text-foreground";
 
   return (
     <div className="relative">
@@ -482,21 +532,48 @@ export default function Assinar() {
           Repaginado (07/11/2026): selo "Planos" amarelo, frase grande com o
           grifo amarelo atrás de "o processo". */}
       <div className="relative w-full max-w-6xl px-2 pb-2 pt-2 mb-4 text-center">
-        <span className="inline-block -rotate-2 rounded-full border-2 bg-[#FFCF03] px-3 py-0.5 text-[0.6875rem] font-body font-extrabold uppercase tracking-wider text-[#1D1B18]" style={{ borderColor: "#1D1B18" }}>
+        <span className="tom-forte inline-block rounded-full px-3 py-1 text-[0.6875rem] font-body font-extrabold uppercase tracking-wider" style={tomVars("amarelo")}>
           Planos
         </span>
-        <h1 className="mt-3 font-display text-[1.75rem] sm:text-[2.5rem] font-extrabold leading-[1.02] tracking-tight text-foreground">
-          Todo mundo tem as ideias.
-          <br />
-          <span className="relative inline-block text-primary">
-            <span className="absolute inset-x-0 bottom-1 -z-0 h-2.5 rounded bg-[#FFCF03]/80" aria-hidden />
-            <span className="relative">Quase ninguém tem o processo.</span>
-          </span>
-        </h1>
-        <p className="mx-auto mt-2 max-w-xl text-sm sm:text-[0.9375rem] font-body leading-relaxed text-muted-foreground">
-          Escolha até onde você quer que o Cria vá com você: organizar a bagunça,
-          escrever junto, ou fazer por você.
-        </p>
+        {fimDoTeste ? (
+          /* FIM DO TESTE (Walter, 29/12/2026). Sem selo vermelho e sem "encerrou":
+             primeiro o que importa pra ela (nada se perdeu), depois a escolha. */
+          <>
+            <h1 className="mt-3 font-display text-[1.75rem] sm:text-[2.5rem] font-extrabold leading-[1.05] tracking-tight text-foreground">
+              Seu teste acabou.
+              <br />
+              <span className="text-primary">Tudo o que você criou está guardado.</span>
+            </h1>
+            {guardado && guardado.ideias + guardado.posts > 0 && (
+              <div className="mx-auto mt-4 grid max-w-xs grid-cols-2 gap-2.5">
+                <div className="tom-claro rounded-[22px] px-3 py-3" style={tomVars("amarelo")}>
+                  <p className="font-display text-[1.75rem] font-extrabold leading-none">{guardado.ideias}</p>
+                  <p className="mt-1 text-[0.8125rem] font-body font-semibold">{guardado.ideias === 1 ? "ideia" : "ideias"}</p>
+                </div>
+                <div className="tom-claro rounded-[22px] px-3 py-3" style={tomVars("azul")}>
+                  <p className="font-display text-[1.75rem] font-extrabold leading-none">{guardado.posts}</p>
+                  <p className="mt-1 text-[0.8125rem] font-body font-semibold">{guardado.posts === 1 ? "post" : "posts"}</p>
+                </div>
+              </div>
+            )}
+            <p className="mx-auto mt-3 max-w-xl text-sm sm:text-[0.9375rem] font-body leading-relaxed text-muted-foreground">
+              Escolha um plano pra continuar de onde parou.
+              {!pelaLoja && !semLojaNoApp && " Cartão de crédito, cancela quando quiser."}
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="mt-3 font-display text-[1.75rem] sm:text-[2.5rem] font-extrabold leading-[1.02] tracking-tight text-foreground">
+              Todo mundo tem as ideias.
+              <br />
+              <span className="text-primary">Quase ninguém tem o processo.</span>
+            </h1>
+            <p className="mx-auto mt-2 max-w-xl text-sm sm:text-[0.9375rem] font-body leading-relaxed text-muted-foreground">
+              Escolha até onde você quer que o Cria vá com você: organizar a bagunça,
+              escrever junto, ou fazer por você.
+            </p>
+          </>
+        )}
       </div>
 
       {ehMeuPerfil && (
@@ -516,11 +593,8 @@ export default function Assinar() {
       )}
 
       {(podeTestar || guardaDias) && (
-        <div
-          className="w-full max-w-3xl mb-3 flex flex-col sm:flex-row overflow-hidden rounded-2xl border-2 bg-card text-left"
-          style={{ borderColor: "#1D1B18" }}
-        >
-          <div className="flex sm:flex-col items-center justify-center gap-2 sm:gap-0 bg-[#00A652] px-5 py-2.5 sm:py-3 text-white border-b-2 sm:border-b-0 sm:border-r-2 border-dashed" style={{ borderColor: "#1D1B18" }}>
+        <div className="w-full max-w-3xl mb-3 flex flex-col sm:flex-row overflow-hidden rounded-[22px] border border-border bg-card text-left" style={tomVars("verde")}>
+          <div className="tom-forte flex sm:flex-col items-center justify-center gap-2 sm:gap-0 px-5 py-2.5 sm:py-3">
             <span className="font-display text-2xl sm:text-[1.875rem] font-extrabold leading-none">7 dias</span>
             <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wider">grátis</span>
           </div>
@@ -542,34 +616,22 @@ export default function Assinar() {
 
       {/* App de loja: teste do Cria correndo e a loja cobra no dia (proposta de 26/11/2026). */}
       {testeCorrendoApple && !assinaForaDoApp && (
-        <p className="w-full max-w-3xl mb-3 rounded-2xl border-2 bg-white px-4 py-3 text-left text-[13.5px] font-body leading-relaxed text-[#1D1B18] shadow-[2px_2px_0_#1D1B18]" style={{ borderColor: "#1D1B18" }}>
+        <p className={NOTA}>
           Seus 7 dias grátis vão até <b>{dataFimTeste}</b>. Se assinar agora pelo {pelaApple ? "iPhone, a Apple" : "Android, a Google"} cobra a partir de hoje.
           Dá pra esperar o fim do teste: o Cria avisa.
         </p>
       )}
       {semLojaNoApp && (
-        <p className="w-full max-w-3xl mb-3 rounded-2xl border-2 bg-white px-4 py-3 text-left text-[13.5px] font-body leading-relaxed text-[#1D1B18] shadow-[2px_2px_0_#1D1B18]" style={{ borderColor: "#1D1B18" }}>
+        <p className={NOTA}>
           {pf?.stripe_subscription_id
             ? "Sua assinatura foi feita no site do Cria e continua valendo aqui."
             : "Por enquanto a assinatura não é feita pelo app do Android. Assine no site do Cria com esta mesma conta e o plano vale aqui na hora."}
         </p>
       )}
       {assinaForaDoApp && (
-        <p className="w-full max-w-3xl mb-3 rounded-2xl border-2 bg-white px-4 py-3 text-left text-[13.5px] font-body leading-relaxed text-[#1D1B18] shadow-[2px_2px_0_#1D1B18]" style={{ borderColor: "#1D1B18" }}>
+        <p className={NOTA}>
           Sua assinatura foi feita fora do app e continua valendo aqui. Não precisa assinar de novo.
         </p>
-      )}
-
-      {isExpired && !podeTestar && (
-        <div className="mb-8 text-center">
-          <div className="inline-flex items-center gap-2 bg-red-500/10 text-red-500 border border-red-500/20 rounded-full px-4 py-1.5 text-sm font-body font-medium mb-3">
-            <Shield className="h-4 w-4" />
-            Seu período de teste encerrou
-          </div>
-          <p className="text-muted-foreground text-sm font-body max-w-sm">
-            Para continuar acessando o cria, escolha um plano abaixo.
-          </p>
-        </div>
       )}
 
       {isSelfSubscribeFlow && (
@@ -596,14 +658,14 @@ export default function Assinar() {
       {/* CELULAR: régua com um plano aberto por vez, os outros dois em mini
           cartões e o botão de assinar preso no rodapé. */}
       <div className="md:hidden w-full">
-        <div className="mb-8 flex rounded-full border-2 bg-card p-1" style={{ borderColor: "#1D1B18" }}>
+        <div className="mb-6 flex rounded-full border border-border bg-card p-1">
           {planosVisiveis.map((plan) => (
             <button
               key={plan.id}
               type="button"
               onClick={() => setPlanoCel(plan.id)}
               className={cn(
-                "flex-1 rounded-full py-1.5 font-display text-sm font-extrabold transition-colors",
+                "h-11 flex-1 rounded-full font-display text-sm font-extrabold transition-colors",
                 celId === plan.id ? "bg-primary text-primary-foreground" : "text-foreground",
               )}
             >
@@ -618,11 +680,10 @@ export default function Assinar() {
               key={plan.id}
               type="button"
               onClick={() => setPlanoCel(plan.id)}
-              className="flex-1 rounded-2xl border-2 bg-card px-3 py-2 text-left"
-              style={{ borderColor: "#1D1B18" }}
+              className="min-h-11 flex-1 rounded-[22px] border border-border bg-card px-3 py-2.5 text-left"
             >
               <span className="block font-display text-sm font-extrabold text-foreground">{plan.name.replace("cria ", "")}</span>
-              <span className="block text-xs font-body text-muted-foreground">{precoDe(plan)} · {plan.verbo.toLowerCase()}</span>
+              <span className="block text-xs font-body text-muted-foreground">{[precoDe(plan), plan.verbo.toLowerCase()].filter(Boolean).join(" · ")}</span>
             </button>
           ))}
         </div>
@@ -630,15 +691,10 @@ export default function Assinar() {
           const i = infoPlano(plan);
           return (
             <div key={plan.id} className="sticky z-30 mt-4 bottom-[calc(84px+env(safe-area-inset-bottom,0px))]">
-              <button
-                type="button"
-                className={classeBotao(plan)}
-                style={{ borderColor: "#1D1B18" }}
-                onClick={() => handleSubscribe(plan.id)}
-                disabled={i.anyLoading || i.atual || assinaForaDoApp || semLojaNoApp}
-              >
-                {i.atual || i.isLoading ? i.textoBotao : `${i.textoBotao} · ${precoDe(plan)}`}
+              <button type="button" className={cn(classeBotao(plan), "shadow-[0_6px_20px_rgba(0,0,0,0.10)]")} onClick={() => handleSubscribe(plan.id)} disabled={semCompra(i)}>
+                {i.atual || i.isLoading || !precoDe(plan) ? i.textoBotao : `${i.textoBotao} · ${precoDe(plan)}`}
               </button>
+              {tentarLoja && <div className="rounded-full bg-card">{tentarLoja}</div>}
             </div>
           );
         })}
@@ -647,11 +703,11 @@ export default function Assinar() {
       {/* ── RISCO ZERO ───────────────────────────────────────────────────────
           A objeção real de quem está com o dedo no botão não é "quanto custa",
           é "e se eu não usar?". Vira post-it amarelo. */}
-      <div className="mt-10 w-full max-w-md -rotate-1 bg-[#FFE46B] px-5 py-4 text-left shadow-[3px_4px_0_rgba(29,27,24,0.18)]">
-        <p className="inline-flex items-center gap-2 font-display text-lg font-extrabold text-foreground">
+      <div className="tom-claro mt-10 w-full max-w-md rounded-[22px] px-5 py-4 text-left" style={tomVars("amarelo")}>
+        <p className="inline-flex items-center gap-2 font-display text-lg font-extrabold">
           <ShieldCheck className="h-5 w-5" /> Cancelar leva 2 cliques
         </p>
-        <p className="mt-1 text-[1.3125rem] leading-[1.1] text-foreground" style={{ fontFamily: "'Caveat', cursive", fontWeight: 700 }}>
+        <p className="mt-1 text-[1.3125rem] leading-[1.1]" style={{ fontFamily: "'Caveat', cursive", fontWeight: 700 }}>
           Sem ligação, sem formulário, sem falar com ninguém. Se em um mês o Cria não te economizar tempo, você sai e não paga o mês seguinte.
         </p>
       </div>
@@ -659,7 +715,7 @@ export default function Assinar() {
       <PlanComparison className="mt-12" />
 
       {/* Cupom e código de parceira são do Stripe: no iPhone a compra é da Apple. */}
-      {!pelaLoja && !semLojaNoApp && <div className="w-full max-w-sm mt-8 rounded-2xl border-2 border-dashed bg-card px-4 py-3" style={{ borderColor: "#1D1B18" }}>
+      {!pelaLoja && !semLojaNoApp && <div className="w-full max-w-sm mt-8 rounded-[22px] border border-dashed border-border bg-card px-4 py-3">
         <label htmlFor="partner-code" className="block text-xs font-body text-muted-foreground mb-1.5">
           🎟️ Tem um cupom ou código de parceira? (opcional)
         </label>
@@ -678,7 +734,7 @@ export default function Assinar() {
           onBlur={validateCode}
           autoComplete="off"
           spellCheck={false}
-          className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-body uppercase tracking-wider text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm font-body uppercase tracking-wider text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
           placeholder="EX: GABRIELA"
         />
         {partnerInfo && (
@@ -722,10 +778,10 @@ export default function Assinar() {
 
       {pelaLoja && (
         <div className="mt-8 flex flex-col items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void restaurarCompras()} disabled={restaurando}>
+          <Button variant="outline" className="h-11 rounded-full px-5" onClick={() => void restaurarCompras()} disabled={restaurando}>
             {restaurando ? "Procurando..." : "Restaurar compras"}
           </Button>
-          <button type="button" className="text-xs font-body font-semibold text-muted-foreground underline underline-offset-2"
+          <button type="button" className="inline-flex h-11 items-center px-2 text-[0.8125rem] font-body font-semibold text-muted-foreground underline underline-offset-2"
             onClick={() => window.open(pelaApple ? "https://apps.apple.com/account/subscriptions" : linkGerenciarGoogle(), "_blank")}>
             Gerenciar assinatura da {nomeLoja}
           </button>
@@ -736,7 +792,7 @@ export default function Assinar() {
         <div className="mt-6">
           <Button
             variant="outline"
-            size="sm"
+            className="h-11 rounded-full px-5"
             onClick={openPortal}
             disabled={portalLoading}
           >
@@ -776,6 +832,23 @@ export default function Assinar() {
           </p>
         )}
       </div>
+
+      {/* A CONTA É DELA MESMO SEM PLANO (Walter, 29/12/2026; regra 5.1.1(v) da
+          Apple). Com o teste vencido esta era a única tela que abria, sem jeito
+          de sair nem de apagar a conta. A exclusão mora em Configurações, que
+          agora abre mesmo sem assinatura (ProtectedRoute). */}
+      {isExpired && !ehMeuPerfil && (
+        <div className="mt-8 flex w-full max-w-sm flex-col items-stretch gap-1 border-t border-border pt-4">
+          <button type="button" onClick={() => void sair()} disabled={saindo}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border bg-card text-[0.875rem] font-body font-semibold text-foreground disabled:opacity-60">
+            <LogOut className="h-4 w-4" /> {saindo ? "Saindo..." : "Sair"}
+          </button>
+          <button type="button" onClick={() => navigate("/app/configuracoes?aba=conta")}
+            className="inline-flex h-11 items-center justify-center text-[0.8125rem] font-body font-semibold text-muted-foreground underline underline-offset-2">
+            Excluir minha conta
+          </button>
+        </div>
+      )}
       </div>
     </div>
   );

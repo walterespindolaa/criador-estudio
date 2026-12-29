@@ -25,6 +25,7 @@ import { ApprovalTracker } from "@/components/accounts/ApprovalTracker";
 import { usePartner } from "@/hooks/usePartner";
 import { useManagerApprovalOverview } from "@/hooks/useApprovals";
 import { CopyButton } from "@/components/shared/CopyButton";
+import { compraPorFora } from "@/lib/nativo";
 import { Handshake, Check, Clock, Ticket } from "lucide-react";
 
 // Atalho colorido do painel. A cor é a MESMA do cabeçalho daquele módulo:
@@ -351,7 +352,12 @@ export function ManagerHome({ embedded = false }: { embedded?: boolean }) {
             )}
           </section>
 
-          {/* Minha conta, manager assina o cria pra si */}
+          {/* Minha conta, manager assina o cria pra si.
+              Walter, 29/12/2026 (revisão pra loja): este botão manda link de
+              pagamento do Stripe por e-mail. Dentro do app de loja isso é compra
+              por fora (Apple 3.1.1 e Google Play), então some lá, como já some
+              em Contas.tsx. */}
+          {compraPorFora() && (
           <section className="rounded-2xl border border-border bg-card/50 px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 mb-4">
             <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
               <Sparkles className="h-4 w-4 text-primary" />
@@ -372,6 +378,7 @@ export function ManagerHome({ embedded = false }: { embedded?: boolean }) {
               Assinar pra mim
             </Button>
           </section>
+          )}
 
           {/* Programa de parceiras */}
           {isPartner ? (

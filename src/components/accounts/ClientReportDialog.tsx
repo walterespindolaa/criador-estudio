@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -897,7 +898,11 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
     // Restaura a análise salva deste período no editor (sem sobrescrever o que
     // a pessoa já digitou nesta sessão).
     if (editorRef.current && !editorRef.current.textContent?.trim() && savedNote?.analysis) {
-      editorRef.current.innerHTML = savedNote.analysis;
+      // Walter, 29/12/2026 (auditoria, M6): o HTML salvo passa pelo DOMPurify
+      // antes de entrar na tela, igual em NotasRelatorioSalvas. A coluna é
+      // gravada por quem tem acesso à agência (equipe inclusive), então um HTML
+      // com script salvo por uma pessoa rodaria na sessão da outra.
+      editorRef.current.innerHTML = DOMPurify.sanitize(savedNote.analysis);
       setAnaliseTemTexto(true);
     }
   }, [notesFetched, savedNote, notesKey]);
@@ -912,7 +917,8 @@ export function ClientReportDialog({ open, onOpenChange, client, posts: postsExt
         next_steps: proximos,
         // A análise (IA ou escrita à mão) é salva JUNTO da nota, no mesmo
         // registro do período, pra reabrir depois sem gerar o relatório de novo.
-        analysis_html: editorRef.current?.innerHTML ?? null,
+        // Limpa também na ida: o que fica no banco já é HTML seguro (M6).
+        analysis_html: editorRef.current ? DOMPurify.sanitize(editorRef.current.innerHTML) : null,
         updated_at: new Date().toISOString(),
       } as never, { onConflict: "manager_id,crm_client_id,period_key" });
       if (error) throw error;

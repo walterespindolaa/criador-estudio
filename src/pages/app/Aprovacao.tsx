@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { TituloTela } from "@/components/TituloTela";
+import { tomVars } from "@/lib/visualCriador";
 import { dataHoraCurta } from "@/lib/data-curta";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { supabase } from "@/integrations/supabase/client";
@@ -143,10 +144,12 @@ export default function Aprovacao() {
   }, [queue, thumbs, hojeIso]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 pb-24 md:pb-6">
+    /* Walter, 29/12/2026: a margem é da casca do app; a tela não põe a dela. A
+       cor do Planejar (azul) desce daqui pros contadores e abas. */
+    <div className="max-w-6xl mx-auto pb-24 md:pb-0" style={tomVars("azul")}>
       <header className="mb-4 md:hidden">
         <TituloTela tom="azul" icone={ClipboardCheck} titulo="Aprovações" />
-        <p className="text-sm text-muted-foreground font-body mt-1">
+        <p className="text-[0.8125rem] text-muted-foreground font-body mt-0.5">
           {isOwner
             ? "Revise os posts prontos e aprove ou peça ajustes."
             : `Acompanhe o que ${profile?.name ?? "o cliente"} já aprovou ou pediu ajuste. Apenas o cliente aprova.`}
@@ -155,18 +158,18 @@ export default function Aprovacao() {
 
       <div className="flex flex-col md:flex-row md:items-center gap-3 mb-4">
         {/* Celular: contadores lado a lado, sem rolar. Computador: abas. */}
-        <div data-tour="aprovacao-filtros" className="grid grid-cols-4 gap-2 md:flex md:items-center md:gap-1 md:rounded-full md:border-2 md:border-foreground md:bg-card md:p-1 md:w-fit">
+        <div data-tour="aprovacao-filtros" className="grid grid-cols-4 gap-2 md:flex md:items-center md:w-fit">
           {FILTERS.map((f) => {
             const n = f.key === "todos" ? queue.length : counts[f.key];
             const on = filter === f.key;
             return (
               <button key={f.key} type="button" onClick={() => setFilter(f.key)} aria-pressed={on}
                 className={cn(
-                  "min-w-0 rounded-xl border border-border px-1 py-1.5 text-center font-body transition-colors md:rounded-full md:border-0 md:px-3.5 md:py-1.5 md:inline-flex md:items-center md:gap-1.5",
-                  on ? "bg-[#FFCF03] text-foreground md:bg-foreground md:text-background md:shadow-none" : "bg-card text-foreground md:bg-transparent md:text-muted-foreground md:hover:text-foreground",
+                  "min-w-0 min-h-11 rounded-2xl px-1 py-1.5 text-center font-body font-extrabold transition-colors md:h-11 md:px-4 md:py-0 md:inline-flex md:items-center md:gap-1.5",
+                  on ? "tom-forte" : "tom-claro",
                 )}>
                 <b className="block font-display text-[1.0625rem] leading-none md:hidden">{n}</b>
-                <span className="block text-[0.65625rem] font-semibold leading-tight mt-0.5 md:hidden">{f.curto}</span>
+                <span className="block text-[0.6875rem] font-semibold leading-tight mt-0.5 md:hidden">{f.curto}</span>
                 <span className="hidden md:inline text-[0.78125rem] font-bold">{f.label}</span>
                 <span className="hidden md:inline text-[0.6875rem] font-bold opacity-70">{n}</span>
               </button>
@@ -176,7 +179,7 @@ export default function Aprovacao() {
         <div className="relative md:ml-auto md:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar post"
-            className="h-10 w-full rounded-full border border-border bg-card pl-9 pr-9 text-sm font-body outline-none focus:border-primary" />
+            className="h-11 w-full rounded-full border border-border bg-card pl-9 pr-9 text-sm font-body outline-none focus:border-primary" />
           {busca && (
             <button type="button" onClick={() => setBusca("")} aria-label="Limpar busca" className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground"><X className="h-3.5 w-3.5" /></button>
           )}
@@ -195,7 +198,7 @@ export default function Aprovacao() {
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
         </div>
       ) : grupos.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground font-body">
+        <div className="rounded-2xl border border-dashed border-border text-center py-16 text-muted-foreground font-body">
           <CheckCircle2 className="h-10 w-10 mx-auto mb-3 opacity-40" />
           <p>{busca ? "Nada com essa busca." : `Nenhum post ${filter === "todos" ? "em revisão" : "neste filtro"} por aqui.`}</p>
           {!busca && <p className="text-xs mt-1">Os posts que estão em edição no Criando aparecem aqui pra revisão.</p>}
@@ -243,7 +246,7 @@ function LinhaAprovacao({ p, thumb, parado, dias, hojeIso, onAbrir }: {
     <button type="button" onClick={onAbrir}
       className="relative w-full text-left flex items-start gap-3 rounded-2xl border border-border bg-card p-3 transition-transform hover:-translate-y-0.5">
       {(parado || s === "ajuste_solicitado") && (
-        <span className={cn("absolute -top-2.5 left-3 rotate-[-6deg] rounded-md border-2 px-1.5 text-[0.59375rem] font-body font-black uppercase tracking-wider bg-card",
+        <span className={cn("absolute -top-2.5 left-3 rotate-[-6deg] rounded-md border-2 px-1.5 text-[0.6875rem] font-body font-black uppercase tracking-wider bg-card",
           s === "ajuste_solicitado" ? "border-[#E0458F] text-[#E0458F]" : "border-[#0061EE] text-[#0061EE]")}>
           {s === "ajuste_solicitado" ? "ajuste" : "parado"}
         </span>
@@ -256,16 +259,16 @@ function LinhaAprovacao({ p, thumb, parado, dias, hojeIso, onAbrir }: {
             {video && <span className="absolute inset-0 grid place-items-center"><span className="grid h-6 w-6 place-items-center rounded-full bg-black/45 text-white"><Play className="h-3 w-3" fill="currentColor" /></span></span>}
           </>
         ) : (
-          <span className="text-[0.59375rem] font-body font-bold text-muted-foreground text-center leading-tight">sem<br />mídia</span>
+          <span className="text-[0.6875rem] font-body font-bold text-muted-foreground text-center leading-tight">sem<br />mídia</span>
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
+        <span className="block text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
           <span className={COR_FORMATO[p.format] ?? "text-foreground"}>{formato}</span> · {p.platform ?? "instagram"}
         </span>
         <span className="block mt-0.5 text-[0.875rem] font-body font-extrabold leading-snug text-foreground line-clamp-2">{p.title}</span>
         <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.71875rem] font-body text-muted-foreground">
-          <span className={cn("rounded-full border px-2 py-[1px] text-[0.65625rem] font-bold",
+          <span className={cn("rounded-full border px-2 py-[1px] text-[0.6875rem] font-bold",
             s === "aprovado" ? "border-green-700/40 bg-green-100 text-green-800" : s === "ajuste_solicitado" ? "border-[#E0458F]/40 bg-[#FFD3E8] text-[#8a1f52]" : "border-foreground/30 bg-[#FFF1A8] text-[#4a3a00]")}>
             {s === "aprovado" ? "aprovado" : s === "ajuste_solicitado" ? "ajuste pedido" : "esperando"}
           </span>
