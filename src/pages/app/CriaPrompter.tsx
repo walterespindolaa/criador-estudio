@@ -25,7 +25,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { usePosts, type Post } from "@/hooks/usePosts";
-import { tomVars } from "@/lib/visualCriador";
+// tomVarsFixo (Walter, 29/12/2026): prazo, "pra gravar" e "gravado" são status; ficam com a cor do Cria na opção "Minha cor".
+import { tomVars, tomVarsFixo } from "@/lib/visualCriador";
 import { FORMAT_LABELS, normalizarFormato } from "@/lib/constants";
 import { formatColorVars, FORMAT_CHIP_SOFT_CLASS } from "@/lib/format-colors";
 import { CaixaVazia, CartaoEsqueleto, ROTULO, segmento } from "@/components/plano/pecas";
@@ -309,7 +310,7 @@ export default function CriaPrompter() {
     const texto = d < 0 ? `era pra ${dataCurta(iso!)}` : d === 0 ? "posta hoje" : d === 1 ? "posta amanhã" : `posta ${dataCurta(iso!)}`;
     return (
       /* Cor da paleta (visualCriador) em vez de hex solto: laranja pro que está em cima da hora, azul pro resto. */
-      <span style={tomVars(d <= 2 ? "laranja" : "azul")} className="tom-claro text-[0.75rem] font-body font-semibold px-2 py-0.5 rounded-full">{texto}</span>
+      <span style={tomVarsFixo(d <= 2 ? "laranja" : "azul")} className="tom-claro text-[0.75rem] font-body font-semibold px-2 py-0.5 rounded-full">{texto}</span>
     );
   };
 
@@ -387,8 +388,8 @@ export default function CriaPrompter() {
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="tom-claro text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full">{srcLabel ?? "Roteiro"}</span>
           {s.folder && <span className="max-w-[45%] text-[0.75rem] font-body font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground inline-flex items-center gap-1"><FolderOpen className="h-3 w-3 shrink-0" /> <span className="truncate">{s.folder}</span></span>}
-          {ctx === "biblioteca" && naFila && <span style={tomVars("laranja")} className="tom-claro text-[0.75rem] font-body font-semibold px-2 py-0.5 rounded-full">pra gravar</span>}
-          {ctx === "biblioteca" && s.gravado_em && <span style={tomVars("verde")} className="tom-claro text-[0.75rem] font-body font-semibold px-2 py-0.5 rounded-full">gravado {criadoEm(s.gravado_em)}</span>}
+          {ctx === "biblioteca" && naFila && <span style={tomVarsFixo("laranja")} className="tom-claro text-[0.75rem] font-body font-semibold px-2 py-0.5 rounded-full">pra gravar</span>}
+          {ctx === "biblioteca" && s.gravado_em && <span style={tomVarsFixo("verde")} className="tom-claro text-[0.75rem] font-body font-semibold px-2 py-0.5 rounded-full">gravado {criadoEm(s.gravado_em)}</span>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="ml-auto -mr-2 -my-1.5 grid h-11 w-11 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Mais ações">

@@ -19,7 +19,8 @@ import { callAIContextBuilder, type AutopilotPost, type ConceitoPlano } from "@/
 import { bestTimes } from "@/lib/bestTimes";
 import { FORMAT_LABELS } from "@/lib/constants";
 import { formatColorVars, FORMAT_CHIP_SOFT_CLASS, FORMAT_DOT_CLASS } from "@/lib/format-colors";
-import { tomVars, type Tom } from "@/lib/visualCriador";
+// tomVarsFixo (Walter, 29/12/2026): a cor diz qual é o conceito na lista; se todas virassem a cor da pessoa, perdia a leitura.
+import { tomVars, tomVarsFixo, type Tom } from "@/lib/visualCriador";
 import { erroDaIA } from "@/lib/erroDaIA";
 import { REDES_PLANO, NOME_REDE_PLANO, normalizarRedes, redesDoPost, formatoNaRede, notaDeRedes, type RedePlano } from "@/lib/redesDoPlano";
 import { Button } from "@/components/ui/button";
@@ -503,7 +504,7 @@ export default function Autopilot() {
             {(conceitos ?? []).map((c, i) => {
               const on = selC.includes(c.nome);
               return (
-                <button key={c.nome} type="button" aria-pressed={on} style={tomVars(TONS_CONCEITO[i % TONS_CONCEITO.length])}
+                <button key={c.nome} type="button" aria-pressed={on} style={tomVarsFixo(TONS_CONCEITO[i % TONS_CONCEITO.length])}
                   onClick={() => setSelC((l) => (l.includes(c.nome) ? l.filter((x) => x !== c.nome) : l.length >= 2 ? [l[1], c.nome] : [...l, c.nome]))}
                   className={cn("relative overflow-hidden text-left rounded-[22px] border bg-card px-4 pt-5 pb-4 flex flex-col gap-2.5 transition-shadow",
                     on ? "border-transparent ring-2 ring-[color:var(--tom-forte)] shadow-md" : "border-border")}>
@@ -596,7 +597,7 @@ export default function Autopilot() {
                 <p className={ROTULO}>3. Seu plano · {dataCurta(items[0].date)} a {dataCurta(items[items.length - 1].date)}</p>
                 {conceitosDoPlano.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
-                    {conceitosDoPlano.map((nome) => <span key={nome} style={tomVars(tomDo(nome))} className="tom-forte text-[0.6875rem] font-body font-bold rounded-full px-2.5 py-0.5">{nome}</span>)}
+                    {conceitosDoPlano.map((nome) => <span key={nome} style={tomVarsFixo(tomDo(nome))} className="tom-forte text-[0.6875rem] font-body font-bold rounded-full px-2.5 py-0.5">{nome}</span>)}
                   </div>
                 )}
                 <h2 className="font-display font-extrabold text-[1.375rem] leading-tight mt-1.5">{resumo.titulo || `${items.length} posts em ${nSemanas} semana${nSemanas > 1 ? "s" : ""}`}</h2>
@@ -649,7 +650,7 @@ export default function Autopilot() {
                           {it.redes.map((r, i) => <LogoRede key={r} marca={r} tamanho={22} className={cn(i > 0 && "opacity-70")} />)}
                         </span>
                         <span style={formatColorVars(it.formato)} className={cn("text-[0.6875rem] font-body font-bold rounded-full px-2 py-0.5", FORMAT_CHIP_SOFT_CLASS)}>{FORMAT_LABELS[(it.formato || "").toLowerCase()] ?? it.formato}</span>
-                        {it.conceito && <span style={tomVars(tomDo(it.conceito))} className="tom-claro text-[0.6875rem] font-body font-bold rounded-full px-2 py-0.5 max-w-full truncate">{it.conceito}</span>}
+                        {it.conceito && <span style={tomVarsFixo(tomDo(it.conceito))} className="tom-claro text-[0.6875rem] font-body font-bold rounded-full px-2 py-0.5 max-w-full truncate">{it.conceito}</span>}
                         {it.enviado && <span className="text-[0.6875rem] font-body font-bold rounded-full px-2 py-0.5 bg-muted text-muted-foreground">No Criando</span>}
                       </div>
                       {editando === it.id ? (

@@ -543,7 +543,7 @@ function ManagerHomeSocialMidia() {
                         <p className="mt-0.5 truncate text-[0.6875rem] font-body text-orange-700 dark:text-orange-400">"{p.last_comment}"</p>
                       )}
                     </div>
-                    <Etiqueta tom={meta.tom} className="shrink-0"><MetaIcon className="h-3 w-3" />{meta.label}</Etiqueta>
+                    <Etiqueta fixo tom={meta.tom} className="shrink-0"><MetaIcon className="h-3 w-3" />{meta.label}</Etiqueta>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </button>
                 );
@@ -590,7 +590,7 @@ function ManagerHomeSocialMidia() {
                   <span className="truncate font-body text-[0.875rem] font-extrabold leading-tight text-foreground">{m.name}</span>
                 </span>
                 <span className="flex w-full items-center justify-between gap-1">
-                  <Etiqueta tom="verde">Ativo</Etiqueta>
+                  <Etiqueta fixo tom="verde">Ativo</Etiqueta>
                   <span className="truncate text-[0.625rem] font-body text-muted-foreground">Toque para abrir</span>
                 </span>
               </button>

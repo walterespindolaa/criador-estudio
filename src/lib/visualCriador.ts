@@ -10,7 +10,11 @@ import type { CSSProperties } from "react";
 
 export type Tom = "laranja" | "rosa" | "azul" | "verde" | "amarelo" | "lilas" | "areia";
 
-export const TOM: Record<Tom, { forte: string; claro: string; texto: string; sobre: string }> = {
+type CoresDoTom = { forte: string; claro: string; texto: string; sobre: string };
+
+/** As cores do Cria por área, em hex. Use quando a cor tem SIGNIFICADO (status,
+ *  coluna do quadro, plano) ou quando precisa de hex de verdade (conta, PDF). */
+export const TOM_CRIA: Record<Tom, CoresDoTom> = {
   laranja: { forte: "#EA4918", claro: "#FFF1EB", texto: "#C93A0F", sobre: "#FFFFFF" },
   rosa: { forte: "#FF77B9", claro: "#FFE3EF", texto: "#B3246A", sobre: "#0A0A0A" },
   azul: { forte: "#0061EE", claro: "#EAF1FF", texto: "#0047B3", sobre: "#FFFFFF" },
@@ -20,15 +24,54 @@ export const TOM: Record<Tom, { forte: string; claro: string; texto: string; sob
   areia: { forte: "#A0A0AA", claro: "#F0F0F4", texto: "#4A4A52", sobre: "#0A0A0A" },
 };
 
-/** Variáveis CSS do tom. Use junto das classes .tom-claro / .tom-forte. */
-export function tomVars(t: Tom): CSSProperties {
-  const c = TOM[t];
+/* CORES DAS TELAS (Walter, 29/12/2026: "a pessoa tem q ter a opcao de ter a cor
+   q ela selecionou ou a padrao do sistema em todas as telas"). O tom de área
+   deixou de ser um hex fixo: virou var(--minha-x, #corDoCria). Com a opção
+   "Minha cor" (padrão), o lib/coresDasTelas.ts escreve --minha-* no <html> e
+   toda tela pega a cor da pessoa; com "Cores do Cria" a variável não existe e
+   vale a cor de reserva, que é a de antes. O areia é cinza neutro (rascunho,
+   inativo, Configurações) e fica cinza nos dois modos.
+   Atenção: isto é texto de CSS, não hex. Não dá pra somar transparência no
+   fim ("...8c") nem fazer conta: pra isso use TOM_CRIA ou color-mix. */
+const segue = (t: Tom) => t !== "areia";
+const ref = (nome: string, hex: string) => `var(--minha-${nome}, ${hex})`;
+
+export const TOM: Record<Tom, CoresDoTom> = Object.fromEntries(
+  (Object.keys(TOM_CRIA) as Tom[]).map((t) => {
+    const c = TOM_CRIA[t];
+    return [t, segue(t) ? { forte: ref("forte", c.forte), claro: ref("claro", c.claro), texto: ref("texto", c.texto), sobre: ref("sobre", c.sobre) } : c];
+  }),
+) as Record<Tom, CoresDoTom>;
+
+/** Cor das bolas decorativas da faixa. Na "Minha cor" a bola teria a mesma cor
+ *  da faixa e sumiria, então usa um tom vizinho calculado (--minha-bola). */
+export function corDaBola(t: Tom): string {
+  return segue(t) ? ref("bola", TOM_CRIA[t].forte) : TOM_CRIA[t].forte;
+}
+
+function vars(c: CoresDoTom, textoEscuro: string): CSSProperties {
   return {
     ["--tom-forte" as string]: c.forte,
     ["--tom-claro" as string]: c.claro,
     ["--tom-texto" as string]: c.texto,
     ["--tom-sobre" as string]: c.sobre,
+    // Lida pelo .dark .tom-claro (index.css). Vai sempre junto porque variável
+    // CSS herda: sem ela, uma etiqueta fixa dentro de uma tela pegaria a do pai.
+    ["--tom-texto-escuro" as string]: textoEscuro,
   };
+}
+
+/** Variáveis CSS do tom da ÁREA (segue a opção Cores das telas). Use junto das
+ *  classes .tom-claro / .tom-forte. */
+export function tomVars(t: Tom): CSSProperties {
+  const noEscuro = `color-mix(in srgb, ${TOM_CRIA[t].forte} 65%, white)`;
+  return vars(TOM[t], segue(t) ? `var(--minha-texto-escuro, ${noEscuro})` : noEscuro);
+}
+
+/** Igual ao tomVars, mas com a cor do Cria SEMPRE. Só pra cor que quer dizer
+ *  alguma coisa: verde de gravado, amarelo de esperando, coluna do quadro. */
+export function tomVarsFixo(t: Tom): CSSProperties {
+  return vars(TOM_CRIA[t], `color-mix(in srgb, ${TOM_CRIA[t].forte} 65%, white)`);
 }
 
 /** Aro dos stories do Instagram, pra avatar de cliente com pendência. */

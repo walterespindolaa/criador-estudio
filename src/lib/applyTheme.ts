@@ -1,6 +1,7 @@
 import { THEME_PRESETS } from './themes';
 import { aplicarModo, registrarPaleta } from './tema';
 import { naSocialMidia, reaplicarBarra } from './sidebarTheme';
+import { pintarCoresDasTelas, salvarCoresDasTelas, type CoresDasTelas } from './coresDasTelas';
 
 export function hexToHsl(hex: string): string {
   const r = parseInt(hex.slice(1, 3), 16) / 255;
@@ -150,6 +151,17 @@ export function applyAccent(hex: string) {
   const texto = fraco && escuro ? hexToHsl(TEXTO_ESCURO) : '40 33% 97%';
   root.style.setProperty('--primary-foreground', texto);
   root.style.setProperty('--sidebar-primary-foreground', texto);
+
+  // Walter, 29/12/2026: os tons das telas saem da mesma cor e do mesmo texto
+  // do botão principal (ver lib/coresDasTelas.ts). Passa por aqui porque é o
+  // único ponto por onde toda troca de cor, de conta e de modo já passa.
+  pintarCoresDasTelas(valido ? cor : '#EA4918', fraco && escuro ? TEXTO_ESCURO : TEXTO_CLARO, escuro);
+}
+
+/** Troca a opção Cores das telas (Configurações > Marca e visual) e repinta na hora. */
+export function definirCoresDasTelas(m: CoresDasTelas) {
+  salvarCoresDasTelas(m);
+  applyAccent(ultimoDestaque);
 }
 
 /* FAIXA DO TOPO (Walter, 19/10/2026). A faixa colorida do alto das telas seguia

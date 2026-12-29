@@ -23,7 +23,8 @@ import { PlanComparison } from "@/components/shared/PlanComparison";
 import { BgShapes } from "@/components/BgShapes";
 import { track, newEventId } from "@/lib/metaPixel";
 import { lerIndicacao } from "@/lib/indicacao";
-import { tomVars, type Tom } from "@/lib/visualCriador";
+// tomVarsFixo (Walter, 29/12/2026): a cor do plano e o selo "seu plano" identificam o plano; não seguem a opção "Minha cor".
+import { tomVars, tomVarsFixo, type Tom } from "@/lib/visualCriador";
 
 export default function Assinar() {
   const navigate = useNavigate();
@@ -459,12 +460,12 @@ export default function Assinar() {
           !noCelular && i.destaque && "md:-translate-y-3",
           i.abaixo && "opacity-60",
         )}
-        style={tomVars(TOM_DO_PLANO[plan.id])}
+        style={tomVarsFixo(TOM_DO_PLANO[plan.id])}
       >
         {(i.atual || i.destaque) && (
           <span
             className={cn("tom-forte absolute -top-3 right-4 z-10 rounded-full px-3 py-1 text-[0.6875rem] font-body font-extrabold uppercase tracking-wider")}
-            style={tomVars(i.atual ? "verde" : "amarelo")}
+            style={tomVarsFixo(i.atual ? "verde" : "amarelo")}
           >
             {i.atual ? "seu plano hoje" : i.veioPor ? "é este que você quer" : "mais escolhido"}
           </span>

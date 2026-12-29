@@ -692,7 +692,17 @@ html.dark { --borda-criador: hsl(var(--border)); --sombra-criador: 0 12px 30px -
 
 .tom-claro { background: var(--tom-claro); color: var(--tom-texto); }
 .tom-forte { background: var(--tom-forte); color: var(--tom-sobre); }
-.dark .tom-claro { background: color-mix(in srgb, var(--tom-forte) 20%, transparent); color: color-mix(in srgb, var(--tom-forte) 65%, white); }
+/* Walter, 29/12/2026 (Cores das telas): o texto no escuro vem pronto em
+   --tom-texto-escuro, com contraste calculado quando a cor é a da pessoa. */
+.dark .tom-claro { background: color-mix(in srgb, var(--tom-forte) 20%, transparent); color: var(--tom-texto-escuro, color-mix(in srgb, var(--tom-forte) 65%, white)); }
+/* Na "Minha cor", a bolinha amarela e o quadradinho rosa soltos dentro de uma
+   faixa colorida (Início, Insights, Metas, Ideias, Criando) viram um tom do
+   próprio texto da faixa, senão sobra rosa numa tela que a pessoa pediu azul. */
+html[data-cores="minha"] .tom-forte > span[aria-hidden].pointer-events-none:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\]) { background-color: color-mix(in srgb, var(--tom-sobre) 20%, transparent); }
+/* O mesmo nas formas da faixa do topo e nas bolhas da barra de cima. */
+html[data-cores="minha"] .cria-hero > .cria-blob:is(.bg-\[\#FFCF03\], .bg-\[\#FF77B9\], .bg-\[\#0061EE\]) { background-color: color-mix(in srgb, currentColor 45%, transparent); }
+html[data-cores="minha"] header > span[aria-hidden].pointer-events-none.border-2.bg-\[\#FFCF03\] { background-color: color-mix(in srgb, hsl(var(--primary)) 35%, hsl(var(--card))); }
+html[data-cores="minha"] header > span[aria-hidden].pointer-events-none.border-2.bg-\[\#FF77B9\] { background-color: color-mix(in srgb, hsl(var(--primary)) 70%, hsl(var(--card))); }
 
 /* Sem overflow hidden: menus e seletores abertos dentro do cartão não podem
    ser cortados. Quem pinta o canto de cima é o próprio cabeçalho. */

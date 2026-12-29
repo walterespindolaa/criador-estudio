@@ -56,11 +56,11 @@ export function CartaoCliente(p: CartaoClienteProps) {
         <p className="font-display text-[0.9375rem] font-extrabold leading-tight text-foreground truncate w-full">{p.nome || "Sem nome"}</p>
         <p className="-mt-0.5 text-[0.71875rem] text-muted-foreground font-body truncate w-full">{p.instagram ? `@${p.instagram.replace(/^@/, "")}` : "sem @"}</p>
         <div className="flex min-w-0 flex-col items-start gap-1">
-          <Etiqueta tom={p.aguardando > 0 ? "amarelo" : p.temLink ? "verde" : "areia"} className="max-w-full truncate px-2 py-0.5 text-[0.6875rem]">
+          <Etiqueta fixo tom={p.aguardando > 0 ? "amarelo" : p.temLink ? "verde" : "areia"} className="max-w-full truncate px-2 py-0.5 text-[0.6875rem]">
             <span className="truncate">{p.status}</span>
           </Etiqueta>
           <span className="flex max-w-full flex-wrap gap-1">
-            <Etiqueta tom={p.usaCria ? "amarelo" : "areia"} className="px-2 py-0.5 text-[0.6875rem]">{p.usaCria ? "Usa o Cria" : "Aprova por link"}</Etiqueta>
+            <Etiqueta fixo tom={p.usaCria ? "amarelo" : "areia"} className="px-2 py-0.5 text-[0.6875rem]">{p.usaCria ? "Usa o Cria" : "Aprova por link"}</Etiqueta>
             {p.inativo && <Etiqueta tom="areia" className="px-2 py-0.5 text-[0.6875rem]">Inativo</Etiqueta>}
           </span>
         </div>

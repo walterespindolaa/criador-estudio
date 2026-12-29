@@ -151,7 +151,7 @@ export function HojeOperacao({ signals }: { signals: OpSignal[] }) {
           return (
             <div key={g.id}>
               <p className="mb-2 mt-4 flex items-center gap-2 px-0.5">
-                <Etiqueta tom={g.tom} className="rounded-lg uppercase tracking-wider">{g.label} · {itens.length}</Etiqueta>
+                <Etiqueta fixo tom={g.tom} className="rounded-lg uppercase tracking-wider">{g.label} · {itens.length}</Etiqueta>
               </p>
               <div className="flex flex-col gap-2">
                 {mostra.map((s) => <Linha key={s.id} s={s} />)}

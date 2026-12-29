@@ -1,11 +1,13 @@
 import { useState, useEffect, type ReactNode } from "react";
-import { Check } from "lucide-react";
+import { Check, CalendarDays, ChartNoAxesColumn, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useProfile } from "@/hooks/useProfile";
 import { THEME_PRESETS, ACCENT_GROUPS, type ThemePreset } from "@/lib/themes";
 import { BG_STYLES } from "@/components/BgShapes";
-import { applyTheme, applyAccent, applyHero, gradienteDaFaixa, faixaEhClara, luminancia } from "@/lib/applyTheme";
+import { applyTheme, applyAccent, applyHero, definirCoresDasTelas, gradienteDaFaixa, faixaEhClara, luminancia } from "@/lib/applyTheme";
+import { lerCoresDasTelas, type CoresDasTelas } from "@/lib/coresDasTelas";
+import { TOM_CRIA, tomVars } from "@/lib/visualCriador";
 import { applySidebarColor } from "@/lib/sidebarTheme";
 import { toast } from "sonner";
 import { SeletorModoTema } from "@/components/settings/SeletorModoTema";
@@ -79,6 +81,21 @@ const ACCENT_PRIMEIRAS = [
   ...ACCENT_TODAS,
 ].filter((c, i, arr) => arr.findIndex((x) => x.value.toLowerCase() === c.value.toLowerCase()) === i).slice(0, 8);
 
+/* CORES DAS TELAS (Walter, 29/12/2026: "nao da pra ficar uma tela toda rosa pra
+   um usuario homem por exemplo e vice versa... a pessoa tem q ter a opcao de
+   ter a cor q ela selecionou ou a padrao do sistema em todas as telas").
+   Vale na hora e fica no aparelho, como o Modo: não entra no "Salvar visual". */
+const CORES_OPCOES: { valor: CoresDasTelas; rotulo: string; desc: string }[] = [
+  { valor: "minha", rotulo: "Minha cor", desc: "Todas as telas na sua cor de destaque" },
+  { valor: "cria", rotulo: "Cores do Cria", desc: "Cada área com a cor dela" },
+];
+const AMOSTRA_CRIA = [TOM_CRIA.rosa.forte, TOM_CRIA.azul.forte, TOM_CRIA.verde.forte];
+const PREVIA_AREAS = [
+  { tom: "rosa" as const, Icone: Sparkles, nome: "Mundo CRIA" },
+  { tom: "azul" as const, Icone: CalendarDays, nome: "Planejar" },
+  { tom: "verde" as const, Icone: ChartNoAxesColumn, nome: "Resultados" },
+];
+
 function Cartao({ titulo, desc, children }: { titulo: string; desc?: string; children: ReactNode }) {
   return (
     <section className="rounded-2xl border border-border bg-card p-4">
@@ -121,6 +138,7 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
   const [todasCores, setTodasCores] = useState(false);
   const [todasFontes, setTodasFontes] = useState(false);
   const [previaAberta, setPreviaAberta] = useState(false);
+  const [coresDasTelas, setCoresDasTelas] = useState<CoresDasTelas>(() => lerCoresDasTelas());
   // Depois de salvar, o "salvo" passa a ser o que está na tela até o perfil voltar do servidor.
   const [salvoLocal, setSalvoLocal] = useState<typeof salvo | null>(null);
 
@@ -154,6 +172,11 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
   const handleAccentSelect = (value: string) => {
     setSelectedAccent(value);
     applyAccent(value);
+  };
+
+  const handleCoresDasTelas = (m: CoresDasTelas) => {
+    setCoresDasTelas(m);
+    definirCoresDasTelas(m);
   };
 
   const handleSidebarSelect = (hex: string) => {
@@ -334,6 +357,42 @@ export function SettingsVisual({ perfil, gravar, embutido = false }: {
               </label>
             </div>
           </Cartao>
+
+          {/* É da pessoa e do aparelho: some quando se edita o visual de um cliente. */}
+          {!gravar && (
+            <Cartao titulo="Cores das telas" desc="Faixas, ícones do menu e etiquetas. Cor de aviso (verde de pronto, amarelo de esperando) não muda. Fica guardado neste aparelho.">
+              <div role="radiogroup" aria-label="Cores das telas" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {CORES_OPCOES.map((o) => {
+                  const on = coresDasTelas === o.valor;
+                  return (
+                    <button key={o.valor} type="button" role="radio" aria-checked={on} onClick={() => handleCoresDasTelas(o.valor)}
+                      className={cn("flex min-h-[52px] items-center gap-3 rounded-xl border bg-background p-2.5 text-left transition-colors",
+                        on ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-foreground/30")}>
+                      <span aria-hidden className="flex shrink-0 gap-1">
+                        {AMOSTRA_CRIA.map((cor) => (
+                          <span key={cor} className="block h-6 w-3.5 rounded-[5px]" style={{ backgroundColor: o.valor === "minha" ? selectedAccent : cor }} />
+                        ))}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs font-body font-bold leading-tight text-foreground">{o.rotulo}</span>
+                        <span className="block text-[0.6875rem] font-body leading-snug text-muted-foreground">{o.desc}</span>
+                      </span>
+                      {on && <Check className="h-4 w-4 shrink-0 text-foreground" />}
+                    </button>
+                  );
+                })}
+              </div>
+              {/* Prévia ao vivo: as mesmas peças das telas (quadradinho do ícone e etiqueta). */}
+              <div aria-hidden className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-muted/60 p-2.5">
+                {PREVIA_AREAS.map(({ tom, Icone, nome }) => (
+                  <span key={tom} className="flex items-center gap-1.5" style={tomVars(tom)}>
+                    <span className="tom-forte grid h-8 w-8 place-items-center rounded-[10px]"><Icone className="h-4 w-4" strokeWidth={2.2} /></span>
+                    <span className="tom-claro rounded-full px-2 py-1 text-[0.6875rem] font-body font-extrabold leading-none">{nome}</span>
+                  </span>
+                ))}
+              </div>
+            </Cartao>
+          )}
 
           <Cartao titulo="Faixa do topo" desc="A faixa colorida no alto de cada tela.">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

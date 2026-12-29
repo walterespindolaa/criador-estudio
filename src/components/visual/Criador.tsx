@@ -1,7 +1,7 @@
 import { type CSSProperties, type ElementType, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { ARO_INSTA, TOM, tomVars, type Tom } from "@/lib/visualCriador";
+import { ARO_INSTA, TOM, corDaBola, tomVars, tomVarsFixo, type Tom } from "@/lib/visualCriador";
 
 /* PEÇAS DO VISUAL CRIADOR (Walter, 01/12/2026, mockup aprovado).
    Só aparência: quem usa estas peças continua com os mesmos botões, dados e
@@ -50,9 +50,10 @@ export function FaixaModulo({
       className={cn("faixa-criador", claro ? "is-claro" : "is-forte", className)}
       style={tomVars(tom)}
     >
+      {/* Walter, 29/12/2026: na "Minha cor" as bolas usam um tom vizinho da própria faixa (corDaBola), senão somem. */}
       <span aria-hidden className="faixa-bolas">
-        <span className="faixa-bola faixa-bola-1" style={{ background: TOM[claro ? tom : a].forte, opacity: claro ? 0.5 : 0.85 }} />
-        <span className="faixa-bola faixa-bola-2" style={{ background: TOM[claro ? a : b].forte, opacity: claro ? 0.7 : 0.6 }} />
+        <span className="faixa-bola faixa-bola-1" style={{ background: claro ? TOM[tom].forte : corDaBola(a), opacity: claro ? 0.5 : 0.85 }} />
+        <span className="faixa-bola faixa-bola-2" style={{ background: claro ? TOM[a].forte : corDaBola(b), opacity: claro ? 0.7 : 0.6 }} />
       </span>
       <div className="relative flex min-w-0 items-center gap-4">
         {antes}
@@ -132,10 +133,12 @@ export function BlocoNumero({ tom, valor, rotulo, to, onClick, forte = false, cl
   return <div className={cls} style={tomVars(tom)}>{conteudo}</div>;
 }
 
-/** Etiqueta colorida (pílula). */
-export function Etiqueta({ tom, forte = false, children, className }: { tom: Tom; forte?: boolean; children: ReactNode; className?: string }) {
+/** Etiqueta colorida (pílula). `fixo` mantém a cor do Cria mesmo com a opção
+ *  "Minha cor": é pra etiqueta de STATUS, em que verde, amarelo e cinza querem
+ *  dizer coisas diferentes (Walter, 29/12/2026). */
+export function Etiqueta({ tom, forte = false, fixo = false, children, className }: { tom: Tom; forte?: boolean; fixo?: boolean; children: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.75rem] font-body font-extrabold leading-none", forte ? "tom-forte" : "tom-claro", className)} style={tomVars(tom)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.75rem] font-body font-extrabold leading-none", forte ? "tom-forte" : "tom-claro", className)} style={fixo ? tomVarsFixo(tom) : tomVars(tom)}>
       {children}
     </span>
   );
@@ -177,7 +180,7 @@ export function AroInsta({ ativo, tamanho = 64, children, className, style }: {
 export function PostIt({ children, className, fita = "rosa" }: { children: ReactNode; className?: string; fita?: Tom }) {
   return (
     <section className={cn("post-it", className)}>
-      <span aria-hidden className="post-it-fita" style={{ background: `${TOM[fita].forte}8c` }} />
+      <span aria-hidden className="post-it-fita" style={{ background: `color-mix(in srgb, ${TOM[fita].forte} 55%, transparent)` }} />
       {children}
     </section>
   );
