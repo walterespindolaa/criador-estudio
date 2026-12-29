@@ -241,7 +241,7 @@ export function CriativoTab({ clientId, clientName }: { clientId?: string; clien
           <div className="min-w-0 flex-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary px-2.5 py-1 mb-2">
               <TrendingUp className="h-3.5 w-3.5" />
-              <span className="text-[0.625rem] font-body font-bold uppercase tracking-wider">Cria Radar</span>
+              <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wider">Cria Radar</span>
             </span>
             <h2 className="font-display text-xl font-extrabold text-foreground tracking-tight">
               Chegue na pauta com informação, não com achismo
@@ -262,7 +262,7 @@ export function CriativoTab({ clientId, clientName }: { clientId?: string; clien
 
           {quota > 0 && (
             <div className="relative w-full sm:w-auto sm:shrink-0 rounded-2xl border border-border bg-background/70 backdrop-blur-sm px-4 py-3 sm:min-w-[168px]">
-              <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Créditos deste mês</p>
+              <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Créditos deste mês</p>
               <p className="font-display text-2xl font-extrabold text-foreground tabular-nums leading-none mt-1">
                 {restantes}<span className="text-sm font-bold text-muted-foreground">/{quota}</span>
               </p>
@@ -327,7 +327,7 @@ export function CriativoTab({ clientId, clientName }: { clientId?: string; clien
                       <span className="flex items-center gap-1.5 flex-wrap">
                         <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                         <span className="text-[0.8125rem] font-display font-bold text-foreground">{p.titulo}</span>
-                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-[0.625rem] font-body font-bold text-muted-foreground">
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-[0.6875rem] font-body font-bold text-muted-foreground">
                           {d?.creditos ?? 1} {(d?.creditos ?? 1) === 1 ? "crédito" : "créditos"}
                         </span>
                       </span>
@@ -445,7 +445,7 @@ export function CriativoTab({ clientId, clientName }: { clientId?: string; clien
                   </div>
 
                   {(frio || dias == null) && (
-                    <span className="inline-block mt-2 text-[0.625rem] font-body font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700">
+                    <span className="inline-block mt-2 text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700">
                       {dias == null ? "esperando a 1ª leitura" : "esfriando"}
                     </span>
                   )}
@@ -497,7 +497,7 @@ export function CriativoTab({ clientId, clientName }: { clientId?: string; clien
           <div className="mt-3.5 space-y-3.5">
             {GRUPOS.map((g) => (
               <div key={g.id}>
-                <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">{g.nome}</p>
+                <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">{g.nome}</p>
                 <p className="text-[0.71875rem] font-body text-muted-foreground mb-2 leading-snug">{g.frase}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
                   {PESQUISAS.filter((p) => p.grupo === (g.id as GrupoRadar)).map((p) => {
@@ -517,7 +517,7 @@ export function CriativoTab({ clientId, clientName }: { clientId?: string; clien
                           <Icon className="h-4 w-4 shrink-0" style={on ? { color: CRIA_HEX.lilas } : undefined} />
                           <span className="min-w-0 flex-1 text-[0.8125rem] font-display font-bold text-foreground">{p.nome}</span>
                           <span
-                            className="shrink-0 rounded-md px-1.5 py-0.5 text-[0.625rem] font-bold"
+                            className="shrink-0 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-bold"
                             style={on ? { background: `${CRIA_HEX.lilas}26`, color: "#4a5cc0" } : { background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}
                           >
                             {p.creditos}
@@ -815,7 +815,7 @@ function ComoFunciona({ onEscolher }: { onEscolher: (t: ScrapeType) => void }) {
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[0.8125rem] font-display font-bold text-foreground">{p.nome}</span>
-                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-[0.625rem] font-body font-bold text-muted-foreground">
+                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-[0.6875rem] font-body font-bold text-muted-foreground">
                     {p.creditos} {p.creditos === 1 ? "crédito" : "créditos"}
                   </span>
                   <span className="text-[0.6875rem] font-body text-muted-foreground">{p.tempo}</span>

@@ -32,7 +32,7 @@ function ChipFormato({ formato, className }: { formato: string | null; className
   if (!formato) return null;
   return (
     <span style={formatColorVars(formato)}
-      className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full", FORMAT_CHIP_SOLID_CLASS, className)}>
+      className={cn("text-[0.6875rem] font-bold px-2 py-0.5 rounded-full", FORMAT_CHIP_SOLID_CLASS, className)}>
       {FORMATO[formato] ?? formato}
     </span>
   );
@@ -43,7 +43,7 @@ function ChipFormato({ formato, className }: { formato: string | null; className
 function ChipTipo({ p, className }: { p: PecaExterna; className?: string }) {
   if (p.material) {
     return (
-      <span className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-white", className)}>
+      <span className={cn("text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-white", className)}>
         {TIPO_MATERIAL[p.material.tipo ?? "outro"] ?? "Material"}
       </span>
     );
@@ -56,8 +56,8 @@ function ChipTipo({ p, className }: { p: PecaExterna; className?: string }) {
 function ChipCache({ valor }: { valor: number | null }) {
   const n = Number(valor ?? 0);
   return n > 0
-    ? <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-green-50 text-green-800 border border-green-200 tabular-nums">{brl(n)}</span>
-    : <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">sem cachê</span>;
+    ? <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full bg-green-50 text-green-800 border border-green-200 tabular-nums">{brl(n)}</span>
+    : <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">sem cachê</span>;
 }
 
 /* Fundo "beeem clarinho" da cor do cliente (Walter, 29/09/2026). Só aceita
@@ -165,7 +165,7 @@ function corDoParceiro(parceiros: { member_id: string }[], id: string) {
 }
 function EtiquetaParceiro({ nome, cor, papel }: { nome: string; cor: string; papel?: string }) {
   return (
-    <span className="inline-flex max-w-full items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.625rem] font-bold text-foreground"
+    <span className="inline-flex max-w-full items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.6875rem] font-bold text-foreground"
       style={{ borderColor: `${cor}66`, backgroundColor: `${cor}1a` }} title={papel ? `${nome} · ${papel}` : nome}>
       <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: cor }} />
       <span className="truncate">{nome.split(" ")[0]}</span>
@@ -246,26 +246,26 @@ function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
           apagado ? "opacity-60 border-[var(--borda-criador)]" : p.urgente ? "border-2 border-red-600" : d !== null && d < 0 ? "border-red-300" : "border-[var(--borda-criador)]",
         )}>
         <span className="block font-body font-extrabold text-[0.8125rem] leading-snug line-clamp-3">{p.title || "Sem título"}</span>
-        <span className="flex items-center gap-1 flex-wrap mt-1.5 [&>span]:!text-[0.59375rem] [&>span]:!px-1.5">
+        <span className="flex items-center gap-1 flex-wrap mt-1.5 [&>span]:!text-[0.6875rem] [&>span]:!px-1.5">
           {p.urgente && !apagado && (
-            <span className="inline-flex items-center gap-1 text-[0.625rem] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white">
+            <span className="inline-flex items-center gap-1 text-[0.6875rem] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white">
               <AlertCircle className="h-3 w-3" strokeWidth={3} /> Urgente
             </span>
           )}
           {p.producao_status && ETAPA[p.producao_status] && (
-            <span className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full", ETAPA[p.producao_status].cls)}>
+            <span className={cn("text-[0.6875rem] font-bold px-2 py-0.5 rounded-full", ETAPA[p.producao_status].cls)}>
               {ETAPA[p.producao_status].txt}
             </span>
           )}
           {p.producao_impedimento && !apagado && p.producao_status !== "entregue" && (
-            <span className="inline-flex items-center gap-1 text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 max-w-full truncate">
+            <span className="inline-flex items-center gap-1 text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 max-w-full truncate">
               <PauseCircle className="h-3 w-3 shrink-0 text-amber-700" />
               <span className="truncate">Pausado: {p.producao_impedimento}</span>
             </span>
           )}
           <ChipTipo p={p} />
           {(p.revisoes ?? 0) > 0 && (
-            <span className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full",
+            <span className={cn("text-[0.6875rem] font-bold px-2 py-0.5 rounded-full",
               (p.revisoes ?? 0) >= 3 ? "bg-red-100 text-red-700" : "bg-violet-100 text-violet-700")}>
               {p.revisoes}ª rev.
             </span>
@@ -317,7 +317,7 @@ function QuadroDoParceiro({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
                   {/* Entregues e a pagar no pé da coluna, separados e discretos. */}
                   {col.entregues.length > 0 && (
                     <div className="mt-3 space-y-2 border-t border-dashed border-foreground/15 pt-2.5">
-                      <p className="text-[0.59375rem] font-bold uppercase tracking-wider text-muted-foreground px-1">Entregues · a pagar ({col.entregues.length})</p>
+                      <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground px-1">Entregues · a pagar ({col.entregues.length})</p>
                       {col.entregues.map((p) => cartao(p, true))}
                     </div>
                   )}
@@ -424,13 +424,13 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
           <span className="flex items-center gap-1.5 mb-1">
             <span className="text-[0.6875rem] font-body font-semibold text-muted-foreground truncate flex-1">{cli?.name ?? "Sem cliente"}</span>
             {novas > 0 && (
-              <span className="shrink-0 inline-flex items-center gap-0.5 rounded-full bg-primary px-1.5 py-0.5 text-[0.625rem] font-bold text-primary-foreground" title={`${novas} mensagem(ns) nova(s)`}>
+              <span className="shrink-0 inline-flex items-center gap-0.5 rounded-full bg-primary px-1.5 py-0.5 text-[0.6875rem] font-bold text-primary-foreground" title={`${novas} mensagem(ns) nova(s)`}>
                 <MessageCircle className="h-2.5 w-2.5" /> {novas}
               </span>
             )}
           </span>
           {p.urgente && !entregue && (
-            <span className="inline-flex items-center gap-1 text-[0.625rem] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white mb-1">
+            <span className="inline-flex items-center gap-1 text-[0.6875rem] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white mb-1">
               <AlertCircle className="h-3 w-3" strokeWidth={3} /> Urgente
             </span>
           )}
@@ -439,20 +439,20 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
             <EtiquetaParceiro nome={pc?.nome ?? "Parceiro"} cor={corDoParceiro(parceiros, p.assignee_id)} papel={pc ? (ROTULO_PAPEL[pc.role] ?? pc.role) : undefined} />
             <ChipTipo p={p} className="px-1.5" />
             {(p.revisoes ?? 0) > 0 && (
-              <span className={cn("text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full",
+              <span className={cn("text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full",
                 (p.revisoes ?? 0) >= 3 ? "bg-red-100 text-red-700" : "bg-violet-100 text-violet-700")}>
                 {p.revisoes}ª rev.
               </span>
             )}
             <ChipCache valor={p.cache_parceiro} />
             {!entregue && rotuloVisto(acomp?.get(p.id)?.visto_em) && (
-              <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full border border-border text-muted-foreground"
+              <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full border border-border text-muted-foreground"
                 title={`O prestador abriu a peça (${rotuloVisto(acomp?.get(p.id)?.visto_em)})`}>
                 {rotuloVisto(acomp?.get(p.id)?.visto_em)}
               </span>
             )}
             {p.prazo_status === "negociando" && (
-              <span className="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-800">prazo pra responder</span>
+              <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-800">prazo pra responder</span>
             )}
           </span>
           <span className="block mt-1.5">
@@ -485,7 +485,7 @@ function QuadroDeProducao({ parceiros, pecas, extClients, hoje, abrirPeca, nomeP
               <div className="flex items-center gap-2 px-1 mb-2.5">
                 <span className={cn("w-2 h-2 rounded-full", col.ponto)} />
                 <span className="font-display font-bold text-[0.8125rem] flex-1">{col.titulo}</span>
-                <span className="text-[0.65625rem] font-bold tabular-nums rounded-full px-1.5 py-0.5 bg-card border border-border text-muted-foreground">{lista.length}</span>
+                <span className="text-[0.6875rem] font-bold tabular-nums rounded-full px-1.5 py-0.5 bg-card border border-border text-muted-foreground">{lista.length}</span>
               </div>
               <div className="space-y-2">
                 {lista.length === 0
@@ -851,23 +851,23 @@ export function PainelComParceiros({ clientes, acoesTopo }: {
           )}
           <ChipTipo p={p} />
           {p.urgente && p.producao_status !== "entregue" && (
-            <span className="inline-flex items-center gap-1 text-[0.625rem] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white">
+            <span className="inline-flex items-center gap-1 text-[0.6875rem] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white">
               <AlertCircle className="h-3 w-3" strokeWidth={3} /> Urgente
             </span>
           )}
           {p.producao_status && ETAPA[p.producao_status] && (
-            <span className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full", ETAPA[p.producao_status].cls)}>
+            <span className={cn("text-[0.6875rem] font-bold px-2 py-0.5 rounded-full", ETAPA[p.producao_status].cls)}>
               {ETAPA[p.producao_status].txt}
             </span>
           )}
           {p.producao_impedimento && p.producao_status !== "entregue" && (
-            <span className="inline-flex items-center gap-1 text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 max-w-full truncate">
+            <span className="inline-flex items-center gap-1 text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 max-w-full truncate">
               <PauseCircle className="h-3 w-3 shrink-0 text-amber-700" />
               <span className="truncate">Pausado: {p.producao_impedimento}</span>
             </span>
           )}
           {p.prazo_status === "proposto" && (
-            <span className="text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">aguardando aceite do prazo</span>
+            <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">aguardando aceite do prazo</span>
           )}
           {/* QUANTAS VEZES ESTA PEÇA VOLTOU (Walter, 14/09/2026). Sem este
               número, revisão vira sensação: ela lembra que "esse cliente pede
@@ -875,7 +875,7 @@ export function PainelComParceiros({ clientes, acoesTopo }: {
               A partir da terceira, o chip fica vermelho: aí não é capricho do
               cliente, é briefing que saiu errado. */}
           {(p.revisoes ?? 0) > 0 && (
-            <span className={cn("text-[0.625rem] font-bold px-2 py-0.5 rounded-full",
+            <span className={cn("text-[0.6875rem] font-bold px-2 py-0.5 rounded-full",
               (p.revisoes ?? 0) >= 3 ? "bg-red-100 text-red-700" : "bg-violet-100 text-violet-700")}>
               {p.revisoes}ª revisão
             </span>
@@ -1051,7 +1051,7 @@ export function PainelComParceiros({ clientes, acoesTopo }: {
                           {ativa && !todos && <Check className="h-3 w-3" />}
                           {todos ? "Todos" : pc.nome.split(" ")[0]}
                           <span className="tabular-nums opacity-70">{lista.length}</span>
-                          {atrasadas > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[0.625rem] text-white">{atrasadas} atrasada{atrasadas === 1 ? "" : "s"}</span>}
+                          {atrasadas > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[0.6875rem] text-white">{atrasadas} atrasada{atrasadas === 1 ? "" : "s"}</span>}
                         </button>
                       );
                     })}
@@ -1119,7 +1119,7 @@ export function PainelComParceiros({ clientes, acoesTopo }: {
                   return (
                     <div key={assigneeId}>
                       <p className="flex items-center gap-2 mb-2 px-0.5">
-                        <span className="w-7 h-7 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.625rem] font-bold">
+                        <span className="w-7 h-7 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.6875rem] font-bold">
                           {(quem?.nome ?? "P").charAt(0).toUpperCase()}
                         </span>
                         <span className="font-display font-bold text-[0.875rem]">{quem?.nome ?? "Parceiro"}</span>
@@ -1127,7 +1127,7 @@ export function PainelComParceiros({ clientes, acoesTopo }: {
                           {quem ? (ROTULO_PAPEL[quem.role] ?? quem.role) : ""} · {lista.length} na mão
                         </span>
                         {atrasadas > 0 && (
-                          <span className="text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white">
+                          <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white">
                             {atrasadas} atrasada{atrasadas === 1 ? "" : "s"}
                           </span>
                         )}
@@ -1168,7 +1168,7 @@ export function PainelComParceiros({ clientes, acoesTopo }: {
                   return (
                     <button key={id} type="button" onClick={() => setFechamentoDe(id)}
                       className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/40 transition-colors">
-                      <span className="w-7 h-7 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.625rem] font-bold shrink-0">
+                      <span className="w-7 h-7 rounded-full bg-gradient-to-br from-violet-400 to-violet-700 text-white grid place-items-center text-[0.6875rem] font-bold shrink-0">
                         {(quem?.nome ?? "P").charAt(0).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">

@@ -347,7 +347,7 @@ function LinhaDiff({ item, numero }: { item: ScriptApprovalItem; numero: number 
   return (
     <div className={cn("rounded-xl border p-3", itemFoiTocado(item) ? "border-primary/40 bg-primary/5" : "border-border bg-muted/20")}>
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[0.625rem] font-display font-extrabold text-primary">{numero}</span>
+        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[0.6875rem] font-display font-extrabold text-primary">{numero}</span>
         <span className="text-[0.8125rem] font-display font-bold text-foreground truncate">
           {item.client_title?.trim() || item.orig_title?.trim() || `Vídeo ${numero}`}
         </span>
@@ -368,13 +368,13 @@ function LinhaDiff({ item, numero }: { item: ScriptApprovalItem; numero: number 
       {mudouTexto && (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           <div>
-            <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1">Seu texto</p>
+            <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1">Seu texto</p>
             <p className="text-[0.71875rem] font-body text-muted-foreground whitespace-pre-wrap leading-relaxed line-clamp-[12] bg-card border border-border rounded-lg p-2">
               {antes || "(vazio)"}
             </p>
           </div>
           <div>
-            <p className="flex items-center gap-1 text-[0.625rem] font-body font-bold uppercase tracking-wider text-primary mb-1">
+            <p className="flex items-center gap-1 text-[0.6875rem] font-body font-bold uppercase tracking-wider text-primary mb-1">
               <ArrowRight className="h-3 w-3" /> Como o cliente quer
             </p>
             <p className="text-[0.71875rem] font-body text-foreground whitespace-pre-wrap leading-relaxed line-clamp-[12] bg-card border border-primary/30 rounded-lg p-2">
@@ -389,7 +389,7 @@ function LinhaDiff({ item, numero }: { item: ScriptApprovalItem; numero: number 
 
 function Etiqueta({ children, tom = "bom" }: { children: React.ReactNode; tom?: "bom" | "ruim" | "neutro" | "ok" }) {
   return (
-    <span className={cn("shrink-0 text-[0.625rem] font-body font-semibold px-1.5 py-0.5 rounded-md",
+    <span className={cn("shrink-0 text-[0.6875rem] font-body font-semibold px-1.5 py-0.5 rounded-md",
       tom === "ruim" ? "bg-destructive/10 text-destructive"
         : tom === "ok" ? "bg-emerald-500/10 text-emerald-700"
         : tom === "neutro" ? "bg-muted text-muted-foreground"

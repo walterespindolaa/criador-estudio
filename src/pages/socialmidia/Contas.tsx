@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { compraPorFora } from "@/lib/nativo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Sparkles, Loader2, Users, Plus, UserPlus } from "lucide-react";
@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { CopyButton } from "@/components/shared/CopyButton";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { cn } from "@/lib/utils";
+import { brlCentavos } from "@/lib/money";
 import { AdicionarClienteDialog, type ResultadoAdicionar } from "@/components/accounts/AdicionarClienteDialog";
 import { ClientsGrid } from "@/components/accounts/ClientsGrid";
 import { AgencyClients } from "@/components/accounts/AgencyClients";
@@ -45,6 +46,11 @@ export default function Contas() {
   // Expandir assentos (checkout)
   const [expandOpen, setExpandOpen] = useState(false);
   const [expandSeats, setExpandSeats] = useState(5);
+  /* O campo "Outro" corrigia o número a cada tecla (Walter, 29/12/2026, pente
+     fino): digitar "1" virava 3 na hora, e "10" ou "12" era impossível (saía
+     32). Agora guarda o que a pessoa digita e só acerta pra 3 a 50 ao sair. */
+  const [expandTexto, setExpandTexto] = useState("5");
+  const escolherAssentos = (n: number) => { setExpandSeats(n); setExpandTexto(String(n)); };
   const [expanding, setExpanding] = useState(false);
 
   const handleAdded = (r: ResultadoAdicionar) => {
@@ -76,6 +82,8 @@ export default function Contas() {
   const [selfSubEmail, setSelfSubEmail] = useState("");
   const [selfSubPlan, setSelfSubPlan] = useState<PlanId>("studio");
   const [selfSubCoupon, setSelfSubCoupon] = useState(partner?.coupon_code ?? "");
+  // O cupom chega depois da tela montar: sem isto o campo "Cupom (seu)" abria vazio (29/12/2026).
+  useEffect(() => { if (selfSubOpen && partner?.coupon_code) setSelfSubCoupon((c) => c || partner.coupon_code || ""); }, [selfSubOpen, partner?.coupon_code]);
   const [selfSubSubmitting, setSelfSubSubmitting] = useState(false);
   const managerEmail = user?.email?.toLowerCase() ?? "";
   const emailIsSameAsManager = !!selfSubEmail.trim() && selfSubEmail.trim().toLowerCase() === managerEmail;
@@ -90,9 +98,15 @@ export default function Contas() {
         body: { email, plan: selfSubPlan, partner_code: selfSubCoupon.trim() || undefined },
       });
       if (error || (data as { error?: string })?.error) {
-        const code = (data as { error?: string })?.error ?? "unknown";
+        // O motivo vem no corpo do 4xx, que o supabase-js guarda em error.context (29/12/2026).
+        let code = (data as { error?: string })?.error ?? "unknown";
+        if (error && code === "unknown") {
+          try { code = ((await (error as { context?: Response }).context?.json()) as { error?: string } | undefined)?.error ?? "unknown"; } catch { /* sem corpo */ }
+        }
         toast.error(code === "use_different_email" ? "Use um e-mail diferente do seu de gestora."
           : code === "forbidden_not_manager" ? "Apenas gestoras podem usar esse fluxo."
+          : code === "invalid_plan" ? "Escolha um plano válido."
+          : code === "link_failed" ? "Não consegui gerar o link pra esse e-mail. Confere se está escrito certo."
           : "Não foi possível iniciar a assinatura.");
         return;
       }
@@ -122,8 +136,8 @@ export default function Contas() {
                 </div>
               </div>
               <div className="flex gap-2">
-                {compraPorFora() && <Button size="sm" variant="outline" onClick={() => setExpandOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Expandir</Button>}
-                <Button size="sm" onClick={() => setAddOpen(true)} disabled={seatsFree <= 0}><UserPlus className="h-3.5 w-3.5 mr-1" /> Adicionar cliente</Button>
+                {compraPorFora() && <Button size="sm" variant="outline" className="min-h-[44px]" onClick={() => setExpandOpen(true)}><Plus className="h-3.5 w-3.5 mr-1" /> Expandir</Button>}
+                <Button size="sm" className="min-h-[44px]" onClick={() => setAddOpen(true)} disabled={seatsFree <= 0}><UserPlus className="h-3.5 w-3.5 mr-1" /> Adicionar cliente</Button>
               </div>
             </div>
             <div className="mt-3 h-2 rounded-full bg-muted overflow-hidden">
@@ -141,7 +155,7 @@ export default function Contas() {
                 <p className="text-xs font-body text-muted-foreground">Cada cliente seu ganha o Cria Studio completo, conectado à sua conta, sem pagar nada. Você paga por cliente.</p>
               </div>
             </div>
-            {compraPorFora() && <Button size="sm" onClick={() => setExpandOpen(true)}>Assinar</Button>}
+            {compraPorFora() && <Button size="sm" className="min-h-[44px]" onClick={() => setExpandOpen(true)}>Assinar</Button>}
           </div>
         )}
       </div>
@@ -158,7 +172,7 @@ export default function Contas() {
           <p className="text-sm font-display font-semibold text-foreground">Quer usar o cria pro seu conteúdo também?</p>
           <p className="text-xs text-muted-foreground font-body mt-0.5">Crie uma conta de criadora pra você (com e-mail PF) e ganhe ideias, calendário e a Cria IA.</p>
         </div>
-        <Button size="sm" onClick={() => setSelfSubOpen(true)} className="shrink-0">Assinar pra mim</Button>
+        <Button size="sm" onClick={() => setSelfSubOpen(true)} className="shrink-0 min-h-[44px]">Assinar pra mim</Button>
       </div>}
 
       {/* Adicionar cliente (assento) */}
@@ -178,7 +192,7 @@ export default function Contas() {
           </div>
           <div className="grid grid-cols-4 gap-2 mt-3">
             {SEAT_OPTIONS.map((n) => (
-              <button key={n} type="button" onClick={() => setExpandSeats(n)} disabled={expanding}
+              <button key={n} type="button" onClick={() => escolherAssentos(n)} disabled={expanding}
                 className={cn("rounded-xl border-2 py-3 text-center transition-all", expandSeats === n ? "border-primary bg-primary/5" : "border-border hover:border-primary/30")}>
                 <span className="text-lg font-display font-extrabold text-foreground">{n}</span>
               </button>
@@ -186,10 +200,13 @@ export default function Contas() {
           </div>
           <div className="flex items-center gap-2 mt-3">
             <Label className="font-body text-xs">Outro:</Label>
-            <Input type="number" inputMode="numeric" min={3} max={50} value={expandSeats} onChange={(e) => setExpandSeats(Math.max(3, Math.min(50, Number(e.target.value) || 3)))} disabled={expanding} className="rounded-xl w-24" />
+            <Input type="number" inputMode="numeric" min={3} max={50} value={expandTexto}
+              onChange={(e) => { setExpandTexto(e.target.value); const n = Math.floor(Number(e.target.value)); if (n >= 3 && n <= 50) setExpandSeats(n); }}
+              onBlur={() => escolherAssentos(Math.max(3, Math.min(50, Math.floor(Number(expandTexto)) || 3)))}
+              disabled={expanding} className="rounded-xl w-24 h-11" />
             <span className="text-xs font-body text-muted-foreground">assentos</span>
           </div>
-          <p className="text-sm font-body text-foreground mt-3">Total: <span className="font-bold">R$ {(expandSeats * 36.9).toFixed(2).replace(".", ",")}</span>/mês · {expandSeats} assentos</p>
+          <p className="text-sm font-body text-foreground mt-3">Total: <span className="font-bold">{brlCentavos(expandSeats * 3690)}</span>/mês · {expandSeats} assentos</p>
           <div className="flex justify-end gap-2 mt-6">
             <Button variant="outline" onClick={() => setExpandOpen(false)} disabled={expanding}>Cancelar</Button>
             <Button onClick={handleExpand} disabled={expanding}>{expanding && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}Ir pro pagamento</Button>
@@ -223,7 +240,7 @@ export default function Contas() {
           {addResult && (
             <div className="rounded-xl border border-border bg-card px-3 py-2.5 mt-1">
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-semibold">Mensagem pronta pra enviar</p>
+                <p className="text-[0.6875rem] uppercase tracking-wider text-muted-foreground font-semibold">Mensagem pronta pra enviar</p>
                 <CopyButton text={addMsg} />
               </div>
               <pre className="text-xs font-body text-foreground whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere] max-h-60 overflow-y-auto">{addMsg}</pre>
@@ -257,9 +274,9 @@ export default function Contas() {
                       className={cn("text-left rounded-xl border-2 px-3 py-3 transition-all min-w-0", selected ? "border-primary bg-primary/5" : "border-border bg-card hover:border-primary/30", selfSubSubmitting && "opacity-60 cursor-not-allowed")}>
                       <div className="flex items-center justify-between gap-2 min-w-0">
                         <span className="text-sm font-display font-semibold text-foreground truncate">{plan.name}</span>
-                        {plan.highlighted && <span className="text-[0.5625rem] uppercase tracking-wider font-body font-semibold text-primary shrink-0">Recomendado</span>}
+                        {plan.highlighted && <span className="text-[0.6875rem] uppercase tracking-wider font-body font-semibold text-primary shrink-0">Recomendado</span>}
                       </div>
-                      <p className="text-base font-display font-bold text-foreground mt-1">{plan.price}<span className="text-[0.625rem] text-muted-foreground font-body font-normal">/mês</span></p>
+                      <p className="text-base font-display font-bold text-foreground mt-1">{plan.price}<span className="text-[0.6875rem] text-muted-foreground font-body font-normal">/mês</span></p>
                       <p className="text-[0.6875rem] text-muted-foreground font-body mt-0.5 line-clamp-2">{plan.tagline}</p>
                     </button>
                   );

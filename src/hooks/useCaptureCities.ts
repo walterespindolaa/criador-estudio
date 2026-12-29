@@ -16,6 +16,8 @@ import { vazioOuErro } from "@/lib/erro-esquema";
 // Sempre lê/grava no PERFIL DO DONO (agencyOwnerId), não no do colaborador: a
 // lista é da agência. O colaborador logado como time enxerga as cidades do dono.
 
+const SO_O_DONO = "Só quem é dono da conta muda essa configuração. Peça pra ele ajustar.";
+
 type ProfileCities = { capture_cities?: string[] | null };
 
 // Normaliza: tira vazios, apara espaços e remove duplicadas (case-insensitive),
@@ -60,18 +62,23 @@ export function useCaptureCities() {
     mutationFn: async (cities: string[]) => {
       if (!agencyOwnerId) throw new Error("Not authenticated");
       const clean = normalizeCities(cities);
-      const { error } = await supabase
+      /* Walter, 29/12/2026: a lista mora no perfil do DONO e só ele pode mudar o
+         próprio perfil (RLS). Pra quem é da equipe, o update voltava zero linhas
+         sem erro: a tela mostrava salvo e a cidade sumia ao recarregar. */
+      const { data, error } = await supabase
         .from("profiles")
         .update({ capture_cities: clean } as never)
-        .eq("id", agencyOwnerId);
+        .eq("id", agencyOwnerId)
+        .select("id");
       if (error) throw error;
+      if (!data || data.length === 0) throw new Error(SO_O_DONO);
       return clean;
     },
     onSuccess: (clean) => {
       qc.setQueryData<string[]>(queryKey, clean);
       qc.invalidateQueries({ queryKey });
     },
-    onError: () => toast.error("Não consegui salvar as cidades."),
+    onError: (e) => toast.error(e instanceof Error && e.message === SO_O_DONO ? SO_O_DONO : "Não consegui salvar as cidades."),
   });
 
   return { cities: query.data ?? [], isLoading: query.isLoading, save };
@@ -128,18 +135,21 @@ export function useDefaultShotList() {
     mutationFn: async (shots: string[]) => {
       if (!agencyOwnerId) throw new Error("Not authenticated");
       const clean = normalizeShots(shots);
-      const { error } = await supabase
+      // Mesma trava das cidades: equipe não muda o perfil do dono (ver acima).
+      const { data, error } = await supabase
         .from("profiles")
         .update({ default_shot_list: clean } as never)
-        .eq("id", agencyOwnerId);
+        .eq("id", agencyOwnerId)
+        .select("id");
       if (error) throw error;
+      if (!data || data.length === 0) throw new Error(SO_O_DONO);
       return clean;
     },
     onSuccess: (clean) => {
       qc.setQueryData<string[]>(queryKey, clean);
       qc.invalidateQueries({ queryKey });
     },
-    onError: () => toast.error("Não consegui salvar as tomadas padrão."),
+    onError: (e) => toast.error(e instanceof Error && e.message === SO_O_DONO ? SO_O_DONO : "Não consegui salvar as tomadas padrão."),
   });
 
   return { shots: query.data ?? [], isLoading: query.isLoading, save };

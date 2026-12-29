@@ -253,7 +253,7 @@ export default function Caches() {
                             <span className={cn("block text-[0.8125rem] font-display font-extrabold", pago ? "text-green-700" : "text-amber-800")}>
                               {brl(Number(l.valor))}
                             </span>
-                            <span className={cn("block text-[0.625rem] font-body font-bold", pago ? "text-green-700" : "text-amber-700")}>
+                            <span className={cn("block text-[0.6875rem] font-body font-bold", pago ? "text-green-700" : "text-amber-700")}>
                               {pago ? "pago" : "em aberto"}
                             </span>
                           </span>
@@ -343,7 +343,7 @@ export default function Caches() {
                       <span className={cn("block text-[0.8125rem] font-display font-extrabold", quitado ? "text-green-700" : "text-amber-800")}>
                         {quitado ? brl(Number(l.valor)) : brl(falta)}
                       </span>
-                      <span className={cn("block text-[0.625rem] font-body font-bold", quitado ? "text-green-700" : "text-amber-700")}>
+                      <span className={cn("block text-[0.6875rem] font-body font-bold", quitado ? "text-green-700" : "text-amber-700")}>
                         {quitado ? "quitado" : Number(l.valor_pago) > 0 ? `falta, de ${brl(Number(l.valor))}` : "em aberto"}
                       </span>
                     </span>
@@ -376,7 +376,7 @@ export default function Caches() {
       {criaCaixa && criaCaixa.status !== "active" && criaCaixa.status !== "past_due" && (
         <button type="button" onClick={() => openModule(criaCaixa)}
           className="w-full text-left rounded-2xl border border-border bg-card p-5 hover:border-primary/40 hover:shadow-sm transition-all">
-          <p className="text-[0.65625rem] font-body font-bold uppercase tracking-wider text-primary">Cria Caixa</p>
+          <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-primary">Cria Caixa</p>
           <p className="font-display font-bold text-[1rem] text-foreground mt-1">
             Isto aqui é o seu caderninho. O Caixa é o financeiro do seu negócio.
           </p>

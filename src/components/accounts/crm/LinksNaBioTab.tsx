@@ -105,7 +105,7 @@ export function LinksNaBioTab() {
               <div className="flex items-center gap-3 text-[0.6875rem] font-body text-muted-foreground">
                 <span className="inline-flex items-center gap-1"><Eye className="h-3 w-3" /> {visitas} {visitas === 1 ? "visita" : "visitas"}</span>
                 {!naConta && <span className="inline-flex items-center gap-1"><UserRound className="h-3 w-3" /> {leads} {leads === 1 ? "lead" : "leads"}</span>}
-                {naConta && <span className="text-[0.625rem] uppercase tracking-wider font-semibold text-primary/70">na conta dele</span>}
+                {naConta && <span className="text-[0.6875rem] uppercase tracking-wider font-semibold text-primary/70">na conta dele</span>}
               </div>
             )}
 

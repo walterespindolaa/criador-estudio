@@ -147,15 +147,18 @@ export default function ConfiguracoesGestor() {
   const handleDriveConnect = async () => {
     setConnecting(true);
     try {
-      await new Promise<void>((resolve) => {
+      await new Promise<void>((resolve, reject) => {
         if ((window as { google?: unknown }).google) { resolve(); return; }
         const s = document.createElement("script");
         s.src = "https://accounts.google.com/gsi/client";
         s.onload = () => resolve();
+        // Sem internet (ou com bloqueador) o script não carrega: antes o botão
+        // ficava girando pra sempre, sem aviso (Walter, 29/12/2026, pente fino).
+        s.onerror = () => { s.remove(); reject(new Error("google_indisponivel")); };
         document.body.appendChild(s);
       });
       const { data: config } = await supabase.functions.invoke("get-google-config");
-      if (!config?.client_id) { toast.error("GOOGLE_CLIENT_ID não configurado."); return; }
+      if (!config?.client_id) { toast.error("A conexão com o Google Drive não está disponível agora. Fale com o suporte."); return; }
       const token: string = await new Promise((resolve, reject) => {
         const g = (window as { google?: { accounts: { oauth2: { initTokenClient: (opts: unknown) => { requestAccessToken: (o: unknown) => void } } } } }).google!;
         const client = g.accounts.oauth2.initTokenClient({
@@ -326,8 +329,8 @@ export default function ConfiguracoesGestor() {
                 <div className="space-y-1.5">
                   <Label htmlFor="cfg-nome" className="font-body text-xs">Nome</Label>
                   <div className="flex gap-2">
-                    <Input id="cfg-nome" value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl" placeholder="Seu nome" />
-                    <Button onClick={handleSaveName} disabled={savingName || !name.trim() || name.trim() === profile?.name} size="sm" className="shrink-0">
+                    <Input id="cfg-nome" value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl h-11" placeholder="Seu nome" />
+                    <Button onClick={handleSaveName} disabled={savingName || !name.trim() || name.trim() === profile?.name} size="sm" className="shrink-0 min-h-[44px]">
                       {savingName ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}
                     </Button>
                   </div>

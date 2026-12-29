@@ -118,7 +118,7 @@ export default function HubCria() {
             <div className="flex items-center justify-between gap-2 mb-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary px-3 py-1">
                 <Radar className="h-3.5 w-3.5" />
-                <span className="text-[0.625rem] font-body font-bold uppercase tracking-wider">Cria Radar</span>
+                <span className="text-[0.6875rem] font-body font-bold uppercase tracking-wider">Cria Radar</span>
               </span>
               {/* No celular os créditos viram uma pílula ao lado da etiqueta. */}
               {quota > 0 && (
@@ -144,7 +144,7 @@ export default function HubCria() {
 
           {quota > 0 && (
             <div className="hidden sm:block relative w-full sm:w-auto sm:shrink-0 rounded-2xl border border-border bg-background/70 backdrop-blur-sm px-4 py-3 sm:min-w-[172px]">
-              <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Créditos do mês</p>
+              <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">Créditos do mês</p>
               <p className="font-display text-2xl font-extrabold text-foreground tabular-nums leading-none mt-1">
                 {restantes}<span className="text-sm font-bold text-muted-foreground">/{quota}</span>
               </p>
@@ -230,7 +230,7 @@ export default function HubCria() {
                     ) : (
                       frios.length > 0 && (
                         <span className="text-[0.6875rem] font-body font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700">
-                          {frios.length} {frios.length === 1 ? "esfriando" : "esfriando"}
+                          {frios.length} esfriando
                         </span>
                       )
                     )}
@@ -313,7 +313,7 @@ function Placar({ label, curto, valor, cor }: { label: string; curto: string; va
   return (
     <div className="rounded-2xl border border-border bg-card px-1.5 py-3 text-center sm:p-4 sm:text-left min-w-0">
       <p className={cn("font-display text-xl sm:text-2xl font-extrabold tabular-nums leading-none", cor ?? "text-foreground")}>{valor}</p>
-      <p className="text-[0.65625rem] sm:text-[0.71875rem] font-body text-muted-foreground mt-1.5 leading-tight"><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{label}</span></p>
+      <p className="text-[0.6875rem] sm:text-[0.71875rem] font-body text-muted-foreground mt-1.5 leading-tight"><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{label}</span></p>
     </div>
   );
 }

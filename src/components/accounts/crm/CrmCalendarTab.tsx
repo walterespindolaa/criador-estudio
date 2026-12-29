@@ -159,7 +159,7 @@ export function CrmCalendarTab() {
                         <span key={e.id} className={cn("h-1.5 w-1.5 rounded-full", !e.cor && KIND_DOT[e.kind], e.done && "opacity-40")}
                           style={e.cor ? { background: e.cor } : undefined} />
                       ))}
-                      {evs.length > 1 && <span className="ml-auto text-[0.59375rem] font-bold text-muted-foreground">{evs.length}</span>}
+                      {evs.length > 1 && <span className="ml-auto text-[0.6875rem] font-bold text-muted-foreground">{evs.length}</span>}
                     </span>
                   )}
                   <div className="hidden sm:block mt-0.5 space-y-0.5">
@@ -169,7 +169,7 @@ export function CrmCalendarTab() {
                       <span key={e.id} role="button" tabIndex={0}
                         onClick={(ev) => { if (e.kind === "task") { ev.stopPropagation(); abrirEvento(e); } }}
                         onKeyDown={(ev) => { if (ev.key === "Enter" && e.kind === "task") { ev.stopPropagation(); abrirEvento(e); } }}
-                        className={cn("text-[0.625rem] px-1.5 py-0.5 rounded truncate flex items-center gap-1",
+                        className={cn("text-[0.6875rem] px-1.5 py-0.5 rounded truncate flex items-center gap-1",
                           !e.cor && KIND_CHIP[e.kind], e.done && "opacity-50 line-through",
                           e.kind === "task" && "hover:ring-1 hover:ring-primary/30")}
                         style={chipStyle(e)}>
@@ -181,7 +181,7 @@ export function CrmCalendarTab() {
                         </span>
                       </span>
                     ))}
-                    {evs.length > 2 && <Badge variant="secondary" className="text-[0.5625rem] h-4 w-full justify-center">+{evs.length - 2}</Badge>}
+                    {evs.length > 2 && <Badge variant="secondary" className="text-[0.6875rem] h-4 w-full justify-center">+{evs.length - 2}</Badge>}
                   </div>
                 </button>
               );
@@ -206,9 +206,9 @@ export function CrmCalendarTab() {
                     <div className="flex items-center gap-1.5 mb-1">
                       <span className={cn("w-1.5 h-1.5 rounded-full", !e.cor && KIND_DOT[e.kind])}
                         style={e.cor ? { background: e.cor } : undefined} />
-                      <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-muted-foreground">{KIND_LABEL[e.kind]}</span>
+                      <span className="text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">{KIND_LABEL[e.kind]}</span>
                       {e.cliente && (
-                        <span className="ml-auto text-[0.625rem] font-semibold truncate max-w-[120px]"
+                        <span className="ml-auto text-[0.6875rem] font-semibold truncate max-w-[120px]"
                           style={e.cor ? { color: e.cor } : undefined}>{e.cliente}</span>
                       )}
                     </div>
@@ -234,9 +234,9 @@ export function CrmCalendarTab() {
                   {tarefaAberta.title}
                 </DialogTitle>
                 <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                  <Badge variant="secondary" className="text-[0.625rem] h-5">{CRM_TASK_PRIORITY_LABELS[tarefaAberta.priority]}</Badge>
+                  <Badge variant="secondary" className="text-[0.6875rem] h-5">{CRM_TASK_PRIORITY_LABELS[tarefaAberta.priority]}</Badge>
                   {quem && (
-                    <Badge variant="outline" className="text-[0.625rem] h-5 gap-1"
+                    <Badge variant="outline" className="text-[0.6875rem] h-5 gap-1"
                       style={quem.cor ? { borderColor: `${quem.cor}66`, background: `${quem.cor}14`, color: quem.cor } : undefined}>
                       {quem.cor && <span className="w-1.5 h-1.5 rounded-full" style={{ background: quem.cor }} />}
                       {quem.lead ? "Lead: " : ""}{quem.nome}
@@ -262,7 +262,7 @@ export function CrmCalendarTab() {
                     {concluida ? <><RotateCcw className="h-4 w-4 mr-1.5" /> Reabrir</> : <><Check className="h-4 w-4 mr-1.5" /> Concluir</>}
                   </Button>
                 </div>
-                <p className="text-[0.65625rem] font-body text-muted-foreground mt-2">
+                <p className="text-[0.6875rem] font-body text-muted-foreground mt-2">
                   Pra editar título, data ou cliente, use a aba Tarefas.
                 </p>
               </div>

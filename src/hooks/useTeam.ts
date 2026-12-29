@@ -111,20 +111,60 @@ export function useTeamMembers(managerId?: string | null) {
   });
 }
 
+/* Quem entrou, saiu ou foi pausado muda também a lista de parceiros (aba
+   Produção, "Enviar para") e o cartão de contato. Antes só a lista de Pessoas
+   recarregava e a Produção seguia dizendo "sem parceiro" até dar F5 (29/12/2026). */
+function recarregarEquipe(qc: ReturnType<typeof useQueryClient>) {
+  for (const k of ["team-members", "meus-parceiros", "parceiros-contato", "parceiros-aptos"]) {
+    void qc.invalidateQueries({ queryKey: [k] });
+  }
+}
+
+/* O QUE O CONVITE RESPONDEU (Walter, 29/12/2026, pente fino da Equipe). A
+   função devolve o motivo com status 4xx, e o supabase-js esconde o corpo em
+   error.context: a pessoa via "Edge Function returned a non-2xx status code"
+   em inglês, inclusive no caso mais comum (sem assento). Agora o motivo é
+   lido e vira frase. */
+export const MOTIVO_DO_CONVITE: Record<string, string> = {
+  no_seats: "Você atingiu o limite de assentos. Adicione um assento pra convidar mais colaboradores.",
+  forbidden: "Você não tem permissão pra convidar nesta conta.",
+  forbidden_modules: "Você só consegue liberar os módulos que você mesma tem nesta conta.",
+  cannot_invite_self: "Esse é o seu próprio e-mail (ou o da dona da conta).",
+  missing_email: "Informe o e-mail.",
+  link_failed: "Não consegui gerar o link pra esse e-mail. Confere se está escrito certo.",
+  member_link_failed: "Não consegui colocar essa pessoa na equipe. Se ela já está aqui como colaboradora, tire os módulos antes de mudar pra parceiro.",
+  not_member: "Essa pessoa não está mais na equipe.",
+  unauthorized: "Sua sessão expirou. Entre de novo.",
+};
+export function fraseDoConvite(codigo: string | null | undefined): string {
+  return MOTIVO_DO_CONVITE[codigo ?? ""] ?? "Não consegui enviar o convite agora. Tente de novo em instantes.";
+}
+async function chamarConvite(body: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke("manager-member-invite", { body });
+  let codigo = (data as { error?: string } | null)?.error ?? null;
+  if (error && !codigo) {
+    try { codigo = ((await (error as { context?: Response }).context?.json()) as { error?: string } | undefined)?.error ?? null; } catch { /* sem corpo */ }
+  }
+  if (error || codigo) throw new Error(fraseDoConvite(codigo));
+  return data as { ok: boolean; member_id: string; existed: boolean };
+}
+
 export function useInviteMember() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { email: string; name?: string; modules?: string[]; all_clients?: boolean; client_ids?: string[]; role?: string; manager_id?: string }) => {
-      const { data, error } = await supabase.functions.invoke("manager-member-invite", { body: input });
-      if (error) throw new Error(error.message);
-      const err = (data as { error?: string })?.error;
-      if (err === "no_seats") throw new Error("Você atingiu o limite de assentos. Adicione um assento pra convidar mais colaboradores.");
-      if (err === "forbidden") throw new Error("Você não tem permissão pra convidar nesta conta.");
-      if (err) throw new Error(err);
-      return data as { ok: boolean; member_id: string; existed: boolean };
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["team-members"] }); toast.success("Convite enviado."); },
+    mutationFn: async (input: { email: string; name?: string; modules?: string[]; all_clients?: boolean; client_ids?: string[]; role?: string; manager_id?: string }) =>
+      chamarConvite(input),
+    onSuccess: () => { recarregarEquipe(qc); toast.success("Convite enviado."); },
     onError: (e: unknown) => toast.error((e as Error)?.message ?? "Erro ao convidar."),
+  });
+}
+
+/** "Não recebi o e-mail": manda o link de novo pra quem já está na equipe, sem mexer em acesso nenhum. */
+export function useReenviarConvite() {
+  return useMutation({
+    mutationFn: async (input: { email: string; role?: string; manager_id?: string }) => chamarConvite({ ...input, reenviar: true }),
+    onSuccess: () => toast.success("Convite enviado de novo. Peça pra olhar também a caixa de spam."),
+    onError: (e: unknown) => toast.error((e as Error)?.message ?? "Erro ao reenviar."),
   });
 }
 
@@ -132,11 +172,17 @@ export function useUpdateMemberStatus() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: "ativo" | "pausado" }) => {
-      const { error } = await sbFrom("manager_members").update({ status } as never).eq("id", id);
-      if (error) throw error;
+      // .select(): a política do banco pode devolver 0 linhas sem erro (29/12/2026).
+      const { data, error } = await sbFrom("manager_members").update({ status } as never).eq("id", id).select("id");
+      if (error) {
+        // O banco confere o assento ao reativar (migration 20261229000750).
+        const semAssento = (error as { hint?: string; message?: string }).hint === "no_seats" || /assento/i.test((error as { message?: string }).message ?? "");
+        throw new Error(semAssento ? "Sem assento livre pra reativar. Adicione um assento ou pause outra pessoa." : "Erro ao atualizar colaborador.");
+      }
+      if (!((data as unknown[] | null)?.length)) throw new Error("Você não tem permissão pra mudar o acesso desta pessoa.");
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["team-members"] }),
-    onError: () => toast.error("Erro ao atualizar colaborador."),
+    onSuccess: () => recarregarEquipe(qc),
+    onError: (e: unknown) => toast.error((e as Error)?.message ?? "Erro ao atualizar colaborador."),
   });
 }
 
@@ -144,10 +190,12 @@ export function useRemoveMember() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await sbFrom("manager_members").delete().eq("id", id);
+      const { data, error } = await sbFrom("manager_members").delete().eq("id", id).select("id");
       if (error) throw error;
+      // Sem permissão o banco apaga 0 linhas e não reclama: a tela dizia "removido" (29/12/2026).
+      if (!((data as unknown[] | null)?.length)) throw new Error("sem_permissao");
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["team-members"] }); toast.success("Colaborador removido."); },
+    onSuccess: () => { recarregarEquipe(qc); toast.success("Pessoa removida da equipe."); },
     onError: () => toast.error("Erro ao remover."),
   });
 }
@@ -280,7 +328,7 @@ export function useVincularParceiroPorCodigo() {
       return r;
     },
     onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: ["team-members"] });
+      recarregarEquipe(qc);
       toast.success(`${r.nome ?? "Parceiro"} entrou na sua equipe de produção.`);
     },
     onError: (e: unknown) => toast.error((e as Error)?.message ?? "Não consegui vincular."),

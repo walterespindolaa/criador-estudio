@@ -330,8 +330,12 @@ export function useUpdateCapture() {
       // Chave com `undefined` vira coluna inexistente no PostgREST e derruba o
       // update inteiro. Quem não tem o que dizer sobre um campo não fala dele.
       const limpo = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
-      const { error } = await sbFrom("agenda_captures").update(limpo as never).eq("id", id);
+      /* Walter, 29/12/2026: update barrado pela RLS (equipe sem o módulo certo)
+         volta zero linhas sem erro. A tela dizia "concluída" e nada mudava no
+         banco. Agora zero linhas vira erro, e quem chamou avisa. */
+      const { data, error } = await sbFrom("agenda_captures").update(limpo as never).eq("id", id).select("id");
       if (error) throw error;
+      if (!data || (data as unknown[]).length === 0) throw new Error("sem_permissao_ou_apagada");
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["agenda-captures"] }),
   });

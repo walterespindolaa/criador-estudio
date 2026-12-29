@@ -207,7 +207,7 @@ export default function MinhaAgenda() {
           <div data-tour="pa-calendario" className="hidden sm:block mb-4">
             <div className="grid grid-cols-7 gap-1 mb-1">
               {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((d) => (
-                <p key={d} className="text-[0.59375rem] font-bold uppercase text-muted-foreground text-center">{d}</p>
+                <p key={d} className="text-[0.6875rem] font-bold uppercase text-muted-foreground text-center">{d}</p>
               ))}
             </div>
             <div className="grid grid-cols-7 gap-1">
@@ -236,7 +236,7 @@ export default function MinhaAgenda() {
             </div>
             <div className="flex flex-wrap items-center gap-3 mt-2">
               {[["entrega", "entrega"], ["gravacao", "gravação"], ["tarefa", "tarefa"], ["compromisso", "compromisso"]].map(([k, txt]) => (
-                <span key={k} className="flex items-center gap-1 text-[0.65625rem] font-body text-muted-foreground">
+                <span key={k} className="flex items-center gap-1 text-[0.6875rem] font-body text-muted-foreground">
                   <span className="h-1.5 w-1.5 rounded-full" style={{ background: COR[k] }} /> {txt}
                 </span>
               ))}
@@ -328,7 +328,7 @@ function LinhaCard({ linha, aoAbrirPeca, aoEditar, aoMarcar }: {
         )}
       </span>
       {item && item.tipo === "tarefa" && !item.feito && ROTULO_PRIORIDADE[item.prioridade] && (
-        <span className={cn("text-[0.59375rem] font-bold rounded-full px-2 py-0.5 shrink-0", ROTULO_PRIORIDADE[item.prioridade].cls)}>
+        <span className={cn("text-[0.6875rem] font-bold rounded-full px-2 py-0.5 shrink-0", ROTULO_PRIORIDADE[item.prioridade].cls)}>
           {ROTULO_PRIORIDADE[item.prioridade].txt}
         </span>
       )}
@@ -439,7 +439,7 @@ function EditorDeItem({ aberto, item, aoFechar }: {
                   {t === "tarefa" ? <ListTodo className="h-3.5 w-3.5" /> : <CalendarClock className="h-3.5 w-3.5" />}
                   {t === "tarefa" ? "Tarefa" : "Compromisso"}
                 </span>
-                <span className="block text-[0.65625rem] font-body text-muted-foreground mt-0.5">
+                <span className="block text-[0.6875rem] font-body text-muted-foreground mt-0.5">
                   {t === "tarefa" ? "tem prazo, pode não ter dia" : "tem dia e hora"}
                 </span>
               </button>
@@ -458,7 +458,7 @@ function EditorDeItem({ aberto, item, aoFechar }: {
               <Label className="text-[0.75rem]">{tipo === "tarefa" ? "Prazo" : "Dia"}</Label>
               <Input type="date" value={data} onChange={(e) => setData(e.target.value)} className="rounded-xl mt-1" />
               {tipo === "tarefa" && (
-                <p className="text-[0.65625rem] font-body text-muted-foreground mt-1">
+                <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">
                   Pode deixar vazio: vai pro "quando der".
                 </p>
               )}

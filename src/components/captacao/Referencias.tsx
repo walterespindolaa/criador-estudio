@@ -51,7 +51,7 @@ export function ListaReferencias({
           return (
             <a key={i} href={p.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
               title={p.url}
-              className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-body font-semibold text-primary hover:underline">
+              className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-[0.6875rem] font-body font-semibold text-primary hover:underline">
               <Link2 className="h-2.5 w-2.5" /> {p.nome.toLowerCase()}
             </a>
           );

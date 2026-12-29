@@ -170,7 +170,10 @@ export function useConfigAgenda() {
     queryKey: ["captacao-config", mgr],
     enabled: !!mgr,
     queryFn: async () => {
-      const { data } = await sbFrom("captacao_agenda_config").select("semana, duracao, local, modelo_msg, msg_opcoes, checklist").eq("manager_id", mgr).maybeSingle();
+      /* Walter, 29/12/2026: a falha de leitura era engolida e a tela recebia o
+         padrão vazio como se fosse a configuração de verdade. Agora o erro sobe. */
+      const { data, error } = await sbFrom("captacao_agenda_config").select("semana, duracao, local, modelo_msg, msg_opcoes, checklist").eq("manager_id", mgr).maybeSingle();
+      if (error) throw error;
       const c = data as Partial<ConfigAgenda> | null;
       return {
         semana: (c?.semana as DiaSemanaPadrao[]) ?? [], duracao: c?.duracao ?? 2, local: c?.local ?? null, modelo_msg: c?.modelo_msg ?? null,
@@ -180,8 +183,12 @@ export function useConfigAgenda() {
   });
   const salvar = useMutation({
     mutationFn: async (patch: Partial<ConfigAgenda>) => {
-      const atual = q.data ?? { semana: [], duracao: 2, local: null, modelo_msg: null, msg_opcoes: {}, checklist: [] };
-      const { error } = await sbFrom("captacao_agenda_config").upsert({ manager_id: mgr, ...atual, ...patch, updated_at: new Date().toISOString() });
+      /* Walter, 29/12/2026: grava SÓ o que mudou. Antes ia a configuração inteira
+         que estava na tela; se a leitura tinha falhado (ou ainda não tinha
+         chegado), salvar o modelo da mensagem apagava o atalho da semana e o
+         checklist com o padrão vazio. Coluna que não vai no upsert fica como
+         está no banco (ou nasce com o padrão da tabela na primeira vez). */
+      const { error } = await sbFrom("captacao_agenda_config").upsert({ manager_id: mgr, ...patch, updated_at: new Date().toISOString() });
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["captacao-config", mgr] }),
@@ -189,6 +196,8 @@ export function useConfigAgenda() {
   });
   return { ...q, salvar };
 }
+
+const JA_PEDIDO = "Esse horário acabou de receber um pedido. Olha na aba Pedidos.";
 
 export type NovoSlot = { dia: string; hora: string; duracao: number; local?: string | null; para_todos?: boolean; clientes?: string[] };
 
@@ -215,20 +224,28 @@ export function useSlotsMutations() {
   const remover = useMutation({
     mutationFn: async (id: string) => {
       // Só sai horário LIVRE: com pedido ou confirmado, trata o pedido antes.
-      const { error } = await sbFrom("captacao_slots").delete().eq("id", id).eq("status", "livre");
+      /* Walter, 29/12/2026: se o cliente pediu o horário um segundo antes, o
+         filtro "só livre" apagava zero linhas sem erro e a tela dizia
+         "Horário removido". Agora confere o que saiu de verdade. */
+      const { data, error } = await sbFrom("captacao_slots").delete().eq("id", id).eq("status", "livre").select("id");
       if (error) throw error;
+      if (!data || data.length === 0) throw new Error(JA_PEDIDO);
     },
     onSuccess: recarregar,
-    onError: () => toast.error("Não consegui tirar esse horário."),
+    onError: (e: unknown) => {
+      recarregar();
+      toast.error(e instanceof Error && e.message === JA_PEDIDO ? JA_PEDIDO : "Não consegui tirar esse horário.");
+    },
   });
   /* Tirar vários de uma vez (Walter, 20/10/2026: "não consigo selecionar e
      excluir a data"). Mesma regra do remover: só sai o que está LIVRE. */
   const removerVarios = useMutation({
     mutationFn: async (ids: string[]) => {
       if (!ids.length) return 0;
-      const { error } = await sbFrom("captacao_slots").delete().in("id", ids).eq("status", "livre");
+      // Devolve quantos saíram de verdade (horário que ganhou pedido no meio fica).
+      const { data, error } = await sbFrom("captacao_slots").delete().in("id", ids).eq("status", "livre").select("id");
       if (error) throw error;
-      return ids.length;
+      return (data as unknown[] | null)?.length ?? 0;
     },
     onSuccess: recarregar,
     onError: () => toast.error("Não consegui tirar esses horários."),
@@ -239,6 +256,8 @@ export function useSlotsMutations() {
       if (error) throw error;
     },
     onSuccess: recarregar,
+    // Walter, 29/12/2026: sem aviso, o "Pra quem" falhava calado.
+    onError: () => toast.error("Não consegui salvar pra quem é esse horário."),
   });
   return { adicionar, remover, removerVarios, editar };
 }
@@ -266,6 +285,8 @@ export function usePedidosCaptacao() {
   });
 }
 
+const jaDecidido = (e: unknown) => e instanceof Error && e.message.includes("pedido_ja_decidido");
+
 export function useDecidirPedido() {
   const mgr = useAgendaConta();
   const qc = useQueryClient();
@@ -282,7 +303,9 @@ export function useDecidirPedido() {
       return data as string;
     },
     onSuccess: depois,
-    onError: () => toast.error("Não consegui confirmar. Tenta de novo."),
+    // Walter, 29/12/2026: duas pessoas da equipe na mesma aba Pedidos. Quem
+    // chega depois vê o porquê e a lista se atualiza, em vez de "tenta de novo".
+    onError: (e: unknown) => { depois(); toast.error(jaDecidido(e) ? "Esse pedido já foi decidido por outra pessoa." : "Não consegui confirmar. Tenta de novo."); },
   });
   const recusar = useMutation({
     mutationFn: async (pedidoId: string) => {
@@ -290,7 +313,7 @@ export function useDecidirPedido() {
       if (error) throw new Error(error.message);
     },
     onSuccess: depois,
-    onError: () => toast.error("Não consegui liberar o horário. Tenta de novo."),
+    onError: (e: unknown) => { depois(); toast.error(jaDecidido(e) ? "Esse pedido já foi decidido por outra pessoa." : "Não consegui liberar o horário. Tenta de novo."); },
   });
   return { confirmar, recusar };
 }
@@ -311,6 +334,15 @@ export function useLinksCaptacao() {
 /** Pega (ou cria) o link do cliente, sem copiar. */
 export async function linkDoCliente(crmClientId: string): Promise<string | null> {
   const { data, error } = await sbRpc("captacao_link_cliente", { _client: crmClientId });
+  if (error || !data) return null;
+  return linkDoAgendamento(String(data));
+}
+
+/** Troca o link do cliente por um novo: o antigo para de abrir na hora.
+ *  Walter, 29/12/2026: o link não expira e não tinha como desligar um que foi
+ *  parar na mão errada. RPC captacao_link_renovar (migration 20261229000770). */
+export async function renovarLinkDoCliente(crmClientId: string): Promise<string | null> {
+  const { data, error } = await sbRpc("captacao_link_renovar", { _client: crmClientId });
   if (error || !data) return null;
   return linkDoAgendamento(String(data));
 }

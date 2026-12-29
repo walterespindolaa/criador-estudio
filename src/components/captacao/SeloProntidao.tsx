@@ -16,7 +16,7 @@ const TOM_CLASS: Record<Prontidao["tom"], string> = {
 
 export function SeloProntidao({ p, comDetalhe = false, className }: { p: Prontidao; comDetalhe?: boolean; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.65625rem] font-body font-bold whitespace-nowrap", TOM_CLASS[p.tom], className)}
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.6875rem] font-body font-bold whitespace-nowrap", TOM_CLASS[p.tom], className)}
       title={p.detalhe ?? undefined}>
       {p.rotulo}
       {comDetalhe && p.detalhe && <span className="font-medium opacity-80">· {p.detalhe}</span>}

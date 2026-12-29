@@ -38,7 +38,7 @@ export default function Parceria() {
                 brigar com o texto). */}
             <img src="/logo-cria.png" alt="Cria Social Club" className="hidden md:block absolute right-16 top-1/2 -translate-y-1/2 h-20 lg:h-24 w-auto opacity-90 pointer-events-none" />
             <div className="relative max-w-xl">
-              <span className="inline-block text-[0.625rem] font-body font-bold uppercase tracking-widest text-white px-3 py-1.5 rounded-full" style={{ background: P.laranja }}>
+              <span className="inline-block text-[0.6875rem] font-body font-bold uppercase tracking-widest text-white px-3 py-1.5 rounded-full" style={{ background: P.laranja }}>
                 Programa de parceria
               </span>
               <h2 className="mt-3 text-2xl sm:text-3xl font-display font-extrabold text-[#1a1a2e] leading-tight">

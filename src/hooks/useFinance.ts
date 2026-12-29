@@ -21,6 +21,9 @@ export type FinRecordInput = Partial<Omit<FinRecord, "id" | "manager_id" | "crea
 type AnyTable = (table: string) => ReturnType<typeof supabase.from>;
 const sbFrom = supabase.from.bind(supabase) as unknown as AnyTable;
 
+// Walter, 29/12/2026: texto único pro caso "o banco não mexeu em nenhuma linha".
+const SEM_LINHA = "Nada mudou: o lançamento não existe mais ou você não tem permissão pra alterar.";
+
 // opts.since (YYYY-MM-DD): quando informado, traz só lançamentos a partir dessa
 // data (janela leve, ex.: a home do copiloto só precisa do mês corrente). Sem
 // opts, mantém o comportamento antigo (histórico completo) pras telas de finanças.
@@ -65,8 +68,12 @@ export function useUpdateFinRecord() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...updates }: { id: string } & Partial<FinRecordInput>) => {
-      const { error } = await sbFrom("fin_records").update(updates as never).eq("id", id);
+      // Walter, 29/12/2026: a RLS não devolve erro quando barra a linha, só casa
+      // 0 linhas. Sem o select a tela dizia que salvou e nada mudava (equipe sem
+      // permissão, lançamento apagado em outra aba). Agora 0 linhas vira aviso.
+      const { data, error } = await sbFrom("fin_records").update(updates as never).eq("id", id).select("id");
       if (error) throw error;
+      if (!data || (data as unknown[]).length === 0) throw new Error(SEM_LINHA);
     },
     // refetchType "all": a home (useOperationSignals) e a ficha do cliente usam
     // janelas de fin-records que ficam INATIVAS quando você está no Cria Caixa.
@@ -80,13 +87,18 @@ export function useDeleteFinRecord() {
   const { agencyOwnerId } = useActiveAccount();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => { const { error } = await sbFrom("fin_records").delete().eq("id", id); if (error) throw error; },
+    mutationFn: async (id: string) => {
+      // Walter, 29/12/2026: mesma trava do update, 0 linhas apagadas não é sucesso.
+      const { data, error } = await sbFrom("fin_records").delete().eq("id", id).select("id");
+      if (error) throw error;
+      if (!data || (data as unknown[]).length === 0) throw new Error(SEM_LINHA);
+    },
     // refetchType "all": a home (useOperationSignals) e a ficha do cliente usam
     // janelas de fin-records que ficam INATIVAS quando você está no Cria Caixa.
     // Com o refetchOnMount:false global, sem isto elas não recarregavam ao voltar
     // e a pendência/valor não atualizava. "all" revalida até as inativas.
     onSuccess: () => qc.invalidateQueries({ queryKey: ["fin-records", agencyOwnerId], refetchType: "all" }),
-    onError: () => toast.error("Erro ao excluir."),
+    onError: (e: unknown) => toast.error((e as Error)?.message || "Erro ao excluir."),
   });
 }
 
@@ -406,7 +418,12 @@ export function useSkipMonthly() {
   return useMutation({
     mutationFn: async ({ m, reason }: { m: FinMonthly; reason?: string }) => {
       // Se já tinha virado lançamento, some com ele antes de pular.
-      if (m.fin_record_id) await sbFrom("fin_records").delete().eq("id", m.fin_record_id);
+      // Walter, 29/12/2026: o erro daqui era engolido e a mensalidade virava
+      // "pulada" com o lançamento pago ainda contando no recebido.
+      if (m.fin_record_id) {
+        const { error: eDel } = await sbFrom("fin_records").delete().eq("id", m.fin_record_id);
+        if (eDel) throw eDel;
+      }
       const { error } = await sbFrom("fin_monthly").update({
         status: "pulado", skip_reason: reason?.trim() || null, paid_at: null, fin_record_id: null,
       } as never).eq("id", m.id);

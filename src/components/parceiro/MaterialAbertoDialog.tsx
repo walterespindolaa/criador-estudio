@@ -304,7 +304,7 @@ export function MaterialAbertoDialog({ materialId, aoFechar }: { materialId: str
                       <div key={c.id} className={cn("max-w-[88%] rounded-2xl px-3 py-2 text-[0.8125rem] font-body whitespace-pre-wrap",
                         meu ? "ml-auto bg-primary text-primary-foreground" : "bg-card border border-border")}>
                         {c.texto}
-                        <span className={cn("block text-[0.625rem] mt-1", meu ? "text-primary-foreground/70" : "text-muted-foreground")}>
+                        <span className={cn("block text-[0.6875rem] mt-1", meu ? "text-primary-foreground/70" : "text-muted-foreground")}>
                           {c.papel === "parceiro" ? (m.parceiro_nome?.split(" ")[0] ?? "Parceiro") : c.papel === "cliente" ? "Cliente" : "Social mídia"} · {new Date(c.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                         </span>
                       </div>

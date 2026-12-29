@@ -41,13 +41,21 @@ export function useTrashedPosts() {
 // Clientes na lixeira (do gestor).
 export function useTrashedClients() {
   const { user } = useAuth();
+  /* A CARTEIRA É DA CONTA EM QUE SE ESTÁ (Walter, 29/12/2026, pente fino da
+     social mídia). A colaboradora com acesso total à Gestão consegue excluir
+     um cliente da agência, mas a lixeira dela procurava clientes da PRÓPRIA
+     conta e vinha vazia: excluiu sem querer, não tinha como desfazer. Agora
+     olha a conta da agência, como a lista de clientes; o banco segue
+     decidindo o que ela pode ver. */
+  const { agencyOwnerId } = useActiveAccount();
+  const dono = agencyOwnerId ?? user?.id;
   return useQuery<TrashRow[]>({
-    queryKey: ["trash-clients", user?.id],
-    enabled: !!user?.id,
+    queryKey: ["trash-clients", dono],
+    enabled: !!dono,
     queryFn: async () => {
       const { data, error } = await sbFrom("crm_clients")
         .select("id, name, deleted_at")
-        .eq("manager_id", user!.id).not("deleted_at", "is", null)
+        .eq("manager_id", dono!).not("deleted_at", "is", null)
         .order("deleted_at", { ascending: false });
       if (error) throw error;
       return ((data ?? []) as { id: string; name: string | null; deleted_at: string }[])
@@ -104,13 +112,22 @@ export function useRestoreMany() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (itens: Lote) => {
+      /* Sem permissão o banco muda 0 linhas e não devolve erro: a tela dizia
+         "Restaurado!" e o item seguia na lixeira (29/12/2026). Agora conta. */
+      let feitos = 0;
       for (const [kind, ids] of porTipo(itens)) {
-        const { error } = await sbFrom(table(kind)).update({ deleted_at: null } as never).in("id", ids);
+        const { data, error } = await sbFrom(table(kind)).update({ deleted_at: null } as never).in("id", ids).select("id");
         if (error) throw error;
+        feitos += (data as unknown[] | null)?.length ?? 0;
       }
+      if (feitos === 0) throw new Error("sem_permissao");
+      return feitos;
     },
-    onSuccess: (_d, itens) => { invalidar(qc, itens, true); toast.success(itens.length === 1 ? "Restaurado!" : `${itens.length} itens restaurados.`); },
-    onError: () => toast.error("Não consegui restaurar."),
+    onSuccess: (feitos, itens) => {
+      invalidar(qc, itens, true);
+      toast.success(feitos < itens.length ? `${feitos} de ${itens.length} restaurados. Os outros você não tem permissão pra mexer.` : feitos === 1 ? "Restaurado!" : `${feitos} itens restaurados.`);
+    },
+    onError: (e: unknown) => toast.error((e as Error)?.message === "sem_permissao" ? "Você não tem permissão pra restaurar isso." : "Não consegui restaurar."),
   });
 }
 
@@ -118,12 +135,19 @@ export function usePurgeMany() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (itens: Lote) => {
+      let feitos = 0;
       for (const [kind, ids] of porTipo(itens)) {
-        const { error } = await sbFrom(table(kind)).delete().in("id", ids);
+        const { data, error } = await sbFrom(table(kind)).delete().in("id", ids).select("id");
         if (error) throw error;
+        feitos += (data as unknown[] | null)?.length ?? 0;
       }
+      if (feitos === 0) throw new Error("sem_permissao");
+      return feitos;
     },
-    onSuccess: (_d, itens) => { invalidar(qc, itens, false); toast.success(itens.length === 1 ? "Excluído de vez." : `${itens.length} itens excluídos de vez.`); },
-    onError: () => toast.error("Não consegui excluir."),
+    onSuccess: (feitos, itens) => {
+      invalidar(qc, itens, false);
+      toast.success(feitos < itens.length ? `${feitos} de ${itens.length} excluídos de vez. Os outros você não tem permissão pra apagar.` : feitos === 1 ? "Excluído de vez." : `${feitos} itens excluídos de vez.`);
+    },
+    onError: (e: unknown) => toast.error((e as Error)?.message === "sem_permissao" ? "Você não tem permissão pra apagar isso de vez." : "Não consegui excluir."),
   });
 }

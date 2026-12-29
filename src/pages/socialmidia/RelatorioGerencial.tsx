@@ -8,7 +8,8 @@ import { useFinRecords } from "@/hooks/useFinance";
 import { useCrmClients } from "@/hooks/useCrm";
 import { clienteInativo } from "@/lib/cliente-status";
 import { formatBRL } from "@/lib/money";
-import { hojeBR, parseDateOnly } from "@/lib/date-br";
+import { hojeBR, parseDateOnly, toISODateBR } from "@/lib/date-br";
+import { somaFinPago } from "@/lib/relatorioGerencial";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { OperacaoGerencial } from "@/components/accounts/OperacaoGerencial";
@@ -129,14 +130,14 @@ export default function RelatorioGerencial() {
   const prodAnt = useMemo(() => computeProdStats(antQ.data, pFrom, pTo), [antQ.data, pFrom, pTo]);
 
   // Financeiro: lançamentos PJ do Caixa desde o começo do período anterior.
-  const { data: fin = [] } = useFinRecords({ since: pFrom });
-  const somaFin = (a: string, b: string, tipo: "entrada" | "saida") => fin
-    .filter((r) => (r.context ?? "pj") === "pj" && r.type === tipo && r.status === "pago" && String(r.date) >= a && String(r.date) <= b)
-    .reduce((s, r) => s + Number(r.amount), 0);
-  const recebido = somaFin(from, to, "entrada");
-  const recebidoAnt = somaFin(pFrom, pTo, "entrada");
-  const despesas = somaFin(from, to, "saida");
-  const despesasAnt = somaFin(pFrom, pTo, "saida");
+  const { data: fin = [], isError: finErro } = useFinRecords({ since: pFrom });
+  // Walter, 29/12/2026: a conta filtrava o tipo "saida", que não existe em
+  // fin_records (o banco grava "despesa"). Despesas vinha sempre R$ 0 e o Saldo
+  // era igual ao Recebido. A conta agora mora em lib/relatorioGerencial, com teste.
+  const recebido = somaFinPago(fin, from, to, "entrada");
+  const recebidoAnt = somaFinPago(fin, pFrom, pTo, "entrada");
+  const despesas = somaFinPago(fin, from, to, "despesa");
+  const despesasAnt = somaFinPago(fin, pFrom, pTo, "despesa");
 
   // Carteira/churn: fichas do CRM. Novo = ficha criada no período; encerrado =
   // contrato com fim dentro do período; ativos = a foto de hoje.
@@ -146,11 +147,14 @@ export default function RelatorioGerencial() {
     const d = String(isoStr).slice(0, 10);
     return d >= a && d <= b;
   };
-  const novosC = clients.filter((c) => dentro(c.created_at, from, to)).length;
-  const novosAnt = clients.filter((c) => dentro(c.created_at, pFrom, pTo)).length;
+  // Walter, 29/12/2026: created_at é horário UTC. Cortar a string jogava a ficha
+  // criada depois das 21h pro dia (e na virada, pro mês) seguinte. Dia do Brasil.
+  const diaCriacao = (c: { created_at?: string | null }) => (c.created_at ? toISODateBR(new Date(c.created_at)) : null);
+  const novosC = clients.filter((c) => dentro(diaCriacao(c), from, to)).length;
+  const novosAnt = clients.filter((c) => dentro(diaCriacao(c), pFrom, pTo)).length;
   const encerrados = clients.filter((c) => dentro((c as { contract_end_date?: string | null }).contract_end_date, from, to)).length;
   const encerradosAnt = clients.filter((c) => dentro((c as { contract_end_date?: string | null }).contract_end_date, pFrom, pTo)).length;
-  const ativos = clients.filter((c) => !clienteInativo(c)).length;
+  const ativos = clients.filter((c) => !clienteInativo(c, hoje)).length;
 
   const dadosProducao = [
     { nome: "Posts", Atual: prod.posts.total, Anterior: prodAnt.posts.total },
@@ -174,16 +178,16 @@ export default function RelatorioGerencial() {
         <div className="flex items-center gap-1.5 flex-wrap">
           {([["mes", "Mensal"], ["semestre", "Semestre"], ["ano", "Anual"], ["personalizado", "Personalizado"]] as [Modo, string][]).map(([m, l]) => (
             <button key={m} type="button" onClick={() => setModo(m)}
-              className={cn("px-3.5 py-1.5 rounded-full text-xs font-body border transition-colors",
+              className={cn("px-3.5 py-1.5 min-h-11 sm:min-h-0 rounded-full text-xs font-body border transition-colors",
                 modo === m ? "bg-primary text-primary-foreground border-primary font-semibold" : "border-border text-muted-foreground hover:text-foreground")}>
               {l}
             </button>
           ))}
           {/* No celular o grupo de datas quebra pra linha de baixo em vez de espremer. */}
           <div className="flex items-center gap-2 flex-wrap sm:ml-auto w-full sm:w-auto">
-            {modo === "mes" && <Input type="month" value={mes} onChange={(e) => setMes(e.target.value)} className="h-8 w-40 rounded-xl text-xs" />}
+            {modo === "mes" && <Input type="month" value={mes} onChange={(e) => setMes(e.target.value)} className="h-11 sm:h-8 w-40 rounded-xl text-xs" />}
             {modo === "semestre" && (
-              <select value={semestre} onChange={(e) => setSemestre(e.target.value)} className="h-8 rounded-xl border border-border bg-card px-2 text-xs font-body">
+              <select value={semestre} onChange={(e) => setSemestre(e.target.value)} className="h-11 sm:h-8 rounded-xl border border-border bg-card px-2 text-xs font-body">
                 {[0, 1, 2].map((back) => {
                   const y = Number(hoje.slice(0, 4)) - back;
                   return [`${y}-2`, `${y}-1`].map((v) => (
@@ -193,15 +197,15 @@ export default function RelatorioGerencial() {
               </select>
             )}
             {modo === "ano" && (
-              <select value={ano} onChange={(e) => setAno(e.target.value)} className="h-8 rounded-xl border border-border bg-card px-2 text-xs font-body">
+              <select value={ano} onChange={(e) => setAno(e.target.value)} className="h-11 sm:h-8 rounded-xl border border-border bg-card px-2 text-xs font-body">
                 {[0, 1, 2, 3].map((back) => { const y = Number(hoje.slice(0, 4)) - back; return <option key={y} value={String(y)}>{y}</option>; })}
               </select>
             )}
             {modo === "personalizado" && (
               <>
-                <Input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="h-8 w-36 rounded-xl text-xs" />
+                <Input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="h-11 sm:h-8 flex-1 min-w-0 sm:flex-none sm:w-36 rounded-xl text-xs" />
                 <span className="text-xs text-muted-foreground">até</span>
-                <Input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="h-8 w-36 rounded-xl text-xs" />
+                <Input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="h-11 sm:h-8 flex-1 min-w-0 sm:flex-none sm:w-36 rounded-xl text-xs" />
               </>
             )}
           </div>
@@ -210,6 +214,13 @@ export default function RelatorioGerencial() {
           Período: <span className="font-semibold text-foreground">{rotuloPeriodo(from, to)}</span> · comparado com <span className="font-semibold">{rotuloPeriodo(pFrom, pTo)}</span>
           {carregando && " · carregando..."}
         </p>
+        {/* Walter, 29/12/2026: falha de rede deixava os cartões em zero, como se
+            o período não tivesse movimento. Agora avisa. */}
+        {(atualQ.isError || antQ.isError || finErro) && (
+          <p role="alert" className="text-[0.75rem] font-body font-semibold text-red-600">
+            Não consegui carregar {finErro ? "o financeiro" : "a produção"} deste período. Os números abaixo podem estar incompletos. Confira a conexão e abra de novo.
+          </p>
+        )}
       </div>
 
       {/* ── VISÃO GERENCIAL (19/10/2026): parceiros, ajustes dos clientes e
@@ -267,7 +278,9 @@ export default function RelatorioGerencial() {
 
       {/* ── FINANCEIRO ── */}
       <Secao icone={Wallet} titulo="Financeiro (Caixa PJ, valores pagos)">
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        {/* Walter, 29/12/2026: em 390px o valor em R$ (28px) não cabe em meia
+            largura e saía do cartão. No celular fica um por linha. */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <CardNumero titulo="Recebido" valor={recebido} anterior={recebidoAnt} formato="brl" />
           <CardNumero titulo="Despesas" valor={despesas} anterior={despesasAnt} formato="brl" invertido />
           <CardNumero titulo="Saldo" valor={recebido - despesas} anterior={recebidoAnt - despesasAnt} formato="brl" />

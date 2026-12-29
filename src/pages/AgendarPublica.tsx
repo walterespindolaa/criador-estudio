@@ -48,7 +48,7 @@ export default function AgendarPublica() {
   useForceLightTheme();
   const { token = "" } = useParams();
   const qc = useQueryClient();
-  const { data: d, isLoading } = useQuery<Dados | null>({
+  const { data: d, isLoading, isError, refetch, isFetching } = useQuery<Dados | null>({
     queryKey: ["agenda-publica", token],
     queryFn: async () => {
       const { data, error } = await sbRpc("agenda_publica", { _token: token });
@@ -93,6 +93,22 @@ export default function AgendarPublica() {
 
   if (isLoading) {
     return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#FBF7F0" }}><Loader2 className="h-6 w-6 animate-spin" /></div>;
+  }
+  /* Walter, 29/12/2026: internet caindo mostrava "Link não encontrado" e o
+     cliente pedia link novo à toa. Falha de rede agora tem tela e botão próprios. */
+  if (isError && !d) {
+    return (
+      <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#FBF7F0", padding: 24, textAlign: "center", fontFamily: "system-ui, sans-serif" }}>
+        <div>
+          <p style={{ fontWeight: 800, fontSize: 18 }}>Não consegui abrir a agenda</p>
+          <p style={{ color: "#6E675A" }}>Confere a internet e tenta de novo. O link continua valendo.</p>
+          <button type="button" onClick={() => void refetch()} disabled={isFetching}
+            style={{ marginTop: 14, border: 0, borderRadius: 16, padding: "14px 22px", minHeight: 48, background: AZUL, color: "#fff", fontSize: 16, fontWeight: 800, fontFamily: "inherit" }}>
+            {isFetching ? "Abrindo..." : "Tentar de novo"}
+          </button>
+        </div>
+      </div>
+    );
   }
   if (!d) {
     return (
@@ -165,10 +181,10 @@ export default function AgendarPublica() {
             <div style={{ ...card, marginTop: (d.meus ?? []).length ? 14 : 0 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                 <button type="button" aria-label="Mês anterior" disabled={idxMes <= 0} onClick={() => { setYm(mesesComHorario[idxMes - 1]); setDia(null); setSlotId(null); }}
-                  style={{ border: 0, background: "transparent", padding: 8, opacity: idxMes <= 0 ? .25 : 1 }}><ChevronLeft style={{ width: 20, height: 20 }} /></button>
+                  style={{ border: 0, background: "transparent", padding: 12, minWidth: 44, minHeight: 44, opacity: idxMes <= 0 ? .25 : 1 }}><ChevronLeft style={{ width: 20, height: 20 }} /></button>
                 <b style={{ fontSize: 16, textTransform: "capitalize" }}>{MESES[m - 1]} {y}</b>
                 <button type="button" aria-label="Próximo mês" disabled={idxMes < 0 || idxMes >= mesesComHorario.length - 1} onClick={() => { setYm(mesesComHorario[idxMes + 1] ?? addMes(mes, 1)); setDia(null); setSlotId(null); }}
-                  style={{ border: 0, background: "transparent", padding: 8, opacity: idxMes < 0 || idxMes >= mesesComHorario.length - 1 ? .25 : 1 }}><ChevronRight style={{ width: 20, height: 20 }} /></button>
+                  style={{ border: 0, background: "transparent", padding: 12, minWidth: 44, minHeight: 44, opacity: idxMes < 0 || idxMes >= mesesComHorario.length - 1 ? .25 : 1 }}><ChevronRight style={{ width: 20, height: 20 }} /></button>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, textAlign: "center" }}>
                 {WD.map((w, i) => <span key={i} style={{ fontSize: 11, fontWeight: 800, color: "#9A9285", padding: "2px 0" }}>{w}</span>)}

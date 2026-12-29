@@ -103,9 +103,9 @@ serve(async (req) => {
     const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     const body = await req.json().catch(() => ({}));
-    const { email, name, modules, all_clients, client_ids, role, manager_id } = body as {
+    const { email, name, modules, all_clients, client_ids, role, manager_id, reenviar } = body as {
       email?: string; name?: string; modules?: string[]; all_clients?: boolean; client_ids?: string[]; role?: string;
-      manager_id?: string;
+      manager_id?: string; reenviar?: boolean;
     };
     if (!email) return json({ error: "missing_email" }, 400);
 
@@ -141,15 +141,33 @@ serve(async (req) => {
       .select("id", { count: "exact", head: true })
       .eq("manager_id", managerId).eq("status", "ativo")
       .not("role", "in", "(designer,editor_video,copy,trafego,filmmaker)");
-    if (!ehParceiro && (activeCount ?? 0) >= allowed) {
-      return json({ error: "no_seats", allowed, used: activeCount ?? 0 }, 402);
-    }
 
-    // ── Já existe conta com esse email? magic link : convite ──
-    const { data: list } = await svc.auth.admin.listUsers();
-    const existing = list?.users?.find((u) => u.email?.toLowerCase() === normEmail);
+    /* JÁ EXISTE CONTA COM ESSE E-MAIL? (Walter, 29/12/2026, pente fino da
+       Equipe.) Antes era listUsers(), que devolve só a primeira página (50
+       contas). O Cria passou de 200: quem já tinha conta e ficava fora da
+       primeira página era tratado como "novo", o convite do tipo invite
+       falhava (e-mail já cadastrado) e a tela mostrava "link_failed". Agora
+       a busca é direta pelo e-mail, como no manager-add-client. */
+    const { data: existingUid } = await svc.rpc("get_user_id_by_email", { _email: normEmail });
+    const existing = typeof existingUid === "string" && existingUid ? { id: existingUid } : null;
     // A dona da conta não entra como membro da própria conta.
     if (existing && existing.id === managerId) return json({ error: "cannot_invite_self" }, 400);
+
+    /* Quem já é membro ATIVO desta conta não gasta assento de novo: sem isto,
+       reenviar o convite com a equipe cheia devolvia "sem assento". */
+    const { data: vinculo } = existing
+      ? await svc.from("manager_members").select("id, status, role").eq("manager_id", managerId).eq("member_id", existing.id).maybeSingle()
+      : { data: null };
+    const vinc = vinculo as { status?: string; role?: string } | null;
+    // Só conta como "já ocupa assento" quem já é colaborador ativo (parceiro não ocupa).
+    const jaAtivo = vinc?.status === "ativo" && !["designer", "editor_video", "copy", "trafego", "filmmaker"].includes(vinc?.role ?? "social_media");
+    if (!ehParceiro && !jaAtivo && (activeCount ?? 0) >= allowed) {
+      return json({ error: "no_seats", allowed, used: activeCount ?? 0 }, 402);
+    }
+    /* REENVIAR O CONVITE (29/12/2026): "não recebi o e-mail" não tinha saída.
+       Só manda o link de novo pra quem já está na equipe; não muda papel,
+       módulos nem clientes. */
+    if (reenviar === true && !vinculo) return json({ error: "not_member" }, 404);
 
     const origin = resolveAppUrl(req); // F13: origin validado, não o header cru
     // O destino depende do papel: parceiro cai direto na fila dele, não no
@@ -168,6 +186,12 @@ serve(async (req) => {
     const actionLink = hashed
       ? `${origin}/ativar?th=${hashed}&type=${type}&to=${encodeURIComponent(destino)}`
       : (linkData.properties?.action_link ?? origin);
+
+    if (reenviar === true && vinculo) {
+      const parceiroJa = PAPEIS.includes((vinculo as { role?: string }).role ?? "") && (vinculo as { role?: string }).role !== "social_media";
+      await enviarEmailConvite(svc, prof, normEmail, actionLink, existing, parceiroJa);
+      return json({ ok: true, member_id: memberId, existed: true, reenviado: true });
+    }
 
     // ── Vínculo + permissões default (todos os clientes nos módulos escolhidos) ──
     const { data: memberRow, error: mErr } = await svc.from("manager_members").upsert({
@@ -215,14 +239,28 @@ serve(async (req) => {
       if (senhaErr) console.warn("[manager-member-invite] must_change_password não marcado:", senhaErr.message);
     }
 
-    const mods = Array.isArray(modules) && modules.length ? modules : DEFAULT_MODULES;
+    /* LISTA FECHADA DE MÓDULOS (29/12/2026, segurança). O corpo do pedido
+       aceitava qualquer texto como módulo, inclusive as chaves de confiança
+       (gerenciar a equipe, cofre de senhas). Convite só entrega módulo de
+       trabalho; chave de confiança a dona liga depois, no Editar. E quem
+       convida em nome da conta (não é a dona) só passa adiante o que ela
+       mesma tem: sem Caixa, não convida ninguém com Caixa. */
+    const MODULOS_DE_CONVITE = ["cria_post", "cria_gestao", "cria_caixa", "cria_captacao", "hub_cria", "agenda"];
+    let pedidos = (Array.isArray(modules) ? modules : []).filter((c) => typeof c === "string" && MODULOS_DE_CONVITE.includes(c));
+    if (managerId !== user.id) {
+      const { data: meus } = await userClient.rpc("my_member_permissions", { target: managerId });
+      const tenho = new Set(((meus ?? []) as { module_code: string }[]).map((r) => r.module_code));
+      pedidos = pedidos.filter((c) => tenho.has(c));
+      if (Array.isArray(modules) && modules.length && pedidos.length === 0) return json({ error: "forbidden_modules" }, 403);
+    }
+    const mods = pedidos.length ? pedidos : (managerId === user.id ? DEFAULT_MODULES : []);
     // Escopo de clientes: "todos" (all_clients) ou lista específica (client_ids). Mesmo escopo p/ todos os módulos.
     const allCli = all_clients !== false; // default = todos
     const cliIds = !allCli && Array.isArray(client_ids) ? client_ids.filter((x) => typeof x === "string") : [];
     const perms = mods.map((code) => ({
       member_row_id: (memberRow as { id: string }).id, module_code: code, all_clients: allCli, client_ids: cliIds,
     }));
-    await svc.from("manager_member_permissions").upsert(perms, { onConflict: "member_row_id,module_code" });
+    if (perms.length) await svc.from("manager_member_permissions").upsert(perms, { onConflict: "member_row_id,module_code" });
 
     // ── Email de convite ──
     await enviarEmailConvite(svc, prof, normEmail, actionLink, existing);

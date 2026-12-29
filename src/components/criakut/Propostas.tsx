@@ -47,7 +47,8 @@ const Avatar = ({ nome, foto, className }: { nome: string; foto: string | null; 
    baixo), ocupa a área visível e o campo fica colado no rodapé. A altura vem
    do visualViewport porque no iPhone o teclado não encolhe 100dvh: sem isso o
    campo ficaria atrás do teclado. No computador segue dentro da página. */
-function TelaCheiaNoCelular({ children }: { children: ReactNode }) {
+/* Exportada (29/12/2026): a caixa de Mensagens do prestador abre a conversa do card na mesma moldura. */
+export function TelaCheiaNoCelular({ children }: { children: ReactNode }) {
   const larga = useTelaLarga();
   const [area, setArea] = useState<{ topo: number; altura: number } | null>(null);
   useEffect(() => {
@@ -163,7 +164,10 @@ function ItemLista({ p, ativo, onClick }: { p: ResumoProposta; ativo: boolean; o
   );
 }
 
-function PainelConversa({ id, onVoltar }: { id: string; onVoltar: () => void }) {
+/* Exportado (Walter, 29/12/2026): a caixa de Mensagens do prestador abre esta
+   mesma conversa, pra não existir um segundo chat do Criakut. `voltarPara` é
+   o nome da lista de onde a pessoa veio (aparece no "voltar" do celular). */
+export function PainelConversa({ id, onVoltar, voltarPara = "Propostas" }: { id: string; onVoltar: () => void; voltarPara?: string }) {
   const navigate = useNavigate();
   const base = useBaseCriakut();
   /* TEMPO REAL (Walter, 29/12/2026): com o canal da conversa de pé, ela para de
@@ -180,10 +184,10 @@ function PainelConversa({ id, onVoltar }: { id: string; onVoltar: () => void }) 
   const [denuncia, setDenuncia] = useState<AlvoDenuncia>(null);
   const [regras, setRegras] = useState(false);
 
-  if (q.isLoading) return <TelaCheiaNoCelular><CabecalhoSimples onVoltar={onVoltar} /><div className="grid flex-1 place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div></TelaCheiaNoCelular>;
+  if (q.isLoading) return <TelaCheiaNoCelular><CabecalhoSimples onVoltar={onVoltar} rotulo={voltarPara} /><div className="grid flex-1 place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div></TelaCheiaNoCelular>;
   const c = q.data;
-  if (q.isError && !c) return <TelaCheiaNoCelular><CabecalhoSimples onVoltar={onVoltar} /><ErroComRetry className="flex-1 justify-center" texto="Não consegui abrir essa conversa agora." onRetry={() => void q.refetch()} tentando={q.isFetching} /></TelaCheiaNoCelular>;
-  if (!c) return <TelaCheiaNoCelular><CabecalhoSimples onVoltar={onVoltar} /><p className="grid flex-1 place-items-center p-8 text-center text-[0.875rem] text-muted-foreground">Essa conversa não existe ou não é sua.</p></TelaCheiaNoCelular>;
+  if (q.isError && !c) return <TelaCheiaNoCelular><CabecalhoSimples onVoltar={onVoltar} rotulo={voltarPara} /><ErroComRetry className="flex-1 justify-center" texto="Não consegui abrir essa conversa agora." onRetry={() => void q.refetch()} tentando={q.isFetching} /></TelaCheiaNoCelular>;
+  if (!c) return <TelaCheiaNoCelular><CabecalhoSimples onVoltar={onVoltar} rotulo={voltarPara} /><p className="grid flex-1 place-items-center p-8 text-center text-[0.875rem] text-muted-foreground">Essa conversa não existe ou não é sua.</p></TelaCheiaNoCelular>;
 
   const p = c.proposta;
   const souContratante = c.papel === "contratante";
@@ -274,10 +278,10 @@ function PainelConversa({ id, onVoltar }: { id: string; onVoltar: () => void }) 
 }
 
 /** Topo mínimo da conversa enquanto carrega ou quando deu erro: no celular ela cobre a tela, então o "voltar" não pode faltar. */
-function CabecalhoSimples({ onVoltar }: { onVoltar: () => void }) {
+function CabecalhoSimples({ onVoltar, rotulo = "Propostas" }: { onVoltar: () => void; rotulo?: string }) {
   return (
     <div className="flex items-center border-b border-border py-1.5 pl-1 lg:hidden">
-      <button type="button" onClick={onVoltar} className="inline-flex h-11 items-center gap-1 px-2.5 text-[0.875rem] font-bold" aria-label="Voltar"><ArrowLeft className="h-5 w-5" /> Propostas</button>
+      <button type="button" onClick={onVoltar} className="inline-flex h-11 items-center gap-1 px-2.5 text-[0.875rem] font-bold" aria-label="Voltar"><ArrowLeft className="h-5 w-5" /> {rotulo}</button>
     </div>
   );
 }

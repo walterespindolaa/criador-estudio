@@ -91,8 +91,10 @@ serve(async (req) => {
     const ownerName = owner?.name ?? "um criador";
 
     // Existe?
-    const { data: list } = await svc.auth.admin.listUsers();
-    const existing = list?.users?.find((u) => u.email?.toLowerCase() === normEmail);
+    // Walter, 29/12/2026: listUsers() devolve só as 50 primeiras contas; com mais de
+    // 200 no Cria, quem já tinha conta era tratado como novo e o convite falhava.
+    const { data: existingUid } = await svc.rpc("get_user_id_by_email", { _email: normEmail });
+    const existing = typeof existingUid === "string" && existingUid ? { id: existingUid } : null;
 
     // Gera o link conforme o caso (origin validado, nunca o header cru F13)
     const origin = resolveAppUrl(req);

@@ -112,7 +112,10 @@ export default function Lixeira() {
     const um = itens.length === 1;
     const ok = await confirmar({
       titulo: um ? `Apagar "${itens[0].label}" de vez?` : `Apagar ${itens.length} itens de vez?`,
-      descricao: "Isso não dá pra desfazer nem pela lixeira.",
+      // Cliente apagado de vez leva o que é dele junto (o banco apaga em cascata): melhor avisar antes (29/12/2026).
+      descricao: itens.some((i) => i.kind === "client")
+        ? "Isso não dá pra desfazer nem pela lixeira. Com o cliente vão as tarefas, as notas, o link na bio, as senhas do cofre e o histórico de resultados dele. Os lançamentos do Caixa ficam."
+        : "Isso não dá pra desfazer nem pela lixeira.",
       acao: "Apagar de vez", destrutivo: true,
     });
     if (!ok) return;
@@ -241,12 +244,12 @@ export default function Lixeira() {
             <p className="hidden sm:block text-[0.71875rem] font-body text-white/60 truncate">{selecionados.map((s) => s.label).join(", ")}</p>
           </div>
           <button type="button" disabled={restaurar.isPending} onClick={() => restaurarItens(selecionados)}
-            className="shrink-0 h-9 rounded-full bg-[#00A652] px-4 text-[0.8125rem] font-body font-bold inline-flex items-center gap-1.5 disabled:opacity-60">
+            className="shrink-0 h-11 rounded-full bg-[#00A652] px-4 text-[0.8125rem] font-body font-bold inline-flex items-center gap-1.5 disabled:opacity-60">
             {restaurar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
             <span className="sm:hidden">Restaurar</span><span className="hidden sm:inline">Restaurar {selecionados.length === 1 ? "" : `os ${selecionados.length}`}</span>
           </button>
           <button type="button" disabled={apagar.isPending} onClick={() => void apagarItens(selecionados)}
-            className="shrink-0 h-9 rounded-full border border-white/60 px-4 text-[0.8125rem] font-body font-bold disabled:opacity-60">
+            className="shrink-0 h-11 rounded-full border border-white/60 px-4 text-[0.8125rem] font-body font-bold disabled:opacity-60">
             <span className="sm:hidden">Apagar</span><span className="hidden sm:inline">Apagar de vez</span>
           </button>
         </div>

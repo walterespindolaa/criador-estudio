@@ -133,27 +133,45 @@ function ClientsTab() {
     return okQ && okS && okStatus;
   });
 
+  const ativosNaCarteira = clients.filter((c) => !isInactive(c) && (c.status ?? "ativo") !== "pausado");
+  const mensalDaCarteira = ativosNaCarteira.reduce((t, c) => t + Math.round((Number(c.monthly_value) || 0) * 100), 0) / 100;
+  const temFiltro = !!search.trim() || !!segFilter || statusFilter !== "todos";
+
   const openCria = (c: CrmClient) => { if (c.cria_owner_id) { setActiveAccount(c.cria_owner_id); navigate("/app"); } };
 
   return (
     <div>
-      <div className="flex items-center justify-end gap-2 mb-4">
-        <Button variant="outline" size="sm" onClick={() => importCria.mutate()} disabled={importCria.isPending || managedAccounts.length === 0}>
-          <Download className="h-3.5 w-3.5 mr-1.5" /> Importar do cria
-        </Button>
-        <Button size="sm" onClick={() => setCreating(true)}><Plus className="h-3.5 w-3.5 mr-1.5" /> Novo cliente</Button>
+      {/* RESUMO DA CARTEIRA NO TOPO (Walter, 29/12/2026, pente fino): quantos
+          clientes ativos e quanto entra por mês, sem abrir o Caixa. Soma em
+          centavos pra não sobrar 0,01 de ponto flutuante. */}
+      <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
+        {clients.length > 0 ? (
+          <p className="text-[0.8125rem] font-body text-muted-foreground">
+            <strong className="text-foreground">{ativosNaCarteira.length}</strong> {ativosNaCarteira.length === 1 ? "cliente ativo" : "clientes ativos"}
+            {mensalDaCarteira > 0 && <> · <strong className="text-foreground">{brl(mensalDaCarteira)}</strong> por mês</>}
+          </p>
+        ) : <span />}
+        <div className="flex items-center gap-2">
+          {/* Sem conta de criador ligada o botão ficava apagado sem dizer por quê: agora só aparece quando tem o que importar. */}
+          {managedAccounts.length > 0 && (
+            <Button variant="outline" size="sm" className="min-h-[44px]" onClick={() => importCria.mutate()} disabled={importCria.isPending}>
+              <Download className="h-3.5 w-3.5 mr-1.5" /> Importar do cria
+            </Button>
+          )}
+          <Button size="sm" className="min-h-[44px]" onClick={() => setCreating(true)}><Plus className="h-3.5 w-3.5 mr-1.5" /> Novo cliente</Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-2 mb-4 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-          <Input placeholder="Buscar cliente..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 rounded-xl" />
+          <Input placeholder="Buscar cliente..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 rounded-xl h-11" />
         </div>
         {/* SITUAÇÃO por padrão só ativos. "Todos" e "Inativos" ampliam. */}
         <div className="flex items-center gap-1 rounded-full border border-border bg-muted/40 p-1 shrink-0">
           {STATUS_FILTER_OPTS.map(([k, l]) => (
             <button key={k} type="button" onClick={() => setStatusFilterPersist(k)}
-              className={cn("px-3 py-1.5 rounded-full text-xs font-body font-bold transition-colors", statusFilter === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
+              className={cn("px-3 min-h-[44px] rounded-full text-xs font-body font-bold transition-colors", statusFilter === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
               {l}
             </button>
           ))}
@@ -162,17 +180,17 @@ function ClientsTab() {
         {segments.length > 0 && (
           <Popover open={segOpen} onOpenChange={setSegOpen}>
             <PopoverTrigger asChild>
-              <Button type="button" variant="outline" className="rounded-xl gap-1.5 shrink-0">
+              <Button type="button" variant="outline" className="rounded-xl gap-1.5 shrink-0 min-h-[44px]">
                 <SlidersHorizontal className="h-4 w-4" /> Filtro
-                {segFilter && <span className="ml-0.5 text-[0.625rem] font-bold bg-primary text-primary-foreground rounded-full px-1.5 py-0.5">1</span>}
+                {segFilter && <span className="ml-0.5 text-[0.6875rem] font-bold bg-primary text-primary-foreground rounded-full px-1.5 py-0.5">1</span>}
               </Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-72 p-3">
               <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-2">Filtrar por nicho</p>
               <div className="flex flex-wrap gap-2 max-h-64 overflow-y-auto">
-                <button type="button" onClick={() => { setSegFilter(null); setSegOpen(false); }} className={cn("px-3 py-1.5 rounded-full text-xs font-body font-bold border", !segFilter ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground")}>Todos</button>
+                <button type="button" onClick={() => { setSegFilter(null); setSegOpen(false); }} className={cn("px-3 min-h-[44px] rounded-full text-xs font-body font-bold border", !segFilter ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground")}>Todos</button>
                 {segments.map((s) => (
-                  <button key={s} type="button" onClick={() => { setSegFilter(s); setSegOpen(false); }} className={cn("px-3 py-1.5 rounded-full text-xs font-body font-bold border", segFilter === s ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground")}>{s}</button>
+                  <button key={s} type="button" onClick={() => { setSegFilter(s); setSegOpen(false); }} className={cn("px-3 min-h-[44px] rounded-full text-xs font-body font-bold border", segFilter === s ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground")}>{s}</button>
                 ))}
               </div>
             </PopoverContent>
@@ -181,7 +199,7 @@ function ClientsTab() {
       </div>
       {segFilter && (
         <div className="flex items-center gap-1.5 mb-4">
-          <button type="button" onClick={() => setSegFilter(null)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[0.6875rem] font-semibold bg-primary/10 text-primary">{segFilter} <X className="h-3 w-3" /></button>
+          <button type="button" onClick={() => setSegFilter(null)} className="inline-flex items-center gap-1 px-3 min-h-[44px] rounded-full text-[0.6875rem] font-semibold bg-primary/10 text-primary">{segFilter} <X className="h-3 w-3" /></button>
         </div>
       )}
 
@@ -190,9 +208,21 @@ function ClientsTab() {
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border p-10 text-center">
           <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3"><Building2 className="h-5 w-5 text-muted-foreground" /></div>
-          <p className="text-sm font-body text-foreground font-medium">Nenhum cliente ainda</p>
-          <p className="text-xs text-muted-foreground font-body mt-1">Crie um cliente ou importe os que você já gerencia no Cria.</p>
-          <Button size="sm" className="mt-4 min-h-[44px]" onClick={() => setCreating(true)}><Plus className="h-3.5 w-3.5 mr-1.5" /> Criar o primeiro cliente</Button>
+          {/* Com cliente cadastrado e a lista vazia, é o filtro (29/12/2026): a tela
+              dizia "Nenhum cliente ainda" pra quem só tinha buscado um nome errado. */}
+          {clients.length > 0 && temFiltro ? (
+            <>
+              <p className="text-sm font-body text-foreground font-medium">Nenhum cliente com esse filtro</p>
+              <p className="text-xs text-muted-foreground font-body mt-1">Você tem {clients.length} {clients.length === 1 ? "cliente cadastrado" : "clientes cadastrados"}. Limpe a busca ou veja todos.</p>
+              <Button size="sm" variant="outline" className="mt-4 min-h-[44px]" onClick={() => { setSearch(""); setSegFilter(null); setStatusFilterPersist("todos"); }}>Ver todos</Button>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-body text-foreground font-medium">Nenhum cliente ainda</p>
+              <p className="text-xs text-muted-foreground font-body mt-1">Crie um cliente ou importe os que você já gerencia no Cria.</p>
+              <Button size="sm" className="mt-4 min-h-[44px]" onClick={() => setCreating(true)}><Plus className="h-3.5 w-3.5 mr-1.5" /> Criar o primeiro cliente</Button>
+            </>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -219,7 +249,7 @@ function ClientsTab() {
                     </div>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                       {c.instagram && <span className="text-xs text-muted-foreground font-body inline-flex items-center gap-1 min-w-0"><Instagram className="h-3 w-3 shrink-0" /><span className="truncate">{c.instagram.replace(/^@/, "")}</span></span>}
-                      {c.cria_owner_id && <Badge variant="secondary" className="text-[0.5625rem] h-4 px-1.5 shrink-0">cria</Badge>}
+                      {c.cria_owner_id && <Badge variant="secondary" className="text-[0.6875rem] h-4 px-1.5 shrink-0">cria</Badge>}
                     </div>
                     {c.segment && <p className="text-[0.6875rem] text-muted-foreground font-body mt-0.5 line-clamp-1">{c.segment}</p>}
                   </div>
@@ -232,18 +262,18 @@ function ClientsTab() {
                   {(() => {
                     const eff: ClientStatus = isInactive(c) ? "inativo" : ((c.status ?? "ativo") === "pausado" ? "pausado" : "ativo");
                     return (
-                      <span className={cn("text-[0.625rem] font-semibold px-2 py-0.5 rounded-full border", CLIENT_STATUS_META[eff]?.cls)}>
+                      <span className={cn("text-[0.6875rem] font-semibold px-2 py-0.5 rounded-full border", CLIENT_STATUS_META[eff]?.cls)}>
                         {CLIENT_STATUS_META[eff]?.label ?? "Ativo"}
                       </span>
                     );
                   })()}
                   {(c.tags ?? []).map((t) => (
-                    <span key={t} className={cn("text-[0.625rem] font-semibold px-2 py-0.5 rounded-full border", TAG_COLOR_CLS[tagColor(t)] ?? TAG_COLOR_CLS.slate)}>{t}</span>
+                    <span key={t} className={cn("text-[0.6875rem] font-semibold px-2 py-0.5 rounded-full border", TAG_COLOR_CLS[tagColor(t)] ?? TAG_COLOR_CLS.slate)}>{t}</span>
                   ))}
-                  {Number(c.monthly_value) > 0 && <span className="text-[0.625rem] font-body text-muted-foreground ml-auto">por mês</span>}
+                  {Number(c.monthly_value) > 0 && <span className="text-[0.6875rem] font-body text-muted-foreground ml-auto">por mês</span>}
                 </div>
                 {c.cria_owner_id && (
-                  <Button variant="outline" size="sm" className="w-full" onClick={(e) => { e.stopPropagation(); openCria(c); }}>
+                  <Button variant="outline" size="sm" className="w-full min-h-[44px]" onClick={(e) => { e.stopPropagation(); openCria(c); }}>
                     Abrir no cria <ArrowRight className="h-3.5 w-3.5 ml-1" />
                   </Button>
                 )}
@@ -257,7 +287,10 @@ function ClientsTab() {
       <CreateClientDialog
         open={creating}
         onOpenChange={setCreating}
-        onCreate={async (input) => { const c = await createClient.mutateAsync(input); setCreating(false); navigate(`/socialmidia/clientes/${c.id}/cadastro`); }}
+        onCreate={async (input) => {
+          // O erro já vira aviso no hook; aqui só não deixa a promessa solta nem fecha a janela.
+          try { const c = await createClient.mutateAsync(input); setCreating(false); navigate(`/socialmidia/clientes/${c.id}/cadastro`); } catch { /* aviso no hook */ }
+        }}
         saving={createClient.isPending}
       />
     </div>

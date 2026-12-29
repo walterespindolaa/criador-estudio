@@ -649,12 +649,24 @@ Deno.serve(async (req) => {
         .eq("id", scrapeId).eq("status", claimVelho ? "processing" : "running").select("id");
       if (!claim || claim.length === 0) return json({ ok: true, status: "running" });
 
+      /* Walter, 29/12/2026: CRÉDITO GASTO SEM RESULTADO. Só o caminho "sem fala"
+         devolvia. Run do Apify que falhou, perfil sem reels, transcrição que não
+         iniciou e leitura que voltou vazia fechavam em erro com o crédito
+         debitado (em produção: 3 transcrições "voltou vazia" em 13/10/2026).
+         O claim acima garante que só um poll chega aqui, então devolve uma vez. */
+      const devolverNoPoll = async (motivo: string) => {
+        if (isAdmin) return;
+        const { error: refErr } = await svc.rpc("refund_hub_credits", { _manager: mgr, _cost: CREDITOS[job.scrape_type] ?? 1 });
+        if (refErr) console.error(`[apify-scrape] refund (${motivo})`, refErr.message);
+      };
+
       if (st !== "SUCCEEDED") {
         await svc.from("competitor_scrapes").update({
           status: "error",
-          error: `O Apify não conseguiu completar a análise (${st}). Tente de novo em alguns minutos.`,
+          error: `O Apify não conseguiu completar a análise (${st}). Seus créditos foram devolvidos. Tente de novo em alguns minutos.`,
           finished_at: new Date().toISOString(),
         }).eq("id", scrapeId);
+        await devolverNoPoll(`apify_${st}`);
         return json({ ok: true, status: "error", error: `apify_${st}` });
       }
 
@@ -675,9 +687,10 @@ Deno.serve(async (req) => {
         if (urls.length === 0) {
           await svc.from("competitor_scrapes").update({
             status: "error", result_summary: null,
-            error: "Não achei reels nesse perfil pra transcrever. Se ele posta pouco reel, cole os links direto no campo de baixo.",
+            error: "Não achei reels nesse perfil pra transcrever. Seus créditos foram devolvidos. Se ele posta pouco reel, cole os links direto no campo de baixo.",
             finished_at: new Date().toISOString(),
           }).eq("id", scrapeId);
+          await devolverNoPoll("sem_reels");
           return json({ ok: true, status: "error", error: "sem_reels" });
         }
 
@@ -688,9 +701,10 @@ Deno.serve(async (req) => {
         if (!runT.ok) {
           await svc.from("competitor_scrapes").update({
             status: "error", result_summary: null,
-            error: `Achei os reels mas não consegui iniciar a transcrição (Apify ${runT.status}).`,
+            error: `Achei os reels mas não consegui iniciar a transcrição (Apify ${runT.status}). Seus créditos foram devolvidos.`,
             finished_at: new Date().toISOString(),
           }).eq("id", scrapeId);
+          await devolverNoPoll("transcricao_nao_iniciou");
           return json({ ok: true, status: "error", error: "transcricao_nao_iniciou" });
         }
         const novoRunId = (await runT.json())?.data?.id;
@@ -760,9 +774,10 @@ Deno.serve(async (req) => {
       if (items.length === 0) {
         await svc.from("competitor_scrapes").update({
           status: "error", cost_usd: costUsd, result_summary: null,
-          error: "A análise rodou mas voltou vazia. Confira o @ (perfil privado não dá) ou tente outro período.",
+          error: "A análise rodou mas voltou vazia. Seus créditos foram devolvidos. Confira o @ (perfil privado não dá) ou tente outro período.",
           finished_at: new Date().toISOString(),
         }).eq("id", scrapeId);
+        await devolverNoPoll("empty");
         return json({ ok: true, status: "error", error: "empty" });
       }
 
@@ -849,7 +864,8 @@ Deno.serve(async (req) => {
 
     if (crmClientId) {
       const { data: c } = await svc.from("crm_clients").select("id, manager_id").eq("id", crmClientId).maybeSingle();
-      if (!c || (c as { manager_id?: string }).manager_id !== mgr) return json({ error: "forbidden_client" }, 403);
+      // Walter, 29/12/2026: o débito acontece acima; sair daqui sem devolver cobrava por análise que nem começou.
+      if (!c || (c as { manager_id?: string }).manager_id !== mgr) { await devolverCreditos(); return json({ error: "forbidden_client" }, 403); }
     }
 
     // Concorrente do radar (opcional): é o que permite dizer, depois, "esse
@@ -859,6 +875,7 @@ Deno.serve(async (req) => {
       const { data: comp } = await svc.from("hub_competitors")
         .select("id, manager_id").eq("id", competitorId).maybeSingle();
       if (!comp || (comp as { manager_id?: string }).manager_id !== mgr) {
+        await devolverCreditos();
         return json({ error: "forbidden_competitor" }, 403);
       }
       await svc.from("hub_competitors")

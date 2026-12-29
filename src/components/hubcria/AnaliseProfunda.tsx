@@ -75,7 +75,7 @@ const FORMATO: Record<string, string> = {
 function Nota({ label, v }: { label: string; v: number }) {
   const cor = v >= 8 ? "text-green-700 bg-green-100" : v >= 5 ? "text-amber-800 bg-amber-100" : "text-red-700 bg-red-100";
   return (
-    <span className={cn("inline-flex items-center gap-1 text-[0.65625rem] font-bold px-2 py-0.5 rounded-full", cor)}>
+    <span className={cn("inline-flex items-center gap-1 text-[0.6875rem] font-bold px-2 py-0.5 rounded-full", cor)}>
       {label} {v}/10
     </span>
   );
@@ -84,7 +84,7 @@ function Nota({ label, v }: { label: string; v: number }) {
 function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-[0.65625rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1">{titulo}</p>
+      <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1">{titulo}</p>
       {children}
     </div>
   );
@@ -125,7 +125,7 @@ export function LinhaDoTempo({ blocos, duracao }: { blocos: BlocoAnalise[]; dura
       </div>
       <div className="flex flex-wrap gap-x-2.5 gap-y-1">
         {presentes.map((f) => (
-          <span key={f} className="inline-flex items-center gap-1 text-[0.625rem] font-body text-muted-foreground">
+          <span key={f} className="inline-flex items-center gap-1 text-[0.6875rem] font-body text-muted-foreground">
             <span className="h-2 w-2 rounded-full" style={{ background: daFuncao(f).cor }} />
             {daFuncao(f).label}
           </span>
@@ -219,11 +219,11 @@ function Resultado({ r, postUrl, aoVirarPauta, foco, adaptacoes, aoTrocarFoco }:
         <Nota label="Clareza" v={r.notas?.clareza ?? 0} />
         <Nota label="CTA" v={r.notas?.cta ?? 0} />
         {r.formato_sugerido && (
-          <span className="text-[0.65625rem] font-bold px-2 py-0.5 rounded-full bg-foreground text-background">
+          <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-foreground text-background">
             refazer como {FORMATO[r.formato_sugerido] ?? r.formato_sugerido}
           </span>
         )}
-        <span className={cn("text-[0.65625rem] font-bold px-2 py-0.5 rounded-full", dif.cls)}>{dif.label}</span>
+        <span className={cn("text-[0.6875rem] font-bold px-2 py-0.5 rounded-full", dif.cls)}>{dif.label}</span>
       </div>
 
       <Bloco titulo={`Gancho · ${Math.round(r.gancho?.segundos ?? 3)}s · ${TECNICA[r.gancho?.tecnica] ?? r.gancho?.tecnica ?? ""}`}>
@@ -239,7 +239,7 @@ function Resultado({ r, postUrl, aoVirarPauta, foco, adaptacoes, aoTrocarFoco }:
             const f = daFuncao(b.funcao);
             return (
               <li key={i} className="text-[0.75rem] font-body text-foreground/90 leading-relaxed flex gap-2">
-                <span className="font-mono text-[0.65625rem] text-muted-foreground shrink-0 pt-0.5">{seg(b.inicio)}</span>
+                <span className="font-mono text-[0.6875rem] text-muted-foreground shrink-0 pt-0.5">{seg(b.inicio)}</span>
                 <span className="mt-1 h-2 w-2 rounded-full shrink-0" style={{ background: f.cor }} />
                 <span>
                   <b className="font-display">{f.label}:</b> {b.o_que_acontece}
@@ -291,7 +291,7 @@ function Resultado({ r, postUrl, aoVirarPauta, foco, adaptacoes, aoTrocarFoco }:
               </button>
             ))}
           </div>
-          <p className="text-[0.65625rem] font-body text-muted-foreground mt-1.5">Toque pra copiar. Troque o [ASSUNTO] pelo tema da peça.</p>
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5">Toque pra copiar. Troque o [ASSUNTO] pelo tema da peça.</p>
         </Bloco>
       )}
 
@@ -325,7 +325,7 @@ function Resultado({ r, postUrl, aoVirarPauta, foco, adaptacoes, aoTrocarFoco }:
         <div className="rounded-xl border border-primary/40 bg-card p-3 space-y-2">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[0.65625rem] font-body font-bold uppercase tracking-wider text-primary">
+              <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-primary">
                 {r.adaptado_para?.nome ? `Roteiro adaptado pra ${r.adaptado_para.nome}` : "O roteiro pro seu cliente"}
               </p>
               {r.roteiro_adaptado?.titulo && (
@@ -333,11 +333,11 @@ function Resultado({ r, postUrl, aoVirarPauta, foco, adaptacoes, aoTrocarFoco }:
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <button type="button" onClick={copiar} className="inline-flex items-center gap-1 text-[0.65625rem] font-body font-bold text-primary hover:underline">
+              <button type="button" onClick={copiar} className="inline-flex items-center gap-1 text-[0.6875rem] font-body font-bold text-primary hover:underline">
                 <Copy className="h-3 w-3" /> copiar
               </button>
               {aoVirarPauta && (
-                <button type="button" onClick={virarPauta} className="inline-flex items-center gap-1 text-[0.65625rem] font-body font-bold text-primary hover:underline">
+                <button type="button" onClick={virarPauta} className="inline-flex items-center gap-1 text-[0.6875rem] font-body font-bold text-primary hover:underline">
                   <Lightbulb className="h-3 w-3" /> virar pauta
                 </button>
               )}
@@ -349,7 +349,7 @@ function Resultado({ r, postUrl, aoVirarPauta, foco, adaptacoes, aoTrocarFoco }:
               const f = daFuncao(b.funcao);
               return (
                 <li key={i} className="border-l-2 pl-2.5" style={{ borderColor: f.cor }}>
-                  <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground">
                     {seg(b.inicio)} a {seg(b.fim)} · {f.label}
                   </p>
                   {b.fala && <p className="text-[0.78125rem] font-body text-foreground leading-relaxed">{b.fala}</p>}
@@ -365,7 +365,7 @@ function Resultado({ r, postUrl, aoVirarPauta, foco, adaptacoes, aoTrocarFoco }:
 
           {r.roteiro_adaptado?.legenda_sugerida && (
             <div className="pt-2 border-t border-border/60">
-              <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-0.5">Legenda sugerida</p>
+              <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-0.5">Legenda sugerida</p>
               <p className="text-[0.75rem] font-body text-foreground/90 leading-relaxed whitespace-pre-wrap">{r.roteiro_adaptado.legenda_sugerida}</p>
             </div>
           )}
@@ -458,10 +458,10 @@ function AdaptarPraCliente({ postUrl, clientePadrao, aoAdaptar, jaAdaptado, aoTr
   const outros = jaAdaptado.filter((a) => a.crm_client_id !== clientePadrao);
   const pilulas = outros.length > 0 && (
     <div className="flex items-center gap-1.5 flex-wrap">
-      <span className="text-[0.65625rem] font-body text-muted-foreground">Já virou roteiro pra:</span>
+      <span className="text-[0.6875rem] font-body text-muted-foreground">Já virou roteiro pra:</span>
       {outros.map((a) => (
         <button key={a.crm_client_id} type="button" onClick={() => aoTrocarFoco(a.crm_client_id)}
-          className="rounded-full border border-border bg-card px-2 py-0.5 text-[0.65625rem] font-body font-semibold text-foreground hover:border-primary/50 hover:text-primary transition-colors">
+          className="rounded-full border border-border bg-card px-2 py-0.5 text-[0.6875rem] font-body font-semibold text-foreground hover:border-primary/50 hover:text-primary transition-colors">
           {a.cliente_nome || "Cliente"}
         </button>
       ))}
@@ -487,7 +487,7 @@ function AdaptarPraCliente({ postUrl, clientePadrao, aoAdaptar, jaAdaptado, aoTr
 
   return (
     <div className="rounded-xl border border-primary/40 bg-card p-3 space-y-2">
-      <p className="text-[0.65625rem] font-body font-bold uppercase tracking-wider text-primary">Adaptar pra qual cliente</p>
+      <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-primary">Adaptar pra qual cliente</p>
       <select value={clienteId} onChange={(e) => setClienteId(e.target.value)}
         className="w-full h-10 rounded-xl border border-border bg-background px-3 text-sm font-body">
         <option value="">Escolha o cliente...</option>
@@ -508,7 +508,7 @@ function AdaptarPraCliente({ postUrl, clientePadrao, aoAdaptar, jaAdaptado, aoTr
           Escrever o roteiro
         </button>
       </div>
-      <p className="text-[0.65625rem] font-body text-muted-foreground">
+      <p className="text-[0.6875rem] font-body text-muted-foreground">
         Usa o brandbook do cliente. Não lê o vídeo de novo, então dá pra adaptar a mesma análise
         pra mais de um cliente.
       </p>
@@ -545,12 +545,12 @@ export function AnaliseProfunda({ postUrl, videoUrl, thumbnail, scrapeId, crmCli
   return (
     <div className="border-t border-border/60 px-3 py-2.5 space-y-2" style={{ background: `${CRIA_HEX.azul}10` }}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+        <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
           <Clapperboard className="h-3 w-3" /> Análise profunda do vídeo
         </p>
         {analise?.status === "done" && !velha && (
           <button type="button" onClick={iniciar} disabled={processando}
-            className="text-[0.65625rem] font-body font-bold text-primary hover:underline inline-flex items-center gap-1">
+            className="text-[0.6875rem] font-body font-bold text-primary hover:underline inline-flex items-center gap-1">
             <RotateCcw className="h-3 w-3" /> rodar de novo
           </button>
         )}
@@ -592,7 +592,7 @@ export function AnaliseProfunda({ postUrl, videoUrl, thumbnail, scrapeId, crmCli
               aparecendo o que ela pode resolver: resposta cortada pede rodar
               de novo. */}
           {analise.usage?.truncado && (
-            <p className="text-[0.65625rem] font-body text-amber-700">A resposta veio cortada. Rode de novo pra completar.</p>
+            <p className="text-[0.6875rem] font-body text-amber-700">A resposta veio cortada. Rode de novo pra completar.</p>
           )}
         </>
       )}

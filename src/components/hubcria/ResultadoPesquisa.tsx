@@ -79,7 +79,7 @@ export function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-border/60 p-3">
       <p className="text-lg font-display font-extrabold text-foreground">{value}</p>
-      <p className="text-[0.625rem] font-body text-muted-foreground uppercase tracking-wide">{label}</p>
+      <p className="text-[0.6875rem] font-body text-muted-foreground uppercase tracking-wide">{label}</p>
     </div>
   );
 }
@@ -99,8 +99,8 @@ export function IdeaCard({ idea, onStatus, onDelete }: { idea: CreativeIdea; onS
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap mb-1">
-            {idea.format && <span className="text-[0.625rem] font-body px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">{idea.format}</span>}
-            <span className={cn("text-[0.625rem] font-body px-1.5 py-0.5 rounded-full", sm.cls)}>{sm.label}</span>
+            {idea.format && <span className="text-[0.6875rem] font-body px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">{idea.format}</span>}
+            <span className={cn("text-[0.6875rem] font-body px-1.5 py-0.5 rounded-full", sm.cls)}>{sm.label}</span>
           </div>
           <p className="text-sm font-body font-semibold text-foreground leading-snug">{idea.title}</p>
           {idea.rationale && <p className="text-[0.75rem] font-body text-muted-foreground mt-1 leading-relaxed">{idea.rationale}</p>}
@@ -191,8 +191,8 @@ function TopPostCard({ p, rank, aoUsarReferencia, crmClientId, scrapeId }: {
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap mb-1">
-            <span className="text-[0.625rem] font-body font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">#{rank}</span>
-            {p.format && <span className="text-[0.625rem] font-body px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize shrink-0">{p.format}</span>}
+            <span className="text-[0.6875rem] font-body font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">#{rank}</span>
+            {p.format && <span className="text-[0.6875rem] font-body px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize shrink-0">{p.format}</span>}
             <span className="flex items-center gap-0.5 text-[0.6875rem] font-body text-muted-foreground"><Heart className="h-3 w-3" />{fmtNum(p.likes)}</span>
             <span className="flex items-center gap-0.5 text-[0.6875rem] font-body text-muted-foreground"><MessageCircle className="h-3 w-3" />{fmtNum(p.comments)}</span>
             {p.views != null && <span className="flex items-center gap-0.5 text-[0.6875rem] font-body text-muted-foreground"><Play className="h-3 w-3" />{fmtNum(p.views)}</span>}
@@ -238,7 +238,7 @@ function TopPostCard({ p, rank, aoUsarReferencia, crmClientId, scrapeId }: {
       })()}
       {p.engenharia && (p.engenharia.gancho || p.engenharia.estrutura?.length > 0) && (
         <div className="border-t border-border/60 px-3 py-2.5 space-y-2" style={{ background: `${CRIA_HEX.amarelo}14` }}>
-          <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
             <Sparkles className="h-3 w-3" /> Engenharia reversa
           </p>
           {p.engenharia.gancho && (
@@ -292,12 +292,12 @@ function TopPostCard({ p, rank, aoUsarReferencia, crmClientId, scrapeId }: {
       {transcricao && (
         <div className="border-t border-border/60 bg-muted/30 px-3 py-2.5">
           <div className="flex items-center justify-between gap-2 mb-1">
-            <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <FileText className="h-3 w-3" /> Roteiro (áudio transcrito)
             </p>
             <button
               onClick={() => { void navigator.clipboard.writeText(transcricao); toast.success("Roteiro copiado."); }}
-              className="text-[0.625rem] font-body font-bold text-primary hover:underline shrink-0"
+              className="text-[0.6875rem] font-body font-bold text-primary hover:underline shrink-0"
             >
               copiar roteiro
             </button>
@@ -584,9 +584,9 @@ export function SummaryCard({
               )}
               {s.biography && <p className="text-[0.8125rem] font-body text-muted-foreground mt-3 whitespace-pre-wrap leading-relaxed">{s.biography}</p>}
               <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
-                {s.verified && <span className="text-[0.625rem] font-body px-2 py-0.5 rounded-full bg-primary/10 text-primary">✔ Verificado</span>}
-                {s.isBusiness && <span className="text-[0.625rem] font-body px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Comercial</span>}
-                {s.category && <span className="text-[0.625rem] font-body px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{s.category}</span>}
+                {s.verified && <span className="text-[0.6875rem] font-body px-2 py-0.5 rounded-full bg-primary/10 text-primary">✔ Verificado</span>}
+                {s.isBusiness && <span className="text-[0.6875rem] font-body px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Comercial</span>}
+                {s.category && <span className="text-[0.6875rem] font-body px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{s.category}</span>}
                 {s.externalUrl && <a href={s.externalUrl} target="_blank" rel="noreferrer" className="text-[0.6875rem] font-body text-primary hover:underline truncate max-w-[240px]">{String(s.externalUrl).replace(/^https?:\/\//, "")}</a>}
               </div>
               {s.best_recent?.caption && (
@@ -600,7 +600,7 @@ export function SummaryCard({
               )}
               {Array.isArray(s.related) && s.related.length > 0 && (
                 <div className="mt-3">
-                  <p className="text-[0.625rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+                  <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
                     Perfis parecidos (próximas leituras)
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -644,18 +644,18 @@ export function SummaryCard({
                   <div className="p-3.5">
                     <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
                       {a.active && (
-                        <span className="text-[0.5625rem] font-body font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">RODANDO</span>
+                        <span className="text-[0.6875rem] font-body font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">RODANDO</span>
                       )}
                       {/* LONGEVIDADE em destaque: anúncio rodando há meses é o
                           criativo vencedor do concorrente. Sinal mais valioso
                           da biblioteca, agora em número. */}
                       {Number(a.dias_no_ar) >= 7 && (
-                        <span className="text-[0.5625rem] font-body font-bold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700">
+                        <span className="text-[0.6875rem] font-body font-bold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700">
                           HÁ {a.dias_no_ar} DIAS NO AR
                         </span>
                       )}
                       {a.since && (
-                        <span className="text-[0.65625rem] font-body text-muted-foreground">
+                        <span className="text-[0.6875rem] font-body text-muted-foreground">
                           {/* Vinha "desde 1777446000" epoch cru na cara do usuário. */}
                           desde {new Date(a.since).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })}
                         </span>
@@ -671,7 +671,7 @@ export function SummaryCard({
 
                     <div className="flex items-center gap-2 mt-2.5 flex-wrap">
                       {a.cta && (
-                        <span className="text-[0.625rem] font-display font-bold px-2 py-1 rounded-lg bg-primary/10 text-primary">{a.cta}</span>
+                        <span className="text-[0.6875rem] font-display font-bold px-2 py-1 rounded-lg bg-primary/10 text-primary">{a.cta}</span>
                       )}
                       {abrir && (
                         <a href={abrir} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[0.71875rem] font-body font-bold text-primary hover:underline">
@@ -813,7 +813,7 @@ export function SummaryCard({
         {/* O custo real da leitura. Estava gravado no banco e nunca aparecia:
             quem paga por crédito tem direito de saber o que cada leitura consumiu. */}
         {typeof custo === "number" && custo > 0 && (
-          <p className="mt-4 text-[0.65625rem] font-body text-muted-foreground/70">
+          <p className="mt-4 text-[0.6875rem] font-body text-muted-foreground/70">
             Custo desta leitura: US$ {custo.toFixed(3)}
           </p>
         )}

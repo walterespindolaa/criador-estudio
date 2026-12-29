@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { vibrar } from "@/lib/vibrar";
 import {
   AlertTriangle, ArrowDown, Ban, Check, CheckCheck, Copy, CornerUpLeft, FileDown, Flag, Loader2, MoreHorizontal, PackageCheck, Paperclip, Pencil,
   Send, ShieldCheck, Trash2, X, type LucideIcon,
@@ -354,7 +355,7 @@ export function ConversaChat({ id, c, chat, ativa, onDenunciar, entre }: {
 
   const reagirMutate = chat.reagir.mutate;
   const reagir = useCallback((mensagem: string, emoji: string) => reagirMutate({ mensagem, emoji }), [reagirMutate]);
-  const abrirMenu = useCallback((m: Mensagem) => { if (navigator.vibrate) navigator.vibrate(8); setMenu(m); }, []);
+  const abrirMenu = useCallback((m: Mensagem) => { vibrar("leve"); setMenu(m); }, []);
 
   const outroLeuAte = info?.outro_leu_ate ?? null;
   const linhas = useMemo(() => montarLinhas(mensagens), [mensagens]);

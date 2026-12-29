@@ -98,12 +98,22 @@ export function useAllCompetitors() {
   });
 }
 
+/** Tira o @ limpo do que a pessoa cola: "@fulano", "instagram.com/fulano/",
+ *  "https://www.instagram.com/fulano?igsh=abc". Walter, 29/12/2026: o link
+ *  copiado do app vem com "?igsh=..." e o concorrente era salvo como
+ *  "fulano?igsh=abc", que a pesquisa não acha (e o crédito ia junto). */
+export function limparHandle(bruto: string): string {
+  const semQuery = bruto.trim().split(/[?#]/)[0];
+  const ultimo = semQuery.replace(/\/+$/, "").split("/").pop() ?? "";
+  return ultimo.replace(/^@+/, "").trim();
+}
+
 export function useAddCompetitor() {
   const qc = useQueryClient();
   const { agencyOwnerId } = useActiveAccount();
   return useMutation({
     mutationFn: async (input: { handle: string; crm_client_id?: string | null; name?: string }) => {
-      const handle = input.handle.trim().replace(/^@/, "").replace(/\/+$/, "").split("/").pop() || "";
+      const handle = limparHandle(input.handle);
       if (!handle) throw new Error("Informe o @ do concorrente.");
       const { data, error } = await sbFrom("hub_competitors")
         .insert({
@@ -133,8 +143,11 @@ export function useDeleteCompetitor() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await sbFrom("hub_competitors").delete().eq("id", id);
+      // Walter, 29/12/2026: delete barrado pela RLS volta zero linhas sem erro,
+      // e a tela dizia "Tirei do radar" com o concorrente ainda lá.
+      const { data, error } = await sbFrom("hub_competitors").delete().eq("id", id).select("id");
       if (error) throw error;
+      if (!data || data.length === 0) throw new Error("Você não tem permissão pra tirar esse concorrente do radar.");
       return id;
     },
     onSuccess: () => {
@@ -142,6 +155,7 @@ export function useDeleteCompetitor() {
       qc.invalidateQueries({ queryKey: ["hubcria-competitors-all"] });
       toast.success("Tirei do radar. As leituras dele continuam no histórico.");
     },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não consegui tirar do radar."),
   });
 }
 
@@ -236,6 +250,19 @@ export function useCreativeIdeas(crmClientId?: string) {
   });
 }
 
+/** Código de erro do poll da apify-scrape em frase pra pessoa. Texto que já
+ *  vem como frase (tem espaço) passa direto. */
+export function mensagemDoErroDeLeitura(codigo?: string | null): string {
+  const c = (codigo ?? "").trim();
+  if (!c) return "A análise não completou.";
+  if (/\s/.test(c)) return c;
+  if (c === "sem_fala") return "Os reels vieram sem fala reconhecida (só música). Seus créditos foram devolvidos. Tente um reel em que a pessoa fala na câmera.";
+  if (c === "empty") return "A análise rodou mas voltou vazia. Confira o @ (perfil privado não dá) ou tente outro período.";
+  if (c === "sem_reels") return "Não achei reels nesse perfil pra transcrever. Cole os links dos reels direto.";
+  if (c === "transcricao_nao_iniciou") return "Achei os reels mas a transcrição não iniciou. Tente de novo em alguns minutos.";
+  return "A análise não completou. Tente de novo em alguns minutos.";
+}
+
 const erroDaEdge = async (error: { message: string; context?: Response }): Promise<string> => {
   let detail = error.message;
   try {
@@ -291,23 +318,34 @@ export function useRunScrape() {
         // cegas a cada 4s até o timeout de 4 min. Aborta cedo com o erro real:
         // tanto a falha de transporte (error) quanto o envelope { error } da edge.
         if (pollErr) throw new Error((await erroDaEdge(pollErr)) || "A análise não completou.");
-        const pErr = (p as { error?: string })?.error;
-        if (pErr) throw new Error((p as { message?: string })?.message || pErr);
         const st = (p as { status?: string })?.status;
+        const pErr = (p as { error?: string })?.error;
+        /* Walter, 29/12/2026: leitura que termina em erro volta
+           { status: "error", error: "<código>" }. O teste do envelope vinha
+           antes e jogava o CÓDIGO na tela: o aviso era "empty" ou "sem_fala". */
+        if (st === "error") throw new Error(mensagemDoErroDeLeitura(pErr));
+        if (pErr) throw new Error((p as { message?: string })?.message || pErr);
         if (st === "done") return { scrape_id: scrapeId, ...(p as object) } as { scrape_id: string; ideas_count: number; cost_usd: number };
-        if (st === "error") throw new Error((p as { error?: string })?.error || "A análise não completou.");
       }
       throw new Error("A análise está demorando mais que o normal. Ela continua rodando: recarregue em um minuto e ela aparece no histórico.");
     },
 
-    onSuccess: (res, vars) => {
+    /* Walter, 29/12/2026: recarrega no SUCESSO E NO ERRO. Quando a leitura
+       falhava, a linha de erro e o crédito devolvido só apareciam depois de
+       recarregar a página (parecia que o módulo tinha comido o crédito). E a
+       lista "Histórico de tudo" tem chave própria ("hubcria-scrapes-all"), que
+       não é prefixo de "hubcria-scrapes": a leitura nova não entrava nela. */
+    onSettled: (_res, _err, vars) => {
       const key = vars.crm_client_id ?? "avulsa";
       qc.invalidateQueries({ queryKey: ["hubcria-scrapes", key] });
+      qc.invalidateQueries({ queryKey: ["hubcria-scrapes-all"] });
       qc.invalidateQueries({ queryKey: ["hubcria-ideas", key] });
       qc.invalidateQueries({ queryKey: ["hubcria-ideas-all"] });
       qc.invalidateQueries({ queryKey: ["hubcria-credits"] });
       qc.invalidateQueries({ queryKey: ["hubcria-competitors", key] });
       qc.invalidateQueries({ queryKey: ["hubcria-competitors-all"] });
+    },
+    onSuccess: (res) => {
       const n = (res as { ideas_count?: number })?.ideas_count ?? 0;
       toast.success(n > 0 ? `Análise pronta: ${n} ideias no banco do cliente.` : "Análise pronta.");
     },
@@ -382,6 +420,7 @@ export function useGeneratePlanFromIdeas() {
     },
     onSuccess: (n) => {
       qc.invalidateQueries({ queryKey: ["hubcria-ideas"] });
+      qc.invalidateQueries({ queryKey: ["hubcria-ideas-all"] });
       qc.invalidateQueries({ queryKey: ["external-posts"] });
       qc.invalidateQueries({ queryKey: ["external-pending"] });
       toast.success(`${n} posts criados na aba Posts, monte e envie pra aprovação do cliente.`);
@@ -589,7 +628,9 @@ export function useUpdateIdeaStatus() {
         .eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["hubcria-ideas"] }),
+    // Walter, 29/12/2026: "hubcria-ideas-all" (placar do Radar e histórico) é
+    // outra chave, não prefixo: marcar "usar" não mexia no placar da tela.
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["hubcria-ideas"] }); qc.invalidateQueries({ queryKey: ["hubcria-ideas-all"] }); },
     onError: () => toast.error("Não consegui atualizar."),
   });
 }
@@ -601,7 +642,7 @@ export function useDeleteIdea() {
       const { error } = await sbFrom("creative_ideas").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["hubcria-ideas"] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["hubcria-ideas"] }); qc.invalidateQueries({ queryKey: ["hubcria-ideas-all"] }); },
     onError: () => toast.error("Não consegui excluir."),
   });
 }
@@ -611,10 +652,21 @@ export function useDeleteScrape() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await sbFrom("competitor_scrapes").delete().eq("id", id);
+      const { data, error } = await sbFrom("competitor_scrapes").delete().eq("id", id).select("id");
       if (error) throw error;
+      // Zero linhas = a RLS barrou (ou já tinha sido apagada em outra aba).
+      if (!data || data.length === 0) throw new Error("sem_linha");
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["hubcria-scrapes"] }); toast.success("Análise excluída."); },
+    /* Walter, 29/12/2026: apagar no "Histórico de tudo" não tirava a linha da
+       tela. Aquela lista usa a chave "hubcria-scrapes-all", que não é prefixo
+       de "hubcria-scrapes". As pautas da pesquisa também saem da lista. */
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["hubcria-scrapes"] });
+      qc.invalidateQueries({ queryKey: ["hubcria-scrapes-all"] });
+      qc.invalidateQueries({ queryKey: ["hubcria-ideas"] });
+      qc.invalidateQueries({ queryKey: ["hubcria-ideas-all"] });
+      toast.success("Análise excluída.");
+    },
     onError: () => toast.error("Não consegui excluir a análise."),
   });
 }

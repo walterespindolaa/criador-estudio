@@ -10,6 +10,7 @@ import { PAYMENT_METHODS } from "@/lib/finance";
 import { mascarar } from "@/hooks/useValoresOcultos";
 import { useCrmClients } from "@/hooks/useCrm";
 import { confirmar } from "@/components/shared/Confirm";
+import { hojeBR } from "@/lib/date-br";
 import {
   useFinRecurring, useCreateFinRecurring, useUpdateFinRecurring, useDeleteFinRecurring,
   type FinRecurring, type FinRecurringInput, type FinContext, type FinType,
@@ -60,7 +61,9 @@ export function FinRecurringDialog({ open, onOpenChange, ctx, defaultCats, custo
   const save = async () => {
     if (!f.description?.trim()) return;
     if (editing) await update.mutateAsync({ id: editing.id, ...f });
-    else await create.mutateAsync({ ...f, context: ctx });
+    // Walter, 29/12/2026: sem start_date o banco usa CURRENT_DATE em UTC. Criado
+    // depois das 21h do último dia do mês, o recorrente começava só no mês seguinte.
+    else await create.mutateAsync({ ...f, context: ctx, start_date: f.start_date ?? hojeBR() });
     cancel();
   };
 

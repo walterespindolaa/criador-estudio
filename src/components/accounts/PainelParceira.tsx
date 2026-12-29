@@ -120,7 +120,7 @@ export function PainelParceira() {
   const ingresso = (
     <div className="relative rounded-[22px] border-2 border-foreground bg-[#FFCF03] text-[#0A0A0A] shadow-[5px_5px_0_hsl(var(--foreground))] overflow-hidden flex flex-col sm:flex-row">
       <div className="flex-1 min-w-0 p-4 sm:p-5">
-        <p className="text-[0.625rem] font-body font-extrabold uppercase tracking-[.08em]">
+        <p className="text-[0.6875rem] font-body font-extrabold uppercase tracking-[.08em]">
           Seu cupom{desconto ? ` · ${desconto}% pra quem entra` : ""}
         </p>
         <p className="font-display font-extrabold text-[2.125rem] sm:text-[2.5rem] leading-[1.05] tracking-[.04em] break-all">{cupom ?? "sem cupom"}</p>
@@ -128,14 +128,14 @@ export function PainelParceira() {
         {link && (
           <div className="flex flex-wrap gap-1.5 mt-3">
             <button type="button" onClick={() => void copiar(link, "link", "Link copiado. Cola no story.")}
-              className="h-9 rounded-full bg-primary text-primary-foreground px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
+              className="h-11 rounded-full bg-primary text-primary-foreground px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
               {copiado === "link" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copiado === "link" ? "Copiado" : "Copiar link"}
             </button>
             <button type="button" onClick={whats}
-              className="h-9 rounded-full bg-card border-2 border-foreground px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
+              className="h-11 rounded-full bg-card border-2 border-foreground px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
               <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
             </button>
-            <PreviaWhatsApp url={link} className="h-9 rounded-full bg-white/70 border border-foreground/30 text-foreground" />
+            <PreviaWhatsApp url={link} className="h-11 rounded-full bg-white/70 border border-foreground/30 text-foreground" />
           </div>
         )}
       </div>
@@ -143,7 +143,7 @@ export function PainelParceira() {
       <div className="relative shrink-0 sm:w-[170px] bg-[#FFF6CC] border-t-2 sm:border-t-0 sm:border-l-2 border-dashed border-foreground px-4 py-3 sm:py-5 flex sm:flex-col items-center sm:justify-center gap-3 sm:gap-1 text-left sm:text-center">
         <span aria-hidden className="hidden sm:block absolute -top-3 -left-3 h-6 w-6 rounded-full bg-background border-2 border-foreground" />
         <span aria-hidden className="hidden sm:block absolute -bottom-3 -left-3 h-6 w-6 rounded-full bg-background border-2 border-foreground" />
-        <p className="hidden sm:block text-[0.625rem] font-body font-extrabold uppercase tracking-[.08em]">Seu acordo</p>
+        <p className="hidden sm:block text-[0.6875rem] font-body font-extrabold uppercase tracking-[.08em]">Seu acordo</p>
         <p className="font-display font-extrabold text-[1.875rem] sm:text-[2.5rem] leading-none">{r.pct}%</p>
         <p className="text-[0.71875rem] font-body leading-snug">
           de cada mensalidade por {r.meses} meses, a partir da {ordinal(r.fatura_inicial)} fatura
@@ -179,7 +179,7 @@ export function PainelParceira() {
                   <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden">
                     <div className="h-full rounded-full" style={{ width: `${pct}%`, background: c.em_carencia ? C.amarelo : C.verde }} />
                   </div>
-                  <p className="text-[0.65625rem] font-body text-muted-foreground mt-1">
+                  <p className="text-[0.6875rem] font-body text-muted-foreground mt-1">
                     {c.em_carencia ? `começa a contar na ${ordinal(r.fatura_inicial)} fatura` : `${corridos} de ${r.meses} meses`}
                   </p>
                 </>
@@ -230,7 +230,7 @@ export function PainelParceira() {
       {mensagem && (
         <div className="flex flex-wrap gap-1.5 mt-2.5">
           <button type="button" onClick={() => void copiar(mensagem, "msg", "Mensagem copiada.")}
-            className="h-9 rounded-full bg-primary text-primary-foreground px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
+            className="h-11 rounded-full bg-primary text-primary-foreground px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
             {copiado === "msg" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copiar mensagem
           </button>
           <button type="button" onClick={whats} className="h-9 rounded-full border border-border px-4 text-[0.78125rem] font-body font-bold inline-flex items-center gap-1.5">
@@ -297,7 +297,7 @@ function Numero({ rotulo, valor, sub, destaque }: { rotulo: string; valor: strin
   return (
     <div className={cn("rounded-2xl border-2 border-foreground px-2.5 py-2.5 sm:px-4 sm:py-3 shadow-[3px_3px_0_hsl(var(--foreground))] min-w-0",
       destaque ? "bg-[#00A652] text-white" : "bg-card text-foreground")}>
-      <p className={cn("text-[0.59375rem] sm:text-[0.625rem] font-body font-extrabold uppercase tracking-[.08em] truncate", destaque ? "text-white/90" : "text-muted-foreground")}>
+      <p className={cn("text-[0.6875rem] sm:text-[0.6875rem] font-body font-extrabold uppercase tracking-[.08em] truncate", destaque ? "text-white/90" : "text-muted-foreground")}>
         <span className="sm:hidden">{rotulo.split(" · ")[0]}</span><span className="hidden sm:inline">{rotulo}</span>
       </p>
       <p className="font-display font-extrabold text-[0.9375rem] sm:text-[1.5rem] leading-tight mt-0.5 whitespace-nowrap">{valor}</p>

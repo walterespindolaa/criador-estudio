@@ -120,7 +120,7 @@ export default function Entregues() {
       ) : (
         [...porAgencia.entries()].map(([agencia, lista]) => (
           <section key={agencia} className="mb-5">
-            <p className="text-[0.65625rem] font-bold uppercase tracking-wider text-muted-foreground mb-2 px-0.5">
+            <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-2 px-0.5">
               {agencia} · {lista.length} entrega{lista.length === 1 ? "" : "s"}
             </p>
             <Card className="rounded-2xl border-border overflow-hidden divide-y divide-border">
@@ -142,22 +142,22 @@ export default function Entregues() {
                       {e.cache != null && e.cache > 0 && ` · ${brlReais(Number(e.cache))}`}
                     </span>
                     <span className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:hidden">
-                      {e.formato && <span style={formatColorVars(e.formato)} className={cn("rounded-full px-2 py-0.5 text-[0.65625rem] font-bold", FORMAT_CHIP_SOFT_CLASS)}>{FORMATO[e.formato] ?? e.formato}</span>}
+                      {e.formato && <span style={formatColorVars(e.formato)} className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-bold", FORMAT_CHIP_SOFT_CLASS)}>{FORMATO[e.formato] ?? e.formato}</span>}
                       <span className="text-[0.6875rem] font-body font-semibold text-muted-foreground">entregue {new Date(e.entregue_em).toLocaleDateString("pt-BR")}</span>
                       {e.aprovacao && APROVACAO[e.aprovacao] && (
-                        <span className={cn("rounded-full px-2 py-0.5 text-[0.65625rem] font-bold", APROVACAO[e.aprovacao].cls)}>{APROVACAO[e.aprovacao].txt}</span>
+                        <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-bold", APROVACAO[e.aprovacao].cls)}>{APROVACAO[e.aprovacao].txt}</span>
                       )}
                     </span>
                   </span>
                   <span className="hidden shrink-0 flex-col items-end gap-1 sm:flex">
                     <span className="flex items-center gap-1.5">
-                      {e.formato && <span style={formatColorVars(e.formato)} className={cn("rounded-full px-2 py-0.5 text-[0.65625rem] font-bold", FORMAT_CHIP_SOFT_CLASS)}>{FORMATO[e.formato] ?? e.formato}</span>}
+                      {e.formato && <span style={formatColorVars(e.formato)} className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-bold", FORMAT_CHIP_SOFT_CLASS)}>{FORMATO[e.formato] ?? e.formato}</span>}
                       <span className="rounded-full bg-[hsl(var(--cria-verde)/0.12)] px-2.5 py-1 text-[0.6875rem] font-body font-semibold text-[hsl(var(--cria-verde))]">
                         ✓ {new Date(e.entregue_em).toLocaleDateString("pt-BR")}
                       </span>
                     </span>
                     {e.aprovacao && APROVACAO[e.aprovacao] && (
-                      <span className={cn("text-[0.625rem] font-bold rounded-full px-2 py-0.5", APROVACAO[e.aprovacao].cls)}>{APROVACAO[e.aprovacao].txt}</span>
+                      <span className={cn("text-[0.6875rem] font-bold rounded-full px-2 py-0.5", APROVACAO[e.aprovacao].cls)}>{APROVACAO[e.aprovacao].txt}</span>
                     )}
                   </span>
                 </button>

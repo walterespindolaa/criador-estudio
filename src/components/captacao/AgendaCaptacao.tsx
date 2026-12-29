@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft, CalendarRange, ChevronLeft, ChevronRight, Copy, Check, Clock, FolderOpen, Inbox, Link2, Loader2,
-  MapPin, MessageSquareText, Pencil, Plus, Repeat, Sparkles, Trash2, Users, X,
+  MapPin, MessageSquareText, Pencil, Plus, RefreshCw, Repeat, Sparkles, Trash2, Users, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ import { confirmar } from "@/components/shared/Confirm";
 import { origemPublica } from "@/lib/nativo";
 import {
   CHECKLIST_PADRAO, OPCOES_PADRAO, copiarLinkDoCliente, dataLonga, dataPorExtenso, faixaDeHorario, horaCurta, linkDoCliente,
-  livresDoCliente, montarMensagemGrupo, pedidoAtivo,
+  livresDoCliente, montarMensagemGrupo, pedidoAtivo, renovarLinkDoCliente,
   useAgendaConta, useConfigAgenda, useDecidirPedido, useLinksCaptacao, usePedidosCaptacao, useSlotsDoMes, useSlotsMutations,
   type NovoSlot, type OpcoesMsg, type PedidoCaptacao, type SlotCaptacao,
 } from "@/hooks/useAgendaCaptacao";
@@ -238,7 +238,7 @@ function AbaCalendario({ ym, setYm, hoje, onAbrirPasta, onMensagem }: {
             </button>
           </div>
           <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
-            {WD.map((w) => <p key={w} className="text-center text-[0.625rem] sm:text-[0.65625rem] font-body font-bold text-muted-foreground py-1">{w}</p>)}
+            {WD.map((w) => <p key={w} className="text-center text-[0.6875rem] font-body font-bold text-muted-foreground py-1">{w}</p>)}
             {celulas.map((d, i) => {
               if (d == null) return <span key={`v${i}`} />;
               const dia = isoDia(ym, d);
@@ -269,7 +269,7 @@ function AbaCalendario({ ym, setYm, hoje, onAbrirPasta, onMensagem }: {
                       const si = situacao(s, nomePorId);
                       return (
                         <button key={s.id} type="button" onClick={(e) => { e.stopPropagation(); setDetalheId(s.id); }}
-                          className={cn("block w-full truncate rounded-md px-1 py-[2px] text-left text-[0.59375rem] sm:text-[0.65625rem] font-body font-bold leading-tight hover:brightness-95", si.cls)}
+                          className={cn("block w-full truncate rounded-md px-1 py-[2px] text-left text-[0.6875rem] font-body font-bold leading-tight hover:brightness-95", si.cls)}
                           title={`${horaCurta(s.hora)} ${si.nome}${si.sub ? ` · ${si.sub}` : ""}`}>
                           {horaCurta(s.hora)} <span className="hidden sm:inline">{si.nome}</span>
                           {si.sub && <span className="hidden sm:block truncate font-medium opacity-85">{si.sub}</span>}
@@ -278,7 +278,7 @@ function AbaCalendario({ ym, setYm, hoje, onAbrirPasta, onMensagem }: {
                     })}
                     {doDia.length > 3 && (
                       <button type="button" onClick={(e) => { e.stopPropagation(); setDetalheId(doDia[3].id); }}
-                        className="block text-[0.59375rem] text-muted-foreground px-1">+{doDia.length - 3}</button>
+                        className="block text-[0.6875rem] text-muted-foreground px-1">+{doDia.length - 3}</button>
                     )}
                   </div>
                 </div>
@@ -551,14 +551,14 @@ function DetalheHorario({ slot, nomePorId, hoje, onFechar, onAbrirPasta, onMensa
   if (sugerir && p) return <SugerirOutro pedido={pedidoCompleto()!} hoje={hoje} onFechar={onFechar} />;
 
   const pedidoEm = p ? new Date(p.created_at) : null;
-  const rotulo = "text-[0.65625rem] font-bold uppercase tracking-wider text-muted-foreground pt-0.5";
+  const rotulo = "text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground pt-0.5";
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onFechar(); }}>
       <DialogContent className="max-w-sm rounded-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between gap-2 pr-6">
             <span className="truncate">{cliente ?? (slot.para_todos ? "Horário livre" : "Horário reservado")}</span>
-            <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[0.65625rem] font-bold", si.cls)}>
+            <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[0.6875rem] font-bold", si.cls)}>
               {slot.status === "livre" ? (slot.para_todos ? "livre pra todos" : "livre") : si.sub}
             </span>
           </DialogTitle>
@@ -603,7 +603,7 @@ function DetalheHorario({ slot, nomePorId, hoje, onFechar, onAbrirPasta, onMensa
                 <Users className="h-3.5 w-3.5 mr-1.5" /> Pra quem
               </Button>
               <Button size="sm" variant="outline" disabled={remover.isPending}
-                onClick={() => void remover.mutateAsync(slot.id).then(() => { toast.success("Horário removido"); onFechar(); })}
+                onClick={() => void remover.mutateAsync(slot.id).then(() => { toast.success("Horário removido"); onFechar(); }, () => { /* o hook já avisa (Walter, 29/12/2026: horário que ganhou pedido não some calado) */ })}
                 className="rounded-xl h-9 text-destructive hover:text-destructive">
                 <Trash2 className="h-3.5 w-3.5 mr-1.5" /> Remover
               </Button>
@@ -829,10 +829,10 @@ function AbaPedidos({ pedidos, hoje, onMensagem }: { pedidos: PedidoCaptacao[]; 
               </p>
               {p.slot?.local && <p className="text-[0.75rem] text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" /> {p.slot.local}</p>}
             </div>
-            <span className="shrink-0 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 px-2.5 py-1 text-[0.65625rem] font-bold">esperando</span>
+            <span className="shrink-0 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 px-2.5 py-1 text-[0.6875rem] font-bold">esperando</span>
           </div>
-          {p.ideias && <p className="mt-2 text-[0.8125rem]"><span className="text-[0.65625rem] font-bold text-muted-foreground tracking-wider mr-1.5">IDEIAS</span>{p.ideias}</p>}
-          {p.recado && <p className="mt-1 text-[0.8125rem]"><span className="text-[0.65625rem] font-bold text-muted-foreground tracking-wider mr-1.5">RECADO</span>{p.recado}</p>}
+          {p.ideias && <p className="mt-2 text-[0.8125rem]"><span className="text-[0.6875rem] font-bold text-muted-foreground tracking-wider mr-1.5">IDEIAS</span>{p.ideias}</p>}
+          {p.recado && <p className="mt-1 text-[0.8125rem]"><span className="text-[0.6875rem] font-bold text-muted-foreground tracking-wider mr-1.5">RECADO</span>{p.recado}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" onClick={() => void onConfirmar(p)} disabled={confirmar.isPending || !p.slot}
               className="rounded-xl h-9 bg-emerald-600 hover:bg-emerald-700 text-white">
@@ -853,7 +853,7 @@ function AbaPedidos({ pedidos, hoje, onMensagem }: { pedidos: PedidoCaptacao[]; 
               {decididos.map((p) => (
                 <div key={p.id} className="px-4 py-2.5 flex items-center gap-2 text-[0.78125rem]">
                   <span className="flex-1 min-w-0 truncate"><b>{nomePorId.get(p.crm_client_id) ?? "Cliente"}</b> · {p.slot ? `${dataLonga(p.slot.dia)} ${horaCurta(p.slot.hora)}` : ""}</span>
-                  <span className={cn("rounded-full px-2 py-0.5 text-[0.65625rem] font-bold", p.status === "confirmado" ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground")}>
+                  <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-bold", p.status === "confirmado" ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground")}>
                     {p.status === "confirmado" ? "confirmada" : "outro horário"}
                   </span>
                   {p.status === "confirmado" && (
@@ -1017,9 +1017,31 @@ function AbaLinks({ ym, hoje }: { ym: string; hoje: string }) {
 
   const copiar = async (id: string, nome: string) => {
     setCopiando(id);
-    await copiarLinkDoCliente(id, nome);
-    setCopiando(null);
+    // Walter, 29/12/2026: try/finally. Se a cópia estourasse, o botão ficava girando pra sempre.
+    try { await copiarLinkDoCliente(id, nome); }
+    finally { setCopiando(null); }
     qc.invalidateQueries({ queryKey: ["captacao-links", mgr] });
+  };
+
+  /* TROCAR O LINK (Walter, 29/12/2026). O link do cliente não expira e não dava
+     pra desligar um que vazou. Trocar gera um endereço novo; o antigo para de
+     abrir na hora. Os horários e pedidos continuam os mesmos. */
+  const [trocando, setTrocando] = useState<string | null>(null);
+  const trocar = async (id: string, nome: string) => {
+    const ok = await confirmar({
+      titulo: `Trocar o link de ${nome}?`,
+      descricao: "O link antigo para de abrir na hora. Mande o novo pro cliente.",
+      acao: "Trocar link",
+    });
+    if (!ok) return;
+    setTrocando(id);
+    try {
+      const url = await renovarLinkDoCliente(id);
+      if (!url) { toast.error("Não consegui trocar o link agora."); return; }
+      try { await navigator.clipboard.writeText(url); toast.success(`Link novo de ${nome} copiado`); }
+      catch { toast.message(url); }
+      qc.invalidateQueries({ queryKey: ["captacao-links", mgr] });
+    } finally { setTrocando(null); }
   };
 
   return (
@@ -1044,6 +1066,13 @@ function AbaLinks({ ym, hoje }: { ym: string; hoje: string }) {
                 <Button size="sm" variant="outline" onClick={() => void copiar(c.id, c.name)} disabled={copiando === c.id} className="rounded-xl h-9">
                   {copiando === c.id ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Copy className="h-3.5 w-3.5 mr-1.5" />} Copiar
                 </Button>
+                {temLink.has(c.id) && (
+                  <Button size="sm" variant="ghost" onClick={() => void trocar(c.id, c.name)} disabled={trocando === c.id}
+                    aria-label={`Trocar o link de ${c.name}`} title="Gera um link novo e desliga o antigo"
+                    className="rounded-xl h-11 w-11 p-0 text-muted-foreground">
+                    {trocando === c.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                  </Button>
+                )}
               </div>
             </div>
           );

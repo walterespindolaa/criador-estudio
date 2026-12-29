@@ -630,7 +630,9 @@ function CriaCaptacaoInner({ fixo }: { fixo?: string } = {}) {
       const ck = cityKey(city);
       const candidates: TripCandidate[] = clients
         .filter((cl) => {
-          if (cl.active === false || cl.status === "inativo") return false; // só carteira ativa
+          // Walter, 29/12/2026: mesma regra das pastas. Antes só olhava o status
+          // "inativo" e sugeria viagem pra cliente pausado ou com contrato encerrado.
+          if (cl.active === false || clienteInativo(cl) || (cl.status ?? "ativo") === "pausado") return false; // só carteira ativa
           if (cityKey(cl.city ?? "") !== ck) return false;                  // mesma cidade
           if (concluidoMes.has(cl.id)) return false;                        // já captado no mês
           if (dayClient.has(`${targetDate}|${cl.id}`)) return false;        // anti-dup: já tem captação nesse dia
@@ -659,6 +661,8 @@ function CriaCaptacaoInner({ fixo }: { fixo?: string } = {}) {
   }, [doMes, clients, clientById, clientHabits, month, currentMonth]);
 
   const goHoje = () => setMonth(currentMonth);
+  // Walter, 29/12/2026: marcar concluída falhava calado (o hook não avisa).
+  const avisoFalhaStatus = () => toast.error("Não consegui mudar o status da gravação. Confere a internet ou a sua permissão na conta.");
 
   // Ação rápida da Sugestão 1: cria uma captação (status agendada) pro cliente no
   // dia da ida, já com o horário habitual dele como default (Sugestão 2) e o local
@@ -872,7 +876,7 @@ function CriaCaptacaoInner({ fixo }: { fixo?: string } = {}) {
     };
     return (
       <CaptureRow key={c.id} cap={c} nome={capName(c)} cidade={capCity(c)}
-        onToggle={() => updCapture.mutate({ id: c.id, patch: { status: c.status === "concluida" ? "agendada" : "concluida" } })}
+        onToggle={() => updCapture.mutate({ id: c.id, patch: { status: c.status === "concluida" ? "agendada" : "concluida" } }, { onError: avisoFalhaStatus })}
         shotList={normalizeShotList(c.shot_list)}
         onSaveShotList={(list) => setShots.mutate({ id: c.id, shot_list: list })}
         defaultShots={defaultShots}
@@ -926,12 +930,12 @@ function CriaCaptacaoInner({ fixo }: { fixo?: string } = {}) {
       <div data-tour="cap-topo" className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5">
           <button type="button" onClick={() => setMonth(addMonth(month, -1))}
-            className="grid h-9 w-9 place-items-center rounded-xl border border-border text-muted-foreground hover:text-foreground transition-colors" aria-label="Mês anterior">
+            className="grid h-11 w-11 place-items-center rounded-xl border border-border text-muted-foreground hover:text-foreground transition-colors" aria-label="Mês anterior">
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="text-sm font-display font-bold text-foreground w-[150px] text-center tabular-nums">{monthLabel(month)}</span>
+          <span className="text-sm font-display font-bold text-foreground w-[132px] sm:w-[150px] text-center tabular-nums">{monthLabel(month)}</span>
           <button type="button" onClick={() => setMonth(addMonth(month, 1))}
-            className="grid h-9 w-9 place-items-center rounded-xl border border-border text-muted-foreground hover:text-foreground transition-colors" aria-label="Próximo mês">
+            className="grid h-11 w-11 place-items-center rounded-xl border border-border text-muted-foreground hover:text-foreground transition-colors" aria-label="Próximo mês">
             <ChevronRight className="h-4 w-4" />
           </button>
           {month !== currentMonth && (
@@ -966,6 +970,7 @@ function CriaCaptacaoInner({ fixo }: { fixo?: string } = {}) {
           corCliente={pastaAberta.crmId ? (clientById.get(pastaAberta.crmId)?.color ?? null) : null}
           scripts={scriptsDaPasta}
           caps={capsDaPasta}
+          horaDeCostume={pastaAberta.crmId ? clientHabits.get(pastaAberta.crmId)?.time ?? null : null}
           habit={pastaAberta.crmId
             ? habitoLabel(clientHabits.get(pastaAberta.crmId)?.day ?? null, clientHabits.get(pastaAberta.crmId)?.time ?? null)
             : null}
@@ -1092,8 +1097,10 @@ function CriaCaptacaoInner({ fixo }: { fixo?: string } = {}) {
 
       {/* O DIA DE GRAVAÇÃO: tudo do dia num lugar só, na ordem em que acontece. */}
       {diaAberto && (() => {
+        /* Walter, 29/12/2026: gravação cancelada aparecia no Dia de Gravação como
+           se fosse acontecer (o resto da tela já escondia; aqui faltava o filtro). */
         const capsDoDia = captures
-          .filter((c) => c.capture_date === diaAberto)
+          .filter((c) => c.capture_date === diaAberto && c.status !== "cancelada")
           .sort((a, b) => (a.capture_time ?? "99:99").localeCompare(b.capture_time ?? "99:99"));
         if (capsDoDia.length === 0) return null;
         return (
@@ -1112,7 +1119,7 @@ function CriaCaptacaoInner({ fixo }: { fixo?: string } = {}) {
             aoConcluirCaptacao={(c) => updCapture.mutate({
               id: c.id,
               patch: { status: c.status === "concluida" ? "agendada" : "concluida" },
-            })}
+            }, { onError: avisoFalhaStatus })}
             aoTeleprompter={(title, text) => setPrompter({ title, text })}
             aoFolha={() => {
               const locais = [...new Set(capsDoDia.map((c) => (c.location ?? "").trim()).filter(Boolean))];
@@ -1304,7 +1311,7 @@ function SugestoesViagem({ trips, onAdd, onDismiss }: {
           </p>
         </div>
         <button type="button" onClick={onDismiss}
-          className="shrink-0 grid h-6 w-6 place-items-center rounded-full text-muted-foreground/60 hover:text-foreground hover:bg-muted transition-colors"
+          className="shrink-0 grid h-11 w-11 -m-2.5 place-items-center rounded-full text-muted-foreground/60 hover:text-foreground hover:bg-muted transition-colors"
           aria-label="Dispensar sugestões">
           <X className="h-3.5 w-3.5" />
         </button>
@@ -1338,7 +1345,8 @@ function SugestoesViagem({ trips, onAdd, onDismiss }: {
                     </div>
                     <Button size="sm" variant="outline" onClick={() => marcar(t.city, cand, t.targetDate, t.location)}
                       disabled={busy === key}
-                      className="h-8 rounded-lg px-2.5 shrink-0 whitespace-nowrap"
+                      aria-label={`Marcar captação de ${cand.nome} dia ${diaMes(t.targetDate)}`}
+                      className="h-11 min-w-11 sm:h-9 rounded-lg px-2.5 shrink-0 whitespace-nowrap"
                       title={`Marca captação pro ${cand.nome} dia ${diaMes(t.targetDate)}.`}>
                       {busy === key
                         ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1541,9 +1549,10 @@ function CaptureRow({ cap, nome, cidade, onToggle, shotList, onSaveShotList, def
           ) : (
             shotList.map((s) => (
               <div key={s.id} className="flex items-center gap-2">
-                {/* Área de toque generosa no mobile (p-1.5 -m-1 ~ 36px). */}
+                {/* Walter, 29/12/2026: 44px de toque. É o gesto do dia da gravação,
+                    com a câmera na outra mão; com 28px marcava a tomada errada. */}
                 <button type="button" onClick={() => toggleShot(s.id)}
-                  className="shrink-0 p-1.5 -m-1 text-muted-foreground hover:text-foreground transition-colors"
+                  className="shrink-0 grid h-11 w-11 -my-1.5 -ml-2.5 place-items-center text-muted-foreground hover:text-foreground transition-colors"
                   aria-label={s.feito ? `Desmarcar ${s.texto}` : `Marcar ${s.texto} como feito`}>
                   {s.feito
                     ? <CheckSquare className="h-4 w-4 text-[hsl(var(--cria-verde))]" />
@@ -1552,7 +1561,7 @@ function CaptureRow({ cap, nome, cidade, onToggle, shotList, onSaveShotList, def
                 <span className={cn("flex-1 min-w-0 text-[13px] font-body break-words",
                   s.feito ? "line-through text-muted-foreground" : "text-foreground")}>{s.texto}</span>
                 <button type="button" onClick={() => removeShot(s.id)}
-                  className="shrink-0 grid h-6 w-6 place-items-center rounded-full text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors"
+                  className="shrink-0 grid h-11 w-11 -my-1.5 -mr-2.5 place-items-center rounded-full text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors"
                   aria-label={`Remover ${s.texto}`}>
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1670,7 +1679,7 @@ function FolhaDoDiaDialog({ open, onOpenChange, diaLabel, wd, local, items }: {
 // A pasta é o dossiê de gravação do cliente. O mês vem do cabeçalho da página
 // (as setas navegam meses passados e futuros). Aqui nasce roteiro manual,
 // roteiro puxado dos reels aprovados no Cronograma, e a captação marcada direto.
-function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingClientShots, onSaveClientShots, ext, onBack, onDeleteExtra, onPrompter, renderCapture, addCapture, addingCapture, logoCliente, logoAgencia, elaboradoPor, corCliente, marcarInicial, onMarcarConsumido, acaoInicial, onAcaoConsumida, todasCaps, todosScripts, aoAbrirDia }: {
+function PastaCliente({ pasta, month, scripts, caps, habit, horaDeCostume, clientShots, savingClientShots, onSaveClientShots, ext, onBack, onDeleteExtra, onPrompter, renderCapture, addCapture, addingCapture, logoCliente, logoAgencia, elaboradoPor, corCliente, marcarInicial, onMarcarConsumido, acaoInicial, onAcaoConsumida, todasCaps, todosScripts, aoAbrirDia }: {
   pasta: PastaInfo;
   // Marca do guia em PDF: as MESMAS logos do relatório do cliente, pra o
   // material que chega na mão dele ter sempre a mesma cara.
@@ -1683,6 +1692,8 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
   scripts: CaptureScript[];
   caps: Capture[];
   habit: string | null;
+  /** Horário em que este cliente costuma gravar (2+ vezes no histórico), "HH:MM". */
+  horaDeCostume?: string | null;
   clientShots: string[];
   savingClientShots: boolean;
   onSaveClientShots: ((list: string[]) => Promise<unknown>) | null;
@@ -1934,7 +1945,7 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
       <div className="rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center gap-3">
           <button type="button" onClick={onBack}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-border text-muted-foreground hover:text-foreground transition-colors"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border text-muted-foreground hover:text-foreground transition-colors"
             aria-label="Voltar pras pastas">
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -1951,7 +1962,7 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
           {onDeleteExtra && (
             <button type="button"
               onClick={async () => { if (await confirmar({ titulo: `Remover a pasta de ${pasta.nome}?`, acao: "Remover" })) onDeleteExtra(); }}
-              className="shrink-0 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors"
+              className="shrink-0 grid h-11 w-11 -mr-1.5 place-items-center rounded-lg text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors"
               aria-label="Remover cliente avulso">
               <Trash2 className="h-4 w-4" />
             </button>
@@ -2045,7 +2056,7 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
           <span className={cn("grid w-11 shrink-0 place-items-center rounded-xl py-1 leading-none",
             neutro ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary")}>
             <span className="text-[17px] font-display font-extrabold">{topo}</span>
-            <span className="text-[9.5px] font-body font-bold uppercase">{base}</span>
+            <span className="text-[11px] font-body font-bold uppercase">{base}</span>
           </span>
         );
         const Alternar = ({ n }: { n: number }) => (
@@ -2270,7 +2281,7 @@ function PastaCliente({ pasta, month, scripts, caps, habit, clientShots, savingC
         );
       })()}
       {marcarOpen && (
-        <MarcarCaptacaoDialog open dataInicial={marcarData} onOpenChange={(o) => { if (!o) { setMarcarOpen(false); setMarcarData(null); } }}
+        <MarcarCaptacaoDialog open dataInicial={marcarData} horaInicial={horaDeCostume ?? null} onOpenChange={(o) => { if (!o) { setMarcarOpen(false); setMarcarData(null); } }}
           salvando={addingCapture}
           onSalvar={async (date, time) => {
             await addCapture({ capture_date: date, capture_time: time, location: null, crm_client_id: pasta.crmId, client_name: pasta.crmId ? null : pasta.nome });
@@ -2345,7 +2356,7 @@ function RoteiroLinha({ script, indice, onOpen, onExcluir, handleProps, icone = 
             });
             if (ok) onExcluir();
           }}
-          className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground/50 hover:text-destructive hover:bg-destructive/5 transition-colors">
+          className="grid h-11 w-11 -mr-1.5 -mt-1 shrink-0 place-items-center rounded-lg text-muted-foreground/50 hover:text-destructive hover:bg-destructive/5 transition-colors">
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       )}
@@ -2457,7 +2468,7 @@ function RoteiroVerDialog({ script, onOpenChange, onRename, onToggleDone, onEdit
           ) : null}
           {onExcluir && (
             <button type="button" onClick={onExcluir}
-              className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors"
+              className="ml-auto grid h-11 w-11 place-items-center rounded-lg text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors"
               aria-label="Excluir roteiro">
               <Trash2 className="h-4 w-4" />
             </button>
@@ -2468,7 +2479,7 @@ function RoteiroVerDialog({ script, onOpenChange, onRename, onToggleDone, onEdit
   );
 }
 
-// ── Novo/editar roteiro ────────────────────────────────────────────────────────// ── Novo/editar roteiro ────────────────────────────────────────────────────────
+// ── Novo/editar roteiro ────────────────────────────────────────────────────────
 function RoteiroDialog({ open, onOpenChange, editando, semTitulo, inicialTitulo, inicialTexto, salvando, onSalvar }: {
   open: boolean; onOpenChange: (o: boolean) => void;
   editando: boolean;
@@ -2731,14 +2742,17 @@ function ImportarReelsDialog({ open, onOpenChange, externalClientId, jaImportado
 }
 
 // ── Marcar captação direto da pasta (cai na Agenda também) ────────────────────
-function MarcarCaptacaoDialog({ open, onOpenChange, salvando, onSalvar, dataInicial }: {
+function MarcarCaptacaoDialog({ open, onOpenChange, salvando, onSalvar, dataInicial, horaInicial }: {
   open: boolean; onOpenChange: (o: boolean) => void;
   salvando: boolean; onSalvar: (date: string, time: string | null) => Promise<unknown>;
   /** Dia sugerido (do hábito do cliente) quando o pedido vem da home. */
   dataInicial?: string | null;
+  /** Walter, 29/12/2026: o horário de costume do cliente já vem preenchido. A
+      tela sabia o hábito ("costuma gravar às 10h") e fazia digitar de novo. */
+  horaInicial?: string | null;
 }) {
   const [data, setData] = useState(dataInicial || hojeBR());
-  const [hora, setHora] = useState("");
+  const [hora, setHora] = useState(horaInicial || "");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
@@ -2754,6 +2768,12 @@ function MarcarCaptacaoDialog({ open, onOpenChange, salvando, onSalvar, dataInic
             <Input type="time" value={hora} onChange={(e) => setHora(e.target.value)} className="rounded-xl mt-1" />
           </div>
         </div>
+        {horaInicial && hora === horaInicial && (
+          <p className="text-[12px] font-body text-muted-foreground -mt-1">Horário de costume deste cliente. Mude se for outro.</p>
+        )}
+        {data && data < hojeBR() && (
+          <p className="text-[12px] font-body text-amber-700 dark:text-amber-400 -mt-1">Esse dia já passou. Pode marcar assim mesmo, se for pra registrar.</p>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button onClick={() => onSalvar(data, hora || null)} disabled={!data || salvando}>
@@ -2849,12 +2869,14 @@ function ChipEditor({ items, onSave, saving, placeholder, emptyText, removeLabel
   const [novo, setNovo] = useState("");
   const add = async () => {
     const v = novo.trim();
-    if (!v) return;
+    // Walter, 29/12/2026: Enter duas vezes mandava dois salvamentos (o botão
+    // trava no `saving`, o Enter não travava), e erro virava promessa solta.
+    if (!v || saving) return;
     if (dedupe && items.some((x) => x.toLowerCase() === v.toLowerCase())) { setNovo(""); return; }
-    await onSave([...items, v]);
-    setNovo("");
+    try { await onSave([...items, v]); setNovo(""); }
+    catch { /* o hook já avisa; o texto fica no campo pra tentar de novo */ }
   };
-  const remove = (v: string) => onSave(items.filter((x) => x !== v));
+  const remove = (v: string) => { void onSave(items.filter((x) => x !== v)).catch(() => { /* o hook já avisa */ }); };
 
   return (
     <>

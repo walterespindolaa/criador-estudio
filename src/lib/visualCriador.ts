@@ -85,6 +85,7 @@ export const TOM_DA_ROTA: Record<string, Tom> = {
   agenda: "azul",
   aprovacoes: "amarelo",
   criakut: "areia",
+  mensagens: "lilas",
   criapost: "laranja",
   criacrm: "rosa",
   criacaixa: "azul",

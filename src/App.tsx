@@ -96,6 +96,7 @@ const Criakut = tela(() => import("./pages/criakut/Criakut"), "/app/criakut", "/
 const ParceiroEntregues = tela(() => import("./pages/parceiro/Entregues"), "/socialmidia/entregues");
 const ParceiroMarcas = tela(() => import("./pages/parceiro/Marcas"), "/socialmidia/marcas");
 const ParceiroCaches = tela(() => import("./pages/parceiro/Caches"), "/socialmidia/caches");
+const ParceiroMensagens = tela(() => import("./pages/parceiro/Mensagens"), "/socialmidia/mensagens");
 const ParceiroAgenda = tela(() => import("./pages/parceiro/MinhaAgenda"), "/socialmidia/minha-agenda");
 const ParceiroExtrato = tela(() => import("./pages/parceiro/Extrato"), "/socialmidia/extrato");
 const Collabs = tela(() => import("./pages/app/Collabs"), "/app/collabs");
@@ -531,6 +532,8 @@ const App = () => (
                 <Route path="marcas" element={<ErrorBoundary><ParceiroMarcas /></ErrorBoundary>} />
                 {/* Cachê saiu de dentro de "Marcas que atendo": dinheiro tem tela própria. */}
                 <Route path="caches" element={<ErrorBoundary><ParceiroCaches /></ErrorBoundary>} />
+                {/* Caixa de mensagens do prestador (Walter, 29/12/2026): conversas das peças e do Criakut num lugar só. */}
+                <Route path="mensagens" element={<ErrorBoundary><ParceiroMensagens /></ErrorBoundary>} />
                 <Route path="agenda" element={<ErrorBoundary><AgendaCriacao /></ErrorBoundary>} />
                 <Route path="captacao" element={<ErrorBoundary><CriaCaptacao /></ErrorBoundary>} />
                 <Route path="equipe" element={<SoOperacao><ErrorBoundary><Equipe /></ErrorBoundary></SoOperacao>} />

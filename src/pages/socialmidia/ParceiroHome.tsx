@@ -13,6 +13,7 @@ import { hojeBR } from "@/lib/date-br";
 import { cn } from "@/lib/utils";
 import { brlReais } from "@/lib/money";
 import { ConviteCriakut } from "@/components/criakut/ConviteCriakut";
+import { useMensagensPraLer } from "@/hooks/useMensagensParceiro";
 import { useAcessoCriakut } from "@/hooks/useCriakut";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -54,6 +55,9 @@ export default function ParceiroHome() {
   const { data: agencias = [] } = useMinhasAgencias();
   const { data: caches = [] } = useMeusCaches();
   const { data: marcas = [] } = useMinhasMarcas();
+  /* MENSAGENS NA HOME (Walter, 29/12/2026): fala de agência ou do Criakut que
+     ele ainda não leu vira o primeiro aviso do dia, com um toque até a caixa. */
+  const mensagensPraLer = useMensagensPraLer(true);
   /* A home abre o CARD, não empurra pra lista. Antes toda linha levava pra
      "Minhas demandas" e a pessoa tinha que achar de novo o que já estava
      olhando (Walter, 09/09/2026). */
@@ -116,11 +120,17 @@ export default function ParceiroHome() {
                 ? `${fila.length} peça${fila.length > 1 ? "s" : ""} na sua mão e nada vencendo hoje. Dia tranquilo.`
                 : "Hoje pede atenção:"}
           </p>
-          {pendencias.length > 0 && (
+          {(pendencias.length > 0 || mensagensPraLer > 0) && (
             <div className="flex flex-wrap gap-2 mt-3">
+              {mensagensPraLer > 0 && (
+                <button type="button" onClick={() => navigate("/socialmidia/mensagens")}
+                  className="min-h-[44px] rounded-full bg-primary px-4 text-[0.75rem] font-bold text-primary-foreground transition-transform hover:scale-[1.03]">
+                  {mensagensPraLer === 1 ? "1 mensagem pra ler" : `${mensagensPraLer} mensagens pra ler`}
+                </button>
+              )}
               {pendencias.map((p) => (
                 <button key={p.txt} type="button" onClick={() => navigate("/socialmidia/demandas")}
-                  className={cn("text-[0.75rem] font-bold px-3 py-1.5 rounded-full transition-transform hover:scale-[1.03]",
+                  className={cn("min-h-[44px] text-[0.75rem] font-bold px-4 rounded-full transition-transform hover:scale-[1.03]",
                     p.tom === "vermelho" && "bg-red-100 text-red-800",
                     p.tom === "ambar" && "bg-amber-100 text-amber-800",
                     p.tom === "violeta" && "bg-violet-100 text-violet-800")}>
@@ -188,13 +198,13 @@ export default function ParceiroHome() {
                         })()}
                       </span>
                       <span className="flex items-center gap-1.5 mt-1 flex-wrap">
-                        {c.formato && <span className="text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full bg-foreground text-background capitalize">{c.formato}</span>}
-                        {c.plataforma && <span className="text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">{c.plataforma}</span>}
-                        {c.prazo_status === "proposto" && <span className="text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">confirmar prazo</span>}
-                        {c.producao_status === "ajuste" && <span className="text-[0.59375rem] font-bold px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-700">voltou pra ajuste</span>}
+                        {c.formato && <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full bg-foreground text-background capitalize">{c.formato}</span>}
+                        {c.plataforma && <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">{c.plataforma}</span>}
+                        {c.prazo_status === "proposto" && <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">confirmar prazo</span>}
+                        {c.producao_status === "ajuste" && <span className="text-[0.6875rem] font-bold px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-700">voltou pra ajuste</span>}
                       </span>
                     </span>
-                    <span className={cn("text-[0.65625rem] font-bold px-2 py-0.5 rounded-full shrink-0",
+                    <span className={cn("text-[0.6875rem] font-bold px-2 py-0.5 rounded-full shrink-0",
                       atrasado ? "bg-red-600 text-white" : ehHoje ? "bg-red-100 text-red-700" : "bg-muted text-muted-foreground")}>
                       {!c.prazo_producao ? "sem prazo" : atrasado ? "atrasada" : ehHoje ? "hoje" : `${c.prazo_producao.slice(8, 10)}/${c.prazo_producao.slice(5, 7)}`}
                     </span>
@@ -254,7 +264,7 @@ export default function ParceiroHome() {
                   </span>
                   <span className="min-w-0">
                     <span className="block font-display font-bold text-[0.75rem] truncate">{m.nome}</span>
-                    <span className="block text-[0.625rem] font-body text-muted-foreground">
+                    <span className="block text-[0.6875rem] font-body text-muted-foreground">
                       {m.abertos > 0 ? `${m.abertos} na sua mão` : "em dia"}
                     </span>
                   </span>

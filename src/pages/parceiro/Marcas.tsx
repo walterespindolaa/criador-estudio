@@ -31,7 +31,7 @@ const copiar = (t: string, msg: string) => { void navigator.clipboard.writeText(
 function Bloco({ titulo, cor, children }: { titulo: string; cor?: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-[0.65625rem] font-body font-bold uppercase tracking-wider mb-1" style={{ color: cor ?? undefined }}>
+      <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wider mb-1" style={{ color: cor ?? undefined }}>
         {titulo}
       </p>
       {children}
@@ -254,7 +254,7 @@ function CorDaAgencia({ agenciaId }: { agenciaId: string }) {
   const atual = cores[agenciaId] ?? null;
   return (
     <div className="mt-3 pt-3 border-t border-border/70">
-      <p className="text-[0.65625rem] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">Minha cor pra esta agência</p>
+      <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">Minha cor pra esta agência</p>
       <div className="flex flex-wrap items-center gap-1.5">
         {CORES_DE_AGENCIA.map((c) => (
           <button key={c} type="button" title={c}
@@ -270,7 +270,7 @@ function CorDaAgencia({ agenciaId }: { agenciaId: string }) {
             className="text-[0.6875rem] font-body text-muted-foreground hover:text-foreground ml-1">sem cor</button>
         )}
       </div>
-      <p className="text-[0.65625rem] font-body text-muted-foreground mt-1.5">Pinta as mensagens dela e o topo do card. Só você vê.</p>
+      <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5">Pinta as mensagens dela e o topo do card. Só você vê.</p>
     </div>
   );
 }
@@ -330,22 +330,22 @@ export default function Marcas() {
                     </span>
                     <span className="flex items-center gap-1.5 mt-2.5 flex-wrap">
                       {m.abertos > 0 && (
-                        <span className="text-[0.65625rem] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                        <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
                           {m.abertos} na sua mão
                         </span>
                       )}
                       {m.entregues_30d > 0 && (
-                        <span className="text-[0.65625rem] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">
+                        <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">
                           {m.entregues_30d} em 30 dias
                         </span>
                       )}
                       {m.evitar?.trim() && (
-                        <span className="text-[0.65625rem] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+                        <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
                           tem regra
                         </span>
                       )}
                       {(m.links ?? []).length > 0 && (
-                        <span className="text-[0.65625rem] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground inline-flex items-center gap-1">
+                        <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground inline-flex items-center gap-1">
                           <FolderOpen className="h-2.5 w-2.5" /> {(m.links ?? []).length} link{(m.links ?? []).length > 1 ? "s" : ""}
                         </span>
                       )}

@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { BroadcastBanner } from "@/components/BroadcastBanner";
 import { FaixaConfirmarEmail } from "@/components/ConfirmarEmailAviso";
@@ -9,7 +10,7 @@ import { NotificationNudge } from "@/components/NotificationNudge";
 import { FeedbackButton, FeedbackDialog } from "@/components/FeedbackButton";
 import {
   Home, Boxes, Briefcase, Handshake, DollarSign, Users, Layers, ListChecks, Gift, PackageCheck, CalendarCheck, FileText,
-  Settings as SettingsIcon, LogOut, Lock, Contact, Sparkles, CalendarDays, Trash2, UserPlus, Search, BarChart3, PlayCircle, type LucideIcon, UsersRound, Maximize2, Minimize2, Bot, Building2 } from "lucide-react";
+  Settings as SettingsIcon, LogOut, Lock, Contact, Sparkles, CalendarDays, Trash2, UserPlus, Search, BarChart3, PlayCircle, type LucideIcon, UsersRound, Maximize2, Minimize2, Bot, Building2, MessageCircle } from "lucide-react";
 import { useCriandoNaTela } from "@/lib/criandoNaTela";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
@@ -30,6 +31,7 @@ import { LoadingScreen } from "@/components/shared/LoadingScreen";
 import { HeroBand } from "@/components/HeroBand";
 import { TituloCriakut } from "@/components/criakut/TituloCriakut";
 import { useFilaDoParceiro, useSouParceiro } from "@/hooks/useParceiro";
+import { useMensagensPraLer } from "@/hooks/useMensagensParceiro";
 import { hojeBR } from "@/lib/date-br";
 import { useAcessoCriakut } from "@/hooks/useCriakut";
 import { useManagerApprovalOverview } from "@/hooks/useApprovals";
@@ -101,6 +103,7 @@ const HERO_TITLES: Record<string, string> = {
   "/socialmidia/contas": "Suas contas",
   "/socialmidia/aprovacoes": "Aprovações",
   "/socialmidia/demandas": "Minhas demandas",
+  "/socialmidia/mensagens": "Mensagens",
   "/socialmidia/minha-agenda": "Minha agenda",
   "/socialmidia/entregues": "Entregues",
   "/socialmidia/extrato": "Extrato do mês",
@@ -225,6 +228,9 @@ export default function ManagerLayout() {
   // modo gestão, só que para parceiros"). Fila alimenta o badge vermelho.
   const { data: souParceiro, isFetched: parceiroConferido } = useSouParceiro();
   const { data: filaParceiro = [] } = useFilaDoParceiro();
+  /* MENSAGENS DO PRESTADOR (Walter, 29/12/2026): falas das agências e do
+     Criakut que ele ainda não leu. Só consulta pra quem é parceiro. */
+  const mensagensPraLer = useMensagensPraLer(!!souParceiro);
   /* DEMANDAS À VISTA (Walter, 19/10/2026: "precisa ficar mais visível").
      Atrasada = prazo antes de hoje (fuso BR). Vermelho = atrasadas, roxo = abertas. */
   const hojeDemandas = hojeBR();
@@ -241,6 +247,23 @@ export default function ManagerLayout() {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const criandoNaTela = useCriandoNaTela();
+  /* VOCÊ MAIS USA, TAMBÉM NA SOCIAL MÍDIA (Walter, 29/12/2026: "trazer essas
+     atualizações ali do menu ... também para o de social media"). Mesma conta
+     do criador (BottomBar): as telas que a pessoa mais abriu em 30 dias, pela
+     função meus_modulos_mais_usados. Só busca com o Menu aberto e, se a
+     função faltar ou a rede cair, a linha simplesmente não aparece. */
+  const { data: telasMaisUsadas } = useQuery<string[]>({
+    queryKey: ["menu-mais-usados", profile?.id],
+    enabled: moreOpen && !!profile?.id,
+    staleTime: 10 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      try {
+        const { data, error } = await (supabase.rpc as unknown as (fn: string) => PromiseLike<{ data: unknown; error: unknown }>)("meus_modulos_mais_usados");
+        return error || !Array.isArray(data) ? [] : (data as unknown[]).map(String);
+      } catch { return []; }
+    },
+  });
   const visaoGeral = searchParams.get("view") === "overview";
   const alternarVisaoGeral = () => {
     const next = new URLSearchParams(searchParams);
@@ -356,9 +379,41 @@ export default function ManagerLayout() {
     id: string; label: string; desc?: string; icon: LucideIcon;
     to?: string; onClick?: () => void; ativo?: boolean;
     selo?: ReactNode; canto?: ReactNode; avatar?: ReactNode; dataTour?: string;
+    /** Outros nomes pelos quais a pessoa procura a tela na busca do Menu. */
+    busca?: string;
+  };
+  /* BUSCA COM SINÔNIMOS (Walter, 29/12/2026: a busca do menu do criador acha
+     "collabs" em Parcerias; aqui "financeiro" tem que achar o Cria Caixa,
+     "comissão" o Indique e ganhe, "crm" o Cria Gestão). Sem acento, minúsculo. */
+  const SINONIMOS: Record<string, string> = {
+    inicio: "home painel dashboard hoje resumo",
+    demandas: "fila tarefas pedidos jobs producao",
+    "meu-cria": "criador conteudo meu perfil ideias",
+    clientes: "carteira marcas contas cliente",
+    agenda: "calendario gravacao reuniao prazos cronograma compromissos",
+    aprovacoes: "aprovar revisar revisao pendentes aguardando cliente",
+    criakut: "comunidade contratar freela vagas anuncio designer editor filmmaker",
+    "minha-agenda": "prazos calendario entregas",
+    entregues: "entregas feitas historico",
+    extrato: "pagamento recebido financeiro mes",
+    marcas: "clientes agencias",
+    caches: "pagamento dinheiro receber valores cache",
+    "modulo-aprovapost_externo": "cria post kanban posts conteudo postagem aprovacao externa",
+    "modulo-crm": "crm gestao pipeline funil leads contratos tarefas metas link na bio",
+    "modulo-financeiro": "caixa financeiro dinheiro mensalidade cobranca despesas receita imposto terceiros",
+    "modulo-cria_captacao": "captacao gravacao filmagem roteiro agendar horario",
+    "modulo-hub_cria": "radar hub concorrentes espiar pesquisa referencias",
+    equipe: "time colaboradores parceiros convidar designer editor permissoes pessoas producao conversas",
+    "/socialmidia/relatorio": "relatorios numeros resultados gerencial operacao",
+    "/socialmidia/parceria": "indique ganhe comissao comissoes afiliado cupom indicacao parceria",
+    "/socialmidia/contas": "assentos plano clientes extras assinatura pacote",
+    "conectar-ia": "chatgpt claude ia conector mcp inteligencia artificial",
+    tutoriais: "ajuda videos aprender como usar suporte",
+    lixeira: "excluidos apagados recuperar restaurar",
+    configuracoes: "perfil visual tema cor senha integracoes instagram ajustes conta",
   };
   const tela = (id: string, label: string, icon: LucideIcon, to: string, desc?: string, extra?: Partial<Entrada>): Entrada =>
-    ({ id, label, icon, to, desc, ativo: isActive(to), ...extra });
+    ({ id, label, icon, to, desc, ativo: isActive(to), busca: SINONIMOS[id], ...extra });
   // Contador no canto do ícone (menu recolhido) e à direita do nome (menu aberto e celular).
   const cantoContador = (n: number, cor: string) => (
     <span className={cn("absolute -right-2.5 -top-2 grid h-[17px] min-w-[17px] place-items-center rounded-full px-1 text-[0.59375rem] font-extrabold ring-2 ring-[hsl(var(--sidebar-background))]", cor)}>{n}</span>
@@ -395,6 +450,7 @@ export default function ManagerLayout() {
           )}
         </span>
       ),
+      busca: SINONIMOS["meu-cria"],
       selo: (
         <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[0.625rem] font-extrabold",
           atalhoMeuCria.pilula.pago ? "bg-gradient-to-r from-fuchsia-600 to-violet-600 text-white" : "bg-primary/12 text-primary")}>
@@ -421,6 +477,10 @@ export default function ManagerLayout() {
      casca da própria operação. Uma conta, dois papéis (31/08 e 18/10/2026).
      Meus cachês mora aqui: é o dinheiro do trabalho de parceiro (14/09/2026). */
   const bancada: Entrada[] = souParceiro ? [
+    tela("mensagens", "Mensagens", MessageCircle, "/socialmidia/mensagens", "Agências e Criakut num lugar só", {
+      canto: mensagensPraLer > 0 ? cantoContador(mensagensPraLer > 99 ? 99 : mensagensPraLer, "bg-primary text-primary-foreground") : undefined,
+      selo: mensagensPraLer > 0 ? seloContador(mensagensPraLer > 99 ? 99 : mensagensPraLer, "bg-primary text-primary-foreground", "não lidas") : undefined,
+    }),
     tela("minha-agenda", "Minha agenda", CalendarCheck, "/socialmidia/minha-agenda", "Prazos de entrega no calendário"),
     tela("entregues", "Entregues", PackageCheck, "/socialmidia/entregues", "O que você já entregou"),
     tela("extrato", "Extrato do mês", FileText, "/socialmidia/extrato", "Peças e valores do período"),
@@ -444,8 +504,12 @@ export default function ManagerLayout() {
           label: m.name,
           desc: ativo ? "Toque para abrir" : m.coming_soon ? "Em breve" : "Conhecer o módulo",
           icon: (MODULE_ICON[m.code] ?? Boxes) as LucideIcon,
-          onClick: () => openModule(m),
+          /* Módulo ativo com tela vira link de verdade (29/12/2026): assim ele
+             entra no "Você mais usa" e o atalho guarda a rota, não o código.
+             Sem o módulo, segue abrindo a apresentação com preço. */
+          ...(ativo && rota ? { to: rota } : { onClick: () => openModule(m) }),
           ativo: !!rota && isActive(rota),
+          busca: SINONIMOS[`modulo-${m.code}`],
           selo: (
             <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-semibold",
               ativo ? "bg-emerald-500/12 text-emerald-600 ring-1 ring-inset ring-emerald-500/25" : m.coming_soon ? "bg-foreground/[0.07] text-muted-foreground" : "bg-primary/12 text-primary ring-1 ring-inset ring-primary/20")}>
@@ -490,7 +554,7 @@ export default function ManagerLayout() {
   ];
 
   // ── Celular: as abas da barra de baixo e os mesmos grupos na folha do Menu.
-  const paraFolha = (e: Entrada): ItemDaFolha => ({ id: e.id, titulo: e.label, desc: e.desc, icon: e.icon, to: e.to, onClick: e.onClick, ativo: e.ativo ?? false, selo: e.selo });
+  const paraFolha = (e: Entrada): ItemDaFolha => ({ id: e.id, titulo: e.label, desc: e.desc, icon: e.icon, to: e.to, onClick: e.onClick, ativo: e.ativo ?? false, selo: e.selo, busca: e.busca });
   const doDia = (id: string) => diaADia.find((e) => e.id === id);
   const aba = (id: string, titulo: string, contador?: AbaDaBarra["contador"]): AbaDaBarra[] => {
     const e = doDia(id);
@@ -515,6 +579,18 @@ export default function ManagerLayout() {
     { titulo: "Negócio", tom: "verde" as const, itens: negocio.map(paraFolha) },
     { titulo: "Mais", tom: "areia" as const, itens: sistema.map(paraFolha) },
   ].filter((g) => g.itens.length > 0);
+  /* Mais usados: só o que está no menu da pessoa (módulo sem acesso não entra)
+     e fora da barra de baixo, que já está a um toque. Até quatro bolinhas. */
+  const naBarra = new Set(abasDaBarra.map((a) => a.to));
+  const maisUsadosDoMenu = (telasMaisUsadas ?? [])
+    .map((m) => {
+      const rota = `/socialmidia/${m}`;
+      const grupo = gruposDaFolha.find((g) => g.itens.some((i) => i.to === rota));
+      const item = grupo?.itens.find((i) => i.to === rota);
+      return item && grupo && !naBarra.has(rota) ? { item, tom: grupo.tom } : null;
+    })
+    .filter((x): x is { item: ItemDaFolha; tom: (typeof gruposDaFolha)[number]["tom"] } => !!x)
+    .slice(0, 4);
   const papelNoMenu = parceiroPuro ? "Parceiro" : actingAsTeam ? "Equipe" : "Social mídia";
 
   return (
@@ -660,6 +736,8 @@ export default function ManagerLayout() {
             </button>
           ),
         }}
+        maisUsados={maisUsadosDoMenu}
+        perfilAtalhos="social"
         chaveAbertos="cria_menu_celular_sm_abertos_v1"
         // Padrão: o que não está na barra de baixo e mais se usa (módulos e a bancada do parceiro).
         abertosPadrao={["Módulos", "Parceiro"]}

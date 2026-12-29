@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Plus, ChevronLeft, ChevronRight, ArrowUpRight, ArrowDownRight, Trash2, Pencil, Building2, User, Check, Repeat, ArrowLeftRight, RotateCcw, SkipForward, ExternalLink, Receipt, AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
@@ -31,10 +31,12 @@ import { cn } from "@/lib/utils";
 import { clienteInativo } from "@/lib/cliente-status";
 import { nomeExibidoCliente } from "@/lib/cliente-nome";
 import { mascarar, useValoresOcultos } from "@/hooks/useValoresOcultos";
-import { hojeBR, toISODateBR, parseDateOnly } from "@/lib/date-br";
+import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { confirmar } from "@/components/shared/Confirm";
 import { escapeCsvCell } from "@/lib/csv";
+import { usePermissaoModulo } from "@/hooks/usePermissaoModulo";
+import { diaLocalISO } from "@/lib/relatorioGerencial";
 
 // FONTE ÚNICA de exibição de dinheiro no Caixa. Passa pelo olhinho (mascarar):
 // com valores ocultos TUDO que renderiza por aqui vira "••••". Não usar
@@ -102,6 +104,10 @@ function CaixaInner() {
   // Colaborador (acesso de equipe) só enxerga o financeiro da EMPRESA (PJ).
   // O Pessoal (PF) é privado do dono da conta.
   const { actingAsTeam } = useActiveAccount();
+  // Walter, 29/12/2026: equipe com acesso "só ver" não deve ter botão que grava.
+  // O aviso do ModuleGate dizia que o banco barrava, mas a tela oferecia tudo.
+  const perm = usePermissaoModulo("cria_caixa");
+  const somenteVer = actingAsTeam && !perm.podeEditar;
 
   // ── ROTA: /socialmidia/criacaixa/<empresa|pessoal>/<seção> ──
   // Antes tudo caía numa página só e a informação ficava jogada. Agora cada
@@ -184,13 +190,14 @@ function CaixaInner() {
 
   // Cria as instâncias do mês (idempotente, não sobrescreve o que já foi pago/pulado).
   useEffect(() => {
-    if (!activeClients.length) return;
+    // Quem só vê não cria instância (é escrita no banco).
+    if (!activeClients.length || somenteVer) return;
     ensureMonthly.mutate({
       monthRef,
       clients: activeClients.map((c) => ({ id: c.id, monthly_value: c.monthly_value, payment_day: c.payment_day, status: c.status, contract_end_date: c.contract_end_date, contract_date: c.contract_date })),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [monthRef, activeClients.length]);
+  }, [monthRef, activeClients.length, somenteVer]);
 
   const mrr = activeClients.reduce((s, c) => s + Number(c.monthly_value), 0);
 
@@ -368,6 +375,26 @@ function CaixaInner() {
     if (n) toast.success(`${n} lançamento(s) recorrente(s) criado(s).`);
   };
 
+  // ── EXCLUIR LANÇAMENTO (Walter, 29/12/2026) ──
+  // 1) Lançamento que nasceu de "Marcar recebido": apagar só o fin_record deixava
+  //    a mensalidade como "Recebido" pra sempre (o vínculo vira null no banco) e o
+  //    dinheiro sumia do recebido E do a receber. Agora desfaz a mensalidade junto.
+  // 2) Transferência vista pela equipe: a RLS só entrega o lado da Empresa, então
+  //    apagar deixava a entrada órfã no Pessoal da dona. Só a dona apaga.
+  const excluirLancamento = async (r: FinRecord) => {
+    if (r.transfer_group) {
+      if (actingAsTeam) { toast.error("Transferência pro Pessoal só a dona da conta apaga."); return; }
+      if (await confirmar({ titulo: "Excluir esta transferência?", descricao: "Ela existe nos dois lados: sai da Empresa e do Pessoal ao mesmo tempo." })) delGroup.mutate(r.transfer_group);
+      return;
+    }
+    const mensalidade = monthlies.find((m) => m.fin_record_id === r.id);
+    if (mensalidade) {
+      if (await confirmar({ titulo: "Desfazer este recebimento?", descricao: "O lançamento sai do caixa e a mensalidade volta pra pendente." })) undoMonthly.mutate(mensalidade);
+      return;
+    }
+    if (await confirmar({ titulo: "Excluir este lançamento?" })) del.mutate(r.id);
+  };
+
   const customCats = profile?.fin_settings?.categories?.[ctx];
   const addCategory = async (type: FinType, name: string) => {
     // Só bloqueia ENQUANTO CARREGA (pra não gravar null por cima de nome/CNPJ de
@@ -433,15 +460,15 @@ function CaixaInner() {
       <div className="inline-flex items-center gap-1 rounded-2xl border border-border bg-background/70 backdrop-blur-sm p-1">
         {ctxOptions.map(([v, l, Icon]) => (
           <button key={v} onClick={() => navigate(`/socialmidia/criacaixa/${v === "pj" ? "empresa" : "pessoal"}/visao`)}
-            className={cn("flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-body font-bold transition-colors", ctx === v ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground")}>
+            className={cn("flex items-center gap-1.5 px-4 py-2 min-h-11 rounded-xl text-sm font-body font-bold transition-colors", ctx === v ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground")}>
             <Icon className="h-4 w-4" /> {l}
           </button>
         ))}
       </div>
       <div className="flex items-center gap-2">
-        <Button aria-label="Voltar" variant="outline" size="icon" className="h-8 w-8 bg-background/70" onClick={() => shift(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+        <Button aria-label="Voltar" variant="outline" size="icon" className="h-11 w-11 bg-background/70" onClick={() => shift(-1)}><ChevronLeft className="h-4 w-4" /></Button>
         <span className="text-sm font-display font-bold text-foreground min-w-[100px] text-center">{MONTHS[ym.m]} {ym.y}</span>
-        <Button aria-label="Avançar" variant="outline" size="icon" className="h-8 w-8 bg-background/70" onClick={() => shift(1)}><ChevronRight className="h-4 w-4" /></Button>
+        <Button aria-label="Avançar" variant="outline" size="icon" className="h-11 w-11 bg-background/70" onClick={() => shift(1)}><ChevronRight className="h-4 w-4" /></Button>
       </div>
     </div>
   );
@@ -469,19 +496,21 @@ function CaixaInner() {
             aria-label={valoresEscondidos ? "Mostrar valores" : "Ocultar valores"}
             title={valoresEscondidos ? "Mostrar valores" : "Ocultar valores"}
             aria-pressed={valoresEscondidos}
-            className="shrink-0 p-2.5 -my-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-background/60 transition-colors"
+            className="shrink-0 p-3 -my-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-background/60 transition-colors"
           >
             {valoresEscondidos ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
           </button>
         }
         actions={
-          <>
+          somenteVer ? null : <>
             <Button size="sm" onClick={() => { setEditing(null); setDialog(true); }}>
               <Plus className="h-3.5 w-3.5 mr-1.5" /> Novo lançamento
             </Button>
             {isPj && !actingAsTeam && <Button variant="outline" size="sm" className="bg-background/70" onClick={() => setTransferOpen(true)}><ArrowLeftRight className="h-3.5 w-3.5 mr-1.5" /> Transferir p/ PF</Button>}
             <Button variant="outline" size="sm" className="bg-background/70" onClick={() => setRecurringOpen(true)}><Repeat className="h-3.5 w-3.5 mr-1.5" /> Recorrentes</Button>
-            <Button variant="outline" size="sm" className="bg-background/70" onClick={() => setCompanyOpen(true)}><Building2 className="h-3.5 w-3.5 mr-1.5" /> Minha empresa</Button>
+            {/* Walter, 29/12/2026: "Minha empresa" grava no perfil de QUEM está
+                logado. Pra equipe abria o cadastro dela mesma, não o da agência. */}
+            {!actingAsTeam && <Button variant="outline" size="sm" className="bg-background/70" onClick={() => setCompanyOpen(true)}><Building2 className="h-3.5 w-3.5 mr-1.5" /> Minha empresa</Button>}
           </>
         }
       >
@@ -505,8 +534,8 @@ function CaixaInner() {
         <div className="w-full mb-5 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm font-body text-foreground"><span className="font-bold">{pendingRecurring.length}</span> recorrente(s) de {MONTHS[ym.m]} ainda não lançado(s):</span>
-            <button onClick={lancarRecorrentes} disabled={generate.isPending}
-              className="text-sm font-display font-bold text-primary shrink-0 flex items-center gap-1.5 hover:underline disabled:opacity-50">
+            <button onClick={lancarRecorrentes} disabled={generate.isPending || somenteVer}
+              className="text-sm font-display font-bold text-primary shrink-0 min-h-11 flex items-center gap-1.5 hover:underline disabled:opacity-50">
               <Repeat className="h-3.5 w-3.5" /> Lançar do mês
             </button>
           </div>
@@ -543,12 +572,12 @@ function CaixaInner() {
                 <span className="font-bold">{nomeExibidoCliente(prox[0].c)}</span>{prox[0].dias === 0 ? ", hoje." : prox[0].dias === 1 ? ", amanhã." : `, em ${prox[0].dias} dias.`}
               </span>
               <button onClick={() => navigate("/socialmidia/criacaixa/empresa/clientes")}
-                className="text-sm font-display font-bold text-amber-700 shrink-0 hover:underline">Ver clientes</button>
+                className="text-sm font-display font-bold text-amber-700 shrink-0 min-h-11 hover:underline">Ver clientes</button>
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {prox.slice(0, 8).map(({ c, dias }) => (
                 <button key={c.id} onClick={() => navigate(`/socialmidia/clientes/${c.id}/cadastro`)}
-                  className="inline-flex items-center gap-1.5 text-[0.71875rem] font-body font-semibold px-2.5 py-1 rounded-full border border-border bg-card text-foreground hover:border-amber-400">
+                  className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 text-[0.71875rem] font-body font-semibold px-2.5 py-1 rounded-full border border-border bg-card text-foreground hover:border-amber-400">
                   <i className="block h-2 w-2 rounded-full" style={{ background: c.color || "#EB4918" }} />
                   {nomeExibidoCliente(c)} · {quando(dias)}
                 </button>
@@ -597,7 +626,7 @@ function CaixaInner() {
       ) : (
         <PessoalVisao
           recebido={recebido} despesas={despesas} monthCtx={monthCtx}
-          recurring={recurring} fin={fin} ym={ym}
+          recurring={pendingRecurring} fin={fin} ym={ym}
           onNovo={() => { setEditing(null); setDialog(true); }}
         />
       ))}
@@ -622,7 +651,7 @@ function CaixaInner() {
             mudarStatus: (id, status) => upd.mutate({ id, status }),
             editarLancamento: (r) => { setEditing(r); setDialog(true); },
             lancarRecorrentes,
-            ocupado: confirmMonthly.isPending || undoMonthly.isPending || skipMonthly.isPending || upd.isPending || generate.isPending,
+            ocupado: somenteVer || confirmMonthly.isPending || undoMonthly.isPending || skipMonthly.isPending || upd.isPending || generate.isPending,
           }}
         />
       )}
@@ -641,7 +670,7 @@ function CaixaInner() {
           {([["mensalidades", "Mensalidades"], ["lancamentos", "Lançamentos"]] as const).map(([k, l]) => (
             <button key={k}
               onClick={() => navigate(k === "lancamentos" ? `${base}/mensalidades?sub=lancamentos` : `${base}/mensalidades`)}
-              className={cn("px-4 py-1.5 rounded-xl text-xs font-body font-bold transition-colors",
+              className={cn("px-4 py-1.5 min-h-11 rounded-xl text-xs font-body font-bold transition-colors",
                 mensSub === k ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground")}>
               {l}
             </button>
@@ -663,6 +692,20 @@ function CaixaInner() {
             <h3 className="text-sm font-display font-bold text-foreground">Mensalidades do mês</h3>
             <span className="text-[0.6875rem] text-muted-foreground font-body">Receita mensal: <span className="font-bold text-foreground">{brl(receitaMensalDoMes)}</span></span>
           </div>
+          {/* Walter, 29/12/2026: resumo antes da lista. Com 15 clientes era preciso
+              rolar tudo pra saber quantas faltam e quanto está vencido. */}
+          {(() => {
+            const contam = visibleMonthlies.filter((m) => m.status !== "pulado");
+            const pagas = contam.filter((m) => m.status === "pago").length;
+            const vencidas = billableMonthlies.filter((m) => m.due_date < todayISO);
+            return (
+              <p className="text-[0.75rem] font-body text-muted-foreground mb-3">
+                <strong className="text-foreground">{pagas} de {contam.length}</strong> recebidas
+                {aReceberMensal > 0 ? <> · falta <strong className="text-foreground">{brl(aReceberMensal)}</strong></> : null}
+                {vencidas.length > 0 ? <> · <strong className="text-red-600">{vencidas.length} vencida{vencidas.length > 1 ? "s" : ""}</strong></> : null}
+              </p>
+            );
+          })()}
           <div className="space-y-1">
             {visibleMonthlies.map((m) => {
               const nome = clientName(m.crm_client_id) ?? "Cliente";
@@ -684,26 +727,26 @@ function CaixaInner() {
                       </p>
                     </div>
                     <span className="text-sm font-display font-bold text-foreground shrink-0 whitespace-nowrap">{brl(Number(m.amount))}</span>
-                    {m.status === "pago" && <Badge className="bg-green-100 text-green-700 text-[0.625rem] shrink-0">Recebido</Badge>}
-                    {m.status === "pulado" && <Badge className="bg-muted text-muted-foreground text-[0.625rem] shrink-0">Pulado</Badge>}
-                    {m.status === "pendente" && atrasado && <Badge className="bg-red-100 text-red-700 text-[0.625rem] shrink-0">Atrasado</Badge>}
+                    {m.status === "pago" && <Badge className="bg-green-100 text-green-700 text-[0.6875rem] shrink-0">Recebido</Badge>}
+                    {m.status === "pulado" && <Badge className="bg-muted text-muted-foreground text-[0.6875rem] shrink-0">Pulado</Badge>}
+                    {m.status === "pendente" && atrasado && <Badge className="bg-red-100 text-red-700 text-[0.6875rem] shrink-0">Atrasado</Badge>}
                   </div>
 
                   <div className="flex items-center gap-1.5 mt-2.5 sm:mt-2">
                     {m.status === "pago" || m.status === "pulado" ? (
-                      <Button size="sm" variant="outline" className="h-8 flex-1 sm:flex-none"
-                        onClick={() => undoMonthly.mutate(m)} disabled={undoMonthly.isPending}>
+                      <Button size="sm" variant="outline" className="h-11 sm:h-8 flex-1 sm:flex-none"
+                        onClick={() => undoMonthly.mutate(m)} disabled={undoMonthly.isPending || somenteVer}>
                         <RotateCcw className="h-3 w-3 mr-1" /> {m.status === "pago" ? "Desfazer" : "Reverter"}
                       </Button>
                     ) : (
                       <>
-                        <Button size="sm" className="h-8 flex-1 sm:flex-none"
-                          onClick={() => confirmMonthly.mutate({ m, clientName: nome })} disabled={confirmMonthly.isPending}>
+                        <Button size="sm" className="h-11 sm:h-8 flex-1 sm:flex-none"
+                          onClick={() => confirmMonthly.mutate({ m, clientName: nome })} disabled={confirmMonthly.isPending || somenteVer}>
                           <Check className="h-3 w-3 mr-1" /> Marcar recebido
                         </Button>
                         {/* PULAR: mês em que o cliente não paga (férias, pausa, cortesia). */}
-                        <Button size="sm" variant="outline" className="h-8 shrink-0 text-muted-foreground"
-                          onClick={() => setSkipping(m)} disabled={skipMonthly.isPending}>
+                        <Button size="sm" variant="outline" className="h-11 sm:h-8 shrink-0 text-muted-foreground"
+                          onClick={() => setSkipping(m)} disabled={skipMonthly.isPending || somenteVer}>
                           <SkipForward className="h-3 w-3 mr-1" /> Pular
                         </Button>
                       </>
@@ -758,11 +801,11 @@ function CaixaInner() {
                 </div>
               )}
             </div>
-            <p className="text-[0.65625rem] font-body text-muted-foreground mt-2.5 pt-2.5 border-t border-primary/15">
+            <p className="text-[0.6875rem] font-body text-muted-foreground mt-2.5 pt-2.5 border-t border-primary/15">
               Estimativa de organização com base no que você configurou, não é apuração fiscal. Confirme com sua contabilidade.
             </p>
           </div>
-        ) : (
+        ) : actingAsTeam ? null : (
           <button onClick={() => setCompanyOpen(true)}
             className="w-full rounded-2xl border border-dashed border-primary/40 bg-primary/[0.03] p-4 mb-5 text-left hover:bg-primary/[0.07] transition-colors">
             <p className="text-sm font-display font-bold text-foreground">Configure o regime tributário</p>
@@ -808,15 +851,15 @@ function CaixaInner() {
             return (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-xl bg-muted/40 p-2.5 mb-3">
                 <div className="text-center">
-                  <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Receita</p>
+                  <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Receita</p>
                   <p className="text-sm font-display font-extrabold text-green-700">{brl(tReceita)}</p>
                 </div>
                 <div className="text-center border-x border-border/60">
-                  <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Custos + imposto</p>
+                  <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Custos + imposto</p>
                   <p className="text-sm font-display font-extrabold text-destructive">{brl(tCusto + tImposto)}</p>
                 </div>
                 <div className="text-center">
-                  <p className="text-[0.625rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Margem</p>
+                  <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Margem</p>
                   <p className={cn("text-sm font-display font-extrabold", tMargem >= 0 ? "text-green-700" : "text-destructive")}>{brl(tMargem)}</p>
                 </div>
               </div>
@@ -840,16 +883,16 @@ function CaixaInner() {
                     </p>
                   </div>
                   {/* Lançar direto PRA ESTE cliente, sem sair da tela. */}
-                  <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 text-primary border-primary/40 hover:bg-primary/10"
-                    title="Novo lançamento pra este cliente" onClick={() => { setEditing(null); setNovoCliente(c.id); setDialog(true); }}>
+                  <Button variant="outline" size="icon" className="h-11 w-11 sm:h-8 sm:w-8 shrink-0 text-primary border-primary/40 hover:bg-primary/10"
+                    title="Novo lançamento pra este cliente" disabled={somenteVer} onClick={() => { setEditing(null); setNovoCliente(c.id); setDialog(true); }}>
                     <Plus className="h-4 w-4" />
                   </Button>
                   {/* Atalho pra aba Financeiro da ficha: é lá que se lança e edita os custos por categoria. */}
-                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
+                  <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-8 sm:w-8 shrink-0 text-muted-foreground hover:text-primary"
                     title="Custos e margem na ficha do cliente" onClick={() => navigate(`/socialmidia/clientes/${c.id}/financeiro`)}>
                     <Receipt className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
+                  <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-8 sm:w-8 shrink-0 text-muted-foreground hover:text-primary"
                     title="Abrir no Cria Gestão" onClick={() => navigate(`/socialmidia/clientes/${c.id}/cadastro`)}>
                     <ExternalLink className="h-4 w-4" />
                   </Button>
@@ -879,7 +922,7 @@ function CaixaInner() {
                   if (linhas.length === 0 && c.aReceber <= 0) return null;
                   return (
                     <details className="mt-2 group/ext">
-                      <summary className="cursor-pointer text-[0.6875rem] font-body font-semibold text-primary list-none [&::-webkit-details-marker]:hidden inline-flex items-center gap-1">
+                      <summary className="cursor-pointer py-2.5 sm:py-0 text-[0.6875rem] font-body font-semibold text-primary list-none [&::-webkit-details-marker]:hidden inline-flex items-center gap-1">
                         <ChevronRight className="h-3 w-3 transition-transform group-open/ext:rotate-90" />
                         Ver extrato do mês ({linhas.length + (c.aReceber > 0 ? 1 : 0)})
                       </summary>
@@ -915,11 +958,11 @@ function CaixaInner() {
       {showLancContent && (
         <div className="flex items-center gap-2 mb-4 flex-wrap">
           {(["todos", "entrada", "despesa"] as const).map((t) => (
-            <button key={t} onClick={() => setTypeF(t)} className={cn("px-3 py-1.5 rounded-full text-xs font-body font-bold border", typeF === t ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground")}>{t === "todos" ? "Tudo" : t === "entrada" ? "Entradas" : "Despesas"}</button>
+            <button key={t} onClick={() => setTypeF(t)} className={cn("px-3 py-1.5 min-h-11 sm:min-h-0 rounded-full text-xs font-body font-bold border", typeF === t ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground")}>{t === "todos" ? "Tudo" : t === "entrada" ? "Entradas" : "Despesas"}</button>
           ))}
           <span className="w-px h-5 bg-border mx-1" />
           {(["todos", "pago", "pendente", "atrasado"] as const).map((s) => (
-            <button key={s} onClick={() => setStatusF(s)} className={cn("px-3 py-1.5 rounded-full text-xs font-body font-bold border", statusF === s ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground")}>{s === "todos" ? "Status" : STATUS_LABEL[s]}</button>
+            <button key={s} onClick={() => setStatusF(s)} className={cn("px-3 py-1.5 min-h-11 sm:min-h-0 rounded-full text-xs font-body font-bold border", statusF === s ? "bg-foreground text-background border-foreground" : "bg-card border-border text-muted-foreground")}>{s === "todos" ? "Status" : STATUS_LABEL[s]}</button>
           ))}
         </div>
       )}
@@ -962,7 +1005,7 @@ function CaixaInner() {
                       {it.atrasada ? "Atrasado" : "Pendente"}
                     </span>
                     <div className="ml-auto flex items-center gap-1">
-                      <Button size="sm" className="h-8" onClick={() => confirmMonthly.mutate({ m, clientName: it.nome })} disabled={confirmMonthly.isPending}>
+                      <Button size="sm" className="h-11 sm:h-8" onClick={() => confirmMonthly.mutate({ m, clientName: it.nome })} disabled={confirmMonthly.isPending || somenteVer}>
                         <Check className="h-3 w-3 mr-1" /> Marcar recebido
                       </Button>
                     </div>
@@ -997,17 +1040,27 @@ function CaixaInner() {
 
                 <div className="flex items-center gap-2 mt-2.5 pt-2.5 border-t border-border/60">
                   {/* Status editável direto na lista (antes era só um badge de leitura). */}
-                  <select value={r.status} onClick={(e) => e.stopPropagation()}
+                  <select value={r.status} disabled={somenteVer} onClick={(e) => e.stopPropagation()}
                     onChange={(e) => upd.mutate({ id: r.id, status: e.target.value as FinStatus })}
-                    className={cn("text-[0.6875rem] font-bold rounded-full px-2.5 py-1.5 border-0 outline-none cursor-pointer", STATUS_STYLE[r.status])}>
+                    className={cn("text-[0.6875rem] font-bold rounded-full px-2.5 py-1.5 min-h-11 sm:min-h-0 border-0 outline-none cursor-pointer", STATUS_STYLE[r.status])}>
                     {(["pendente", "pago", "atrasado"] as FinStatus[]).map((s) => (
                       <option key={s} value={s}>{STATUS_LABEL[s]}</option>
                     ))}
                   </select>
-                  <div className="ml-auto flex items-center gap-1">
-                    <Button aria-label="Editar" variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setEditing(r); setDialog(true); }}><Pencil className="h-3.5 w-3.5" /></Button>
-                    <Button aria-label="Excluir" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={async () => { if (r.transfer_group) { if (await confirmar({ titulo: "Excluir esta transferência?", descricao: "Ela existe nos dois lados: sai da Empresa e do Pessoal ao mesmo tempo." })) delGroup.mutate(r.transfer_group); } else if (await confirmar({ titulo: "Excluir este lançamento?" })) del.mutate(r.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
-                  </div>
+                  {!somenteVer && (
+                    <div className="ml-auto flex items-center gap-1">
+                      {/* Walter, 29/12/2026: quitar é a ação mais repetida da lista e
+                          pedia abrir o seletor e escolher "Pago". Agora é um toque. */}
+                      {r.status !== "pago" && (
+                        <Button size="sm" variant="outline" className="h-11 sm:h-8" disabled={upd.isPending}
+                          onClick={() => upd.mutate({ id: r.id, status: "pago" })}>
+                          <Check className="h-3 w-3 mr-1" /> {isIn ? "Recebi" : "Paguei"}
+                        </Button>
+                      )}
+                      <Button aria-label="Editar" variant="ghost" size="icon" className="h-11 w-11 sm:h-8 sm:w-8" onClick={() => { setEditing(r); setDialog(true); }}><Pencil className="h-3.5 w-3.5" /></Button>
+                      <Button aria-label="Excluir" variant="ghost" size="icon" className="h-11 w-11 sm:h-8 sm:w-8 text-destructive" onClick={() => excluirLancamento(r)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -1045,9 +1098,12 @@ function PessoalVisao({ recebido, despesas, monthCtx, recurring, fin, ym, onNovo
   onNovo: () => void;
 }) {
   // Contas fixas do mês que AINDA não foram lançadas, é o que muda a conta do "sobra".
-  const fixasPendentes = recurring.filter(
-    (t) => t.active && (t.context ?? "pj") === "pf" && t.type === "despesa" &&
-      !monthCtx.some((r) => r.recurring_id === t.id),
+  // Walter, 29/12/2026: recebe a lista JÁ filtrada do Caixa (pendingRecurring). A
+  // conta daqui ignorava início/fim do recorrente e o lançado à mão, então uma
+  // conta já encerrada ou já paga seguia descontando da "sobra real".
+  const fixasPendentes = useMemo(
+    () => recurring.filter((t) => t.type === "despesa"),
+    [recurring],
   );
   const aPagarFixo = fixasPendentes.reduce((s, t) => s + Number(t.amount), 0);
 
@@ -1196,7 +1252,7 @@ function Metric({ label, value, tone, hint }: { label: string; value: string; to
       {/* break-words: uma mensalidade alta (ex.: R$ 120.000,00) quebra a linha em
           vez de estourar o card no grid de 2 colunas do mobile. */}
       <p className={cn("text-xl font-display font-extrabold mt-1 leading-tight tabular-nums break-words", c)}>{value}</p>
-      {hint && <p className="text-[0.65625rem] font-body text-muted-foreground mt-0.5 leading-tight">{hint}</p>}
+      {hint && <p className="text-[0.6875rem] font-body text-muted-foreground mt-0.5 leading-tight">{hint}</p>}
     </div>
   );
 }
@@ -1205,9 +1261,9 @@ function MiniStat({ label, value, tone, hint }: { label: string; value: string; 
   const c = tone === "green" ? "text-green-700" : tone === "red" ? "text-destructive" : "text-foreground";
   return (
     <div className="min-w-0">
-      <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-body font-semibold">{label}</p>
+      <p className="text-[0.6875rem] uppercase tracking-wider text-muted-foreground font-body font-semibold">{label}</p>
       <p className={cn("text-sm font-display font-bold mt-0.5 leading-tight tabular-nums break-words", c)}>{value}</p>
-      {hint && <p className="text-[0.625rem] font-body text-muted-foreground truncate" title={hint}>{hint}</p>}
+      {hint && <p className="text-[0.6875rem] font-body text-muted-foreground truncate" title={hint}>{hint}</p>}
     </div>
   );
 }
@@ -1299,7 +1355,15 @@ function RecordDialog({ record, context, clients, defaultDate, defaultCats, cust
     set({ subcategory: name });
     setNewSub(""); setAddingSub(false);
   };
+  // Walter, 29/12/2026: o disabled do botão só vale depois do render; dois toques
+  // rápidos em "Criar" gravavam o lançamento duas vezes.
+  const enviando = useRef(false);
   const submit = async () => {
+    if (enviando.current) return;
+    enviando.current = true;
+    try { await enviar(); } finally { enviando.current = false; }
+  };
+  const enviar = async () => {
     // Valor obrigatório: sem esta trava o lançamento salvava com R$ 0 (criação e edição).
     if (!f.amount || f.amount <= 0) {
       toast.error("Informe um valor maior que zero.");
@@ -1311,7 +1375,11 @@ function RecordDialog({ record, context, clients, defaultDate, defaultCats, cust
       || `${f.category?.trim() || (f.type === "entrada" ? "Entrada" : "Despesa")}${clienteNome ? ` - ${clienteNome}` : ""}`;
     const payload = { ...f, description: desc };
     if (record) {
-      await update.mutateAsync({ id: record.id, ...payload });
+      // Só os campos do formulário: mandar id, manager_id e as datas de sistema
+      // de volta regravava updated_at com o valor antigo (Walter, 29/12/2026).
+      const { id: _id, manager_id: _mid, created_at: _ca, updated_at: _ua, ...campos } = payload as FinRecordInput & Partial<FinRecord>;
+      void _id; void _mid; void _ca; void _ua;
+      await update.mutateAsync({ id: record.id, ...campos });
     } else {
       await create.mutateAsync(payload as FinRecordInput);
       if (repeat) {
@@ -1570,7 +1638,7 @@ function CalendarioFinanceiro({ monthlies, billablePendingIds, records, recurrin
 
       <div className="grid grid-cols-7 gap-0.5 sm:gap-1 mb-1">
         {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
-          <p key={i} className="text-[0.625rem] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">
+          <p key={i} className="text-[0.6875rem] uppercase tracking-wider font-body font-semibold text-muted-foreground text-center">
             <span className="sm:hidden">{d}</span>
             <span className="hidden sm:inline">{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][i]}</span>
           </p>
@@ -1624,7 +1692,7 @@ function CalendarioFinanceiro({ monthlies, billablePendingIds, records, recurrin
               {/* Desktop: as etiquetas com valor, como antes. */}
               {list.map((e) => (
                 <div key={e.id}
-                  className={cn("hidden sm:block rounded px-1 py-0.5 text-[0.625rem] font-body leading-tight truncate",
+                  className={cn("hidden sm:block rounded px-1 py-0.5 text-[0.6875rem] font-body leading-tight truncate",
                     e.done && "opacity-50 line-through",
                     e.previsto && "border border-dashed opacity-80",
                     e.kind === "receber"
@@ -1714,27 +1782,27 @@ function DiaDetalhe({ dia, mes, itens, clientName, acoes, onFechar }: {
 
                   {m.status === "pago" ? (
                     <>
-                      <Badge className="bg-green-100 text-green-700 text-[0.625rem] shrink-0">Recebido</Badge>
-                      <Button size="sm" variant="outline" className="h-8 shrink-0" disabled={acoes.ocupado}
+                      <Badge className="bg-green-100 text-green-700 text-[0.6875rem] shrink-0">Recebido</Badge>
+                      <Button size="sm" variant="outline" className="h-11 sm:h-8 shrink-0" disabled={acoes.ocupado}
                         onClick={() => acoes.desfazerMensalidade(m)}>
                         <RotateCcw className="h-3 w-3 mr-1" /> Desfazer
                       </Button>
                     </>
                   ) : m.status === "pulado" ? (
                     <>
-                      <Badge className="bg-muted text-muted-foreground text-[0.625rem] shrink-0">Pulada</Badge>
-                      <Button size="sm" variant="outline" className="h-8 shrink-0" disabled={acoes.ocupado}
+                      <Badge className="bg-muted text-muted-foreground text-[0.6875rem] shrink-0">Pulada</Badge>
+                      <Button size="sm" variant="outline" className="h-11 sm:h-8 shrink-0" disabled={acoes.ocupado}
                         onClick={() => acoes.desfazerMensalidade(m)}>
                         <RotateCcw className="h-3 w-3 mr-1" /> Reverter
                       </Button>
                     </>
                   ) : (
                     <>
-                      <Button size="sm" className="h-8 shrink-0" disabled={acoes.ocupado}
+                      <Button size="sm" className="h-11 sm:h-8 shrink-0" disabled={acoes.ocupado}
                         onClick={() => acoes.confirmarMensalidade(m, nome)}>
                         <Check className="h-3 w-3 mr-1" /> Marcar recebido
                       </Button>
-                      <Button size="sm" variant="ghost" className="h-8 shrink-0 text-muted-foreground" disabled={acoes.ocupado}
+                      <Button size="sm" variant="ghost" className="h-11 sm:h-8 shrink-0 text-muted-foreground" disabled={acoes.ocupado}
                         onClick={() => acoes.pularMensalidade(m)}>
                         <SkipForward className="h-3 w-3 mr-1" /> Pular
                       </Button>
@@ -1761,12 +1829,12 @@ function DiaDetalhe({ dia, mes, itens, clientName, acoes, onFechar }: {
                   </span>
                   <select value={r.status} disabled={acoes.ocupado}
                     onChange={(ev) => acoes.mudarStatus(r.id, ev.target.value as FinStatus)}
-                    className={cn("text-[0.6875rem] font-bold shrink-0 rounded-lg px-2 py-1.5 border-0 outline-none cursor-pointer", STATUS_STYLE[r.status])}>
+                    className={cn("text-[0.6875rem] font-bold shrink-0 rounded-lg px-2 py-1.5 min-h-11 sm:min-h-0 border-0 outline-none cursor-pointer", STATUS_STYLE[r.status])}>
                     {(["pendente", "pago", "atrasado"] as FinStatus[]).map((st) => (
                       <option key={st} value={st}>{STATUS_LABEL[st]}</option>
                     ))}
                   </select>
-                  <Button aria-label="Editar" size="sm" variant="ghost" className="h-8 w-8 p-0 shrink-0" onClick={() => acoes.editarLancamento(r)}>
+                  <Button aria-label="Editar" size="sm" variant="ghost" className="h-11 w-11 sm:h-8 sm:w-8 p-0 shrink-0" onClick={() => acoes.editarLancamento(r)}>
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -1784,7 +1852,7 @@ function DiaDetalhe({ dia, mes, itens, clientName, acoes, onFechar }: {
                 <span className={cn("text-sm font-display font-bold shrink-0", tpl.type === "entrada" ? "text-green-700" : "text-destructive")}>
                   {tpl.type === "entrada" ? "+" : "−"}{brl(Number(tpl.amount))}
                 </span>
-                <Button size="sm" variant="outline" className="h-8 shrink-0" disabled={acoes.ocupado}
+                <Button size="sm" variant="outline" className="h-11 sm:h-8 shrink-0" disabled={acoes.ocupado}
                   onClick={acoes.lancarRecorrentes}>
                   <Repeat className="h-3 w-3 mr-1" /> Lançar do mês
                 </Button>
@@ -1813,9 +1881,12 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
 
   const preset = (kind: "mes" | "ano" | "12m") => {
     const y = hoje.getFullYear(), m = hoje.getMonth();
-    if (kind === "mes") { setDe(`${y}-${pad0(m + 1)}-01`); setAte(toISODateBR(new Date(y, m + 1, 0))); }
+    // Walter, 29/12/2026: toISODateBR num Date de meia-noite LOCAL devolvia o dia
+    // anterior pra quem abre o app fora do fuso do Brasil. diaLocalISO lê o dia do
+    // próprio Date, sem trocar de fuso.
+    if (kind === "mes") { setDe(`${y}-${pad0(m + 1)}-01`); setAte(diaLocalISO(new Date(y, m + 1, 0))); }
     else if (kind === "ano") { setDe(`${y}-01-01`); setAte(`${y}-12-31`); }
-    else { const d = new Date(y, m - 11, 1); setDe(toISODateBR(d)); setAte(toISODateBR(new Date(y, m + 1, 0))); }
+    else { setDe(diaLocalISO(new Date(y, m - 11, 1))); setAte(diaLocalISO(new Date(y, m + 1, 0))); }
   };
 
   const rows = records.filter((r) => (r.context ?? "pj") === ctx && r.date >= de && r.date <= ate);
@@ -1887,11 +1958,12 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
   const exportCsv = () => {
     // escapeCsvCell envolve cada célula em aspas e neutraliza injeção de fórmula,
     // então o separador ";" dentro do texto já fica protegido (sem o replace antigo).
-    const head = ["data", "tipo", "descricao", "categoria", "status", "valor"].map(escapeCsvCell).join(";");
+    // Walter, 29/12/2026: entram cliente e forma de pagamento, que a contabilidade pede.
+    const head = ["data", "tipo", "descricao", "categoria", "cliente", "forma", "status", "valor"].map(escapeCsvCell).join(";");
     const body = rows
       .slice()
       .sort((a, b) => a.date.localeCompare(b.date))
-      .map((r) => [r.date, r.type, r.description ?? "", r.category ?? "", r.status, String(r.amount).replace(".", ",")].map(escapeCsvCell).join(";"));
+      .map((r) => [r.date, r.type, r.description ?? "", r.category ?? "", r.crm_client_id ? nomeCliente(r.crm_client_id) : "", r.payment_method ?? "", r.status, String(r.amount).replace(".", ",")].map(escapeCsvCell).join(";"));
     const csv = [head, ...body].join("\n");
     const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
@@ -1904,21 +1976,23 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
     <div className="rounded-2xl border border-border bg-card p-4 mb-5">
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <h3 className="text-sm font-display font-bold text-foreground">Relatório por período</h3>
-        <Button size="sm" variant="outline" className="h-8" onClick={exportCsv} disabled={rows.length === 0}>Exportar CSV</Button>
+        <Button size="sm" variant="outline" className="h-11 sm:h-8" onClick={exportCsv} disabled={rows.length === 0}>Exportar CSV</Button>
       </div>
 
       <div className="flex items-end gap-2 flex-wrap mb-3">
         {/* Mobile: os dois campos de data dividem a linha (flex-1); no desktop voltam ao w-40 fixo. */}
-        <div className="flex-1 min-w-[9rem]"><p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase mb-1">De</p><Input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="h-9 rounded-xl w-full sm:w-40" /></div>
-        <div className="flex-1 min-w-[9rem]"><p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase mb-1">Até</p><Input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="h-9 rounded-xl w-full sm:w-40" /></div>
+        <div className="flex-1 min-w-[9rem]"><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">De</p><Input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="h-11 sm:h-9 rounded-xl w-full sm:w-40" /></div>
+        <div className="flex-1 min-w-[9rem]"><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Até</p><Input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="h-11 sm:h-9 rounded-xl w-full sm:w-40" /></div>
         <div className="flex gap-1 flex-wrap">
           {([["mes", "Este mês"], ["12m", "12 meses"], ["ano", "Este ano"]] as const).map(([k, l]) => (
-            <Button key={k} size="sm" variant="ghost" className="h-9 text-xs" onClick={() => preset(k)}>{l}</Button>
+            <Button key={k} size="sm" variant="ghost" className="h-11 sm:h-9 text-xs" onClick={() => preset(k)}>{l}</Button>
           ))}
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 mb-4">
+      {/* Walter, 29/12/2026: três cartões de dinheiro em 390px davam ~68px de
+          miolo cada e o valor quebrava no meio. No celular, um embaixo do outro. */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
         <Metric label="Entradas" value={brl(entradas)} tone="green" />
         <Metric label="Saídas" value={brl(saidas)} tone="red" />
         <Metric label="Resultado" value={brl(entradas - saidas)} tone={entradas - saidas >= 0 ? "green" : "red"} />
@@ -1927,7 +2001,7 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
       {/* ── RECEITA: mensalidade × avulso, e o que ainda falta receber ── */}
       {isPj && entradas > 0 && (
         <div className="mb-4">
-          <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Composição da receita recebida</p>
+          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Composição da receita recebida</p>
           <div className="h-2.5 rounded-full overflow-hidden flex bg-muted mb-2">
             <div className="h-full bg-primary" style={{ width: `${(mensalRecebida / entradas) * 100}%` }} title="Mensalidades" />
             <div className="h-full bg-emerald-400" style={{ width: `${(avulsaRecebida / entradas) * 100}%` }} title="Avulsas" />
@@ -1965,7 +2039,7 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
       {/* ── RANKING POR CLIENTE: receita, custo e margem no período ── */}
       {isPj && porCliente.length > 0 && (
         <div className="mb-4">
-          <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Receita por cliente (recebido no período)</p>
+          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Receita por cliente (recebido no período)</p>
           <div className="space-y-2">
             {porCliente.slice(0, 8).map((c) => (
               <div key={c.id}>
@@ -1983,20 +2057,20 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
               </div>
             ))}
           </div>
-          {porCliente.length > 8 && <p className="text-[0.65625rem] font-body text-muted-foreground mt-1.5">+{porCliente.length - 8} outro(s) cliente(s)</p>}
+          {porCliente.length > 8 && <p className="text-[0.6875rem] font-body text-muted-foreground mt-1.5">+{porCliente.length - 8} outro(s) cliente(s)</p>}
         </div>
       )}
 
       {/* ── PROJEÇÃO: com base na carteira atual (MRR) ── */}
       {isPj && mrr > 0 && (
         <div className="mb-4 rounded-xl border border-primary/20 bg-primary/[0.03] p-3">
-          <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Projeção pela carteira atual</p>
+          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Projeção pela carteira atual</p>
           <div className="grid grid-cols-3 gap-3">
             <MiniStat label="Por mês" value={brl(mrr)} tone="green" hint="MRR da carteira" />
             <MiniStat label="Trimestre" value={brl(mrr * 3)} tone="muted" hint="3 meses" />
             <MiniStat label="12 meses" value={brl(mrr * 12)} tone="muted" hint="recorrência anual" />
           </div>
-          <p className="text-[0.65625rem] font-body text-muted-foreground mt-2">
+          <p className="text-[0.6875rem] font-body text-muted-foreground mt-2">
             Estimativa: mantém a carteira de hoje, sem contar avulsos nem reajustes. Clientes encerrados já saíram da conta.
           </p>
         </div>
@@ -2006,7 +2080,7 @@ function RelatorioPeriodo({ records, ctx, clients = [], monthlies = [], mrr = 0,
         <p className="text-[0.75rem] font-body text-muted-foreground text-center py-3">Nenhum lançamento nesse período.</p>
       ) : (
         <div className="space-y-1">
-          <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Evolução mês a mês</p>
+          <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Evolução mês a mês</p>
           {meses.map(([k, v]) => {
             const [yy, mm] = k.split("-");
             const label = new Date(Number(yy), Number(mm) - 1, 1).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" });

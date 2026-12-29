@@ -1,16 +1,15 @@
 import { useEffect, useState } from "react";
 import { compraPorFora } from "@/lib/nativo";
-import { Loader2, UserPlus, Users, Plus, Trash2, Pause, Play, Check, CreditCard, Info, AlertTriangle, Pencil, Palette } from "lucide-react";
+import { Loader2, UserPlus, Users, Plus, Trash2, Pause, Play, Check, CreditCard, Info, AlertTriangle, Pencil, Palette, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import {
   useTeamMembers, useCollabSeats, useInviteMember, useUpdateMemberStatus, useRemoveMember,
   useSetMemberModule, useBuySeats, TEAM_MODULES, TEAM_MODULE_DEFAULT, useVincularParceiroPorCodigo,
-  useMyTeamPermissions, PERM_PARCEIROS, PERM_COFRE, PERM_EQUIPE, useSetMemberScope, useSetParceiroClientes,
+  useMyTeamPermissions, PERM_PARCEIROS, PERM_COFRE, PERM_EQUIPE, useSetMemberScope, useSetParceiroClientes, useReenviarConvite,
   type TeamMember,
 } from "@/hooks/useTeam";
 import { useAuth } from "@/contexts/AuthContext";
@@ -287,7 +286,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
         {!compraPorFora() ? null : comoGerente ? (
           <p className="text-[0.75rem] font-body text-muted-foreground">Assento novo quem compra é a dona da conta.</p>
         ) : (
-        <Button variant="outline" size="sm" disabled={buySeats.isPending}
+        <Button variant="outline" size="sm" className="min-h-[44px]" disabled={buySeats.isPending}
           onClick={async () => {
             const novos = (seats?.paid ?? 0) + 1;
             const ok = await confirmar({
@@ -303,7 +302,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
         )}
         {compraPorFora() && !comoGerente && (seats?.paid ?? 0) > 0 && (
           <Button variant="ghost" size="sm" onClick={() => void openPortal()} disabled={portalLoading}
-            className="text-muted-foreground hover:text-foreground">
+            className="min-h-[44px] text-muted-foreground hover:text-foreground">
             {portalLoading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
             Gerenciar cobrança
           </Button>
@@ -422,7 +421,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                     </div>
                   )}
                 </div>
-                <span className={cn("hidden sm:inline text-[0.625rem] font-body font-bold px-2.5 py-1 rounded-full shrink-0",
+                <span className={cn("hidden sm:inline text-[0.6875rem] font-body font-bold px-2.5 py-1 rounded-full shrink-0",
                   papelParc ? "bg-violet-100 text-violet-700" : "bg-primary/10 text-primary")}>
                   {papelParc ? "Parceiro" : "Colaborador"}
                 </span>
@@ -431,7 +430,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                 {souEu ? (
                   <span className="text-[0.75rem] font-body text-muted-foreground shrink-0 px-2">Você</span>
                 ) : (
-                  <Button variant="outline" size="sm" className="shrink-0 h-9 rounded-xl" onClick={() => setEditId(m.id)}>
+                  <Button variant="outline" size="sm" className="shrink-0 h-11 rounded-xl" onClick={() => setEditId(m.id)}>
                     <Pencil className="h-3.5 w-3.5 mr-1.5" /> Editar
                   </Button>
                 )}
@@ -441,14 +440,17 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
         </div>
       )}
 
-      <Sheet open={!!editando} onOpenChange={(v) => { if (!v) setEditId(null); }}>
-        <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
+      {/* POPUP CENTRAL (Walter, 29/12/2026, padrão do visual criador: popup no
+          centro, não painel lateral). Era um painel que entrava pela direita. */}
+      <Dialog open={!!editando} onOpenChange={(v) => { if (!v) setEditId(null); }}>
+        <DialogContent className="sm:max-w-lg max-h-[88dvh] overflow-y-auto">
           {editando && (
             <EditarPessoa key={editando.id} m={editando} clients={clients} comoGerente={comoGerente}
+              managerId={managerId} semAssento={full}
               ficha={fichaPorMembro.get(editando.member_id) ?? null} aoFechar={() => setEditId(null)} />
           )}
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
 
       {/* Popup de convite: módulos + clientes ANTES de convidar */}
       <Dialog open={open} onOpenChange={setOpen}>
@@ -459,12 +461,12 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Nome (opcional)</p>
-                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Ana Souza" className="h-9" />
+                <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">Nome (opcional)</p>
+                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Ana Souza" className="h-11" />
               </div>
               <div>
-                <p className="text-[0.625rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">E-mail</p>
-                <Input value={email} type="email" onChange={(e) => setEmail(e.target.value)} placeholder="colaborador@email.com" className="h-9" />
+                <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase tracking-wider mb-1">E-mail</p>
+                <Input value={email} type="email" onChange={(e) => setEmail(e.target.value)} placeholder="colaborador@email.com" className="h-11" />
               </div>
             </div>
 
@@ -489,7 +491,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                       : "border-border hover:border-violet-400 hover:shadow-sm")}>
                   <span className="flex items-center gap-1.5 text-[0.8125rem] font-body font-bold text-foreground">
                     Parceiro de produção
-                    <span className="text-[0.5625rem] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-violet-100 text-violet-700">grátis</span>
+                    <span className="text-[0.6875rem] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-violet-100 text-violet-700">grátis</span>
                   </span>
                   <span className="block text-[0.6875rem] font-body text-muted-foreground leading-snug mt-0.5">
                     Designer, editor ou copy. Só vê os posts que você enviar pra ele, com prazo e a identidade do cliente.
@@ -506,7 +508,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                     { v: "trafego", r: "Tráfego" },
                   ].map((o) => (
                     <button key={o.v} type="button" onClick={() => setPapelParceiro(o.v)}
-                      className={cn("px-2.5 py-1.5 rounded-lg text-[0.75rem] font-body border transition-colors",
+                      className={cn("px-3 min-h-[44px] rounded-lg text-[0.75rem] font-body border transition-colors",
                         papelParceiro === o.v ? "bg-violet-100 border-violet-400 text-violet-800" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
                       {o.r}
                     </button>
@@ -524,11 +526,11 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                   const on = mods.has(mod.code);
                   return (
                     <button key={mod.code} type="button" onClick={() => toggleMod(mod.code)}
-                      className={cn("flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[0.75rem] font-body border transition-colors",
+                      className={cn("flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg text-[0.75rem] font-body border transition-colors",
                         on ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground hover:text-foreground")}>
                       {on && <Check className="h-3 w-3" />} {mod.label}
                       {mod.code === "cria_caixa" && (
-                        <span className="ml-0.5 rounded px-1 py-px text-[0.5625rem] font-semibold uppercase tracking-wide text-amber-700 bg-amber-500/15">financeiro</span>
+                        <span className="ml-0.5 rounded px-1 py-px text-[0.6875rem] font-semibold uppercase tracking-wide text-amber-700 bg-amber-500/15">financeiro</span>
                       )}
                     </button>
                   );
@@ -551,11 +553,11 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
               <p className="text-[0.6875rem] font-body font-semibold text-foreground mb-1.5">Quais clientes</p>
               <div className="flex gap-2 mb-2">
                 <button type="button" onClick={() => setScope("all")}
-                  className={cn("px-3 py-1.5 rounded-lg text-[0.75rem] font-body border transition-colors", scope === "all" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
+                  className={cn("px-3 min-h-[44px] rounded-lg text-[0.75rem] font-body border transition-colors", scope === "all" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
                   Todos os clientes
                 </button>
                 <button type="button" onClick={() => setScope("some")}
-                  className={cn("px-3 py-1.5 rounded-lg text-[0.75rem] font-body border transition-colors", scope === "some" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
+                  className={cn("px-3 min-h-[44px] rounded-lg text-[0.75rem] font-body border transition-colors", scope === "some" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
                   Clientes específicos
                 </button>
               </div>
@@ -568,7 +570,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                       const on = cliIds.has(c.id);
                       return (
                         <button key={c.id} type="button" onClick={() => toggleCli(c.id)}
-                          className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-muted/40 transition-colors">
+                          className="w-full flex items-center gap-2 px-3 min-h-[44px] text-left hover:bg-muted/40 transition-colors">
                           <span className={cn("h-4 w-4 rounded border flex items-center justify-center shrink-0", on ? "bg-primary border-primary" : "border-muted-foreground/40")}>
                             {on && <Check className="h-3 w-3 text-primary-foreground" />}
                           </span>
@@ -608,13 +610,22 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
    Parceiro: clientes que atende (nenhum = todos) e a ficha do Caixa >
    Terceiros. Colaborador: módulos, quais clientes e as chaves de confiança.
    ═══════════════════════════════════════════════════════════════════════════ */
-function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
+function EditarPessoa({ m, clients, comoGerente, managerId, semAssento, ficha, aoFechar }: {
   m: TeamMember;
   clients: CrmClient[];
   comoGerente: boolean;
+  /** Conta em que a gerente está mexendo (null = a própria). */
+  managerId: string | null;
+  /** Todos os assentos de colaborador já estão em uso. */
+  semAssento: boolean;
   ficha: Terceiro | null;
   aoFechar: () => void;
 }) {
+  const reenviar = useReenviarConvite();
+  /* Quem gerencia a equipe só passa adiante o que tem (29/12/2026, segurança;
+     o banco confere igual na migration 20261229000750). A dona pode tudo. */
+  const { data: meusAcessos } = useMyTeamPermissions(comoGerente ? managerId : null);
+  const possoDar = (code: string) => !comoGerente || !!meusAcessos?.has(code);
   const setStatus = useUpdateMemberStatus();
   const removeMember = useRemoveMember();
   const setModule = useSetMemberModule();
@@ -654,6 +665,7 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
 
   const chave = (code: string, titulo: string, desc: string, aviso?: string | null) => {
     const on = enabled.has(code);
+    const travada = !on && !possoDar(code);
     return (
       <div key={code} className="py-2">
         <label className="flex items-center justify-between gap-4 min-h-[44px] cursor-pointer">
@@ -661,36 +673,42 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
             <span className="block text-[0.8125rem] font-body font-semibold text-foreground">{titulo}</span>
             <span className="block text-[0.75rem] font-body text-muted-foreground leading-relaxed">{desc}</span>
           </span>
-          <input type="checkbox" checked={on} disabled={setModule.isPending}
-            onChange={() => setModule.mutate({ memberRowId: m.id, moduleCode: code, enabled: !on })}
+          {/* A chave nasce com o MESMO recorte de clientes da pessoa (29/12/2026).
+              Antes nascia como "todos os clientes": ligar o cofre ou a produção
+              numa colaboradora restrita a dois clientes abria a carteira inteira
+              pra ela, porque o banco aceita qualquer linha com "todos". */}
+          <input type="checkbox" checked={on} disabled={setModule.isPending || travada}
+            onChange={() => setModule.mutate({ memberRowId: m.id, moduleCode: code, enabled: !on,
+              allClients: !escopoAtual, clientIds: escopoAtual?.client_ids ?? [] })}
             className="h-5 w-5 shrink-0 accent-[hsl(var(--primary))]" />
         </label>
+        {travada && <p className="mt-1 text-[0.75rem] font-body text-muted-foreground">Só quem tem esta chave consegue ligar pra outra pessoa.</p>}
         {on && aviso && <p className="mt-1 text-[0.75rem] font-body text-amber-700 dark:text-amber-400">{aviso}</p>}
       </div>
     );
   };
 
   const secao = "py-4 border-b border-border/60 last:border-b-0";
-  const titSecao = "text-[0.65625rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-2";
+  const titSecao = "text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground mb-2";
 
   return (
     <div className="pb-4">
-      <SheetHeader className="text-left pb-4 border-b border-border/60">
+      <DialogHeader className="text-left pb-4 pr-8 border-b border-border/60">
         <div className="flex items-center gap-3">
           <div className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full font-display font-bold",
             papelParc ? "bg-violet-100 text-violet-700" : "bg-primary/10 text-primary")}>
             {(m.name || m.email || "?").charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <SheetTitle className="text-base truncate">{m.name || m.email || "(sem nome)"}</SheetTitle>
-            <SheetDescription className="text-[0.75rem] truncate">{[m.email, papelParc].filter(Boolean).join(" · ")}</SheetDescription>
+            <DialogTitle className="text-base truncate">{m.name || m.email || "(sem nome)"}</DialogTitle>
+            <DialogDescription className="text-[0.75rem] truncate">{[m.email, papelParc].filter(Boolean).join(" · ")}</DialogDescription>
           </div>
-          <span className={cn("text-[0.625rem] font-body font-bold px-2.5 py-1 rounded-full shrink-0",
+          <span className={cn("text-[0.6875rem] font-body font-bold px-2.5 py-1 rounded-full shrink-0",
             papelParc ? "bg-violet-100 text-violet-700" : "bg-primary/10 text-primary")}>
             {papelParc ? "Parceiro" : "Colaborador"}
           </span>
         </div>
-      </SheetHeader>
+      </DialogHeader>
 
       {papelParc ? (
         <>
@@ -704,7 +722,7 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
                   const on = parcSel.has(c.id);
                   return (
                     <button key={c.id} type="button" onClick={() => toggleParc(c.id)} aria-pressed={on}
-                      className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-body font-semibold transition-colors min-h-[34px]",
+                      className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-body font-semibold transition-colors min-h-[44px]",
                         on ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/40")}>
                       <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: c.color || "#9CA3AF" }} />
                       {c.name}
@@ -729,19 +747,19 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
                     <label className="block">
                       <span className="text-[0.6875rem] font-body text-muted-foreground">Fechamento</span>
                       <select value={fechamento} onChange={(e) => setFechamento(e.target.value as Fechamento)}
-                        className="mt-1 w-full h-10 rounded-xl border border-input bg-card px-3 text-sm">
+                        className="mt-1 w-full h-11 rounded-xl border border-input bg-card px-3 text-sm">
                         {FECHAMENTOS.map((f) => <option key={f} value={f}>{ROTULO_FECHAMENTO[f]}</option>)}
                       </select>
                     </label>
                     <label className="block">
                       <span className="text-[0.6875rem] font-body text-muted-foreground">Forma de pagamento</span>
-                      <Input value={pagamento} onChange={(e) => setPagamento(e.target.value)} placeholder="Ex.: Pix no celular" className="mt-1 h-10 rounded-xl bg-card" />
+                      <Input value={pagamento} onChange={(e) => setPagamento(e.target.value)} placeholder="Ex.: Pix no celular" className="mt-1 h-11 rounded-xl bg-card" />
                     </label>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <p className="text-[0.71875rem] font-body text-muted-foreground">É a mesma ficha do Caixa &gt; Terceiros. Mudou aqui, muda lá.</p>
                     {mudouFicha && (
-                      <Button size="sm" className="rounded-xl shrink-0" disabled={salvarFicha.isPending}
+                      <Button size="sm" className="rounded-xl shrink-0 min-h-[44px]" disabled={salvarFicha.isPending}
                         onClick={() => salvarFicha.mutate({ terceiro_id: ficha.terceiro_id, member_id: m.member_id, fechamento, pagamento: pagamento.trim() },
                           { onSuccess: () => toast.success("Pagamento salvo.") })}>
                         {salvarFicha.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}
@@ -777,9 +795,9 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
                     <span className="text-[0.78125rem] font-body font-semibold text-foreground">{mod.label}</span>
                     <div className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1">
                       {([["nenhum", "Sem acesso"], ["ver", "Ver"], ["editar", "Editar"], ["total", "Total"]] as const).map(([v, l]) => (
-                        <button key={v} type="button" disabled={setModule.isPending} onClick={() => escolher(v)}
+                        <button key={v} type="button" disabled={setModule.isPending || (v !== "nenhum" && !possoDar(mod.code))} onClick={() => escolher(v)}
                           aria-pressed={atual === v}
-                          className={cn("rounded-lg py-1.5 text-[0.71875rem] font-body font-bold transition-colors",
+                          className={cn("rounded-lg min-h-[44px] text-[0.75rem] font-body font-bold transition-colors disabled:opacity-40",
                             atual === v
                               ? v === "total" ? "bg-primary text-primary-foreground" : v === "nenhum" ? "bg-card text-muted-foreground shadow-sm" : "bg-card text-foreground shadow-sm"
                               : "text-muted-foreground hover:text-foreground")}>
@@ -800,11 +818,11 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
             <p className={titSecao}>Quais clientes</p>
             <div className="flex gap-2 mb-2">
               <button type="button" onClick={() => { setModoClientes("all"); gravarEscopo("all", cliSel); }}
-                className={cn("px-3 py-1.5 rounded-lg text-[0.75rem] font-body border transition-colors", modoClientes === "all" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
+                className={cn("px-3 min-h-[44px] rounded-lg text-[0.75rem] font-body border transition-colors", modoClientes === "all" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
                 Todos os clientes
               </button>
               <button type="button" onClick={() => { setModoClientes("some"); gravarEscopo("some", cliSel); }}
-                className={cn("px-3 py-1.5 rounded-lg text-[0.75rem] font-body border transition-colors", modoClientes === "some" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
+                className={cn("px-3 min-h-[44px] rounded-lg text-[0.75rem] font-body border transition-colors", modoClientes === "some" ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-muted-foreground")}>
                 Escolher clientes
               </button>
             </div>
@@ -819,7 +837,7 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
                       return (
                         <button key={c.id} type="button" aria-pressed={on}
                           onClick={() => { const n = new Set(cliSel); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); setCliSel(n); gravarEscopo("some", n); }}
-                          className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-body font-semibold transition-colors min-h-[34px]",
+                          className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-body font-semibold transition-colors min-h-[44px]",
                             on ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/40")}>
                           <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: c.color || "#9CA3AF" }} />
                           {c.name}
@@ -851,13 +869,18 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
       <div className={secao}>
         <p className={titSecao}>Acesso</p>
         <div className="flex gap-2">
-          <button type="button" disabled={setStatus.isPending} onClick={() => paused && setStatus.mutate({ id: m.id, status: "ativo" })}
-            className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[0.75rem] font-body font-semibold border transition-colors min-h-[34px]",
+          <button type="button" disabled={setStatus.isPending} onClick={() => {
+              if (!paused) return;
+              // Reativar colaborador ocupa assento de novo (o banco confere igual).
+              if (!papelParc && semAssento) { toast.error("Sem assento livre pra reativar. Adicione um assento ou pause outra pessoa."); return; }
+              setStatus.mutate({ id: m.id, status: "ativo" });
+            }}
+            className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[0.75rem] font-body font-semibold border transition-colors min-h-[44px]",
               !paused ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-foreground")}>
             <Play className="h-3.5 w-3.5" /> Ativo
           </button>
           <button type="button" disabled={setStatus.isPending} onClick={() => !paused && setStatus.mutate({ id: m.id, status: "pausado" })}
-            className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[0.75rem] font-body font-semibold border transition-colors min-h-[34px]",
+            className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[0.75rem] font-body font-semibold border transition-colors min-h-[44px]",
               paused ? "bg-primary/10 border-primary text-primary" : "bg-card border-border text-foreground")}>
             <Pause className="h-3.5 w-3.5" /> Pausado
           </button>
@@ -865,6 +888,15 @@ function EditarPessoa({ m, clients, comoGerente, ficha, aoFechar }: {
         <p className="mt-2 text-[0.75rem] font-body text-muted-foreground">
           {papelParc ? "Pausado, não recebe card novo." : "Pausado, perde o acesso à conta e o assento fica livre."}
         </p>
+        {/* "NÃO RECEBI O E-MAIL" (Walter, 29/12/2026, pente fino): antes a saída
+            era remover e convidar de novo, perdendo módulos e clientes. */}
+        {m.email && !paused && (
+          <Button variant="outline" className="mt-3 min-h-[44px] rounded-xl" disabled={reenviar.isPending}
+            onClick={() => reenviar.mutate({ email: m.email!, role: m.role, ...(comoGerente && managerId ? { manager_id: managerId } : {}) })}>
+            {reenviar.isPending ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Send className="h-4 w-4 mr-1.5" />}
+            Reenviar o convite por e-mail
+          </Button>
+        )}
       </div>
 
       <div className="pt-4 flex items-center justify-between gap-2">

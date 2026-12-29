@@ -6,7 +6,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { useMeuCodigoParceiro } from "@/hooks/useTeam";
 import { motion } from "framer-motion";
 import {
-  AlarmClock, Briefcase, CalendarClock, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, PenLine,
+  AlarmClock, Briefcase, CalendarClock, Check, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock, PenLine,
   Copy as CopyIcon, ExternalLink, Folder, ImagePlus, Link2, Loader2, MessageCircle, Palette,
   History, MapPin, PauseCircle, Pencil, Play, Plus, RotateCcw, Send, Sparkles, StickyNote, Trash2, X, AlertCircle,
 } from "lucide-react";
@@ -26,6 +26,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Textarea } from "@/components/ui/textarea";
 import { FichaDaMarca } from "@/pages/parceiro/Marcas";
 import { ErroAoCarregar } from "@/components/shared/ErroAoCarregar";
+import { confirmar } from "@/components/shared/Confirm";
+import { foiVista } from "@/lib/caixaMensagens";
+import { useConversasDoParceiro, useVistoPeloOutro } from "@/hooks/useMensagensParceiro";
+import { brlReais } from "@/lib/money";
 import { CamadaDeAlfinetes, segundoBonito } from "@/components/shared/CamadaDeAlfinetes";
 import { GaleriaDePecas } from "@/components/shared/GaleriaDePecas";
 import { BaixarMidiasDoPost } from "@/components/kanban/BaixarMidiasDoPost";
@@ -246,6 +250,21 @@ export default function MinhasDemandas() {
   const fila = useMemo(
     () => (soAgencia ? todas.filter((c) => c.agencia_id === soAgencia) : todas),
     [todas, soAgencia]);
+  /* FILTRO POR SITUAÇÃO E ATALHO DE ENTREGA (Walter, 29/12/2026, revisão da
+     visão do prestador: "caminho rápido, situação à vista"). O resumo do topo
+     continua contando a fila inteira; o filtro recorta só as visões de baixo.
+     `entregarJa` abre o card direto no bloco de entrega. */
+  const [soSituacao, setSoSituacao] = useState<"todas" | "atrasadas" | "hoje" | "aguardando" | "em_producao" | "ajuste">("todas");
+  const [entregarJa, setEntregarJa] = useState(false);
+  const abrirCard = (id: string | null, entregar = false) => { setEntregarJa(entregar); setAberto(id); };
+  /* Falas da agência que ele ainda não leu, por peça (a mesma conta da tela
+     Mensagens). Sem a migration da caixa, o mapa fica vazio e nada aparece. */
+  const { data: caixaDePecas } = useConversasDoParceiro();
+  const naoLidasPorPeca = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of caixaDePecas?.linhas ?? []) if (c.nao_lidas > 0) m.set(c.post_id, c.nao_lidas);
+    return m;
+  }, [caixaDePecas]);
   /* Quem se cadastrou como parceiro por conta própria ainda não tem agência
      nenhuma, e sem papel o quadro nascia sem etapas. O papel do perfil serve
      de base até a primeira agência acoplar (Walter, 09/09/2026). */
@@ -269,7 +288,12 @@ export default function MinhasDemandas() {
     setParams(limpo, { replace: true });
   }, [params, setParams]);
 
-  const grupos = useMemo(() => porDia(fila), [fila]);
+  const filaVisivel = useMemo(() => fila.filter((c) =>
+    soSituacao === "todas" ? true
+      : soSituacao === "atrasadas" ? !!c.prazo_producao && c.prazo_producao < hoje && c.producao_status !== "entregue"
+      : soSituacao === "hoje" ? c.prazo_producao === hoje
+      : c.producao_status === soSituacao), [fila, soSituacao, hoje]);
+  const grupos = useMemo(() => porDia(filaVisivel), [filaVisivel]);
   const venceHoje = fila.filter((c) => c.prazo_producao === hoje).length;
   const fazendo = fila.filter((c) => c.producao_status === "em_producao").length;
   const emAjuste = fila.filter((c) => c.producao_status === "ajuste").length;
@@ -283,6 +307,10 @@ export default function MinhasDemandas() {
   const entregues30 = agencias
     .filter((a) => !soAgencia || a.agencia_id === soAgencia)
     .reduce((t, a) => t + a.entregues_30d, 0);
+  const navigate = useNavigate();
+  const totalAReceber = cachesPorAgencia
+    .filter((c) => !soAgencia || c.manager_id === soAgencia)
+    .reduce((t, c) => t + (Number(c.pendente) || 0), 0);
 
   return (
     <div className="pb-20 md:pb-0">
@@ -369,10 +397,40 @@ export default function MinhasDemandas() {
 
         {/* O SELETOR DE VISÃO: as quatro do mockup aprovado. Pílulas no accent,
             como as abas do resto do app. */}
+        {/* SITUAÇÃO À VISTA (29/12/2026): um toque recorta a fila no que pede
+            atenção. Só aparecem as situações que têm peça. */}
+        {todas.length > 0 && (
+          <div className="-mx-4 mb-3 flex items-center gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden">
+            {([
+              ["todas", "Todas", abertas.length],
+              ["atrasadas", "Atrasadas", atrasadas],
+              ["hoje", "Vence hoje", venceHoje],
+              ["aguardando", "Novas", fila.filter((c) => c.producao_status === "aguardando").length],
+              ["em_producao", "Fazendo", fazendo],
+              ["ajuste", "Em ajuste", emAjuste],
+            ] as const).filter(([k, , n]) => k === "todas" || n > 0 || soSituacao === k).map(([k, r, n]) => (
+              <button key={k} type="button" aria-pressed={soSituacao === k} onClick={() => setSoSituacao(k)}
+                className={cn("inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border px-4 text-[0.8125rem] font-body font-bold transition-colors",
+                  soSituacao === k ? "border-foreground bg-foreground text-background"
+                    : k === "atrasadas" ? "border-red-300 bg-card text-red-700 dark:border-red-500/40 dark:text-red-300"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground")}>
+                {r} <span className="tabular-nums opacity-80">{n}</span>
+              </button>
+            ))}
+            {/* O dinheiro do mês a um toque: soma do que as agências ainda devem. */}
+            {totalAReceber > 0 && (
+              <button type="button" onClick={() => navigate("/socialmidia/caches")}
+                className="ml-auto inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border border-emerald-300 bg-card px-4 text-[0.8125rem] font-body font-bold text-emerald-700 dark:border-emerald-500/40 dark:text-emerald-300">
+                A receber {brlReais(totalAReceber)}
+              </button>
+            )}
+          </div>
+        )}
+
         <div data-tour="pd-visoes" className="inline-flex gap-1 rounded-full border border-border bg-card p-1 mb-4 flex-wrap">
           {([["prazo", "Por prazo"], ["quadro", "Quadro"], ["cliente", "Por cliente"], ["semana", "Semana"], ["mes", "Mês"]] as const).map(([v, r]) => (
-            <button key={v} type="button" onClick={() => setVisao(v)}
-              className={cn("px-4 py-1.5 rounded-full text-[0.8125rem] font-display font-semibold transition-colors",
+            <button key={v} type="button" onClick={() => setVisao(v)} aria-pressed={visao === v}
+              className={cn("min-h-[44px] px-4 py-1.5 rounded-full text-[0.8125rem] font-display font-semibold transition-colors",
                 visao === v ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
               {r}
             </button>
@@ -396,13 +454,18 @@ export default function MinhasDemandas() {
         ) : todas.length === 0 ? (
           <ComeceAqui />
         ) : visao === "semana" ? (
-          <SemanaDoParceiro fila={fila} hoje={hoje} aoAbrir={setAberto} />
+          <SemanaDoParceiro fila={filaVisivel} hoje={hoje} aoAbrir={abrirCard} />
         ) : visao === "quadro" ? (
-          <QuadroDoParceiro fila={fila} hoje={hoje} aoAbrir={setAberto} papel={agencias[0]?.meu_papel ?? papelDoPerfil} />
+          <QuadroDoParceiro fila={filaVisivel} hoje={hoje} aoAbrir={abrirCard} papel={agencias[0]?.meu_papel ?? papelDoPerfil} />
         ) : visao === "cliente" ? (
-          <PorClienteDoParceiro fila={fila} hoje={hoje} aoAbrir={setAberto} />
+          <PorClienteDoParceiro fila={filaVisivel} hoje={hoje} aoAbrir={abrirCard} />
         ) : visao === "mes" ? (
-          <MesDoParceiro fila={fila} hoje={hoje} aoAbrir={setAberto} />
+          <MesDoParceiro fila={filaVisivel} hoje={hoje} aoAbrir={abrirCard} />
+        ) : filaVisivel.length === 0 ? (
+          <div className="rounded-[22px] border border-dashed border-border bg-card px-5 py-10 text-center">
+            <p className="text-[0.875rem] font-body font-semibold">Nenhuma peça nessa situação</p>
+            <Button variant="outline" className="mt-3 h-11 rounded-2xl" onClick={() => setSoSituacao("todas")}>Ver todas</Button>
+          </div>
         ) : (
           grupos.map(([chave, cards]) => {
             const r = rotuloDoDia(chave, hoje);
@@ -420,9 +483,10 @@ export default function MinhasDemandas() {
                 </div>
                 <Card className="rounded-2xl border-border overflow-hidden divide-y divide-border">
                   {cards.map((c) => (
-                    <button key={c.post_id} onClick={() => setAberto(c.post_id)}
-                      className={cn("w-full flex items-center gap-3.5 px-4 py-3.5 text-left transition-colors",
-                        c.urgente ? "bg-red-50 hover:bg-red-100/70" : "hover:bg-muted/40")}>
+                    <div key={c.post_id} className={cn("flex items-center gap-2 pr-3 transition-colors",
+                      c.urgente ? "bg-red-50 hover:bg-red-100/70 dark:bg-red-500/10" : "hover:bg-muted/40")}>
+                    <button type="button" onClick={() => abrirCard(c.post_id)}
+                      className="min-w-0 flex-1 flex items-center gap-3.5 pl-4 py-3.5 text-left">
                       <span className="w-11 h-11 rounded-xl grid place-items-center text-white font-display font-bold shrink-0 overflow-hidden"
                         style={{ background: c.cliente_cor || "#7C90F0" }}>
                         {c.cliente_logo
@@ -440,7 +504,13 @@ export default function MinhasDemandas() {
                           {c.publica_em && <span className="text-[0.75rem] font-body text-muted-foreground">publica {dataBR(c.publica_em)}</span>}
                           {c.cache != null && c.cache > 0 && (
                             <span className="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-800">
-                              R$ {c.cache.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                              {brlReais(c.cache)}
+                            </span>
+                          )}
+                          {naoLidasPorPeca.has(c.post_id) && (
+                            <span className="inline-flex items-center gap-1 text-[0.6875rem] font-bold px-2 py-0.5 rounded-full bg-primary text-primary-foreground"
+                              aria-label={`${naoLidasPorPeca.get(c.post_id)} mensagem não lida da agência`}>
+                              <MessageCircle className="h-3 w-3" /> {naoLidasPorPeca.get(c.post_id)}
                             </span>
                           )}
                           {c.prazo_status === "proposto" && (
@@ -451,8 +521,18 @@ export default function MinhasDemandas() {
                           )}
                         </span>
                       </span>
-                      <EstadoPill s={c.producao_status} />
+                      <span className="sm:hidden"><EstadoPill s={c.producao_status} /></span>
                     </button>
+                      <span className="max-sm:hidden"><EstadoPill s={c.producao_status} /></span>
+                      {/* ENTREGAR DA LISTA (29/12/2026): quem já está fazendo ou
+                          ajustando cai direto no bloco de entrega do card. */}
+                      {(c.producao_status === "em_producao" || c.producao_status === "ajuste") && (
+                        <Button size="sm" className="h-11 shrink-0 rounded-2xl bg-green-600 px-3.5 text-white hover:bg-green-700"
+                          aria-label={`Entregar ${c.titulo || "esta peça"}`} onClick={() => abrirCard(c.post_id, true)}>
+                          <Check className="h-4 w-4 sm:mr-1" /> <span className="max-sm:sr-only">Entregar</span>
+                        </Button>
+                      )}
+                    </div>
                   ))}
                 </Card>
               </section>
@@ -463,7 +543,7 @@ export default function MinhasDemandas() {
 
       </motion.div>
 
-      <CardAbertoDialog postId={aberto} aoFechar={() => setAberto(null)} />
+      <CardAbertoDialog postId={aberto} aoFechar={() => abrirCard(null)} jaEntregando={entregarJa} />
     </div>
   );
 }
@@ -1401,7 +1481,10 @@ function FalaFormatada({ texto, meu }: { texto: string; meu: boolean }) {
   );
 }
 
-export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, anexando, aoMandarImagem, aoLimparTexto, quem, className, titulo, rodape, colunaUnica, aoApagar }: {
+export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, anexando, aoMandarImagem, aoLimparTexto, quem, className, titulo, rodape, colunaUnica, aoApagar, vistoAte }: {
+  /** Até quando o outro lado leu (Walter, 29/12/2026: conversa no padrão do
+   *  Criakut). Com isto, a minha última fala lida ganha "visto". */
+  vistoAte?: string | null;
   /** Apaga uma fala SUA (Gabriela, 30/11/2026). Sem isto, a lixeira não aparece. */
   aoApagar?: (id: string) => void;
   cor: string;
@@ -1473,7 +1556,7 @@ export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, 
             Nada combinado por aqui ainda. O que for escrito neste chat fica no card,
             some do WhatsApp nunca mais.
           </p>
-        ) : mensagens.map((cm) => {
+        ) : mensagens.map((cm, i) => {
           /* O cliente escreve com vários papéis (client, cliente,
              cliente_externo, cliente_externo_aprovacao). Todos contêm
              "client"; sem isso a fala dele saía rotulada como social mídia
@@ -1487,6 +1570,8 @@ export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, 
             : daAgencia ? (quem?.nomeAgencia?.split(" ")[0] || "social mídia")
             : (quem?.nomeParceiro?.split(" ")[0] || "parceiro");
           const corDoOutro = !meu && daAgencia ? quem?.corAgencia : null;
+          // "visto" só na minha última fala, como no WhatsApp e no Telegram.
+          const minhaUltima = meu && !mensagens.slice(i + 1).some((x) => x.papel === meuPapel);
           return (
             <div key={cm.id} className={cn("flex flex-col", meu ? "items-end" : "items-start")}>
               <span className={cn("text-[0.6875rem] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full mb-1",
@@ -1506,10 +1591,15 @@ export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, 
               </div>
               <span className="text-[0.6875rem] font-body text-muted-foreground mt-0.5 px-1 inline-flex items-center gap-1.5">
                 {new Date(cm.em).toLocaleDateString("pt-BR")} às {new Date(cm.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                {minhaUltima && foiVista(cm.em, vistoAte) && (
+                  <span className="inline-flex items-center gap-0.5 font-semibold" style={{ color: cor }}><CheckCheck className="h-3.5 w-3.5" /> visto</span>
+                )}
                 {meu && aoApagar && (
+                  /* Alvo de toque de 44px (regra do celular) com o ícone pequeno
+                     dentro, e a confirmação no popup do Cria em vez do nativo. */
                   <button type="button" aria-label="Apagar esta mensagem" title="Apagar esta mensagem"
-                    onClick={() => { if (window.confirm("Apagar esta mensagem? Ela some pros dois lados.")) aoApagar(cm.id); }}
-                    className="grid h-6 w-6 place-items-center rounded-full text-muted-foreground hover:text-red-600 hover:bg-red-50">
+                    onClick={async () => { if (await confirmar({ titulo: "Apagar esta mensagem?", descricao: "Ela some pros dois lados.", acao: "Apagar", destrutivo: true })) aoApagar(cm.id); }}
+                    className="-my-2.5 grid h-11 w-11 place-items-center rounded-full text-muted-foreground hover:text-red-600">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -1534,8 +1624,8 @@ export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, 
           }} />
         <div className="flex items-end gap-1 rounded-2xl border border-border bg-background px-1.5 py-1.5 focus-within:border-primary/50 transition-colors">
           <button type="button" onClick={() => inputImagem.current?.click()} disabled={anexando}
-            title="Mandar uma imagem (fica anexada ao card também)"
-            className="shrink-0 grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-50">
+            title="Mandar uma imagem (fica anexada ao card também)" aria-label="Mandar uma imagem"
+            className="shrink-0 grid h-11 w-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-50">
             {anexando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-[18px] w-[18px]" />}
           </button>
           <textarea ref={campo} value={texto} onChange={(e) => setTexto(e.target.value)} rows={1}
@@ -1544,10 +1634,10 @@ export function ChatDoCard({ cor, mensagens, texto, setTexto, enviar, enviando, 
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void mandar(); }
             }}
             placeholder="Escreva uma mensagem"
-            className="flex-1 min-w-0 resize-none bg-transparent border-0 outline-none text-[0.84375rem] font-body leading-relaxed py-1.5 max-h-[92px] placeholder:text-muted-foreground/70" />
+            className="flex-1 min-w-0 resize-none bg-transparent border-0 outline-none text-base sm:text-[0.84375rem] font-body leading-relaxed py-2.5 max-h-[92px] placeholder:text-muted-foreground/70" />
           <button type="button" onClick={() => void mandar()} disabled={!texto.trim() || enviando}
             aria-label="Enviar" style={{ backgroundColor: cor }}
-            className="shrink-0 grid h-8 w-8 place-items-center rounded-full text-white transition-opacity disabled:opacity-30">
+            className="shrink-0 grid h-11 w-11 place-items-center rounded-full text-white transition-opacity disabled:opacity-30">
             {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-[15px] w-[15px]" />}
           </button>
         </div>
@@ -1813,9 +1903,11 @@ function MarcaNoCard({ m, cor, agencia, aoEditar, aoCopiar }: {
    entrega, checklist pessoal, topar prazo) e entra o botao "Ir ate o post",
    que leva pro editor no cliente.
    ═══════════════════════════════════════════════════════════════════════════ */
-export function CardAbertoDialog({ postId, aoFechar, agencia }: {
+export function CardAbertoDialog({ postId, aoFechar, agencia, jaEntregando }: {
   postId: string | null;
   aoFechar: () => void;
+  /** Abre já no bloco de entrega (atalho "Entregar" da lista, 29/12/2026). */
+  jaEntregando?: boolean;
   /** Presente = a social midia esta olhando, nao o parceiro. */
   agencia?: { irAoPost: () => void; nomeDoParceiro?: string | null; crmClientId?: string | null;
     /** "Eu resolvo": tira da revisão sem sair da tela (27/10/2026). Sem ele, cai no irAoPost. */
@@ -1847,10 +1939,13 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
      que ela acabou de ler aqui. Refaz quando chega fala nova com o card aberto. */
   const marcarLida = useMarcarConversaLida();
   const qtdFalas = card?.comentarios?.length ?? 0;
+  /* O PRESTADOR TAMBÉM CARIMBA (Walter, 29/12/2026): a caixa de Mensagens dele
+     conta o que não leu pelo mesmo carimbo. Antes só a agência marcava. */
   useEffect(() => {
-    if (agencia && postId) marcarLida.mutate(postId);
+    if (postId && card) marcarLida.mutate(postId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agencia ? postId : null, qtdFalas]);
+  }, [postId, !!card, qtdFalas]);
+  const { data: vistoAte = null } = useVistoPeloOutro(postId, qtdFalas);
   const proporPrazo = useProporPrazo();
   const resolverPrazo = useResolverPrazoSugerido();
   // A cor que EU (parceiro) dei a esta agência. No modo agência não se aplica.
@@ -1975,7 +2070,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
      zera tudo. */
   useEffect(() => {
     setTexto(""); setPropondo(false); setDataProposta(""); setMotivoProposta("");
-    setEntregando(false); setLinkEntrega(""); setLinkPrevia("");
+    setEntregando(!!jaEntregando && !!postId); setLinkEntrega(""); setLinkPrevia("");
     setFichaAberta(null); setPrazoAberto(false); setVendoHistorico(false); setNovoItem("");
     setPausandoCard(false); setMotivoPausaCard("");
   }, [postId]);
@@ -2570,8 +2665,9 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                               {podeTirar && (
                                 <button type="button" aria-label={`Remover ${m.nome ?? "arquivo"}`} title="Remover este arquivo"
                                   disabled={remover.isPending}
-                                  onClick={() => {
-                                    if (window.confirm(`Remover "${m.nome ?? "este arquivo"}" da peça? Some pra social mídia também.`)) remover.mutate(m.url as string);
+                                  onClick={async () => {
+                                    // Popup do Cria no lugar do confirm nativo (29/12/2026).
+                                    if (await confirmar({ titulo: `Remover "${m.nome ?? "este arquivo"}" da peça?`, descricao: "Some pra social mídia também.", acao: "Remover", destrutivo: true })) remover.mutate(m.url as string);
                                   }}
                                   className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-white shadow hover:bg-red-600 transition-colors disabled:opacity-50">
                                   {remover.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3.5 w-3.5" strokeWidth={2.5} />}
@@ -2932,6 +3028,7 @@ export function CardAbertoDialog({ postId, aoFechar, agencia }: {
                   ações moram na faixa de cima; o corpo fica só conteúdo + conversa. */}
               {/* CONVERSA: coluna da DIREITA e chat de verdade. */}
               <ChatDoCard cor={card.marca.cor || "#4B3FA8"} mensagens={card.comentarios}
+                vistoAte={vistoAte}
                 aoApagar={(id) => apagarMensagem.mutate(id)}
                 texto={texto} setTexto={setTexto} enviar={enviar}
                 enviando={agencia ? conversaAgencia.enviar.isPending : comentar.isPending}
