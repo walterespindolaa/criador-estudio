@@ -363,18 +363,20 @@ function Rodape({ d, marca, aoClicar, comSelo }: { d: DadosBloco; marca: MarcaSi
           <p className="font-display font-extrabold text-[15px] tracking-tight">{txt(d, "titulo") || marca.nome}</p>
           {txt(d, "assinatura") && <p className="text-[13px] opacity-70 leading-[1.55] mt-1.5 whitespace-pre-line">{txt(d, "assinatura")}</p>}
         </div>
+        {/* Walter, 29/12/2026: telefone, e-mail, endereço e Instagram tinham 28px de
+            altura no celular (medido em 390px); agora cada um tem 44px de toque. */}
         {(tel || mail) && (
           <div className="space-y-px">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] opacity-55 mb-1.5">Fale comigo</p>
             {tel && (
               <a href={linkWhatsapp(tel)} target="_blank" rel="noopener noreferrer" onClick={aoClicar}
-                className="flex items-center gap-2.5 text-[13.5px] opacity-85 py-1 -mx-1 px-1 rounded-lg hover:opacity-100 hover:bg-white/5 transition-colors">
+                className="flex items-center gap-2.5 text-[13.5px] opacity-85 py-1 min-h-[44px] -mx-1 px-1 rounded-lg hover:opacity-100 hover:bg-white/5 transition-colors">
                 <Phone className="h-3.5 w-3.5 shrink-0 opacity-70" /> {tel}
               </a>
             )}
             {mail && (
               <a href={`mailto:${mail}`} onClick={aoClicar}
-                className="flex items-center gap-2.5 text-[13.5px] opacity-85 py-1 -mx-1 px-1 rounded-lg break-all hover:opacity-100 hover:bg-white/5 transition-colors">
+                className="flex items-center gap-2.5 text-[13.5px] opacity-85 py-1 min-h-[44px] -mx-1 px-1 rounded-lg break-all hover:opacity-100 hover:bg-white/5 transition-colors">
                 <Mail className="h-3.5 w-3.5 shrink-0 opacity-70" /> {mail}
               </a>
             )}
@@ -387,7 +389,7 @@ function Rodape({ d, marca, aoClicar, comSelo }: { d: DadosBloco; marca: MarcaSi
                  traçar rota, não decorar a rua. */
               <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(end)}`}
                 target="_blank" rel="noopener noreferrer" onClick={aoClicar}
-                className="flex items-start gap-2.5 text-[13.5px] opacity-85 py-1 -mx-1 px-1 rounded-lg hover:opacity-100 hover:bg-white/5 transition-colors">
+                className="flex items-start gap-2.5 text-[13.5px] opacity-85 py-1 min-h-[44px] -mx-1 px-1 rounded-lg hover:opacity-100 hover:bg-white/5 transition-colors">
                 <MapPin className="h-3.5 w-3.5 shrink-0 mt-[3px] opacity-70" />
                 <span className="whitespace-pre-line">{end}</span>
               </a>
@@ -396,7 +398,7 @@ function Rodape({ d, marca, aoClicar, comSelo }: { d: DadosBloco; marca: MarcaSi
               /* Com o ícone, o @ se lê como Instagram de longe. Sem ele era só
                  uma palavra solta com arroba na frente. */
               <a href={`https://instagram.com/${encodeURIComponent(ig.replace(/^@/, ""))}`} target="_blank" rel="noopener noreferrer" onClick={aoClicar}
-                className="flex items-center gap-2.5 text-[13.5px] opacity-85 py-1 -mx-1 px-1 rounded-lg hover:opacity-100 hover:bg-white/5 transition-colors">
+                className="flex items-center gap-2.5 text-[13.5px] opacity-85 py-1 min-h-[44px] -mx-1 px-1 rounded-lg hover:opacity-100 hover:bg-white/5 transition-colors">
                 <Instagram className="h-3.5 w-3.5 shrink-0 opacity-70" /> @{ig.replace(/^@/, "")}
               </a>
             )}
@@ -412,7 +414,7 @@ function Rodape({ d, marca, aoClicar, comSelo }: { d: DadosBloco; marca: MarcaSi
         <div className="mx-auto max-w-5xl mt-4">
           <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(end)}`}
             target="_blank" rel="noopener noreferrer" onClick={aoClicar}
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-body font-semibold opacity-70 hover:opacity-100 underline underline-offset-4 decoration-white/25 transition-opacity">
+            className="inline-flex items-center gap-1.5 min-h-[44px] text-[12.5px] font-body font-semibold opacity-70 hover:opacity-100 underline underline-offset-4 decoration-white/25 transition-opacity">
             <MapPin className="h-3.5 w-3.5" /> Ver no mapa
           </a>
         </div>

@@ -26,9 +26,11 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { TEXTOS_DE_EXEMPLO } from "./textosExemplo";
+import { RESERVADOS } from "./bioSlug";
 
 /* ── O que a RPC get_bio_previa devolve ── */
 type Bloco = { kind?: unknown; data?: unknown };
+
 export type DadosPreviaBio = {
   slug?: string | null;
   origem?: string | null;
@@ -69,15 +71,9 @@ export type PreviaBio =
 /* ── ROTA ── */
 
 /** Primeiro trecho do caminho que nunca é bio (rotas do app e arquivos).
- *  A mesma lista está no banco (bio_slug_reservado), que recusa esses nomes
- *  como endereço de bio: sem isso, criaclub.bio/login abriria o login. */
-export const RESERVADOS = new Set([
-  "app", "api", "auth", "login", "signup", "cadastrar", "entrar", "onboarding", "obrigado", "termos",
-  "privacidade", "excluir-dados", "reset-password", "socialmidia", "parceiro", "parceiros", "admin",
-  "aprovar", "materiais", "roteiros", "cronograma", "proposta", "agendar", "cadastro", "acessos",
-  "conectar", "p", "assets", "fonts", "icons", "favicon.ico", "manifest.webmanifest", "sw.js",
-  "robots.txt", "sitemap.xml", "bio", "ativar", "comecar-agencia",
-]);
+ *  A lista mora em bioSlug.ts (Walter, 29/12/2026: uma lista só, a mesma do
+ *  banco em bio_slug_reservado): sem isso, criaclub.bio/login abriria o login. */
+export { RESERVADOS };
 
 const SLUG = /^[a-z0-9][a-z0-9._-]{1,59}$/i;
 
@@ -102,7 +98,9 @@ const ehMarcador = (t: string) => /\[[^\]]*\]/.test(t) || /^\s*0{2,}\s*[a-z%]*\s
 export function texto(v: unknown, max: number): string | null {
   if (typeof v !== "string") return null;
   if (TEXTOS_DE_EXEMPLO.has(v.trim())) return null;
-  const t = v.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  // Walter, 29/12/2026: a bio aceita **negrito** e __sublinhado__ (richText.ts)
+  // e os asteriscos apareciam crus na prévia do WhatsApp ("CEO **@fulano**").
+  const t = v.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\*\*|__/g, "").replace(/\s+/g, " ").trim();
   if (!t || ehMarcador(t) || TEXTOS_DE_EXEMPLO.has(t)) return null;
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 }

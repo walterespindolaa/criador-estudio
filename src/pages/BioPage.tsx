@@ -960,7 +960,9 @@ const ConteudoDaBio = () => {
                   <div className="flex items-center gap-2 mt-3.5">
                     {activeSocials.map((f) => {
                       const handle = settings.socialLinks[f.key];
-                      const href = f.urlBuilder(handle);
+                      // Walter, 29/12/2026: mesma checagem do outro modelo (só http/https vira link).
+                      const href = sanitizeUrl(f.urlBuilder(handle));
+                      if (!href) return null;
                       return (
                         <a key={f.key} href={href} target="_blank" rel="noopener noreferrer" aria-label={f.label}
                           className="w-10 h-10 grid place-items-center rounded-xl hover:scale-110 transition-transform"

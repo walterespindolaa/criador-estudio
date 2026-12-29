@@ -32,7 +32,7 @@ import {
   Check,
   X,
   Crop,
-  Eye, Link2 } from "lucide-react";
+  Eye, Link2, Share2 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
 import { dentroDoAppDeLoja } from "@/lib/salvarArquivo";
@@ -64,7 +64,8 @@ import { BlocoPublico } from "@/components/bio/BlocoPublico";
 import { FormularioDePrevia } from "@/components/bio/FormParceria";
 import { EmPreviaContext } from "@/components/bio/SiteLoja";
 import { lerSocial, type SocialPublico } from "@/lib/bioCriadora";
-import { RESERVADOS } from "@/lib/previa-bio";
+import { avisoDoSlug, erroDeSlugDoBanco, normalizarSlug, problemaDoSlug } from "@/lib/bioSlug";
+import { compressImage } from "@/lib/image-compress";
 import { corAutoDoTitulo, corDeDestaque, corSobre, nomeDaMarcaSite } from "@/lib/bioBlocks";
 import type { BioBloco, EstiloBio } from "@/lib/bioBlocks";
 import { supabase } from "@/integrations/supabase/client";
@@ -741,14 +742,9 @@ function FotoDoPerfil({ avatar, inicial, temPropria, uploading, aoRecortar, aoRe
   );
 }
 
-function normalizeSlug(input: string): string {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9-_]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
-}
+// Walter, 29/12/2026: a regra do endereço saiu daqui pra src/lib/bioSlug.ts
+// (testada, a mesma do banco). Agora também tira acento: "joão" vira "joao".
+const normalizeSlug = normalizarSlug;
 
 function getInitial(name?: string | null): string {
   return name?.trim().charAt(0).toUpperCase() || "C";
@@ -1024,7 +1020,7 @@ const LinkInBio = () => {
   const isSavingAppearance = isOwnAccount ? updateProfile.isPending : savingAppearance;
 
   const [slug, setSlug] = useState("");
-  const [slugStatus, setSlugStatus] = useState<"idle" | "checking" | "available" | "taken" | "reservado">("idle");
+  const [slugStatus, setSlugStatus] = useState<"idle" | "checking" | "available" | "taken" | "reservado" | "invalido">("idle");
   const [settings, setSettings] = useState<BioSettings>(DEFAULT_SETTINGS);
   // "Seu negócio" só existe no Site: trocou pro Clássico parado nele, volta pro Conteúdo.
   useEffect(() => { if (settings.layout !== "vitrine" && aba === "negocio") setAba("conteudo"); }, [settings.layout, aba]);
@@ -1074,11 +1070,17 @@ const LinkInBio = () => {
   useEffect(() => {
     const clean = normalizeSlug(slug);
     if (!clean) { setSlugStatus("idle"); return; }
-    // Nome de rota do app (login, app, signup...): o banco recusa, e avisar
-    // aqui poupa a pessoa de descobrir só na hora de salvar.
-    if (RESERVADOS.has(clean)) { setSlugStatus("reservado"); return; }
-    const current = normalizeSlug(profile?.bio_slug ?? "");
+    // Walter, 29/12/2026: o endereço que já é da pessoa vem ANTES das regras.
+    // A lista de nomes do sistema cresceu, e quem já tinha um deles não pode
+    // ficar sem conseguir salvar a própria página (o banco também só confere
+    // quando o endereço muda).
+    const current = (profile?.bio_slug ?? "").trim().toLowerCase();
     if (clean === current) { setSlugStatus("available"); return; }
+    // Nome de rota do app ou de marca (login, suporte, cria...) e formato: o
+    // banco recusa, e avisar aqui poupa descobrir só na hora de salvar.
+    const problema = problemaDoSlug(clean);
+    if (problema === "reservado") { setSlugStatus("reservado"); return; }
+    if (problema) { setSlugStatus("invalido"); return; }
     setSlugStatus("checking");
     const handle = setTimeout(async () => {
       try {
@@ -1124,7 +1126,13 @@ const LinkInBio = () => {
     [sortedLinks]
   );
 
-  const publicPath = slug ? `/bio/${slug}` : null;
+  /* Walter, 29/12/2026: Copiar e Abrir usavam o que estava DIGITADO no campo,
+     ainda sem salvar e sem limpar. Quem digitava "Meu Nome" e tocava em
+     Copiar colava na bio do Instagram um endereço que não existe. Agora o
+     link é sempre o que está salvo e no ar. */
+  const slugNoAr = (profile?.bio_slug ?? "").trim();
+  const enderecoPendente = !!slugNoAr && !!normalizeSlug(slug) && normalizeSlug(slug) !== slugNoAr.toLowerCase();
+  const publicPath = slugNoAr ? `/bio/${slugNoAr}` : null;
   /* No app de loja o endereço "/bio/..." em aba nova não abria nada: lá vai o
      endereço do site, que o aparelho abre no navegador (pente fino do app,
      29/11/2026). No site e no PWA continua o caminho de sempre. */
@@ -1133,7 +1141,7 @@ const LinkInBio = () => {
      domínio curto, feito pra caber bonito na bio do Instagram. O "Abrir"
      continua no caminho interno (/bio/...), que funciona mesmo enquanto o
      DNS do domínio novo ainda propaga. */
-  const linkCurto = slug ? `https://criaclub.bio/${slug}` : null;
+  const linkCurto = slugNoAr ? `https://criaclub.bio/${slugNoAr}` : null;
 
   const handleAddLink = () =>
     createLink.mutate(
@@ -1198,7 +1206,12 @@ const LinkInBio = () => {
     setAppearanceDirty(true);
   };
 
-  const uploadBioImage = async (file: File, prefix: string): Promise<string | null> => {
+  const uploadBioImage = async (arquivo: File, prefix: string): Promise<string | null> => {
+    /* Walter, 29/12/2026: a foto subia crua (avatar de 2770px e 550 KB aparecendo
+       em 122px na página pública). JPEG passa pelo redutor (1920px) antes de
+       subir; PNG e GIF ficam como estão pra não perder fundo transparente nem
+       animação. O limite de tamanho vale pro arquivo já reduzido. */
+    const file = arquivo.type === "image/jpeg" ? await compressImage(arquivo) : arquivo;
     const validation = validateUpload(file, "bioMedia");
     if (!validation.ok) { toast.error(validation.reason); return null; }
     // A pasta é a de quem está logado, e não a do dono da página: a policy do
@@ -1259,16 +1272,14 @@ const LinkInBio = () => {
 
   const handleSaveAppearance = async () => {
     const cleanSlug = normalizeSlug(slug);
-    if (!cleanSlug) {
-      toast.error("Escolha um nome para o seu link público.");
+    const enderecoMudou = cleanSlug !== (profile?.bio_slug ?? "").trim().toLowerCase();
+    const problema = enderecoMudou ? problemaDoSlug(cleanSlug) : (cleanSlug ? null : "vazio" as const);
+    if (problema) {
+      toast.error(avisoDoSlug(problema));
       return;
     }
-    if (slugStatus === "taken") {
+    if (enderecoMudou && slugStatus === "taken") {
       toast.error("Esse nome de link já está em uso. Escolha outro.");
-      return;
-    }
-    if (slugStatus === "reservado" || RESERVADOS.has(cleanSlug)) {
-      toast.error("Esse nome é de uma página do sistema. Escolha outro.");
       return;
     }
     try {
@@ -1308,11 +1319,9 @@ const LinkInBio = () => {
       toast.success("Aparência salva!");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro ao salvar.";
-      if (msg.toLowerCase().includes("duplicate")) {
-        toast.error("Esse nome de link já está em uso.");
-      } else {
-        toast.error(msg);
-      }
+      // Walter, 29/12/2026: o gatilho do banco responde "endereco_em_uso: nome"
+      // e isso aparecia cru na tela (só "duplicate" era traduzido).
+      toast.error(erroDeSlugDoBanco(msg) ?? msg);
     } finally {
       setSavingAppearance(false);
     }
@@ -1320,9 +1329,35 @@ const LinkInBio = () => {
 
   const handleCopy = async () => {
     if (!linkCurto) return;
-    await navigator.clipboard.writeText(linkCurto);
-    toast.success("Link copiado!");
+    try {
+      await navigator.clipboard.writeText(linkCurto);
+      toast.success("Link copiado!");
+    } catch {
+      // Sem permissão de área de transferência (webview antigo): mostra o
+      // endereço pra pessoa copiar na mão, em vez de falhar calado.
+      toast.message(linkCurto);
+    }
   };
+
+  /* Walter, 29/12/2026: folha de compartilhar do aparelho (WhatsApp, story,
+     AirDrop), como no Linktree e no Beacons. Onde não existe, copia. */
+  const podeCompartilhar = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const handleShare = async () => {
+    if (!linkCurto) return;
+    if (!podeCompartilhar) { await handleCopy(); return; }
+    try {
+      await navigator.share({ title: profile?.name ?? "Meu link", url: linkCurto });
+    } catch { /* fechou a folha sem escolher: nada a fazer */ }
+  };
+
+  /* Walter, 29/12/2026: fechar a aba ou recarregar com aparência não salva
+     perdia tudo sem aviso. O navegador mostra o aviso padrão dele. */
+  useEffect(() => {
+    if (!appearanceDirty) return;
+    const avisar = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [appearanceDirty]);
 
   /** Modelo aplicado: a aparência dele substitui a atual. Estrutura acrescenta,
    *  aparência troca, porque duas cores ao mesmo tempo não existe. */
@@ -1494,7 +1529,7 @@ const LinkInBio = () => {
                 {publicPath && (
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="hidden xl:inline text-[0.6875rem] font-body text-muted-foreground truncate max-w-[210px]">
-                      criaclub.bio/{slug || profile?.bio_slug}
+                      criaclub.bio/{slugNoAr}
                     </span>
                     <Button variant="outline" size="sm" onClick={handleCopy} className="h-8 px-2.5" title="Copiar o endereço">
                       <Copy className="h-3.5 w-3.5" />
@@ -2175,12 +2210,21 @@ const LinkInBio = () => {
                       setAppearanceDirty(true);
                     }}
                     placeholder="seu-nome"
-                    className="h-9 rounded-xl"
+                    className="h-11 rounded-xl"
                     maxLength={40}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    aria-label="Nome do seu link público"
                   />
-                  <Button aria-label="Copiar" variant="outline" size="sm" onClick={handleCopy} disabled={!publicPath}>
-                    <Copy className="h-3.5 w-3.5" />
+                  <Button aria-label="Copiar" variant="outline" size="sm" className="h-11 w-11 shrink-0 p-0" onClick={handleCopy} disabled={!publicPath}>
+                    <Copy className="h-4 w-4" />
                   </Button>
+                  {podeCompartilhar && (
+                    <Button aria-label="Compartilhar" variant="outline" size="sm" className="h-11 w-11 shrink-0 p-0" onClick={handleShare} disabled={!publicPath}>
+                      <Share2 className="h-4 w-4" />
+                    </Button>
+                  )}
                 </div>
                 {/* No topo da tela este botão some no celular, e é justamente no
                     celular que a pessoa quer conferir a página antes de colar
@@ -2204,8 +2248,19 @@ const LinkInBio = () => {
                       <span className="text-destructive flex items-center gap-1"><X className="h-3 w-3" /> já está em uso, escolha outro</span>
                     )}
                     {slugStatus === "reservado" && (
-                      <span className="text-destructive flex items-center gap-1"><X className="h-3 w-3" /> esse nome é de uma página do sistema, escolha outro</span>
+                      <span className="text-destructive flex items-center gap-1"><X className="h-3 w-3" /> esse nome é do sistema ou de uma marca, escolha outro</span>
                     )}
+                    {slugStatus === "invalido" && (
+                      <span className="text-destructive flex items-center gap-1"><X className="h-3 w-3" /> use pelo menos 2 caracteres: letras, números e hífen</span>
+                    )}
+                  </p>
+                )}
+                {/* Walter, 29/12/2026: trocar o endereço solta o antigo na hora.
+                    Quem já colou o link na bio do Instagram precisa saber antes
+                    de salvar, e que Copiar ainda entrega o endereço no ar. */}
+                {enderecoPendente && (slugStatus === "available" || slugStatus === "checking") && (
+                  <p className="mt-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-body text-foreground leading-snug">
+                    Ao salvar, <b>criaclub.bio/{slugNoAr}</b> para de funcionar e fica livre pra outra pessoa. Troque o link na bio do Instagram e onde mais você colou.
                   </p>
                 )}
               </Card>

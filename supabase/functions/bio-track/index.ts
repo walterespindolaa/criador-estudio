@@ -140,7 +140,22 @@ serve(async (req) => {
     // em erro do rate-limit (RPC/DB fora) a gente NÃO conta o evento. Liberar em
     // falha deixaria o contador da bio sem teto justo quando o freio quebrou -
     // exatamente a hora do abuso. Melhor perder uma métrica que abrir a porteira.
-    const { data: allowed, error: rlErr } = await svc.rpc("rate_touch", { _key: `bio:${ip}:${slug || linkId}`, _limit: 30 });
+    /* Walter, 29/12/2026 (pente fino do link na bio): a chave era
+       IP + (endereço OU id do botão), com o endereço na frente. No clique o
+       endereço é só um texto que vem no corpo e ninguém confere: trocando esse
+       texto a cada pedido, um IP só ganhava um balde novo de 30 toda vez e
+       inflava o contador de qualquer botão sem teto. Agora:
+         · o clique é contado pelo ID do botão (o que de fato é somado);
+         · existe um teto por IP somando tudo (120/min), que não depende de
+           nada que venha no corpo;
+         · id que não tem cara de uuid nem chega no banco. */
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (type === "click" && !UUID.test(linkId)) return ok({ ok: false });
+    if (type === "view" && !slug) return ok({ ok: false });
+    const alvo = type === "click" ? linkId.toLowerCase() : slug.toLowerCase();
+    const { data: ipOk, error: ipErr } = await svc.rpc("rate_touch", { _key: `bio_ip:${ip}`, _limit: 120 });
+    if (ipErr || ipOk === false) return ok({ ok: true, throttled: true });
+    const { data: allowed, error: rlErr } = await svc.rpc("rate_touch", { _key: `bio:${ip}:${alvo}`, _limit: 30 });
     if (rlErr || allowed === false) return ok({ ok: true, throttled: true });
 
     if (type === "view" && slug) {

@@ -1,3 +1,4 @@
+import { compressImage } from "@/lib/image-compress";
 import { useRef, useState } from "react";
 import { ChevronDown, ImagePlus, Loader2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -31,7 +32,10 @@ export function LinhaCampo({ label, ajuda, children }: { label: string; ajuda?: 
 export function useUploadBio() {
   const { user } = useAuth();
   const [subindo, setSubindo] = useState(false);
-  const enviar = async (file: File, prefixo: string): Promise<string | null> => {
+  const enviar = async (arquivo: File, prefixo: string): Promise<string | null> => {
+    // Walter, 29/12/2026: JPEG sobe reduzido (1920px), a página pública abria
+    // foto de celular inteira. PNG e GIF ficam como estão (transparência, animação).
+    const file = arquivo.type === "image/jpeg" ? await compressImage(arquivo) : arquivo;
     const v = validateUpload(file, "bioMedia");
     if (!v.ok) { toast.error(v.reason); return null; }
     setSubindo(true);
