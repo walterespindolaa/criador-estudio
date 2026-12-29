@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AvisoDaRede } from "@/components/redes/AvisoDaRede";
 import { CheckCircle2, ExternalLink, Loader2, Send, CalendarClock, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -184,6 +185,9 @@ function Conectar({ postId, rede, motivo }: { postId: string; rede: RedeNova; mo
       <Button size="sm" className="rounded-xl" disabled={indo} onClick={async () => { setIndo(true); await conectarRede(rede, crm); setIndo(false); }}>
         {indo ? <Loader2 className="h-4 w-4 animate-spin" /> : `Conectar ${NOME_REDE[rede]}`}
       </Button>
+      {/* Walter, 29/12/2026: o mesmo aviso da tela de Conexões, porque daqui
+          também se conecta o canal (auditoria da API do YouTube). */}
+      <AvisoDaRede rede={rede} conectada={false} className="-my-1.5" />
     </div>
   );
 }

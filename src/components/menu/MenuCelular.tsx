@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { NavLink } from "react-router-dom";
-import { Menu, Search, LogOut, MessageSquarePlus, ChevronDown, X, type LucideIcon } from "lucide-react";
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { Menu, Search, LogOut, MessageSquarePlus, ChevronDown, X, Pencil, Plus, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTravarRolagem } from "@/hooks/useTravarRolagem";
 import { IconeComunidade } from "@/components/ComunidadeCria";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ARO_INSTA, tomVars, type Tom } from "@/lib/visualCriador";
+import { useAtalhosDoMenu } from "@/hooks/useAtalhosDoMenu";
+import { chaveDoAtalho, type PerfilAtalhos } from "@/lib/atalhosDoMenu";
+import type { AtalhoResolvido } from "./EditarAtalhos";
+
+// O editor de atalhos (com o arrasto) só baixa quando a pessoa toca em Editar.
+const EditarAtalhos = lazy(() => import("./EditarAtalhos"));
 
 /* MENU DO CELULAR ÚNICO (Walter, 29/12/2026: "verifiquei que o menu do criador
    ta diferente do de social media, tem que padronizar tambem"). A barra de
@@ -37,6 +43,8 @@ export type ItemDaFolha = {
   ativo?: boolean;
   /** À direita da linha: selo de plano, "Ativo", preço, contador. */
   selo?: ReactNode;
+  /** Outros nomes pelos quais a pessoa procura a tela na busca (ex.: "collabs" pra Parcerias). */
+  busca?: string;
 };
 /** `id` é a chave guardada no aparelho (grupo aberto ou fechado); sem ele, vale o título. */
 export type GrupoDaFolha = { id?: string; titulo: string; tom: Tom; itens: ItemDaFolha[] };
@@ -50,8 +58,11 @@ type MenuCelularProps = {
   grupos: GrupoDaFolha[];
   /** Topo da folha: quem está logado e a linha de baixo (plano, papel). */
   cabecalho: { nome: string; avatarUrl?: string | null; linha: ReactNode };
-  /** "Você mais usa": bolinhas de story. Só aparece com 2 ou mais. */
+  /** "Você mais usa": bolinhas de story no automático (precisa de 2 ou mais).
+      Quando a pessoa edita os atalhos, a lista dela ganha desta. */
   maisUsados?: { item: ItemDaFolha; tom: Tom }[];
+  /** De quem é a lista de atalhos. Sem isso, vale a área da rota (/socialmidia = social mídia). */
+  perfilAtalhos?: PerfilAtalhos;
   /** Onde a escolha de grupos abertos fica guardada no aparelho, e o padrão. */
   chaveAbertos: string;
   abertosPadrao: string[];
@@ -94,11 +105,50 @@ function useEncolherAoRolar(desligado: boolean) {
   return mini;
 }
 
+/* TECLADO NA FRENTE DA FOLHA (Walter, 29/12/2026, visto no simulador do iPhone:
+   ao tocar na busca a folha descia pra trás do teclado e, fechado o teclado,
+   ficava encolhida no pé da tela). No app do iPhone o teclado não encolhe a
+   página: ele cobre a parte de baixo, e a folha, presa no pé, ia junto. Aqui a
+   área visível de verdade (visualViewport) diz quanto o teclado cobre e a
+   folha passa a terminar logo acima dele. No Android o teclado encolhe a
+   página inteira, a sobra dá zero e vale o desenho normal (que já usa dvh).
+   Sem plugin novo: o Keyboard do Capacitor não está instalado e não precisa. */
+function useTecladoNaFrente(ativo: boolean) {
+  const [medida, setMedida] = useState<{ teclado: number; altura: number } | null>(null);
+  useEffect(() => {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    if (!ativo || !vv) { setMedida(null); return; }
+    let quadro = 0;
+    let estavaAberto = false;
+    const medir = () => {
+      cancelAnimationFrame(quadro);
+      quadro = requestAnimationFrame(() => {
+        const teclado = Math.round(window.innerHeight - vv.height - vv.offsetTop);
+        // Menos de 80px é barra do navegador ou zoom, não teclado.
+        const aberto = teclado > 80;
+        if (aberto) setMedida({ teclado, altura: Math.round(vv.height) });
+        else {
+          setMedida(null);
+          // O iPhone às vezes deixa as camadas fixas onde estavam ao fechar o
+          // teclado: uma rolagem pro mesmo lugar faz ele recalcular.
+          if (estavaAberto) window.scrollTo(window.scrollX, window.scrollY);
+        }
+        estavaAberto = aberto;
+      });
+    };
+    medir();
+    vv.addEventListener("resize", medir);
+    vv.addEventListener("scroll", medir);
+    return () => { vv.removeEventListener("resize", medir); vv.removeEventListener("scroll", medir); cancelAnimationFrame(quadro); };
+  }, [ativo]);
+  return medida;
+}
+
 // Curva com um pouco de mola, a mesma do mockup aprovado.
 const MOLA = "cubic-bezier(.34,1.25,.64,1)";
 
 export function MenuCelular({
-  abas, centro, grupos: todosGrupos, cabecalho, maisUsados = [], chaveAbertos, abertosPadrao,
+  abas, centro, grupos: todosGrupos, cabecalho, maisUsados = [], perfilAtalhos, chaveAbertos, abertosPadrao,
   aberto: moreOpen, onAbertoChange, abrirComunidade, onFeedback, onSair, flutuante,
 }: MenuCelularProps) {
   useTravarRolagem(moreOpen);
@@ -106,7 +156,15 @@ export function MenuCelular({
 
   const [busca, setBusca] = useState("");
   const termo = semAcento(busca.trim());
-  const casa = (i: ItemDaFolha) => !termo || semAcento(i.titulo).includes(termo) || semAcento(i.desc ?? "").includes(termo);
+  /* A busca acha a tela pelo nome, pela descrição, pelos outros nomes (`busca`)
+     e pelo endereço dela (Walter, 29/12/2026: "colla" não achava Parcerias,
+     que mora em /app/collabs e todo mundo chama de Collabs). */
+  const casa = (i: ItemDaFolha) => !termo || [i.titulo, i.desc ?? "", i.busca ?? "", (i.to ?? "").split("/").pop() ?? ""]
+    .some((t) => semAcento(t).includes(termo));
+  const teclado = useTecladoNaFrente(moreOpen);
+  // Digitou: a lista volta pro começo, pra busca e os primeiros resultados ficarem à vista.
+  const rolavel = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (rolavel.current) rolavel.current.scrollTop = 0; }, [termo]);
   const grupos = todosGrupos.map((s) => ({ ...s, itens: s.itens.filter(casa) })).filter((s) => s.itens.length > 0);
 
   /* GRUPOS QUE ABREM E FECHAM (Walter, 28/12/2026: "no celular teria que ter a
@@ -138,6 +196,33 @@ export function MenuCelular({
   }, [moreOpen, grupoDaTela]);
   const grupoAberto = (titulo: string) => !!termo || abertos.has(titulo) || abertoPelaTela === titulo;
   const mini = useEncolherAoRolar(moreOpen);
+
+  /* ATALHOS DA PESSOA (Walter, 29/12/2026: "a parte do você mais usa poderia
+     ter a opção da pessoa de adicionar/editar/ajustar a ordem etc pra ser mais
+     útil além de ser só os mais acessados"). Sem mexer, continuam os mais
+     usados. Depois que ela edita, a lista dela ganha, guardada por pessoa e
+     por perfil (o menu do criador e o da social mídia têm telas diferentes).
+     O atalho é a rota da tela; a cor vem do grupo onde a tela mora. */
+  const { pathname } = useLocation();
+  const perfil: PerfilAtalhos = perfilAtalhos ?? (pathname.startsWith("/socialmidia") ? "social" : "criador");
+  const atalhos = useAtalhosDoMenu(perfil, moreOpen);
+  const [editando, setEditando] = useState(false);
+  useEffect(() => { if (!moreOpen) setEditando(false); }, [moreOpen]);
+  const telaPorChave = new Map<string, AtalhoResolvido>();
+  for (const g of todosGrupos) for (const item of g.itens) {
+    const chave = chaveDoAtalho(item);
+    if ((item.to || item.onClick) && !telaPorChave.has(chave)) telaPorChave.set(chave, { chave, item, tom: g.tom });
+  }
+  const automaticos: AtalhoResolvido[] = [];
+  for (const { item, tom } of maisUsados) {
+    const chave = chaveDoAtalho(item);
+    if (item.to && !automaticos.some((a) => a.chave === chave)) automaticos.push({ chave, item, tom });
+  }
+  const personalizado = atalhos.lista !== null;
+  // Tela que saiu do menu da pessoa (perdeu o módulo, mudou de plano) some da fila sem quebrar.
+  const atalhosNaTela: AtalhoResolvido[] = atalhos.lista
+    ? atalhos.lista.map((c) => telaPorChave.get(c)).filter((a): a is AtalhoResolvido => !!a)
+    : automaticos.length >= 2 ? automaticos : [];
 
   /* Casa do marcador: as abas (com o botão do meio ocupando a casa dele) e o
      Menu por último. As abas vêm antes do Menu porque telas da barra também
@@ -209,7 +294,12 @@ export function MenuCelular({
              para logo acima da barra, com os quatro cantos redondos, e a barra
              fica sobre o fundo escurecido. */
           className="fixed left-3 right-3 z-40 md:hidden bg-card border border-border rounded-[28px] shadow-warm-lg overflow-hidden flex flex-col"
-          style={{ bottom: 'calc(88px + env(safe-area-inset-bottom, 0px))', maxHeight: 'calc(100dvh - 88px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px) - 24px)' }}
+          /* Com o teclado cobrindo o pé da tela (app do iPhone), a folha termina
+             logo acima dele e cabe na área que sobrou; sem teclado, volta ao normal. */
+          data-teclado={teclado ? "na-frente" : undefined}
+          style={teclado
+            ? { bottom: `${teclado.teclado + 8}px`, maxHeight: `calc(${teclado.altura}px - env(safe-area-inset-top, 0px) - 16px)` }
+            : { bottom: 'calc(88px + env(safe-area-inset-bottom, 0px))', maxHeight: 'calc(100dvh - 88px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px) - 24px)' }}
         >
           {/* MENU EM GRUPOS QUE ABREM E FECHAM (Walter, 28/12/2026, mockup
               aprovado). É o padrão de app (Ajustes do iPhone, Instagram,
@@ -238,33 +328,73 @@ export function MenuCelular({
           {/* min-h-0: sem ele o filho de um flex-col cresce até o tamanho do conteúdo, é
               cortado pelo pai (overflow-hidden) e nunca rola; o dedo então rolava a
               página de trás. overscroll-contain: ao chegar no fim, não passa pra trás. */}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-4">
+          <div ref={rolavel} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-4">
             <label className="mb-4 flex items-center gap-2.5 rounded-full bg-muted px-4 py-3 text-muted-foreground">
               <Search className="h-[17px] w-[17px] shrink-0" strokeWidth={2} />
               <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar no Cria" aria-label="Buscar no menu"
                 className="min-w-0 flex-1 bg-transparent text-[0.90625rem] font-body text-foreground placeholder:text-muted-foreground outline-none" />
             </label>
 
-            {!termo && maisUsados.length >= 2 && (
+            {editando && !termo && (
+              <Suspense fallback={<p className="py-6 text-center text-[0.875rem] font-body text-muted-foreground">Abrindo...</p>}>
+                <EditarAtalhos
+                  atuais={atalhosNaTela}
+                  grupos={todosGrupos}
+                  personalizado={personalizado}
+                  onMudar={(chaves) => atalhos.salvar(chaves)}
+                  onAutomatico={() => { atalhos.salvar(null); setEditando(false); }}
+                  onPronto={() => setEditando(false)}
+                />
+              </Suspense>
+            )}
+
+            {!termo && !editando && (
               <div className="mb-4">
-                <p className="mb-2.5 px-1 text-[0.9375rem] font-display font-extrabold text-foreground">Você mais usa</p>
-                <div className="grid grid-cols-4 gap-2">
-                  {maisUsados.filter(({ item }) => !!item.to).map(({ item, tom }) => (
-                    <NavLink key={"mu" + item.id} to={item.to!} onClick={fechar}
-                      className="flex flex-col items-center gap-1.5 active:scale-[0.96] transition-transform">
-                      <span className="h-[58px] w-[58px] rounded-full p-[2.5px]" style={{ background: ARO_INSTA }}>
-                        <span className="tom-claro flex h-full w-full items-center justify-center rounded-full border-2 border-card" style={tomVars(tom)}>
-                          <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
+                <div className="mb-1 flex items-center justify-between gap-2 pl-1">
+                  <p className="text-[0.9375rem] font-display font-extrabold text-foreground">
+                    {personalizado || atalhosNaTela.length === 0 ? "Seus atalhos" : "Você mais usa"}
+                  </p>
+                  <button type="button" onClick={() => setEditando(true)} aria-label="Editar atalhos"
+                    className="flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-body font-bold text-primary active:bg-muted transition-colors">
+                    <Pencil className="h-3.5 w-3.5" strokeWidth={2.2} /> Editar
+                  </button>
+                </div>
+                {/* Fila deitada: quatro bolinhas à vista e a quinta aparecendo na
+                    beira, pra mostrar que rola. Sangra até a borda da folha. */}
+                <div className="-mx-3.5 flex gap-2 overflow-x-auto overscroll-x-contain px-3.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {atalhosNaTela.map(({ chave, item, tom }) => {
+                    const dentro = (
+                      <>
+                        <span className="h-[58px] w-[58px] rounded-full p-[2.5px]" style={{ background: ARO_INSTA }}>
+                          <span className="tom-claro flex h-full w-full items-center justify-center rounded-full border-2 border-card" style={tomVars(tom)}>
+                            <item.icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
+                          </span>
                         </span>
+                        <span className="line-clamp-2 max-w-full text-center text-[0.6875rem] font-body font-bold leading-tight text-foreground">{item.titulo}</span>
+                      </>
+                    );
+                    const classe = "flex w-[72px] shrink-0 flex-col items-center gap-1.5 active:scale-[0.96] transition-transform";
+                    return item.to && !item.onClick ? (
+                      <NavLink key={"mu" + chave} to={item.to} onClick={fechar} data-atalho={chave} className={classe}>{dentro}</NavLink>
+                    ) : (
+                      <button key={"mu" + chave} type="button" onClick={() => { fechar(); item.onClick?.(); }} data-atalho={chave} className={classe}>{dentro}</button>
+                    );
+                  })}
+                  {atalhosNaTela.length === 0 && (
+                    <button type="button" onClick={() => setEditando(true)}
+                      className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 active:scale-[0.96] transition-transform">
+                      <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full border-2 border-dashed border-border text-muted-foreground">
+                        <Plus className="h-[22px] w-[22px]" strokeWidth={2} />
                       </span>
-                      <span className="line-clamp-2 max-w-full text-center text-[0.6875rem] font-body font-bold leading-tight text-foreground">{item.titulo}</span>
-                    </NavLink>
-                  ))}
+                      <span className="text-center text-[0.6875rem] font-body font-bold leading-tight text-foreground">Adicionar</span>
+                    </button>
+                  )}
                 </div>
               </div>
             )}
 
-            <div className="flex flex-col gap-2.5">
+            {/* Editando os atalhos, o resto da folha sai da frente (a busca continua). */}
+            <div className={cn("flex flex-col gap-2.5", editando && !termo && "hidden")}>
               {grupos.map((sec) => {
                 const chave = chaveDoGrupo(sec);
                 const aberto = grupoAberto(chave);
@@ -310,7 +440,7 @@ export function MenuCelular({
             )}
 
             {/* Comunidade, Feedback e Sair: três botões iguais no fim, como no mockup. */}
-            {!termo && (
+            {!termo && !editando && (
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {abrirComunidade && (
                   <button type="button" onClick={() => { fechar(); abrirComunidade(); }}

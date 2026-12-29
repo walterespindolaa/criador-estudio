@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { InfoTooltip } from "@/components/shared/InfoTooltip";
-import { StickerCelebration } from "@/components/shared/StickerCelebration";
+import { celebrar } from "@/components/conquista/celebrar";
 import { useBrandItems, type BrandItem } from "@/hooks/useBrandItems";
 import { BrandbookImport, type CampoDef } from "@/components/brandbook/BrandbookImport";
 import { useMoodboard } from "@/hooks/useMoodboard";
@@ -730,17 +730,18 @@ const Brandbook = () => {
   };
 
   /* A MARCA FICOU PRONTA. Só comemora quando o último item entra NESTA visita:
-     quem abre a tela já completa não vê a festa de novo. */
+     quem abre a tela já completa não vê a festa de novo.
+     Walter, 29/12/2026: a festa agora é o momento de conquista do app (cartão
+     curto no topo, que não cobre a tela nem segura o toque), no lugar do selo
+     de tela cheia que ficava 2,5 s por cima de tudo. */
   const pronta = geral.total > 0 && geral.feitas === geral.total;
   const prontaAntesRef = useRef<boolean | null>(null);
-  const [comemorar, setComemorar] = useState(false);
   const [acabouDeCompletar, setAcabouDeCompletar] = useState(false);
   useEffect(() => {
     if (!loaded) { prontaAntesRef.current = null; return; }
-    if (prontaAntesRef.current === false && pronta) { setComemorar(true); setAcabouDeCompletar(true); }
+    if (prontaAntesRef.current === false && pronta) { celebrar("brandbook_completo", { conta: activeAccountId }); setAcabouDeCompletar(true); }
     prontaAntesRef.current = pronta;
-  }, [loaded, pronta]);
-  const fimDaFesta = useCallback(() => setComemorar(false), []);
+  }, [loaded, pronta, activeAccountId]);
 
   // A aba escolhida rola pro meio da barra (só de lado, sem mexer na página).
   const barraRef = useRef<HTMLDivElement>(null);
@@ -1001,13 +1002,6 @@ const Brandbook = () => {
           <BrandValuesSection brandItems={brandItems} tipos={["objetivo"]} onAdicionar={adicionarItem} onRemover={(item) => void removerItem(item)} />
         )}
       </div>
-
-      <StickerCelebration
-        show={comemorar}
-        title="Marca pronta!"
-        subtitle="A Cria IA já escreve com a sua voz."
-        onDone={fimDaFesta}
-      />
 
       <Dialog open={editingPersona !== null} onOpenChange={(open) => { if (!open) setEditingPersona(null); }}>
         <DialogContent className="max-w-3xl w-full max-h-[90vh] overflow-y-auto">

@@ -14,7 +14,7 @@ import { ehErroDeRede, guardarIdeia, semInternet } from "@/lib/filaOffline";
    janela, com a mesma gravação (useIdeas.createIdea) e o mesmo aviso.
    07/11/2026: a janela virou a folha do caderno (NovaIdeiaFolha), a mesma da
    aba Ideias. "Abrir a folha completa" guarda e abre a folha lá. */
-export function CapturaRapidaDialog({ open, onOpenChange, vozAoAbrir }: { open: boolean; onOpenChange: (v: boolean) => void; vozAoAbrir?: boolean }) {
+export function CapturaRapidaDialog({ open, onOpenChange, vozAoAbrir, textoInicial }: { open: boolean; onOpenChange: (v: boolean) => void; vozAoAbrir?: boolean; /** Walter, 29/12/2026: texto que veio do app Atalhos do iPhone, já no título. */ textoInicial?: string }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { ideas, createIdea } = useIdeas({ limit: 20, enabled: open });
@@ -35,6 +35,7 @@ export function CapturaRapidaDialog({ open, onOpenChange, vozAoAbrir }: { open: 
       open={open}
       onOpenChange={onOpenChange}
       vozAoAbrir={vozAoAbrir}
+      inicial={textoInicial ? { titulo: textoInicial } : undefined}
       pilares={pillars.map((p) => ({ id: p.id, name: p.name, color: p.color }))}
       pastas={folders.map((f) => ({ id: f.id, name: f.name, color: f.color }))}
       // A busca daqui traz no máximo 20: com 20 ou mais, não mostra um número errado.

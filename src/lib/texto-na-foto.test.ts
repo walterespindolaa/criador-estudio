@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { itensDaLista, ordemAutomatica, pareceLista, quebrarLinhas, separarDestaque } from "./texto-na-foto";
+import {
+  alternarDestaque, alturaDe, ancoraDe, avaliarFrase, escurecerPraLer, FORMATOS, itensDaLista, LARGURA, luzSobTexto, margemSegura,
+  ordemAutomatica, pareceLista, posPreset, quebrarLinhas, separarDestaque, separarPalavras, tamanhoReduzido,
+} from "./texto-na-foto";
 
 describe("ordemAutomatica", () => {
   it("sem ranking usa a ordem do levantamento, legenda primeiro", () => {
@@ -78,5 +81,107 @@ describe("posição do texto", () => {
     const { limitarPos } = await import("./texto-na-foto");
     expect(limitarPos({ x: 2, y: -3 })).toEqual({ x: 0.45, y: -0.8 });
     expect(limitarPos({ x: 0.1, y: 0.2 })).toEqual({ x: 0.1, y: 0.2 });
+  });
+});
+
+/* Walter, 29/12/2026 (Cria Manchete): formato, margem segura, posição, contraste e foto reduzida. */
+describe("formatos", () => {
+  it("cada formato sai no tamanho que o Instagram pede", () => {
+    expect(LARGURA).toBe(1080);
+    expect(alturaDe("4:5")).toBe(1350);
+    expect(alturaDe("1:1")).toBe(1080);
+    expect(alturaDe("9:16")).toBe(1920);
+    expect(FORMATOS.map((f) => f.id)).toEqual(["4:5", "1:1", "9:16"]);
+  });
+  it("o 9:16 reserva o topo e a base que o Instagram cobre", () => {
+    expect(margemSegura("9:16").topo).toBeGreaterThan(margemSegura("4:5").topo);
+    expect(margemSegura("9:16").base).toBeGreaterThanOrEqual(0.2);
+    expect(margemSegura("1:1")).toEqual(margemSegura("4:5"));
+  });
+});
+
+describe("posPreset e ancoraDe", () => {
+  const caixa = { topo: 135, base: 435 }; // bloco de 300px no topo do 4:5
+  it("Base encosta o fim do texto na margem de baixo", () => {
+    const pos = posPreset(caixa, "4:5", "base", { x: 0, y: 0 });
+    const H = 1350, fim = caixa.base + pos.y * H;
+    expect(fim).toBeCloseTo(H * (1 - margemSegura("4:5").base), 5);
+    expect(ancoraDe({ topo: caixa.topo + pos.y * H, base: fim }, "4:5")).toBe("base");
+  });
+  it("Meio centraliza o bloco e parte do deslocamento que já existia", () => {
+    const pos = posPreset({ topo: 335, base: 635 }, "4:5", "meio", { x: 0.1, y: 0.148 });
+    expect(pos.x).toBe(0.1);
+    expect(pos.y).toBeCloseTo(0.148 + (675 - 485) / 1350, 5);
+  });
+  it("Topo no 9:16 respeita a área do nome da conta", () => {
+    const pos = posPreset({ topo: 900, base: 1100 }, "9:16", "topo", { x: 0, y: 0 });
+    expect(900 + pos.y * 1920).toBeCloseTo(1920 * 0.14, 5);
+  });
+  it("posição arrastada não acende nenhuma âncora", () => {
+    expect(ancoraDe({ topo: 300, base: 500 }, "4:5")).toBeNull();
+  });
+});
+
+describe("escurecerPraLer", () => {
+  it("foto escura não precisa escurecer", () => {
+    expect(escurecerPraLer(0.1)).toBe(0);
+  });
+  it("foto clara com letra branca escurece o bastante pra dar 3:1", () => {
+    const a = escurecerPraLer(0.7);
+    expect(a).toBeGreaterThan(0);
+    expect((1 + 0.05) / (0.7 * (1 - a) ** 2.2 + 0.05)).toBeGreaterThanOrEqual(3);
+  });
+  it("nunca passa de 50% e letra escura não escurece", () => {
+    expect(escurecerPraLer(1)).toBeLessThanOrEqual(0.5);
+    expect(escurecerPraLer(1)).toBeGreaterThan(escurecerPraLer(0.5));
+    expect(escurecerPraLer(0.9, 0.02)).toBe(0);
+  });
+});
+
+describe("luzSobTexto", () => {
+  const faixas = [0.9, 0.9, 0.9, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.1, 0.1, 0.1];
+  it("olha só as faixas que o texto cobre", () => {
+    expect(luzSobTexto(faixas, { topo: 0, base: 300 }, "4:5")).toBeCloseTo(0.9, 5);
+    expect(luzSobTexto(faixas, { topo: 1100, base: 1349 }, "4:5")).toBeCloseTo(0.1, 5);
+  });
+  it("sem medida assume foto média; sem caixa usa a foto inteira", () => {
+    expect(luzSobTexto([], null, "4:5")).toBe(0.5);
+    expect(luzSobTexto([0.2, 0.4], null, "4:5")).toBeCloseTo(0.3, 5);
+  });
+});
+
+describe("tamanhoReduzido", () => {
+  it("foto de câmera cai pra 2160 no lado maior, mantendo a proporção", () => {
+    expect(tamanhoReduzido(4032, 3024)).toEqual({ w: 2160, h: 1620 });
+    expect(tamanhoReduzido(3024, 4032)).toEqual({ w: 1620, h: 2160 });
+  });
+  it("foto pequena fica como veio", () => {
+    expect(tamanhoReduzido(1080, 1350)).toEqual({ w: 1080, h: 1350 });
+  });
+});
+
+describe("avaliarFrase", () => {
+  it("classifica pelo número de palavras e pelo limite do estilo", () => {
+    expect(avaliarFrase("  ", 10).nivel).toBe("vazia");
+    expect(avaliarFrase("o *difícil* é decidir", 10)).toEqual({ palavras: 4, nivel: "boa" });
+    expect(avaliarFrase(Array(12).fill("a").join(" "), 40).nivel).toBe("longa");
+    expect(avaliarFrase(Array(12).fill("a").join(" "), 10).nivel).toBe("demais");
+  });
+});
+
+describe("destaque por toque", () => {
+  it("marca a palavra tocada e deixa a pontuação de fora", () => {
+    expect(alternarDestaque("o difícil, é decidir", 1)).toBe("o *difícil*, é decidir");
+  });
+  it("tocar em outra troca o destaque; tocar na mesma tira", () => {
+    expect(alternarDestaque("o *difícil* é decidir", 3)).toBe("o difícil é *decidir*");
+    expect(alternarDestaque("o *difícil* é decidir", 1)).toBe("o difícil é decidir");
+  });
+  it("separarPalavras diz qual está marcada, inclusive em trecho de duas palavras", () => {
+    expect(separarPalavras("o *difícil* é").map((w) => w.destaque)).toEqual([false, true, false]);
+    expect(separarPalavras("isso *muda tudo* hoje").map((w) => w.destaque)).toEqual([false, true, true, false]);
+  });
+  it("mantém a quebra de linha da pessoa", () => {
+    expect(alternarDestaque("linha um\nlinha dois", 3)).toBe("linha um\nlinha *dois*");
   });
 });

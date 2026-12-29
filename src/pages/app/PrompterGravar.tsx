@@ -1,10 +1,10 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { falaDoStory } from "@/lib/storyRoteiro";
 import { useNavigate, useParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { usePrompterScript } from "@/hooks/usePrompterScripts";
+import { usePrompterScript, type PrompterScript } from "@/hooks/usePrompterScripts";
 import { PrompterPlayer } from "@/components/prompter/PrompterPlayer";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveAccount } from "@/contexts/AccountContext";
@@ -17,7 +17,22 @@ import { uploadVideoFileToBunny } from "@/lib/bunny-upload";
 export default function PrompterGravar() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { data: script, isLoading } = usePrompterScript(id);
+  const consulta = usePrompterScript(id);
+  /* TEXTO VELHO NO PLAYER (Walter, 29/12/2026: validar o Prompter). O player
+     monta uma vez e não troca o texto depois. Com o roteiro em cache (o app
+     guarda por 24 h), ele montava na hora com a versão ANTIGA e a nova, que
+     chegava um instante depois, era ignorada: editar o roteiro e tocar em
+     Gravar mostrava o texto de antes. Agora espera a busca desta abertura
+     terminar; sem internet (busca parada) ou com erro, usa o que tem em cache.
+     Depois de montado, o roteiro fica travado: busca nova não mexe na tela
+     no meio de uma gravação. */
+  const esperando = consulta.isLoading || (consulta.isFetching && !consulta.isFetchedAfterMount);
+  const [travado, setTravado] = useState<PrompterScript | null>(null);
+  const script = travado ?? (esperando ? undefined : consulta.data);
+  useEffect(() => { if (!travado && script) setTravado(script); }, [travado, script]);
+  const isLoading = !travado && esperando;
+  const semRede = !travado && !consulta.data && consulta.fetchStatus === "paused";
+  const deuErro = !travado && !consulta.data && consulta.isError;
   const { activeAccountId } = useActiveAccount();
 
   /* Token da transcrição na nuvem (edge prompter-voz). Qualquer falha = null:
@@ -53,10 +68,31 @@ export default function PrompterGravar() {
     },
   });
 
+  /* Sem internet ou com erro, a tela dizia "Roteiro não encontrado, pode ter
+     sido excluído" (ou girava pra sempre). Agora diz o que houve e dá saída. */
+  if (semRede || deuErro) {
+    return (
+      <div className="fixed inset-0 z-[60] grid place-items-center bg-black text-center px-6">
+        <div>
+          <p className="text-white font-body font-medium">{semRede ? "Sem internet" : "Não consegui abrir o roteiro"}</p>
+          <p className="text-white/60 text-sm font-body mt-1">
+            {semRede ? "Este roteiro ainda não foi aberto neste aparelho. Conecte e tente de novo." : "Confira a conexão e tente de novo."}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <Button className="h-11" onClick={() => void consulta.refetch()}>Tentar de novo</Button>
+            <Button variant="outline" className="h-11" onClick={() => navigate("/app/prompter", { replace: true })}>Ir pra biblioteca</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (isLoading || (ehStory && carregandoPost)) {
     return (
       <div className="fixed inset-0 z-[60] grid place-items-center bg-black">
         <Loader2 className="h-6 w-6 animate-spin text-white/70" />
+        {/* a rodinha não prende ninguém: sempre tem como voltar */}
+        <Button variant="ghost" className="absolute left-3 top-[calc(env(safe-area-inset-top)+0.5rem)] h-11 text-white/80 hover:text-white hover:bg-white/10" onClick={exit}>Voltar</Button>
       </div>
     );
   }

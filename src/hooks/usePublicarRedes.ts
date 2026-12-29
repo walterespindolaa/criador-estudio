@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { isVideoMedia } from "@/lib/driveMedia";
+import { celebrar } from "@/components/conquista/celebrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    PUBLICAR NO TIKTOK, NO YOUTUBE E NO LINKEDIN (liberado pra todos)
@@ -255,6 +256,8 @@ export function usePublicarAgoraRede(postId: string | null | undefined, rede: Re
       else if (r?.estado === "processando") toast.success(r.mensagem ?? `O ${NOME_REDE[rede]} está processando o vídeo.`);
       else if (r?.estado === "erro") toast.error(r.mensagem ?? "Não saiu.");
       else if (r?.mensagem) toast(r.mensagem);
+      // Momento de conquista (Walter, 29/12/2026): saiu de verdade (não o agendado), uma vez por semana.
+      if (r?.estado === "publicado" && !r.programado) celebrar("post_publicado");
       if (r?.estado === "publicado" && card?.plataforma === rede) {
         if (r.programado) card.onAgendou?.(true); else card.onPublicou?.();
       }

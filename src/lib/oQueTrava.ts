@@ -35,8 +35,24 @@ export function atrasado(p: PostTrava, hoje: string): boolean {
   return !!p.scheduled_date && p.scheduled_date.slice(0, 10) < hoje && !saiu(p);
 }
 
-export function esperandoAprovacao(p: PostTrava): boolean {
-  return p.approval_status === "pendente" && !saiu(p);
+/* UMA REGRA SÓ (Walter, 29/12/2026). O Início mostrava "10" e o Criando "11"
+   na mesma hora: o quadro somava por conta própria o post Pronto ainda sem
+   aprovação de quem tem social mídia, e o Início não. A regra inteira mora
+   aqui e as duas telas chamam com o mesmo `temSocialMidia` (hook
+   useTemSocialMidia). Criador solo não tem quem aprove, então só vale o
+   pedido de aprovação em aberto. */
+export function esperandoAprovacao(p: PostTrava, temSocialMidia = false): boolean {
+  if (saiu(p)) return false;
+  if (p.approval_status === "pendente") return true;
+  return temSocialMidia && p.status === "editando" && p.approval_status !== "aprovado";
+}
+
+/* Rótulo curto da faixa no celular, com singular e plural ("1 aprovação",
+   "10 aprovações"). Antes saía "10 aprovação" e "1 atrasados". */
+export function rotuloCurtoTrava(t: Trava, n: number): string {
+  if (t === "atrasado") return n === 1 ? "atrasado" : "atrasados";
+  if (t === "aprovacao") return n === 1 ? "aprovação" : "aprovações";
+  return "sem mídia";
 }
 
 /** temMidia: o post tem pelo menos um arquivo (ou capa). */
@@ -48,16 +64,16 @@ export function semMidia(p: PostTrava, temMidia: boolean, hoje: string): boolean
 
 export type Trava = "atrasado" | "aprovacao" | "semmidia";
 
-export function travasDoPost(p: PostTrava, temMidia: boolean, hoje: string): Trava[] {
+export function travasDoPost(p: PostTrava, temMidia: boolean, hoje: string, temSocialMidia = false): Trava[] {
   const t: Trava[] = [];
   if (atrasado(p, hoje)) t.push("atrasado");
-  if (esperandoAprovacao(p)) t.push("aprovacao");
+  if (esperandoAprovacao(p, temSocialMidia)) t.push("aprovacao");
   if (semMidia(p, temMidia, hoje)) t.push("semmidia");
   return t;
 }
 
-export function contarTravas(posts: PostTrava[], comMidia: Set<string>, hoje: string): Record<Trava, number> {
+export function contarTravas(posts: PostTrava[], comMidia: Set<string>, hoje: string, temSocialMidia = false): Record<Trava, number> {
   const c: Record<Trava, number> = { atrasado: 0, aprovacao: 0, semmidia: 0 };
-  for (const p of posts) for (const t of travasDoPost(p, comMidia.has(p.id), hoje)) c[t] += 1;
+  for (const p of posts) for (const t of travasDoPost(p, comMidia.has(p.id), hoje, temSocialMidia)) c[t] += 1;
   return c;
 }

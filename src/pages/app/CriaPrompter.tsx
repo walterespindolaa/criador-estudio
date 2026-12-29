@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TituloTela } from "@/components/TituloTela";
 import { motion } from "framer-motion";
 import { falaDoStory } from "@/lib/storyRoteiro";
@@ -34,6 +34,8 @@ import {
   useRenamePrompterFolder, useDeletePrompterFolder, useSendPostToPrompter,
   useFilaPrompterScript, type PrompterScript,
 } from "@/hooks/usePrompterScripts";
+import { chaveRascunho, editorMudou, lerRascunho, rascunhoServe, tempoMMSS } from "@/components/prompter/prompterLogica";
+import { descartarVideoPendenteDoPrompter, videoPendenteDoPrompter } from "@/components/prompter/videoPendente";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CRIA PROMPTER BIBLIOTECA
@@ -73,7 +75,7 @@ type EditorState = { open: false } | { open: true; id?: string; title: string; s
 
 export default function CriaPrompter() {
   const navigate = useNavigate();
-  const { data: scripts = [], isLoading } = usePrompterScripts();
+  const { data: scripts = [], isLoading, isError, refetch } = usePrompterScripts();
   const { posts, isLoading: carregandoPosts, updatePost, deletePost } = usePosts();
   const { user } = useAuth();
   const saveMut = useSavePrompterScript();
@@ -98,21 +100,99 @@ export default function CriaPrompter() {
 
   const gravar = (id: string) => navigate(`/app/prompter/gravar/${id}`);
 
+  /* DOIS TOQUES SEGUIDOS (Walter, 29/12/2026: validar o Prompter). O botão só
+     desabilita depois que a tela redesenha; dois toques rápidos passavam e o
+     roteiro era criado duas vezes. A trava em ref vale no mesmo instante. */
+  const enviandoRef = useRef(false);
+  const salvandoRef = useRef(false);
+
   const gravarPost = (p: Post) => {
+    if (enviandoRef.current) return;
     const spoken = postToSpokenScript(p);
     if (!spoken.trim()) {
       toast.error("Esse post ainda não tem roteiro escrito. Abre ele no Criando e preenche o gancho/roteiro primeiro.");
       return;
     }
+    enviandoRef.current = true;
     setSendingId(p.id);
     sendPost.mutate(
       { postId: p.id, title: p.title, script: spoken, source: ehStory(p) ? "stories" : "criando" },
-      { onSuccess: (id) => gravar(id), onSettled: () => setSendingId(null) },
+      { onSuccess: (id) => gravar(id), onSettled: () => { enviandoRef.current = false; setSendingId(null); } },
     );
   };
 
-  const salvar = () => {
+  /* RASCUNHO DO ROTEIRO (29/12/2026). O editor só salvava no botão: escrever
+     no celular, trocar de app pra copiar um trecho e voltar com a página
+     recarregada perdia tudo; tocar fora da janela também. Agora o que está
+     sendo escrito fica guardado neste aparelho (um rascunho pro roteiro novo,
+     outro pra edição), volta sozinho ao reabrir e some ao salvar. Fechar com
+     texto não salvo pergunta antes. */
+  const originalRef = useRef({ title: "", script: "", folder: "" });
+  const chaveDoRascunho = (id?: string) => chaveRascunho(user?.id) + (id ? ".edicao" : ".novo");
+  const limparRascunho = (id?: string) => { try { localStorage.removeItem(chaveDoRascunho(id)); } catch { /* modo privado */ } };
+  const abrirEditorCom = (base: { id?: string; title: string; script: string; folder: string }) => {
+    originalRef.current = { title: base.title, script: base.script, folder: base.folder };
+    let r = null;
+    try { r = lerRascunho(localStorage.getItem(chaveDoRascunho(base.id))); } catch { /* modo privado */ }
+    if (rascunhoServe(r, base.id) && editorMudou(r, base)) {
+      setEditor({ open: true, id: base.id, title: r.title, script: r.script, folder: r.folder });
+      toast.success("Recuperei o que você tinha escrito e não salvou.");
+      return;
+    }
+    setEditor({ open: true, ...base });
+  };
+  const editorRef = useRef(editor);
+  editorRef.current = editor;
+  const gravarRascunho = () => {
+    const e = editorRef.current;
+    if (!e.open) return;
+    try {
+      if (!editorMudou(e, originalRef.current)) { localStorage.removeItem(chaveDoRascunho(e.id)); return; }
+      localStorage.setItem(chaveDoRascunho(e.id), JSON.stringify({ id: e.id ?? null, title: e.title, script: e.script, folder: e.folder, em: Date.now() }));
+    } catch { /* modo privado ou sem espaço: segue sem rascunho */ }
+  };
+  const gravarRascunhoRef = useRef(gravarRascunho);
+  gravarRascunhoRef.current = gravarRascunho;
+  /* guarda meio segundo depois da última tecla */
+  useEffect(() => {
     if (!editor.open) return;
+    const t = setTimeout(() => gravarRascunhoRef.current(), 500);
+    return () => clearTimeout(t);
+  }, [editor]);
+  /* e na hora em que o app sai da tela (o meio segundo pode não chegar) */
+  useEffect(() => {
+    const aoSair = () => { if (document.visibilityState === "hidden") gravarRascunhoRef.current(); };
+    document.addEventListener("visibilitychange", aoSair);
+    window.addEventListener("pagehide", aoSair);
+    return () => { document.removeEventListener("visibilitychange", aoSair); window.removeEventListener("pagehide", aoSair); };
+  }, []);
+  const perguntandoRef = useRef(false);
+  const fecharEditor = async () => {
+    const e = editorRef.current;
+    if (!e.open) return;
+    if (salvandoRef.current || perguntandoRef.current) return; /* salvando ou já perguntando: não fecha no meio */
+    if (editorMudou(e, originalRef.current)) {
+      perguntandoRef.current = true;
+      const ok = await confirmar({
+        titulo: "Descartar o que você escreveu?", descricao: "O texto deste roteiro ainda não foi salvo.",
+        acao: "Descartar", cancelar: "Continuar escrevendo", destrutivo: true,
+      }).finally(() => { perguntandoRef.current = false; });
+      if (!ok) return;
+    }
+    limparRascunho(e.id);
+    setEditor({ open: false });
+  };
+
+  const salvar = () => {
+    if (!editor.open || salvandoRef.current) return;
+    /* sem internet o salvar ficava girando sem dizer nada */
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      toast.error("Sem internet. O texto fica guardado neste aparelho: salve quando a conexão voltar.");
+      gravarRascunho();
+      return;
+    }
+    salvandoRef.current = true;
+    const idSalvo = editor.id;
     saveMut.mutate(
       {
         id: editor.id,
@@ -121,8 +201,10 @@ export default function CriaPrompter() {
         folder: editor.folder.trim() || null,
       },
       {
+        onSettled: () => { salvandoRef.current = false; },
         onSuccess: () => {
           const novo = !editor.id;
+          limparRascunho(idSalvo);
           setEditor({ open: false });
           /* roteiro novo nasce na fila: leva a pessoa pra onde ele está */
           if (novo) { setAba("gravar"); toast.success("Roteiro salvo. Ele está em Pra gravar."); }
@@ -299,7 +381,7 @@ export default function CriaPrompter() {
     const words = wordCount(s.script);
     const srcLabel = SOURCE_LABEL[s.source];
     const naFila = !!s.na_fila && !s.gravado_em;
-    const abrirEditor = () => setEditor({ open: true, id: s.id, title: s.title, script: s.script, folder: s.folder ?? "" });
+    const abrirEditor = () => abrirEditorCom({ id: s.id, title: s.title, script: s.script, folder: s.folder ?? "" });
     return (
       <div key={s.id} className="bg-card border border-border rounded-[22px] p-4 flex flex-col gap-2">
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -380,7 +462,22 @@ export default function CriaPrompter() {
     { k: "gravados" as const, nome: "Já gravados", curto: "Gravados", n: gravados.length + roteirosGravados.length, dica: "Desfazer devolve pra Pra gravar." },
   ];
 
-  const novoRoteiro = () => setEditor({ open: true, title: "", script: "", folder: curFolder === "all" ? "" : curFolder });
+  const novoRoteiro = () => abrirEditorCom({ title: "", script: "", folder: curFolder === "all" ? "" : curFolder });
+  /* Falha de rede aparecia como "Nenhum roteiro aqui ainda": a pessoa achava
+     que tinha perdido os roteiros. Agora diz que não carregou e deixa tentar. */
+  const erroLista = isError && scripts.length === 0;
+  const caixaErro = (
+    <CaixaVazia icone={Clapperboard} titulo="Não consegui carregar os roteiros"
+      texto="Seus roteiros continuam salvos. Confira a conexão e tente de novo.">
+      <Button className="h-11" onClick={() => void refetch()}>Tentar de novo</Button>
+    </CaixaVazia>
+  );
+  /* Vídeo gravado que ficou sem salvar (saiu do player pelo voltar do celular). */
+  const [pendente, setPendente] = useState(() => videoPendenteDoPrompter());
+  const descartarPendente = async () => {
+    if (!(await confirmar({ titulo: "Descartar o vídeo gravado?", descricao: "Ele ainda não foi salvo e não dá pra recuperar depois.", acao: "Descartar vídeo", destrutivo: true }))) return;
+    descartarVideoPendenteDoPrompter(); setPendente(null);
+  };
   /* Carregando: três cartões no formato dos que vão chegar, em vez da rodinha. */
   const esqueleto = (
     <div role="status" aria-label="Carregando" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -409,6 +506,19 @@ export default function CriaPrompter() {
         </button>
       </div>
 
+      {pendente && (
+        <div style={tomVars("laranja")} className="tom-claro rounded-[22px] p-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <p className="flex-1 text-[0.8125rem] font-body font-semibold leading-relaxed">
+            Você saiu do Prompter com um vídeo gravado sem salvar ({tempoMMSS(pendente.seg)}, {pendente.mb.toFixed(1)} MB).
+            Ele fica guardado só enquanto o app estiver aberto.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button className="h-11 flex-1 sm:flex-none" onClick={() => navigate(pendente.rota.startsWith("/app/prompter/gravar/") ? pendente.rota : (scripts[0] ? `/app/prompter/gravar/${scripts[0].id}` : pendente.rota))}>Abrir pra salvar</Button>
+            <Button variant="outline" className="h-11 flex-1 sm:flex-none" onClick={() => void descartarPendente()}>Descartar</Button>
+          </div>
+        </div>
+      )}
+
       {/* Abas: três colunas iguais numa linha só. Em 390px sobram 358px de
           largura; tirando os 2 vãos de 8px, cada aba fica com 114px, e o maior
           rótulo ("Pra gravar" + contador) ocupa perto de 100px. No print do
@@ -433,6 +543,7 @@ export default function CriaPrompter() {
       {/* Pra gravar */}
       {aba === "gravar" && (
         (carregandoPosts || isLoading) && producing.length === 0 && filaRoteiros.length === 0 ? esqueleto
+        : erroLista && producing.length === 0 ? caixaErro
         : producing.length === 0 && filaRoteiros.length === 0 ? (
           <CaixaVazia icone={Clapperboard} titulo="Nada pra gravar agora"
             texto="Roteiro novo que você cria aqui e post do Criando que chega em Produzindo aparecem nesta aba.">
@@ -472,6 +583,7 @@ export default function CriaPrompter() {
       {/* Já gravados */}
       {aba === "gravados" && (
         (carregandoPosts || isLoading) && gravados.length === 0 && roteirosGravados.length === 0 ? esqueleto
+        : erroLista && gravados.length === 0 ? caixaErro
         : gravados.length === 0 && roteirosGravados.length === 0 ? (
           <CaixaVazia icone={Check} titulo="Nada marcado como gravado ainda"
             texto={'Depois de gravar, toque em "Já gravei" no cartão. Post do Criando anda pra Pronto; roteiro avulso fica listado aqui.'} />
@@ -520,7 +632,7 @@ export default function CriaPrompter() {
         <FolderOpen className="h-3.5 w-3.5 shrink-0" /> A pasta você escolhe ao salvar o roteiro.
       </p>
 
-      {isLoading ? esqueleto : roteirosVisiveis.length === 0 ? (
+      {isLoading ? esqueleto : erroLista ? caixaErro : roteirosVisiveis.length === 0 ? (
         <CaixaVazia icone={Clapperboard} titulo={curFolder === "all" ? "Nenhum roteiro aqui ainda" : `Nada na pasta "${curFolder}"`}
           texto="Crie um roteiro do zero, ou gere um na Cria IA ou no Cria Stories e mande pra cá. Depois é só tocar em Gravar e ler olhando pra câmera.">
           <Button className="h-11" onClick={novoRoteiro}><Plus className="h-4 w-4 mr-1.5" /> Criar o primeiro</Button>
@@ -555,7 +667,7 @@ export default function CriaPrompter() {
       </div>
 
       {/* Editor */}
-      <Dialog open={editor.open} onOpenChange={(o) => { if (!o) setEditor({ open: false }); }}>
+      <Dialog open={editor.open} onOpenChange={(o) => { if (!o) void fecharEditor(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-display">{editor.open && editor.id ? "Editar roteiro" : "Novo roteiro"}</DialogTitle>
@@ -591,7 +703,7 @@ export default function CriaPrompter() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" className="h-11" onClick={() => setEditor({ open: false })}>Cancelar</Button>
+            <Button variant="outline" className="h-11" onClick={() => void fecharEditor()}>Cancelar</Button>
             <Button className="h-11" onClick={salvar} disabled={saveMut.isPending}>
               {saveMut.isPending ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Sparkles className="h-4 w-4 mr-1.5" />}
               Salvar

@@ -1,8 +1,5 @@
-import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, Flame, Minus, Plus, Target } from "lucide-react";
 import type { Sequencia } from "@/lib/sequencia";
-import { segundaDaSemana } from "@/lib/sequencia";
 import {
   MARCOS_SEQUENCIA, fraseDaSemana, proximoMarco,
   type ProximaAcao, type ResumoSemana, type SugestaoMeta,
@@ -31,44 +28,22 @@ const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "o
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 const CARTAO = "rounded-[22px] border border-border bg-card p-4";
 
-/* COMEMORAÇÃO CURTA E DISCRETA: oito pontinhos saem do ícone e somem em 0,7 s,
-   uma vez por semana e por aparelho. Quem pediu menos movimento no sistema
-   (prefers-reduced-motion) vê só o check, sem animação. Sem canvas nem confete
-   de tela cheia: a Gabriela já reclamou que confete deixa o app lento. */
-function useFestaDaSemana(conta: string, batida: boolean, hoje: string): boolean {
-  const [festa, setFesta] = useState(false);
-  useEffect(() => {
-    if (!batida || !conta) return;
-    const chave = `cria_meta_batida:${conta}`;
-    const semana = segundaDaSemana(hoje);
-    try {
-      if (localStorage.getItem(chave) === semana) return;
-      localStorage.setItem(chave, semana);
-    } catch { return; }
-    setFesta(true);
-    const t = window.setTimeout(() => setFesta(false), 900);
-    return () => window.clearTimeout(t);
-  }, [batida, conta, hoje]);
-  return festa;
-}
+/* A COMEMORAÇÃO DA META SAIU DAQUI (Walter, 29/12/2026): os pontinhos que
+   saíam do ícone viraram o momento de conquista do app inteiro
+   (components/conquista), que a tela de Metas dispara com a mesma memória de
+   uma vez por semana e por conta. Assim o Início e esta tela não comemoram em
+   dobro. */
 
-const CORES_FESTA = ["#FFCF03", "#FF77B9", "#01A652", "#EA4918"];
-
-export function EstaSemana({ resumo, temMeta, conta, hoje, acao, onAcao, onDia, onEscolherMeta, salvando }: {
+export function EstaSemana({ resumo, temMeta, acao, onAcao, onDia, onEscolherMeta, salvando }: {
   resumo: ResumoSemana;
   temMeta: boolean;
-  /** Dona dos posts, pra comemorar uma vez por semana em cada conta. */
-  conta: string;
-  hoje: string;
   acao: ProximaAcao;
   onAcao: () => void;
   onDia: (dia: string) => void;
   onEscolherMeta: (n: number) => void;
   salvando: boolean;
 }) {
-  const semMovimento = useReducedMotion();
   const batida = temMeta && resumo.faltam === 0;
-  const festa = useFestaDaSemana(conta, batida, hoje);
 
   if (!temMeta) {
     return (
@@ -96,15 +71,6 @@ export function EstaSemana({ resumo, temMeta, conta, hoje, acao, onAcao, onDia, 
       <div className="flex items-center gap-3">
         <span className={cn("relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl", batida ? "bg-[#01A652] text-white" : "tom-forte")}>
           {batida ? <Check className="h-6 w-6" strokeWidth={3} /> : <Target className="h-6 w-6" strokeWidth={2.4} />}
-          {festa && !semMovimento && CORES_FESTA.concat(CORES_FESTA).map((cor, i) => {
-            const ang = (i / 8) * Math.PI * 2;
-            return (
-              <motion.i key={i} aria-hidden className="pointer-events-none absolute h-2 w-2 rounded-full" style={{ background: cor }}
-                initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
-                animate={{ x: Math.cos(ang) * 34, y: Math.sin(ang) * 34, opacity: 0, scale: 0.4 }}
-                transition={{ duration: 0.7, ease: "easeOut" }} />
-            );
-          })}
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[0.6875rem] font-body font-extrabold uppercase tracking-wide text-muted-foreground">Esta semana</p>
@@ -200,7 +166,10 @@ export function SequenciaERitmo({ seq, sugestao, onMeta, salvando }: {
               <li key={s.inicio} className="flex h-full min-w-0 flex-col items-center justify-end" aria-label={`Semana de ${s.inicio.slice(8)}/${s.inicio.slice(5, 7)}: ${plural(s.total, "post", "posts")}`}>
                 <span className="mb-0.5 text-[0.6875rem] font-body font-extrabold leading-none tabular-nums">{s.total > 0 ? s.total : ""}</span>
                 <span className={cn("w-full max-w-[30px] rounded-t-md", s.batida ? "bg-[#01A652]" : s.atual ? "border-2 border-b-0 border-dashed border-[#0061EE] bg-[#EAF1FF] dark:bg-blue-500/20" : "bg-muted-foreground/30")}
-                  style={{ height: s.total > 0 ? `${Math.max(6, (s.total / teto) * 80)}px` : "3px" }} />
+                  /* Walter, 29/12/2026: a semana atual sem post tinha 3px de altura com
+                     borda tracejada de 2px e virava um risco azul quebrado em cima do
+                     "esta". Com 12px o contorno aparece como caixinha vazia. */
+                  style={{ height: s.total > 0 ? `${Math.max(6, (s.total / teto) * 80)}px` : s.atual ? "12px" : "3px" }} />
               </li>
             ))}
           </ol>

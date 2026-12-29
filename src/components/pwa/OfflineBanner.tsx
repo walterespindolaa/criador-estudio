@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CloudOff, RefreshCw, CheckCircle2 } from "lucide-react";
 import { onlineManager, useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { mudancasNaFila, ouvirFila, subirFila } from "@/lib/filaDeMudancas";
+import { SUPABASE_FUNCTIONS_URL } from "@/integrations/supabase/client";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    OFFLINE, SEM PERDER O TRABALHO
@@ -33,6 +34,29 @@ import { mudancasNaFila, ouvirFila, subirFila } from "@/lib/filaDeMudancas";
    com aviso. Sem rede, o aviso diz de que horas é o que está na tela.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* SEM INTERNET DE VERDADE? (Walter, 29/12/2026, print do emulador do Android:
+   o aviso "Sem internet" apareceu na tela de entrar.) O react-query confia no
+   navigator.onLine, e dentro do WebView do Android ele pode dizer "sem rede"
+   por um instante na abertura, antes do aparelho validar a conexão. Antes de
+   mostrar o aviso, espera um pouco e faz um pedido leve ao servidor do Cria:
+   qualquer resposta prova que tem rede. Só falha de rede (ou 4 s sem resposta)
+   conta como sem internet. "no-cors" porque só interessa saber se chegou lá. */
+const ESPERA_ANTES_DE_AVISAR = 1500;
+const SAUDE_DO_SERVIDOR = `${SUPABASE_FUNCTIONS_URL.replace(/\/functions\/v1$/, "")}/auth/v1/health`;
+
+async function temRedeDeVerdade(): Promise<boolean> {
+  const corta = new AbortController();
+  const relogio = window.setTimeout(() => corta.abort(), 4000);
+  try {
+    await fetch(`${SAUDE_DO_SERVIDOR}?t=${Date.now()}`, { mode: "no-cors", cache: "no-store", signal: corta.signal });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(relogio);
+  }
+}
+
 function horaBR(ms: number): string {
   const d = new Date(ms);
   return `${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`;
@@ -59,7 +83,9 @@ export function OfflineBanner() {
   const { user } = useAuth();
   const naMemoria = useIsMutating();
   const [naFila, setNaFila] = useState(() => mudancasNaFila(user?.id));
-  const [online, setOnline] = useState(() => onlineManager.isOnline());
+  // Começa como "com rede": o aviso só entra depois da conferência abaixo.
+  const [online, setOnline] = useState(true);
+  const avisouSemRede = useRef(false);
   const [sincronizou, setSincronizou] = useState(false);
   const pendentes = naMemoria + naFila;
 
@@ -90,16 +116,38 @@ export function OfflineBanner() {
   }, [qc, user?.id]);
 
   useEffect(() => {
-    return onlineManager.subscribe((estaOnline) => {
-      setOnline(estaOnline);
+    let vez = 0;
+    let relogio: number | undefined;
+    const mudou = (estaOnline: boolean) => {
+      const minha = ++vez;
+      window.clearTimeout(relogio);
       if (estaOnline) {
+        setOnline(true);
+        // Só diz "Tudo sincronizado" se o aviso de sem internet chegou a aparecer.
+        const avisar = avisouSemRede.current;
+        avisouSemRede.current = false;
         // Retoma o que ficou parado na fila.
         void qc.resumePausedMutations().then(() => {
+          if (!avisar) return;
           setSincronizou(true);
           setTimeout(() => setSincronizou(false), 2500);
         });
+        return;
       }
-    });
+      relogio = window.setTimeout(() => {
+        void temRedeDeVerdade().then((tem) => {
+          if (minha !== vez) return;
+          // Alarme falso do aparelho: o servidor respondeu. Destrava o
+          // react-query (ele tinha pausado tudo) e não mostra nada.
+          if (tem) { onlineManager.setOnline(true); return; }
+          avisouSemRede.current = true;
+          setOnline(false);
+        });
+      }, ESPERA_ANTES_DE_AVISAR);
+    };
+    if (!onlineManager.isOnline()) mudou(false);
+    const tirar = onlineManager.subscribe(mudou);
+    return () => { vez++; window.clearTimeout(relogio); tirar(); };
   }, [qc]);
 
   // O que está na tela é de quando? (a última resposta do servidor guardada)
@@ -130,7 +178,8 @@ export function OfflineBanner() {
           (atualizadoEm ? `Atualizado às ${horaBR(atualizadoEm)}. ` : "") +
           (pendentes > 0
             ? `${pendentes} ${pendentes === 1 ? "alteração guardada" : "alterações guardadas"} no aparelho, sobem sozinhas quando a rede voltar.`
-            : "O que você mudar fica guardado e sobe quando a rede voltar."),
+            // Na tela de entrar não tem nada sendo guardado: sem promessa de "sobe depois".
+            : user?.id ? "O que você mudar fica guardado e sobe quando a rede voltar." : "Confira a conexão pra continuar."),
         cor: "bg-amber-500",
       }
     : {

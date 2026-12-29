@@ -12,6 +12,8 @@ const FIXOS: Record<string, string> = {
   "ideia-por-voz": "/app?captura=voz",
   "prompter": "/app/prompter",
   "inicio": "/app",
+  // Walter, 29/12/2026: "O que sai hoje" (Siri e app Atalhos) abre o calendário.
+  "sai-hoje": "/app/criando?view=calendario",
   // Social mídia
   "aprovacoes": "/socialmidia/aprovacoes",
   "entregas-revisar": "/socialmidia/equipe/producao",
@@ -40,6 +42,12 @@ export async function rotaDoAtalho(endereco: string): Promise<string | null> {
   if (FIXOS[nome] && !busca.toString()) return FIXOS[nome];
   switch (nome) {
     case "abrir": return rotaSegura(busca.get("rota"));
+    case "nova-ideia": {
+      // Walter, 29/12/2026: a ação "Nova ideia" do app Atalhos pode trazer um
+      // texto, que já entra no título da folha (AppLayout lê o ?texto=).
+      const texto = (busca.get("texto") ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+      return texto ? `${FIXOS["nova-ideia"]}&texto=${encodeURIComponent(texto)}` : FIXOS["nova-ideia"];
+    }
     case "novo-post": {
       const c = busca.get("cliente");
       return c && ID.test(c) ? `/socialmidia/clientes/${c}/posts` : FIXOS["novo-post"];

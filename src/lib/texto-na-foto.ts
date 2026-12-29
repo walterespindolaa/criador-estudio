@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   FOTO COM FRASE (Walter, 16/12/2026: "precisamos ter varias estruturas,
+   CRIA MANCHETE, antes Foto com frase (Walter, 16/12/2026: "precisamos ter varias estruturas,
    layouts diferentes ... a pessoa pode colocar a frase tambem se quiser e
    escolher o layout, pode vir automatico só com a foto").
 
@@ -35,7 +35,14 @@ export const FAMILIAS: { id: Familia; nome: string }[] = [
   { id: "elegante", nome: "Elegante" },
 ];
 
-export type Proporcao = "4:5" | "9:16";
+/* Walter, 29/12/2026 (Cria Manchete): entrou o quadrado 1:1, que faltava pra
+   carrossel e pra quem posta no feed antigo. A ordem é a da troca na tela. */
+export type Proporcao = "4:5" | "1:1" | "9:16";
+export const FORMATOS: { id: Proporcao; nome: string; uso: string; classe: string }[] = [
+  { id: "4:5", nome: "Feed", uso: "1080 x 1350", classe: "aspect-[4/5]" },
+  { id: "1:1", nome: "Quadrado", uso: "1080 x 1080", classe: "aspect-square" },
+  { id: "9:16", nome: "Story e Reels", uso: "1080 x 1920", classe: "aspect-[9/16]" },
+];
 
 export const LAYOUTS: { id: LayoutId; nome: string; dica: string; maxPalavras: number; familia: Familia }[] = [
   { id: "legenda", nome: "Legenda do app", dica: "Texto pequeno branco, cara de digitado no Instagram", maxPalavras: 40, familia: "nativo" },
@@ -61,7 +68,118 @@ export const LAYOUTS: { id: LayoutId; nome: string; dica: string; maxPalavras: n
 ];
 
 export const LARGURA = 1080;
-export const alturaDe = (p: Proporcao) => (p === "9:16" ? 1920 : 1350);
+export const alturaDe = (p: Proporcao) => (p === "9:16" ? 1920 : p === "1:1" ? 1080 : 1350);
+
+/** MARGEM SEGURA, em fração da altura e da largura. No 9:16 o Instagram cobre
+ *  o topo (nome da conta) e a base (legenda e botões); no feed sobra só uma
+ *  borda pra o texto não encostar. É a guia da prévia e o alvo dos botões
+ *  Topo, Meio e Base. */
+export function margemSegura(p: Proporcao): { topo: number; base: number; lado: number } {
+  if (p === "9:16") return { topo: 0.14, base: 0.2, lado: 0.06 };
+  return { topo: 0.06, base: 0.06, lado: 0.06 };
+}
+
+/** Onde o texto ficou no desenho, em pixels do canvas (já com o arraste). */
+export type CaixaTexto = { topo: number; base: number };
+export type Ancora = "topo" | "meio" | "base";
+
+/** Novo deslocamento vertical pra o bloco de texto ir pro topo, meio ou base
+ *  da área segura. `caixa` é o que desenhar() devolveu com `posAtual` aplicado. */
+export function posPreset(caixa: CaixaTexto, p: Proporcao, alvo: Ancora, posAtual: { x: number; y: number }): { x: number; y: number } {
+  const H = alturaDe(p), m = margemSegura(p);
+  const de = alvo === "topo" ? caixa.topo : alvo === "base" ? caixa.base : (caixa.topo + caixa.base) / 2;
+  const para = alvo === "topo" ? m.topo * H : alvo === "base" ? H * (1 - m.base) : H / 2;
+  return limitarPos({ x: posAtual.x, y: posAtual.y + (para - de) / H });
+}
+
+/** Em qual âncora o texto está agora (pra acender o botão certo). Tolerância
+ *  de 2% da altura; fora disso nenhuma acende (posição livre, arrastada). */
+export function ancoraDe(caixa: CaixaTexto, p: Proporcao): Ancora | null {
+  const H = alturaDe(p), m = margemSegura(p), perto = (a: number, b: number) => Math.abs(a - b) <= H * 0.02;
+  if (perto(caixa.topo, m.topo * H)) return "topo";
+  if (perto(caixa.base, H * (1 - m.base))) return "base";
+  if (perto((caixa.topo + caixa.base) / 2, H / 2)) return "meio";
+  return null;
+}
+
+/** Layouts em que a letra vai direto em cima da foto, sem caixa, faixa nem
+ *  degradê próprio: são os que somem em foto clara. */
+export const TEXTO_SOLTO = new Set<LayoutId>(["legenda", "destaque", "canto", "gigante", "revista"]);
+
+/** CONTRASTE AUTOMÁTICO (Walter, 29/12/2026: texto tem que dar pra ler sem a
+ *  pessoa pensar nisso). Quanto escurecer a foto (0 a 0.5) pra letra de
+ *  luminância `luzTexto` ficar com contraste de pelo menos 3:1 em cima de um
+ *  fundo de luminância `luzFundo`. Letra escura não ganha nada escurecendo. */
+export function escurecerPraLer(luzFundo: number, luzTexto = 1): number {
+  if (luzTexto < 0.5) return 0;
+  const maxFundo = (luzTexto + 0.05) / 3 - 0.05;
+  if (luzFundo <= maxFundo) return 0;
+  // A camada preta com alfa `a` multiplica a cor por (1 - a); a luminância cai
+  // com isso elevado a 2,2 (gama do sRGB). Arredonda pra cima de 5 em 5%.
+  return Math.min(0.5, Math.ceil((1 - (maxFundo / luzFundo) ** (1 / 2.2)) * 20 - 1e-9) / 20);
+}
+
+/** Média da luminância das faixas que o texto cobre. `faixas` vem de
+ *  luzDoFundo() (de cima pra baixo). Sem medida, assume foto média. */
+export function luzSobTexto(faixas: number[], caixa: CaixaTexto | null, p: Proporcao): number {
+  if (!faixas.length) return 0.5;
+  if (!caixa) return faixas.reduce((a, b) => a + b, 0) / faixas.length;
+  const H = alturaDe(p), n = faixas.length;
+  const i0 = Math.max(0, Math.min(n - 1, Math.floor((caixa.topo / H) * n)));
+  const i1 = Math.max(i0, Math.min(n - 1, Math.floor((caixa.base / H) * n)));
+  const parte = faixas.slice(i0, i1 + 1);
+  return parte.reduce((a, b) => a + b, 0) / parte.length;
+}
+
+/** Tamanho que a foto fica depois de reduzida (lado maior até `max`). Foto de
+ *  câmera tem 12 MP ou mais: inteira, o canvas do iPhone estoura a memória. */
+export function tamanhoReduzido(w: number, h: number, max = 2160): { w: number; h: number } {
+  const maior = Math.max(w, h);
+  if (!maior || maior <= max) return { w, h };
+  const k = max / maior;
+  return { w: Math.round(w * k), h: Math.round(h * k) };
+}
+
+/** Guia de tamanho da manchete: curta para o dedo, longa vira texto. */
+export function avaliarFrase(t: string, maxPalavras: number): { palavras: number; nivel: "vazia" | "boa" | "longa" | "demais" } {
+  const palavras = contarPalavras(t);
+  if (!palavras) return { palavras, nivel: "vazia" };
+  if (palavras > maxPalavras) return { palavras, nivel: "demais" };
+  return { palavras, nivel: palavras <= 10 ? "boa" : "longa" };
+}
+
+/** Põe ou tira os *asteriscos* da palavra de número `indice` (contando as
+ *  palavras na ordem). Só uma palavra fica marcada: tocar em outra troca. */
+export function alternarDestaque(t: string, indice: number): string {
+  const jaMarcada = separarPalavras(t).find((w) => w.indice === indice)?.destaque;
+  const limpo = t.replace(/\*/g, "");
+  if (jaMarcada) return limpo;
+  let i = -1;
+  return limpo.replace(/\S+/g, (w) => {
+    i += 1;
+    if (i !== indice) return w;
+    // A pontuação colada fica fora do destaque: "*difícil*," e não "*difícil,*".
+    const m = w.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u);
+    return m && m[2] ? `${m[1]}*${m[2]}*${m[3]}` : `*${w}*`;
+  });
+}
+
+/** Palavras da frase com o número de cada uma e se está em destaque. */
+export function separarPalavras(t: string): { texto: string; indice: number; destaque: boolean }[] {
+  const saida: { texto: string; indice: number; destaque: boolean }[] = [];
+  let dentro = false, i = 0;
+  for (const bruto of t.split(/\s+/).filter(Boolean)) {
+    const abre = (bruto.match(/\*/g) ?? []).length;
+    const texto = bruto.replace(/\*/g, "");
+    if (!texto) { if (abre % 2) dentro = !dentro; continue; }
+    const comeca = /^[^\p{L}\p{N}*]*\*/u.test(bruto);
+    const destaque = dentro || comeca;
+    if (abre % 2) dentro = !dentro;
+    saida.push({ texto, indice: i, destaque });
+    i += 1;
+  }
+  return saida;
+}
 
 /* ─── partes puras (testadas em texto-na-foto.test.ts) ─────────────────── */
 
@@ -183,6 +301,13 @@ export type Entrada = {
   /** Enquadramento da foto: zoom (1 a 3) e x/y de -1 a 1 (quanto da sobra
    *  da foto aparece de cada lado; 0 = centro). */
   enquadre?: { zoom: number; x: number; y: number };
+  /** TAMANHO DA LETRA (Walter, 29/12/2026): multiplica o tamanho que o layout
+   *  escolheria. 1 = padrão; de 0.7 a 1.4. */
+  escala?: number;
+  /** FAIXA DE LEITURA (Walter, 29/12/2026): sombra suave só atrás do texto,
+   *  em vez de escurecer a foto inteira. topo e base em pixels do canvas (a
+   *  caixa que desenhar() devolveu); forca de 0 a 0.5. Só vale com foto. */
+  leitura?: { topo: number; base: number; forca: number };
 };
 
 /** Layouts em que o texto mora numa faixa ou moldura fixa: o texto não se
@@ -198,6 +323,10 @@ export const limitarPos = (p: { x: number; y: number }) => ({
 // aqui é seguro e evita passar dx/dy por todas as funções de fundo.
 let deslocamento = { dx: 0, dy: 0 };
 let enquadreAtual: Entrada["enquadre"];
+let escalaAtual = 1;
+// Só o quadrado limita o texto pela altura: é o formato mais baixo e os
+// layouts foram medidos no 4:5 e no 9:16 (que continuam iguais).
+let alturaLimite = Infinity;
 
 /** Desenha a foto cobrindo o retângulo, respeitando zoom e enquadramento. */
 function cobrir(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
@@ -225,7 +354,7 @@ export async function prepararFontes() {
   ].map((p) => p.catch(() => null)));
 }
 
-function luz(hex: string) {
+export function luz(hex: string) {
   const c = hex.replace("#", "");
   if (c.length !== 6) return 1;
   const v = [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
@@ -240,6 +369,20 @@ function fundo(ctx: CanvasRenderingContext2D, W: number, H: number, e: Entrada) 
   else { ctx.fillStyle = e.cor; ctx.fillRect(0, 0, W, H); }
   const esc = e.escurecer ?? 0;
   if (esc > 0) { ctx.fillStyle = `rgba(10,10,10,${esc})`; ctx.fillRect(0, 0, W, H); }
+  const l = e.leitura;
+  if (l && l.forca > 0 && e.foto && l.base > l.topo) {
+    // Degradê que nasce transparente, fica cheio na altura do texto e some de
+    // novo. Encostado na borda da imagem, não precisa nascer: já começa cheio.
+    const folga = (l.base - l.topo) * 0.5 + 80;
+    const y0 = Math.max(0, l.topo - folga), y1 = Math.min(H, l.base + folga);
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    const cheio = `rgba(10,10,10,${Math.min(0.5, l.forca)})`, nada = "rgba(10,10,10,0)";
+    const em = (y: number) => Math.max(0, Math.min(1, (y - y0) / (y1 - y0)));
+    g.addColorStop(0, y0 <= 0 ? cheio : nada);
+    g.addColorStop(em(l.topo), cheio); g.addColorStop(em(l.base), cheio);
+    g.addColorStop(1, y1 >= H ? cheio : nada);
+    ctx.fillStyle = g; ctx.fillRect(0, y0, W, y1 - y0);
+  }
   ctx.restore();
 }
 
@@ -254,11 +397,12 @@ function degradeEmbaixo(ctx: CanvasRenderingContext2D, W: number, H: number, ate
 
 /** Acha o maior tamanho (de `max` pra baixo) em que o texto cabe em `maxLinhas`. */
 function ajustar(ctx: CanvasRenderingContext2D, pedacos: Pedaco[], fonte: (px: number) => string, maxW: number, max: number, min: number, maxLinhas: number) {
+  max = Math.round(max * escalaAtual); min = Math.round(min * Math.min(1, escalaAtual));
   let px = max;
   for (; px > min; px -= 4) {
     ctx.font = fonte(px);
     const l = quebrarLinhas(pedacos, maxW, (s) => ctx.measureText(s).width);
-    if (l.length <= maxLinhas) return { px, linhas: l };
+    if (l.length <= maxLinhas && l.length * px * 1.25 <= alturaLimite) return { px, linhas: l };
   }
   ctx.font = fonte(min);
   return { px: min, linhas: quebrarLinhas(pedacos, maxW, (s) => ctx.measureText(s).width) };
@@ -286,8 +430,25 @@ function retRedondo(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 
-export function desenhar(ctx: CanvasRenderingContext2D, e: Entrada) {
+export function desenhar(ctx: CanvasRenderingContext2D, e: Entrada): CaixaTexto | null {
   const W = LARGURA, H = alturaDe(e.proporcao);
+  /* Anota onde cada pedaço de texto caiu, pra tela saber a caixa do texto
+     (botões Topo, Meio e Base e o contraste automático) sem cada um dos 20
+     layouts ter que devolver a própria conta. Walter, 29/12/2026. */
+  let topoTx = Infinity, baseTx = -Infinity;
+  const anotar = (y: number) => {
+    const px = Number(/(\d+(?:\.\d+)?)px/.exec(ctx.font)?.[1] ?? 0);
+    const m = ctx.getTransform?.();
+    const k = m ? Math.hypot(m.b, m.d) || 1 : 1;
+    const yy = m ? m.f + m.d * y : y;
+    topoTx = Math.min(topoTx, yy - px * 0.8 * k); baseTx = Math.max(baseTx, yy + px * 0.22 * k);
+  };
+  const escreve = ctx.fillText, contorna = ctx.strokeText;
+  ctx.fillText = function (t: string, x: number, y: number, mw?: number) { anotar(y); return mw === undefined ? escreve.call(ctx, t, x, y) : escreve.call(ctx, t, x, y, mw); };
+  ctx.strokeText = function (t: string, x: number, y: number, mw?: number) { anotar(y); return mw === undefined ? contorna.call(ctx, t, x, y) : contorna.call(ctx, t, x, y, mw); };
+  const base0 = ctx.getTransform?.();
+  escalaAtual = Math.max(0.7, Math.min(1.4, e.escala ?? 1));
+  alturaLimite = e.proporcao === "1:1" ? H * 0.66 : Infinity;
   ctx.save();
   ctx.clearRect(0, 0, W, H);
   ctx.textBaseline = "alphabetic";
@@ -554,6 +715,8 @@ export function desenhar(ctx: CanvasRenderingContext2D, e: Entrada) {
       ctx.fillStyle = cor; comAlfa(() => ctx.fillRect(0, H - bH, W, bH));
       const fg = textoSobre(cor);
       const ped = separarDestaque(frase.toUpperCase());
+      // Walter, 29/12/2026: o texto não pode passar da altura do bloco (no quadrado saía cortado embaixo).
+      alturaLimite = Math.min(alturaLimite, bH * 0.9 * 1.25);
       const { px, linhas } = ajustar(ctx, ped, (p) => `400 ${p}px ${FONTES.estreita}`, W * 0.86, 190, 60, 4);
       const lh = px * 1.0;
       const y0 = H - bH + (bH - linhas.length * lh) / 2 + px * 0.85;
@@ -619,6 +782,46 @@ export function desenhar(ctx: CanvasRenderingContext2D, e: Entrada) {
   ctx.restore();
   deslocamento = { dx: 0, dy: 0 };
   enquadreAtual = undefined;
+  escalaAtual = 1; alturaLimite = Infinity;
+  // Devolve o canvas com os métodos originais (os de cima eram só desta chamada).
+  delete (ctx as unknown as { fillText?: unknown }).fillText;
+  delete (ctx as unknown as { strokeText?: unknown }).strokeText;
+  if (!Number.isFinite(topoTx)) return null;
+  // As miniaturas desenham reduzidas: devolve sempre na medida do canvas cheio.
+  const red = base0 ? base0.d || 1 : 1, f0 = base0 ? base0.f : 0;
+  return { topo: (topoTx - f0) / red, base: (baseTx - f0) / red };
+}
+
+/** Luminância da foto (como está enquadrada) em `n` faixas de cima pra baixo.
+ *  Canvas minúsculo: custa quase nada e roda só quando a foto ou o corte muda. */
+export function luzDoFundo(e: Pick<Entrada, "foto" | "proporcao" | "enquadre">, n = 12): number[] {
+  if (!e.foto || !e.foto.naturalWidth || typeof document === "undefined") return [];
+  const W = LARGURA, H = alturaDe(e.proporcao), k = 1 / 30;
+  const c = document.createElement("canvas");
+  c.width = Math.round(W * k); c.height = Math.round(H * k);
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return [];
+  try {
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    enquadreAtual = e.enquadre;
+    cobrir(ctx, e.foto, 0, 0, W, H);
+    enquadreAtual = undefined;
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    const lin = (v: number) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+    const soma = new Array(n).fill(0), qtd = new Array(n).fill(0);
+    for (let y = 0; y < c.height; y++) {
+      const f = Math.min(n - 1, Math.floor((y / c.height) * n));
+      for (let x = 0; x < c.width; x++) {
+        const i = (y * c.width + x) * 4;
+        soma[f] += 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]); qtd[f] += 1;
+      }
+    }
+    return soma.map((v, i) => (qtd[i] ? v / qtd[i] : 0.5));
+  } catch {
+    // Foto de outro domínio sem CORS trava a leitura: segue sem contraste automático.
+    enquadreAtual = undefined;
+    return [];
+  } finally { c.width = 0; c.height = 0; }
 }
 
 /** Desenha num canvas novo do tamanho final e devolve o JPEG (o Instagram só
@@ -633,17 +836,61 @@ export async function gerarArquivo(e: Entrada): Promise<File> {
   const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.92));
   c.width = 0; c.height = 0;
   if (!blob) throw new Error("Não deu pra gerar a imagem.");
-  return new File([blob], `foto-com-frase-${Date.now()}.jpg`, { type: "image/jpeg" });
+  return new File([blob], `cria-manchete-${e.proporcao.replace(":", "x")}-${Date.now()}.jpg`, { type: "image/jpeg" });
+}
+
+const EH_HEIC = /\.(heic|heif)$/i;
+
+function abrirImagem(src: string, externa: boolean): Promise<HTMLImageElement> {
+  return new Promise((ok, falha) => {
+    const img = new Image();
+    if (externa) img.crossOrigin = "anonymous";
+    img.onload = () => ok(img);
+    img.onerror = () => falha(new Error("abrir"));
+    img.src = src;
+  });
 }
 
 /** Carrega a foto pro canvas. Arquivo do celular vira blob local; foto do
- *  bucket público precisa de crossOrigin pra o canvas poder exportar. */
-export function carregarFoto(origem: File | string): Promise<HTMLImageElement> {
-  return new Promise((ok, falha) => {
-    const img = new Image();
-    if (typeof origem === "string") img.crossOrigin = "anonymous";
-    img.onload = () => ok(img);
-    img.onerror = () => falha(new Error("Não deu pra abrir essa foto."));
-    img.src = typeof origem === "string" ? origem : URL.createObjectURL(origem);
-  });
+ *  bucket público precisa de crossOrigin pra o canvas poder exportar.
+
+ *  Walter, 29/12/2026 (Cria Manchete): foto de câmera chega com 12 a 48 MP e
+ *  travava a prévia no iPhone. Agora a foto é reduzida pra no máximo 2160 px
+ *  de lado antes de entrar no editor (o arquivo final tem 1080 de largura, então
+ *  ainda sobra pra dar zoom). O endereço temporário do arquivo é liberado
+ *  assim que a foto abre: antes ficava preso na memória a cada foto trocada.
+ *  A orientação do EXIF vem certa porque o navegador já gira a <img> sozinho. */
+export async function carregarFoto(origem: File | string): Promise<HTMLImageElement> {
+  const externa = typeof origem === "string";
+  const url = externa ? origem : URL.createObjectURL(origem);
+  let img: HTMLImageElement;
+  try { img = await abrirImagem(url, externa); }
+  catch {
+    if (!externa) URL.revokeObjectURL(url);
+    const heic = !externa && (EH_HEIC.test(origem.name) || /heic|heif/i.test(origem.type));
+    throw new Error(heic
+      ? "Este navegador não abre foto HEIC. Tire um print da foto ou salve como JPG e tente de novo."
+      : "Não deu pra abrir essa foto. Tente outra ou tire um print dela.");
+  }
+  const { w, h } = tamanhoReduzido(img.naturalWidth, img.naturalHeight);
+  if (w === img.naturalWidth) {
+    // Foto pequena fica como veio. O blob só pode ser liberado depois de decodificado.
+    if (!externa) { try { await img.decode(); } catch { /* já carregou */ } URL.revokeObjectURL(url); }
+    return img;
+  }
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  if (!ctx) { if (!externa) URL.revokeObjectURL(url); return img; }
+  ctx.drawImage(img, 0, 0, w, h);
+  if (!externa) URL.revokeObjectURL(url);
+  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.9));
+  c.width = 0; c.height = 0;
+  if (!blob) return img;
+  const menor = URL.createObjectURL(blob);
+  try {
+    const pronta = await abrirImagem(menor, false);
+    try { await pronta.decode(); } catch { /* já carregou */ }
+    return pronta;
+  } finally { URL.revokeObjectURL(menor); }
 }

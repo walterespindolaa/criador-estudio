@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
    telas do Mundo CRIA que faltavam (Cria Plano, Cria Stories e a lista do Cria
    Prompter) usavam segmento colado com o escolhido em preto, chip de 30px e
    rodinha girando no carregamento. Aqui ficam as peças do padrão novo, iguais
-   às de Ideias, Insights, Criando e Cria Frase: botão de 44px, escolhido na cor
+   às de Ideias, Insights, Criando e Cria Manchete: botão de 44px, escolhido na cor
    cheia do grupo e os outros na cor clara. A cor vem do contêiner: quem usa põe
    style={tomVars("rosa")} na raiz da tela. */
 

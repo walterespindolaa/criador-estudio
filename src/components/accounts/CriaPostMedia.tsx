@@ -132,7 +132,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
   const driveLinkRef = useRef<HTMLInputElement>(null);
   const [driveUrl, setDriveUrl] = useState("");
   const [showDrive, setShowDrive] = useState(false);
-  // Foto com frase (Walter, 16/12/2026): arte com frase em alta, sai como imagem do post.
+  // Cria Manchete, antes Foto com frase (Walter, 16/12/2026): arte com frase em alta, sai como imagem do post.
   const [fraseOpen, setFraseOpen] = useState(false);
   // "Anexos e links" colapsável: começa fechada, mas lembra a escolha por device.
   const [attOpen, setAttOpen] = useState<boolean>(() => { try { return localStorage.getItem(ATT_OPEN_KEY) === "1"; } catch { return false; } });
@@ -440,7 +440,7 @@ export function CriaPostMedia({ postId, platform, format, caption, handle, appro
         <input ref={vidRef} type="file" accept="video/*" multiple hidden onChange={(e) => onPick(e, "video")} />
         <Button type="button" size="sm" variant="outline" disabled={busy || full} onClick={() => imgRef.current?.click()}><ImagePlus className="h-4 w-4 mr-1.5" /> Imagem</Button>
         <Button type="button" size="sm" variant="outline" disabled={busy || full} onClick={() => vidRef.current?.click()}><Video className="h-4 w-4 mr-1.5" /> Vídeo</Button>
-        <Button type="button" size="sm" variant="outline" disabled={busy || full} onClick={() => setFraseOpen(true)}><Type className="h-4 w-4 mr-1.5" /> Foto com frase</Button>
+        <Button type="button" size="sm" variant="outline" disabled={busy || full} onClick={() => setFraseOpen(true)}><Type className="h-4 w-4 mr-1.5" /> Cria Manchete</Button>
         {fraseOpen && (
           <FotoComFrase open={fraseOpen} onOpenChange={setFraseOpen}
             fotos={visiveis.filter((m) => (m.file_type ?? "").startsWith("image") && !!m.view_url && m.view_url.includes("/storage/v1/object/public/"))

@@ -79,7 +79,7 @@ const groups = [
       { title: "Cria Plano", url: "/app/autopilot", icon: Wand2, feature: "cria-plano" },
       { title: "Cria Stories", url: "/app/stories", icon: Clapperboard, feature: "stories" },
       { title: "Cria Prompter", url: "/app/prompter", icon: Video, feature: "prompter" },
-      { title: "Cria Frase", url: "/app/foto-com-frase", icon: Type },
+      { title: "Cria Manchete", url: "/app/foto-com-frase", icon: Type },
       { title: "Cria Figurinhas", url: "/app/figurinhas", icon: Sticker },
       // Walter, 24/12/2026: conector do Cria pro ChatGPT, Claude e Perplexity.
       { title: "Cria na sua IA", url: "/app/conectar-ia", icon: Bot },

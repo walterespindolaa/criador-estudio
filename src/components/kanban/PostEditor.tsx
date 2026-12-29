@@ -123,6 +123,7 @@ import { resolveShareableUrl, cacheShareFile } from "@/lib/social-share";
 import { VideoMediaSlot, MediaPreparingPlaceholder } from "./VideoMediaSlot";
 import { rememberLocalVideo } from "@/lib/media-cache";
 import { usePosts, type Post as DbPost } from "@/hooks/usePosts";
+import { useVizinhosDaGrade } from "@/hooks/useVizinhosDaGrade";
 import { useReferenceLibrary, useUserLibrary } from "@/hooks/useLibrary";
 import { useBrandContext } from "@/hooks/useBrandContext";
 import { RoteiroPdfTemplate } from "@/components/pdf/RoteiroPdfTemplate";
@@ -477,7 +478,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
     profile?.tiktok_handle ?? null,
   );
   const { brandContext } = useBrandContext();
-  // Foto com frase no criador (Walter, 16/12/2026): era pra estar aqui também, não só no Cria Post.
+  // Cria Manchete (antes Foto com frase) no criador (Walter, 16/12/2026): era pra estar aqui também, não só no Cria Post.
   const [fraseOpen, setFraseOpen] = useState(false);
   const pdfRef = useRef<HTMLDivElement>(null);
   const { exportPdf, exportPdfBlob } = usePdfExport();
@@ -530,6 +531,8 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
   const queryClient = useQueryClient();
   
   const { createPost, updatePost, deletePost } = usePosts();
+  // Walter, 29/12/2026: a prévia "Na grade" mostra o post entre os vizinhos do perfil.
+  const vizinhosDaGrade = useVizinhosDaGrade(idDoPost, open);
   const { referenceFormats } = useReferenceLibrary();
   const { userHooks, userPrompts } = useUserLibrary();
 
@@ -1711,7 +1714,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                       </button>
                       <button type="button" onClick={() => setFraseOpen(true)} disabled={uploadingLocal}
                         className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 h-7 text-[0.6875rem] font-body text-muted-foreground hover:text-foreground hover:border-primary/40 disabled:opacity-50">
-                        <Type className="h-3.5 w-3.5" /> Foto com frase
+                        <Type className="h-3.5 w-3.5" /> Cria Manchete
                       </button>
                       <button type="button" onClick={() => setLinkAberto((v) => !v)}
                         title="Link do arquivo final (Drive/Canva)" aria-label="Link do arquivo final"
@@ -1899,7 +1902,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                             className="flex items-center gap-1.5 rounded-xl border border-border bg-card hover:border-primary/40 transition-all px-3 h-9 text-xs font-body text-muted-foreground disabled:opacity-50"
                           >
                             <Type className="h-4 w-4" />
-                            Foto com frase
+                            Cria Manchete
                           </button>
                           <span className="text-[0.625rem] text-muted-foreground/60 font-body">
                             Prefira o Drive; upload direto dura 30 dias.
@@ -1943,7 +1946,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
                         className="flex items-center gap-1.5 rounded-xl border border-border bg-background hover:border-primary/40 hover:bg-muted/40 transition-all px-3 py-2 text-xs font-body font-semibold text-foreground disabled:opacity-50"
                       >
                         <Type className="h-4 w-4 text-primary" />
-                        Foto com frase
+                        Cria Manchete
                       </button>
                       {(uploadingLocal || activeUpload) && (
                         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
@@ -2051,6 +2054,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
   const previaConteudo = (semAbasPlataforma = false) => (
                   <PostPreviewContent
                     semAbasPlataforma={semAbasPlataforma}
+                    vizinhosDaGrade={vizinhosDaGrade}
                     key={platform}
                     title={title}
                     hook={hook}
@@ -3404,6 +3408,7 @@ export function PostEditor({ open, onOpenChange, post, pillars, userId, onSaved,
       <PostPreviewModal
         open={previewOpen}
         onOpenChange={setPreviewOpen}
+        vizinhosDaGrade={vizinhosDaGrade}
         title={title}
         hook={hook}
         caption={caption}

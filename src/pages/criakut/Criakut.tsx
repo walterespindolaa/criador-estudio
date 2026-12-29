@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronDown, Loader2, Lock, MapPin, ScrollText, Search, Star, Users } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Loader2, Lock, MapPin, ScrollText, Search, Star, Users } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CidadeInput } from "@/components/criakut/CidadeInput";
@@ -53,6 +53,7 @@ function Abas({ aba, onTroca, naFaixa = false }: { aba: string; onTroca: (a: str
   const propostas = useMinhasPropostas();
   const { pathname } = useLocation();
   const [regras, setRegras] = useState(false);
+  const vez = (propostas.data ?? []).filter((p) => p.minha_vez || (p.status === "concluida" && !p.ja_avaliei)).length;
   /* Ao trocar de aba, a linha rola de lado até a aba escolhida aparecer inteira.
      Só mexe na rolagem da própria linha (scrollIntoView puxaria a página). */
   const linha = useRef<HTMLElement>(null);
@@ -61,10 +62,25 @@ function Abas({ aba, onTroca, naFaixa = false }: { aba: string; onTroca: (a: str
     const el = nav?.querySelector<HTMLElement>(`[data-aba="${aba}"]`);
     if (nav && el) nav.scrollTo({ left: el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
   }, [aba]);
+  /* Walter, 29/12/2026 (print do iPhone): em 390px a linha cortava "Mural de
+     trabalhos" seco na borda, sem nada dizendo que rolava. Agora a borda que
+     ainda tem aba escondida ganha um degradê com seta. */
+  const [sobra, setSobra] = useState({ esq: false, dir: false });
+  useEffect(() => {
+    const nav = linha.current;
+    if (!nav) return;
+    const medir = () => {
+      const esq = nav.scrollLeft > 8, dir = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 8;
+      setSobra((a) => (a.esq === esq && a.dir === dir ? a : { esq, dir }));
+    };
+    medir();
+    nav.addEventListener("scroll", medir, { passive: true });
+    window.addEventListener("resize", medir);
+    return () => { nav.removeEventListener("scroll", medir); window.removeEventListener("resize", medir); };
+  }, [naFaixa, vez]);
   /* No /app a vaga do topo fica na barra clara (BarraSuperior), não na faixa
      laranja: lá o botão branco translúcido some (validação de 07/12/2026). */
   const noApp = useBaseCriakut() === "/app/criakut";
-  const vez = (propostas.data ?? []).filter((p) => p.minha_vez || (p.status === "concluida" && !p.ja_avaliei)).length;
   if (naFaixa) {
     return (
       <nav data-tour="kut-abas" className="mr-auto flex flex-wrap gap-1" aria-label="Criakut">
@@ -99,17 +115,31 @@ function Abas({ aba, onTroca, naFaixa = false }: { aba: string; onTroca: (a: str
           <ScrollText className="h-4 w-4" /> Regras
         </button>
       </div>
-      <nav aria-label="Criakut" ref={linha}
-        className="relative -mx-4 mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {ITENS_ABAS.map(([k, n]) => (
-          <button key={k} type="button" onClick={() => onTroca(k)} aria-current={aba === k ? "page" : undefined}
-            data-aba={k}
-            className={cn("inline-flex h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-full px-4 text-[0.875rem] font-semibold transition-colors",
-              aba === k ? "tom-forte" : "tom-claro")}>
-            {n}{k === "propostas" && vez > 0 && <span className="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[0.6875rem] font-bold text-primary-foreground">{vez}</span>}
-          </button>
-        ))}
-      </nav>
+      <div className="relative -mx-4 mt-3">
+        <nav aria-label="Criakut" ref={linha}
+          className="flex snap-x snap-proximity gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {ITENS_ABAS.map(([k, n]) => (
+            <button key={k} type="button" onClick={() => onTroca(k)} aria-current={aba === k ? "page" : undefined}
+              data-aba={k}
+              /* A aba escolhida fica presa na borda quando a linha rola (sticky dos
+                 dois lados): rolando pra ver as outras, a marcada nunca some da tela. */
+              className={cn("inline-flex h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-full px-4 text-[0.875rem] font-semibold transition-colors",
+                aba === k ? "tom-forte sticky left-4 right-4 z-10 shadow-[0_0_0_3px_hsl(var(--background))]" : "tom-claro")}>
+              {n}{k === "propostas" && vez > 0 && <span className="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[0.6875rem] font-bold text-primary-foreground">{vez}</span>}
+            </button>
+          ))}
+        </nav>
+        {sobra.esq && (
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-20 flex w-9 items-center justify-start bg-gradient-to-r from-background via-background/80 to-transparent pb-1 pl-0.5">
+            <ChevronLeft className="h-4 w-4 text-muted-foreground" />
+          </span>
+        )}
+        {sobra.dir && (
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-9 items-center justify-end bg-gradient-to-l from-background via-background/80 to-transparent pb-1 pr-0.5">
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </span>
+        )}
+      </div>
       <RegrasCriakut open={regras} onOpenChange={setRegras} />
     </div>
   );
@@ -383,8 +413,10 @@ export default function Criakut() {
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-5 md:px-6" style={tomVars(tomDaRota(pathname))}>
-      <Abas aba={aba === "outro" ? "" : aba} onTroca={trocar} />
-      {vagaFaixa && createPortal(<Abas aba={aba === "outro" ? "" : aba} onTroca={trocar} naFaixa />, vagaFaixa)}
+      {/* Walter, 29/12/2026 (print do iPhone): na página de outra pessoa nenhuma aba ficava
+          marcada. Ela conta como "Encontrar gente", que é pra onde o voltar leva. */}
+      <Abas aba={aba === "outro" ? "buscar" : aba} onTroca={trocar} />
+      {vagaFaixa && createPortal(<Abas aba={aba === "outro" ? "buscar" : aba} onTroca={trocar} naFaixa />, vagaFaixa)}
       {aba === "buscar" && <Buscar />}
       {aba === "mural" && <Mural />}
       {aba === "propostas" && <Propostas />}

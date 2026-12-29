@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AlertTriangle, ArrowDown, ArrowLeft, Ban, Check, CheckCircle2, FileDown, Flag, Handshake, Loader2, MoreHorizontal, Paperclip, PackageCheck,
-  ScrollText, Send, ShieldCheck, Star, User, Wallet, X,
+  ArrowLeft, Ban, Check, CheckCircle2, Flag, Handshake, Loader2, PackageCheck, Paperclip,
+  ScrollText, Star, User, Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { confirmar } from "@/components/shared/Confirm";
@@ -15,6 +15,8 @@ import { Label } from "@/components/ui/label";
 import {
   ACEITA_ANEXO, anexoPermitido, useAcaoProposta, useBaseCriakut, useConversa, useMandarMensagem, useMinhasPropostas,
 } from "@/hooks/useCriakut";
+import { useChatCriakut, useListaPropostasAoVivo } from "@/hooks/useCriakutChat";
+import { ConversaChat, useTelaLarga } from "./ConversaChat";
 import {
   PONTE_TEXTO, STATUS_PROPOSTA, UNIDADES, iniciais, nomeFuncao, precoTexto, reaisParaCentavos,
   type Conversa, type ResumoProposta, type Unidade,
@@ -38,17 +40,6 @@ const Avatar = ({ nome, foto, className }: { nome: string; foto: string | null; 
   foto ? <img src={foto} alt="" className={cn("rounded-full object-cover", className)} />
     : <span className={cn("grid place-items-center rounded-full bg-primary font-extrabold text-primary-foreground", className)}>{iniciais(nome)}</span>;
 
-const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-const chaveDia = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
-/** "Hoje", "Ontem" ou "12 de dez." (com o ano quando não é o atual): a pílula que separa os dias na conversa. */
-function rotuloDia(iso: string) {
-  const d = new Date(iso), hoje = new Date();
-  const ontem = new Date(hoje); ontem.setDate(hoje.getDate() - 1);
-  if (d.toDateString() === hoje.toDateString()) return "Hoje";
-  if (d.toDateString() === ontem.toDateString()) return "Ontem";
-  return d.toLocaleDateString("pt-BR", d.getFullYear() === hoje.getFullYear() ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
-}
-
 /* CONVERSA EM TELA CHEIA NO CELULAR (Walter, 29/12/2026: "estilo Telegram").
    Antes a conversa era um cartão de 560px com a lista presa em 52vh: em 390px
    o campo de escrever caía pra baixo da barra do app e o teclado cobria.
@@ -56,19 +47,6 @@ function rotuloDia(iso: string) {
    baixo), ocupa a área visível e o campo fica colado no rodapé. A altura vem
    do visualViewport porque no iPhone o teclado não encolhe 100dvh: sem isso o
    campo ficaria atrás do teclado. No computador segue dentro da página. */
-function useTelaLarga() {
-  const consulta = "(min-width: 1024px)";
-  const [larga, setLarga] = useState(() => typeof window !== "undefined" && window.matchMedia(consulta).matches);
-  useEffect(() => {
-    const m = window.matchMedia(consulta);
-    const ouvir = () => setLarga(m.matches);
-    ouvir();
-    m.addEventListener("change", ouvir);
-    return () => m.removeEventListener("change", ouvir);
-  }, []);
-  return larga;
-}
-
 function TelaCheiaNoCelular({ children }: { children: ReactNode }) {
   const larga = useTelaLarga();
   const [area, setArea] = useState<{ topo: number; altura: number } | null>(null);
@@ -106,7 +84,12 @@ const dataBr = (d: string | null) => (d ? new Date(d + "T12:00:00").toLocaleDate
 export function Propostas() {
   const [params, setParams] = useSearchParams();
   const aberta = params.get("p");
-  const lista = useMinhasPropostas();
+  /* Lista ao vivo (29/12/2026): mensagem nova em qualquer conversa atualiza a
+     prévia e o contador de não lidas. Só liga quando o banco já manda nao_lidas
+     (migration do chat aplicada); sem isso, a lista segue perguntando a cada 30 s. */
+  const [vivo, setVivo] = useState(false);
+  const lista = useMinhasPropostas(vivo);
+  useListaPropostasAoVivo((lista.data ?? []).some((p) => typeof p.nao_lidas === "number"), setVivo);
   const [filtro, setFiltro] = useState<"todas" | "vez" | "andamento" | "fim">("todas");
   const abrir = (id: string | null) => {
     const n = new URLSearchParams(params);
@@ -137,7 +120,8 @@ export function Propostas() {
         </div>
       </div>
       <div className={cn("min-w-0", !aberta && "max-lg:hidden")}>
-        {aberta ? <PainelConversa id={aberta} onVoltar={() => abrir(null)} />
+        {/* key: trocar de conversa zera rolagem, rascunho e o canal de tempo real da anterior. */}
+        {aberta ? <PainelConversa key={aberta} id={aberta} onVoltar={() => abrir(null)} />
           : <div className="grid h-full min-h-[320px] place-items-center rounded-[22px] border border-dashed border-border text-[0.84375rem] text-muted-foreground">Escolha uma proposta pra ver a conversa.</div>}
       </div>
     </div>
@@ -147,6 +131,8 @@ export function Propostas() {
 function ItemLista({ p, ativo, onClick }: { p: ResumoProposta; ativo: boolean; onClick: () => void }) {
   const st = STATUS_PROPOSTA[p.status];
   const avaliar = p.status === "concluida" && !p.ja_avaliei;
+  /* Não lidas (29/12/2026): a conversa aberta não mostra contador (ela marca como lida sozinha). */
+  const naoLidas = ativo ? 0 : p.nao_lidas ?? 0;
   return (
     <button type="button" onClick={onClick}
       className={cn("grid grid-cols-[auto_1fr] gap-3 rounded-[22px] border bg-card p-3 text-left transition-colors", ativo ? "border-primary" : "border-border hover:border-foreground/40")}>
@@ -157,7 +143,15 @@ function ItemLista({ p, ativo, onClick }: { p: ResumoProposta; ativo: boolean; o
           <span className="ml-auto shrink-0 text-[0.6875rem] text-muted-foreground">{p.papel === "contratante" ? "você contrata" : "você é contratada(o)"}</span>
         </span>
         <span className="block truncate text-[0.8125rem] font-semibold">{p.titulo}</span>
-        <span className="block truncate text-[0.75rem] text-muted-foreground">{p.ultima_msg ?? ""}</span>
+        <span className="flex items-center gap-1.5">
+          <span className={cn("min-w-0 flex-1 truncate text-[0.75rem]", naoLidas > 0 ? "font-bold text-foreground" : "text-muted-foreground")}>{p.ultima_msg ?? ""}</span>
+          {naoLidas > 0 && (
+            <span aria-label={`${naoLidas} não lida${naoLidas > 1 ? "s" : ""}`}
+              className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-primary px-1.5 text-[0.6875rem] font-extrabold leading-none text-primary-foreground">
+              {naoLidas > 99 ? "99+" : naoLidas}
+            </span>
+          )}
+        </span>
         <span className="mt-1.5 flex flex-wrap gap-1 text-[0.6875rem] font-bold">
           <span className={cn("rounded-md px-1.5 py-0.5", st.cor)}>{st.nome}</span>
           {(p.minha_vez || avaliar) && <span className="rounded-md bg-primary px-1.5 py-0.5 text-primary-foreground">{avaliar ? "Avalie" : "Sua vez"}</span>}
@@ -172,47 +166,19 @@ function ItemLista({ p, ativo, onClick }: { p: ResumoProposta; ativo: boolean; o
 function PainelConversa({ id, onVoltar }: { id: string; onVoltar: () => void }) {
   const navigate = useNavigate();
   const base = useBaseCriakut();
-  const q = useConversa(id);
+  /* TEMPO REAL (Walter, 29/12/2026): com o canal da conversa de pé, ela para de
+     perguntar pro banco de 15 em 15 segundos. O miolo (balões e campo de
+     escrever) mora em ConversaChat. */
+  const [vivo, setVivo] = useState(false);
+  const q = useConversa(id, vivo);
+  const chat = useChatCriakut(id, q.data, setVivo);
   const acao = useAcaoProposta();
-  const msg = useMandarMensagem();
   const bloqueio = useBloquearComAviso();
-  const [texto, setTexto] = useState("");
-  const [arquivo, setArquivo] = useState<File | null>(null);
   const [contra, setContra] = useState(false);
   const [entregar, setEntregar] = useState(false);
   const [avaliar, setAvaliar] = useState(false);
   const [denuncia, setDenuncia] = useState<AlvoDenuncia>(null);
   const [regras, setRegras] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const listaRef = useRef<HTMLDivElement>(null);
-  /* ROLAGEM (Walter, 29/12/2026). A conversa abre na última mensagem. Mensagem
-     nova só puxa pro fim se a pessoa já estava lá embaixo (ou se foi ela que
-     mandou): quem subiu pra reler não é arrancado do lugar, e ganha o botão
-     "ir pro fim" com o aviso de mensagem nova. */
-  const noFim = useRef(true);
-  const [longeDoFim, setLongeDoFim] = useState(false);
-  const [temNova, setTemNova] = useState(false);
-  const mensagens = q.data?.mensagens;
-  const n = mensagens?.length ?? 0;
-  const ultimaMinha = n > 0 ? !!mensagens![n - 1].meu : false;
-  const irProFim = (suave = false) => {
-    const el = listaRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: suave ? "smooth" : "auto" });
-    setTemNova(false);
-  };
-  const aoRolar = () => {
-    const el = listaRef.current;
-    if (!el) return;
-    const falta = el.scrollHeight - el.scrollTop - el.clientHeight;
-    noFim.current = falta < 80;
-    setLongeDoFim(falta > 240);
-    if (noFim.current) setTemNova(false);
-  };
-  useEffect(() => { setTexto(""); setArquivo(null); noFim.current = true; setLongeDoFim(false); setTemNova(false); }, [id]);
-  useLayoutEffect(() => {
-    if (n === 0) return;
-    if (noFim.current || ultimaMinha) irProFim(); else setTemNova(true);
-  }, [n, id, ultimaMinha]);
 
   if (q.isLoading) return <TelaCheiaNoCelular><CabecalhoSimples onVoltar={onVoltar} /><div className="grid flex-1 place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div></TelaCheiaNoCelular>;
   const c = q.data;
@@ -227,13 +193,6 @@ function PainelConversa({ id, onVoltar }: { id: string; onVoltar: () => void }) 
   const outro = c.outro as Conversa["outro"] & { slug: string | null; user_id?: string | null };
   const autor = outro.slug ? { nome: outro.nome, slug: outro.slug } : null;
   const abrirPagina = () => { if (outro.slug) navigate(`${base}/${outro.slug}`); };
-
-  const enviar = async () => {
-    if (!texto.trim() && !arquivo) return;
-    const r = await msg.mutateAsync({ proposta: id, texto: texto.trim(), arquivo });
-    setTexto(""); setArquivo(null);
-    if (r?.aviso_contato) toast.warning("Combinar por fora tira a proteção do histórico e da avaliação. Se der problema, só vale o que está aqui.", { duration: 7000 });
-  };
 
   const ponteLink = (() => {
     if (!p.ponte || base !== "/socialmidia/criakut") return null;
@@ -262,7 +221,10 @@ function PainelConversa({ id, onVoltar }: { id: string; onVoltar: () => void }) 
           <Avatar nome={outro.nome} foto={outro.foto_url} className="h-10 w-10 shrink-0 text-[0.8125rem]" />
           <span className="min-w-0 leading-tight">
             <b className="block truncate text-[0.9375rem]">{outro.nome}</b>
-            <span className="block truncate text-[0.75rem] text-muted-foreground">{outro.funcao ? `${nomeFuncao(outro.funcao)} · ` : ""}{souContratante ? "você contrata" : "você é contratada(o)"}</span>
+            {/* "digitando..." toma o lugar da linha de baixo enquanto a outra pessoa escreve. */}
+            {chat.outroDigitando
+              ? <span className="block truncate text-[0.75rem] font-semibold text-primary" aria-live="polite">digitando...</span>
+              : <span className="block truncate text-[0.75rem] text-muted-foreground">{outro.funcao ? `${nomeFuncao(outro.funcao)} · ` : ""}{souContratante ? "você contrata" : "você é contratada(o)"}</span>}
           </span>
         </button>
         <MenuAcoes itens={itensMenu} rotulo="Mais opções da conversa" />
@@ -286,98 +248,21 @@ function PainelConversa({ id, onVoltar }: { id: string; onVoltar: () => void }) 
         </div>
       )}
 
-      {/* Mensagens: é a única parte que rola. */}
-      <div className="relative min-h-0 flex-1">
-        <div ref={listaRef} onScroll={aoRolar} className="h-full space-y-1.5 overflow-y-auto overscroll-contain px-3 py-3">
-          {/* Aviso fixo de segurança, sempre no começo da conversa. */}
-          <p className="mx-auto mb-2 flex max-w-[92%] items-start gap-1.5 rounded-2xl bg-amber-50 px-3 py-2 text-[0.75rem] leading-snug text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Combine valor e entrega por aqui. Não envie senha nem dados de cartão.
-          </p>
-          {c.mensagens.map((m, i) => {
-            const novoDia = i === 0 || chaveDia(c.mensagens[i - 1].criado_em) !== chaveDia(m.criado_em);
-            return (
-              <div key={m.id}>
-                {novoDia && (
-                  <div className="my-2 flex justify-center">
-                    <span className="rounded-full bg-muted px-3 py-1 text-[0.6875rem] font-bold text-muted-foreground">{rotuloDia(m.criado_em)}</span>
-                  </div>
-                )}
-                {m.sistema ? (
-                  <div className="mx-auto my-1.5 max-w-[88%] rounded-2xl bg-muted px-3 py-1.5 text-center text-[0.75rem] leading-snug text-muted-foreground">
-                    {m.texto}<span className="ml-1.5 whitespace-nowrap opacity-60">{hora(m.criado_em)}</span>
-                  </div>
-                ) : (
-                  <div className={cn("flex items-end gap-0.5", m.meu ? "justify-end" : "justify-start")}>
-                    <div className={cn("max-w-[78%] rounded-[20px] px-3.5 py-2 text-[0.9375rem] leading-snug",
-                      m.meu ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-muted", m.eh_entrega && "ring-2 ring-emerald-500")}>
-                      {m.eh_entrega && <p className={cn("mb-1 flex items-center gap-1 text-[0.6875rem] font-bold", m.meu ? "text-primary-foreground" : "text-emerald-600")}><PackageCheck className="h-3.5 w-3.5" /> ENTREGA</p>}
-                      {m.texto && <p className="whitespace-pre-wrap break-words">{m.texto}</p>}
-                      {m.anexo_url && (
-                        <a href={m.anexo_url} target="_blank" rel="noopener noreferrer"
-                          className={cn("mt-1 inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-xl px-2.5 text-[0.8125rem] font-semibold underline", m.meu ? "bg-white/15" : "bg-background/70")}>
-                          <FileDown className="h-4 w-4 shrink-0" /> <span className="truncate">{m.anexo_nome ?? "arquivo"}</span>
-                        </a>
-                      )}
-                      {m.tem_contato && <p className="mt-1 flex items-center gap-1 text-[0.6875rem] opacity-80"><AlertTriangle className="h-3 w-3" /> contato fora do Cria</p>}
-                      <p className="mt-0.5 text-right text-[0.6875rem] leading-none opacity-70">{hora(m.criado_em)}</p>
-                    </div>
-                    {/* Denunciar a mensagem da outra pessoa (Apple 1.2). */}
-                    {!m.meu && (
-                      <MenuAcoes rotulo="Opções da mensagem" className="h-11 w-9 text-muted-foreground/60"
-                        itens={[{ rotulo: "Denunciar mensagem", icone: Flag, onClick: () => setDenuncia({ tipo: "mensagem", id: m.id, autor }) }]}>
-                        <MoreHorizontal className="h-4 w-4" />
-                      </MenuAcoes>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {longeDoFim && (
-          <button type="button" onClick={() => irProFim(true)} aria-label="Ir pra última mensagem"
-            className="absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full border border-border bg-card shadow-lg">
-            <ArrowDown className="h-5 w-5" />
-            {temNova && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-primary ring-2 ring-card" />}
-          </button>
-        )}
-      </div>
-
-      {/* Ações do momento */}
-      <AcoesDoMomento c={c} pendente={acao.isPending}
-        onAceitar={() => acao.mutate({ tipo: "aceitar", id }, { onSuccess: () => toast.success("Fechado!") })}
-        onRecusar={async () => { if (await confirmar({ titulo: c.minha_vez ? "Recusar essa proposta?" : "Retirar sua proposta?", acao: c.minha_vez ? "Recusar" : "Retirar" })) acao.mutate({ tipo: "recusar", id }); }}
-        onContra={() => setContra(true)}
-        onEntregar={() => setEntregar(true)}
-        onMarcar={async (a) => {
-          const pergunta = a === "concluir" ? "Concluir o trabalho? Depois disso os dois avaliam." : a === "paguei" ? "Marcar que você pagou?" : "Confirmar que o valor caiu?";
-          if (await confirmar({ titulo: pergunta, acao: "Confirmar", destrutivo: false })) acao.mutate({ tipo: "marcar", id, acao: a });
-        }}
-        onAvaliar={() => setAvaliar(true)} />
-
-      {/* Escrever: colado no rodapé, com a folga da barra do iPhone. */}
-      {ativa ? (
-        <div className="border-t border-border px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          {arquivo && (
-            <div className="mb-1.5 flex items-center gap-2 rounded-xl bg-muted pl-3 text-[0.8125rem]">
-              <Paperclip className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{arquivo.name}</span>
-              <button type="button" className="grid h-11 w-11 shrink-0 place-items-center" onClick={() => setArquivo(null)} aria-label="Tirar anexo"><X className="h-4 w-4" /></button>
-            </div>
-          )}
-          <div className="flex items-end gap-1.5">
-            <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground" onClick={() => fileRef.current?.click()} aria-label="Anexar"><Paperclip className="h-5 w-5" /></button>
-            <input ref={fileRef} type="file" accept={ACEITA_ANEXO} className="hidden"
-              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; const erro = anexoPermitido(f); if (erro) toast.error(erro); else setArquivo(f); }} />
-            {/* text-base (16px): abaixo disso o iPhone dá zoom na tela ao focar o campo. */}
-            <Textarea rows={1} value={texto} maxLength={2000} placeholder="Mensagem" className="max-h-32 min-h-11 resize-none rounded-[22px] px-4 py-2.5 text-base lg:text-[0.9375rem]"
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void enviar().catch(() => undefined); } }}
-              onChange={(e) => setTexto(e.target.value)} />
-            <Button className="h-11 w-11 shrink-0 rounded-full p-0" disabled={msg.isPending || (!texto.trim() && !arquivo)} onClick={() => void enviar().catch(() => undefined)} aria-label="Mandar">
-              {msg.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            </Button>
-          </div>
-        </div>
-      ) : <p className="border-t border-border px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-[0.8125rem] text-muted-foreground">Conversa encerrada.</p>}
+      {/* Balões e campo de escrever, com as ações do momento no meio. */}
+      <ConversaChat id={id} c={c} chat={chat} ativa={ativa}
+        onDenunciar={(mensagemId) => setDenuncia({ tipo: "mensagem", id: mensagemId, autor })}
+        entre={(
+          <AcoesDoMomento c={c} pendente={acao.isPending}
+            onAceitar={() => acao.mutate({ tipo: "aceitar", id }, { onSuccess: () => toast.success("Fechado!") })}
+            onRecusar={async () => { if (await confirmar({ titulo: c.minha_vez ? "Recusar essa proposta?" : "Retirar sua proposta?", acao: c.minha_vez ? "Recusar" : "Retirar" })) acao.mutate({ tipo: "recusar", id }); }}
+            onContra={() => setContra(true)}
+            onEntregar={() => setEntregar(true)}
+            onMarcar={async (a) => {
+              const pergunta = a === "concluir" ? "Concluir o trabalho? Depois disso os dois avaliam." : a === "paguei" ? "Marcar que você pagou?" : "Confirmar que o valor caiu?";
+              if (await confirmar({ titulo: pergunta, acao: "Confirmar", destrutivo: false })) acao.mutate({ tipo: "marcar", id, acao: a });
+            }}
+            onAvaliar={() => setAvaliar(true)} />
+        )} />
 
       <Contraproposta open={contra} onOpenChange={setContra} c={c} />
       <EnviarEntrega open={entregar} onOpenChange={setEntregar} propostaId={id} />

@@ -4,7 +4,7 @@ import { Selo } from "@/components/settings/ConfigShell";
 import { FotoComSelo, LogoRede } from "@/components/shared/LogoRede";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { abrirPaginaDoSite } from "@/lib/oauthNativo";
+import { AvisoDaRede } from "@/components/redes/AvisoDaRede";
 import { connectInstagram, estadoConexaoIg, type SocialConnection } from "@/hooks/useSocialInsights";
 import {
   conectarRede, estadoConexaoRede, NOME_REDE, redeLiberada, useConexoesProprias, useDesconectarRede,
@@ -31,33 +31,17 @@ const dataCurta = (iso: string | null) => iso ? new Date(iso).toLocaleDateString
    padrao Cria"): cada rede usa a mesma linha do Instagram conectado (fundo
    laranja claro, borda, avatar de 40px, botões iguais) e os avisos viram os
    selos do resumo de Configurações, sem caixa amarela solta. */
-/* AVISO DO YOUTUBE (Walter, 30/11/2026, auditoria da API do YouTube). O Google
-   pede que a tela onde a pessoa conecta o canal mostre, junto da marca do
-   YouTube, o link da nossa Política de Privacidade, os Termos de Serviço do
-   YouTube e a Política de Privacidade do Google. */
-function AvisoYouTube() {
-  const link = "font-semibold text-primary underline underline-offset-2";
-  return (
-    <p className="px-1 text-xs font-body text-muted-foreground leading-relaxed">
-      A publicação no YouTube usa os Serviços de API do YouTube. Ao conectar, você concorda com os{" "}
-      <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className={link}>Termos de Serviço do YouTube</a>.
-      Veja como tratamos seus dados na nossa{" "}
-      {/* Walter, 29/12/2026: dentro do app de loja, "aba nova" de um caminho
-          do próprio app não abre nada (link morto, motivo de recusa na Apple).
-          No app abre na folha do navegador; no site segue o link normal. */}
-      <a href="/privacidade" target="_blank" rel="noopener noreferrer" className={link} onClick={(e) => abrirPaginaDoSite(e, "/privacidade")}>Política de Privacidade</a>{" "}
-      e na{" "}
-      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className={link}>Política de Privacidade do Google</a>.
-      Você pode revogar o acesso em{" "}
-      <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noopener noreferrer" className={link}>permissões da Conta Google</a>.
-    </p>
-  );
-}
+/* AVISO DE CADA REDE (Walter, 29/12/2026: "botar só um botao pra aparecer esse
+   texto e ficar padrao no sistema"). O parágrafo do YouTube que ficava sempre
+   aberto (auditoria da API do YouTube, 30/11/2026) virou o AvisoDaRede: antes
+   de conectar, a linha do aceite junto do botão; depois, só "Termos e
+   privacidade", que abre o texto inteiro numa janela. Vale pras quatro redes. */
 
 /* No celular a linha conectada cabe numa linha só: foto, nome e Desconectar
    ao lado (Walter, 29/12/2026, conferido no simulador do iPhone: o botão caía
-   pra uma linha própria e dobrava a altura de cada rede). Só quebra quando há
-   alerta, porque aí entram dois botões e o aviso. */
+   pra uma linha própria e dobrava a altura de cada rede). O nome encolhe
+   (flex-1 com min-w-0) em vez de empurrar o botão; embaixo vai só a linha
+   fina de "Termos e privacidade" e, com alerta, os dois botões e o aviso. */
 
 /* INSTAGRAM NA MESMA LISTA (Walter, 29/12/2026: "revise na parte das
    configuracoes para ficarem todas padrões"). O Instagram tinha um cartão só
@@ -79,13 +63,14 @@ function BlocoInstagram({ c, onDesconectar, desconectando }: { c: SocialConnecti
           </div>
         </div>
         <Button variant="hero" size="sm" onClick={() => connectInstagram()} className="w-full sm:w-auto">Conectar Instagram</Button>
+        <AvisoDaRede rede="instagram" conectada={false} className="w-full -my-2.5" />
       </div>
     );
   }
   const est = estadoConexaoIg(c);
   const tipo = TIPO_CONTA_IG[c.account_type ?? ""];
   return (
-    <div className={cn("flex items-center justify-between gap-3 p-4 bg-primary/5 rounded-xl border border-primary/20", est.reconectar && "flex-wrap")}>
+    <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-primary/5 rounded-xl border border-primary/20">
       <div className="flex items-center gap-3 min-w-0 flex-1">
         {c.profile_picture_url ? <FotoComSelo src={c.profile_picture_url} marca="instagram" /> : <LogoRede marca="instagram" />}
         <div className="min-w-0">
@@ -105,6 +90,7 @@ function BlocoInstagram({ c, onDesconectar, desconectando }: { c: SocialConnecti
       ) : !est.podePublicar ? (
         <p className="w-full text-xs font-body text-muted-foreground leading-snug">Esta conexão só lê os insights. Pra publicar pelo Cria, reconecte e aceite a permissão de publicar.</p>
       ) : null}
+      <AvisoDaRede rede="instagram" conectada className="w-full -my-2.5" />
     </div>
   );
 }
@@ -129,12 +115,13 @@ function BlocoRede({ rede, c, onDesconectar, desconectando }: { rede: RedeNova; 
         <Button variant="hero" size="sm" disabled={indo} onClick={() => void conectar()} className="w-full sm:w-auto">
           {indo ? <Loader2 className="h-4 w-4 animate-spin" /> : `Conectar ${nome}`}
         </Button>
+        <AvisoDaRede rede={rede} conectada={false} className="w-full -my-2.5" />
       </div>
     );
   }
 
   return (
-    <div className={cn("flex items-center justify-between gap-3 p-4 bg-primary/5 rounded-xl border border-primary/20", alerta && "flex-wrap")}>
+    <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-primary/5 rounded-xl border border-primary/20">
       <div className="flex items-center gap-3 min-w-0 flex-1">
         {c.profile_picture_url ? <FotoComSelo src={c.profile_picture_url} marca={rede} /> : <LogoRede marca={rede} />}
         <div className="min-w-0">
@@ -161,6 +148,7 @@ function BlocoRede({ rede, c, onDesconectar, desconectando }: { rede: RedeNova; 
           Posts agendados pro {nome} ficam parados até reconectar.
         </p>
       )}
+      <AvisoDaRede rede={rede} conectada className="w-full -my-2.5" />
     </div>
   );
 }
@@ -198,10 +186,7 @@ export function RedesParaPublicar({ userId, instagram }: {
           : ORDEM.filter((r) => redeLiberada(r, true)).map((r) => {
               const c = porRede(r);
               return (
-                <div key={r} className="space-y-2">
-                  <BlocoRede rede={r} c={c} desconectando={desconectar.isPending} onDesconectar={() => c && desconectar.mutate(c)} />
-                  {r === "youtube" && <AvisoYouTube />}
-                </div>
+                <BlocoRede key={r} rede={r} c={c} desconectando={desconectar.isPending} onDesconectar={() => c && desconectar.mutate(c)} />
               );
             })}
       </div>

@@ -24,7 +24,10 @@ export const FUNCOES: { valor: FuncaoCriakut; nome: string }[] = [
   { valor: "editor_video", nome: "Editor de vídeo" },
   { valor: "filmmaker", nome: "Filmmaker" },
   { valor: "copy", nome: "Copywriter" },
-  { valor: "criadora", nome: "Criadora de conteúdo" },
+  /* Walter, 29/12/2026 (print do iPhone): página de homem aparecia "Criadora de
+     conteúdo". O Criakut não pergunta gênero, então o nome da função é neutro,
+     como "contratada(o)" na conversa. */
+  { valor: "criadora", nome: "Criador(a) de conteúdo" },
 ];
 /** Quem gerencia clientes (social mídia ou agência): procura parceiros e recebe criadoras na carteira. */
 export const ehGestao = (f?: string | null) => f === "social_media" || f === "agencia";
@@ -128,11 +131,24 @@ export type ResumoProposta = {
   id: string; papel: "contratante" | "contratado"; outro_nome: string; outro_slug: string; outro_foto: string | null;
   titulo: string; valor_centavos: number | null; unidade: Unidade; prazo: string | null; status: StatusProposta;
   minha_vez: boolean; ponte: Ponte | null; atualizado_em: string; ultima_msg: string | null; parada: boolean; ja_avaliei: boolean;
+  /** Mensagens da outra pessoa que eu ainda não li. Só vem depois da migration 20261229000200. */
+  nao_lidas?: number;
 };
 
 export type Mensagem = {
   id: string; meu: boolean; texto: string | null; anexo_url: string | null; anexo_nome: string | null;
   eh_entrega: boolean; sistema: boolean; tem_contato: boolean; criado_em: string;
+  /* Conversa estilo Telegram (Walter, 29/12/2026). Opcionais: só vêm depois da migration 20261229000200. */
+  editado_em?: string | null; apagado?: boolean; responde_a?: RespostaMsg | null; reacoes?: ReacaoMsg[];
+};
+/** A reação de uma pessoa numa mensagem. O banco nunca manda o id: só se é a minha. */
+export type ReacaoMsg = { emoji: string; minha: boolean };
+/** A mensagem citada por quem respondeu (trecho curto). */
+export type RespostaMsg = { id: string; meu: boolean; texto: string | null; anexo_nome: string | null; apagado: boolean };
+/** Bloco que a criakut_conversa nova devolve. A presença dele liga o que é novo na tela. */
+export type InfoChat = {
+  versao: number; tem_mais: boolean; outro_leu_ate: string | null; eu_li_ate: string | null;
+  minutos_editar: number; reacoes: string[]; bloqueada: boolean;
 };
 
 export type Conversa = {
@@ -146,6 +162,7 @@ export type Conversa = {
   outro: { nome: string; slug: string; foto_url: string | null; funcao: FuncaoCriakut };
   minha_vez: boolean; tem_entrega: boolean; ja_avaliei: boolean;
   mensagens: Mensagem[];
+  chat?: InfoChat | null;
 };
 
 export const STATUS_PROPOSTA: Record<StatusProposta, { nome: string; cor: string }> = {

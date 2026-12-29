@@ -34,6 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveAccount } from "@/contexts/AccountContext";
+import { celebrarPublicacao } from "@/components/conquista/celebrar";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { PostEditorLazy as PostEditor } from "@/components/kanban/PostEditorLazy";
@@ -259,6 +260,17 @@ const Criando = () => {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const overview = searchParams.get("view") === "overview";
+  // Walter, 29/12/2026: "O que sai hoje" (Siri e app Atalhos do iPhone) chega
+  // com ?view=calendario e abre o calendário no mês de hoje, sem trocar a
+  // visão que a pessoa deixou guardada.
+  useEffect(() => {
+    if (searchParams.get("view") !== "calendario") return;
+    setView("calendario");
+    setCalMonth(startOfMonth(new Date()));
+    const next = new URLSearchParams(searchParams);
+    next.delete("view");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   // Embutido no cliente (cockpit da social mídia): avisa o dock dela pra mostrar
   // o botão de visão geral, que no criador fica no BottomBar.
   const location = useLocation();
@@ -417,10 +429,9 @@ const Criando = () => {
   const travasDe = useMemo(() => {
     const m = new Map<string, Trava[]>();
     for (const p of filteredPosts) {
-      const t = travasDoPost(p as unknown as PostTrava, previas.has(p.id), hojeIso);
-      // Mesmo aviso que o "!" amarelo já dava: com social mídia, post Pronto ainda sem aprovação.
-      const ap = (p as unknown as { approval_status?: string | null }).approval_status ?? null;
-      if (temSocialMidia && p.status === "editando" && ap !== "aprovado" && !t.includes("aprovacao")) t.push("aprovacao");
+      // Walter, 29/12/2026: a regra do "com social mídia, post Pronto ainda sem
+      // aprovação" saiu daqui e foi pra lib/oQueTrava, pra o Início contar igual.
+      const t = travasDoPost(p as unknown as PostTrava, previas.has(p.id), hojeIso, temSocialMidia);
       m.set(p.id, t);
     }
     return m;
@@ -487,9 +498,10 @@ const Criando = () => {
       return;
     }
     if (newStatus === "publicado") {
-      // Confete só na primeira publicação da semana (ver lib/confetti).
-      const { fireConfetti, primeiraPublicacaoDaSemana } = await import("@/lib/confetti");
-      if (primeiraPublicacaoDaSemana(user.id)) fireConfetti();
+      /* Momento de conquista (Walter, 29/12/2026) no lugar do confete de tela
+         cheia: cartão curto, uma vez por semana (regra da Gabriela, 09/10/2026),
+         e a frase do primeiro post quando ainda não havia nenhum publicado. */
+      celebrarPublicacao(!posts.some((p) => p.id !== postId && p.status === "publicado"), donoDaConta);
       await supabase.from("audit_log").insert({
         user_id: user.id,
         action: "post_published",
@@ -556,8 +568,7 @@ const Criando = () => {
 
     // Publicou (e persistiu): confetti + audit, como no fluxo antigo.
     if (changedStatus && destStatus === "publicado" && user) {
-      const { fireConfetti, primeiraPublicacaoDaSemana } = await import("@/lib/confetti");
-      if (primeiraPublicacaoDaSemana(user.id)) fireConfetti();
+      celebrarPublicacao(!posts.some((p) => p.id !== draggableId && p.status === "publicado"), donoDaConta);
       await supabase.from("audit_log").insert({ user_id: user.id, action: "post_published", entity_type: "post", entity_id: draggableId } as never);
     }
   };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atrasado, contarTravas, esperandoAprovacao, semMidia, somarDias } from "./oQueTrava";
+import { atrasado, contarTravas, esperandoAprovacao, rotuloCurtoTrava, semMidia, somarDias, travasDoPost } from "./oQueTrava";
 
 const hoje = "2026-11-06";
 const p = (o: Partial<Parameters<typeof atrasado>[0]>) => ({ id: "x", status: "gravando", scheduled_date: null, ...o });
@@ -25,5 +25,20 @@ describe("o que trava", () => {
     expect(somarDias("2026-11-30", 1)).toBe("2026-12-01");
     const c = contarTravas([p({ id: "a", status: "roteiro", scheduled_date: "2026-11-01" }), p({ id: "b", status: "editando", approval_status: "pendente" })], new Set(), hoje);
     expect(c).toEqual({ atrasado: 1, aprovacao: 1, semmidia: 1 });
+  });
+  it("com social mídia, post Pronto sem aprovação conta igual no Início e no Criando", () => {
+    const pronto = p({ id: "c", status: "editando", approval_status: null });
+    expect(esperandoAprovacao(pronto)).toBe(false);
+    expect(esperandoAprovacao(pronto, true)).toBe(true);
+    expect(esperandoAprovacao(p({ status: "editando", approval_status: "aprovado" }), true)).toBe(false);
+    expect(esperandoAprovacao(p({ status: "publicado", approval_status: "pendente" }), true)).toBe(false);
+    expect(contarTravas([pronto], new Set(["c"]), hoje, true).aprovacao).toBe(1);
+    expect(travasDoPost(pronto, true, hoje, true)).toEqual(["aprovacao"]);
+  });
+  it("rótulo curto no singular e no plural", () => {
+    expect(rotuloCurtoTrava("aprovacao", 1)).toBe("aprovação");
+    expect(rotuloCurtoTrava("aprovacao", 10)).toBe("aprovações");
+    expect(rotuloCurtoTrava("atrasado", 1)).toBe("atrasado");
+    expect(rotuloCurtoTrava("atrasado", 3)).toBe("atrasados");
   });
 });

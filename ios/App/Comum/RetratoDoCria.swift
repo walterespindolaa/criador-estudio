@@ -8,14 +8,26 @@ import AppIntents
 
 let grupoDoApp = "group.br.com.criasocialclub.app"
 
-struct PostDoDia: Codable { let id: String; let titulo: String; let formato: String; let status: String; let hora: String? }
-struct DiaDaSemana: Codable { let letra: String; let estado: String }
+// Walter, 29/12/2026 ("melhore os widgets visto que temos mais funcoes"): os
+// campos novos são "var ... = nil" pra o retrato antigo, gravado pela versão
+// anterior do app, continuar sendo lido sem erro.
+struct PostDoDia: Codable { let id: String; let titulo: String; let formato: String; let status: String; let hora: String?; var rede: String? = nil }
+/// Post da fila: o dia (AAAA-MM-DD) e os minutos desde a meia-noite deixam o
+/// widget passar pro seguinte quando o horário chega, sem o app aberto.
+struct ProximoPost: Codable {
+    let id: String; let titulo: String; let formato: String; let status: String; let hora: String?
+    var rede: String? = nil
+    let dia: String
+    var min: Int? = nil
+    var post: PostDoDia { PostDoDia(id: id, titulo: titulo, formato: formato, status: status, hora: hora, rede: rede) }
+}
+struct DiaDaSemana: Codable { let letra: String; let estado: String; var qtd: Int? = nil }
 struct Meta: Codable { let feitos: Int; let total: Int }
 struct Sequencia: Codable { let semanas: Int; let recorde: Int }
 
 // Social mídia: tudo de todos os clientes.
-struct ItemComCliente: Codable { let cliente: String; let texto: String; let rota: String; let hora: String? }
-struct Captacao: Codable { let quando: String; let cliente: String; let onde: String?; let rota: String }
+struct ItemComCliente: Codable { let cliente: String; let texto: String; let rota: String; let hora: String?; var min: Int? = nil }
+struct Captacao: Codable { let quando: String; let cliente: String; let onde: String?; let rota: String; var dia: String? = nil; var hora: String? = nil }
 struct MaisAntiga: Codable { let cliente: String; let dias: Int }
 struct ClienteDoRetrato: Codable { let id: String; let nome: String }
 struct DadosSocial: Codable {
@@ -27,11 +39,15 @@ struct DadosSocial: Codable {
     let captacao: Captacao?
     let agenda: [ItemComCliente]
     let clientes: [ClienteDoRetrato]
+    // 29/12/2026: erro ao publicar (últimos 7 dias) e peças na mão dos parceiros.
+    var erros: Int? = nil
+    var comParceiros: Int? = nil
+    var atrasadasParceiros: Int? = nil
 }
 
 // Prestador: o que entregar, pra quem e quando.
-struct Entrega: Codable { let quando: String; let titulo: String; let cliente: String; let rota: String }
-struct Demanda: Codable { let dia: String; let cliente: String; let titulo: String; let status: String; let rota: String }
+struct Entrega: Codable { let quando: String; let titulo: String; let cliente: String; let rota: String; var dia: String? = nil; var hora: String? = nil }
+struct Demanda: Codable { let dia: String; let cliente: String; let titulo: String; let status: String; let rota: String; var diaIso: String? = nil }
 struct AReceber: Codable { let valor: String; let pecas: Int; let quando: String? }
 struct DadosPrestador: Codable {
     let proxima: Entrega?
@@ -40,6 +56,7 @@ struct DadosPrestador: Codable {
     let hoje: Int
     let ajustes: Int
     let novas: Int
+    var atrasadas: Int? = nil
 }
 
 struct Retrato: Codable {
@@ -56,6 +73,9 @@ struct Retrato: Codable {
     let sequencia: Sequencia?
     let social: DadosSocial?
     let prestador: DadosPrestador?
+    // 29/12/2026: fila dos próximos posts e horários bons de hoje (minutos).
+    var proximos: [ProximoPost]? = nil
+    var horasBoas: [Int]? = nil
 }
 
 func lerRetrato() -> Retrato? {

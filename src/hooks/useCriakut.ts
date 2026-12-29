@@ -281,22 +281,25 @@ export function usePropor() {
   });
 }
 
-export function useMinhasPropostas() {
+/* aoVivo (Walter, 29/12/2026): com o canal de tempo real de pé, a lista e a
+   conversa param de perguntar pro banco de tempos em tempos. Sem ele (canal
+   caiu ou a migration do chat ainda não rodou), segue o ritmo de antes. */
+export function useMinhasPropostas(aoVivo = false) {
   const { user } = useAuth();
   return useQuery({
     queryKey: ["criakut-propostas", user?.id],
     enabled: !!user?.id,
-    refetchInterval: 30_000,
+    refetchInterval: aoVivo ? false : 30_000,
     queryFn: () => rpc<ResumoProposta[]>("criakut_minhas_propostas").then((d) => d ?? []),
   });
 }
 
-export function useConversa(id: string | null) {
+export function useConversa(id: string | null, aoVivo = false) {
   const { user } = useAuth();
   return useQuery({
     queryKey: ["criakut-conversa", user?.id, id],
     enabled: !!user?.id && !!id,
-    refetchInterval: 15_000,
+    refetchInterval: aoVivo ? false : 15_000,
     queryFn: () => rpc<Conversa | null>("criakut_conversa", { _proposta: id }),
   });
 }
@@ -342,7 +345,7 @@ export function useMandarMensagem() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (d: { proposta: string; texto: string; arquivo?: File | null; entrega?: boolean }) => {
+    mutationFn: async (d: { proposta: string; texto: string; arquivo?: File | null; entrega?: boolean; responde_a?: string | null }) => {
       let url: string | null = null; let nome: string | null = null;
       if (d.arquivo) {
         const erro = anexoPermitido(d.arquivo);
@@ -354,6 +357,13 @@ export function useMandarMensagem() {
         if (error) throw new Error("O arquivo não subiu. Tente de novo.");
         url = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
         nome = d.arquivo.name.slice(0, 160);
+      }
+      /* Resposta a uma mensagem (29/12/2026) vai pela porta nova, que chama a
+         criakut_mensagem por dentro. Sem resposta, a chamada é a de sempre, então
+         mandar mensagem funciona igual com ou sem a migration do chat. */
+      if (d.responde_a && !d.entrega) {
+        return rpc<{ aviso_contato: boolean }>("criakut_mensagem_responder", {
+          _proposta: d.proposta, _texto: d.texto, _responde_a: d.responde_a, _anexo_url: url, _anexo_nome: nome });
       }
       return rpc<{ aviso_contato: boolean }>("criakut_mensagem", {
         _proposta: d.proposta, _texto: d.texto, _anexo_url: url, _anexo_nome: nome, _eh_entrega: !!d.entrega });
@@ -636,3 +646,7 @@ export function useComunidadesParecidas(nome: string) {
     queryFn: () => rpc<ComunidadeParecida[]>("criakut_comunidades_parecidas", { _nome: termo }).then((d) => d ?? []),
   });
 }
+
+/* A conversa estilo Telegram (src/hooks/useCriakutChat.ts, 29/12/2026) usa a
+   mesma chamada e a mesma tradução de erro das outras portas do Criakut. */
+export { rpc as rpcCriakut, msgErro as msgErroCriakut };

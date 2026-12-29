@@ -91,7 +91,7 @@ const PAGINAS: Record<string, InfoPagina> = {
   // Walter, 29/12/2026: faltava esta tela na lista e a barra de cima do
   // computador mostrava só "Cria" com a estrela.
   "conectar-ia": { titulo: "Cria na sua IA", frase: "seu Cria dentro do ChatGPT, do Claude e do Perplexity", icone: Bot },
-  "foto-com-frase": { titulo: "Cria Frase", frase: "sua foto com frase em alta, pronta pra postar", icone: Type },
+  "foto-com-frase": { titulo: "Cria Manchete", frase: "a frase que para o dedo, em cima da sua foto", icone: Type },
   figurinhas: { titulo: "Cria Figurinhas", frase: "toca numa e cola no story", icone: Sticker },
   criakut: { titulo: "Criakut", icone: Users },
   "cf-admin-panel": { titulo: "Admin", icone: Shield },
@@ -125,14 +125,18 @@ const AppLayout = () => {
   // App de loja (26/11/2026): atalho do ícone, Siri e Android abrem a mesma
   // janela por ?captura=1 (Nova ideia) ou ?captura=voz (já ouvindo).
   const [capturaVoz, setCapturaVoz] = useState(false);
+  // Walter, 29/12/2026: a ação "Nova ideia" do app Atalhos pode mandar um texto.
+  const [capturaTexto, setCapturaTexto] = useState("");
   useEffect(() => {
     if (!ehAppNativo()) return;
     const q = new URLSearchParams(location.search);
     const c = q.get("captura");
     if (!c) return;
     setCapturaVoz(c === "voz");
+    setCapturaTexto((q.get("texto") ?? "").slice(0, 300));
     setCapturaAberta(true);
     q.delete("captura");
+    q.delete("texto");
     navigate({ pathname: location.pathname, search: q.toString() ? `?${q}` : "" }, { replace: true });
   }, [location.search, location.pathname, navigate]);
 
@@ -520,8 +524,8 @@ const AppLayout = () => {
       {/* O + flutuante do celular saiu em 09/11/2026 (Walter: "no criador de
           conteúdo não tem necessidade"). Nova ideia e Novo post seguem nas
           próprias telas (Ideias, Estou Criando) e no topo do computador. */}
-      <CapturaRapidaDialog open={capturaAberta} vozAoAbrir={capturaVoz}
-        onOpenChange={(v) => { setCapturaAberta(v); if (!v) setCapturaVoz(false); }} />
+      <CapturaRapidaDialog open={capturaAberta} vozAoAbrir={capturaVoz} textoInicial={capturaTexto}
+        onOpenChange={(v) => { setCapturaAberta(v); if (!v) { setCapturaVoz(false); setCapturaTexto(""); } }} />
     </SidebarProvider>
     </UploadProgressProvider>
     </VideoPublicConfirmProvider>

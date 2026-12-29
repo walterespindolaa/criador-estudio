@@ -55,9 +55,30 @@ describe("social mídia", () => {
     expect(s.itens[0]).toMatchObject({ cliente: "Studio Bela", texto: "Aprovação parada há 2 dias", rota: "/socialmidia/clientes/c1/posts?post=p1" });
     expect(s.itens.some((i) => i.texto === "Ajuste pedido")).toBe(true);
     expect(s.itens.some((i) => i.rota === "/socialmidia/equipe/producao?post=r1")).toBe(true);
-    expect(s.captacao).toEqual({ quando: "Amanhã · 9h", cliente: "Padaria", onde: "Loja", rota: "/socialmidia/agenda" });
+    expect(s.captacao).toEqual({ quando: "Amanhã · 9h", cliente: "Padaria", onde: "Loja", rota: "/socialmidia/agenda", dia: "2026-11-30", hora: "9h" });
     expect(s.agenda.map((a) => a.hora)).toEqual(["10h", "14h", "18h"]);
+    // 29/12/2026: os minutos deixam o widget riscar o que já passou.
+    expect(s.agenda.map((a) => a.min)).toEqual([600, 840, 1080]);
+    expect([s.erros, s.comParceiros, s.atrasadasParceiros]).toEqual([0, 0, 0]);
     expect(contadorDoPapel("social", s, null)).toBe(3);
+  });
+  it("erro ao publicar vem primeiro e conta as peças na mão dos parceiros", () => {
+    const s = montarSocial({
+      ...base,
+      portal: [
+        { id: "p9", title: "Reels novo", external_client_id: "e1", approval_status: "aprovado", approval_updated_at: null, created_at: "2026-11-20T00:00:00Z", scheduled_date: "2026-11-28", scheduled_time: "10:00:00", publish_status: "erro" },
+      ],
+      comParceiros: [
+        { producao_status: "em_producao", prazo_producao: "2026-11-27" },
+        { producao_status: "aguardando", prazo_producao: "2026-12-02T18:00:00Z" },
+        { producao_status: "ajuste", prazo_producao: null },
+        { producao_status: "entregue", prazo_producao: "2026-11-20" },
+      ],
+    });
+    expect(s.erros).toBe(1);
+    expect(s.itens[0]).toMatchObject({ cliente: "Studio Bela", texto: "Erro ao publicar: Reels novo" });
+    expect(s.saemHoje).toBe(1); // o de ontem com erro não entra no "saem hoje"
+    expect([s.comParceiros, s.atrasadasParceiros]).toEqual([3, 1]);
   });
 });
 
@@ -73,7 +94,9 @@ describe("prestador", () => {
       ],
       caches: [{ pendente: "800", pendente_qtd: 2 }, { pendente: 440, pendente_qtd: 1 }],
     });
-    expect(p.proxima).toEqual({ quando: "Hoje", titulo: "Carrossel", cliente: "Padaria", rota: "/socialmidia/demandas?post=a" });
+    expect(p.proxima).toEqual({ quando: "Hoje", titulo: "Carrossel", cliente: "Padaria", rota: "/socialmidia/demandas?post=a", dia: "2026-11-27", hora: null });
+    expect(p.semana.map((d) => d.diaIso)).toEqual(["2026-11-27", "2026-11-28"]);
+    expect(p.atrasadas).toBe(0);
     expect(p.semana.map((d) => [d.dia, d.status, d.cliente])).toEqual([["Hoje", "fazendo", "Padaria"], ["Amanhã", "ajuste", "Ag"]]);
     expect(p.receber?.pecas).toBe(3);
     expect(p.receber?.valor.replace(/\s/g, " ")).toBe("R$ 1.240");

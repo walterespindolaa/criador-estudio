@@ -21,6 +21,7 @@ import { connectInstagram } from "@/hooks/useSocialInsights";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { getThumbnailUrl, type MediaLike } from "@/lib/driveMedia";
 import { contarTravas, saiu, somarDias, type Trava } from "@/lib/oQueTrava";
+import { useTemSocialMidia } from "@/hooks/useTemSocialMidia";
 import { cn } from "@/lib/utils";
 import { tomVars } from "@/lib/visualCriador";
 import { ConviteCriakut } from "@/components/criakut/ConviteCriakut";
@@ -36,6 +37,8 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { SequenciaSemanas } from "@/components/dashboard/SequenciaSemanas";
 import { OQueTravou } from "@/components/volta/OQueTravou";
 import { useEhCriadorNaPropriaConta, useSequenciaSemanal } from "@/hooks/useSequencia";
+import { useSemanaBatida } from "@/components/conquista/useSemanaBatida";
+import { celebrar } from "@/components/conquista/celebrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    INÍCIO DO CRIADOR (Walter, 06/11/2026, mockup aprovado)
@@ -102,6 +105,8 @@ const Dashboard = () => {
   // Sequência de semanas (Walter, 27/11/2026): só pro criador na própria conta.
   const ehCriador = useEhCriadorNaPropriaConta();
   const seq = useSequenciaSemanal(posts, activeProfile?.weekly_goal, hoje);
+  // Momento de conquista (Walter, 29/12/2026): meta batida ou sequência maior, uma vez por semana.
+  useSemanaBatida(seq, !!activeProfile?.weekly_goal, activeProfile?.id ?? user?.id, ehCriador);
 
   const [captura, setCaptura] = useState(false);
   const [vitrine, setVitrine] = useState(false);
@@ -142,7 +147,10 @@ const Dashboard = () => {
     return t;
   }, [midias]);
 
-  const travas = useMemo(() => contarTravas(ativos.filter((p) => !saiu(p)), comMidia, hoje), [ativos, comMidia, hoje]);
+  // Walter, 29/12/2026: mesma regra e mesmo dado do quadro do Criando (antes o
+  // Início dizia 10 esperando aprovação e o Criando 11).
+  const { temSocialMidia } = useTemSocialMidia();
+  const travas = useMemo(() => contarTravas(ativos.filter((p) => !saiu(p)), comMidia, hoje, temSocialMidia), [ativos, comMidia, hoje, temSocialMidia]);
   const saiHoje = ativos.filter((p) => !saiu(p) && p.scheduled_date?.slice(0, 10) === hoje).length;
   const praGravar = posts.filter((p) => p.status === "gravando").length;
   // Próximo post marcado até domingo, pra dica da sequência citar.
@@ -252,7 +260,17 @@ const Dashboard = () => {
             direita={<button type="button" onClick={() => navigate("/app/tarefas")} className="font-semibold underline">Tarefas</button>}
             corpo="bg-card dark:bg-card">
             <HojeDoCriador tarefas={tarefasHoje} hoje={hoje}
-              onAlternar={(id) => { const t = tarefasHoje.find((x) => x.id === id); if (t) alternar.mutate(t, { onError: () => toast.error("Não consegui marcar a tarefa.") }); }}
+              onAlternar={(id) => {
+                const t = tarefasHoje.find((x) => x.id === id);
+                if (!t) return;
+                /* Momento de conquista (Walter, 29/12/2026): marcou a última que
+                   faltava na lista de hoje. Só depois de salvar, uma vez por dia. */
+                const fechaODia = t.status !== "concluida" && tarefasHoje.every((x) => x.id === id || x.status === "concluida");
+                alternar.mutate(t, {
+                  onSuccess: () => { if (fechaODia) celebrar("tarefas_do_dia", { conta: activeProfile?.id }); },
+                  onError: () => toast.error("Não consegui marcar a tarefa."),
+                });
+              }}
               onCriar={async (titulo) => { await createTask.mutateAsync({ title: titulo, due_date: hoje, priority: "media", status: "pendente" }); }}
               habitos={habitos}
               onHabito={(id) => toggleHabitLog.mutate({ habitId: id, date: hoje }, { onError: () => toast.error("Erro ao marcar o hábito.") })}

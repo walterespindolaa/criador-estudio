@@ -63,7 +63,7 @@ export async function salvarArquivo(blob: Blob, nome: string, titulo?: string): 
     // Walter, 29/12/2026 (revisão do app pra loja): no Capacitor 8 o
     // `Capacitor.Plugins` só é preenchido quando o módulo do plugin é
     // importado. Ninguém importava, então no Android o botão de salvar não
-    // fazia nada (PDF, capa do Reels, figurinha, foto com frase) e no iPhone
+    // fazia nada (PDF, capa do Reels, figurinha, Cria Manchete) e no iPhone
     // só funcionava pelo compartilhar do navegador. Import sob demanda: o
     // plugin só é baixado dentro do app.
     let Filesystem: PluginsNativos["Filesystem"];

@@ -37,6 +37,35 @@ struct PostDeHojeIntent: AppIntent {
     @MainActor func perform() async throws -> some IntentResult { abrir("post-de-hoje"); return .result() }
 }
 
+// Walter, 29/12/2026: "Nova ideia" com texto opcional, pro app Atalhos e pra
+// automação (ex.: ditar no relógio e mandar pro Cria). O texto vai no endereço
+// e já entra no título da folha de ideia; sem texto, abre a folha em branco.
+// Fica fora das frases da Siri porque o iPhone aceita no máximo 10 e frase não
+// carrega texto livre; a frase "Nova ideia no Cria" segue na Ideia por voz.
+@available(iOS 16.0, *)
+struct NovaIdeiaIntent: AppIntent {
+    static var title: LocalizedStringResource = "Nova ideia"
+    static var description = IntentDescription("Abre o Cria na folha de ideia nova. Se vier um texto, ele já entra na ideia.")
+    static var openAppWhenRun: Bool = true
+    @Parameter(title: "Texto da ideia") var texto: String?
+    @MainActor func perform() async throws -> some IntentResult {
+        var c = URLComponents(string: "br.com.criasocialclub.app://atalho/nova-ideia")!
+        let limpo = (texto ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !limpo.isEmpty { c.queryItems = [URLQueryItem(name: "texto", value: String(limpo.prefix(300)))] }
+        if let url = c.url { AtalhoDoApp.shared.abrir(url) }
+        return .result()
+    }
+}
+
+// Walter, 29/12/2026: abre o calendário do Estou Criando no mês de hoje.
+@available(iOS 16.0, *)
+struct OQueSaiHojeIntent: AppIntent {
+    static var title: LocalizedStringResource = "O que sai hoje"
+    static var description = IntentDescription("Abre o calendário do Cria no dia de hoje.")
+    static var openAppWhenRun: Bool = true
+    @MainActor func perform() async throws -> some IntentResult { abrir("sai-hoje"); return .result() }
+}
+
 // Responde sem abrir o app.
 @available(iOS 16.0, *)
 struct QuantoFaltaMetaIntent: AppIntent {

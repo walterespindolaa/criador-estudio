@@ -13,10 +13,22 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Walter, 29/12/2026: em WebView antigo (abaixo do 140) o Capacitor
+             deixa uma faixa atras da barra de status e da barra de gestos, na
+             cor do fundo da janela. Era o branco do sistema; agora e o creme
+             do Cria (escuro no modo escuro, ver values-night). -->
+        <item name="android:windowBackground">@color/cria_creme</item>
     </style>
 
 
+    <!-- Walter, 29/12/2026 ("sem erro, bugs, delays", conferido no emulador):
+         no Android 12 em diante a abertura do sistema usa o fundo padrao
+         (claro) e ignora o splash.png, entao a tela ia de claro pro laranja
+         da pagina. Fundo fixo no laranja do Cria (mesmo do iPhone e do
+         capacitor.config.ts): abertura laranja, pagina laranja, app. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/cria_laranja_fixo</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

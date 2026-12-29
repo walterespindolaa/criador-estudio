@@ -2,6 +2,12 @@
 import { memo, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { SeguidorNuvem } from "./vozNuvem";
+import {
+  bytesEstimados, escolherMime, extensaoDoMime, fracaoNaPalavra, limparMarcacao, mensagemErroMidia,
+  rolagemDaAncora, sanearAjustes, situacaoDaGravacao, tempoMMSS, tirarMarcadorDeLista,
+} from "./prompterLogica";
+import { dentroDoAppDeLoja, salvarVideoNativo } from "./salvarVideoNativo";
+import { guardarVideoPendente, pegarVideoPendente } from "./videoPendente";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CRIA PROMPTER PLAYER (teleprompter com voice-following pt-BR)
@@ -111,7 +117,7 @@ const CSS = `
 .cpr.story #speedPill b{font-size:13px;min-width:36px;text-align:center;}
 .cpr.story #speedPill small{display:none;}
 .cpr #storyCtl{position:absolute;top:calc(env(safe-area-inset-top) + 66px);left:calc(10px + env(safe-area-inset-left));z-index:11;display:flex;gap:6px;}
-.cpr #storyCtl button{height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--glassBrd);background:rgba(10,10,10,.55);color:var(--cream);font:700 12px var(--fontBody,inherit);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;}
+.cpr #storyCtl button{height:44px;padding:0 13px;border-radius:999px;border:1px solid var(--glassBrd);background:rgba(10,10,10,.55);color:var(--cream);font:700 12px var(--fontBody,inherit);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;}
 .cpr #storyCtl button[aria-pressed="false"]{background:rgba(245,243,231,.2);}
 .cpr.semTexto #prompterViewport,.cpr.semTexto #guide{visibility:hidden;}
 .cpr #storyChips{position:absolute;left:calc(12px + env(safe-area-inset-left));right:12px;bottom:calc(env(safe-area-inset-bottom) + 118px);z-index:9;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none;}
@@ -213,10 +219,10 @@ const CSS = `
 .cpr #quickBar .pbtn small{font-size:8.5px;font-weight:600;opacity:.95;}
 .cpr #quickBar .pbtn .lucide{width:17px;height:17px;}
 .cpr #bottomBar .pbtn{flex-direction:column;gap:3px;padding:9px 2px;min-width:0;flex:1 1 0;max-width:66px;border-radius:18px;background:rgba(245,243,231,.1);border:1px solid rgba(245,243,231,.16);}
-.cpr #bottomBar .pbtn small{font-size:9px;font-weight:600;opacity:.95;white-space:nowrap;}
+.cpr #bottomBar .pbtn small{font-size:11px;font-weight:600;opacity:.95;white-space:nowrap;}
 .cpr #bottomBar .pbtn .lucide{width:18px;height:18px;}
 .cpr #shutterWrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto;}
-.cpr #shutterWrap small{font-size:10px;font-weight:700;font-family:var(--fontDisplay);color:var(--cream);text-shadow:0 1px 4px rgba(0,0,0,.7);white-space:nowrap;}
+.cpr #shutterWrap small{font-size:11px;font-weight:700;font-family:var(--fontDisplay);color:var(--cream);text-shadow:0 1px 4px rgba(0,0,0,.7);white-space:nowrap;}
 .cpr.light{--panel:#FDFBF5;--panel2:#F5F3E7;--border:rgba(10,10,10,.14);--txt:#0A0A0A;--dim:rgba(10,10,10,.55);background:#F5F3E7;color:#0A0A0A;}
 .cpr.light:not(.camOn) #prompterText .w{color:rgba(10,10,10,.9);}
 .cpr.dimRead.light:not(.camOn) #prompterText .w.done{color:rgba(10,10,10,.24);}
@@ -230,8 +236,10 @@ const CSS = `
 .cpr #topTitle{font-family:var(--fontDisplay);font-weight:700;font-size:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .cpr #voiceStatus{display:none!important;}
 .cpr #topMid #remain{font-size:11.5px;font-weight:600;opacity:.7;padding:0;}
-.cpr #settingsBtn{background:transparent;border:none;flex-direction:column;gap:2px;padding:4px 8px;}
-.cpr #settingsBtn small{font-size:10px;font-weight:600;}
+/* 29/12/2026: alvo de toque de 44px e rótulo de 11px (regra do Cria) */
+.cpr #settingsBtn{background:transparent;border:none;flex-direction:column;gap:2px;padding:4px 8px;min-height:44px;min-width:44px;}
+.cpr #prExit{min-height:44px;}
+.cpr #settingsBtn small{font-size:11px;font-weight:600;}
 .cpr.light #settingsBtn{color:#0A0A0A;}
 .cpr #modeChip{position:absolute;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(10,10,10,.55);border:1px solid var(--glassBrd);font-size:12px;font-weight:600;color:var(--cream);white-space:nowrap;transition:opacity .3s;pointer-events:none;}
 .cpr #modeChip i{width:8px;height:8px;border-radius:50%;background:var(--dim);}
@@ -257,7 +265,7 @@ const CSS = `
 .cpr .sgRow .sgLbl{margin:0;}
 .cpr .sgHint{margin:8px 2px 0;font-size:12.5px;line-height:1.4;color:rgba(10,10,10,.58);}
 .cpr .seg{display:flex;background:#ECE8DA;border-radius:14px;padding:3px;gap:3px;}
-.cpr .seg button{flex:1;min-height:40px;border:0;border-radius:11px;background:transparent;font-size:13.5px;font-weight:600;color:rgba(10,10,10,.7);cursor:pointer;font-family:inherit;}
+.cpr .seg button{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;font-size:13.5px;font-weight:600;color:rgba(10,10,10,.7);cursor:pointer;font-family:inherit;}
 .cpr .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12);}
 .cpr .step{display:flex;align-items:center;gap:6px;}
 .cpr .step button{width:44px;height:44px;border-radius:50%;border:0;background:#ECE8DA;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;font-family:var(--fontDisplay);}
@@ -296,10 +304,10 @@ const CSS = `
 .cpr.light #remain{color:#0A0A0A;}
 /* Velocidade ao vivo: − / + na lateral, dá pra ajustar lendo, sem parar */
 .cpr #speedPill{position:absolute;right:calc(10px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:11;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 5px;border-radius:22px;background:rgba(10,10,10,.55);border:1px solid var(--glassBrd);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:opacity .3s;}
-.cpr #speedPill button{width:40px;height:40px;border-radius:50%;border:none;background:rgba(245,243,231,.12);color:var(--cream);font-size:22px;font-weight:700;line-height:1;cursor:pointer;display:grid;place-items:center;}
+.cpr #speedPill button{width:44px;height:44px;border-radius:50%;border:none;background:rgba(245,243,231,.12);color:var(--cream);font-size:22px;font-weight:700;line-height:1;cursor:pointer;display:grid;place-items:center;}
 .cpr #speedPill button:active{background:var(--accent);}
 .cpr #speedPill b{font-family:var(--fontDisplay);font-size:15px;color:var(--cream);font-variant-numeric:tabular-nums;}
-.cpr #speedPill small{font-size:9px;color:var(--dim);margin-top:-3px;}
+.cpr #speedPill small{font-size:11px;color:var(--dim);margin-top:-3px;}
 .cpr.barsHidden #speedPill{opacity:.35;}
 .cpr.light:not(.camOn) #speedPill{background:rgba(253,251,245,.92);border-color:rgba(10,10,10,.12);}
 .cpr.light:not(.camOn) #speedPill button{background:rgba(10,10,10,.06);color:#0A0A0A;}
@@ -373,7 +381,8 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
     let S: any = { ...BASE };
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) S = Object.assign({}, BASE, JSON.parse(raw));
+      /* ajuste salvo quebrado (número virou texto, fora da faixa) não trava o player */
+      if (raw) S = sanearAjustes(Object.assign({}, BASE, JSON.parse(raw)), BASE as any);
     } catch { /* primeiro uso */ }
     root.classList.toggle("story", ehStory);
     /* Quem já usava salvou line 1.5 sem saber (o save grava tudo). Na troca
@@ -431,12 +440,15 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
     function buildText() {
       pt.innerHTML = ""; words = []; wordEls = []; sceneEls = []; paraEls = [];
       const paras = text.split(/\n+/);
-      paras.forEach((p) => {
+      paras.forEach((bruto) => {
+        /* "- item", "* item", "> citação": o marcador não é fala (roteiro que
+           vem da IA ou de um documento chega assim) */
+        const p = tirarMarcadorDeLista(bruto);
         if (/^\s*\[pausa\]\s*$/i.test(p)) {
           const d = document.createElement("div"); d.className = "pausebreak"; d.textContent = "●●●"; pt.appendChild(d); return;
         }
         /* "Cena 3:" ou "# Título": vira cabeçalho, não é lido. */
-        const cena = p.match(/^\s*(cena\s*\d+)\s*:?\s*$/i) || p.match(/^\s*#{1,3}\s+(.+?)\s*$/);
+        const cena = p.match(/^\s*(cena\s*\d+)\s*:?\s*$/i) || p.match(/^\s*#{1,6}\s+(.+?)\s*$/);
         if (cena) {
           const h = document.createElement("div"); h.className = "scene"; h.textContent = cena[1].trim();
           pt.appendChild(h); sceneEls.push(h); return;
@@ -465,25 +477,68 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
             if (/^\[pausa\]$/i.test(w)) {
               const ps = document.createElement("span"); ps.className = "pausebreak"; ps.textContent = " ●●● "; div.appendChild(ps); return;
             }
-            const sp = document.createElement("span"); sp.className = "w" + (em ? " em" : ""); sp.textContent = w + " ";
+            /* "*assim*" e "_assim_" aparecem sem o símbolo; símbolo solto some */
+            const limpo = limparMarcacao(w);
+            if (!limpo) return;
+            const sp = document.createElement("span"); sp.className = "w" + (em ? " em" : ""); sp.textContent = limpo + " ";
             (sp as any).dataset.i = String(words.length); div.appendChild(sp);
-            words.push(normWord(w)); wordEls.push(sp);
+            words.push(normWord(limpo)); wordEls.push(sp);
           });
         });
         if (div.childNodes.length) { pt.appendChild(div); paraEls.push(div); }
       });
+      /* roteiro vazio: antes abria uma tela preta rolando nada */
+      if (!pt.childNodes.length) {
+        const d = document.createElement("div"); d.className = "dir"; d.style.fontSize = "18px";
+        d.textContent = "Este roteiro está vazio. Toque em Sair e escreva o texto pra ele aparecer aqui.";
+        pt.appendChild(d);
+      }
     }
     function resetProgress() {
       pos = 0; wordEls.forEach((e) => e.classList.remove("done", "cur"));
       vp.scrollTop = 0; subPx = 0; alvoY = null; nuvem?.limparMemoria(); cancelCountdown(); stopPlay();
       progT = 0; updateProgress();
     }
+    /* TELA ACESA. O pedido do começo pode ser recusado (sem toque ainda) e o
+       sistema solta a trava sozinho quando quer: por isso pede de novo a cada
+       play e a cada gravação, e só se não houver uma trava viva. Pedido que
+       chega depois de sair é solto na hora. */
     function requestWake() {
-      if ("wakeLock" in navigator) (navigator as any).wakeLock.request("screen").then((w: any) => (wakeLock = w)).catch(() => {});
+      if (disposed || !("wakeLock" in navigator)) return;
+      if (wakeLock && wakeLock.released === false) return;
+      (navigator as any).wakeLock.request("screen").then((w: any) => {
+        if (disposed) { try { w.release().catch(() => {}); } catch { /* ok */ } return; }
+        wakeLock = w;
+      }).catch(() => {});
+    }
+    /* Aparelho sem a trava de tela (iPhone antigo, alguns Android): avisa uma
+       vez, senão a tela apaga no meio da leitura e a pessoa não sabe por quê.
+       Com a câmera ligada o sistema já segura a tela. */
+    function avisarSemTravaDeTela() {
+      if ("wakeLock" in navigator || camStream) return;
+      try {
+        if (!window.matchMedia?.("(pointer: coarse)").matches) return;
+        if (localStorage.getItem("cria_prompter_semtrava")) return;
+        localStorage.setItem("cria_prompter_semtrava", "1");
+      } catch { return; }
+      toast("Neste aparelho a tela pode apagar durante a leitura. Aumente o tempo de bloqueio de tela nos ajustes do celular.", 7000);
     }
     const onVis = () => {
       if (disposed) return;
-      if (document.visibilityState === "visible") { requestWake(); return; }
+      if (document.visibilityState === "visible") {
+        requestWake();
+        if (recInterrompida) {
+          recInterrompida = false;
+          toast("A gravação parou quando o app saiu da tela. O vídeo até ali está pronto pra salvar.", 6000);
+        }
+        return;
+      }
+      /* contagem rodando com o app no fundo dava play sozinho, sem ninguém ver */
+      cancelCountdown();
+      /* SAIU DA TELA GRAVANDO (ligação, bloqueio, troca de app): o sistema
+         corta a câmera no fundo e o vídeo seguia com a imagem congelada. Para
+         aqui e guarda o que foi gravado; na volta a tela de salvar está aberta. */
+      if (gravando()) { recInterrompida = true; stopRec(); if (playing) stopPlay(); return; }
       /* app foi pro fundo sem estar gravando: solta o mic na hora (o indicador
          laranja do iPhone apaga). Na volta, o app recaptura sem novo prompt. */
       if (!(recorder && recorder.state === "recording")) {
@@ -509,12 +564,18 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
          quarto da tela e o resto ficava preto. Agora, sem câmera, o texto
          ocupa a tela inteira; a preferência do cartão fica salva. */
       const card = S.cardOn && root.classList.contains("camOn") && S.readOnly !== true;
+      /* âncora em dia antes de mexer no layout (se ele ainda estiver parado) */
+      atualizarAncora(); layoutSujo = true;
       pt.style.fontSize = S.font + "px";
       pt.style.lineHeight = String(S.line);
       pt.style.fontWeight = String(S.weight || 400);
       pt.style.textAlign = S.align === "center" ? "center" : "left";
       pt.style.fontFamily = S.fontFam;
       pt.style.paddingLeft = S.margin + "vw"; pt.style.paddingRight = S.margin + "vw";
+      /* celular deitado: o entalhe da câmera comia o começo da linha. Quem não
+         entende env() (navegador antigo) fica com a linha de cima. */
+      pt.style.paddingLeft = `calc(${S.margin}vw + env(safe-area-inset-left))`;
+      pt.style.paddingRight = `calc(${S.margin}vw + env(safe-area-inset-right))`;
       root.classList.toggle("mirrorX", S.mirX);
       root.classList.toggle("mirrorY", S.mirY);
       root.classList.toggle("reels", S.reels);
@@ -540,6 +601,7 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
           pt.style.paddingTop = Math.round(vp.clientHeight * S.readPos / 100) + "px";
           pt.style.paddingBottom = Math.round(vp.clientHeight * 0.9) + "px";
         } else { pt.style.paddingTop = "45vh"; pt.style.paddingBottom = "60vh"; }
+        restaurarAncora();
         const r = vp.getBoundingClientRect(), g = $("#guide");
         if (g) {
           g.style.top = Math.round(r.top + (r.height * S.readPos) / 100) + "px";
@@ -558,6 +620,46 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       $("#vCardH").textContent = S.cardH + "%"; $("#vCardW").textContent = S.cardW + "%";
       updateFrameGuide();
     }
+    /* NÃO PERDER O LUGAR (29/12/2026). Girar o celular, mudar a letra, a
+       margem ou ligar a câmera refaz as linhas; a rolagem em pixels passava a
+       apontar pra outro trecho e a pessoa perdia onde estava.
+       A âncora (palavra na linha de leitura + em que altura dela a linha
+       cruza) é atualizada a cada rolagem, sempre com o layout parado. Quando o
+       layout muda, a rolagem volta pra âncora. Ela NÃO é lida na hora da
+       mudança: no resize o navegador já refez as linhas antes de avisar, e a
+       rolagem antiga apontaria pra palavra errada (medido no navegador).
+       Layout igual (a barra do Safari dispara resize o tempo todo) não mexe
+       em nada. */
+    let leituraAplicada = Number(S.readPos);
+    let ancora: { i: number; frac: number } | null = null;
+    let ancW = 0, ancH = 0, ancPtH = 0, layoutSujo = false, ancT: any = null;
+    function atualizarAncora() {
+      if (disposed || layoutSujo) return;
+      /* a tela mudou de tamanho e o aviso de resize ainda não chegou */
+      if (ancW && (vp.clientWidth !== ancW || vp.clientHeight !== ancH)) return;
+      if (!wordEls.length || vp.scrollTop < 4) { ancora = null; return; }
+      const linha = vp.scrollTop + vp.clientHeight * (leituraAplicada / 100);
+      const i = palavraNaLinha(linha), el = wordEls[i];
+      ancora = el ? { i, frac: fracaoNaPalavra(linha, el.offsetTop, el.offsetHeight) } : null;
+    }
+    function restaurarAncora() {
+      layoutSujo = false;
+      const leitura = Number(S.readPos);
+      const mudou = vp.clientWidth !== ancW || vp.clientHeight !== ancH || pt.offsetHeight !== ancPtH || leitura !== leituraAplicada;
+      leituraAplicada = leitura; ancW = vp.clientWidth; ancH = vp.clientHeight; ancPtH = pt.offsetHeight;
+      const el = ancora ? wordEls[ancora.i] : null;
+      if (!mudou || !ancora || !el) return;
+      const y = rolagemDaAncora(el.offsetTop, el.offsetHeight, ancora.frac, vp.clientHeight, leituraAplicada);
+      if (Math.abs(y - vp.scrollTop) < 1) return;
+      autoScrollUntil = Date.now() + 250;
+      vp.scrollTop = y; subPx = 0;
+      /* seguindo a fala: o alvo em pixels ficou velho, refaz pela palavra */
+      if (nuvemAtiva && alvoY !== null && pos < words.length) scrollToWord(pos);
+    }
+    vp.addEventListener("scroll", () => {
+      if (ancT) return;
+      ancT = setTimeout(() => { ancT = null; atualizarAncora(); }, 120);
+    }, { passive: true });
     function updateFrameGuide() {
       const w = window.innerWidth, h = window.innerHeight;
       const target = (h * 9) / 16;
@@ -591,9 +693,9 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       bindChk("#sDimRead", "dimRead");
       $("#sReadOnly").addEventListener("change", (e: any) => setReadOnly(e.target.checked)); bindChk("#sMirX", "mirX"); bindChk("#sMirY", "mirY"); bindChk("#sGuide", "guide");
       bindChk("#sReels", "reels"); bindChk("#sCardOn", "cardOn"); bindChk("#sFixMirror", "fixMirror");
-      $("#sCamRes").addEventListener("change", (e: any) => { S.camRes = e.target.value; save(); if (camStream) startCamera(true); });
-      $("#sCamFace").addEventListener("change", (e: any) => { S.camFace = e.target.value; save(); if (camStream) startCamera(true); });
-      $("#sFps").addEventListener("change", (e: any) => { S.fps = Number(e.target.value); save(); if (camStream) startCamera(true); });
+      $("#sCamRes").addEventListener("change", (e: any) => { S.camRes = e.target.value; save(); reiniciarCamera(); });
+      $("#sCamFace").addEventListener("change", (e: any) => { S.camFace = e.target.value; save(); reiniciarCamera(); });
+      $("#sFps").addEventListener("change", (e: any) => { S.fps = Number(e.target.value); save(); reiniciarCamera(); });
       /* trocar de microfone: salva e recaptura na hora pra valer no VU e na
          próxima gravação, no mesmo padrão dos outros toggles de mic */
       $("#sMicDevice").addEventListener("change", async (e: any) => {
@@ -749,16 +851,21 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
     /* Contagem só quando começa do INÍCIO. Pausar pra respirar e voltar não
        pode custar mais 3 segundos de contagem toda vez. */
     function noInicio() { return vp.scrollTop < 8; }
-    function startPlay(onReady?: () => void) {
+    /* No fim do texto o play dava "Fim do roteiro" de novo e não saía do
+       lugar: agora recomeça do início. */
+    function noFim() { return vp.scrollHeight > vp.clientHeight && vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2; }
+    function startPlay(onReady?: () => void, onCancel?: () => void) {
+      if (noFim()) resetProgress();
       const go = () => {
         playing = true; setPlayIcon(); chipModo();
+        requestWake(); avisarSemTravaDeTela();
         computeSpeed();
         if (mode === "auto") { lastT = performance.now(); rafId = requestAnimationFrame(tick); }
         else if (mode === "voice") startVoice();
         scheduleHideBars();
         if (typeof onReady === "function") onReady();
       };
-      if (S.count > 0 && noInicio()) countdown(S.count, go); else go();
+      if (S.count > 0 && noInicio()) countdown(S.count, go, onCancel); else go();
     }
     function stopPlay() {
       playing = false; setPlayIcon();
@@ -767,19 +874,26 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       showBars();
     }
     let cdIv: any = null;
+    /* quem pediu a contagem (o REC) precisa saber que ela foi cancelada:
+       antes o "gravar" ficava esperando pra sempre */
+    let cdCancel: (() => void) | null = null;
     function cancelCountdown() {
       if (cdIv) { clearInterval(cdIv); cdIv = null; }
       const el = $("#countdown"); if (el) el.style.display = "none";
+      const c = cdCancel; cdCancel = null;
+      if (c) c();
     }
-    function countdown(n: number, done: () => void) {
+    function countdown(n: number, done: () => void, cancelado?: () => void) {
+      if (cdIv) cancelCountdown(); /* nunca duas contagens ao mesmo tempo */
       const el = $("#countdown"); el.style.display = "flex";
+      cdCancel = cancelado ?? null;
       let i = n;
       const pinta = () => { el.innerHTML = String(i) + "<small>toque pra cancelar</small>"; };
       pinta();
       cdIv = setInterval(() => {
         if (disposed) { cancelCountdown(); return; }
         i--;
-        if (i <= 0) { cancelCountdown(); done(); } else pinta();
+        if (i <= 0) { cdCancel = null; cancelCountdown(); done(); } else pinta();
       }, 1000);
     }
     $("#countdown").onclick = () => cancelCountdown();
@@ -819,13 +933,21 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
     let hlT = 0;
     function tick(t: number) {
       if (!playing || disposed) return;
-      const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t; /* clamp: 1o frame ou aba dormida não dá pulo */
+      /* Teto de 0,25 s por quadro (era 0,1). Medido em 29/12/2026: com o
+         aparelho ocupado (gravando em 1080p) alguns quadros passam de 100 ms e
+         o que passava do teto era jogado fora, então o texto ficava uns 3%
+         mais lento que a velocidade pedida. Aba no fundo já pausa em onVis. */
+      const dt = Math.min(0.25, (t - lastT) / 1000); lastT = t;
+      const modoDoQuadro = mode;
       if (mode === "voice") tickVoice(t, dt);
       else if (!userScrolling && !touchDown) {
         andar(pxPerSec * dt); /* dedo no texto = rolagem livre */
         /* na Rolagem também marca o que já foi lido (antes só no modo voz) */
         if (t - hlT > 180) { hlT = t; const i = currentWordAtLine(); if (i !== pos) hardSetPos(i); }
       }
+      /* o vigia do Por voz trocou pra Rolagem e já abriu o laço novo: este
+         quadro não agenda outro (eram dois laços rodando juntos) */
+      if (mode !== modoDoQuadro) return;
       updateProgress();
       if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) { stopPlay(); toast("Fim do roteiro 🎉"); }
       else rafId = requestAnimationFrame(tick);
@@ -1136,8 +1258,11 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
     }
     function setPos(p: number) {
       p = Math.min(p, words.length);
-      for (let i = pos; i < p; i++) { wordEls[i].classList.add("done"); wordEls[i].classList.remove("cur"); }
-      pos = p;
+      if (p <= pos) hardSetPos(p); /* voltou uma ou duas palavras: limpa o trecho (ficavam duas "atuais") */
+      else {
+        for (let i = pos; i < p; i++) { wordEls[i].classList.add("done"); wordEls[i].classList.remove("cur"); }
+        pos = p;
+      }
       if (pos < words.length) {
         const el = wordEls[pos]; el.classList.add("cur");
         scrollToWord(pos);
@@ -1170,8 +1295,10 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
     }, { passive: true });
 
     function currentWordAtLine() {
+      return palavraNaLinha(vp.scrollTop + vp.clientHeight * (S.readPos / 100));
+    }
+    function palavraNaLinha(line: number) {
       if (!wordEls.length) return 0;
-      const line = vp.scrollTop + vp.clientHeight * (S.readPos / 100);
       let lo = 0, hi = wordEls.length - 1, ans = wordEls.length - 1;
       while (lo <= hi) {
         const mid = (lo + hi) >> 1, el = wordEls[mid];
@@ -1182,7 +1309,13 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
     }
     function hardSetPos(p: number) {
       p = Math.max(0, Math.min(p, words.length));
-      for (let i = 0; i < wordEls.length; i++) {
+      /* ROTEIRO LONGO (29/12/2026): antes cada palavra nova repintava TODAS as
+         palavras (duas trocas de classe em cada uma, várias vezes por segundo);
+         num roteiro de 10 mil caracteres isso pesa no celular. Vale a regra
+         "antes de pos = lida, pos = atual, depois = nada", então basta mexer
+         no trecho entre a posição antiga e a nova. */
+      const a = Math.min(pos, p), b = Math.min(Math.max(pos, p), wordEls.length - 1);
+      for (let i = a; i <= b; i++) {
         wordEls[i].classList.toggle("done", i < p);
         wordEls[i].classList.toggle("cur", i === p);
       }
@@ -1202,7 +1335,13 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
     /* ============================================================
        CAMERA + RECORDING
        ============================================================ */
-    let camStream: MediaStream | null = null, recorder: MediaRecorder | null = null, chunks: Blob[] = [], recT0 = 0, recIv: any = null;
+    let camStream: MediaStream | null = null, recorder: MediaRecorder | null = null, recT0 = 0, recIv: any = null;
+    /* recIniciando: entre o toque no botão e a gravação começar (contagem,
+       microfone novo). recFinalizando: entre o parar e o arquivo ficar pronto.
+       Toque no botão nesses dois intervalos criava um segundo gravador ou
+       misturava os pedaços de dois vídeos. */
+    let recIniciando = false, recFinalizando = false, recInterrompida = false, recAvisouLongo = false;
+    const gravando = () => !!recorder && recorder.state === "recording";
     const camVideo = $("#camVideo") as HTMLVideoElement;
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -1222,6 +1361,13 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
          gravação. Solta aqui; o buildAnalyser religa no mic novo. */
       if (nuvem) desligarNuvem();
       try { if (micSource) micSource.disconnect(); } catch { /* ok */ } micSource = null; micAnalyser = null;
+    }
+    /* erro de câmera ou microfone em português, com saída (antes ia a mensagem
+       crua do navegador, em inglês) */
+    function avisarErroMidia(e: any, qual: "camera" | "mic") {
+      if (disposed) return;
+      const msg = mensagemErroMidia(e && e.name, qual);
+      if (msg === null) showPermSheet("denied"); else toast(msg, 6000);
     }
     async function ensureMic() {
       if (micLive()) return micStream;
@@ -1246,17 +1392,23 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
         if (wantId && constraintFail) {
           try {
             S.micDeviceId = ""; save();
-            $("#sMicDevice") && ($("#sMicDevice").value = "");
+            if ($("#sMicDevice")) $("#sMicDevice").value = "";
             micStream = await navigator.mediaDevices.getUserMedia({ audio: { ...baseAudio } });
             sessionMic = micStream;
             toast("Microfone escolhido indisponível, usando o padrão.", 4000);
           } catch (e2: any) {
             micStream = null;
-            if (e2 && (e2.name === "NotAllowedError" || e2.name === "SecurityError")) showPermSheet("denied");
-            else toast("Sem acesso ao microfone. Confere a permissão e tenta de novo.", 5000);
+            avisarErroMidia(e2, "mic");
           }
-        } else if (name === "NotAllowedError" || name === "SecurityError") showPermSheet("denied");
-        else toast("Sem acesso ao microfone. Confere a permissão e tenta de novo.", 5000);
+        } else avisarErroMidia(e, "mic");
+      }
+      /* SAIU ENQUANTO O AVISO DE PERMISSÃO ESTAVA NA TELA: o microfone chegava
+         depois do player fechar e ficava ligado (bolinha laranja acesa fora do
+         Prompter). Solta na hora. */
+      if (disposed && micStream) {
+        try { micStream.getTracks().forEach((t) => t.stop()); } catch { /* ok */ }
+        micStream = null; sessionMic = null;
+        return null;
       }
       if (micStream) { try { populateMicDevices(); } catch { /* ok */ } }
       return micStream;
@@ -1287,6 +1439,15 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       const t = micStream!.getAudioTracks()[0];
       if (!t) return null;
       try { return t.clone(); } catch { return t; }
+    }
+    /* A cópia da trilha feita pra uma gravação ficava viva depois do vídeo
+       pronto: microfone "em uso" (bolinha laranja) mesmo fora do Prompter. Só
+       solta se for cópia; a trilha do próprio microfone segue com o medidor. */
+    function soltarTrilhaDaGravacao(t: MediaStreamTrack | null) {
+      if (!t) return;
+      const doMic = (st: MediaStream | null) => !!st && st.getAudioTracks().includes(t);
+      if (doMic(micStream) || doMic(sessionMic)) return;
+      try { t.stop(); } catch { /* ok */ }
     }
     /* vigia de silêncio */
     let silIv: any = null, sawSound = false;
@@ -1428,31 +1589,73 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       }
       await startCamera();
     };
-    $("#camBtn").onclick = () => { camStream ? stopCamera() : camFlow(); };
+    $("#camBtn").onclick = () => { if (camStream) stopCamera(); else camFlow(); };
     $("#shutter").onclick = async () => {
       unlockAudio();
       if (!camStream) { await camFlow(); return; }
-      recorder && recorder.state === "recording" ? stopRec() : startRec();
+      if (recFinalizando) { toast("Finalizando o vídeo, um instante...", 1800); return; }
+      if (recIniciando) return;
+      if (gravando()) stopRec(); else void startRec();
     };
-    async function startCamera(restart?: boolean) {
-      if (restart) stopCamera(true);
+    /* DOIS PEDIDOS DE CÂMERA AO MESMO TEMPO (dois toques, ou o story abrindo
+       a câmera sozinho junto com o toque) abriam duas câmeras e só uma era
+       desligada na saída: a luz ficava acesa. Agora o segundo pedido espera o
+       primeiro. */
+    let camPedido: Promise<void> | null = null;
+    function startCamera(restart?: boolean): Promise<void> {
+      if (camPedido) return camPedido;
+      camPedido = ligarCamera(restart).finally(() => { camPedido = null; });
+      return camPedido;
+    }
+    /* trocar câmera, qualidade ou quadros no meio da tomada parava a gravação
+       sem avisar: agora a troca vale na próxima */
+    function reiniciarCamera() {
+      if (!camStream) return;
+      if (gravando() || recIniciando) { toast("Pare a gravação pra trocar a câmera. A mudança vale na próxima.", 4000); return; }
+      void startCamera(true);
+    }
+    async function ligarCamera(restart?: boolean) {
+      /* câmera já ligada (ex.: "Tentar de novo" da folha de permissão): desliga
+         a antiga antes, senão ela fica aberta sem ninguém pra fechar */
+      if (restart || camStream) stopCamera(true);
       const facingUser = S.camFace === "user";
       const isMax = S.camRes === "max";
-      let [w, h] = isMax ? [3840, 2160] : S.camRes.split("x").map(Number);
+      let [w, h] = isMax ? [3840, 2160] : String(S.camRes).split("x").map(Number);
+      if (!(w > 0) || !(h > 0)) { w = 1920; h = 1080; }
       /* CÂMERA FRONTAL: teto em 1080p. Pedir os modos altos da frontal faz o
          iOS entregar um sensor RECORTADO (campo de visão menor = cara de zoom).
          1080p usa o FOV padrão, que é o enquadramento da câmera nativa. */
       if (facingUser) { w = Math.min(w, 1920); h = Math.min(h, 1080); }
       await ensureMic(); /* mic separado: câmera pede SÓ vídeo */
+      if (disposed) return;
+      let novo: MediaStream | null = null;
       try {
-        camStream = await navigator.mediaDevices.getUserMedia({
+        novo = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: S.camFace, width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: S.fps } },
         });
       } catch (e: any) {
-        if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) showPermSheet("denied");
-        else toast("Não consegui acessar a câmera: " + e.message);
+        /* aparelho que não aceita o pedido detalhado (webcam simples, tablet
+           antigo): tenta de novo pedindo só "uma câmera" */
+        const nome = e && e.name;
+        if (nome === "OverconstrainedError" || nome === "ConstraintNotSatisfiedError" || nome === "NotFoundError") {
+          try { novo = await navigator.mediaDevices.getUserMedia({ video: true }); } catch (e2: any) { avisarErroMidia(e2, "camera"); return; }
+        } else { avisarErroMidia(e, "camera"); return; }
+      }
+      /* saiu (ou foi pro Só leitura) enquanto o aviso de permissão estava na
+         tela: a câmera chegava depois e ficava ligada sem aparecer */
+      if (disposed || S.readOnly === true || !novo) {
+        try { novo?.getTracks().forEach((t) => t.stop()); } catch { /* ok */ }
         return;
       }
+      camStream = novo;
+      const trilhaCam = novo.getVideoTracks()[0];
+      /* outro app pegou a câmera, ou o sistema cortou: a imagem ficava
+         congelada e o botão seguia como "ligada" */
+      if (trilhaCam) trilhaCam.onended = () => {
+        if (disposed || camStream !== novo) return;
+        stopCamera(true);
+        toast("A câmera foi interrompida por outro app ou ligação. Toque em Ligar câmera pra voltar.", 6000);
+      };
       try {
         const track = camStream.getVideoTracks()[0];
         if ((track as any).getCapabilities) {
@@ -1466,9 +1669,11 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
           if (Object.keys(want).length) await (track as any).applyConstraints(want).catch(() => {});
         }
       } catch { /* ok */ }
+      if (disposed || camStream !== novo) return;
       camVideo.srcObject = camStream; camVideo.style.display = "block";
       camVideo.style.transform = S.camFace === "user" ? "scaleX(-1)" : "none";
       try { await camVideo.play(); } catch { /* autoplay */ }
+      if (disposed || camStream !== novo) return;
       root.classList.add("camOn");
       applySettings(); // o cartão só aparece com a câmera na tela
       setCamIcon();
@@ -1478,13 +1683,14 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
         if (!micLive()) await refreshMicPipeline();
         else { buildAnalyser(); watchMicTrack(); startVu(); }
       }
+      if (disposed || camStream !== novo) return;
       setMicIcon();
-      const s = camStream.getVideoTracks()[0].getSettings();
+      const s = novo.getVideoTracks()[0]?.getSettings() ?? {};
       toast("Câmera ligada: " + (s.width || "?") + "×" + (s.height || "?") + (micEnabled && micLive() ? " · mic OK" : " · SEM MIC"));
     }
     function stopCamera(silent?: boolean) {
       if (recorder && recorder.state !== "inactive") stopRec();
-      if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
+      if (camStream) { camStream.getTracks().forEach((t) => { t.onended = null; t.stop(); }); camStream = null; }
       camVideo.style.display = "none"; camVideo.srcObject = null;
       root.classList.remove("camOn");
       applySettings(); // sem câmera, texto em tela cheia
@@ -1492,10 +1698,8 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       if (!silent) toast("Câmera desligada");
     }
     function pickMime() {
-      const list = ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4",
-        "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
-      for (const m of list) { if ((window as any).MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; }
-      return "";
+      const MR = (window as any).MediaRecorder;
+      return MR && typeof MR.isTypeSupported === "function" ? escolherMime((m) => MR.isTypeSupported(m)) : "";
     }
     /* espelho na gravação via canvas com requestVideoFrameCallback (sem frame duplicado) */
     let mirCanvas: HTMLCanvasElement | null = null, mirCtx: CanvasRenderingContext2D | null = null,
@@ -1560,7 +1764,7 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       const mirror = S.camFace === "user" && S.fixMirror && !rawForce;
       const vTrack = mirror ? mirroredVideoTrack() : camStream!.getVideoTracks()[0];
       const aTrack = micEnabled ? micTrackForRecording() : null;
-      return new MediaStream(aTrack ? [vTrack, aTrack] : [vTrack]);
+      return { stream: new MediaStream(aTrack ? [vTrack, aTrack] : [vTrack]), audio: aTrack };
     }
     function stopMirrorPipe() {
       mirDrawing = false;
@@ -1570,26 +1774,41 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
     }
 
     async function startRec() {
-      if (!camStream) return;
+      if (!camStream || recIniciando || recFinalizando || gravando()) return;
+      /* aparelho sem gravador de vídeo no navegador (sistema antigo): avisa
+         antes de dar play, em português */
+      if (!(window as any).MediaRecorder) {
+        toast("Este aparelho não grava vídeo por aqui. Atualize o sistema, ou use o modo Só a tela do texto e grave com a câmera do celular.", 8000);
+        return;
+      }
+      recIniciando = true;
+      try { await prepararEGravar(); } finally { recIniciando = false; }
+    }
+    async function prepararEGravar() {
       /* começa a rolagem (no modo voz o VAD já segura o texto no silêncio) */
       if (!playing) {
-        await new Promise<void>((res) => startPlay(res));
+        const comecou = await new Promise<boolean>((res) => startPlay(() => res(true), () => res(false)));
+        if (!comecou) return; /* contagem cancelada: não grava */
       }
+      if (disposed || !camStream) return;
+      requestWake();
       /* Mic NOVO no momento do REC, já com a sessão de áudio no estado final
          (câmera ligada). Trilha velha capturada em outro estado é exatamente a
          que o iOS entrega muda. Sem novo prompt na mesma sessão. */
       if (micEnabled) {
         forceFreshMic();
         await ensureMic();
+        if (disposed) return;
         if (micLive()) buildAnalyser(); /* reconstrói o analyser pro VAD seguir vivo */
         watchMicTrack(); startVu(); setMicIcon();
       }
       let vt = camStream && camStream.getVideoTracks()[0];
       if (!vt || vt.readyState !== "live" || vt.muted) {
         await startCamera(true); await sleep(300);
+        if (disposed) return;
         vt = camStream && camStream.getVideoTracks()[0];
       }
-      if (!vt) { toast("Câmera indisponível."); return; }
+      if (!vt) { toast("Câmera indisponível. Toque em Ligar câmera e tente de novo.", 5000); return; }
       const mime = pickMime();
       const vs = vt.getSettings();
       const px = (vs.width || 1920) * (vs.height || 1080), fr = vs.frameRate || S.fps || 30;
@@ -1599,43 +1818,98 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       if (S.camFace === "user" && S.fixMirror && rawForce) {
         toast("Qualidade máxima: o vídeo sai sem espelho (imagem real) para garantir fluidez. Se quiser espelhado, inverta no CapCut ou grave em 1080p.", 7000);
       }
-      const recStream = makeRecordingStream(rawForce);
+      const { stream: recStream, audio: trilhaAudio } = makeRecordingStream(rawForce);
       if (!recStream.getAudioTracks().length) {
         toast(micEnabled ? "⚠️ Gravando sem áudio: microfone não disponível." : "Gravando sem áudio (microfone desativado no botão Mic).", 6000);
       }
+      let rec: MediaRecorder;
       try {
-        recorder = new MediaRecorder(recStream, mime ? { mimeType: mime, videoBitsPerSecond: vbr, audioBitsPerSecond: 192_000 } : {});
-      } catch (e: any) { stopMirrorPipe(); toast("Gravação não suportada aqui: " + e.message); return; }
-      chunks = [];
-      recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-      recorder.onstop = saveRecording;
+        rec = new MediaRecorder(recStream, mime ? { mimeType: mime, videoBitsPerSecond: vbr, audioBitsPerSecond: 192_000 } : {});
+      } catch {
+        stopMirrorPipe(); soltarTrilhaDaGravacao(trilhaAudio);
+        toast("Não consegui começar a gravação neste aparelho. Feche e abra o app; se continuar, grave com a câmera do celular e use o Prompter só como tela.", 8000);
+        return;
+      }
+      /* CADA GRAVAÇÃO TEM OS SEUS PEDAÇOS. Antes era uma lista só pra todas:
+         parar um vídeo longo e gravar outro em seguida misturava o fim de um
+         com o começo do outro (o iPhone demora pra entregar o arquivo). */
+      const pedacos: Blob[] = [];
+      const t0 = Date.now();
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) pedacos.push(e.data); };
+      /* gravador parou sozinho (câmera cortada, erro do sistema): antes o
+         botão seguia vermelho com o tempo correndo e nada sendo gravado */
+      rec.onerror = () => {
+        if (!disposed) toast("A gravação foi interrompida pelo aparelho. Guardei o que deu pra gravar.", 6000);
+        try { if (rec.state !== "inactive") rec.stop(); } catch { /* ok */ }
+      };
+      rec.onstop = () => aoPararGravacao(rec, pedacos, t0, trilhaAudio);
+      recorder = rec;
       /* iOS: gravar em BLOCO ÚNICO. Com timeslice (start(1000)) o WebKit entrega
          fatias de MP4 sem finalização duração 00:00, player não toca e o
          Fotos RECUSA salvar. Era a causa raiz do "não salva na galeria".
          Android/desktop (webm) seguem com fatias, que lá funcionam. */
-      if (isIOS) recorder.start(); else recorder.start(1000);
+      try { if (isIOS) rec.start(); else rec.start(1000); }
+      catch {
+        recorder = null; stopMirrorPipe(); soltarTrilhaDaGravacao(trilhaAudio);
+        toast("Não consegui começar a gravação. Desligue e ligue a câmera e tente de novo.", 6000);
+        return;
+      }
       startAudioWatch();
       $("#shutter").classList.add("rec"); $("#shutterLbl").textContent = "Parar";
-      recT0 = Date.now(); $("#recTimer").style.display = "inline-block";
+      recT0 = t0; recAvisouLongo = false; $("#recTimer").textContent = "00:00"; $("#recTimer").style.display = "inline-block";
+      clearInterval(recIv);
       recIv = setInterval(() => {
-        const s = Math.floor((Date.now() - recT0) / 1000);
-        $("#recTimer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+        const seg = (Date.now() - t0) / 1000;
+        $("#recTimer").textContent = tempoMMSS(seg);
+        /* IPHONE, GRAVAÇÃO LONGA: o vídeo inteiro fica na memória até parar.
+           Perto do limite avisa; no limite para e salva, em vez de o app cair
+           e levar a tomada junto. */
+        if (!isIOS) return;
+        const sit = situacaoDaGravacao(bytesEstimados(vbr, 192_000, seg));
+        if (sit === "avisar" && !recAvisouLongo) {
+          recAvisouLongo = true;
+          toast("Gravação longa: em pouco tempo eu paro e salvo esta parte, pra não perder o vídeo.", 7000);
+        } else if (sit === "parar" && rec.state === "recording") {
+          stopRec();
+          toast("Parei aqui pra não perder o vídeo: ele ficou grande demais pro iPhone guardar de uma vez. Salve e grave a próxima parte.", 9000);
+        }
       }, 500);
     }
-    function stopRec() {
+    /* o botão e o relógio voltam ao normal; vale pro parar no botão e pro
+       gravador que parou sozinho */
+    function uiGravacaoParada() {
       stopAudioWatch();
-      if (recorder && recorder.state !== "inactive") recorder.stop();
       $("#shutter").classList.remove("rec"); $("#shutterLbl").textContent = camStream ? "Gravar" : "Ligar câmera";
-      clearInterval(recIv); $("#recTimer").style.display = "none";
+      clearInterval(recIv); recIv = null; $("#recTimer").style.display = "none";
     }
-    function saveRecording() {
-      stopMirrorPipe();
-      if (discardNext) { discardNext = false; chunks = []; return; }
-      const type = recorder!.mimeType || "video/webm";
-      const ext = type.includes("mp4") ? "mp4" : "webm";
-      const blob = new Blob(chunks, { type });
-      const name = "cria-prompter_" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + "." + ext;
-      showSaveSheet(blob, name, type);
+    function stopRec() {
+      const rec = recorder;
+      if (rec && rec.state !== "inactive") {
+        recFinalizando = true;
+        try { rec.stop(); } catch { recFinalizando = false; }
+        /* se o aparelho nunca avisar que terminou, o botão não fica preso */
+        setTimeout(() => { if (recorder === rec) recFinalizando = false; }, 20000);
+      }
+      uiGravacaoParada();
+    }
+    function aoPararGravacao(rec: MediaRecorder, pedacos: Blob[], t0: number, trilhaAudio: MediaStreamTrack | null) {
+      const atual = recorder === rec;
+      if (atual) { recFinalizando = false; if (!disposed) uiGravacaoParada(); }
+      soltarTrilhaDaGravacao(trilhaAudio);
+      if (atual || !gravando()) stopMirrorPipe();
+      if (discardNext) { discardNext = false; return; }
+      const type = rec.mimeType || (pedacos[0] && pedacos[0].type) || "video/webm";
+      const blob = new Blob(pedacos, { type });
+      const name = "cria-prompter_" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + "." + extensaoDoMime(type);
+      const seg = Math.max(1, Math.round((Date.now() - t0) / 1000));
+      if (!blob.size) {
+        if (!disposed) toast("A gravação saiu vazia. Desligue e ligue a câmera e grave de novo.", 6000);
+        return;
+      }
+      /* o player já fechou (voltar do celular no meio da tomada): guarda o
+         vídeo pra oferecer o salvar na próxima abertura */
+      if (disposed) { guardarVideoPendente({ blob, nome: name, tipo: type, seg, rota: rotaDoPlayer }); return; }
+      showSaveSheet(blob, name, type, seg);
     }
 
     /* ---------- rede de segurança: áudio não entrou ----------
@@ -1650,13 +1924,19 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
     $("#micKeep").onclick = () => $("#micSheet").classList.remove("show");
     $("#micFix").onclick = async () => {
       $("#micSheet").classList.remove("show");
+      if (!gravando()) return;
       discardNext = true;
       stopRec();                                  /* onstop vê discardNext e joga fora */
       forceFreshMic();                            /* mata a trilha zumbi, captura nova */
       resetProgress();
       await sleep(500);
+      /* espera o aparelho soltar a gravação anterior antes de começar a nova */
+      for (let i = 0; i < 100 && recFinalizando && !disposed; i++) await sleep(100);
+      if (disposed) return;
+      discardNext = false; recFinalizando = false;
       await ensureMic();
-      startRec();
+      if (disposed) return;
+      void startRec();
       toast("Regravando com o microfone renovado. 🎙️", 4000);
     };
 
@@ -1665,10 +1945,23 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
        sem "Salvar Vídeo"). Agora: sheet com preview e navigator.share(files),
        que no iPhone/Android abre o share sheet nativo "Salvar Vídeo" manda
        direto pro rolo da câmera. Download vira o fallback (desktop). */
-    let pendingBlob: Blob | null = null, pendingName = "", pendingType = "", pendingUrl = "";
+    let pendingBlob: Blob | null = null, pendingName = "", pendingType = "", pendingUrl = "", pendingSeg = 0;
+    /* pendingSalvo: o vídeo já foi salvo, baixado ou mandado pro post. Sem
+       isso, "Fechar" jogava fora a tomada com um toque só. */
+    let pendingSalvo = false, fecharArmado = false, fecharT: any = null;
+    const rotaDoPlayer = window.location.pathname;
+    const noAppDeLoja = dentroDoAppDeLoja();
+    const podeCompartilharVideo = () => {
+      try { return !!((navigator as any).canShare && (navigator as any).canShare({ files: [new File([""], "t.mp4", { type: "video/mp4" })] })); }
+      catch { return false; }
+    };
+    const ROTULO_FECHAR = "Fechar e continuar gravando";
     const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && (navigator as any).maxTouchPoints > 1);
-    function showSaveSheet(blob: Blob, name: string, type: string) {
-      pendingBlob = blob; pendingName = name; pendingType = type;
+    function showSaveSheet(blob: Blob, name: string, type: string, seg: number) {
+      pendingBlob = blob; pendingName = name; pendingType = type; pendingSeg = seg;
+      pendingSalvo = false; fecharArmado = false; clearTimeout(fecharT);
+      $("#ssClose").textContent = ROTULO_FECHAR;
+      $("#ssShare").textContent = "Salvar no celular"; $("#ssShare").disabled = false;
       if (pendingUrl) URL.revokeObjectURL(pendingUrl);
       pendingUrl = URL.createObjectURL(blob);
       const cleanType = (type.split(";")[0] || "video/mp4").trim();
@@ -1703,16 +1996,19 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
           try { v.load(); } catch { /* ok */ }
         }
       }, 1500);
-      const secs = Math.max(1, Math.round((Date.now() - recT0) / 1000));
-      $("#ssMeta").textContent =
-        String(Math.floor(secs / 60)).padStart(2, "0") + ":" + String(secs % 60).padStart(2, "0") +
+      $("#ssMeta").textContent = tempoMMSS(seg) +
         " · " + (blob.size / 1048576).toFixed(1) + " MB · " + (cleanType.includes("mp4") ? "MP4" : "WebM");
-      const canShare = !!((navigator as any).canShare && (navigator as any).canShare({ files: [new File([""], "t.mp4", { type: "video/mp4" })] }));
-      $("#ssShare").style.display = canShare ? "flex" : "none";
+      const canShare = podeCompartilharVideo();
+      /* APP DE LOJA NO ANDROID (29/12/2026): o WebView não tem o compartilhar
+         do navegador e o download por link não faz nada. Nenhum botão salvava
+         o vídeo. Lá o "Salvar no celular" grava o arquivo no aparelho e abre o
+         compartilhar nativo (salvarVideoNativo). */
+      $("#ssShare").style.display = canShare || noAppDeLoja ? "flex" : "none";
       /* no iOS o download de blob abre o visualizador de arquivo do Safari e
          NUNCA chega na galeria é só armadilha. Fica escondido (a não ser
-         que o share não exista, aí é o único caminho). */
-      $("#ssDownload").style.display = isIOS && canShare ? "none" : "flex";
+         que o share não exista, aí é o único caminho). No app de loja o
+         download por link não existe. */
+      $("#ssDownload").style.display = (isIOS && canShare) || noAppDeLoja ? "none" : "flex";
       $("#ssHint").style.display = isIOS && canShare ? "block" : "none";
       const btAnexar = $("#ssAnexar") as HTMLButtonElement | null;
       if (btAnexar) { btAnexar.style.display = anexarRef.current ? "flex" : "none"; btAnexar.disabled = false; }
@@ -1724,16 +2020,49 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       try { v.pause(); } catch { /* ok */ }
       v.innerHTML = ""; v.removeAttribute("src"); try { v.load(); } catch { /* ok */ }
       if (pendingUrl) { URL.revokeObjectURL(pendingUrl); pendingUrl = ""; }
-      pendingBlob = null;
+      pendingBlob = null; pendingSalvo = false; fecharArmado = false; clearTimeout(fecharT);
+    }
+    /* Salvar pelo app de loja: grava no aparelho em fatias e abre o
+       compartilhar nativo. Mostra o andamento no próprio botão. */
+    let salvandoNativo = false;
+    async function salvarNoApp() {
+      if (!pendingBlob || salvandoNativo) return;
+      const bt = $("#ssShare") as HTMLButtonElement;
+      salvandoNativo = true; bt.disabled = true; bt.textContent = "Preparando o vídeo...";
+      try {
+        const r = await salvarVideoNativo(pendingBlob, pendingName, (f) => {
+          if (!disposed) bt.textContent = "Preparando o vídeo... " + Math.round(f * 100) + "%";
+        });
+        if (disposed) return;
+        if (r === "ok") { pendingSalvo = true; toast("Pronto. O vídeo foi pra onde você escolheu.", 4000); }
+      } catch {
+        if (!disposed) toast("Não consegui salvar o vídeo no aparelho. Confira o espaço livre e toque de novo.", 6000);
+      } finally {
+        salvandoNativo = false;
+        if (!disposed) { bt.disabled = false; bt.textContent = "Salvar no celular"; }
+      }
     }
     function downloadPending() {
       if (!pendingBlob || !pendingUrl) return;
+      if (noAppDeLoja) { void salvarNoApp(); return; }
+      pendingSalvo = true;
       const a = document.createElement("a"); a.href = pendingUrl; a.download = pendingName;
       document.body.appendChild(a); a.click();
       setTimeout(() => a.remove(), 2000);
       toast("Baixando " + pendingName);
     }
-    $("#ssClose").onclick = () => closeSaveSheet();
+    /* FECHAR SEM SALVAR pede um segundo toque: era um toque só pra perder a
+       tomada inteira. Já salvou, baixou ou mandou pro post: fecha direto. */
+    $("#ssClose").onclick = () => {
+      if (pendingBlob && !pendingSalvo && !fecharArmado) {
+        fecharArmado = true;
+        $("#ssClose").textContent = "Descartar o vídeo sem salvar? Toque de novo";
+        clearTimeout(fecharT);
+        fecharT = setTimeout(() => { fecharArmado = false; if (!disposed) $("#ssClose").textContent = ROTULO_FECHAR; }, 4000);
+        return;
+      }
+      closeSaveSheet();
+    };
     /* Mandar o vídeo pro post (Criando / Cria Stories): sobe e fica na mídia
        do post, pronto pra conferir e publicar. Salvar no celular continua. */
     const btAnexar = $("#ssAnexar") as HTMLButtonElement | null;
@@ -1746,9 +2075,12 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       btAnexar.disabled = true; btAnexar.textContent = "Enviando o vídeo...";
       try {
         await anexar(file);
+        if (disposed) return;
+        pendingSalvo = true;
         btAnexar.textContent = "Vídeo no post";
         toast("Vídeo enviado pro post. Pode conferir e publicar.", 4000);
       } catch (e: any) {
+        if (disposed) return;
         btAnexar.disabled = false; btAnexar.textContent = rotulo;
         toast("Não deu pra enviar: " + (e?.message || "tente de novo"), 5000);
       }
@@ -1756,6 +2088,8 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
     $("#ssDownload").onclick = () => downloadPending();
     $("#ssShare").onclick = async () => {
       if (!pendingBlob) return;
+      /* app de loja sem o compartilhar do navegador (Android): caminho nativo */
+      if (noAppDeLoja && !podeCompartilharVideo()) { void salvarNoApp(); return; }
       try {
         /* tipo SEM codecs: "video/mp4;codecs=..." faz o iOS não reconhecer o
            arquivo como vídeo e esconder o "Salvar Vídeo" do share sheet */
@@ -1763,6 +2097,7 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
         const file = new File([pendingBlob], pendingName, { type: cleanType });
         if ((navigator as any).canShare && (navigator as any).canShare({ files: [file] })) {
           await (navigator as any).share({ files: [file] });
+          pendingSalvo = true;
           toast("Prontinho! Se escolheu Salvar Vídeo, ele já está na sua galeria. 🎉", 5000);
           return;
         }
@@ -1777,6 +2112,12 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       disposed = true;
       stopPlay();
       if (recorder && recorder.state === "recording") stopRec();
+      /* vídeo pronto na tela de salvar e a pessoa saiu pelo voltar do celular:
+         guarda pra oferecer de novo (o gravando cai no mesmo lugar pelo onstop) */
+      if (pendingBlob && !pendingSalvo) guardarVideoPendente({ blob: pendingBlob, nome: pendingName, tipo: pendingType, seg: pendingSeg, rota: rotaDoPlayer });
+      pendingBlob = null; clearTimeout(fecharT);
+      cdCancel = null;
+      window.removeEventListener("beforeunload", onAntesDeSair);
       if (pendingUrl) { URL.revokeObjectURL(pendingUrl); pendingUrl = ""; }
       stopMirrorPipe();
       stopCamera(true);
@@ -1794,7 +2135,7 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       document.removeEventListener("visibilitychange", onVis);
       document.removeEventListener("click", onDocClick);
       window.removeEventListener("keydown", onKey);
-      clearTimeout(hideT); if (cdIv) clearInterval(cdIv);
+      clearTimeout(hideT); clearTimeout(ancT); if (cdIv) clearInterval(cdIv);
       window.removeEventListener("resize", onResize);
       try { (navigator.mediaDevices as any)?.removeEventListener?.("devicechange", onDeviceChange); } catch { /* ok */ }
     }
@@ -1814,6 +2155,12 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       exitRef.current();
     }
     $("#prExit").onclick = () => sair();
+    /* fechar a aba ou recarregar com gravação em curso ou vídeo sem salvar:
+       o navegador pergunta antes (computador) */
+    const onAntesDeSair = (e: BeforeUnloadEvent) => {
+      if (gravando() || (pendingBlob && !pendingSalvo)) { e.preventDefault(); e.returnValue = ""; }
+    };
+    window.addEventListener("beforeunload", onAntesDeSair);
 
     /* ---------- modo story: texto ligado/desligado, virar câmera ---------- */
     function aplicarTexto() {
@@ -1825,9 +2172,10 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       $("#textoBtn").onclick = (e: Event) => { e.stopPropagation(); S.textoOff = !S.textoOff; save(); aplicarTexto(); };
       $("#virarBtn").onclick = (e: Event) => {
         e.stopPropagation();
+        if (gravando() || recIniciando) { toast("Pare a gravação pra virar a câmera.", 3000); return; }
         S.camFace = S.camFace === "user" ? "environment" : "user"; save();
         const sel = $("#sCamFace"); if (sel) sel.value = S.camFace;
-        if (camStream) startCamera(true);
+        reiniciarCamera();
       };
       aplicarTexto();
     }
@@ -1853,6 +2201,16 @@ function PrompterPlayerInner({ title, text, onExit, obterTokenVoz, onAnexar, rot
       else if (de.webkitRequestFullscreen) de.webkitRequestFullscreen();
     } catch { /* ok */ }
     progT = 0; updateProgress();
+    /* gravação que ficou sem salvar na saída anterior: reabre a tela de salvar */
+    const orfao = pegarVideoPendente();
+    if (orfao) {
+      const o = orfao;
+      setTimeout(() => {
+        if (disposed) { guardarVideoPendente(o); return; }
+        showSaveSheet(o.blob, o.nome, o.tipo, o.seg);
+        toast("Guardei o vídeo da gravação que ficou sem salvar. Salve antes de gravar outro.", 6000);
+      }, 300);
+    }
     /* story abre com a câmera ligada (o aviso de permissão aparece na 1ª vez) */
     if (ehStory) setTimeout(() => { if (!disposed && !camStream) void camFlow(); }, 250);
     /* o layout só assenta depois do 1º quadro: sem isso o "faltam" nascia vazio */

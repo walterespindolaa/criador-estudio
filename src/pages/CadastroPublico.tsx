@@ -58,6 +58,7 @@ function isDark(hex: string): boolean {
    existe (Safari antigo, Firefox), o botão nem aparece. */
 function BotaoMic({ onTexto, accent }: { onTexto: (t: string) => void; accent: string }) {
   const [ouvindo, setOuvindo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recRef = useRef<any>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -74,13 +75,27 @@ function BotaoMic({ onTexto, accent }: { onTexto: (t: string) => void; accent: s
       if (t.trim()) onTexto(t.trim());
     };
     r.onend = () => setOuvindo(false);
-    r.onerror = () => setOuvindo(false);
-    r.start(); recRef.current = r; setOuvindo(true);
+    /* Walter, 29/12/2026 (validação do microfone): o erro era engolido e, no
+       celular, a pessoa tocava e não acontecia nada. Este formulário é público
+       (sem login), então não dá pra usar a transcrição da nuvem do app; o
+       mínimo é dizer o que houve e que dá pra digitar. */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    r.onerror = (e: any) => {
+      setOuvindo(false);
+      if (e?.error === "no-speech" || e?.error === "aborted") return;
+      setErro(e?.error === "not-allowed"
+        ? "O microfone está bloqueado neste navegador. Pode digitar aqui mesmo."
+        : "O ditado não funcionou neste aparelho. Pode digitar aqui mesmo.");
+    };
+    try { r.start(); recRef.current = r; setErro(null); setOuvindo(true); }
+    catch { setErro("O ditado não funcionou neste aparelho. Pode digitar aqui mesmo."); }
   };
   const parar = () => { try { recRef.current?.stop(); } catch { /* ignora */ } setOuvindo(false); };
 
   return (
+    <>
     <button type="button" onClick={() => (ouvindo ? parar() : começar())}
+      aria-pressed={ouvindo}
       title={ouvindo ? "Parar de gravar" : "Falar em vez de digitar"}
       aria-label={ouvindo ? "Parar de gravar" : "Falar em vez de digitar"}
       style={{
@@ -92,6 +107,8 @@ function BotaoMic({ onTexto, accent }: { onTexto: (t: string) => void; accent: s
       }}>
       <Mic style={{ width: 15, height: 15 }} />
     </button>
+    {erro && <span role="alert" style={{ display: "block", marginTop: 4, fontSize: 12, color: "#B4442F" }}>{erro}</span>}
+    </>
   );
 }
 

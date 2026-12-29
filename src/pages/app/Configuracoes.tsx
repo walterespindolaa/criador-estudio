@@ -11,6 +11,7 @@ import { z } from "zod";
 import { Plus, Trash2, Camera, Eye, EyeOff, RefreshCw, Check, Lock, AlertTriangle, Shield, Paintbrush, HardDrive, ExternalLink, Unplug, User, Users, LayoutGrid, Plug, Settings, Pencil, CreditCard, Instagram, Bell } from "lucide-react";
 import { NotificationToggle } from "@/components/NotificationToggle";
 import { InterruptorFaceId } from "@/components/nativo/InterruptorFaceId";
+import { InterruptorComemoracoes } from "@/components/conquista/InterruptorComemoracoes";
 import { useSocialConnection, connectInstagram, useDisconnectInstagram, estadoConexaoIg } from "@/hooks/useSocialInsights";
 import { PlatformIcon } from "@/components/shared/PlatformIcon";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,9 @@ import { useAiUsage } from "@/hooks/useAiUsage";
 import { THEME_PRESETS } from "@/lib/themes";
 
 import { isPushEnabled } from "@/lib/push";
+
+// Redes do resumo de Conexões, fora o Instagram: a contagem e os selos usam esta lista.
+const REDES_DO_RESUMO = ["youtube", "tiktok", "linkedin"] as const;
 
 const NICHE_OPTIONS = ["Lifestyle", "Moda", "Beleza", "Fitness", "Culinária", "Educação", "Negócios", "Entretenimento", "Saúde", "Tecnologia"];
 
@@ -501,7 +505,11 @@ const Configuracoes = () => {
   const usado = profile?.storage_used_bytes ?? 0;
   const cota = profile?.storage_quota_bytes ?? storageBytesForPlan(profile?.plan, profile?.subscription_status === "active");
   const igVencido = igConnection ? estadoConexaoIg(igConnection).reconectar : false;
-  const ligadas = (igConnection ? 1 : 0) + (driveConnection ? 1 : 0);
+  /* Walter, 29/12/2026: o resumo dizia "2 ligadas" com Instagram, YouTube,
+     TikTok, LinkedIn e Drive ligados, porque só contava Instagram e Drive. A
+     conta agora sai da mesma lista que os selos e a aba Conexões mostram. */
+  const redesLigadas = REDES_DO_RESUMO.filter((r) => redeLiberada(r, masterRedes) && redesProprias.some((x) => x.provider === r)).length;
+  const ligadas = (igConnection ? 1 : 0) + redesLigadas + (driveConnection ? 1 : 0);
 
   const itensConfig: ItemConfig[] = [
     ...(verPerfil ? [{ id: "perfil", label: "Perfil", grupo: "voce", cor: "#EB4918",
@@ -605,7 +613,7 @@ const Configuracoes = () => {
               {igConnection
                 ? <Selo tom={igVencido ? "alerta" : "ok"}>{igVencido ? "Instagram: reconectar" : `Instagram ligado${igConnection.username ? ` · @${igConnection.username}` : ""}`}</Selo>
                 : <Selo tom="neutro">Instagram não ligado</Selo>}
-              {(["youtube", "tiktok", "linkedin"] as const).filter((r) => redeLiberada(r, masterRedes)).map((r) => {
+              {REDES_DO_RESUMO.filter((r) => redeLiberada(r, masterRedes)).map((r) => {
                 const c = redesProprias.find((x) => x.provider === r);
                 if (!c) return <Selo key={r} tom="neutro">{NOME_REDE[r]} não ligado</Selo>;
                 const e = estadoConexaoRede(c);
@@ -1156,6 +1164,11 @@ const Configuracoes = () => {
                   <h3 className="font-display font-semibold text-foreground flex items-center gap-2"><Bell className="h-5 w-5 text-primary" /> Notificações no aparelho</h3>
                   <p className="text-sm text-muted-foreground font-body">Receba avisos e recados no aparelho (celular/PC), mesmo com o app fechado.</p>
                   <NotificationToggle />
+                </div>
+                {/* Comemorações (Walter, 29/12/2026): quem não quer o cartão de conquista desliga aqui. */}
+                <div className="bg-card rounded-xl p-6 shadow-[var(--shadow-warm)] border border-border space-y-3">
+                  <h3 className="font-display font-semibold text-foreground">Comemorações</h3>
+                  <InterruptorComemoracoes />
                 </div>
               </div>
             </TabsContent>

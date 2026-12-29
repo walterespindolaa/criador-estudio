@@ -63,9 +63,12 @@ export function AvisosDoDia() {
       const umAno = new Date(hoje.getTime() - 400 * 86_400_000).toISOString();
       const [{ data: daSemana }, { data: perfil }, { data: publicados }, quem] = await Promise.all([
         supabase.from("posts")
-          .select("id, title, format, status, scheduled_date, scheduled_time, published_at")
+          // Walter, 29/12/2026: a mesma consulta traz também a rede (platform) e
+          // vai até 7 dias à frente, pro widget mostrar "o próximo" mesmo no
+          // domingo. Sem consulta nova.
+          .select("id, title, format, status, scheduled_date, scheduled_time, published_at, platform")
           .eq("user_id", user.id).is("deleted_at", null).is("external_client_id", null)
-          .or(`and(scheduled_date.gte.${iso(seg)},scheduled_date.lte.${iso(dom)}),and(published_at.gte.${seg.toISOString()},published_at.lt.${new Date(dom.getTime() + 86_400_000).toISOString()})`),
+          .or(`and(scheduled_date.gte.${iso(seg)},scheduled_date.lte.${iso(fim)}),and(published_at.gte.${seg.toISOString()},published_at.lt.${new Date(dom.getTime() + 86_400_000).toISOString()})`),
         supabase.from("profiles").select("weekly_goal").eq("id", user.id).maybeSingle(),
         // Sequência de semanas (29/11/2026): a mesma conta do Início (lib/sequencia).
         supabase.from("posts").select("published_at").eq("user_id", user.id).eq("status", "publicado")

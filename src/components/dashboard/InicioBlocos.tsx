@@ -3,7 +3,7 @@ import { ARO_INSTA, tomVars, type Tom } from "@/lib/visualCriador";
 import { Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { parseDateOnly } from "@/lib/date-br";
-import { somarDias, travasDoPost, saiu, type PostTrava, type Trava } from "@/lib/oQueTrava";
+import { rotuloCurtoTrava, somarDias, travasDoPost, saiu, type PostTrava, type Trava } from "@/lib/oQueTrava";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    BLOCOS DO INÍCIO DO CRIADOR (06/11/2026, mockup aprovado)
@@ -47,10 +47,11 @@ export function CardInicio({ titulo, direita, faixa, tom, corpo, children, class
 }
 
 /* ─── O QUE TRAVA ─── */
-const TRAVA_INFO: Record<Trava, { um: string; varios: string; curto: string; cor: string }> = {
-  atrasado: { um: "atrasado", varios: "atrasados", curto: "atrasados", cor: "#FFE0D6" },
-  aprovacao: { um: "esperando aprovação", varios: "esperando aprovação", curto: "aprovação", cor: "#FFF1A8" },
-  semmidia: { um: "sem mídia", varios: "sem mídia", curto: "sem mídia", cor: "#E3ECFF" },
+// O rótulo curto do celular vem de rotuloCurtoTrava (lib/oQueTrava), com singular e plural.
+const TRAVA_INFO: Record<Trava, { um: string; varios: string; cor: string }> = {
+  atrasado: { um: "atrasado", varios: "atrasados", cor: "#FFE0D6" },
+  aprovacao: { um: "esperando aprovação", varios: "esperando aprovação", cor: "#FFF1A8" },
+  semmidia: { um: "sem mídia", varios: "sem mídia", cor: "#E3ECFF" },
 };
 
 export function FaixaTrava({ contagem, onAbrir, naFaixa }: { contagem: Record<Trava, number>; onAbrir: (t: Trava) => void; naFaixa?: boolean }) {
@@ -71,7 +72,7 @@ export function FaixaTrava({ contagem, onAbrir, naFaixa }: { contagem: Record<Tr
           className="min-w-0 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl border border-border px-2 sm:px-3 py-1.5 sm:py-0 sm:h-9 text-[0.71875rem] sm:text-[0.78125rem] font-body font-semibold text-foreground transition-transform text-center leading-tight"
           style={{ background: TRAVA_INFO[k].cor }}>
           <b className="font-display text-[1.125rem] sm:text-[1rem] leading-none">{contagem[k]}</b>
-          <span className="sm:hidden">{TRAVA_INFO[k].curto}</span>
+          <span className="sm:hidden">{rotuloCurtoTrava(k, contagem[k])}</span>
           <span className="hidden sm:inline">{contagem[k] === 1 ? TRAVA_INFO[k].um : TRAVA_INFO[k].varios}</span>
         </button>
       ))}

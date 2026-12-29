@@ -14,6 +14,7 @@ import { EstaSemana, SequenciaERitmo } from "@/components/metas/MetaDaSemana";
 import { useActiveProfile, useAtualizarPerfilAtivo } from "@/hooks/useActiveProfile";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useSequenciaSemanal } from "@/hooks/useSequencia";
+import { useSemanaBatida } from "@/components/conquista/useSemanaBatida";
 import { dadoFresco, proximaAcao, proximoNumeroRedondo, resumoDaSemana, sugestaoDeMeta } from "@/lib/calendarioMetas";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,8 @@ const Metas = () => {
   const atualizarPerfil = useAtualizarPerfilAtivo();
   const metaSemanal = perfilAtivo?.weekly_goal ?? null;
   const seq = useSequenciaSemanal(posts, metaSemanal, today);
+  // Momento de conquista (Walter, 29/12/2026): meta batida ou sequência maior, uma vez por semana.
+  useSemanaBatida(seq, !!metaSemanal, activeAccountId);
   const resumo = useMemo(() => resumoDaSemana(posts, metaSemanal ?? 1, today), [posts, metaSemanal, today]);
   const acao = useMemo(() => proximaAcao(resumo, today), [resumo, today]);
   const sugestao = useMemo(() => (metaSemanal ? sugestaoDeMeta(seq.semanas, seq.meta) : null), [metaSemanal, seq]);
@@ -242,7 +245,7 @@ const Metas = () => {
             {carregandoPosts || carregandoPerfil ? (
               <Skeleton className="h-[272px] rounded-[22px]" aria-label="Carregando a semana" />
             ) : (
-              <EstaSemana resumo={resumo} temMeta={!!metaSemanal} conta={activeAccountId ?? ""} hoje={today} acao={acao} onAcao={fazerAcao}
+              <EstaSemana resumo={resumo} temMeta={!!metaSemanal} acao={acao} onAcao={fazerAcao}
                 onDia={irProDia} onEscolherMeta={mudarMeta} salvando={atualizarPerfil.isPending} />
             )}
             <CalendarioCaderno posts={posts} carregando={carregandoPosts} hoje={today} dia={dia} onDia={setDia} buracos={buracos} onRemarcar={remarcar} />

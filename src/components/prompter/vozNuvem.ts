@@ -89,6 +89,13 @@ class CriaTap extends AudioWorkletProcessor {
 }
 registerProcessor("cria-tap", CriaTap);`;
 
+/* Walter, 29/12/2026 (validação do Prompter): cada play abre uma conexão nova
+   no MESMO AudioContext. Registrar o worklet de novo dava erro ("já existe"),
+   e a partir do segundo play o áudio caía no ScriptProcessor, que roda na
+   thread da tela e pode dar soluço na rolagem durante a gravação. Agora o
+   worklet é registrado uma vez por contexto. */
+const comWorklet = new WeakSet<object>();
+
 export class SeguidorNuvem {
   private ws: WebSocket | null = null;
   private no: AudioNode | null = null;
@@ -135,9 +142,11 @@ export class SeguidorNuvem {
     this.mudo = ctx.createGain(); this.mudo.gain.value = 0; this.mudo.connect(ctx.destination);
     try {
       if (!(ctx as any).audioWorklet) throw new Error("sem worklet");
-      const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
-      await ctx.audioWorklet.addModule(url);
-      URL.revokeObjectURL(url);
+      if (!comWorklet.has(ctx)) {
+        const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
+        try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+        comWorklet.add(ctx);
+      }
       /* parou enquanto o worklet carregava: não liga nada no mic */
       if (this.parado) return;
       const no = new AudioWorkletNode(ctx, "cria-tap");
@@ -145,6 +154,7 @@ export class SeguidorNuvem {
       fonte.connect(no); no.connect(this.mudo); this.no = no;
     } catch {
       /* Safari antigo: ScriptProcessor (obsoleto, mas presente em todo lugar) */
+      if (this.parado) return; /* parou no meio: não deixa nó pendurado no mic */
       const sp = ctx.createScriptProcessor(4096, 1, 1);
       sp.onaudioprocess = (e) => enviar(new Float32Array(e.inputBuffer.getChannelData(0)));
       fonte.connect(sp); sp.connect(this.mudo); this.no = sp;

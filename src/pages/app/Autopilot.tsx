@@ -108,7 +108,9 @@ function lerConceitosSalvos(conta: string | null): ConceitoPlano[] | null {
     const raw = localStorage.getItem(`${CONCEITOS_KEY}:${conta}`);
     if (!raw) return null;
     const j = JSON.parse(raw) as { em: number; lista: ConceitoPlano[] };
-    if (Date.now() - j.em > 3 * 86400000) return null;
+    // Walter, 29/12/2026: a guarda valia 3 dias e, vencida, a tela gerava de novo
+    // sozinha. Como agora só gera no botão, o último resultado fica 30 dias à mão.
+    if (Date.now() - j.em > 30 * 86400000) return null;
     return j.lista?.length ? j.lista : null;
   } catch { return null; }
 }
@@ -160,6 +162,7 @@ export default function Autopilot() {
 
   const pedirConceitos = async (evitar?: string) => {
     if (gerandoConceitos) return;
+    setPediuConceitos(true);
     setGerandoConceitos(true);
     try {
       const res = (await callAIContextBuilder({
@@ -188,10 +191,12 @@ export default function Autopilot() {
       setGerandoConceitos(false);
     }
   };
-  // primeira visita sem conceitos guardados: pede assim que as tendências chegam
-  const [pediuAuto, setPediuAuto] = useState(false);
+  /* Walter, 29/12/2026: abrir a tela não chama mais a IA sozinha. Antes, sem
+     conceito guardado (primeira visita ou guarda vencida), a geração disparava
+     em toda visita: custava dinheiro e tempo sem a pessoa pedir. Agora a tela
+     mostra o último resultado guardado e só gera no botão. */
+  const [pediuConceitos, setPediuConceitos] = useState(false);
   useEffect(() => {
-    if (conceitos === null && base !== null && !pediuAuto) { setPediuAuto(true); void pedirConceitos(); }
     if (conceitos && selC.length === 0) setSelC([conceitos[0].nome]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, conceitos]);
@@ -486,7 +491,7 @@ export default function Autopilot() {
           </div>
         </div>
 
-        {!conceitos && (gerandoConceitos || base === null) ? (
+        {!conceitos && gerandoConceitos ? (
           <div className="grid gap-3 sm:grid-cols-2" role="status" aria-label="A Cria IA está pensando nos conceitos">
             <CartaoEsqueleto linhas={4} />
             <CartaoEsqueleto linhas={4} />
@@ -508,7 +513,7 @@ export default function Autopilot() {
                   <p className="text-[0.8125rem] font-body text-muted-foreground">{c.lead}</p>
                   {c.agora && <p className="tom-claro text-xs font-body font-bold rounded-xl px-2.5 py-2">✦ {c.agora}</p>}
                   {c.usa?.length > 0 && (
-                    <div className="flex flex-wrap gap-1">{c.usa.map((u) => <span key={u} className="text-[0.6875rem] font-body font-bold rounded-full px-2 py-0.5 bg-muted text-muted-foreground">{u}</span>)}</div>
+                    <div className="flex flex-wrap gap-1">{c.usa.map((u) => <span key={u} className="text-[0.6875rem] font-body font-bold rounded-lg px-2 py-1 leading-snug bg-muted text-muted-foreground">{u}</span>)}</div>
                   )}
                   {c.exemplos?.length > 0 && (
                     <div className="flex flex-col gap-1 border-t border-dashed border-border pt-2.5">
@@ -520,8 +525,9 @@ export default function Autopilot() {
               );
             })}
             {!conceitos && (
-              <CaixaVazia icone={Wand2} titulo="Os conceitos não vieram" texto="Peça de novo, ou escreva o seu conceito ao lado.">
-                <Button className="rounded-full h-11" onClick={() => pedirConceitos()}>Pedir conceitos</Button>
+              <CaixaVazia icone={Wand2} titulo={pediuConceitos ? "Os conceitos não vieram" : "Quer conceitos da Cria IA?"}
+                texto={pediuConceitos ? "Peça de novo, ou escreva o seu conceito ao lado." : "Ela lê as tendências marcadas e a sua marca e traz 4 caminhos. Só roda quando você pedir. Ou escreva o seu ao lado."}>
+                <Button className="rounded-full h-11" disabled={base === null} onClick={() => pedirConceitos()}>{pediuConceitos ? "Pedir conceitos" : "Trazer conceitos"}</Button>
               </CaixaVazia>
             )}
             <div className="rounded-[22px] border border-dashed border-border px-4 py-4 flex flex-col gap-2">
@@ -682,7 +688,7 @@ export default function Autopilot() {
               })}
             </div>
 
-            <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+84px)] md:bottom-3 z-20 rounded-[22px] bg-card border border-border p-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-lg">
+            <div className="sticky bottom-[calc(env(safe-area-inset-bottom,0px)+92px)] md:bottom-3 z-20 rounded-[22px] bg-card border border-border p-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-lg">
               <span className="px-1.5 text-[0.8125rem] font-body font-bold text-foreground">{selecionados.length} de {items.length} no plano</span>
               <div className="flex gap-2">
                 <Button variant="outline" className="rounded-full h-11 px-4 text-[0.8125rem] font-bold" onClick={montarPlano} disabled={loading || sending}>

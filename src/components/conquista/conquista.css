@@ -1,0 +1,32 @@
+/* MOMENTOS DE CONQUISTA (Walter, 29/12/2026). Só transform e opacity, pra a
+   animação rodar na placa de vídeo e não mexer no layout. Este arquivo vem
+   junto com o cartão, sob demanda: quem nunca comemora nunca baixa. */
+.conquista-cartao {
+  animation: conquista-entra-e-sai 3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  will-change: transform, opacity;
+}
+@keyframes conquista-entra-e-sai {
+  0% { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.96); }
+  9% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  88% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.98); }
+}
+
+.conquista-icone { animation: conquista-pulo 0.5s 0.14s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes conquista-pulo {
+  0% { transform: scale(0.5); }
+  100% { transform: scale(1); }
+}
+
+/* Os grãos saem do ícone e somem em 1,2 s. */
+.conquista-grao {
+  position: absolute; left: 50%; top: 50%;
+  width: 8px; height: 8px; margin: -4px 0 0 -4px;
+  opacity: 0;
+  animation: conquista-voa 1.2s 0.16s cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+@keyframes conquista-voa {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  65% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--giro)) scale(0.5); }
+}

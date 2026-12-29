@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { abrirPaginaDoSite } from "@/lib/oauthNativo";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -195,6 +195,23 @@ const Login = () => {
     if (error) setErroEnvio(true);
     else setTela("enviado");
   };
+
+  /* VOLTAR DO CELULAR (Walter, 29/12/2026, conferido no emulador do Android):
+     "Esqueceu a senha" é um estado desta tela, não uma página. O botão voltar
+     do Android (e o do navegador) não tinha pra onde voltar e minimizava o
+     app. Agora o estado entra no histórico: voltar traz o login de novo. Se a
+     pessoa voltar pelo botão da própria tela, a entrada extra é desfeita. */
+  const foraDoEntrar = tela !== "entrar";
+  useEffect(() => {
+    if (!foraDoEntrar) return;
+    window.history.pushState({ ...(window.history.state ?? {}), criaTelaLogin: true }, "");
+    const voltou = () => setTela("entrar");
+    window.addEventListener("popstate", voltou);
+    return () => {
+      window.removeEventListener("popstate", voltou);
+      if ((window.history.state as { criaTelaLogin?: boolean } | null)?.criaTelaLogin) window.history.back();
+    };
+  }, [foraDoEntrar]);
 
   const irEsqueci = () => {
     // Aproveita o e-mail já digitado: ninguém digita duas vezes.

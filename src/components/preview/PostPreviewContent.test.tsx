@@ -44,7 +44,16 @@ describe("prévia do post", () => {
     fireEvent.click(screen.getByRole("button", { name: "Zonas seguras" }));
     expect(screen.getByText("área livre")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Na grade" }));
+    // Sem mídia e sem vizinhos não há grade pra conferir: a tela diz isso em vez de um quadro perdido.
+    expect(screen.getByText("Ainda não dá pra ver na grade")).toBeTruthy();
+    expect(screen.queryByText(/corta pelo centro/)).toBeNull();
+  });
+
+  it("grade: com os vizinhos do perfil, o post aparece entre eles", () => {
+    const { container } = render(<PostPreviewContent {...base} format="reels" vizinhosDaGrade={["v1.jpg", "v2.jpg"]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Na grade" }));
     expect(screen.getByText(/corta pelo centro/)).toBeTruthy();
+    expect(container.querySelectorAll('img[src="v1.jpg"], img[src="v2.jpg"]').length).toBe(2);
   });
 
   it("story: campo de mensagem, sem legenda e sem grade", () => {

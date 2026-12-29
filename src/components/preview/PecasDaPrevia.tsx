@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Volume2, VolumeX, Clapperboard, Copy } from "lucide-react";
+import { Volume2, VolumeX, Clapperboard, Copy, LayoutGrid } from "lucide-react";
 import { corteDaLegenda, pedacosDaLegenda, type LugarDaLegenda } from "./legenda";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -146,7 +146,7 @@ export function ZonasSeguras({ rede }: { rede: RedeDaZona }) {
       <div className="absolute right-0" style={{ top: `${z.cima}%`, bottom: `${z.baixo}%`, width: `${z.direita}%`, background: RISCADO }} />
       <div className="absolute rounded-md border-2 border-dashed border-white/90"
         style={{ top: `${z.cima}%`, bottom: `${z.baixo}%`, left: `${z.esquerda}%`, right: `${z.direita}%` }}>
-        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-black/60 px-2 py-0.5 text-[0.625rem] font-bold text-white">área livre</span>
+        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-black/60 px-2 py-0.5 text-[0.6875rem] font-bold text-white">área livre</span>
       </div>
     </div>
   );
@@ -155,25 +155,46 @@ export function ZonasSeguras({ rede }: { rede: RedeDaZona }) {
 /* GRADE DO PERFIL. Desde 2025 a grade do Instagram é 3:4 e corta pelo centro:
    capa de Reels (9:16) perde em cima e embaixo, foto quadrada perde dos lados.
    Título encostado na borda some na grade, e é lá que o perfil é julgado. */
-export function GradeDoPerfil({ imagem, tipo, semImagem, onErroDaImagem }: {
+export function GradeDoPerfil({ imagem, tipo, semImagem, onErroDaImagem, vizinhos = [] }: {
+  /** Capas dos outros posts do perfil (publicados e agendados), do mais novo pro mais antigo. */
+  vizinhos?: string[];
   imagem: string | null;
   tipo: "reels" | "carrossel" | "foto";
   /** Frase do quadro vazio (ex.: vídeo sem capa escolhida). */
   semImagem: string;
   onErroDaImagem?: (e: React.SyntheticEvent<HTMLImageElement>) => void;
 }) {
+  /* Walter, 29/12/2026: sem mídia e sem nenhum vizinho, a grade era um quadro
+     escuro perdido no canto e cinco vazios. Aí não tem o que conferir: a tela
+     diz isso de propósito, ocupando a área inteira. */
+  if (!imagem && vizinhos.length === 0) {
+    return (
+      <div className="bg-card px-3 pb-3">
+        <div className="grid min-h-[280px] place-items-center rounded-[22px] border border-dashed border-border bg-muted/40 px-6 py-10 text-center">
+          <div>
+            <LayoutGrid aria-hidden className="mx-auto h-7 w-7 text-muted-foreground" />
+            <p className="mt-3 font-display text-[1rem] font-extrabold text-foreground">Ainda não dá pra ver na grade</p>
+            <p className="mx-auto mt-1 max-w-[17rem] text-[0.8125rem] leading-snug text-muted-foreground">{semImagem}. Coloque a foto, o vídeo ou a capa e a grade do perfil aparece aqui, em 3:4.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="bg-card px-0.5 pb-3">
       <div className="grid grid-cols-3 gap-0.5">
         <div className="relative aspect-[3/4] overflow-hidden bg-neutral-900">
           {imagem
             ? <ImagemDaPrevia key={imagem} src={imagem} alt="Como fica na grade do perfil" className="absolute inset-0 h-full w-full object-cover" onError={onErroDaImagem} />
-            : <span className="absolute inset-0 grid place-items-center px-2 text-center text-[0.625rem] leading-tight text-white/70">{semImagem}</span>}
+            : <span className="absolute inset-0 grid place-items-center px-2 text-center text-[0.6875rem] leading-tight text-white/70">{semImagem}</span>}
           {tipo === "reels" && <Clapperboard className="absolute right-1.5 top-1.5 h-4 w-4 text-white drop-shadow" />}
           {tipo === "carrossel" && <Copy className="absolute right-1.5 top-1.5 h-4 w-4 text-white drop-shadow" />}
         </div>
-        {/* Vizinhos neutros: são os outros posts do perfil, que a prévia não conhece. */}
-        {Array.from({ length: 5 }).map((_, i) => <div key={i} aria-hidden className="aspect-[3/4] bg-muted" />)}
+        {/* Vizinhos: as capas dos outros posts da conta, quando quem chama conhece
+            (useVizinhosDaGrade). O que faltar pra fechar as duas fileiras fica neutro. */}
+        {Array.from({ length: 5 }).map((_, i) => vizinhos[i]
+          ? <div key={i} aria-hidden className="relative aspect-[3/4] overflow-hidden bg-muted"><img src={vizinhos[i]} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} /></div>
+          : <div key={i} aria-hidden className="aspect-[3/4] bg-muted" />)}
       </div>
       <p className="px-2.5 pt-2 text-[0.6875rem] leading-snug text-muted-foreground">
         A grade do perfil mostra em 3:4 e corta pelo centro. Confira se o título da capa continua inteiro.

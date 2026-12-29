@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { celebrar } from "@/components/conquista/celebrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    PUBLICAR NO INSTAGRAM PELO CRIA (ciclo 5 do plano de publicar, 28/09/2026)
@@ -179,7 +180,8 @@ export function usePublicarAgora(postId: string | null | undefined) {
       return r;
     },
     onSuccess: (r) => {
-      if (r.estado === "publicado") toast.success("Publicado no Instagram!");
+      // Momento de conquista (Walter, 29/12/2026): uma vez por semana, junto do aviso.
+      if (r.estado === "publicado") { toast.success("Publicado no Instagram!"); celebrar("post_publicado"); }
       else if (r.estado === "aguardando") toast.info(r.mensagem);
       else toast.error(r.mensagem);
       invalidar();
@@ -234,7 +236,7 @@ export function useConferirPublicacao(postId: string | null | undefined) {
     },
     onSuccess: (r) => {
       if (r.agora && r.resultado) {
-        if (r.resultado.estado === "publicado") toast.success("Publicado no Instagram!");
+        if (r.resultado.estado === "publicado") { toast.success("Publicado no Instagram!"); celebrar("post_publicado"); }
         else if (r.resultado.estado === "aguardando") toast.info(r.resultado.mensagem);
         else toast.error(r.resultado.mensagem);
       } else toast.success("Conferido. Sai sozinho no horário.");

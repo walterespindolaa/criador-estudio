@@ -68,13 +68,25 @@ export default function Assinar() {
   const semLojaNoApp = ehAppNativo() && !pelaLoja;
   const [produtosLoja, setProdutosLoja] = useState<{ id: string; preco: string }[] | null>(null);
   const [restaurando, setRestaurando] = useState(false);
+  /* LOJA QUE NÃO RESPONDE (Walter, 29/12/2026). No simulador (e com a loja fora
+     do ar) a chamada dos produtos nunca voltava: a tela ficava pra sempre em
+     "Buscando o preço" com o botão travado. Agora, passados 8 segundos sem
+     resposta, a tela sai da espera e oferece "Tentar de novo". Se a loja
+     responder depois, o preço entra do mesmo jeito. Só vale o pedido mais novo. */
+  const pedidoLoja = useRef(0);
   const carregarLoja = useCallback(() => {
     if (!pelaLoja) return;
+    const pedido = ++pedidoLoja.current;
     setProdutosLoja(null);
-    void (pelaApple ? produtosApple() : produtosGoogle()).then(setProdutosLoja).catch((e) => {
+    const espera = window.setTimeout(() => {
+      if (pedidoLoja.current === pedido) setProdutosLoja((v) => v ?? []);
+    }, 8000);
+    void (pelaApple ? produtosApple() : produtosGoogle()).then((lista) => {
+      if (pedidoLoja.current === pedido) setProdutosLoja(lista);
+    }).catch((e) => {
       console.error("[assinar] produtos da loja", e);
-      setProdutosLoja([]);
-    });
+      if (pedidoLoja.current === pedido) setProdutosLoja([]);
+    }).finally(() => window.clearTimeout(espera));
   }, [pelaLoja, pelaApple]);
   useEffect(() => { carregarLoja(); }, [carregarLoja]);
   const planosVisiveis = pelaLoja ? PLANS.filter((p) => !!PRODUTO_LOJA[p.id]) : PLANS;
@@ -471,7 +483,7 @@ export default function Assinar() {
             </div>
           ) : (
             <p className="min-h-[2.375rem] text-[0.8125rem] font-body leading-snug text-muted-foreground">
-              {lojaCarregando ? `Buscando o preço na ${nomeLoja}...` : `O preço aparece quando a ${nomeLoja} responder.`}
+              {lojaCarregando ? `Buscando o preço na ${nomeLoja}...` : `A ${nomeLoja} não respondeu agora. O plano é este mesmo: toque em Tentar de novo pra ver o preço e assinar.`}
             </p>
           )}
           {podeTestar && <p className="mt-1 text-xs font-body text-muted-foreground">a partir de {dataCobranca}</p>}
@@ -690,10 +702,17 @@ export default function Assinar() {
         {planosVisiveis.filter((p) => p.id === celId).map((plan) => {
           const i = infoPlano(plan);
           return (
-            <div key={plan.id} className="sticky z-30 mt-4 bottom-[calc(84px+env(safe-area-inset-bottom,0px))]">
-              <button type="button" className={cn(classeBotao(plan), "shadow-[0_6px_20px_rgba(0,0,0,0.10)]")} onClick={() => handleSubscribe(plan.id)} disabled={semCompra(i)}>
-                {i.atual || i.isLoading || !precoDe(plan) ? i.textoBotao : `${i.textoBotao} · ${precoDe(plan)}`}
-              </button>
+            /* Walter, 29/12/2026: o botão só gruda no pé da tela quando dá pra
+               comprar. Esperando a loja (ou sem resposta dela) ele fica no lugar,
+               no fluxo, pra não boiar em cima da lista de vantagens. O fundo
+               atrás dele impede a lista de aparecer pelo botão desligado (60%),
+               e os 92px deixam folga da barra de baixo (78px + área segura). */
+            <div key={plan.id} className={cn("mt-4", !(lojaCarregando || lojaFora) && "sticky z-30 bottom-[calc(92px+env(safe-area-inset-bottom,0px))]")}>
+              <div className="rounded-full bg-background">
+                <button type="button" className={cn(classeBotao(plan), "shadow-[0_6px_20px_rgba(0,0,0,0.10)]")} onClick={() => handleSubscribe(plan.id)} disabled={semCompra(i)}>
+                  {i.atual || i.isLoading || !precoDe(plan) ? i.textoBotao : `${i.textoBotao} · ${precoDe(plan)}`}
+                </button>
+              </div>
               {tentarLoja && <div className="rounded-full bg-card">{tentarLoja}</div>}
             </div>
           );

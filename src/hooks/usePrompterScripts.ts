@@ -50,10 +50,18 @@ export function usePrompterScripts() {
 export function usePrompterScript(id: string | undefined) {
   const { activeAccountId } = useActiveAccount();
   const userId = activeAccountId;
+  const qc = useQueryClient();
   return useQuery<PrompterScript | null>({
     queryKey: ["prompter-script", id],
     enabled: !!userId && !!id,
     refetchOnMount: "always",
+    /* Walter, 29/12/2026 (validar o Prompter): sem internet, um roteiro nunca
+       aberto neste aparelho ficava na rodinha pra sempre. Ele já está na lista
+       da biblioteca (em cache): começa por ela e confere a versão nova por
+       trás. Marcado como velho (updatedAt 0) pra sempre buscar. */
+    initialData: () =>
+      qc.getQueryData<PrompterScript[]>(["prompter-scripts", userId])?.find((s) => s.id === id),
+    initialDataUpdatedAt: 0,
     queryFn: async () => {
       const { data, error } = await sbFrom("prompter_scripts")
         .select("*")

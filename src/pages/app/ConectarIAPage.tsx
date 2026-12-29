@@ -8,7 +8,7 @@ import { ConectarIA } from "@/components/conector/ConectarIA";
    /app/conectar-ia (criador) e /socialmidia/conectar-ia (social mídia, equipe
    e parceiro). O conteúdo também aparece dentro das Configurações.
 
-   Walter, 29/12/2026: "Cria Frase e Cria na sua IA estão diferentes das demais".
+   Walter, 29/12/2026: "Cria Frase e Cria na sua IA estão diferentes das demais" (Cria Frase hoje se chama Cria Manchete).
    A tela tinha margem própria (somava com a da casca e ficava mais apertada que
    as outras) e um rótulo cinza no lugar do título. Agora segue o padrão das
    telas secundárias: no criador, o título com o quadrado rosa do Mundo CRIA e

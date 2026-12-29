@@ -49,6 +49,9 @@ interface PostPreviewContentProps {
   envioPct?: number | null;
   /** Campos do post de YouTube (25/11/2026): título do vídeo, miniatura etc. */
   youtube?: YoutubeDoPost | null;
+  /** Capas dos outros posts da conta pra visão "Na grade" (Walter, 29/12/2026).
+   *  Quem tem a conta em mãos passa (useVizinhosDaGrade); sem isso, vizinhos neutros. */
+  vizinhosDaGrade?: string[];
 }
 
 interface PostPreviewProps extends PostPreviewContentProps {
@@ -126,7 +129,7 @@ function VideoDoDrive({ fileId, poster, className }: { fileId: string; poster: s
 
 // Conteudo puro da previa (sem Dialog), reutilizavel: vive no modal fullscreen do
 // mobile E na coluna direita fixa do desktop dentro do PostEditor.
-export function PostPreviewContent({ title, hook, caption, platform, format, userName, userHandle, avatarUrl, mediaUrl, mediaType, media, thumbnail, coverImage, sections, carouselMedia, carouselVideos, semAbasPlataforma, capa, envioPct, youtube }: PostPreviewContentProps) {
+export function PostPreviewContent({ title, hook, caption, platform, format, userName, userHandle, avatarUrl, mediaUrl, mediaType, media, thumbnail, coverImage, sections, carouselMedia, carouselVideos, semAbasPlataforma, capa, envioPct, youtube, vizinhosDaGrade }: PostPreviewContentProps) {
   const initials = (userName || "C")[0].toUpperCase();
   // Trocou a capa, ela volta pra frente mesmo depois de um play.
   const [capaVista, setCapaVista] = useState<string | null>(null);
@@ -522,7 +525,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
             <div className={`mx-2 mb-1.5 grid-cols-2 gap-0.5 rounded-xl bg-muted/40 p-0.5 ${fmtIg ? "hidden" : "grid"}`}>
               {(["feed", "reels"] as const).map(t => (
                 <button key={t} type="button" onClick={() => setIgTab(t)} aria-pressed={igTab === t}
-                  className={`h-11 sm:h-7 rounded-[10px] text-[0.65625rem] font-body font-semibold transition-colors ${igTab === t ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                  className={`h-11 sm:h-7 rounded-[10px] text-[0.75rem] font-body font-semibold transition-colors ${igTab === t ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
                   {t === "feed" ? "Feed" : "Reels"}
                 </button>
               ))}
@@ -536,7 +539,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                 <div className="grid flex-1 grid-cols-2 gap-0.5 rounded-xl bg-muted/40 p-0.5">
                   {(["post", "grade"] as const).map(v => (
                     <button key={v} type="button" onClick={() => setIgVisao(v)} aria-pressed={igVisao === v}
-                      className={`h-11 sm:h-7 rounded-[10px] text-[0.65625rem] font-body font-semibold transition-colors ${igVisao === v ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                      className={`h-11 sm:h-7 rounded-[10px] text-[0.75rem] font-body font-semibold transition-colors ${igVisao === v ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
                       {v === "post" ? "No post" : "Na grade"}
                     </button>
                   ))}
@@ -548,7 +551,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
             {igVisao === "grade" && !ehStory ? (
               <GradeDoPerfil imagem={imagemDaGrade} tipo={igTab === "reels" ? "reels" : isCarousel ? "carrossel" : "foto"}
                 semImagem={mediaType === "video" ? "Sem capa escolhida: o Instagram usa um quadro do vídeo" : "Ainda sem foto ou vídeo"}
-                onErroDaImagem={seImagemFalhar} />
+                onErroDaImagem={seImagemFalhar} vizinhos={vizinhosDaGrade} />
             ) : igTab === "feed" ? (
               <div>
                 {/* Header */}
@@ -696,7 +699,7 @@ export function PostPreviewContent({ title, hook, caption, platform, format, use
                 <div className="px-3 pt-2.5">
                   {ytHashtags.length > 0 && <p className="text-[0.6875rem] text-[#065fd4] truncate">{ytHashtags.join(" ")}</p>}
                   <p className="text-[0.9375rem] font-medium text-foreground line-clamp-2 leading-snug mt-0.5">{ytTitulo}</p>
-                  <p className="text-[0.65625rem] text-muted-foreground mt-1">Prévia de como vai aparecer</p>
+                  <p className="text-[0.6875rem] text-muted-foreground mt-1">Prévia de como vai aparecer</p>
                 </div>
                 <div className="flex items-center gap-2.5 px-3 py-2.5">
                   <div className="w-8 h-8 rounded-full overflow-hidden bg-primary/20 flex items-center justify-center shrink-0">

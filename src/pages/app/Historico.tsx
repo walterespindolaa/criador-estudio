@@ -272,7 +272,10 @@ const Historico = () => {
                   periodo === o.key ? "tom-forte" : "tom-claro")}>{o.label}</button>
             ))}
           </div>
-          <div className="flex gap-1.5 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Walter, 29/12/2026: a fila rolava de lado sem avisar e o filtro "Rede"
+              aparecia cortado na borda no iPhone (o "Pilar" nem aparecia). Agora os
+              filtros quebram de linha: todos ficam à vista, sem arrastar. */}
+          <div className="flex flex-wrap gap-1.5">
             <select aria-label="Ordenar por" value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} className={sel} style={setinha}>
               {ORDENS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>

@@ -62,6 +62,7 @@ const Suporte = lazy(() => import("./pages/Suporte"));
 const ExcluirDados = lazy(() => import("./pages/ExcluirDados"));
 import { UpdatePrompt } from "@/components/UpdatePrompt";
 import { ConfirmHost } from "@/components/shared/Confirm";
+import { Conquistas } from "@/components/conquista/Conquistas";
 import { CachePersistence } from "@/components/pwa/CachePersistence";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
@@ -336,6 +337,9 @@ const App = () => (
         {/* O confirm() nativo do navegador ("app.criasocialclub.com.br diz") era a
             pior coisa na tela de um produto onde a gente cuidou de cada borda. */}
         <ConfirmHost />
+        {/* Momentos de conquista (Walter, 29/12/2026): parado não desenha nada;
+            o cartão e os grãos só baixam na primeira comemoração. */}
+        <Conquistas />
         {/* App de loja: trava com Face ID (25/11/2026). Fora do app não faz nada. */}
         <TravaFaceId />
         {/* PWA: cache persistido (abre instantâneo), aviso de offline,

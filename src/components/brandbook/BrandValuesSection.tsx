@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 type TipoDeItem = "cor" | "fonte" | "tom" | "expressao" | "objetivo" | "evitar";
 
 const LISTAS: Record<TipoDeItem, { label: string; ajuda: string; usadoEm: string; icon: LucideIcon; placeholder: string; vazio: string }> = {
-  cor: { label: "Cores da marca", ajuda: "Toque numa cor pra copiar o código.", usadoEm: "Usado nas artes, na foto com frase e no PDF.", icon: Paintbrush, placeholder: "Nome ou #C4622D", vazio: "Nenhuma cor ainda. Escolha a primeira aqui embaixo." },
+  cor: { label: "Cores da marca", ajuda: "Toque numa cor pra copiar o código.", usadoEm: "Usado nas artes, no Cria Manchete e no PDF.", icon: Paintbrush, placeholder: "Nome ou #C4622D", vazio: "Nenhuma cor ainda. Escolha a primeira aqui embaixo." },
   fonte: { label: "Fontes", ajuda: "As famílias que você usa nas artes. Toque pra copiar o nome.", usadoEm: "Usado nos pedidos de arte e no PDF.", icon: Languages, placeholder: "Ex: Playfair Display", vazio: "Nenhuma fonte ainda. Escreva o nome da primeira." },
   tom: { label: "Tom de voz em poucas palavras", ajuda: "Etiquetas curtas, tipo \"acolhedor e direto\".", usadoEm: "A Cria IA lê primeiro: vale pra toda legenda e roteiro.", icon: MessageSquareText, placeholder: "Ex: Acolhedor e direto", vazio: "Sem etiqueta de tom. Uma já muda o jeito que a IA escreve." },
   expressao: { label: "Palavras que uso", ajuda: "Gírias, bordões, jeitos de falar que são seus.", usadoEm: "Usado nas legendas, pra soar como você.", icon: MessageSquare, placeholder: "Ex: Bora!", vazio: "Nenhuma expressão sua ainda." },

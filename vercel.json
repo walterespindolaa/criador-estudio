@@ -9,6 +9,26 @@
       "destination": "https://ecbzfjzoqidowrsfsfih.supabase.co/functions/v1/redes-oauth"
     },
     {
+      "source": "/api/mcp",
+      "destination": "https://ecbzfjzoqidowrsfsfih.supabase.co/functions/v1/cria-mcp/site"
+    },
+    {
+      "source": "/api/mcp/:caminho*",
+      "destination": "https://ecbzfjzoqidowrsfsfih.supabase.co/functions/v1/cria-mcp/site/:caminho*"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/api/mcp",
+      "destination": "https://ecbzfjzoqidowrsfsfih.supabase.co/functions/v1/cria-mcp/site/.well-known/oauth-protected-resource"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "https://ecbzfjzoqidowrsfsfih.supabase.co/functions/v1/cria-mcp/site/.well-known/oauth-protected-resource"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server",
+      "destination": "https://ecbzfjzoqidowrsfsfih.supabase.co/.well-known/oauth-authorization-server/auth/v1"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }

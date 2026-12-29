@@ -52,7 +52,7 @@ export function EscolherFuncoes({ principal, outras, onChange, tamanho = "md" }:
       </div>
       <p className="mt-1.5 text-[0.71875rem] text-muted-foreground">
         {principal === "criadora"
-          ? "Criadora de conteúdo é marcada sozinha: sua página mostra seu Instagram e o que você procura."
+          ? "Criador(a) de conteúdo é marcada sozinha: sua página mostra seu Instagram e o que você procura."
           : `Marque até ${MAX_FUNCOES}. Você aparece na busca de todas. Toque de novo pra desmarcar.`}
       </p>
       {marcadas.length > 1 && (

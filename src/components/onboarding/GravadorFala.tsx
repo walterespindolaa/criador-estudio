@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Mic, Square } from "lucide-react";
 import { ditadoNativoConfiavel, erroDeServico, gravacaoDisponivel, passarPraNuvem, relogio, useGravadorNuvem } from "@/lib/falaNaNuvem";
+import { acabando, mensagemErroMicrofone, ondeRoda } from "@/lib/falaLogica";
+import { ehAppNativo } from "@/lib/nativo";
 import { COR } from "./Pecas";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -19,6 +21,11 @@ import { COR } from "./Pecas";
    depende do serviço de voz do sistema e não fazia nada. Fora do Chrome/Edge
    de computador, agora grava o áudio e transcreve pela nuvem quando a pessoa
    aperta parar (src/lib/falaNaNuvem.ts). O texto entra no mesmo campo.
+
+   Walter, 29/12/2026 (validação do microfone): se o envio falhar (internet
+   caiu, servidor ocupado) o áudio fica guardado e aparece "Tentar de novo",
+   em vez de a pessoa repetir 3 minutos de fala. Gravando, dá pra descartar.
+   O aviso de permissão bloqueada agora diz o caminho do iPhone e do Android.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 type Resultado = { isFinal: boolean; 0: { transcript: string } };
@@ -70,9 +77,11 @@ export function GravadorFala({ valor, onChange, cor }: { valor: string; onChange
     onChange(novo);
   };
 
+  const [recado, setRecado] = useState<string | null>(null);
   const nuvem = useGravadorNuvem({
     onTexto: (t) => { setErro(null); emendar(t); },
-    onErro: (m) => setErro(m),
+    onErro: (m) => { setRecado(null); setErro(m); },
+    onAviso: (m) => setRecado(m),
   });
 
   const ligar = () => {
@@ -97,7 +106,7 @@ export function GravadorFala({ valor, onChange, cor }: { valor: string; onChange
     rec.onerror = (e) => {
       if (e?.error === "not-allowed" || e?.error === "service-not-allowed") {
         querGravarRef.current = false;
-        setErro("O microfone está bloqueado. Libera nas permissões do navegador ou digita aqui mesmo.");
+        setErro(mensagemErroMicrofone("NotAllowedError", ondeRoda(navigator.userAgent, ehAppNativo(), navigator.maxTouchPoints)));
       } else if (erroDeServico(e?.error)) {
         // Este navegador não transcreve: a próxima tentativa já vai pela nuvem.
         querGravarRef.current = false;
@@ -134,12 +143,18 @@ export function GravadorFala({ valor, onChange, cor }: { valor: string; onChange
 
   const mostrado = parcial ? `${valor}${valor ? " " : ""}${parcial}` : valor;
   const ativo = nativo ? gravando : nuvem.gravando;
-  const aoTocar = nativo ? (gravando ? parar : ligar) : (nuvem.gravando ? nuvem.parar : nuvem.iniciar);
+  const tentar = !nativo && nuvem.temPendente && nuvem.fase === "erro";
+  const iniciarNuvem = () => { setErro(null); setRecado(null); void nuvem.iniciar(); };
+  const aoTocar = nativo ? (gravando ? parar : ligar) : (nuvem.gravando || nuvem.pedindo ? nuvem.parar : iniciarNuvem);
+  const noFim = nuvem.gravando && acabando(nuvem.segundos, nuvem.maxSegundos);
+  // O relógio fica fora da região lida em voz alta (senão fala a cada segundo).
   const aviso = nuvem.transcrevendo
     ? "Transcrevendo o que você falou..."
-    : ativo
-      ? nativo ? "Gravando... aperta pra parar" : `Gravando ${relogio(nuvem.segundos)}... aperta pra parar`
-      : valor ? "Toca pra continuar falando" : "Toca e fala";
+    : nuvem.pedindo
+      ? "Libera o microfone pra eu te ouvir"
+      : ativo
+        ? "Gravando... aperta pra parar"
+        : valor ? "Toca pra continuar falando" : "Toca e fala";
 
   return (
     <div className="flex flex-col items-center">
@@ -152,7 +167,7 @@ export function GravadorFala({ valor, onChange, cor }: { valor: string; onChange
             {ativo && (
               <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full opacity-30" style={{ background: COR.laranja }} />
             )}
-            {nuvem.transcrevendo
+            {nuvem.transcrevendo || nuvem.pedindo
               ? <Loader2 className="relative h-9 w-9 animate-spin" style={{ color: COR.papel }} />
               : ativo
               ? <Square className="relative h-8 w-8" style={{ color: COR.papel }} fill={COR.papel} />
@@ -161,9 +176,33 @@ export function GravadorFala({ valor, onChange, cor }: { valor: string; onChange
           <p className="m-0 mt-2 font-display text-sm font-bold" aria-live="polite">
             {aviso}
           </p>
+          {nuvem.gravando && (
+            <div className="flex items-center gap-2">
+              <span className="font-display text-sm font-bold tabular-nums" style={{ color: noFim ? COR.laranja : COR.tinta }}>
+                {relogio(nuvem.segundos)} de {relogio(nuvem.maxSegundos)}
+              </span>
+              <button type="button" onClick={nuvem.cancelar}
+                className="inline-flex min-h-11 items-center px-2 text-[0.8125rem] font-bold underline" style={{ color: COR.tinta }}>
+                Descartar
+              </button>
+            </div>
+          )}
         </>
       )}
-      {erro && <p className="m-0 mt-2 text-center text-[0.8125rem]" style={{ color: COR.laranja }}>{erro}</p>}
+      {recado && !erro && <p className="m-0 mt-2 text-center text-[0.8125rem]" style={{ color: COR.tinta }}>{recado}</p>}
+      {erro && <p role="alert" className="m-0 mt-2 text-center text-[0.8125rem]" style={{ color: COR.laranja }}>{erro}</p>}
+      {tentar && (
+        <div className="mt-1 flex items-center gap-2">
+          <button type="button" onClick={() => { setErro(null); nuvem.tentarDeNovo(); }}
+            className="inline-flex min-h-11 items-center rounded-full px-4 text-[0.8125rem] font-bold" style={{ background: COR.tinta, color: COR.papel }}>
+            Tentar de novo
+          </button>
+          <button type="button" onClick={() => { setErro(null); nuvem.cancelar(); }}
+            className="inline-flex min-h-11 items-center px-2 text-[0.8125rem] font-bold underline" style={{ color: COR.tinta }}>
+            Descartar
+          </button>
+        </div>
+      )}
 
       <div className="mt-4 w-full rounded-[20px] border-2 px-3.5 py-3" style={{ background: COR.papel, borderColor: ativo ? cor : COR.borda }}>
         <label htmlFor="onb-fala" className="mb-1 block text-[0.6875rem] font-bold tracking-[1.4px]" style={{ color: "#4A463D" }}>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Bot, Check, Copy, ExternalLink, Loader2, Lock, Sparkles, Unplug } from "lucide-react";
+import { Ban, BookOpen, Bot, Check, Copy, ExternalLink, Link2, Loader2, Lock, PenLine, Sparkles, Unplug } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -28,7 +28,20 @@ import { toast } from "sonner";
    44px. A cor segue o menu: rosa no criador (Mundo CRIA), lilás na social
    mídia. Só aparência: nenhuma função mudou. */
 
-export const ENDERECO_CONECTOR = "https://ecbzfjzoqidowrsfsfih.supabase.co/functions/v1/cria-mcp";
+/* O ENDEREÇO QUE A PESSOA COPIA (Walter, 29/12/2026: "não tem como esconder e
+   deixar de uma forma mais private, mais elegante do que aparecer assim?").
+   O conector atende por dois endereços, e os dois valem ao mesmo tempo:
+   - o do Supabase, que é o que funciona hoje e o que as pessoas já conectaram;
+   - o do próprio app (curto), que passa pela ponte do vercel.json (/api/mcp).
+   A tela só troca pro curto quando a chave abaixo virar true. Ordem pra virar:
+   publicar a função cria-mcp, publicar o site, testar o endereço curto (os
+   comandos estão no relatório da entrega de 29/12) e só então trocar aqui.
+   Quem conectou pelo endereço antigo não precisa fazer nada. */
+const ENDERECO_SUPABASE = "https://ecbzfjzoqidowrsfsfih.supabase.co/functions/v1/cria-mcp";
+const ENDERECO_DO_APP = "https://app.criasocialclub.com.br/api/mcp";
+const ENDERECO_CURTO_NO_AR = false;
+
+export const ENDERECO_CONECTOR = ENDERECO_CURTO_NO_AR ? ENDERECO_DO_APP : ENDERECO_SUPABASE;
 
 const sbFrom = supabase.from.bind(supabase) as unknown as (t: string) => ReturnType<typeof supabase.from>;
 const sbRpc = supabase.rpc.bind(supabase) as unknown as (fn: string, args?: Record<string, unknown>) => ReturnType<typeof supabase.rpc>;
@@ -76,9 +89,11 @@ type Papel = "criador" | "gestao" | "parceiro";
 
 const FRASES: Record<Papel, string[]> = {
   criador: [
-    "Usa o Cria: o que eu tenho pra postar essa semana?",
+    "Usa o Cria: como está minha semana e o que falta pra bater a meta?",
+    "Olha meu calendário no Cria e sugere posts pros dias vazios, no meu tom.",
     "Salva essa ideia no Cria: ",
     "Monta um roteiro de reels com o meu tom e salva como rascunho no Cria.",
+    "Guarda esse link nos meus Salvos do Cria: ",
   ],
   gestao: [
     "Usa o Cria: quais posts da semana do cliente ",
@@ -93,6 +108,37 @@ const FRASES: Record<Papel, string[]> = {
 
 type Acesso = { liberado: boolean; tipo_conta: string; tier: string; agencias: { papel: string }[] };
 
+/* O QUE A IA CONSEGUE FAZER (Walter, 29/12/2026: o conector passou a cobrir
+   marca, metas, calendário, números, salvos, collabs, Prompter e stories).
+   A lista segue o plano da conta, igual ao conector: ele só mostra pra IA a
+   ferramenta da tela que a pessoa tem. Mudou ferramenta em
+   supabase/functions/cria-mcp/ferramentas.ts, mudar aqui. O teste livre vale
+   como o plano mais alto, como no app. */
+type Poderes = { le: string[]; salva: string[] };
+
+function poderesDe(a: Acesso | undefined, papeis: Papel[]): Poderes {
+  const le: string[] = [];
+  const salva: string[] = [];
+  const tier = a?.tier ?? "essencial";
+  const pro = ["pro", "studio", "teste"].includes(tier);
+  const studio = ["studio", "teste"].includes(tier);
+  if (papeis.includes("criador")) {
+    le.push("Sua semana, o calendário e a meta", "Posts, ideias e tarefas", "Sua marca e seu tom de voz", "Seus salvos e referências");
+    if (pro) le.push("Números dos posts e melhores horários", "Seus ganchos e formatos");
+    if (studio) le.push("Collabs com marcas", "Roteiros do Prompter", "Plano de stories");
+    salva.push("Ideias", "Rascunhos de post", "Links nos Salvos", "Tarefas");
+    if (studio) salva.push("Roteiros no Prompter", "Recados nas collabs");
+  }
+  if (papeis.includes("gestao")) {
+    le.push("Clientes e posts da semana", "Ajustes que o cliente pediu", "Calendário e números de cada cliente");
+    salva.push("Ideias do cliente", "Post do cliente, em produção");
+  }
+  if (papeis.includes("parceiro")) le.push("Sua fila de produção", "O briefing de cada peça");
+  return { le, salva };
+}
+
+const NUNCA_FAZ = ["Publicar ou agendar", "Alterar ou apagar o que já existe", "Mexer em plano, cobrança, equipe ou redes"];
+
 function papelDe(a?: Acesso): Papel[] {
   if (!a) return ["criador"];
   const lista: Papel[] = [];
@@ -102,7 +148,7 @@ function papelDe(a?: Acesso): Papel[] {
   return lista.length ? lista : ["criador"];
 }
 
-// Mesmo rótulo de seção do Cria Frase e das outras telas do Mundo CRIA.
+// Mesmo rótulo de seção do Cria Manchete e das outras telas do Mundo CRIA.
 const ROTULO = "text-[0.6875rem] font-body font-bold uppercase tracking-wider text-muted-foreground";
 
 function copiar(texto: string, aviso: string) {
@@ -133,14 +179,19 @@ export function ConectarIA() {
   }, [copiado]);
 
   const bloqueado = !isLoading && acesso && !acesso.liberado;
-  const frases = papelDe(acesso).flatMap((p) => FRASES[p]);
+  const papeis = papelDe(acesso);
+  const frases = papeis.flatMap((p) => FRASES[p]);
+  const poderes = poderesDe(acesso, papeis);
+  // Na tela o endereço aparece sem o "https://": fica mais curto e é o que a
+  // pessoa reconhece. O botão copia o endereço inteiro.
+  const enderecoNaTela = ENDERECO_CONECTOR.replace(/^https:\/\//, "");
 
   return (
     <div className="flex flex-col gap-4 font-body" style={tomVars(tom)}>
       <div className="rounded-[22px] border border-border bg-card p-4 md:p-5">
         <h2 className="font-display text-[1.1875rem] md:text-[1.375rem] font-extrabold text-foreground leading-tight">Converse com o Cria no seu ChatGPT, Claude ou Perplexity</h2>
         <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
-          A IA lê seus posts, ideias e clientes e salva ideias e rascunhos pra você. Nunca publica, nunca agenda e nunca apaga nada.
+          A IA lê sua semana, sua marca e seus números, e guarda ideias, rascunhos e tarefas pra você. Nunca publica, nunca agenda e nunca apaga nada.
         </p>
       </div>
 
@@ -153,14 +204,25 @@ export function ConectarIA() {
       )}
 
       <section className="rounded-[22px] border border-border bg-card p-4 md:p-5 flex flex-col gap-2">
-        <p className={ROTULO}>Endereço do conector</p>
-        <div className="flex items-center gap-2">
-          <code className="flex h-11 min-w-0 flex-1 items-center rounded-xl bg-muted px-3 text-xs text-foreground"><span className="truncate">{ENDERECO_CONECTOR}</span></code>
-          <Button className="h-11 shrink-0 px-5" onClick={() => { copiar(ENDERECO_CONECTOR, "Endereço copiado."); setCopiado(true); }}>
+        <p className={ROTULO}>Endereço do Cria pra sua IA</p>
+        {/* No celular o endereço ocupa a linha inteira e o botão vai embaixo: nada
+            de cortar com reticências em 390px. O endereço longo (o de hoje) quebra
+            em duas linhas com letra de 11px; o curto cabe em uma. */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl bg-muted px-3 py-2">
+            <span className="tom-forte grid h-7 w-7 shrink-0 place-items-center rounded-[9px]"><Link2 className="h-4 w-4" /></span>
+            <span className={cn("min-w-0 break-all font-semibold leading-snug text-foreground", ENDERECO_CURTO_NO_AR ? "text-[0.8125rem]" : "text-[0.6875rem]")}>
+              {enderecoNaTela}
+            </span>
+          </div>
+          <Button className="h-11 w-full shrink-0 px-5 sm:w-auto" onClick={() => { copiar(ENDERECO_CONECTOR, "Endereço copiado."); setCopiado(true); }}>
             {copiado ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {copiado ? "Copiado" : "Copiar"}
+            {copiado ? "Copiado" : "Copiar endereço"}
           </Button>
         </div>
+        <p className="text-[0.75rem] text-muted-foreground leading-relaxed">
+          Esse endereço sozinho não abre nada: a IA só entra depois que você faz login no Cria e autoriza.
+        </p>
       </section>
 
       <section className="rounded-[22px] border border-border bg-card p-4 md:p-5 flex flex-col gap-3.5">
@@ -216,10 +278,42 @@ export function ConectarIA() {
         <p className="text-[0.71875rem] text-muted-foreground">Toque numa frase pra copiar e cole no chat da sua IA.</p>
       </section>
 
+      <section className="rounded-[22px] border border-border bg-card p-4 md:p-5 flex flex-col gap-3.5">
+        <p className={ROTULO}>O que a IA consegue fazer</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <ListaDePoderes icone={BookOpen} titulo="Lê" itens={poderes.le} />
+          <ListaDePoderes icone={PenLine} titulo="Salva, se você deixar" itens={poderes.salva} />
+        </div>
+        <div className="rounded-2xl bg-muted px-3.5 py-3">
+          <p className="flex items-center gap-1.5 text-[0.8125rem] font-extrabold text-foreground"><Ban className="h-4 w-4 shrink-0" /> Nunca faz</p>
+          <p className="mt-1 text-[0.8125rem] text-muted-foreground leading-relaxed">{NUNCA_FAZ.join(". ")}.</p>
+        </div>
+        <p className="text-[0.75rem] text-muted-foreground leading-relaxed">
+          A lista segue o seu plano. Salvar só funciona com a chave ligada em IAs conectadas, aqui embaixo.
+        </p>
+      </section>
+
       <section className="flex flex-col gap-2">
         <p className={ROTULO}>IAs conectadas</p>
         <ListaIAsConectadas />
       </section>
+    </div>
+  );
+}
+
+function ListaDePoderes({ icone: Icone, titulo, itens }: { icone: typeof BookOpen; titulo: string; itens: string[] }) {
+  if (!itens.length) return null;
+  return (
+    <div className="min-w-0">
+      <p className="flex items-center gap-1.5 text-[0.8125rem] font-extrabold text-foreground"><Icone className="h-4 w-4 shrink-0 text-primary" /> {titulo}</p>
+      <ul className="mt-1.5 flex flex-col gap-1">
+        {itens.map((i) => (
+          <li key={i} className="flex gap-2 text-[0.8125rem] text-foreground leading-snug">
+            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+            <span className="min-w-0">{i}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -294,9 +388,9 @@ export function ListaIAsConectadas() {
             </Button>
           </div>
           <label className="flex min-h-11 items-center gap-3 cursor-pointer">
-            <span className="flex-1 text-[0.8125rem] text-muted-foreground">Salvar ideias e rascunhos</span>
+            <span className="flex-1 text-[0.8125rem] text-muted-foreground">Salvar ideias, rascunhos, links e tarefas</span>
             <Switch checked={c.pode_escrever} onCheckedChange={(v) => trocarSalvar(c, v)} disabled={mexendo === c.client_id}
-              aria-label={`Permitir que ${c.nome} salve ideias e rascunhos`} />
+              aria-label={`Permitir que ${c.nome} salve ideias, rascunhos, links e tarefas`} />
           </label>
         </li>
       ))}

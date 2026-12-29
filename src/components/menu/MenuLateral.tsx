@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ChevronRight, ChevronsLeft, ChevronsRight, type LucideIcon } from "lucide-react";
+import { ChevronRight, ChevronsLeft, ChevronsRight, Star, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTelaLarga } from "@/hooks/useTelaLarga";
 import { Logo } from "@/components/shared/Logo";
 import { tomVars, type Tom } from "@/lib/visualCriador";
+import { useAtalhosDoMenu } from "@/hooks/useAtalhosDoMenu";
+import { chaveDoAtalho, type PerfilAtalhos } from "@/lib/atalhosDoMenu";
 
 /* MENU LATERAL ÚNICO (Walter, 29/12/2026: "verifiquei que o menu do criador ta
    diferente do de social media, tem que padronizar tambem"). Esta é a casca do
@@ -63,9 +65,35 @@ type MenuLateralProps = {
   onTogglePin?: () => void;
 };
 
-export function MenuLateral({ topo, rodape, pinned = false, onTogglePin }: MenuLateralProps) {
+export function MenuLateral({ topo: topoDoPapel, rodape, pinned = false, onTogglePin }: MenuLateralProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+
+  /* ATALHOS NO COMPUTADOR (Walter, 29/12/2026: os atalhos que a pessoa montou
+     no menu do celular). Aqui o menu já deixa tudo a um clique, então a área
+     "Atalhos" só aparece pra quem montou a própria lista (os mais usados
+     automáticos ficam só no celular). Entra logo abaixo do primeiro item e
+     abre no painel ao lado, como qualquer área. Editar a lista é no celular. */
+  const perfil: PerfilAtalhos = pathname.startsWith("/socialmidia") ? "social" : "criador";
+  // Só busca no banco quando este menu está à vista (do tablet pra cima).
+  const [naTela] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(min-width: 768px)").matches);
+  const { lista: atalhos } = useAtalhosDoMenu(perfil, naTela);
+  const telaPorChave = new Map<string, TelaDoMenu>();
+  for (const n of [...topoDoPapel, ...rodape]) {
+    const telas: TelaDoMenu[] = n.telas ?? (n.to ? [{ id: n.id, label: n.label, icon: n.icon, to: n.to, onClick: n.onClick }] : []);
+    for (const t of telas) {
+      const chave = chaveDoAtalho(t);
+      if (!telaPorChave.has(chave)) telaPorChave.set(chave, t);
+    }
+  }
+  const telasDosAtalhos = (atalhos ?? [])
+    .map((c) => telaPorChave.get(c))
+    .filter((t): t is TelaDoMenu => !!t)
+    // `ativo: false`: a tela já acende na área dela, não precisa acender Atalhos junto.
+    .map((t) => ({ ...t, id: `atalho-${t.id}`, ativo: false }));
+  const topo: ItemDoMenu[] = telasDosAtalhos.length > 0
+    ? [...topoDoPapel.slice(0, 1), { id: "atalhos", label: "Atalhos", icon: Star, tom: "amarelo", telas: telasDosAtalhos }, ...topoDoPapel.slice(1)]
+    : topoDoPapel;
   // SEM ABRIR AO PASSAR O MOUSE (Walter, 29/12/2026: "me incomoda eu passar o
   // mouse e toda hora ficar expandindo"). Igual ao HUB da Zephyr: o menu fica
   // recolhido (só ícones) ou aberto, e quem decide é o botão de fixar. As

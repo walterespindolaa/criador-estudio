@@ -8,7 +8,7 @@ import { FORMAT_LABELS } from "@/lib/constants";
 import { formatColorVars, FORMAT_TEXT_CLASS, corDoFormato } from "@/lib/format-colors";
 import { dataHoraCurta } from "@/lib/data-curta";
 import { SeloPublicacaoIg } from "@/components/shared/PublicarNoInstagram";
-import type { Trava } from "@/lib/oQueTrava";
+import { rotuloCurtoTrava, type Trava } from "@/lib/oQueTrava";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    O QUADRO DO CRIANDO (Walter e Gabriela, 06/11/2026, protótipo aprovado)
@@ -223,7 +223,7 @@ export function FaixaQuadro({ contagem, filtro, onFiltro }: { contagem: Record<F
             className={cn("min-w-0 flex flex-col md:flex-row md:inline-flex items-center justify-center gap-0 md:gap-1.5 rounded-xl md:rounded-full border px-1.5 md:px-3 py-1.5 md:py-1 text-[0.6875rem] md:text-[0.75rem] font-body font-semibold transition-colors leading-tight text-center", cls,
               filtro === k ? "border-foreground" : "border-transparent")}>
             <b className="font-extrabold text-[0.9375rem] md:text-[0.75rem]">{n}</b>
-            <span className="md:hidden">{CURTO_FAIXA[k]}</span>
+            <span className="md:hidden">{k === "semana" ? CURTO_FAIXA[k] : rotuloCurtoTrava(k, n)}</span>
             <span className="hidden md:inline">{n === 1 ? um : varios}</span>
           </button>
         );

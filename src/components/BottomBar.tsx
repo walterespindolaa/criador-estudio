@@ -31,7 +31,7 @@ const rightItems: { title: string; url: string; icon: typeof Home; exact?: boole
   { title: "Criando", url: "/app/criando", icon: Kanban },
 ];
 
-type MoreItem = { title: string; url: string; icon: typeof Home; hot?: boolean; desc?: string; soComSocialMidia?: boolean };
+type MoreItem = { title: string; url: string; icon: typeof Home; hot?: boolean; desc?: string; soComSocialMidia?: boolean; busca?: string };
 const MORE_SECTIONS: { title: string; items: MoreItem[] }[] = [
   { title: "Criar", items: [
     // Ordem pedida pelo Walter (31/08): Produção, Ideias, Tarefas.
@@ -46,7 +46,7 @@ const MORE_SECTIONS: { title: string; items: MoreItem[] }[] = [
     { title: "Cria Plano", url: "/app/autopilot", icon: Wand2, hot: true, desc: "Cronograma do mês com a Cria IA" },
     { title: "Cria Stories", url: "/app/stories", icon: Clapperboard, desc: "Plano de stories da semana" },
     { title: "Cria Prompter", url: "/app/prompter", icon: Video, hot: true, desc: "Teleprompter com comando de voz" },
-    { title: "Cria Frase", url: "/app/foto-com-frase", icon: Type, desc: "Sua foto com frase em alta" },
+    { title: "Cria Manchete", url: "/app/foto-com-frase", icon: Type, desc: "A frase que para o dedo, na sua foto" },
     // Walter, 24/12/2026: figurinhas à mão no dia a dia, não só dentro dos stories.
     { title: "Cria Figurinhas", url: "/app/figurinhas", icon: Sticker, hot: true, desc: "Copia e cola no story" },
     // Walter, 24/12/2026: conector do Cria pro ChatGPT, Claude e Perplexity.
@@ -76,7 +76,8 @@ const MORE_SECTIONS: { title: string; items: MoreItem[] }[] = [
     { title: "Tutoriais", url: "/app/tutoriais", icon: PlayCircle },
   ]},
   { title: "Mais", items: [
-    { title: "Parcerias", url: "/app/collabs", icon: Handshake },
+    // `busca`: a tela se chama Collabs por dentro e é assim que muita gente procura (Walter, 29/12/2026).
+    { title: "Parcerias", url: "/app/collabs", icon: Handshake, busca: "collabs collab publi publis marcas parceria" },
     // PLANOS. Eu tinha colocado o item só no menu lateral do DESKTOP e a maior
     // parte dessa gente vive no celular. Ou seja: quem quisesse fazer upgrade,
     // pelo celular, não tinha por onde. Você não pode esconder a porta de quem
@@ -195,7 +196,7 @@ export function BottomBar() {
     id: i.url, titulo: i.title, icon: i.icon, to: i.url, ativo: isActive(i.url, i.exact),
   }));
   const paraItem = (i: MoreItem): ItemDaFolha => ({
-    id: i.url + i.title, titulo: i.title, desc: i.desc, icon: i.icon, to: i.url, ativo: isActive(i.url), selo: <PlanTag to={i.url} />,
+    id: i.url + i.title, titulo: i.title, desc: i.desc, busca: i.busca, icon: i.icon, to: i.url, ativo: isActive(i.url), selo: <PlanTag to={i.url} />,
   });
   const grupos: GrupoDaFolha[] = sections.map((s) => ({
     id: s.title,

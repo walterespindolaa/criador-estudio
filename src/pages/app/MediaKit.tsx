@@ -348,7 +348,7 @@ export default function MediaKit() {
   const chave = "min-w-0 h-11 rounded-2xl px-4 text-[0.8125rem] font-body font-extrabold whitespace-nowrap transition-colors";
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-40 lg:pb-0" style={tomVars("amarelo")}>
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-[calc(9rem+env(safe-area-inset-bottom,0px))] lg:pb-0" style={tomVars("amarelo")}>
       <div className="flex items-center gap-3 mb-4">
         {/* Walter, 04/12/2026: no computador o nome da tela já está na barra de cima; aqui só no celular. */}
         <div className="min-w-0">
@@ -764,9 +764,13 @@ export default function MediaKit() {
 
       {/* BARRA DO CELULAR: o kit ocupa a tela e as ações ficam à mão. Com texto
           grande (135%) no Pro Max o "Editar" vazava 53px: os três botões
-          encolhem e cortam o rótulo em vez de vazar (29/11/2026). */}
+          encolhem e cortam o rótulo em vez de vazar (29/11/2026).
+          Walter, 29/12/2026: no iPhone os botões soltos boiavam em cima dos
+          números do kit e encostavam na barra de baixo. Viraram uma cápsula
+          só, com fundo, 14px acima da barra (78px + área segura). O respiro
+          do fim da página (pb lá em cima) cobre cápsula + barra + área segura. */}
       {aba === "auto" && (
-        <div className="lg:hidden fixed inset-x-3 z-40 flex gap-2 bottom-[calc(84px+env(safe-area-inset-bottom))] md:bottom-4">
+        <div className="lg:hidden fixed inset-x-3 z-40 flex gap-2 rounded-[22px] border border-border bg-card p-1.5 shadow-lg bottom-[calc(92px+env(safe-area-inset-bottom,0px))] md:bottom-4">
           <Button className="h-11 min-w-0 flex-[1.4] gap-1.5 px-3 border border-border" onClick={() => void copiarLink()}>
             {copiado ? <Check className="h-4 w-4 shrink-0" /> : <Copy className="h-4 w-4 shrink-0" />} <span className="truncate">{linkPublico ? (copiado ? "Copiado" : "Copiar link") : "Criar link"}</span>
           </Button>
