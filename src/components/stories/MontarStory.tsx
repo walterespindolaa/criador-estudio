@@ -14,6 +14,7 @@
    ferramentas na lateral direita. Segurar a figurinha não abre mais o menu de imagem do
    iPhone (Compartilhar, Copiar...): o dedo só arrasta. Pra tirar, arrasta até a lixeira. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { vibrar } from "@/lib/vibrar";
 import { createPortal } from "react-dom";
 import { Camera, Copy, CopyPlus, Download, ImagePlus, Pencil, RefreshCw, Sticker, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -357,7 +358,7 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
       if (Math.abs(rot - reto) < 4) { rotFinal = reto; giro = true; }
     }
     const antes = guiasAntes.current;
-    if (((v && !antes.v) || (h && !antes.h) || (giro && !antes.giro)) && navigator.vibrate) navigator.vibrate(8);
+    if (((v && !antes.v) || (h && !antes.h) || (giro && !antes.giro))) vibrar("selecao");
     guiasAntes.current = { v, h, giro };
     const yFinal = h ? 0.5 : y;
     setGuias({ v, h, giro, y: yFinal });
@@ -395,7 +396,7 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
       inicio.current = null; setArrastando(false); setNaLixeira(false);
       setGuias({ v: false, h: false, giro: false, y: 0.5 }); guiasAntes.current = { v: false, h: false, giro: false };
     }
-    if (jogarFora) { tirar(uid); if (navigator.vibrate) navigator.vibrate(12); }
+    if (jogarFora) { tirar(uid); vibrar("medio"); }
   };
 
   /* ── saídas ─────────────────────────────────────────────── */

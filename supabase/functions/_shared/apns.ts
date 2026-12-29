@@ -59,7 +59,9 @@ export type ResultadoApns = { ok: boolean; status: number; motivo?: string; mort
    TestFlight (produção), então se registra como produção. Se a produção responder
    BadDeviceToken, tenta o sandbox; se lá funcionar, o send-push grava o ambiente
    certo e as próximas vão direto. */
-export async function enviarApns(a: AparelhoApple, aviso: { title: string; body: string; url: string }): Promise<ResultadoApns> {
+export type AvisoApple = { title: string; body: string; url: string; notifId?: string | null };
+
+export async function enviarApns(a: AparelhoApple, aviso: AvisoApple): Promise<ResultadoApns> {
   const r = await umEnvio(a.token, a.ambiente, aviso);
   if (!r.ok && r.motivo === "BadDeviceToken") {
     const outro = a.ambiente === "sandbox" ? "producao" : "sandbox";
@@ -70,13 +72,19 @@ export async function enviarApns(a: AparelhoApple, aviso: { title: string; body:
   return r;
 }
 
-async function umEnvio(token: string, ambiente: string, aviso: { title: string; body: string; url: string }): Promise<ResultadoApns> {
+async function umEnvio(token: string, ambiente: string, aviso: AvisoApple): Promise<ResultadoApns> {
   const host = ambiente === "sandbox" ? "api.sandbox.push.apple.com" : "api.push.apple.com";
   const payload = {
     aps: { alert: { title: aviso.title, body: aviso.body }, sound: "default" },
     // O app lê "url" ao tocar no aviso e abre a mesma tela que o PWA abriria.
     url: aviso.url,
+    /* Walter, 29/12/2026: id da linha do sino. Tocar no aviso marca aquela
+       linha como lida (lib/pushApp), em vez de adivinhar pelo link. */
+    ...(aviso.notifId ? { notif_id: aviso.notifId } : {}),
   };
+  /* O mesmo aviso mandado duas vezes (gatilho repetido, teste) vira um banner
+     só no iPhone: a Apple troca o anterior quando o collapse-id é igual. */
+  const colapso: Record<string, string> = aviso.notifId ? { "apns-collapse-id": String(aviso.notifId).slice(0, 64) } : {};
   try {
     const r = await fetch(`https://${host}/3/device/${token}`, {
       method: "POST",
@@ -86,6 +94,7 @@ async function umEnvio(token: string, ambiente: string, aviso: { title: string; 
         "apns-push-type": "alert",
         "apns-priority": "10",
         "content-type": "application/json",
+        ...colapso,
       },
       body: JSON.stringify(payload),
     });

@@ -1,4 +1,5 @@
 import { segundaDaSemana } from "@/lib/sequencia";
+import { vibrar } from "@/lib/vibrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    MOMENTOS DE CONQUISTA (Walter, 29/12/2026: comemorar quando a pessoa conquista
@@ -144,10 +145,10 @@ export function registrarConquista(p: PedidoConquista, armazem: Armazem | null =
   }
 }
 
-/* TOQUE. O pacote de vibração do Capacitor (@capacitor/haptics) não está no
-   projeto e a regra foi não instalar nada, então vale o navigator.vibrate:
-   Android responde (navegador e app), iPhone não expõe a API e fica em
-   silêncio. Dois toques curtos, o segundo um pouco mais forte. */
+/* TOQUE. Walter, 29/12/2026: o @capacitor/haptics foi avaliado e instalado, e a
+   vibração passou a morar em lib/vibrar. No app de loja (iPhone incluso) sai o
+   toque de sucesso do sistema; no site e no PWA, dois toques curtos no Android,
+   como antes. */
 export function tocarConquista(): void {
-  try { navigator.vibrate?.([12, 50, 22]); } catch { /* enfeite: sem vibração, segue */ }
+  vibrar("sucesso");
 }

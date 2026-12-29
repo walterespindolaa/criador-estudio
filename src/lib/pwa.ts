@@ -1,5 +1,6 @@
 /* Utilitários de PWA compartilhados (instalação, plataforma, badge, haptics). */
 import { ehAppNativo } from "@/lib/nativo";
+import { vibrar } from "@/lib/vibrar";
 
 /** O app está rodando instalado (ícone na tela de início), não numa aba? */
 export function estaInstalado(): boolean {
@@ -77,9 +78,8 @@ export function limparBadge(): void {
  * sente que pegou e que soltou. iOS ignora (não expõe a API), Android responde.
  */
 export function tocar(ms = 10): void {
-  try {
-    navigator.vibrate?.(ms);
-  } catch {
-    /* ignora */
-  }
+  /* Walter, 29/12/2026: passa pelo lib/vibrar, que no app de loja usa o motor
+     de toque do aparelho. Assim o arrastar também se sente no iPhone. Quem
+     chama continua igual: até 11 ms é toque leve, acima é o "pegou o card". */
+  vibrar(ms >= 12 ? "medio" : "leve");
 }

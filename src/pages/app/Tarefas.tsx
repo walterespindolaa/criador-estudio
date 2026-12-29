@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { vibrar } from "@/lib/vibrar";
 import { TituloTela } from "@/components/TituloTela";
 import { tomVars } from "@/lib/visualCriador";
 import { useForm } from "react-hook-form";
@@ -645,7 +646,7 @@ function LinhaTarefa({ t, hoje, onToggle, onEditar, onFoco, onPost }: {
         onPointerDown={(e) => {
           if (e.pointerType !== "touch") return;
           ini.current = { x: e.clientX, y: e.clientY, segurou: false };
-          timer.current = setTimeout(() => { if (ini.current) { ini.current.segurou = true; navigator.vibrate?.(15); onEditar(); } }, 550);
+          timer.current = setTimeout(() => { if (ini.current) { ini.current.segurou = true; vibrar("medio"); onEditar(); } }, 550);
         }}
         onPointerMove={(e) => {
           const s = ini.current; if (!s) return;

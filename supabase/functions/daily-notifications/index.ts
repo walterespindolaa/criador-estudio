@@ -1,4 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  blocoDoPagamento, chaveDoAviso, diaNoFuso, diasSemAbrir, etapaDaVolta, etapaDoTeste, papelDaConta,
+  textoDaVolta, textoDoPagamento, textoDoResumoDaSemana, textoDoTeste, type DadosDaVolta,
+} from "../_shared/avisos-regras.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -18,15 +22,27 @@ Deno.serve(async (req) => {
     const dayMs = 86400000;
     const now = Date.now();
     const iso = (ms: number) => new Date(ms).toISOString();
-    // 1) Re-engajamento: sumiram há ~5 dias. 2) Acesso vencendo (~3 dias antes).
+    /* 1) VOLTA EM TRÊS ETAPAS (Walter, 29/12/2026). Era um aviso só, aos 5 dias
+          ("Sentimos sua falta!"), igual pra todo mundo. Agora 3, 7 e 14 dias
+          sem abrir, um texto por etapa e por papel, dizendo o que fazer, e
+          para aí. Regras e textos em _shared/avisos-regras.ts.
+          Quem pediu pra não receber e-mail de retorno (reengajamento = false)
+          também não recebe estes. "Meu perfil" (perfil_de) não é conta.
+       2) Acesso vencendo (~3 dias antes). */
     const [goneRes, expRes] = await Promise.all([
-      svc.from("profiles").select("id")
-        .gte("last_seen_at", iso(now - 6 * dayMs)).lte("last_seen_at", iso(now - 5 * dayMs)),
-      svc.from("profiles").select("id")
+      svc.from("profiles").select("id, account_type, last_seen_at, notification_prefs, perfil_de")
+        .gte("last_seen_at", iso(now - 16 * dayMs)).lte("last_seen_at", iso(now - 3 * dayMs)),
+      svc.from("profiles").select("id, access_expires_at")
         .gte("access_expires_at", iso(now + 2 * dayMs)).lte("access_expires_at", iso(now + 3 * dayMs)),
     ]);
-    const goneIds = ((goneRes.data ?? []) as { id: string }[]).map((p) => p.id);
-    const expIds = ((expRes.data ?? []) as { id: string }[]).map((p) => p.id);
+    type Sumido = { id: string; account_type: string | null; last_seen_at: string; notification_prefs: Record<string, unknown> | null; perfil_de: string | null };
+    const sumidos = ((goneRes.data ?? []) as Sumido[])
+      .filter((p) => !p.perfil_de && p.notification_prefs?.reengajamento !== false)
+      .map((p) => ({ ...p, etapa: etapaDaVolta(diasSemAbrir(p.last_seen_at, now)) }))
+      .filter((p) => p.etapa !== null);
+    const goneIds = sumidos.map((p) => p.id);
+    const expLista = (expRes.data ?? []) as { id: string; access_expires_at: string }[];
+    const expIds = expLista.map((p) => p.id);
 
     // Dedup: não repetir quem já recebeu esse tipo nas últimas 48h (caso o cron rode 2x).
     const candidates = [...new Set([...goneIds, ...expIds])];
@@ -41,13 +57,92 @@ Deno.serve(async (req) => {
     }
 
     const rows: Record<string, unknown>[] = [];
-    for (const id of goneIds) {
-      if (already.has(`${id}:volte`)) continue;
-      rows.push({ user_id: id, type: "volte", title: "Sentimos sua falta!", description: "Que tal voltar e planejar seu conteúdo da semana?", link: "/app" });
+
+    // O que espera cada um na etapa de 3 dias: o aviso cita o número quando tem.
+    const dadosDaVolta = new Map<string, DadosDaVolta>();
+    const etapa3 = sumidos.filter((p) => p.etapa === 3 && !already.has(`${p.id}:volte`)).map((p) => p.id);
+    if (etapa3.length) {
+      try {
+        const [meus, delegadas] = await Promise.all([
+          svc.from("posts").select("user_id, status, external_client_id, approval_status")
+            .in("user_id", etapa3).is("deleted_at", null).in("status", ["editando", "agendado"]),
+          svc.from("posts").select("assignee_id")
+            .in("assignee_id", etapa3).is("deleted_at", null).in("producao_status", ["aguardando", "em_producao", "ajuste"]),
+        ]);
+        const pega = (id: string) => dadosDaVolta.get(id) ?? dadosDaVolta.set(id, {}).get(id)!;
+        for (const p of (meus.data ?? []) as { user_id: string; status: string; external_client_id: string | null; approval_status: string | null }[]) {
+          const d = pega(p.user_id);
+          if (!p.external_client_id) d.prontos = (d.prontos ?? 0) + 1;
+          else if (p.status === "editando" && (!p.approval_status || p.approval_status === "pendente")) d.aprovacoes = (d.aprovacoes ?? 0) + 1;
+        }
+        for (const p of (delegadas.data ?? []) as { assignee_id: string }[]) {
+          const d = pega(p.assignee_id); d.demandas = (d.demandas ?? 0) + 1;
+        }
+      } catch (e) {
+        // Sem os números o aviso sai com o texto geral da etapa.
+        console.error("[daily-notifications] dados da volta:", e);
+      }
     }
-    for (const id of expIds) {
-      if (already.has(`${id}:acesso_vencendo`)) continue;
-      rows.push({ user_id: id, type: "acesso_vencendo", title: "Seu acesso vence em breve", description: "Renove pra não perder seus conteúdos e o acesso à Cria IA.", link: "/app/configuracoes" });
+    for (const p of sumidos) {
+      if (already.has(`${p.id}:volte`)) continue;
+      const t = textoDaVolta(p.etapa!, papelDaConta(p.account_type), dadosDaVolta.get(p.id));
+      rows.push({
+        user_id: p.id, type: "volte", ...t,
+        // Uma vez por etapa e por sumiço: se a pessoa volta e some de novo, a data muda.
+        chave: chaveDoAviso("volte", p.etapa!, diaNoFuso(Date.parse(p.last_seen_at))),
+      });
+    }
+    for (const p of expLista) {
+      if (already.has(`${p.id}:acesso_vencendo`)) continue;
+      rows.push({
+        user_id: p.id, type: "acesso_vencendo", title: "Seu acesso vence em 3 dias",
+        description: "Renove pra seguir com seus conteúdos e com a Cria IA.", link: "/app/configuracoes",
+        chave: chaveDoAviso("acesso_vencendo", diaNoFuso(Date.parse(p.access_expires_at))),
+      });
+    }
+
+    /* ── TESTE ACABANDO E PAGAMENTO RECUSADO (Walter, 29/12/2026). O teste de 7
+       dias só avisava por e-mail; no aparelho não chegava nada. Agora: dia 5
+       (faltam até 2 dias) e dia 7 (último dia), só pra quem ainda não assinou.
+       Cartão recusado (past_due): avisa no dia e de novo a cada 3 dias. ── */
+    try {
+      const [emTeste, recusados] = await Promise.all([
+        svc.from("profiles").select("id, account_type, trial_ends_at, plan, subscription_status, perfil_de")
+          .gt("trial_ends_at", iso(now)).lte("trial_ends_at", iso(now + 2 * dayMs)),
+        svc.from("profiles").select("id, account_type, perfil_de").eq("subscription_status", "past_due"),
+      ]);
+      type EmTeste = { id: string; account_type: string | null; trial_ends_at: string; plan: string | null; subscription_status: string | null; perfil_de: string | null };
+      const teste = ((emTeste.data ?? []) as EmTeste[])
+        .filter((p) => !p.perfil_de && p.subscription_status !== "active" && (p.plan ?? "trial") === "trial");
+      const pag = ((recusados.data ?? []) as { id: string; account_type: string | null; perfil_de: string | null }[]).filter((p) => !p.perfil_de);
+      const quem = [...new Set([...teste.map((p) => p.id), ...pag.map((p) => p.id)])];
+      const jaFoi = new Set<string>();
+      if (quem.length) {
+        // Trava pra quando a coluna chave ainda não existe: tipo repetido em 20h (teste) ou 3 dias (pagamento).
+        const { data: rec } = await svc.from("notifications").select("user_id, type, created_at")
+          .in("user_id", quem).in("type", ["teste_acabando", "pagamento_falhou"]).gte("created_at", iso(now - 3 * dayMs));
+        for (const r of (rec ?? []) as { user_id: string; type: string; created_at: string }[]) {
+          if (r.type === "pagamento_falhou" || Date.parse(r.created_at) > now - 20 * 60 * 60 * 1000) jaFoi.add(`${r.user_id}:${r.type}`);
+        }
+      }
+      for (const p of teste) {
+        const etapa = etapaDoTeste(p.trial_ends_at, now);
+        if (!etapa || jaFoi.has(`${p.id}:teste_acabando`)) continue;
+        rows.push({
+          user_id: p.id, type: "teste_acabando", ...textoDoTeste(etapa, papelDaConta(p.account_type)),
+          chave: chaveDoAviso("teste_acabando", etapa, diaNoFuso(Date.parse(p.trial_ends_at))),
+        });
+      }
+      for (const p of pag) {
+        if (jaFoi.has(`${p.id}:pagamento_falhou`)) continue;
+        rows.push({
+          user_id: p.id, type: "pagamento_falhou", ...textoDoPagamento(papelDaConta(p.account_type)),
+          chave: chaveDoAviso("pagamento_falhou", blocoDoPagamento(now)),
+        });
+      }
+    } catch (e) {
+      // Falha aqui não pode derrubar os outros avisos do dia.
+      console.error("[daily-notifications] teste e pagamento:", e);
     }
 
     // ── Aniversário de cliente: avisa o social mídia no dia (e 3 dias antes, pra dar tempo de preparar) ──
@@ -445,6 +540,58 @@ Deno.serve(async (req) => {
       }
     }
 
+    /* ── RESUMO DA SEMANA (Walter, 29/12/2026). O resumo de segunda só existia
+       pra quem ligou o Instagram (48 pessoas). Quem não ligou não recebia
+       nenhum retrato da semana. Agora, segunda de manhã, criador e social
+       mídia que abriram o app nos últimos 14 dias recebem o que saiu na semana
+       passada e o que já está marcado pra esta. Quem já recebeu o resumo do
+       Instagram nesta rodada não recebe os dois. Semana vazia não gera aviso. ── */
+    if (diaSemanaBR === "Mon") {
+      try {
+        const comIg = new Set(rows.filter((r) => r.type === "resumo_semana_ig").map((r) => String(r.user_id)));
+        const { data: ativos } = await svc.from("profiles").select("id, account_type")
+          .eq("onboarding_completed", true).is("perfil_de", null)
+          .gte("last_seen_at", iso(now - 14 * dayMs));
+        const alvo = ((ativos ?? []) as { id: string; account_type: string | null }[])
+          .filter((p) => p.account_type !== "parceiro" && !comIg.has(p.id));
+        if (alvo.length) {
+          const ids = alvo.map((p) => p.id);
+          const semanaPassada = fmtBR.format(new Date(now - 7 * dayMs));
+          const fimDaSemana = fmtBR.format(new Date(now + 6 * dayMs));
+          const [sairam, marcados, jaResumo] = await Promise.all([
+            svc.from("posts").select("user_id").in("user_id", ids).is("deleted_at", null).eq("status", "publicado")
+              .gte("published_at", `${semanaPassada}T03:00:00Z`).lt("published_at", `${hojeBR}T03:00:00Z`),
+            svc.from("posts").select("user_id").in("user_id", ids).is("deleted_at", null).neq("status", "publicado")
+              .gte("scheduled_date", hojeBR).lte("scheduled_date", fimDaSemana),
+            svc.from("notifications").select("user_id").eq("type", "resumo_semana")
+              .in("user_id", ids).gte("created_at", iso(now - 5 * dayMs)),
+          ]);
+          const conta = (linhas: { user_id: string }[] | null) => {
+            const m = new Map<string, number>();
+            for (const r of linhas ?? []) m.set(r.user_id, (m.get(r.user_id) ?? 0) + 1);
+            return m;
+          };
+          const nSairam = conta(sairam.data as { user_id: string }[] | null);
+          const nMarcados = conta(marcados.data as { user_id: string }[] | null);
+          const nAprov = conta(aprovPend.data as { user_id: string }[] | null);
+          const jaTem = new Set((jaResumo.data ?? []).map((r: { user_id: string }) => r.user_id));
+          for (const p of alvo) {
+            if (jaTem.has(p.id)) continue;
+            const papel = papelDaConta(p.account_type);
+            const t = textoDoResumoDaSemana(papel, {
+              publicados: nSairam.get(p.id) ?? 0, marcados: nMarcados.get(p.id) ?? 0,
+              aprovacoes: papel === "social" ? (nAprov.get(p.id) ?? 0) : 0,
+            });
+            if (!t) continue;
+            rows.push({ user_id: p.id, type: "resumo_semana", ...t });
+          }
+        }
+      } catch (e) {
+        // Falha aqui não pode derrubar os outros avisos do dia.
+        console.error("[daily-notifications] resumo_semana:", e);
+      }
+    }
+
     // ── CLIENTE ATRASADO (Caixa) e RENOVAÇÃO/REAJUSTE (CRM). A LP da social
     //    mídia promete "aviso de cliente atrasado e de reajuste na hora de
     //    renovar" e nenhum dos dois existia (pente fino 04/09).
@@ -651,8 +798,20 @@ Deno.serve(async (req) => {
     // Insert em lote (1 chamada), o trigger de push dispara por linha.
     // Checa o erro: sem isso, uma falha no insert passava batido e o cron
     // reportava "created:N" sem ter criado nada (e o heartbeat dizia ok:true).
+    /* CHAVE ÚNICA (Walter, 29/12/2026). Cada aviso do robô leva uma chave: tipo,
+       dia e destino. Com o índice único (migration 20261229000500), rodar duas
+       vezes no mesmo dia não grava de novo, mesmo que as duas rodadas se
+       cruzem. As travas por janela de horas acima continuam valendo.
+       Se a coluna ainda não existe no banco, grava como antes, sem a chave. */
     if (rows.length) {
-      const { error: insErr } = await svc.from("notifications").insert(rows);
+      const comChave = rows.map((r) => ({ ...r, chave: r.chave ?? chaveDoAviso(String(r.type), hojeBR, r.link as string | null) }));
+      let { error: insErr } = await svc.from("notifications")
+        .upsert(comChave, { onConflict: "user_id,chave", ignoreDuplicates: true });
+      if (insErr && /chave|42703|42P10|PGRST204|no unique or exclusion constraint/i.test(`${insErr.code ?? ""} ${insErr.message ?? ""}`)) {
+        console.warn("[daily-notifications] coluna chave ainda não existe, gravando sem ela:", insErr.message);
+        const semChave = rows.map((r) => { const { chave: _fora, ...resto } = r; return resto; });
+        ({ error: insErr } = await svc.from("notifications").insert(semChave));
+      }
       if (insErr) {
         console.error("[daily-notifications] insert error:", insErr);
         await svc.from("cron_runs").upsert({ job: "daily-notifications", last_run_at: new Date().toISOString(), ok: false, detail: insErr.message }, { onConflict: "job" });

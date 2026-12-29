@@ -27,10 +27,15 @@ type Pub = {
   external_id: string | null; criado_por: string | null;
 };
 
-async function avisar(admin: SupabaseClient, ids: string[], titulo: string, descricao: string, link: string) {
+/* Walter, 29/12/2026: a falha de publicação saía com o tipo 'cria_post', da
+   categoria "Clientes e aprovações". Quem desligava essa categoria ficava sem
+   saber que o post não saiu. Falha agora tem tipo próprio ('publicacao_falhou'),
+   que passa por cima do interruptor de categoria, do silêncio e do teto
+   (quer_push, migration 20261229000500). */
+async function avisar(admin: SupabaseClient, ids: string[], titulo: string, descricao: string, link: string, tipo: 'cria_post' | 'publicacao_falhou' = 'cria_post') {
   const unicos = [...new Set(ids.filter(Boolean))];
   if (!unicos.length) return;
-  await admin.from('notifications').insert(unicos.map((user_id) => ({ user_id, type: 'cria_post', title: titulo, description: descricao, link, read: false })) as never);
+  await admin.from('notifications').insert(unicos.map((user_id) => ({ user_id, type: tipo, title: titulo, description: descricao, link, read: false })) as never);
 }
 
 /** Conta master do Cria. Hoje as três redes estão liberadas pra todos, então
@@ -143,7 +148,7 @@ export async function publicarLinha(admin: SupabaseClient, pubId: string, actor:
       // init). Esse publish_id não serve mais: a próxima tentativa começa do zero.
       ...(ttIniciado ? { external_id: null, opcoes: semEnvio(opcoesVivas) } : {}),
     });
-    if (!volta) await avisar(admin, [String(p?.user_id ?? ''), quem], `Não deu pra publicar no ${nome}`, `"${String(p?.title ?? 'Post').slice(0, 60)}": ${e.message}`, link);
+    if (!volta) await avisar(admin, [String(p?.user_id ?? ''), quem], `Não deu pra publicar no ${nome}`, `"${String(p?.title ?? 'Post').slice(0, 60)}": ${e.message}`, link, 'publicacao_falhou');
     return { estado: 'erro', mensagem: e.message };
   };
 
@@ -374,7 +379,7 @@ async function aplicar(admin: SupabaseClient, pub: Pub, r: ResultadoPublicacao, 
       : `O ${nome} está processando o vídeo. Leva alguns minutos.` };
   }
   await admin.from('post_publicacoes').update({ status: 'erro', erro: r.erro, updated_at: agora } as never).eq('id', pub.id);
-  await avisar(admin, [String(p.user_id ?? ''), quem], `Não deu pra publicar no ${nome}`, `"${String(p.title ?? 'Post').slice(0, 60)}": ${r.erro}`, link);
+  await avisar(admin, [String(p.user_id ?? ''), quem], `Não deu pra publicar no ${nome}`, `"${String(p.title ?? 'Post').slice(0, 60)}": ${r.erro}`, link, 'publicacao_falhou');
   return { estado: 'erro', mensagem: r.erro };
 }
 

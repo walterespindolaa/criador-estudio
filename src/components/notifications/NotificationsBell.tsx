@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Trophy, Lightbulb, CheckCircle2, CheckCheck, ChevronRight, X, Flame, UserPlus, Clock, Package, Clapperboard, Handshake, CalendarDays, FileText, Video, Cake, MessageCircle, Sun, ShieldAlert, Wallet, Target } from "lucide-react";
+import { Bell, Trophy, Lightbulb, CheckCircle2, CheckCheck, ChevronRight, X, Flame, UserPlus, Clock, Package, Clapperboard, Handshake, CalendarDays, FileText, Video, Cake, MessageCircle, Sun, ShieldAlert, Wallet, Target, Send, CreditCard, Radar, BarChart3 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,6 +9,9 @@ import { useNotifications, type Notification } from "@/hooks/useNotifications";
 import { generateNotifications, marcarAvisoAberto } from "@/lib/notifications";
 import { confirmar } from "@/components/shared/Confirm";
 import { abrirDestino } from "@/lib/abrirDestino";
+import { porAvisosEmDia } from "@/lib/conviteAvisos";
+import { limparBadge } from "@/lib/pwa";
+import { ehAppNativo } from "@/lib/nativo";
 
 const TYPE_ICONS: Record<string, { icon: typeof Bell; color: string }> = {
   lead: { icon: UserPlus, color: "text-green-600" },
@@ -54,6 +57,24 @@ const TYPE_ICONS: Record<string, { icon: typeof Bell; color: string }> = {
   cache_pago: { icon: Wallet, color: "text-green-600" },
   // Cliente pediu um horário de captação pelo link (19/10/2026).
   captacao_pedido: { icon: CalendarDays, color: "text-blue-600" },
+  /* Walter, 29/12/2026: tipos que já chegavam (ou passam a chegar) e caíam no
+     sininho genérico, sem dizer do que se trata. */
+  post_saiu: { icon: Send, color: "text-green-600" },
+  publicacao_instagram: { icon: Send, color: "text-orange-500" },
+  publicacao_falhou: { icon: ShieldAlert, color: "text-destructive" },
+  pagamento_falhou: { icon: CreditCard, color: "text-destructive" },
+  teste_acabando: { icon: Clock, color: "text-destructive" },
+  resumo_semana: { icon: BarChart3, color: "text-amber-500" },
+  lembrete_criar: { icon: Sun, color: "text-amber-500" },
+  radar_pautas: { icon: Radar, color: "text-secondary" },
+  criakut: { icon: Handshake, color: "text-violet-600" },
+  criakut_destaque_pix: { icon: Wallet, color: "text-amber-600" },
+  demanda_aprovada: { icon: CheckCircle2, color: "text-green-600" },
+  demanda_cliente: { icon: MessageCircle, color: "text-secondary" },
+  demanda_status: { icon: Clapperboard, color: "text-violet-600" },
+  demanda_urgente: { icon: Clock, color: "text-destructive" },
+  demanda_removida: { icon: Clapperboard, color: "text-muted-foreground" },
+  gravacao_escalado: { icon: Video, color: "text-violet-600" },
 };
 
 // Cada tipo cai numa categoria; a ordem define como aparecem no painel.
@@ -101,6 +122,22 @@ const CATEGORY: Record<string, string> = {
   cache_aviso: "Produção",
   cache_pago: "Cachês",
   captacao_pedido: "Cliente / Cria Post",
+  post_saiu: "Lembretes",
+  publicacao_instagram: "Avisos",
+  publicacao_falhou: "Avisos",
+  pagamento_falhou: "Avisos",
+  teste_acabando: "Avisos",
+  resumo_semana: "Lembretes",
+  lembrete_criar: "Lembretes",
+  radar_pautas: "Cliente / Cria Post",
+  criakut: "Leads",
+  criakut_destaque_pix: "Avisos",
+  demanda_aprovada: "Produção",
+  demanda_cliente: "Produção",
+  demanda_status: "Produção",
+  demanda_urgente: "Produção",
+  demanda_removida: "Produção",
+  gravacao_escalado: "Produção",
 };
 const CATEGORY_ORDER = [
   "Leads", "Produção", "Cliente / Cria Post", "Lembretes", "Ganchos & dicas", "Conquistas", "Ideias", "Avisos", "Outras",
@@ -277,8 +314,14 @@ export function NotificationsBell() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { profile } = useProfile();
-  const { notifications, unreadCount, markAsRead, markAllAsRead, deleteOne, clearAll } = useNotifications();
+  const { notifications, unreadCount, unreadPronto, markAsRead, markAllAsRead, deleteOne, clearAll } = useNotifications();
   const [open, setOpen] = useState(false);
+
+  /* Walter, 29/12/2026: uma vez por dia regrava a inscrição do aparelho e o
+     fuso (ver lib/conviteAvisos). O sino mora nos dois layouts, então roda pra
+     criador, social mídia e prestador sem mexer em cada tela. */
+  const userId = user?.id;
+  useEffect(() => { if (userId) void porAvisosEmDia(userId); }, [userId]);
 
   // Mesmo padrão do resto do app (ManagerLayout/App): conta gestor/agência.
   const isManager = profile?.account_type === "manager" || (profile?.seat_limit ?? 0) > 0;
@@ -287,6 +330,16 @@ export function NotificationsBell() {
     if (!user) return;
     generateNotifications(user.id, { isManager });
   }, [user, isManager]);
+
+  /* BOLINHA DO ÍCONE (Walter, 29/12/2026). O push da web acende a bolinha no
+     ícone do PWA, e ela só apagava em "marcar todas como lidas". Quem tocava no
+     próprio aviso e lia ficava com a bolinha acesa sem ter nada novo. Agora,
+     com a contagem já vinda do banco em zero, apaga. Na social mídia a bolinha
+     é o número de posts travados (ManagerLayout) e no app de loja é o contador
+     do papel (AvisosDoDia): nesses dois quem manda são eles. */
+  useEffect(() => {
+    if (unreadPronto && unreadCount === 0 && !isManager && !ehAppNativo()) limparBadge();
+  }, [unreadPronto, unreadCount, isManager]);
 
   const handleMarkAllRead = () => {
     if (unreadCount === 0) return;

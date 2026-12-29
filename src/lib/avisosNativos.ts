@@ -7,6 +7,7 @@
    próximos 7 dias, então post mudado de dia não deixa aviso errado. */
 
 import { bestTimes } from "@/lib/bestTimes";
+import { horaEmSilencio } from "../../supabase/functions/_shared/avisos-regras";
 
 export type PostParaAviso = {
   id: string;
@@ -80,7 +81,8 @@ export function montarAvisos(posts: PostParaAviso[], agora = new Date(), opcoes:
     // Próximo horário bom depois das 10h que ainda não passou (o das 9h já
     // lembrou do post).
     const slot = bestTimes(primeiro.platform).slots.map((s) => s.split(":").map(Number))
-      .find(([h, m]) => h >= 10 && dataLocal(iso, h, m ?? 0) > agora);
+      // Nunca dentro do silêncio da noite (22h às 7h), mesmo que a rede tenha pico lá.
+      .find(([h, m]) => h >= 10 && !horaEmSilencio(h) && dataLocal(iso, h, m ?? 0) > agora);
     if (slot) {
       const hora = dataLocal(iso, slot[0], slot[1] ?? 0);
       avisos.push({
@@ -109,9 +111,13 @@ export async function marcarAvisos(posts: PostParaAviso[]): Promise<void> {
   if (nossos.length) await LocalNotifications.cancel({ notifications: nossos.map((n) => ({ id: n.id })) });
   if (!avisos.length) return;
 
-  // Pede a permissão só quando tem o que avisar (o iPhone mostra o pedido dele).
-  let perm = await LocalNotifications.checkPermissions();
-  if (perm.display === "prompt" || perm.display === "prompt-with-rationale") perm = await LocalNotifications.requestPermissions();
+  /* Walter, 29/12/2026: aqui o app pedia a permissão do sistema sozinho, ao
+     abrir, na primeira vez que havia post marcado. O pedido do iPhone só aparece
+     uma vez e caía sem explicação nenhuma: quem negava ali ficava sem aviso pra
+     sempre. Agora este ponto só marca os avisos se a permissão JÁ foi dada. Quem
+     pede é o convite com explicação (cartão do cadastro, banner do Início,
+     convite depois de agendar e Configurações), sempre a partir de um toque. */
+  const perm = await LocalNotifications.checkPermissions();
   if (perm.display !== "granted") return;
 
   await LocalNotifications.registerActionTypes({

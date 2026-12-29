@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { useProfile } from "@/hooks/useProfile";
 import { ehAppNativo } from "@/lib/nativo";
 import { AvisosDoApp } from "@/components/nativo/AvisosDoApp";
+import { SILENCIO_FIM, SILENCIO_INICIO } from "../../supabase/functions/_shared/avisos-regras";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    LIGAR E TESTAR AS NOTIFICAÇÕES
@@ -210,14 +211,36 @@ const CATEGORIAS: { chave: string; titulo: string; desc: string }[] = [
      do cliente no celular não é a mesma coisa que querer o do freela. */
   { chave: "producao", titulo: "Produção com parceiros", desc: "Demanda nova, prazo, entrega, ajuste, conversa no card e cachê a definir." },
   { chave: "leads", titulo: "Leads", desc: "Alguém deixou contato no seu link na bio." },
+  // Walter, 29/12/2026: proposta e mensagem do Criakut ficavam em "Avisos da conta".
+  { chave: "criakut", titulo: "Criakut", desc: "Proposta nova, resposta, trabalho fechado e avaliação." },
   { chave: "conquistas", titulo: "Conquistas e dicas", desc: "Meta batida, dica do dia, ideia criada." },
-  { chave: "avisos", titulo: "Avisos da conta", desc: "Acesso vencendo, parcerias, collabs, sistema." },
+  { chave: "avisos", titulo: "Avisos da conta", desc: "Teste ou acesso acabando, lembrete de quem ficou dias sem abrir, parcerias e sistema." },
 ];
 
 function NotificationPrefs() {
   const { profile, updateProfile } = useProfile();
   const prefs = ((profile as unknown as { notification_prefs?: Record<string, boolean> } | null)?.notification_prefs) ?? {};
   const [salvando, setSalvando] = useState<string | null>(null);
+
+  /* PAUSAR TUDO COM UM TOQUE (Walter, 29/12/2026). Pra silenciar era preciso
+     desligar categoria por categoria, e religar uma a uma depois. Um interruptor
+     só segura todo push (notification_prefs.pausado, lido pelo quer_push desde a
+     migration 20261229000500). As escolhas por categoria ficam guardadas e
+     voltam do jeito que estavam quando a pausa acaba. O sino segue recebendo. */
+  const pausado = (prefs as Record<string, unknown>).pausado === true;
+  const pausar = async (pausa: boolean) => {
+    setSalvando("pausado");
+    try {
+      const proximo: Record<string, unknown> = { ...prefs };
+      if (pausa) proximo.pausado = true; else delete proximo.pausado;
+      await updateProfile.mutateAsync({ notification_prefs: proximo } as never);
+      toast.success(pausa ? "Avisos pausados. O sino continua guardando tudo." : "Avisos de volta.");
+    } catch {
+      toast.error("Não consegui salvar a preferência.");
+    } finally {
+      setSalvando(null);
+    }
+  };
 
   const alternar = async (chave: string, ligado: boolean) => {
     setSalvando(chave);
@@ -237,9 +260,21 @@ function NotificationPrefs() {
     <div className="rounded-2xl border border-border bg-card p-3.5 space-y-2.5">
       <div>
         <p className="text-[0.8125rem] font-display font-bold text-foreground">O que chega no celular</p>
-        <p className="text-[0.75rem] font-body text-muted-foreground">Desligar aqui tira só o aviso no aparelho. O sino dentro do app continua com tudo.</p>
+        <p className="text-[0.75rem] font-body text-muted-foreground">
+          Desligar aqui tira só o aviso no aparelho. O sino dentro do app continua com tudo. Das {SILENCIO_INICIO}h às {SILENCIO_FIM}h
+          o Cria não manda aviso de rotina, e são no máximo 8 por dia.
+        </p>
       </div>
-      <ul className="divide-y divide-border/70">
+      <div className={pausado ? "flex items-center gap-3 rounded-xl border border-amber-300/70 bg-amber-50 px-3 py-2.5" : "flex items-center gap-3 rounded-xl border border-border px-3 py-2.5"}>
+        <div className="min-w-0 flex-1">
+          <p className="text-[0.8125rem] font-body font-semibold text-foreground">Pausar todos os avisos</p>
+          <p className="text-[0.71875rem] font-body text-muted-foreground leading-snug">
+            {pausado ? "Pausado: nada chega no aparelho até você religar." : "Um toque silencia tudo. Suas escolhas abaixo ficam guardadas."}
+          </p>
+        </div>
+        <Switch checked={pausado} disabled={salvando === "pausado"} onCheckedChange={(v) => void pausar(v)} aria-label="Pausar todos os avisos" />
+      </div>
+      <ul className={pausado ? "divide-y divide-border/70 opacity-50" : "divide-y divide-border/70"}>
         {CATEGORIAS.map((c) => {
           const ligado = prefs[c.chave] !== false;
           return (
@@ -250,7 +285,7 @@ function NotificationPrefs() {
               </div>
               <Switch
                 checked={ligado}
-                disabled={salvando === c.chave}
+                disabled={salvando === c.chave || pausado}
                 onCheckedChange={(v) => void alternar(c.chave, v)}
                 aria-label={c.titulo}
               />
@@ -258,6 +293,9 @@ function NotificationPrefs() {
           );
         })}
       </ul>
+      <p className="text-[0.71875rem] font-body text-muted-foreground leading-snug">
+        Falha de publicação e pagamento recusado chegam mesmo com a categoria desligada. Só a pausa geral segura.
+      </p>
     </div>
   );
 }

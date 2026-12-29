@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { Bell, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { pushSupported, isPushEnabled, enablePush } from "@/lib/push";
-import { podePedirPushAgora } from "@/lib/pwa";
+import { estadoDosAvisos, ligarAvisos } from "@/lib/conviteAvisos";
 import { useProfile } from "@/hooks/useProfile";
 import { useSouParceiro } from "@/hooks/useParceiro";
 
@@ -40,19 +39,19 @@ export function NotificationNudge() {
   useEffect(() => {
     let active = true;
     (async () => {
-      if (!pushSupported()) return;
-      // No iPhone em ABA (não instalado), pedir permissão é garantia de falhar:
-      // a Apple só libera push pro app na tela de início. Pior: a pessoa nega
-      // uma vez e a pergunta queima pra sempre. Nesse caso quem fala é o
-      // InstallPrompt, que ensina a instalar ANTES de pedir o aviso.
-      if (!podePedirPushAgora()) return;
       if (localStorage.getItem(DISMISS_KEY) === "1") return;
       /* NÃO NA PRIMEIRA SESSÃO (Walter, 26/11/2026). Quem acabou de sair do
          onboarding já tem os Primeiros passos pra ler, e o pedido de aviso
          caía por cima, antes de a pessoa saber pra que serve. Essa sessão nem
          conta nas 3 vezes: o pedido começa na próxima visita. */
       try { if (sessionStorage.getItem("cria.tour-adiado") === "1") return; } catch { /* ok */ }
-      if (await isPushEnabled()) return;
+      /* Walter, 29/12/2026: o banner só existia pro push da web, então dentro
+         do app de loja ninguém era convidado depois do cadastro (o pedido caía
+         sozinho ao abrir, sem explicação). Agora o estado vem de um lugar só
+         (lib/conviteAvisos) e vale pro app, pro PWA e pro navegador.
+         "fora" cobre o iPhone em aba: lá a Apple só libera aviso pro app
+         instalado, e quem fala é o InstallPrompt, que ensina a instalar antes. */
+      if ((await estadoDosAvisos()) !== "pedir") return;
 
       let count = parseInt(localStorage.getItem(COUNT_KEY) || "0", 10);
       // conta só uma vez por sessão (aba aberta)
@@ -77,16 +76,19 @@ export function NotificationNudge() {
     if (!user || busy) return;
     setBusy(true);
     try {
-      const res = await enablePush(user.id);
+      const res = await ligarAvisos(user.id);
       if (res.ok) {
         toast.success(texto.ligou);
         localStorage.setItem(DISMISS_KEY, "1");
         setShow(false);
-      } else if (res.reason === "denied") {
-        toast.error("Permissão negada. Ligue as notificações do Cria nas configurações do navegador.");
-      } else if (res.reason === "unsupported") {
+      } else if (res.motivo === "negado") {
+        toast.error("Permissão negada. Pra ligar depois, abra os ajustes do aparelho, na parte de notificações do Cria.");
+        // Negou no sistema: o banner não tem mais o que pedir.
+        localStorage.setItem(DISMISS_KEY, "1");
+        setShow(false);
+      } else if (res.motivo === "sem_suporte") {
         toast.error("Este navegador não suporta notificações.");
-      } else if (res.reason === "sw_timeout") {
+      } else if (res.motivo === "sw_timeout") {
         toast.error("Demorou pra preparar os avisos. Recarrega a página e tenta de novo.");
       } else {
         toast.error("Não deu pra ligar agora. Tenta de novo.");

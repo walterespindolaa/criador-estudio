@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { vibrar } from "@/lib/vibrar";
 import { Input } from "@/components/ui/input";
 import { AlertTriangle } from "lucide-react";
 import {
@@ -87,6 +88,8 @@ export function ConfirmHost() {
       const p = (e as CustomEvent<Pedido>).detail;
       setTexto(p.campo?.valor ?? "");
       setPedido(p);
+      // Walter, 29/12/2026: confirmação de algo sem volta avisa também na mão.
+      if (!p.campo && (p.destrutivo ?? true)) vibrar("aviso");
     };
     window.addEventListener(EVENTO, ouvir);
     return () => window.removeEventListener(EVENTO, ouvir);

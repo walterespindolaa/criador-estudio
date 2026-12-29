@@ -37,6 +37,11 @@ serve(async (req) => {
 
     const body = await req.json();
     const { title, message, audience, url } = body;
+    /* Walter, 29/12/2026: o gatilho do banco manda o id da linha do sino
+       (notif_id, migration 20261229000021) e ele não era repassado ao aparelho.
+       Agora vai no push da web e no da Apple: tocar no aviso marca a linha
+       exata como lida. Só aceita formato de uuid. */
+    const notifId: string | null = typeof body.notif_id === "string" && /^[0-9a-f-]{36}$/i.test(body.notif_id) ? body.notif_id : null;
     // Não-admin: o alvo é forçado pro próprio id, ignorando o que veio no corpo.
     const user_id: string | undefined = somenteParaSi ?? body.user_id;
     if (somenteParaSi && body.user_id && body.user_id !== somenteParaSi) {
@@ -52,7 +57,7 @@ serve(async (req) => {
 
     /* App de loja (Walter, 04/12/2026): o mesmo aviso vai pelo APNs pros iPhones
        com o app. Roda junto com o PWA e não atrasa nem derruba o envio da web. */
-    const apple = enviarProApp(svc, { user_id, aud, title: title || "Cria", body: message, url: url || "/app" });
+    const apple = enviarProApp(svc, { user_id, aud, title: title || "Cria", body: message, url: url || "/app", notifId });
 
     let q = svc.from("push_subscriptions").select("endpoint, p256dh, auth, user_id, profiles!inner(account_type)");
     if (user_id) q = q.eq("user_id", user_id);
@@ -64,7 +69,9 @@ serve(async (req) => {
       return json({ error: "query_failed", detalhe: erroSubs.message }, 500);
     }
 
-    const filtered = (subs ?? []).filter((s: { profiles?: { account_type?: string | null } }) => {
+    // O cliente sem tipos do banco enxerga "profiles" como lista; na resposta é um objeto só (relação de muitos pra um).
+    type Inscricao = { endpoint: string; p256dh: string; auth: string; user_id: string; profiles?: { account_type?: string | null } };
+    const filtered = ((subs ?? []) as unknown as Inscricao[]).filter((s) => {
       if (user_id) return true; // alvo específico: manda pra todos os aparelhos dele
       const at = s.profiles?.account_type ?? null;
       if (aud === "social") return at === "manager";
@@ -72,7 +79,7 @@ serve(async (req) => {
       return true;
     });
 
-    const payload = JSON.stringify({ title: title || "Cria", body: message, url: url || "/app" });
+    const payload = JSON.stringify({ title: title || "Cria", body: message, url: url || "/app", ...(notifId ? { notif_id: notifId } : {}) });
     const list = filtered as { endpoint: string; p256dh: string; auth: string }[];
     let sent = 0;
     const stale: string[] = [];
@@ -124,7 +131,7 @@ type Svc = any;
    aviso geral respeita social mídia ou criadora pelo account_type. */
 async function enviarProApp(
   svc: Svc,
-  a: { user_id?: string; aud: string; title: string; body: string; url: string },
+  a: { user_id?: string; aud: string; title: string; body: string; url: string; notifId?: string | null },
 ): Promise<{ ligado: boolean; sent?: number; aparelhos?: number; removidos?: number; falhas?: { status: number; motivo?: string }[] }> {
   if (!apnsConfigurado()) return { ligado: false };
   try {
@@ -145,7 +152,7 @@ async function enviarProApp(
     const falhas: { status: number; motivo?: string }[] = [];
     for (let i = 0; i < lista.length; i += 50) {
       const lote = lista.slice(i, i + 50);
-      const res = await Promise.all(lote.map((x) => enviarApns(x, { title: a.title, body: a.body, url: a.url })));
+      const res = await Promise.all(lote.map((x) => enviarApns(x, { title: a.title, body: a.body, url: a.url, notifId: a.notifId })));
       res.forEach((r, j) => {
         if (r.ok && r.ambiente !== lote[j].ambiente) trocar.push({ token: lote[j].token, ambiente: r.ambiente });
         if (r.ok) { sent++; return; }

@@ -39,7 +39,7 @@ export function useNotifications() {
   // então uma não-lida mais antiga (fora dos 50) sumia da lista mas continuava
   // no banco, e o número ficava dessincronizado da realidade. Aqui contamos as
   // não-lidas direto no banco (head/count), sem trazer linha nenhuma.
-  const { data: unreadCount = 0 } = useQuery<number>({
+  const { data: unreadCount = 0, isSuccess: unreadPronto } = useQuery<number>({
     queryKey: unreadKey,
     queryFn: async () => {
       const { count, error } = await supabase
@@ -109,5 +109,5 @@ export function useNotifications() {
     },
   });
 
-  return { notifications, unreadCount, isLoading, error, markAsRead, markAllAsRead, deleteOne, clearAll };
+  return { notifications, unreadCount, unreadPronto, isLoading, error, markAsRead, markAllAsRead, deleteOne, clearAll };
 }

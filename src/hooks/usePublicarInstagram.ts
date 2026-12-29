@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { vibrar } from "@/lib/vibrar";
+import { convidarNoMomento } from "@/lib/conviteAvisos";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { celebrar } from "@/components/conquista/celebrar";
@@ -181,7 +183,7 @@ export function usePublicarAgora(postId: string | null | undefined) {
     },
     onSuccess: (r) => {
       // Momento de conquista (Walter, 29/12/2026): uma vez por semana, junto do aviso.
-      if (r.estado === "publicado") { toast.success("Publicado no Instagram!"); celebrar("post_publicado"); }
+      if (r.estado === "publicado") { toast.success("Publicado no Instagram!"); if (!celebrar("post_publicado")) vibrar("sucesso"); }
       else if (r.estado === "aguardando") toast.info(r.mensagem);
       else toast.error(r.mensagem);
       invalidar();
@@ -236,10 +238,15 @@ export function useConferirPublicacao(postId: string | null | undefined) {
     },
     onSuccess: (r) => {
       if (r.agora && r.resultado) {
-        if (r.resultado.estado === "publicado") { toast.success("Publicado no Instagram!"); celebrar("post_publicado"); }
+        if (r.resultado.estado === "publicado") { toast.success("Publicado no Instagram!"); if (!celebrar("post_publicado")) vibrar("sucesso"); }
         else if (r.resultado.estado === "aguardando") toast.info(r.resultado.mensagem);
         else toast.error(r.resultado.mensagem);
-      } else toast.success("Conferido. Sai sozinho no horário.");
+      } else {
+        vibrar("sucesso");
+        toast.success("Conferido. Sai sozinho no horário.");
+        // Walter, 29/12/2026: acabou de agendar, é a hora em que o aviso faz sentido.
+        void convidarNoMomento("agendou");
+      }
       invalidar();
     },
     onError: (e: Error) => { toast.error(e.message || "Não deu pra conferir."); invalidar(); },

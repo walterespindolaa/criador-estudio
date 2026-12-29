@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect } from "react";
+import { vibrar } from "@/lib/vibrar";
+import { convidarNoMomento } from "@/lib/conviteAvisos";
 import { useLocation } from "react-router-dom";
 import { irParaConexao } from "@/lib/oauthNativo";
 import { ehAppNativo } from "@/lib/nativo";
@@ -230,6 +232,7 @@ export function useAgendarRede(postId: string | null | undefined, rede: RedeNova
       if (error) throw new Error(error.message);
     },
     onSuccess: (_d, v) => {
+      if (v.ligar) { vibrar("sucesso"); void convidarNoMomento("agendou"); }
       toast.success(v.ligar ? `Agendado no ${NOME_REDE[rede]} pra data do post.` : "Agendamento cancelado.");
       if (card?.plataforma === rede) card.onAgendou?.(v.ligar);
       inv();
@@ -252,6 +255,7 @@ export function usePublicarAgoraRede(postId: string | null | undefined, rede: Re
       return data as { estado?: string; mensagem?: string; programado?: boolean };
     },
     onSuccess: (r) => {
+      if (r?.estado === "publicado") vibrar("sucesso");
       if (r?.estado === "publicado") toast.success(r.mensagem ?? `Publicado no ${NOME_REDE[rede]}.`);
       else if (r?.estado === "processando") toast.success(r.mensagem ?? `O ${NOME_REDE[rede]} está processando o vídeo.`);
       else if (r?.estado === "erro") toast.error(r.mensagem ?? "Não saiu.");
