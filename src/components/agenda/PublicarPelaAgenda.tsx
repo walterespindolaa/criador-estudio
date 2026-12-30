@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarClock, Check, ExternalLink, FileImage, Loader2, Pencil, Play, RotateCcw, Send } from "lucide-react";
+import { AlertTriangle, CalendarClock, Check, Copy, ExternalLink, FileImage, Loader2, Pencil, Play, RotateCcw, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,9 @@ import { LogoRede } from "@/components/shared/LogoRede";
 import { PublicarNoInstagram } from "@/components/shared/PublicarNoInstagram";
 import { PublicarNaRede } from "@/components/shared/PublicarNasRedes";
 import { ConviteInstagramCliente } from "@/components/accounts/ConviteInstagramCliente";
+import { temCapa, useCapaDoPost } from "@/components/accounts/CapaDoReels";
+import { BaixarMidiasDoPost } from "@/components/kanban/BaixarMidiasDoPost";
+import { copiarTexto } from "@/lib/copiarECompartilhar";
 import { useConexaoDoPost, usePublicacaoDoPost } from "@/hooks/usePublicarInstagram";
 import { useCriaPostMedia, type CriaMedia } from "@/hooks/useCriaPostMedia";
 import { useExternalPostCovers, type ExternalPostWithClient } from "@/hooks/useCriaPost";
@@ -138,6 +141,10 @@ export function PublicarPelaAgenda({ post, cliente, onClose, onEditar, onAbrirCl
     return { fotos: midias.length - videos, videos };
   }, [midias]);
 
+  // Gabriela, 30/12/2026: "na agenda não tá dando de salvar a mídia, e se for
+  // vídeo com capa, salvar a capa também". Mesma capa que o editor do cliente usa.
+  const { capa } = useCapaDoPost(open && temCapa(post?.format) ? id : null);
+
   const [data, setData] = useState("");
   const [hora, setHora] = useState("");
   const [rede, setRede] = useState<RedeDestino>("instagram");
@@ -191,6 +198,10 @@ export function PublicarPelaAgenda({ post, cliente, onClose, onEditar, onAbrirCl
   const temHistorico = !!estado.publish_status;
   const conserto = acoes.bloqueio?.conserto ?? null;
   const legenda = (post.caption ?? "").trim();
+  const copiarLegenda = async () => {
+    if (await copiarTexto(legenda)) toast.success("Legenda copiada.");
+    else toast.error("Não consegui copiar. Abra a legenda inteira e copie na mão.");
+  };
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
@@ -211,9 +222,22 @@ export function PublicarPelaAgenda({ post, cliente, onClose, onEditar, onAbrirCl
           {midiaQ.isLoading ? <div className="h-28 rounded-xl bg-muted/50 animate-pulse" />
             : midias.length === 0 ? <p className="rounded-xl bg-muted/50 px-3 py-2 text-[0.8125rem] font-body text-muted-foreground">Sem mídia anexada.</p>
             : <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">{midias.map((m) => <Miniatura key={m.id} m={m} />)}</div>}
+          {/* Salvar a mídia (com a capa do vídeo) e copiar a legenda sem sair da
+              agenda. No celular vai pra Galeria; no computador baixa o .zip. */}
+          {(midias.length > 0 || legenda) && (
+            <div className="flex flex-wrap items-center gap-2">
+              <BaixarMidiasDoPost chip postId={post.id} midias={midias} titulo={post.title ?? undefined} capa={capa} />
+              {legenda && (
+                <button type="button" onClick={() => void copiarLegenda()}
+                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2.5 text-[0.6875rem] font-body font-bold text-primary transition-colors hover:bg-primary/15">
+                  <Copy className="h-3.5 w-3.5" /> Copiar legenda
+                </button>
+              )}
+            </div>
+          )}
           {legenda ? (
             <div>
-              <p className={cn("whitespace-pre-line text-[0.8125rem] font-body text-foreground/85", !legendaInteira && "line-clamp-3")}>{legenda}</p>
+              <p className={cn("select-text whitespace-pre-line text-[0.8125rem] font-body text-foreground/85", !legendaInteira && "line-clamp-3")}>{legenda}</p>
               {legenda.length > 140 && (
                 <button type="button" onClick={() => setLegendaInteira((v) => !v)} className="mt-0.5 h-8 text-[0.75rem] font-body font-semibold text-primary">
                   {legendaInteira ? "Mostrar menos" : "Ver legenda inteira"}
@@ -240,7 +264,8 @@ export function PublicarPelaAgenda({ post, cliente, onClose, onEditar, onAbrirCl
           </p>
         </div>
 
-        {/* Destinos */}
+        {/* Destinos. Gabriela, 30/12/2026: "onde tem as plataformas, ser um pouco
+            menor". Logo e nome na mesma linha, em pílula. */}
         <div>
           <p className="mb-1.5 text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Onde vai sair</p>
           <div role="tablist" aria-label="Rede de destino" className="grid grid-cols-4 gap-1.5">
@@ -248,11 +273,11 @@ export function PublicarPelaAgenda({ post, cliente, onClose, onEditar, onAbrirCl
               const d = destinos[r];
               return (
                 <button key={r} type="button" role="tab" aria-selected={rede === r} title={d.motivo ?? undefined} onClick={() => setRede(r)}
-                  className={cn("flex min-h-[3.25rem] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-1.5 text-[0.6875rem] font-body font-bold transition-colors",
+                  className={cn("flex h-10 min-w-0 items-center justify-center gap-1 rounded-full border px-1.5 text-[0.65625rem] font-body font-bold transition-colors",
                     rede === r ? "border-foreground bg-muted/60 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground",
                     !d.ok && "opacity-45")}>
-                  <LogoRede marca={r} tamanho={22} />
-                  <span className="max-w-full truncate">{NOME_DESTINO[r]}</span>
+                  <LogoRede marca={r} tamanho={16} />
+                  <span className="min-w-0 truncate">{NOME_DESTINO[r]}</span>
                 </button>
               );
             })}

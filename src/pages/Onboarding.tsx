@@ -109,6 +109,8 @@ const PLATAFORMAS = [
   { id: "instagram", rotulo: "Instagram" },
   { id: "tiktok", rotulo: "TikTok" },
   { id: "youtube", rotulo: "YouTube" },
+  // Walter, 30/12/2026: "só aparece youtube, tiktok e instagram, falta linkedin".
+  { id: "linkedin", rotulo: "LinkedIn" },
 ];
 
 const METAS = [1, 2, 3, 4, 5, 7] as const;
@@ -958,12 +960,12 @@ const Onboarding = () => {
             </div>
 
             <p className="mb-2 ml-1 mt-5 text-[0.8125rem] font-semibold" style={{ color: "#4A463D" }}>Onde você posta?</p>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {PLATAFORMAS.map((r) => {
                 const on = platforms.includes(r.id);
                 return (
                   <button key={r.id} type="button" onClick={() => togglePlatform(r.id)} aria-pressed={on}
-                    className="h-[46px] flex-1 rounded-full border-2 text-[0.90625rem] font-semibold" style={estiloMarcado(on)}>{r.rotulo}</button>
+                    className="h-[46px] rounded-full border-2 text-[0.90625rem] font-semibold" style={estiloMarcado(on)}>{r.rotulo}</button>
                 );
               })}
             </div>

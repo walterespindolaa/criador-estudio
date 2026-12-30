@@ -854,13 +854,15 @@ const Configuracoes = () => {
                 <div className="bg-card rounded-2xl p-5 border border-border space-y-3">
                   <div>
                     <p className="font-body text-sm font-bold text-foreground">Onde você publica</p>
-                    <p className="text-[0.75rem] font-body text-muted-foreground">Marque a rede e coloque o @ dela.</p>
+                    <p className="text-[0.75rem] font-body text-muted-foreground">Marque a rede e coloque o @ dela. No LinkedIn basta marcar.</p>
                   </div>
                   <div className="space-y-2">
-                    {(["instagram", "tiktok", "youtube"] as const).map((p) => {
+                    {/* Walter, 30/12/2026: faltava o LinkedIn. Ele não tem campo de @ no
+                        perfil (não existe coluna), então só marca. */}
+                    {(["instagram", "tiktok", "youtube", "linkedin"] as const).map((p) => {
                       const on = platforms.includes(p);
-                      const campo = p === "instagram" ? "instagram_handle" : p === "tiktok" ? "tiktok_handle" : "youtube_handle";
-                      const nomeRede = p === "instagram" ? "Instagram" : p === "tiktok" ? "TikTok" : "YouTube";
+                      const campo = p === "instagram" ? "instagram_handle" : p === "tiktok" ? "tiktok_handle" : p === "youtube" ? "youtube_handle" : null;
+                      const nomeRede = p === "instagram" ? "Instagram" : p === "tiktok" ? "TikTok" : p === "youtube" ? "YouTube" : "LinkedIn";
                       const conectado = p === "instagram" && !!igConnection;
                       return (
                         <div key={p} className="grid grid-cols-1 gap-2 sm:grid-cols-[132px_minmax(0,1fr)] sm:items-center">
@@ -874,7 +876,9 @@ const Configuracoes = () => {
                             {nomeRede}
                             {conectado && <span className="ml-auto rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[0.625rem] text-emerald-700 sm:hidden">conectado</span>}
                           </button>
-                          {on ? (
+                          {!campo ? (
+                            <div className="hidden min-h-[40px] items-center rounded-xl bg-muted/60 px-3 text-sm font-body text-muted-foreground sm:flex">{on ? "marcado" : "não uso"}</div>
+                          ) : on ? (
                             <div className="relative">
                               <Input {...register(campo)} placeholder="@" className="rounded-xl pr-24" />
                               {conectado && <span className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[0.65625rem] font-body font-bold text-emerald-700 sm:inline">conectado</span>}
