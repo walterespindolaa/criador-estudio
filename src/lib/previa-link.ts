@@ -9,11 +9,28 @@
      · o nome é o da conta dona do link (o mesmo que o portal mostra);
      · sem dado confiável, cai na prévia genérica do CRIA, sem inventar.
    Função pura, sem rede: é o que os testes cobrem (previa-link.test.ts).
+
+   Walter, 30/12/2026 ("melhore as imagens quando enviar o link do cria no
+   whatsapp... o contrato, o link de parceria, link de login, link do site"):
+   cada tipo de link tem a arte dele em public/og, na identidade do Cria
+   (src/lib/previa-temas.ts). Entraram o contrato, o login, o cadastro de
+   agência, a ativação de acesso (convite de equipe e de parceiro), a troca de
+   senha e o mídia kit, que antes caíam no título genérico do index.html.
    ═══════════════════════════════════════════════════════════════════════════ */
+import { ARTES, caminhoDaArte, type NomeArte } from "./previa-temas";
 
 export type TipoLink =
   | "aprovar" | "stories" | "materiais" | "roteiros" | "cronograma" | "proposta"
-  | "agendar" | "cadastro" | "acessos" | "conectar" | "signup" | "indicacao";
+  | "agendar" | "cadastro" | "acessos" | "conectar" | "signup" | "indicacao"
+  | "contrato" | "login" | "agencia" | "ativar" | "senha" | "kit";
+
+/** Tipos que o cliente de alguém recebe: nunca oferecem teste grátis e não
+ *  entram em buscador. */
+const DE_CLIENTE: ReadonlySet<TipoLink> = new Set<TipoLink>(["aprovar", "stories", "materiais", "roteiros", "cronograma",
+  "proposta", "agendar", "cadastro", "acessos", "conectar", "contrato"]);
+/** Links pessoais (convite, senha): também ficam fora de buscador. */
+const PESSOAIS: ReadonlySet<TipoLink> = new Set<TipoLink>(["ativar", "senha"]);
+export function semIndexar(tipo: TipoLink): boolean { return DE_CLIENTE.has(tipo) || PESSOAIS.has(tipo); }
 
 /** O que a RPC link_previa devolve (null = link inválido, vencido ou revogado). */
 export type DadosPrevia = {
@@ -30,24 +47,32 @@ export type DadosPrevia = {
   meses?: number | null;
 } | null;
 
-export type Tema = "creme" | "azul" | "verde" | "lilas";
-
 export type Previa = {
   titulo: string;
   descricao: string;
   arte: {
-    tema: Tema;
-    /** Nome no topo da arte (agência/criadora). Null = marca CRIA. */
+    /** Qual desenho de public/og (previa-temas.ts). */
+    imagem: NomeArte;
+    /** Nome no topo da arte (agência/criadora). Null = logo do Cria. */
     marca: string | null;
     logo: string | null;
-    /** Frase grande. A palavra `destaque` sai em azul. */
+    /** O que a imagem diz, por extenso (texto alternativo da prévia). */
     frase: string;
-    destaque: string | null;
+    /** Linha escrita na hora por cima da base: cliente, mês, contagem. */
     linha: string | null;
-    selo: string;
-    pilula: string;
   };
 };
+
+/** A arte pronta serve como está? (sem marca de quem enviou e sem linha
+ *  própria). Aí a prévia aponta direto pro PNG, sem passar pela função. */
+export function arteEstatica(p: Previa): boolean {
+  return !p.arte.marca && !p.arte.linha;
+}
+
+/** Frase da arte sem os asteriscos de acento. */
+function fraseDe(nome: NomeArte): string {
+  return `${ARTES[nome].frase.replace(/\*/g, "")}${/[?!.]$/.test(ARTES[nome].frase) ? "" : "."}`;
+}
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
   "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -109,16 +134,37 @@ function juntar(...partes: (string | null | undefined)[]): string | null {
 /** Primeira letra maiúscula (o nome do cliente abre a frase do título). */
 function cap(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
 
-const PILULA_CLIENTE = "Toque pra ver · feito no CRIA";
+/** Prévias fixas da marca: não dependem de banco. */
+const FIXAS: Partial<Record<TipoLink, { titulo: string; descricao: string; imagem: NomeArte }>> = {
+  signup: { titulo: "CRIA | Seu conteúdo inteiro, organizado. Numa aba só.",
+    descricao: "Ideia, planejar, produzir, aprovar e publicar num lugar só. 7 dias grátis.", imagem: "signup" },
+  login: { titulo: "Entrar no Cria", descricao: "Entre e continue de onde parou: ideias, calendário, aprovações e clientes.", imagem: "login" },
+  agencia: { titulo: "Cria pra social mídia | Seus clientes numa aba só",
+    descricao: "Aprovação por link, CRM, financeiro e captações. Conta grátis pra começar.", imagem: "agencia" },
+  ativar: { titulo: "Seu acesso ao Cria está pronto", descricao: "Toque pra ativar sua conta e entrar.", imagem: "ativar" },
+  senha: { titulo: "Crie sua senha nova no Cria", descricao: "Toque pra escolher uma senha nova e voltar a entrar.", imagem: "senha" },
+  kit: { titulo: "Mídia kit | feito no Cria", descricao: "Números, público e trabalhos num link só. Toque pra ver.", imagem: "kit" },
+};
+
+function fixa(tipo: TipoLink): Previa | null {
+  const f = FIXAS[tipo];
+  return f ? { titulo: f.titulo, descricao: f.descricao, arte: { imagem: f.imagem, marca: null, logo: null, frase: fraseDe(f.imagem), linha: null } } : null;
+}
 
 /** Prévia da marca CRIA: signup e qualquer link sem dado confiável. */
 export function previaGenerica(tipo: TipoLink | null = null): Previa {
-  if (tipo === "signup" || tipo === "indicacao" || tipo === null) {
+  if (tipo && FIXAS[tipo]) return fixa(tipo)!;
+  if (tipo === "contrato") {
+    // Contrato sem nome confiável (link antigo, cancelado ou banco fora):
+    // diz só o que o link é. Nunca valor, cláusula ou nome de quem assina.
+    return { titulo: "Você recebeu um contrato", descricao: "Leia com calma e aceite pelo celular. Feito no Cria.",
+      arte: { imagem: "contrato", marca: null, logo: null, frase: fraseDe("contrato"), linha: null } };
+  }
+  if (tipo === "indicacao" || tipo === null) {
     return {
       titulo: "CRIA | Seu conteúdo inteiro, organizado. Numa aba só.",
       descricao: "Ideia, planejar, produzir, aprovar e publicar num lugar só. 7 dias grátis.",
-      arte: { tema: "creme", marca: null, logo: null, frase: "Da ideia ao post.", destaque: "post.",
-        linha: "Seu conteúdo inteiro, numa aba só.", selo: "sem fórmula mágica", pilula: "7 dias grátis · criasocialclub.com.br" },
+      arte: { imagem: "cria", marca: null, logo: null, frase: fraseDe("cria"), linha: null },
     };
   }
   // Link de cliente que não deu pra ler (vencido, revogado ou fora do ar):
@@ -126,17 +172,19 @@ export function previaGenerica(tipo: TipoLink | null = null): Previa {
   return {
     titulo: "Cria Social Club",
     descricao: "Abra o link pra ver.",
-    arte: { tema: "creme", marca: null, logo: null, frase: "Da ideia ao post.", destaque: "post.",
-      linha: null, selo: "feito no CRIA", pilula: "criasocialclub.com.br" },
+    arte: { imagem: "link", marca: null, logo: null, frase: fraseDe("link"), linha: null },
   };
 }
 
+/** "de dezembro" vira "dezembro": na linha da arte o "de" sobra. */
+const semDe = (m: string | null) => (m ? m.replace(/^de /, "") : null);
+
 export function montarPrevia(tipo: TipoLink, d: DadosPrevia): Previa {
-  if (tipo === "signup") return previaGenerica("signup");
+  if (FIXAS[tipo]) return fixa(tipo)!;
 
   if (tipo === "indicacao") {
     const nome = encurtar(d?.indicador, 20);
-    if (!d || !nome) return previaGenerica("signup");
+    if (!d || !nome) return previaGenerica("indicacao");
     const pct = typeof d.desconto_pct === "number" && d.desconto_pct > 0 ? Math.round(d.desconto_pct) : null;
     const meses = typeof d.meses === "number" && d.meses > 0 ? Math.floor(d.meses) : null;
     const beneficio = pct
@@ -145,29 +193,38 @@ export function montarPrevia(tipo: TipoLink, d: DadosPrevia): Previa {
     return {
       titulo: `${nome} te convidou pro CRIA`,
       descricao: `Organize seu conteúdo da ideia ao post. 7 dias grátis${beneficio ? ` e ${beneficio} na assinatura` : ""}.`,
-      arte: { tema: "creme", marca: null, logo: null, frase: `${nome} te convidou pro CRIA.`, destaque: nome,
-        linha: beneficio ? `7 dias grátis + ${beneficio}` : "7 dias grátis pra testar",
-        selo: "convite", pilula: "Toque pra ver · criasocialclub.com.br" },
+      arte: { imagem: "indicacao", marca: null, logo: null, frase: `${nome} te convidou pro Cria.`,
+        linha: `${nome} te convidou · ${beneficio ? `7 dias grátis + ${beneficio}` : "7 dias grátis pra testar"}` },
     };
   }
 
   const conta = encurtar(d?.conta_nome, 28);
   if (!d || !conta) return previaGenerica(tipo);
+  const fim = conta.endsWith("…") ? "" : ".";
+
+  if (tipo === "contrato") {
+    // Só o nome de quem enviou, o mesmo que a página do contrato já mostra a
+    // quem tem o link. Valor, prazo, cláusula e nome de quem assina ficam fora.
+    return {
+      titulo: `${conta} te enviou um contrato`,
+      descricao: "Leia com calma e aceite pelo celular. Feito no Cria.",
+      arte: { imagem: "contrato", marca: null, logo: null, frase: `${conta} te enviou um contrato.`, linha: `Enviado por ${conta}${fim}` },
+    };
+  }
+
   const logo = typeof d.conta_logo === "string" && /^https:\/\//.test(d.conta_logo) ? d.conta_logo : null;
   const cliente = encurtar(d.cliente, 28);
-  const fim = conta.endsWith("…") ? "" : ".";
   const por = `Enviado por ${conta}${fim}`;
-  const base = { marca: conta, logo, pilula: PILULA_CLIENTE };
+  const base = { marca: conta, logo };
 
   switch (tipo) {
     case "aprovar": {
       const mes = textoDosMeses(mesesDoPeriodo(d.periodo_inicio, d.periodo_fim));
-      const destaque = mes ? mes.split(" ")[1] : "posts";
       return {
         titulo: `${cliente ? `${cliente}, seus` : "Seus"} posts ${mes ? `${mes} ` : ""}estão prontos`,
         descricao: `Veja, comente e aprove pelo celular. ${por}`,
-        arte: { ...base, tema: "creme", frase: `Seus posts ${mes ? `${mes} ` : ""}chegaram.`, destaque,
-          linha: juntar(cliente, contagemPosts(d.contagem)), selo: "pra você aprovar" },
+        arte: { ...base, imagem: "aprovar", frase: `Seus posts ${mes ? `${mes} ` : ""}chegaram.`,
+          linha: juntar(cliente, semDe(mes), contagemPosts(d.contagem)) },
       };
     }
     // Link próprio dos stories (Walter, 14/12/2026): o cliente já sabe pelo
@@ -178,24 +235,22 @@ export function montarPrevia(tipo: TipoLink, d: DadosPrevia): Previa {
       return {
         titulo: `${cliente ? `${cliente}, seus` : "Seus"} stories ${mes ? `${mes} ` : ""}estão prontos`,
         descricao: `Veja dia por dia, comente e aprove pelo celular. ${por}`,
-        arte: { ...base, tema: "lilas", frase: `Seus stories ${mes ? `${mes} ` : ""}chegaram.`, destaque: "stories",
-          linha: juntar(cliente, n ? `${n} ${n === 1 ? "story" : "stories"} esperando seu ok` : null), selo: "pra você aprovar" },
+        arte: { ...base, imagem: "stories", frase: `Seus stories ${mes ? `${mes} ` : ""}chegaram.`,
+          linha: juntar(cliente, semDe(mes), n ? `${n} ${n === 1 ? "story" : "stories"} esperando seu ok` : null) },
       };
     }
     case "materiais":
       return {
         titulo: `${cliente ? `${cliente}, seus` : "Seus"} materiais estão aqui`,
         descricao: `Fotos, vídeos e arquivos num lugar só. ${por}`,
-        arte: { ...base, tema: "verde", frase: "Seus materiais chegaram.", destaque: "materiais",
-          linha: cliente, selo: "pra você ver" },
+        arte: { ...base, imagem: "materiais", frase: "Seus materiais chegaram.", linha: cliente },
       };
     case "roteiros": {
       const m = mesDeData(d.mes);
       return {
         titulo: `${cliente ? `${cliente}, seus` : "Seus"} roteiros ${m ? `de ${m} ` : ""}chegaram`,
         descricao: `Leia, ajuste e aprove antes da gravação. ${por}`,
-        arte: { ...base, tema: "lilas", frase: `Seus roteiros ${m ? `de ${m} ` : ""}chegaram.`, destaque: m ?? "roteiros",
-          linha: cliente, selo: "pra você revisar" },
+        arte: { ...base, imagem: "roteiros", frase: `Seus roteiros ${m ? `de ${m} ` : ""}chegaram.`, linha: juntar(cliente, m) },
       };
     }
     case "cronograma": {
@@ -203,50 +258,66 @@ export function montarPrevia(tipo: TipoLink, d: DadosPrevia): Previa {
       return {
         titulo: `${cliente ? `${cliente}, seu` : "Seu"} cronograma ${m ? `de ${m} ` : ""}está pronto`,
         descricao: `Veja o que vai ao ar e comente por aqui. ${por}`,
-        arte: { ...base, tema: "creme", frase: `Seu cronograma ${m ? `de ${m} ` : ""}está pronto.`, destaque: m ?? "cronograma",
-          linha: cliente, selo: "pra você ver" },
+        arte: { ...base, imagem: "cronograma", frase: `Seu cronograma ${m ? `de ${m} ` : ""}está pronto.`, linha: juntar(cliente, m) },
       };
     }
     case "proposta":
       return {
         titulo: cliente ? `Proposta de collab pra ${cliente}` : "Sua proposta de collab chegou",
         descricao: `Veja as entregas e responda por aqui. Enviada por ${conta}${fim}`,
-        arte: { ...base, tema: "lilas", frase: "Sua proposta chegou.", destaque: "proposta",
-          linha: cliente, selo: "collab" },
+        arte: { ...base, imagem: "proposta", frase: "Sua proposta chegou.", linha: cliente },
       };
     case "agendar": {
       const m = mesDeData(d.mes);
       return {
         titulo: `${cliente ? `${cliente}, escolha` : "Escolha"} o dia da sua captação`,
         descricao: `${m ? `Datas livres de ${m}. ` : "Veja as datas livres. "}${por}`,
-        arte: { ...base, tema: "azul", frase: "Bora marcar a captação?", destaque: "captação?",
-          linha: juntar(cliente, m ? `datas livres de ${m}` : null), selo: "escolha o dia" },
+        arte: { ...base, imagem: "agendar", frase: "Bora marcar a captação?",
+          linha: juntar(cliente, m ? `datas livres de ${m}` : null) },
       };
     }
     case "cadastro":
       return {
         titulo: `${cliente ? `${cliente}, falta` : "Falta"} pouco: seu cadastro`,
         descricao: `Preencha seus dados pra gente começar. ${por}`,
-        arte: { ...base, tema: "verde", frase: "Falta pouco: seu cadastro.", destaque: "cadastro.",
-          linha: cliente, selo: "pra começar" },
+        arte: { ...base, imagem: "cadastro", frase: "Falta pouco: seu cadastro.", linha: cliente },
       };
     case "acessos":
       return {
         titulo: `${cliente ? `${cliente}, envie` : "Envie"} seus acessos com segurança`,
         descricao: `Sem mandar senha pelo WhatsApp. ${por}`,
-        arte: { ...base, tema: "azul", frase: "Envio seguro de acessos.", destaque: "seguro",
-          linha: cliente, selo: "seguro" },
+        arte: { ...base, imagem: "acessos", frase: "Envio seguro de acessos.", linha: cliente },
       };
     case "conectar":
       return {
         titulo: `${cliente ? `${cliente}, conecte` : "Conecte"} seu Instagram`,
         descricao: `Pra acompanhar os resultados do seu perfil. ${por}`,
-        arte: { ...base, tema: "lilas", frase: "Conecte seu Instagram.", destaque: "Instagram.",
-          linha: cliente, selo: "pra conectar" },
+        arte: { ...base, imagem: "conectar", frase: "Conecte seu Instagram.", linha: cliente },
       };
     default:
       return previaGenerica(tipo);
   }
+}
+
+/** Endereço da imagem da prévia. Arte que serve pronta: o PNG direto (mais
+ *  rápido e não depende de função). Com marca ou linha própria: api/og, que
+ *  desenha de novo a partir do tipo e do token (nunca de texto da URL). */
+export function imagemDaPrevia(origem: string, tipo: TipoLink, token: string | null, p: Previa, carimbo: string): string {
+  if (arteEstatica(p) || !token) return `${origem}${caminhoDaArte(p.arte.imagem)}`;
+  const q = new URLSearchParams({ t: tipo, k: token, v: carimbo });
+  return `${origem}/api/og?${q.toString()}`;
+}
+
+/** Qual RPC responde por cada tipo. Null = prévia fixa, sem banco. Todas são
+ *  `security definer` chamadas com a chave pública (anon): a rota de robô
+ *  nunca usa chave de serviço. */
+export function consultaDaPrevia(tipo: TipoLink, token: string | null): { rpc: string; args: Record<string, string> } | null {
+  if (!token || FIXAS[tipo]) return null;
+  if (tipo === "contrato") {
+    // O token do contrato tem 64 caracteres hex. Fora disso nem pergunta.
+    return /^[0-9a-f]{64}$/.test(token) ? { rpc: "contrato_previa", args: { _token: token } } : null;
+  }
+  return { rpc: "link_previa", args: { _tipo: tipo, _token: token } };
 }
 
 /** Robôs que montam prévia de link. Só eles recebem o HTML da prévia; gente
@@ -259,11 +330,24 @@ export function ehRoboDePrevia(ua: string | null | undefined): boolean {
   return !!ua && ROBOS.test(ua);
 }
 
-/** Qual link é: /aprovar/abc → {tipo:"aprovar", token:"abc"}. */
-export function lerRota(pathname: string): { tipo: TipoLink; token: string | null } | null {
+/** Qual link é: /aprovar/abc → {tipo:"aprovar", token:"abc"}. `busca` é a
+ *  parte depois do "?" (só decide ativação x troca de senha em /ativar). */
+export function lerRota(pathname: string, busca = ""): { tipo: TipoLink; token: string | null } | null {
   const p = pathname.replace(/\/+$/, "") || "/";
   if (p === "/signup") return { tipo: "signup", token: null };
-  const m = /^\/(aprovar|stories|materiais|roteiros|cronograma|proposta|agendar|cadastro|acessos|conectar|p)\/([^/?#]{4,200})$/.exec(p);
+  if (p === "/login" || p === "/entrar-google") return { tipo: "login", token: null };
+  // Antes de /cadastro/:token: "agencia" não é token de ficha de cliente.
+  if (p === "/cadastro/agencia") return { tipo: "agencia", token: null };
+  if (p === "/reset-password") return { tipo: "senha", token: null };
+  if (p === "/ativar") {
+    // O código de uso único (th) fica na URL e NÃO é lido nem repassado: o
+    // robô recebe a prévia fixa e o link continua valendo pra pessoa.
+    return { tipo: /(?:^|[?&])type=recovery(?:&|$)/.test(busca) ? "senha" : "ativar", token: null };
+  }
+  // Mídia kit público: /nome/kit e /nome/kit/versao. Prévia fixa, sem
+  // consultar o banco (não confirma nem nega que o endereço existe).
+  if (/^\/[a-z0-9][a-z0-9._-]{1,59}\/kit(?:\/[a-z0-9._-]{1,60})?$/i.test(p)) return { tipo: "kit", token: null };
+  const m = /^\/(aprovar|stories|materiais|roteiros|cronograma|proposta|agendar|cadastro|acessos|conectar|contrato|p)\/([^/?#]{4,200})$/.exec(p);
   if (!m) return null;
   let token = m[2];
   try { token = decodeURIComponent(token); } catch { return null; }

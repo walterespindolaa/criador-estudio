@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
   mesesDoPeriodo, textoDosMeses, mesDeData, encurtar, montarPrevia, ehRoboDePrevia, lerRota, escaparHtml,
+  arteEstatica, imagemDaPrevia, consultaDaPrevia, semIndexar, previaGenerica, type TipoLink,
 } from "./previa-link";
+import { ARTES, VERSAO_ARTE, tintaDoFundo, PALETA, type NomeArte } from "./previa-temas";
+import { existsSync, statSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const conta = { conta_nome: "Kollab", conta_logo: null, cliente: "Marhaban" };
 
@@ -31,7 +35,8 @@ describe("textos", () => {
     const p = montarPrevia("aprovar", { ...conta, periodo_inicio: "2026-12-01", periodo_fim: "2026-12-31", contagem: 12 });
     expect(p.titulo).toBe("Marhaban, seus posts de dezembro estão prontos");
     expect(p.arte.frase).toBe("Seus posts de dezembro chegaram.");
-    expect(p.arte.linha).toBe("Marhaban · 12 posts esperando seu ok");
+    expect(p.arte.linha).toBe("Marhaban · dezembro · 12 posts esperando seu ok");
+    expect(p.arte.imagem).toBe("aprovar");
     expect(p.arte.marca).toBe("Kollab");
     expect(p.descricao).toContain("Enviado por Kollab.");
   });
@@ -49,6 +54,7 @@ describe("textos", () => {
     const p = montarPrevia("agendar", { ...conta, cliente: null, mes: "2026-11-04" });
     expect(p.titulo).toBe("Escolha o dia da sua captação");
     expect(p.arte.linha).toBe("datas livres de novembro");
+    expect(p.arte.imagem).toBe("agendar");
   });
   it("nome longo é encurtado", () => {
     const longo = "Agência Muito Comprida de Marketing Digital Ltda";
@@ -73,16 +79,17 @@ describe("textos", () => {
     expect(montarPrevia("signup", null).descricao).toContain("7 dias grátis");
     const i = montarPrevia("indicacao", { indicador: "Gabriela", desconto_pct: 15, meses: 3 });
     expect(i.titulo).toBe("Gabriela te convidou pro CRIA");
-    expect(i.arte.linha).toBe("7 dias grátis + 15% off por 3 meses");
-    expect(montarPrevia("indicacao", { indicador: "Ana", desconto_pct: 10, meses: 1 }).arte.linha).toBe("7 dias grátis + 10% off no 1º mês");
-    expect(montarPrevia("indicacao", { indicador: "Ana", desconto_pct: null, meses: null }).arte.linha).toBe("7 dias grátis pra testar");
+    expect(i.arte.linha).toBe("Gabriela te convidou · 7 dias grátis + 15% off por 3 meses");
+    expect(montarPrevia("indicacao", { indicador: "Ana", desconto_pct: 10, meses: 1 }).arte.linha).toBe("Ana te convidou · 7 dias grátis + 10% off no 1º mês");
+    expect(montarPrevia("indicacao", { indicador: "Ana", desconto_pct: null, meses: null }).arte.linha).toBe("Ana te convidou · 7 dias grátis pra testar");
     expect(montarPrevia("indicacao", null).titulo).toContain("CRIA |");
   });
   it("nenhum texto tem travessão", () => {
-    const tipos = ["aprovar", "materiais", "roteiros", "cronograma", "proposta", "agendar", "cadastro", "acessos", "conectar", "signup"] as const;
+    const tipos = ["aprovar", "stories", "materiais", "roteiros", "cronograma", "proposta", "agendar", "cadastro", "acessos", "conectar", "signup",
+      "contrato", "login", "agencia", "ativar", "senha", "kit"] as const;
     for (const t of tipos) {
       const p = montarPrevia(t, { ...conta, mes: "2026-11-01", periodo_inicio: "2026-11-01", periodo_fim: "2026-11-30", contagem: 2 });
-      expect(JSON.stringify(p)).not.toMatch(/[—–]/);
+      expect(JSON.stringify(p)).not.toMatch(/[\u2014\u2013]/);
     }
   });
 });
@@ -124,8 +131,106 @@ describe("robôs e rotas", () => {
   it("stories têm prévia própria, sem falar de posts", () => {
     const p = montarPrevia("stories", { conta_nome: "Gabriela", cliente: "Padaria", periodo_inicio: "2026-12-14", periodo_fim: "2026-12-20", contagem: 1 });
     expect(p.titulo).toBe("Padaria, seus stories de dezembro estão prontos");
-    expect(p.arte.linha).toBe("Padaria · 1 story esperando seu ok");
+    expect(p.arte.linha).toBe("Padaria · dezembro · 1 story esperando seu ok");
     expect(JSON.stringify(p)).not.toMatch(/post/i);
   });
   it("escapa HTML", () => expect(escaparHtml(`<b a="1">'&`)).toBe("&lt;b a=&quot;1&quot;&gt;&#39;&amp;"));
+});
+
+/* Walter, 30/12/2026: contrato, login, cadastro de agência, ativação, senha
+   e mídia kit ganharam prévia; a arte de cada link é um PNG de public/og. */
+describe("links novos e artes", () => {
+  const TOKEN = "a".repeat(64);
+  it("rotas novas", () => {
+    expect(lerRota("/login")).toEqual({ tipo: "login", token: null });
+    expect(lerRota("/entrar-google")).toEqual({ tipo: "login", token: null });
+    expect(lerRota("/cadastro/agencia")).toEqual({ tipo: "agencia", token: null });
+    expect(lerRota("/cadastro/abc123")).toEqual({ tipo: "cadastro", token: "abc123" });
+    expect(lerRota("/reset-password")).toEqual({ tipo: "senha", token: null });
+    expect(lerRota("/ativar", "?th=abc&type=invite&to=%2Fapp")).toEqual({ tipo: "ativar", token: null });
+    expect(lerRota("/ativar", "?th=abc&type=recovery&to=%2Freset-password")).toEqual({ tipo: "senha", token: null });
+    expect(lerRota(`/contrato/${TOKEN}`)).toEqual({ tipo: "contrato", token: TOKEN });
+    expect(lerRota("/gabriela/kit")).toEqual({ tipo: "kit", token: null });
+    expect(lerRota("/gabriela/kit/marcas")).toEqual({ tipo: "kit", token: null });
+    expect(lerRota("/gabriela/kit/a/b")).toBeNull();
+    expect(lerRota("/gabriela")).toBeNull(); // bio: quem responde é previa-bio
+  });
+  it("o código de uso único do /ativar nunca vira token nem consulta", () => {
+    const r = lerRota("/ativar", "?th=SEGREDO&type=invite")!;
+    expect(JSON.stringify(r)).not.toContain("SEGREDO");
+    expect(consultaDaPrevia(r.tipo, r.token)).toBeNull();
+    const p = montarPrevia(r.tipo, null);
+    expect(imagemDaPrevia("https://x.test", r.tipo, r.token, p, "v")).toBe(`https://x.test/og/ativar.png?v=${VERSAO_ARTE}`);
+  });
+  it("contrato: só o nome de quem enviou, nunca valor nem quem assina", () => {
+    const p = montarPrevia("contrato", { conta_nome: "Estúdio Aurora", cliente: "João da Silva", contagem: 350000 });
+    expect(p.titulo).toBe("Estúdio Aurora te enviou um contrato");
+    expect(p.arte.linha).toBe("Enviado por Estúdio Aurora.");
+    expect(p.arte.marca).toBeNull();
+    expect(JSON.stringify(p)).not.toMatch(/João|350000|R\$/);
+    const semDado = montarPrevia("contrato", null);
+    expect(semDado.titulo).toBe("Você recebeu um contrato");
+    expect(arteEstatica(semDado)).toBe(true);
+    expect(semDado.descricao).not.toContain("grátis");
+  });
+  it("contrato só consulta o banco com token de 64 hex", () => {
+    expect(consultaDaPrevia("contrato", TOKEN)).toEqual({ rpc: "contrato_previa", args: { _token: TOKEN } });
+    expect(consultaDaPrevia("contrato", "abc123")).toBeNull();
+    expect(consultaDaPrevia("contrato", `${"a".repeat(63)}'`)).toBeNull();
+    expect(consultaDaPrevia("aprovar", "abc123")).toEqual({ rpc: "link_previa", args: { _tipo: "aprovar", _token: "abc123" } });
+    for (const t of ["login", "signup", "agencia", "ativar", "senha", "kit"] as const) expect(consultaDaPrevia(t, "abc123")).toBeNull();
+  });
+  it("prévia fixa aponta pro PNG; com marca ou linha, pra função", () => {
+    const fixa = montarPrevia("login", null);
+    expect(imagemDaPrevia("https://x.test", "login", null, fixa, "v1")).toBe(`https://x.test/og/login.png?v=${VERSAO_ARTE}`);
+    const din = montarPrevia("aprovar", { ...conta, contagem: 2 });
+    expect(imagemDaPrevia("https://x.test", "aprovar", "tok123", din, "v1")).toBe("https://x.test/api/og?t=aprovar&k=tok123&v=v1");
+    // link de cliente inválido: arte genérica, sem "seus posts chegaram"
+    const invalido = montarPrevia("aprovar", null);
+    expect(invalido.arte.imagem).toBe("link");
+    expect(imagemDaPrevia("https://x.test", "aprovar", "tok123", invalido, "v1")).toBe(`https://x.test/og/link.png?v=${VERSAO_ARTE}`);
+  });
+  it("link de cliente, convite e senha ficam fora de buscador", () => {
+    for (const t of ["aprovar", "contrato", "acessos", "ativar", "senha"] as const) expect(semIndexar(t)).toBe(true);
+    for (const t of ["signup", "login", "agencia", "indicacao", "kit"] as const) expect(semIndexar(t)).toBe(false);
+  });
+  it("toda prévia usa uma arte que existe em public/og, abaixo de 300 KB e em 1200x630", () => {
+    const raiz = join(__dirname, "..", "..", "public", "og");
+    const tipos: TipoLink[] = ["aprovar", "stories", "materiais", "roteiros", "cronograma", "proposta", "agendar", "cadastro",
+      "acessos", "conectar", "signup", "indicacao", "contrato", "login", "agencia", "ativar", "senha", "kit"];
+    const usadas = new Set<NomeArte>(["cria"]);
+    for (const t of tipos) {
+      usadas.add(previaGenerica(t).arte.imagem);
+      usadas.add(montarPrevia(t, { ...conta, indicador: "Ana", mes: "2026-11-01" }).arte.imagem);
+    }
+    const conferir = (arq: string) => {
+      expect(existsSync(arq), arq).toBe(true);
+      expect(statSync(arq).size, arq).toBeLessThan(300 * 1024);
+      const b = readFileSync(arq);
+      expect([b.readUInt32BE(16), b.readUInt32BE(20)], arq).toEqual([1200, 630]); // cabeçalho IHDR do PNG
+    };
+    for (const nome of usadas) {
+      const a = ARTES[nome];
+      // Arte de link de cliente só existe como base (o topo é de quem enviou).
+      if (!("marcaDeQuemEnvia" in a && a.marcaDeQuemEnvia)) conferir(join(raiz, `${nome}.png`));
+      if ("comBase" in a && a.comBase) conferir(join(raiz, "base", `${nome}.png`));
+    }
+    // Arte genérica nunca depende de base: é o que sobra quando tudo falha.
+    for (const t of tipos) {
+      const g = ARTES[previaGenerica(t).arte.imagem];
+      expect("marcaDeQuemEnvia" in g && g.marcaDeQuemEnvia).toBeFalsy();
+    }
+  });
+  it("o index.html aponta pra arte da marca na versão atual", () => {
+    const html = readFileSync(join(__dirname, "..", "..", "index.html"), "utf8");
+    expect(html).toContain(`https://app.criasocialclub.com.br/og/cria.png?v=${VERSAO_ARTE}`);
+    expect(html).toContain('og:image:width" content="1200"');
+  });
+  it("identidade: laranja no creme e no amarelo, branca nas cores; nenhum texto com travessão", () => {
+    expect(tintaDoFundo("creme").logo).toBe("laranja");
+    expect(tintaDoFundo("amarelo").logo).toBe("laranja");
+    for (const f of ["laranja", "rosa", "azul", "verde"] as const) expect(tintaDoFundo(f).logo).toBe("branco");
+    expect(PALETA.laranja).toBe("#EA4918");
+    expect(JSON.stringify(ARTES)).not.toMatch(/[\u2014\u2013]/);
+  });
 });

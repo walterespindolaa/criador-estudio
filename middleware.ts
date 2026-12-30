@@ -12,8 +12,14 @@
    Os textos saem de src/lib/previa-link.ts (testado) com os dados da RPC
    link_previa, lidos NA HORA: mês do período do link, nome da conta dona do
    link. Banco fora ou link inválido: prévia genérica, nunca erro.
+
+   Walter, 30/12/2026 ("melhore as imagens quando enviar o link do cria no
+   whatsapp... o contrato, link de parceria, link de login, link do site"):
+   entraram contrato, login, cadastro de agência, ativação de acesso, troca de
+   senha e mídia kit. Prévia que não muda de link pra link aponta direto pro
+   PNG de public/og, sem banco e sem função de imagem.
    ═══════════════════════════════════════════════════════════════════════════ */
-import { ehRoboDePrevia, lerRota, montarPrevia, escaparHtml, type DadosPrevia, type TipoLink } from "./src/lib/previa-link";
+import { ehRoboDePrevia, lerRota, montarPrevia, escaparHtml, consultaDaPrevia, imagemDaPrevia, semIndexar, type DadosPrevia, type TipoLink } from "./src/lib/previa-link";
 import { SUPABASE_URL_PUBLICA, SUPABASE_ANON_PUBLICA } from "./src/lib/supabase-publico";
 import { lerRotaBio, montarPreviaBio, type DadosBio } from "./src/lib/previa-bio";
 
@@ -22,20 +28,24 @@ export const config = {
     "/aprovar/:token", "/stories/:token", "/materiais/:token", "/roteiros/:token", "/cronograma/:token",
     "/proposta/:token", "/agendar/:token", "/cadastro/:token", "/acessos/:token",
     "/conectar/:token", "/p/:codigo", "/signup",
+    // Walter, 30/12/2026: contrato e mídia kit. Login, ativar e trocar senha
+    // têm um trecho só e já entram pelo "/:slug" aqui de baixo.
+    "/contrato/:token", "/:slug/kit", "/:slug/kit/:versao",
     // Link na bio (Walter, 21/10): criaclub.bio/nome e /bio/nome.
     "/bio/:slug", "/:slug",
   ],
 };
 
 async function buscarDados(tipo: TipoLink, token: string | null): Promise<DadosPrevia> {
-  if (!token || tipo === "signup") return null;
+  const c = consultaDaPrevia(tipo, token);
+  if (!c) return null; // prévia fixa: nem encosta no banco
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 2500);
   try {
-    const r = await fetch(`${SUPABASE_URL_PUBLICA}/rest/v1/rpc/link_previa`, {
+    const r = await fetch(`${SUPABASE_URL_PUBLICA}/rest/v1/rpc/${c.rpc}`, {
       method: "POST", signal: ctrl.signal,
       headers: { apikey: SUPABASE_ANON_PUBLICA, Authorization: `Bearer ${SUPABASE_ANON_PUBLICA}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ _tipo: tipo, _token: token }),
+      body: JSON.stringify(c.args),
     });
     if (!r.ok) return null;
     return (await r.json()) as DadosPrevia;
@@ -103,7 +113,7 @@ async function previaDaBio(url: URL, slug: string): Promise<Response | undefined
 export default async function middleware(req: Request): Promise<Response | undefined> {
   if (!ehRoboDePrevia(req.headers.get("user-agent"))) return undefined; // gente: segue pro app
   const url = new URL(req.url);
-  const rota = lerRota(url.pathname);
+  const rota = lerRota(url.pathname, url.search);
   if (!rota) {
     const slug = lerRotaBio(url.pathname);
     return slug ? previaDaBio(url, slug) : undefined;
@@ -111,13 +121,10 @@ export default async function middleware(req: Request): Promise<Response | undef
 
   const dados = await buscarDados(rota.tipo, rota.token);
   const p = montarPrevia(rota.tipo, dados);
-  const params = new URLSearchParams({ t: rota.tipo });
-  if (rota.token) params.set("k", rota.token);
-  params.set("v", versao(JSON.stringify(dados ?? {})));
-  const imagem = `${url.origin}/api/og?${params.toString()}`;
+  const imagem = imagemDaPrevia(url.origin, rota.tipo, rota.token, p, versao(JSON.stringify(dados ?? {})));
   const pagina = `${url.origin}${url.pathname}`;
   const e = escaparHtml;
-  const ehDeCliente = rota.tipo !== "signup" && rota.tipo !== "indicacao";
+  const ehDeCliente = semIndexar(rota.tipo);
 
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <title>${e(p.titulo)}</title>
