@@ -3,10 +3,14 @@
    Walter, 29/12/2026: o texto deste modelo morava dentro do componente do PDF
    (ContractPdfTemplate), montado em JSX. Não dava pra mandar por link nem
    carimbar. Aqui ele vira lista de cláusulas, igual aos modelos do prestador,
-   e o mesmo motor (contratoModelos.ts) serve aos dois. O texto das cláusulas é
-   o que já estava em uso: só mudou de lugar. */
+   e o mesmo motor (contratoModelos.ts) serve aos dois.
+
+   Walter, 30/12/2026: "revisar os modelos de contrato". O conteúdo das
+   cláusulas foi revisto (ver o comentário de clausulasSocialMedia). É MODELO
+   DE APOIO: não substitui advogado. */
 import type { ContractCompany } from "@/hooks/useModules";
 import { dataPorExtenso, reaisDoContrato, type ClausulaContrato, type DocumentoContrato } from "@/lib/contratoModelos";
+import { TEXTO_ACEITE_ELETRONICO, textoForo } from "@/lib/contratoPrestador";
 
 export type ContractData = {
   company: ContractCompany;
@@ -14,6 +18,8 @@ export type ContractData = {
   ctName: string; ctDoc: string; ctAddress: string; ctCep: string; ctCity: string; ctUf: string;
   postsPerMonth: number; carrosseis: number; videos: number;
   recHours: number; reelsEdit: boolean; meetings: number; report: boolean; supportHours: string;
+  /** Rodadas de ajuste incluídas em cada conteúdo. Sem valor, 2. */
+  revisionRounds?: number;
   /** Valor mensal em reais. Era texto solto ("1500" ou "1.500,00"): o PDF saía
    *  "R$ 1500" e o que ia pro CRM virava zero quando tinha ponto ou vírgula. */
   value: number | null;
@@ -26,101 +32,191 @@ export type ContractData = {
   witness1: string; witness2: string;
 };
 
-export const MODELO_SOCIAL_MEDIA = "social_media_v1";
+/* v2 desde a revisão de 30/12/2026 (Walter: "revisar os modelos de contrato").
+   Contrato já enviado ou aceito guarda o próprio texto: nada muda neles. */
+export const MODELO_SOCIAL_MEDIA = "social_media_v2";
 
-const L = (s: string | null | undefined, vazio = "____") => (s ?? "").trim() || vazio;
+const limpo = (s: string | null | undefined) => (s ?? "").trim();
+const L = (s: string | null | undefined, vazio = "____") => limpo(s) || vazio;
+const semPontoFinal = (s: string | null | undefined) => limpo(s).replace(/[\s.;,:]+$/, "");
+const inteiro = (n: number | null | undefined) => (Number.isFinite(Number(n)) ? Math.max(0, Math.floor(Number(n))) : 0);
+const plural = (n: number, um: string, varios: string) => `${String(n).replace(".", ",")} ${n === 1 ? um : varios}`;
 
-/** Qualificação da CONTRATADA (a social mídia), a partir de "Dados da minha empresa". */
+/** "na Rua X, CEP 0, Cidade/UF" ou "em Cidade/UF". Sem nada preenchido, vazio:
+ *  qualificação com buraco ("com sede na ____, ____/__") só sujava o contrato. */
+function onde(endereco?: string | null, cep?: string | null, cidade?: string | null, uf?: string | null): string {
+  const rua = semPontoFinal(endereco);
+  const local = [limpo(cidade), limpo(uf).toUpperCase()].filter(Boolean).join("/");
+  const partes = [rua, limpo(cep) && `CEP ${limpo(cep)}`, local].filter(Boolean);
+  if (!partes.length) return "";
+  return `${rua ? "na" : "em"} ${partes.join(", ")}`;
+}
+
+/** Qualificação do CONTRATADO (a social mídia), a partir de "Dados da minha empresa". */
 export function qualificacaoDaContratada(c: ContractCompany): string {
   const pj = (c.personType ?? "pj") === "pj";
-  const sede = `${L(c.address)}${c.cep ? `, CEP ${c.cep}` : ""}, ${L(c.city)}/${L(c.uf, "__")}`;
-  if (!pj) return `residente e domiciliado(a) na ${sede}`;
-  return `pessoa jurídica de direito privado, com sede na ${sede}, neste ato representada por ${L(c.repName)}`
-    + `${c.repNationality ? `, ${c.repNationality}` : ""}${c.repProfession ? `, ${c.repProfession}` : ""}`
-    + `${c.repRg ? `, portador(a) da cédula de identidade nº ${c.repRg}` : ""}${c.repCpf ? `, inscrito(a) no CPF sob nº ${c.repCpf}` : ""}`;
+  const sede = onde(c.address, c.cep, c.city, c.uf);
+  if (!pj) return sede ? `residente e domiciliado(a) ${sede}` : "";
+  const rep = limpo(c.repName);
+  return [
+    "pessoa jurídica de direito privado",
+    sede && `com sede ${sede}`,
+    rep && `neste ato representada por ${rep}`
+      + `${c.repNationality ? `, ${c.repNationality}` : ""}${c.repProfession ? `, ${c.repProfession}` : ""}`
+      + `${c.repRg ? `, portador(a) da cédula de identidade nº ${c.repRg}` : ""}${c.repCpf ? `, inscrito(a) no CPF sob nº ${c.repCpf}` : ""}`,
+  ].filter(Boolean).join(", ");
 }
 
 export function qualificacaoDoContratante(d: ContractData): string {
-  return `com sede na ${L(d.ctAddress)}${d.ctCep ? `, CEP ${d.ctCep}` : ""}, ${L(d.ctCity)}/${L(d.ctUf, "__")}`;
+  // "com endereço" serve a empresa e a pessoa física (o cliente pode ser os dois).
+  const sede = onde(d.ctAddress, d.ctCep, d.ctCity, d.ctUf);
+  return sede ? `com endereço ${sede}` : "";
 }
 
 /** Letras a), b), c)... na ordem, pulando os itens desligados. */
-function itens(linhas: (string | false | null)[]): string {
+function itens(linhas: (string | false | null | 0 | "")[]): string {
   return linhas.filter((l): l is string => !!l)
     .map((l, i) => `${String.fromCharCode(97 + i)}) ${l}`).join("\n");
 }
 
+/* Walter, 30/12/2026: revisão cláusula por cláusula. O que mudou e por quê:
+   - As partes são chamadas como no cabeçalho do documento (CONTRATANTE e
+     CONTRATADO). O texto antigo dizia "a CONTRATADA", que não existe lá.
+   - Quantidade zerada some da lista (antes saía "0 horas de gravações" e
+     "Até 0 reuniões"), e singular e plural concordam com o número.
+   - O objeto ficou mensurável: saiu o "esses números podem variar".
+   - Entraram aprovação como condição pra publicar, rodadas de ajuste, acesso
+     às contas sem senha compartilhada, resultado não garantido, verba de
+     anúncio paga direto à plataforma, reajuste anual, direitos autorais com
+     licença de uso (Lei 9.610/1998), LGPD com papéis, autonomia e força maior.
+   - A multa de rescisão antecipada vale pros dois lados e é proporcional ao
+     que faltava. Só de um lado, a cláusula é o tipo de coisa que juiz derruba.
+   - Correção pelo IPCA no lugar do IGP-M, que oscila demais.
+   - Foro sem "renúncia a qualquer outro" e com ressalva do consumidor. */
 export function clausulasSocialMedia(d: ContractData, opcoes?: { aceiteEletronico?: boolean }): ClausulaContrato[] {
   const rede = L(d.socialNetwork, "Instagram");
-  const valor = `${d.value != null && d.value > 0 ? reaisDoContrato(Math.round(d.value * 100)) : "R$ ____"}${d.valueExtenso.trim() ? ` (${d.valueExtenso.trim()})` : ""}`;
+  const valor = `${d.value != null && d.value > 0 ? reaisDoContrato(Math.round(d.value * 100)) : "R$ ____"}${limpo(d.valueExtenso) ? ` (${limpo(d.valueExtenso)})` : ""}`;
   const inicio = dataPorExtenso(d.startDate) || "____ de __________ de ____";
+  const posts = inteiro(d.postsPerMonth), carrosseis = inteiro(d.carrosseis), videos = inteiro(d.videos);
+  const horas = Number(d.recHours) > 0 ? Number(d.recHours) : 0;
+  const reunioes = inteiro(d.meetings);
+  const rodadas = inteiro(d.revisionRounds ?? 2);
+  const dia = inteiro(d.dueDay) >= 1 && inteiro(d.dueDay) <= 31 ? String(inteiro(d.dueDay)) : "____";
+  const multa = Math.min(100, Math.max(0, Number(d.multaPct) || 0));
+  const formatos = [
+    carrosseis > 0 && plural(carrosseis, "carrossel", "carrosséis"),
+    videos > 0 && plural(videos, "vídeo", "vídeos"),
+  ].filter(Boolean).join(" e ");
+  const representante = [limpo(d.repName), limpo(d.repRole), limpo(d.repEmail) && `e-mail ${limpo(d.repEmail)}`, limpo(d.repPhone) && `telefone ${limpo(d.repPhone)}`]
+    .filter(Boolean).join(", ");
+
   const lista: ClausulaContrato[] = [
     {
       titulo: "Objeto",
-      texto: `O presente instrumento tem como objeto a prestação de serviços digitais, no formato on-line, para gerenciamento da rede social “${rede}”, abrangendo a criação da estratégia, monitoramento, gerenciamento e publicação de postagens.`,
+      texto: `Este contrato trata da prestação de serviços de gestão da rede social “${rede}” do CONTRATANTE, feita à distância: estratégia, planejamento, criação, publicação e acompanhamento de conteúdo, nos limites da cláusula 2.`,
     },
     {
-      titulo: "Da Prestação dos Serviços",
-      texto: `A gestão da rede social “${rede}” abrangerá os seguintes serviços:\n` + itens([
-        "Estratégia de conteúdo, envolvendo planejamento estratégico, posicionamento, objetivos e linha editorial;",
-        `Execução de ${d.postsPerMonth} publicações mensais (a depender da estratégia do mês, esses números podem variar), distribuídas em ${d.carrosseis} carrosséis e ${d.videos} vídeos;`,
-        `${d.recHours} horas de gravações mensais;`,
-        d.reelsEdit && "Edição de reels;",
-        `Até ${d.meetings} reuniões mensais;`,
-        d.report && "Envio de relatório de métricas ao final de cada mês;",
-        `Atendimento via WhatsApp ${L(d.supportHours, "das 9h às 19h, de segunda a sexta-feira")}.`,
-      ]) + "\nTodas as publicações deverão ser, previamente, avaliadas e aprovadas pela CONTRATANTE.",
+      titulo: "Serviços incluídos",
+      texto: `A gestão da rede social “${rede}” inclui:\n` + itens([
+        "Estratégia de conteúdo: planejamento, posicionamento, objetivos e linha editorial;",
+        `${posts > 0 ? plural(posts, "publicação", "publicações") : "____ publicações"} por mês${formatos ? `, sendo ${formatos}` : ""}. A divisão entre formatos pode mudar de um mês para o outro por acordo entre as partes, mantido o total;`,
+        horas > 0 && `${plural(horas, "hora", "horas")} de gravação por mês, em data combinada com antecedência;`,
+        d.reelsEdit && "Edição dos vídeos curtos (reels);",
+        reunioes > 0 && `Até ${plural(reunioes, "reunião", "reuniões")} por mês;`,
+        d.report && "Relatório de métricas enviado ao fim de cada mês;",
+        `Atendimento por WhatsApp, ${semPontoFinal(d.supportHours) || "das 9h às 19h, de segunda a sexta-feira"}.`,
+      ]) + "\nO que não está nesta lista (por exemplo: gestão de anúncios pagos, cobertura de eventos, identidade visual e site) não faz parte deste contrato e, se for pedido, é orçado antes de ser feito.",
     },
     {
-      titulo: "Planejamento de Conteúdo",
+      titulo: "Aprovação e publicação",
       texto: itens([
-        "A CONTRATANTE é livre para sugerir conteúdo informativo de suas páginas, sendo integralmente responsável pelos efeitos dessas informações, respondendo civil e criminalmente por atos contrários à lei, propaganda enganosa, atos obscenos e violação de direitos autorais.",
-        "A CONTRATADA fica autorizada a utilizar o conteúdo produzido nas plataformas e formatos disponibilizados.",
-        "A CONTRATADA enviará as publicações até três dias antes da data de postagem, para aprovação da CONTRATANTE.",
-        "Alterações poderão ser solicitadas via WhatsApp; o prazo de conclusão será ajustado de comum acordo conforme a complexidade da demanda.",
-        "O prazo para início das postagens é de 15 dias úteis a contar da reunião de briefing, período em que serão entregues a estratégia, o posicionamento e o cronograma para aprovação.",
+        "O CONTRATADO envia cada conteúdo para aprovação pelo menos 3 dias antes da data de publicação, pelo link de aprovação ou por mensagem.",
+        "O CONTRATANTE responde em até 2 dias úteis. Nada é publicado sem a aprovação dele. Conteúdo sem resposta a tempo tem a publicação remarcada, sem que isso conte como atraso do CONTRATADO.",
+        rodadas > 0
+          ? `Cada conteúdo inclui ${plural(rodadas, "rodada", "rodadas")} de ajuste, com todos os pedidos reunidos de uma vez. Ajuste além disso, ou mudança de direção depois de aprovado o planejamento, é orçado antes de ser feito.`
+          : "Ajuste em conteúdo já entregue, ou mudança de direção depois de aprovado o planejamento, é orçado antes de ser feito.",
+        "Publicação que deixar de sair por falta de material, de informação ou de aprovação do CONTRATANTE não acumula para o mês seguinte nem gera desconto, salvo acordo entre as partes.",
+        "As publicações começam em até 15 dias úteis depois da reunião de briefing. Nesse período o CONTRATADO entrega a estratégia, o posicionamento e o calendário para aprovação.",
       ]),
     },
     {
-      titulo: "Preços e Pagamentos",
-      texto: `Pelos serviços prestados, a CONTRATANTE pagará à CONTRATADA a importância de ${valor}, com vencimento no dia ${d.dueDay} de cada mês.\nParágrafo primeiro: o atraso implicará multa moratória de 2% sobre o valor devido, juros de mora de 1% ao mês (pro rata die) e correção pelo IGPM/FGV até o efetivo pagamento.\nParágrafo segundo: não havendo provimento dos requisitos ou pagamento, os trabalhos serão suspensos e retomados após a regularização, acrescido das multas e perdas e danos, se houver.`,
+      titulo: "Responsabilidades e acessos",
+      texto: itens([
+        "O CONTRATANTE fornece a tempo as informações, fotos, vídeos e acessos necessários, e garante que tem direito sobre o que envia (marca, textos, imagens, músicas, depoimentos e imagem de pessoas).",
+        "O CONTRATANTE responde pelas informações que fornece e pelo conteúdo que aprova, inclusive preços, promoções, promessas sobre produto ou serviço e as regras de publicidade da sua profissão ou do seu setor.",
+        "O CONTRATADO responde pelo que cria: não copia obra de terceiros e usa imagens, fontes e músicas com licença.",
+        horas > 0 && "Nas gravações, a autorização de uso de imagem e de voz de quem aparece (equipe, clientes e terceiros) é obtida pelo CONTRATANTE, por escrito.",
+        "O acesso às contas é dado por convite ou função da própria plataforma, sem compartilhar senha sempre que ela permitir. Se a senha for necessária, o CONTRATADO a guarda em sigilo e o CONTRATANTE a troca ao fim do contrato. As contas, o nome de usuário, os seguidores e os dados da conta são do CONTRATANTE.",
+        "O CONTRATADO não garante resultado de alcance, seguidores, engajamento ou vendas, que dependem das plataformas e de fatores fora do seu controle. A obrigação dele é entregar o que está na cláusula 2, com qualidade e no prazo.",
+        "Verba de anúncio e de impulsionamento não faz parte do valor deste contrato. Quando houver, é paga pelo CONTRATANTE direto à plataforma.",
+        "O CONTRATADO não responde por bloqueio, queda, mudança de regra ou de algoritmo das plataformas, nem por invasão de conta que não tenha causado.",
+      ]),
     },
     {
-      titulo: "Prazo",
-      texto: `O prazo de vigência será de ${L(d.termText)} a contar de ${inicio}${d.autoRenew ? ", podendo ser renovado, de forma automática, por iguais e sucessivos períodos." : ", sem renovação automática."}`,
+      titulo: "Valor e pagamento",
+      texto: `Pelos serviços, o CONTRATANTE paga ao CONTRATADO ${valor} por mês, com vencimento no dia ${dia} de cada mês.`
+        + "\nO atraso gera multa de 2% sobre o valor devido, juros de 1% ao mês, contados por dia, e correção pelo IPCA até o pagamento."
+        + "\nCom mais de 10 dias de atraso, o CONTRATADO pode suspender os serviços, depois de avisar por escrito, e os retoma quando o pagamento for regularizado."
+        + "\nA cada 12 meses de contrato, o valor é reajustado pela variação do IPCA acumulada no período, ou pelo índice que o substituir."
+        + "\nCada parte paga os próprios tributos, e o CONTRATADO emite nota fiscal quando a lei exigir ou quando isso for combinado.",
+    },
+    {
+      titulo: "Prazo e renovação",
+      texto: `Este contrato vale por ${L(d.termText)} a contar de ${inicio}.`
+        + (d.autoRenew
+          ? " Ao fim desse prazo, é renovado automaticamente por períodos iguais, a não ser que uma das partes avise por escrito, com 30 dias de antecedência, que não quer renovar."
+          : " Ao fim desse prazo ele termina, e a continuidade depende de novo contrato."),
     },
     {
       titulo: "Rescisão",
-      texto: `Caso a CONTRATANTE opte por rescindir o contrato antes do término do prazo, sem justa causa, pagará à CONTRATADA multa compensatória equivalente a ${d.multaPct}% do valor total dos serviços restantes até o final do contrato.\nParágrafo primeiro: a multa não será devida em caso de rescisão por descumprimento contratual comprovado da CONTRATADA.\nParágrafo segundo: após o prazo e em caso de renovação, qualquer das partes poderá rescindir mediante comunicação escrita com 30 dias de antecedência.`,
+      texto: (multa > 0
+        ? `Qualquer das partes pode encerrar este contrato antes do fim do prazo, sem precisar de motivo, com aviso por escrito de 30 dias. Nesse caso, quem encerra paga à outra multa de ${String(multa).replace(".", ",")}% das mensalidades que faltavam até o fim do prazo, contadas a partir do fim do aviso.`
+          + "\nA multa não é devida quando o encerramento é causado por descumprimento da outra parte que não foi corrigido em 10 dias depois de aviso por escrito."
+          + (d.autoRenew ? "\nDepois da primeira renovação, qualquer das partes pode encerrar o contrato com aviso de 30 dias, sem multa." : "")
+        : "Qualquer das partes pode encerrar este contrato, sem precisar de motivo e sem multa, com aviso por escrito de 30 dias."
+          + "\nDescumprimento que não for corrigido em 10 dias depois de aviso por escrito permite encerrar o contrato de imediato.")
+        + "\nEm qualquer caso, o CONTRATANTE paga os serviços prestados até a data do encerramento, e o CONTRATADO entrega os conteúdos já aprovados e pagos e deixa os acessos às contas em até 5 dias úteis.",
     },
     {
-      titulo: "Sigilo / Confidencialidade",
-      texto: "Toda informação transferida entre as partes será considerada confidencial e não poderá ser divulgada a terceiros sem prévia e expressa autorização.",
+      titulo: "Direitos autorais e uso do conteúdo",
+      texto: "Os conteúdos criados pelo CONTRATADO são obras protegidas pela Lei 9.610/1998. Com o pagamento de cada mês, o CONTRATANTE recebe licença para usar os conteúdos finais daquele mês, aprovados e pagos, nos seus canais digitais e materiais de divulgação, no Brasil e no exterior, sem limite de tempo, inclusive depois do fim do contrato."
+        + "\nOs arquivos abertos e editáveis não fazem parte da entrega e podem ser negociados à parte."
+        + "\nImagens, fontes, músicas e modelos de banco seguem a licença de quem os fornece."
+        + "\nO CONTRATADO pode usar ferramentas de inteligência artificial como apoio e responde pelo que entrega do mesmo jeito. Imagem ou voz de pessoa real só é criada ou alterada por inteligência artificial com autorização por escrito dessa pessoa."
+        + "\nO CONTRATADO pode mostrar os conteúdos já publicados no próprio portfólio, salvo aviso contrário por escrito do CONTRATANTE.",
     },
     {
-      titulo: "Da Propriedade Intelectual",
-      texto: "A CONTRATADA não disponibiliza os arquivos abertos do conteúdo criado para modificação pela CONTRATANTE.",
+      titulo: "Sigilo e dados pessoais",
+      texto: "As partes mantêm em sigilo as informações que receberem uma da outra por causa deste contrato (estratégia, lançamentos, valores, acessos e dados de clientes), durante o contrato e por 2 anos depois dele, e não as passam a terceiros sem autorização por escrito. Não é sigilosa a informação que já é pública ou que a lei mandar revelar."
+        + "\nQuanto aos dados pessoais (Lei 13.709/2018, LGPD), o CONTRATANTE é o controlador dos dados de seus clientes, seguidores e equipe, e o CONTRATADO é o operador: trata esses dados só para prestar os serviços deste contrato, seguindo as orientações do CONTRATANTE, guarda com cuidado, avisa assim que souber de um vazamento e apaga ou devolve os dados ao fim do contrato, salvo o que a lei mandar guardar.",
     },
     {
-      titulo: "Disposições Finais",
-      texto: itens([
-        "A CONTRATADA não se responsabiliza por perdas ou prejuízos decorrentes de ataques de terceiros ou situações fora de seu controle.",
-        "As partes atuarão em conformidade com a legislação de proteção de dados, em especial a Lei nº 13.709/2018 (LGPD).",
-      ]),
+      titulo: "Autonomia",
+      texto: "Este é um contrato de prestação de serviços entre partes independentes. Não cria vínculo de emprego, sociedade nem exclusividade: o CONTRATADO organiza o próprio trabalho, sem subordinação e sem controle de jornada, pode atender outros clientes e pode contar com equipe e parceiros sob sua responsabilidade.",
+    },
+    {
+      titulo: "Comunicação e representante",
+      texto: (representante
+        ? `Para comunicação e aprovação, o CONTRATANTE indica como representante ${representante}. O que essa pessoa aprovar vale como aprovação do CONTRATANTE, e a troca de representante é avisada por escrito com 2 dias úteis de antecedência.`
+        : "As comunicações e aprovações são feitas pelo próprio CONTRATANTE. Se ele indicar outra pessoa para aprovar, avisa por escrito.")
+        + " Mensagens por e-mail, por aplicativo de mensagem ou pelo link de aprovação valem como comunicação por escrito.",
+    },
+    {
+      titulo: "Disposições gerais",
+      texto: "Nenhuma das partes responde por atraso causado por fato fora do seu controle, como doença, falta de energia ou de internet, queda de plataforma ou outro caso de força maior, desde que avise a outra assim que possível. Nesse caso o prazo é adiado pelo tempo do impedimento."
+        + "\nMudança no que foi combinado só vale por escrito, aceita pelas duas partes. Se uma cláusula for considerada inválida, as outras continuam valendo.",
     },
     {
       titulo: "Foro",
-      texto: `As partes elegem o foro de ${L(d.foroCity)} - ${L(d.foroUf, "__")} para dirimir eventuais dúvidas oriundas deste instrumento, com renúncia a qualquer outro.`,
-    },
-    {
-      titulo: "Do Representante para Contato",
-      texto: `Para fins de comunicação e aprovação de demandas, a CONTRATANTE indica como representante ${L(d.repName)}${d.repRole ? `, ${d.repRole}` : ""}${d.repEmail ? `, e-mail ${d.repEmail}` : ""}${d.repPhone ? `, telefone ${d.repPhone}` : ""}. Qualquer alteração deverá ser comunicada formalmente, por escrito, com 2 dias úteis de antecedência.`,
+      // Cliente da social mídia costuma ser empresa, mas pode ser pessoa física
+      // (marca pessoal): a ressalva do consumidor fica sempre.
+      texto: textoForo([limpo(d.foroCity), limpo(d.foroUf).toUpperCase()].filter(Boolean).join("/"), true),
     },
   ];
   if (opcoes?.aceiteEletronico) {
     lista.push({
-      titulo: "Do Aceite Eletrônico",
-      texto: "As partes reconhecem como válido o aceite eletrônico deste instrumento feito pelo Cria, com registro de nome, documento, data, hora, endereço de IP e código de integridade do texto, nos termos do art. 10, § 2º, da Medida Provisória 2.200-2/2001, dispensada a assinatura em papel.",
+      titulo: "Aceite eletrônico",
+      texto: `${TEXTO_ACEITE_ELETRONICO} O Cria é a ferramenta em que este contrato fica registrado: não é parte dele, não recebe os pagamentos e não responde pelo serviço.`,
     });
   }
   return lista;
@@ -129,15 +225,16 @@ export function clausulasSocialMedia(d: ContractData, opcoes?: { aceiteEletronic
 /** O contrato da social mídia como documento do motor comum. */
 export function montarContratoSocialMedia(d: ContractData, opcoes?: { aceiteEletronico?: boolean }): DocumentoContrato {
   const c = d.company ?? {};
+  const data = dataPorExtenso(d.signDate) || "____ de __________ de ____";
   return {
-    titulo: "CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE GERENCIAMENTO DE REDES SOCIAIS",
+    titulo: "CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE GESTÃO DE REDES SOCIAIS",
     partes: {
-      // Na social mídia quem presta o serviço é a agência (CONTRATADA) e o
+      // Na social mídia quem presta o serviço é a agência (CONTRATADO) e o
       // cliente é o CONTRATANTE.
-      contratante: { nome: d.ctName.trim(), documento: d.ctDoc.trim() || null, qualificacao: qualificacaoDoContratante(d) },
-      contratado: { nome: (c.legalName ?? "").trim(), documento: (c.document ?? "").trim() || null, qualificacao: qualificacaoDaContratada(c) },
+      contratante: { nome: d.ctName.trim(), documento: d.ctDoc.trim() || null, qualificacao: qualificacaoDoContratante(d) || null },
+      contratado: { nome: (c.legalName ?? "").trim(), documento: (c.document ?? "").trim() || null, qualificacao: qualificacaoDaContratada(c) || null },
     },
     clausulas: clausulasSocialMedia(d, opcoes),
-    local_data: `${L(d.signCity)}, ${dataPorExtenso(d.signDate) || "____ de __________ de ____"}.`,
+    local_data: `${limpo(d.signCity) ? `${limpo(d.signCity)}, ` : ""}${data}.`,
   };
 }

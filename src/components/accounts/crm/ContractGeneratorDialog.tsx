@@ -131,7 +131,7 @@ export function ContractGeneratorDialog({ open, onOpenChange }: Props) {
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle className="font-display">Gerar contrato</DialogTitle>
-            <DialogDescription className="font-body text-sm">Modelo base de gerenciamento de redes sociais. Revise os campos antes de enviar.</DialogDescription>
+            <DialogDescription className="font-body text-sm">Modelo de apoio de gestão de redes sociais: não substitui a orientação de um advogado. Revise os campos antes de enviar.</DialogDescription>
           </DialogHeader>
 
           {(!company.legalName) && (
@@ -166,6 +166,8 @@ export function ContractGeneratorDialog({ open, onOpenChange }: Props) {
                 <Fld label="Vídeos"><Input type="number" inputMode="numeric" value={d.videos} onChange={(e) => set({ videos: Number(e.target.value) })} className="rounded-xl" /></Fld>
                 <Fld label="Horas de gravação/mês"><Input type="number" value={d.recHours} onChange={(e) => set({ recHours: Number(e.target.value) })} className="rounded-xl" /></Fld>
                 <Fld label="Reuniões/mês"><Input type="number" inputMode="numeric" value={d.meetings} onChange={(e) => set({ meetings: Number(e.target.value) })} className="rounded-xl" /></Fld>
+                {/* Walter, 30/12/2026 (revisão dos modelos): o contrato passou a dizer quantas rodadas de ajuste cada conteúdo inclui. */}
+                <Fld label="Rodadas de ajuste por conteúdo"><Input type="number" inputMode="numeric" min={0} max={10} value={d.revisionRounds ?? 2} onChange={(e) => set({ revisionRounds: Number(e.target.value) })} className="rounded-xl" /></Fld>
                 <Fld label="Atendimento (horário)" full><Input value={d.supportHours} onChange={(e) => set({ supportHours: e.target.value })} className="rounded-xl" /></Fld>
               </Grid>
               <div className="flex gap-4 mt-1">
@@ -179,7 +181,7 @@ export function ContractGeneratorDialog({ open, onOpenChange }: Props) {
                 <Fld label="Valor mensal"><MoneyInput value={d.value} onChange={(n) => set({ value: n })} className="rounded-xl" /></Fld>
                 <Fld label="Valor por extenso (opcional)"><Input value={d.valueExtenso} onChange={(e) => set({ valueExtenso: e.target.value })} placeholder="mil reais" className="rounded-xl" /></Fld>
                 <Fld label="Dia de vencimento"><Input type="number" inputMode="numeric" value={d.dueDay} onChange={(e) => set({ dueDay: Number(e.target.value) })} className="rounded-xl" /></Fld>
-                <Fld label="Multa de rescisão (%)"><Input type="number" value={d.multaPct} onChange={(e) => set({ multaPct: Number(e.target.value) })} className="rounded-xl" /></Fld>
+                <Fld label="Multa por sair antes do prazo (%), vale pros dois lados"><Input type="number" value={d.multaPct} onChange={(e) => set({ multaPct: Number(e.target.value) })} className="rounded-xl" /></Fld>
                 <Fld label="Duração"><Input value={d.termText} onChange={(e) => set({ termText: e.target.value })} placeholder="3 meses" className="rounded-xl" /></Fld>
                 <Fld label="Início"><Input type="date" value={d.startDate} onChange={(e) => set({ startDate: e.target.value })} className="rounded-xl" /></Fld>
               </Grid>
@@ -266,7 +268,7 @@ function baseData(company: import("@/hooks/useModules").ContractCompany): Contra
   return {
     company, socialNetwork: "Instagram",
     ctName: "", ctDoc: "", ctAddress: "", ctCep: "", ctCity: "", ctUf: "",
-    postsPerMonth: 6, carrosseis: 3, videos: 3, recHours: 2, reelsEdit: true, meetings: 2, report: true,
+    postsPerMonth: 6, carrosseis: 3, videos: 3, recHours: 2, reelsEdit: true, meetings: 2, report: true, revisionRounds: 2,
     supportHours: "das 9h às 19h, de segunda a sexta-feira",
     value: null, valueExtenso: "", dueDay: 10,
     termText: "3 meses", startDate: today(), autoRenew: true, multaPct: 20,

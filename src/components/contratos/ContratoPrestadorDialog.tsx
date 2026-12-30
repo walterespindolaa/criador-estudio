@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import { formatarDocumento, temLacuna, type ClausulaContrato, type DocumentoContrato } from "@/lib/contratoModelos";
 import {
   AVISO_MODELO, ROTULO_FUNCAO, chaveDoModelo, montarContratoPrestador, podeEditarClausulas, podeUsarLogoPropria,
-  variaveisIniciais, PADRAO_POR_FUNCAO,
+  relacaoDaOrigem, variaveisIniciais, PADRAO_POR_FUNCAO,
   type FormaPagamento, type FuncaoPrestador, type VariaveisPrestador,
 } from "@/lib/contratoPrestador";
 
@@ -472,6 +472,9 @@ function inicial(c: ContextoDoContrato): VariaveisPrestador {
   const outro = { nome: c.outroNome ?? "" };
   return variaveisIniciais({
     funcao: c.funcao,
+    // Walter, 30/12/2026: a origem escolhe o texto do ajuste extra, do repasse
+    // da licença e da ressalva do consumidor (ver RelacaoPrestador).
+    relacao: relacaoDaOrigem(c.origem),
     contratado: c.euSou === "contratado" ? eu : outro,
     contratante: c.euSou === "contratante" ? eu : outro,
     cliente_final: c.cliente_final, titulo_da_peca: c.titulo_da_peca, formato: c.formato,

@@ -58,7 +58,7 @@ export function AssinarForm({ rotuloBotao, declaracao, nomeInicial, documentoIni
       {tentou && !concordo && <p className="text-xs text-destructive">Marque a caixa pra confirmar.</p>}
       <p className="flex items-start gap-1.5 text-xs leading-snug text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        Ficam registrados seu nome, documento, data, hora, endereço de IP e o código do texto que você leu.
+        Ficam registrados seu nome, documento, data, hora, endereço de IP, navegador e o código do texto que você leu.
       </p>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {aoCancelar && <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={aoCancelar} disabled={enviando}>Voltar</Button>}
