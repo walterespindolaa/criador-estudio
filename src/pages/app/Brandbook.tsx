@@ -175,23 +175,25 @@ const ESPERA_DO_SALVAR_MS = 1500;
    público vira uma persona. Assim um único upload preenche o brandbook inteiro,
    não só a aba Identidade. */
 const CAMPOS_CRIADOR: CampoDef[] = [
+  // secao (Walter, 30/12/2026): a revisão agrupa pelo nome da aba onde o campo
+  // vai parar, pra pessoa reconhecer o próprio Brandbook.
   // aoExistir espelha o que o distribuirDoPdf faz: cor, fonte, tom e "evitar"
   // viram itens que só se somam; o resto só entra em campo vazio.
-  { chave: "colorPalette", rotulo: "Cores da marca", ajuda: "os hex", aoExistir: "soma" },
-  { chave: "typography", rotulo: "Fontes", aoExistir: "soma" },
-  { chave: "visualExpression", rotulo: "Direção visual", ajuda: "tipo de imagem, luz, composição", multi: true, aoExistir: "mantem" },
-  { chave: "toneOfVoice", rotulo: "Tom de voz", multi: true, aoExistir: "soma" },
-  { chave: "avoid", rotulo: "Palavras e coisas que você evita", multi: true, aoExistir: "soma" },
-  { chave: "personality", rotulo: "Personalidade e palavras-chave", multi: true, aoExistir: "mantem" },
-  { chave: "valueProp", rotulo: "Diferencial e propósito", multi: true, aoExistir: "mantem" },
-  { chave: "contentThemes", rotulo: "Temas de conteúdo", multi: true, aoExistir: "mantem" },
-  { chave: "audience", rotulo: "Público-alvo", multi: true, aoExistir: "mantem" },
+  { chave: "colorPalette", rotulo: "Cores da marca", ajuda: "os hex", aoExistir: "soma", secao: "Identidade" },
+  { chave: "typography", rotulo: "Fontes", aoExistir: "soma", secao: "Identidade" },
+  { chave: "visualExpression", rotulo: "Direção visual", ajuda: "tipo de imagem, luz, composição", multi: true, aoExistir: "mantem", secao: "Visual" },
+  { chave: "toneOfVoice", rotulo: "Tom de voz", multi: true, aoExistir: "soma", secao: "Tom de voz" },
+  { chave: "avoid", rotulo: "Palavras e coisas que você evita", multi: true, aoExistir: "soma", secao: "Tom de voz" },
+  { chave: "personality", rotulo: "Personalidade e palavras-chave", multi: true, aoExistir: "mantem", secao: "Identidade" },
+  { chave: "valueProp", rotulo: "Diferencial e propósito", multi: true, aoExistir: "mantem", secao: "Valores" },
+  { chave: "contentThemes", rotulo: "Temas de conteúdo", multi: true, aoExistir: "mantem", secao: "Comunicação" },
+  { chave: "audience", rotulo: "Público-alvo", multi: true, aoExistir: "mantem", secao: "Persona" },
   // Persona estruturada: cada um vira um campo da persona (ver distribuirDoPdf).
-  { chave: "personaPains", rotulo: "Dores do público", multi: true, aoExistir: "mantem" },
-  { chave: "personaDesires", rotulo: "Desejos do público", multi: true, aoExistir: "mantem" },
-  { chave: "personaObjections", rotulo: "Objeções do público", multi: true, aoExistir: "mantem" },
-  { chave: "personaInterests", rotulo: "Interesses do público", multi: true, aoExistir: "mantem" },
-  { chave: "personaChannels", rotulo: "Canais do público", multi: true, aoExistir: "mantem" },
+  { chave: "personaPains", rotulo: "Dores do público", multi: true, aoExistir: "mantem", secao: "Persona" },
+  { chave: "personaDesires", rotulo: "Desejos do público", multi: true, aoExistir: "mantem", secao: "Persona" },
+  { chave: "personaObjections", rotulo: "Objeções do público", multi: true, aoExistir: "mantem", secao: "Persona" },
+  { chave: "personaInterests", rotulo: "Interesses do público", multi: true, aoExistir: "mantem", secao: "Persona" },
+  { chave: "personaChannels", rotulo: "Canais do público", multi: true, aoExistir: "mantem", secao: "Persona" },
 ];
 const Brandbook = () => {
   const { activeAccountId } = useActiveAccount();
@@ -878,7 +880,7 @@ const Brandbook = () => {
           atual={identidadeAtual}
           compacto
           titulo="Tem manual de marca ou moodboard em PDF? O Cria lê e preenche."
-          descricao="Até 2 arquivos, PDF (até 30 MB) ou imagem. Lê as 8 primeiras páginas. Você revisa antes de salvar. Consome 1 geração da cota da Cria IA."
+          descricao="PDF, imagem, Word ou texto, até 2 arquivos. Ou cole a conversa em que você definiu a marca com uma IA. Você revisa antes de salvar. Consome 1 geração da cota da Cria IA."
           onSalvar={distribuirDoPdf}
         />
       </div>

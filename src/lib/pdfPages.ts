@@ -147,6 +147,47 @@ async function pdfParaDataUrls(
   return paginas;
 }
 
+/** Texto que já vem escrito dentro do PDF (a "camada de texto"), de TODAS as
+ *  páginas até o teto, com a marca [página N] pra leitura dizer de onde saiu.
+ *  Walter, 30/12/2026: as imagens cobrem só as 8 primeiras páginas; num manual
+ *  de 60 o tom de voz e o público ficavam de fora. O texto é leve e vai junto.
+ *  PDF escaneado não tem essa camada: volta vazio e as imagens dão conta.
+ *  Falha aqui nunca derruba a leitura (o chamador segue só com as imagens). */
+export async function extrairTextoPdf(
+  file: File,
+  maxChars: number,
+  maxPaginas = 120,
+): Promise<{ texto: string; paginasComTexto: number }> {
+  const pdfjs = await carregarPdfjs();
+  const doc = await pdfjs.getDocument({ data: await lerBytes(file) }).promise;
+  const partes: string[] = [];
+  let tamanho = 0;
+  let paginasComTexto = 0;
+  try {
+    const total = Math.min(doc.numPages, maxPaginas);
+    for (let n = 1; n <= total && tamanho < maxChars; n++) {
+      const page = await doc.getPage(n);
+      const tc = await page.getTextContent();
+      let linha = "";
+      for (const item of tc.items as { str?: string; hasEOL?: boolean }[]) {
+        if (typeof item.str !== "string") continue;
+        linha += item.str;
+        linha += item.hasEOL ? "\n" : " ";
+      }
+      page.cleanup();
+      const txt = linha.replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").trim();
+      // Página só com número ou rodapé não conta como página com texto.
+      if (txt.replace(/\s+/g, "").length < 20) continue;
+      paginasComTexto++;
+      partes.push(`[página ${n}]\n${txt}`);
+      tamanho += txt.length;
+    }
+  } finally {
+    await doc.destroy();
+  }
+  return { texto: partes.join("\n\n"), paginasComTexto };
+}
+
 export type ArquivoInvalido = { erro: string };
 
 export function validarArquivo(file: File): ArquivoInvalido | null {
@@ -175,7 +216,7 @@ export function validarArquivo(file: File): ArquivoInvalido | null {
 }
 
 /** Blob.arrayBuffer() não existe em WebView antigo; o FileReader existe em todos. */
-function lerBytes(blob: Blob): Promise<ArrayBuffer> {
+export function lerBytes(blob: Blob): Promise<ArrayBuffer> {
   if (typeof blob.arrayBuffer === "function") return blob.arrayBuffer();
   return new Promise((ok, falha) => {
     const fr = new FileReader();

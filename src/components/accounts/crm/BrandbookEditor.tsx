@@ -611,7 +611,7 @@ export function BrandbookEditor({ form, setForm, isCria, aoSincronizar, sincroni
             compacto
             atual={bc as Record<string, string | undefined>}
             titulo="Brandbook ou moodboard em PDF"
-            descricao="A gente lê cores, fontes e tom de voz e preenche as abas. Você só confere antes de salvar."
+            descricao="PDF, imagem, Word, texto ou a conversa com a IA colada. A gente lê cores, fontes e tom de voz e você escolhe o que entra antes de salvar."
             onSalvar={async (valores) => {
               const nbc = { ...bc, ...valores };
               setForm({ ...form, brand_core: nbc });
