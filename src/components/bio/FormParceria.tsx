@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { botaoNoCartao } from "@/lib/bioPublico";
 import { supabase } from "@/integrations/supabase/client";
 import { isValidEmail } from "@/lib/sanitize";
 import { mascaraTelefone, txt, bool, type DadosBloco } from "@/lib/bioBlocks";
@@ -80,7 +81,8 @@ export function FormParceria({ slug, daAgencia, blocoId, d, buttonColor, buttonT
 
   const cartao = cn("w-full rounded-2xl shadow-md p-6", cardColor ? "" : "bg-white/95");
   const estiloCartao = cardColor ? { backgroundColor: cardColor, color: cardTextColor || undefined } : undefined;
-  const campo = "w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm bg-white text-gray-900";
+  // Walter, 30/12/2026: letra de 16px (abaixo disso o iPhone dá zoom ao tocar no campo).
+  const campo = "w-full rounded-lg border border-gray-200 px-3 py-2.5 text-[16px] bg-white text-gray-900 placeholder:text-gray-400";
 
   if (feito) {
     return (
@@ -112,7 +114,7 @@ export function FormParceria({ slug, daAgencia, blocoId, d, buttonColor, buttonT
         </label>
         <button type="button" onClick={enviar} disabled={enviando}
           className={cn("w-full min-h-[48px] font-body font-semibold py-3 shadow-md disabled:opacity-50 transition", radius)}
-          style={{ backgroundColor: buttonColor, color: buttonTextColor }}>
+          style={botaoNoCartao(buttonColor, buttonTextColor, cardColor)}>
           {enviando ? "Enviando..." : txt(d, "botao", "Enviar proposta")}
         </button>
         {err && <p role="alert" aria-live="polite" className="text-xs text-red-600 text-center">{err}</p>}
@@ -123,21 +125,25 @@ export function FormParceria({ slug, daAgencia, blocoId, d, buttonColor, buttonT
 
 /** Desenho do formulário pra prévia do editor: parece o de verdade, mas não
  *  envia nada. Usar o formulário real ali gravaria proposta de teste no funil. */
-export function FormularioDePrevia({ kind, d, buttonColor, buttonTextColor, radius }: {
+export function FormularioDePrevia({ kind, d, buttonColor, buttonTextColor, radius, cardColor, cardTextColor }: {
   kind: string; d: DadosBloco; buttonColor: string; buttonTextColor: string; radius: string;
+  /** Walter, 30/12/2026: cor do cartão do modelo, pra prévia não mostrar um
+   *  formulário branco numa página de cartões escuros. Sem ela, branco. */
+  cardColor?: string; cardTextColor?: string;
 }) {
   const parceria = kind === "parceria";
   const campos = parceria
     ? ["Seu nome", ...(bool(d, "pedirEmpresa") ? ["Marca ou empresa"] : []), "E-mail", "WhatsApp com DDD"]
     : ["Seu nome", ...(txt(d, "campos", "ambos") !== "telefone" ? ["Seu email"] : []), ...(txt(d, "campos", "ambos") !== "email" ? ["(00) 00000-0000"] : [])];
   return (
-    <div aria-hidden className="w-full rounded-2xl shadow-md p-5 bg-white text-gray-900">
+    <div aria-hidden className="w-full rounded-2xl shadow-md p-5"
+      style={{ backgroundColor: cardColor || "#FFFFFF", color: cardTextColor || "#111827" }}>
       <p className="font-display font-bold text-center text-sm">{txt(d, "titulo", parceria ? "Vamos trabalhar juntos?" : "Deixe seu contato")}</p>
-      {txt(d, "subtitulo") && <p className="text-xs text-center mt-1 mb-3 text-gray-600">{txt(d, "subtitulo")}</p>}
+      {txt(d, "subtitulo") && <p className="text-xs text-center mt-1 mb-3 opacity-75">{txt(d, "subtitulo")}</p>}
       <div className="space-y-2">
-        {campos.map((c) => <div key={c} className="rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-400">{c}</div>)}
-        {parceria && <div className="rounded-lg border border-gray-200 px-3 py-2 h-14 text-xs text-gray-400">O que você tem em mente?</div>}
-        <div className={cn("py-2.5 text-center text-xs font-semibold", radius)} style={{ backgroundColor: buttonColor, color: buttonTextColor }}>
+        {campos.map((c) => <div key={c} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-400">{c}</div>)}
+        {parceria && <div className="rounded-lg border border-gray-200 bg-white px-3 py-2 h-14 text-xs text-gray-400">O que você tem em mente?</div>}
+        <div className={cn("py-2.5 text-center text-xs font-semibold", radius)} style={botaoNoCartao(buttonColor, buttonTextColor, cardColor)}>
           {txt(d, "botao", parceria ? "Enviar proposta" : "Enviar")}
         </div>
       </div>

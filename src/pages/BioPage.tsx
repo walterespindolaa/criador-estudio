@@ -13,10 +13,8 @@ import { BlocoPublico } from "@/components/bio/BlocoPublico";
 import { FormParceria } from "@/components/bio/FormParceria";
 import { SiteBio, PaginaItem, type MarcaSite, type ItemLite } from "@/components/bio/SiteBio";
 import { lerSocial, type SocialPublico } from "@/lib/bioCriadora";
-import { carregarFontes, TODAS_AS_FONTES_EXTRAS } from "@/lib/fontesSobDemanda";
-
-// Fontes da bio / media kit: carregam só quando esta tela abre.
-carregarFontes(TODAS_AS_FONTES_EXTRAS);
+import { carregarFontes } from "@/lib/fontesSobDemanda";
+import { botaoNoCartao, corDoTopo, descricaoDaPagina } from "@/lib/bioPublico";
 
 type BgType = "color" | "gradient" | "image";
 type BgImageSize = "cover" | "contain";
@@ -640,6 +638,14 @@ const ConteudoDaBio = () => {
 
   const settings = useMemo(() => parseSettings(profile?.bio_settings), [profile?.bio_settings]);
 
+  /* Walter, 30/12/2026 (revisão do link na bio): a página puxava as 10 famílias
+     extras do Google Fonts em toda visita, mesmo usando uma só. Agora entram só
+     a do texto e a dos títulos que a pessoa escolheu (as do tema padrão já vêm
+     no index.html). Menos peso no 4G e menos troca de letra na tela. */
+  useEffect(() => {
+    carregarFontes([settings.fontFamily, settings.fontTitulos]);
+  }, [settings.fontFamily, settings.fontTitulos]);
+
   /* ── O QUE O GOOGLE E A ABA DO NAVEGADOR MOSTRAM ──
      Sem isso toda página do Cria se chama igual, e o resultado de busca do
      cliente aparece com o nome do sistema em vez do nome dele.
@@ -660,7 +666,9 @@ const ConteudoDaBio = () => {
     const titulo = item ? `${item.titulo} · ${nome}` : nome;
     if (titulo) document.title = titulo;
 
-    const desc = (item?.resumo || settings.header?.bio || profile.bio || "").trim().slice(0, 160);
+    // Walter, 30/12/2026: no modo Site a frase do topo mora na capa, não no
+    // perfil, e a descrição do Google saía vazia. Agora cai nela.
+    const desc = descricaoDaPagina([item?.resumo, settings.header?.bio, profile.bio], blocos);
     if (desc) {
       let tag = document.querySelector('meta[name="description"]');
       if (!tag) {
@@ -678,7 +686,7 @@ const ConteudoDaBio = () => {
       if (tagExistia) { if (descAntes !== null) tag.setAttribute("content", descAntes); }
       else tag.remove();
     };
-  }, [profile, settings.header?.name, settings.header?.bio, item]);
+  }, [profile, settings.header?.name, settings.header?.bio, item, blocos]);
   const radius = STYLE_RADIUS[settings.buttonStyle];
   const isOutline = settings.buttonStyle === "outline";
   const visualDosBlocos = {
@@ -905,7 +913,7 @@ const ConteudoDaBio = () => {
         <div className={wrapCls} style={comFundo ? { backgroundImage: `url(${settings.headerBgImage})` } : undefined}>
         {settings.bannerImage && (
           <div className={bannerCls}>
-            <img src={settings.bannerImage} alt="" loading="lazy" className="w-full h-32 sm:h-40 object-cover" />
+            <img src={settings.bannerImage} alt="" decoding="async" fetchPriority="high" className="w-full h-32 sm:h-40 object-cover" />
           </div>
         )}
         <motion.div
@@ -928,6 +936,7 @@ const ConteudoDaBio = () => {
                 <img
                   src={headerAvatar}
                   alt={headerName}
+                  width={128} height={128} decoding="async"
                   className="w-full h-full object-cover"
                 />
               ) : (
@@ -942,22 +951,24 @@ const ConteudoDaBio = () => {
             /* O contraste se mede pela superfície onde o texto POUSA: se o
                cartão tem cor própria, é sobre ela. Senão, sobre o fundo da
                página. Sem isso, cartão verde escuro nascia com nome cinza. */
-            const inkAuto = corDaColuna ? corSobre(corDaColuna) : "#1A2420";
-            const ink = settings.headerColor || inkAuto;
+            /* Walter, 30/12/2026: sem cartão, a cor era um cinza escuro fixo, e
+               em página de fundo escuro (modelo Lançamento) o nome, a frase e
+               as redes sumiam. Agora mede o fundo de verdade (cor ou degradê). */
+            const ink = corDoTopo({ ...settings, columnColor: corDaColuna });
             return (
               <>
-                <h1 className="font-display font-extrabold text-xl text-center drop-shadow-sm" style={{ color: ink }}>
+                <h1 className="font-display font-extrabold text-[1.4rem] leading-tight tracking-[-0.01em] text-center [text-wrap:balance]" style={{ color: ink }}>
                   {headerName}
                 </h1>
                 {headerBio && (
-                  <p className="text-sm text-center mt-2 max-w-xs font-body whitespace-pre-line drop-shadow-sm opacity-90" style={{ color: ink }}>
+                  <p className="text-[0.9rem] leading-[1.5] text-center mt-2 max-w-[22rem] font-body whitespace-pre-line opacity-90 [text-wrap:pretty]" style={{ color: ink }}>
                     {renderRichText(headerBio)}
                   </p>
                 )}
                 {/* Redes sociais ABAIXO da bio, estilo Hopp: ícones limpos, sem
                    bolinha branca, na cor do cabeçalho. Facebook incluído. */}
                 {activeSocials.length > 0 && (
-                  <div className="flex items-center gap-2 mt-3.5">
+                  <div className="flex items-center gap-1 mt-3">
                     {activeSocials.map((f) => {
                       const handle = settings.socialLinks[f.key];
                       // Walter, 29/12/2026: mesma checagem do outro modelo (só http/https vira link).
@@ -965,7 +976,7 @@ const ConteudoDaBio = () => {
                       if (!href) return null;
                       return (
                         <a key={f.key} href={href} target="_blank" rel="noopener noreferrer" aria-label={f.label}
-                          className="w-10 h-10 grid place-items-center rounded-xl hover:scale-110 transition-transform"
+                          className="w-11 h-11 grid place-items-center rounded-xl motion-safe:hover:scale-110 motion-safe:active:scale-95 transition-transform"
                           style={{ color: ink }}>
                           <f.icon className="h-[22px] w-[22px]" strokeWidth={1.8} />
                         </a>
@@ -1070,7 +1081,7 @@ const ConteudoDaBio = () => {
               className="w-full mt-7 space-y-3"
             >
               {links.length === 0 ? (
-                <p className="text-sm text-center text-gray-700 font-body py-8">
+                <p className="text-sm text-center font-body py-8 opacity-80" style={{ color: corDoTopo({ ...settings, columnColor: corDaColuna }) }}>
                   Sem links no momento.
                 </p>
               ) : (
@@ -1083,7 +1094,8 @@ const ConteudoDaBio = () => {
                           hidden: { opacity: 0, y: 8 },
                           visible: { opacity: 1, y: 0 },
                         }}
-                        className="text-center font-display font-bold text-base text-gray-900 drop-shadow-sm pt-3 pb-1"
+                        className="text-center font-display font-bold text-base pt-3 pb-1"
+                        style={{ color: corDoTopo({ ...settings, columnColor: corDaColuna }) }}
                       >
                         {link.title}
                       </motion.p>
@@ -1104,7 +1116,7 @@ const ConteudoDaBio = () => {
                       onClick={() => trackClick(link.id)}
                       className={cn(
                         "block w-full overflow-hidden font-body font-semibold shadow-md",
-                        "hover:scale-[1.02] hover:shadow-lg active:scale-[0.98] transition-all duration-200",
+                        "motion-safe:hover:scale-[1.02] hover:shadow-lg motion-safe:active:scale-[0.98] transition-all duration-200",
                         radius,
                         isOutline && "border-2 bg-transparent"
                       )}
@@ -1408,6 +1420,10 @@ function LeadForm({
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  /* Walter, 30/12/2026: campo com fundo branco e letra escura SEMPRE (em cartão
+     escuro a letra herdava o branco do cartão e sumia no campo branco), 16px de
+     letra (abaixo disso o iPhone dá zoom na tela ao tocar) e 44px de altura. */
+  const campoLead = "w-full h-11 rounded-lg border border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 px-3 text-[16px]";
   const showEmail = config.fields === "email" || config.fields === "both";
   const showPhone = config.fields === "phone" || config.fields === "both";
 
@@ -1469,7 +1485,7 @@ function LeadForm({
 
   if (done) {
     return (
-      <div className={`w-full rounded-2xl shadow-md p-6 text-center ${cardColor ? "" : "bg-white/90 backdrop-blur-sm"}`}
+      <div role="status" className={`w-full rounded-2xl shadow-md p-6 text-center ${cardColor ? "" : "bg-white/90 backdrop-blur-sm"}`}
         style={cardColor ? { backgroundColor: cardColor, color: cardTextColor || undefined } : undefined}>
         <p className={`font-display font-bold ${cardColor ? "" : "text-gray-900"}`}>Recebido!</p>
         <p className={`text-sm mt-1 ${cardColor ? "opacity-90" : "text-gray-700"}`}>Logo entro em contato.</p>
@@ -1483,11 +1499,11 @@ function LeadForm({
       <h2 className={`font-display font-bold text-center ${cardColor ? "" : "text-gray-900"}`}>{config.title}</h2>
       {config.subtitle && <p className={`text-sm text-center mt-1 mb-4 ${cardColor ? "opacity-85" : "text-gray-600"}`}>{config.subtitle}</p>}
       <div className="space-y-3">
-        <input aria-label="Seu nome" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />
-        {showEmail && <input aria-label="Seu email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Seu email" className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />}
+        <input aria-label="Seu nome" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" className={campoLead} />
+        {showEmail && <input aria-label="Seu e-mail" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Seu e-mail" className={campoLead} />}
         {showPhone && <input aria-label="Seu telefone" type="tel" inputMode="tel" value={phone}
           onChange={(e) => setPhone(mascaraTelefone(e.target.value))}
-          placeholder="(00) 00000-0000" className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" />}
+          placeholder="(00) 00000-0000" autoComplete="tel" className={campoLead} />}
         {/* py-1.5 e o quadrado em 16px: o alvo de toque do consentimento era
             do tamanho da letra, e no celular quem errava o dedo achava que o
             formulário não respondia. */}
@@ -1496,10 +1512,10 @@ function LeadForm({
             className="mt-[1px] h-4 w-4 shrink-0 accent-current" />
           <span>{config.consentText}</span>
         </label>
-        <button type="button" onClick={submit} disabled={sending} className={cn("w-full min-h-[48px] font-body font-semibold py-3 shadow-md disabled:opacity-50 transition", radius)} style={{ backgroundColor: buttonColor, color: buttonTextColor }}>
+        <button type="button" onClick={submit} disabled={sending} className={cn("w-full min-h-[48px] font-body font-semibold py-3 shadow-md disabled:opacity-50 transition", radius)} style={botaoNoCartao(buttonColor, buttonTextColor, cardColor)}>
           {sending ? "Enviando..." : config.buttonText}
         </button>
-        {err && <p role="alert" aria-live="polite" className="text-xs text-red-600 text-center">{err}</p>}
+        {err && <p role="alert" aria-live="polite" className="text-xs font-semibold text-center rounded-md bg-red-50 text-red-700 px-2 py-1.5">{err}</p>}
       </div>
     </div>
   );

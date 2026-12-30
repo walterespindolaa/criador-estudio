@@ -1,5 +1,5 @@
 import {
-  Clapperboard,
+  Clapperboard, Aperture, Feather, Images,
   Briefcase, Camera, GraduationCap, Store, UtensilsCrossed, type LucideIcon,
 } from "lucide-react";
 import type { DadosBloco, EstiloBio, TipoBloco } from "@/lib/bioBlocks";
@@ -57,11 +57,24 @@ export type ModeloBio = {
   previa?: PreviaDoModelo;
   /** Nome de exemplo na prévia (menu, assinatura). Só desenho. */
   nomeExemplo?: string;
+  /** Frase de exemplo embaixo do nome, na prévia do Clássico. Só desenho. */
+  fraseExemplo?: string;
 };
 
 export type PreviaDoModelo = { blocos?: Record<number, DadosBloco>; social?: SocialPublico };
 
 export const FOTO_EXEMPLO_CRIADORA = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=900&q=70";
+
+/* Fotos de exemplo dos modelos de portfólio (Walter, 30/12/2026). Só prévia. */
+const FOTO = (id: string, w = 500) => `https://images.unsplash.com/photo-${id}?w=${w}&q=60`;
+const FOTOS_PORTFOLIO = [
+  "1519741497674-611481863552", "1511285560929-80b456fea0bc", "1492684223066-81342ee5ff30",
+  "1529626455594-4ff0802cfb7e", "1506744038136-46273834b3fb", "1469474968028-56623f02e42e",
+].map((id) => FOTO(id));
+export const FOTO_EXEMPLO_PORTFOLIO = FOTO("1554080353-a576cf803bda", 700);
+const LINK_EXEMPLO = "https://exemplo.com";
+const TEL_EXEMPLO = "47999990000";
+const RESPOSTA = "Sim. A gente combina tudo pelo WhatsApp antes, sem compromisso.";
 
 export const FOTO_EXEMPLO_LOJA = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=900&q=70";
 
@@ -97,6 +110,15 @@ export const MODELOS: ModeloBio[] = [
         campos: "telefone", botao: "Quero receber", consentimento: CONSENT, paraPipeline: false,
       } },
     ],
+    /* Prévia do Clássico (Walter, 30/12/2026): o modelo aplicado nasce sem
+       link, telefone nem endereço, e bloco sem isso não aparece. Sem exemplo,
+       a prévia saía quase vazia. Vale só pro desenho, como nos modelos de Site. */
+    nomeExemplo: "Cantina da Vila", fraseExemplo: "Massa fresca feita todo dia. Centro de Itajaí.",
+    previa: { blocos: {
+      0: { telefone: TEL_EXEMPLO }, 1: { url: LINK_EXEMPLO },
+      2: { endereco: "Rua Hercílio Luz, 120, Centro, Itajaí" },
+      3: { itens: [{ p: "Precisa marcar antes?", r: RESPOSTA }, { p: "Quais formas de pagamento?", r: "Pix, cartão e dinheiro." }, { p: "Tem estacionamento?", r: "Sim, na rua ao lado." }] },
+    } },
   },
   {
     id: "profissional",
@@ -126,6 +148,12 @@ export const MODELOS: ModeloBio[] = [
         campos: "ambos", botao: "Enviar", consentimento: CONSENT, paraPipeline: true,
       } },
     ],
+    nomeExemplo: "Dra. Lívia Moraes", fraseExemplo: "Nutricionista esportiva · atendimento online e em Itajaí",
+    previa: { blocos: {
+      0: { texto: "Ajudo mulheres acima dos 40 a recuperar energia sem dieta restritiva." },
+      1: { telefone: TEL_EXEMPLO }, 2: { url: LINK_EXEMPLO },
+      3: { itens: [{ p: "Como funciona o atendimento?", r: RESPOSTA }, { p: "Atende online?", r: "Sim, pra qualquer cidade." }, { p: "Quanto tempo até ver resultado?", r: "Em geral, a partir da terceira semana." }] },
+    } },
   },
   {
     id: "criador",
@@ -134,7 +162,9 @@ export const MODELOS: ModeloBio[] = [
     Icone: Camera,
     estilo: "classico",
     aparencia: {
-      bgType: "gradient", bgColor: "#1A1030", bgGradient: "linear-gradient(135deg, #a855f7 0%, #ec4899 100%)",
+      // Walter, 30/12/2026: o degradê era #a855f7 até #ec4899 e o texto branco do
+      // topo ficava em 3,5:1 na ponta rosa. Um tom mais fundo passa no AA (4,5:1).
+      bgType: "gradient", bgColor: "#1A1030", bgGradient: "linear-gradient(135deg, #9333ea 0%, #db2777 100%)",
       buttonColor: "#FFFFFF", buttonTextColor: "#1A1030", buttonStyle: "pill",
       cardColor: "#FFFFFF", cardTextColor: "#1A1030", fontFamily: "Bricolage Grotesque",
     },
@@ -150,6 +180,12 @@ export const MODELOS: ModeloBio[] = [
         campos: "email", botao: "Quero entrar", consentimento: CONSENT, paraPipeline: false,
       } },
     ],
+    nomeExemplo: "Bia Lemos", fraseExemplo: "Rotina, café e receitas fáceis pra quem mora sozinha.",
+    previa: { blocos: {
+      1: { titulo: "Receita nova: pão de frigideira em 10 minutos", url: LINK_EXEMPLO, capa: FOTO("1509440159596-0249088772ff", 700) },
+      2: { url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ" },
+      4: { url: LINK_EXEMPLO }, 5: { url: LINK_EXEMPLO },
+    } },
   },
   {
     id: "lancamento",
@@ -176,6 +212,85 @@ export const MODELOS: ModeloBio[] = [
       } },
       { kind: "whatsapp", data: { titulo: "Ainda com dúvida? Chama aqui", telefone: "", mensagem: "Oi! Tenho uma dúvida sobre a turma." } },
     ],
+    nomeExemplo: "Método Aurora", fraseExemplo: "Turma 7 · organize sua rotina de conteúdo em 4 semanas",
+    previa: { blocos: {
+      // Sempre 12 dias à frente de quando a tela abre: a contagem da prévia
+      // nunca aparece vencida nem com número de dias que não cabe no cartão.
+      0: { ate: new Date(Date.now() + 12 * 86400000).toISOString() }, 1: { url: LINK_EXEMPLO },
+      2: { texto: "- 4 aulas ao vivo com gravação\n- Planilha de roteiro pronta\n- Grupo de dúvidas por 30 dias" },
+      3: { itens: [{ p: "Pra quem é?", r: "Pra quem posta sem método e quer rotina." }, { p: "E se eu não puder acompanhar ao vivo?", r: "Fica gravado por 1 ano." }, { p: "Tem garantia?", r: "7 dias, sem pergunta." }] },
+      4: { telefone: TEL_EXEMPLO },
+    } },
+  },
+
+  /* ── CLÁSSICO, DOIS NOVOS (Walter, 30/12/2026: "se fizer sentido, acrescente
+     modelos realmente distintos"). Os quatro de cima são todos "foto, botões e
+     cartão": faltava um de tipografia e respiro e um em que a foto do trabalho
+     vem antes do texto. Usam só blocos que já existem, sem mudança de banco. ── */
+  {
+    id: "minimalista",
+    nome: "Minimalista editorial",
+    paraQuem: "Escritor, arquiteto, estúdio, marca autoral. Poucos links, muito respiro e título com cara de revista.",
+    Icone: Feather,
+    estilo: "classico",
+    aparencia: {
+      bgType: "color", bgColor: "#FAF9F6", bgGradient: null,
+      buttonColor: "#161616", buttonTextColor: "#FFFFFF", buttonStyle: "square",
+      cardColor: "#FFFFFF", cardTextColor: "#161616", fontFamily: "Outfit", fontTitulos: "DM Serif Display",
+    },
+    blocos: [
+      { kind: "texto", data: { titulo: "", texto: "Uma frase que diz o que você faz e por que isso importa. Curta, do seu jeito." } },
+      { kind: "titulo", data: { titulo: "Comece por aqui" } },
+      { kind: "link", data: { titulo: "O trabalho mais recente", url: "" } },
+      { kind: "link", data: { titulo: "Portfólio completo", url: "" } },
+      { kind: "link", data: { titulo: "Sobre o estúdio", url: "" } },
+      { kind: "titulo", data: { titulo: "Contato" } },
+      { kind: "whatsapp", data: { titulo: "Conversar sobre um projeto", telefone: "", mensagem: "Olá! Vi sua página e quero conversar sobre um projeto." } },
+      { kind: "captura", data: {
+        titulo: "Carta mensal", subtitulo: "Uma vez por mês, o que estou fazendo e lendo.",
+        campos: "email", botao: "Assinar", consentimento: CONSENT, paraPipeline: false,
+      } },
+    ],
+    nomeExemplo: "Estúdio Norte", fraseExemplo: "Arquitetura residencial e interiores",
+    previa: { blocos: {
+      0: { texto: "Casas pensadas pra durar: menos enfeite, mais luz, material honesto." },
+      2: { titulo: "Casa do Morro, 2026", url: LINK_EXEMPLO }, 3: { url: LINK_EXEMPLO }, 4: { url: LINK_EXEMPLO },
+      6: { telefone: TEL_EXEMPLO },
+    } },
+  },
+  {
+    id: "portfolio-fotos",
+    nome: "Portfólio em fotos",
+    paraQuem: "Fotógrafo, designer, tatuador, maquiador, confeiteiro. O trabalho aparece antes do texto.",
+    Icone: Aperture,
+    estilo: "classico",
+    aparencia: {
+      bgType: "color", bgColor: "#141210", bgGradient: null,
+      buttonColor: "#EADFCB", buttonTextColor: "#141210", buttonStyle: "pill",
+      cardColor: "#1F1C19", cardTextColor: "#F4EEE6", fontFamily: "Sora",
+    },
+    blocos: [
+      { kind: "galeria", data: { titulo: "Trabalhos recentes", imagens: [], formato: "retangular" } },
+      { kind: "whatsapp", data: { titulo: "Pedir orçamento", telefone: "", mensagem: "Oi! Vi seu portfólio e quero um orçamento." } },
+      { kind: "link", data: { titulo: "Ver o portfólio completo", url: "", capa: "" } },
+      { kind: "video", data: { titulo: "Bastidores", url: "" } },
+      { kind: "faq", data: {
+        titulo: "Antes de fechar",
+        itens: [
+          { p: "Como funciona o orçamento?", r: "" },
+          { p: "Qual o prazo de entrega?", r: "" },
+          { p: "Atende em outras cidades?", r: "" },
+        ],
+      } },
+    ],
+    nomeExemplo: "Duda Ribeiro", fraseExemplo: "Fotografia de casamento e família · Santa Catarina",
+    previa: { blocos: {
+      0: { imagens: FOTOS_PORTFOLIO },
+      1: { telefone: TEL_EXEMPLO },
+      2: { url: LINK_EXEMPLO, capa: FOTO("1452587925148-ce544e77e70d", 700) },
+      3: { url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ" },
+      4: { itens: [{ p: "Como funciona o orçamento?", r: RESPOSTA }, { p: "Qual o prazo de entrega?", r: "Até 30 dias depois do evento." }, { p: "Atende em outras cidades?", r: "Sim, em todo o estado." }] },
+    } },
   },
 
   /* ── SITE ── */
@@ -337,7 +452,9 @@ export const MODELOS: ModeloBio[] = [
     estilo: "site",
     aparencia: {
       bgType: "color", bgColor: "#FFF4EF", bgGradient: null,
-      buttonColor: "#E2471F", buttonTextColor: "#FFFFFF", buttonStyle: "rounded",
+      // Walter, 30/12/2026: era #E2471F, e o branco em cima dava 4,07:1. Um tom
+      // mais fundo do mesmo laranja passa no AA (4,6:1) sem mudar a cara.
+      buttonColor: "#D5401A", buttonTextColor: "#FFFFFF", buttonStyle: "rounded",
       cardColor: "#FFFFFF", cardTextColor: "#1A1A1A", fontFamily: "Outfit", fontTitulos: "Bricolage Grotesque",
     },
     blocos: [
@@ -390,6 +507,56 @@ export const MODELOS: ModeloBio[] = [
         ].map((id, i) => ({ foto: `https://images.unsplash.com/${id}?w=360&q=60`, link: "https://www.instagram.com/", video: true, views: [12400, 8100, 31000, 5600, 9900, 14200][i] })),
         publico: [{ rotulo: "Mulheres", pct: 78 }, { rotulo: "25 a 34 anos", pct: 52 }, { rotulo: "Santa Catarina", pct: 40 }, { rotulo: "Itajaí", pct: 24 }],
         engajamento: 4.2, alcance_30d: 86000,
+      },
+    },
+  },
+  {
+    /* Portfólio (Walter, 30/12/2026: modelo novo, "portfólio visual"). Os
+       outros quatro sites vendem serviço, comida, audiência ou a pessoa; nenhum
+       abria pelas FOTOS do trabalho. Capa com foto ao lado, galeria logo em
+       seguida, a história, os serviços cadastrados (cada um com página
+       própria), depoimentos e a chamada. Só blocos que já existem. */
+    id: "site-portfolio",
+    nomeExemplo: "Duda Ribeiro",
+    nome: "Portfólio e serviços",
+    paraQuem: "Fotografia, design, arquitetura, tatuagem, eventos: a foto do trabalho vende e cada serviço ganha página própria.",
+    Icone: Images,
+    estilo: "site",
+    fotoExemplo: FOTO_EXEMPLO_PORTFOLIO,
+    aparencia: {
+      bgType: "color", bgColor: "#FFFFFF", bgGradient: null,
+      buttonColor: "#1D1D1F", buttonTextColor: "#FFFFFF", buttonStyle: "pill",
+      cardColor: "#FFFFFF", cardTextColor: "#1D1D1F", fontFamily: "Outfit", fontTitulos: "Space Grotesk",
+    },
+    blocos: [
+      { kind: "capa", data: {
+        layout: "padrao",
+        titulo: "O que você faz, em uma linha", frase: "Pra quem você trabalha e em que região. Duas linhas no máximo.",
+        imagem: "", botao1: "Pedir orçamento", url1: "#agendar", botao2: "Ver trabalhos", url2: "#galeria",
+      } },
+      { kind: "galeria", data: { titulo: "Trabalhos recentes", imagens: [], formato: "retangular", fundo: "claro" } },
+      { kind: "sobre", data: { rotulo: "Quem faz", titulo: "Um pouco da minha história", texto: "Conte em poucas linhas como você começou, o que te diferencia e como é trabalhar com você.", imagem: "", fundo: "creme" } },
+      { kind: "produtos", data: { rotulo: "O que eu faço", titulo: "Serviços", subtitulo: "Cada serviço abre uma página com detalhes e preço.", fundo: "claro" } },
+      { kind: "depoimentos", data: { rotulo: "Quem já contratou", titulo: "Depoimentos", fundo: "creme", itens: [
+        { texto: "Cole aqui um depoimento de verdade, do WhatsApp ou do Instagram.", autor: "Nome do cliente" },
+        { texto: "Um segundo depoimento, de preferência falando do resultado.", autor: "Nome do cliente" },
+      ] } },
+      { kind: "chamada", data: {
+        titulo: "Vamos fazer o seu?", texto: "Conta a data, o lugar e o que você imagina. Respondo com disponibilidade e valores.",
+        botao: "Pedir orçamento", destino: "whatsapp", telefone: "", mensagem: "Olá! Vi seu portfólio e quero um orçamento.", url: "", secao: "", nota: "", fundo: "claro",
+      } },
+      { kind: "contato", data: { titulo: "", telefone: "", email: "", endereco: "", instagram: "", assinatura: "" } },
+    ],
+    previa: {
+      blocos: {
+        0: { titulo: "Fotografia de casamento com cara de filme.", frase: "Casamentos e ensaios de família em Santa Catarina. Poucas datas por mês, pra cada história ter tempo." },
+        1: { imagens: FOTOS_PORTFOLIO },
+        2: { texto: "Fotografo casamentos há 9 anos. Chego cedo, fico até o fim e entrego as fotos em até 30 dias, num álbum online pra família inteira baixar.", imagem: FOTO("1438761681033-6461ffad8d80", 500) },
+        4: { itens: [
+          { texto: "As fotos ficaram melhores do que a gente lembrava do dia. Todo mundo perguntou quem era a fotógrafa.", autor: "Cliente de exemplo, Itajaí" },
+          { texto: "Entregou antes do prazo e com um cuidado que emocionou a família.", autor: "Cliente de exemplo, Blumenau" },
+        ] },
+        6: { telefone: TEL_EXEMPLO, instagram: "exemplo" },
       },
     },
   },

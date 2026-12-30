@@ -1,7 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { SiteBio, type ItemLite } from "@/components/bio/SiteBio";
 import { EmPreviaContext } from "@/components/bio/SiteLoja";
-import { corDeDestaque } from "@/lib/bioBlocks";
+import { Play } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { corAutoDoTitulo, corDeDestaque, txt } from "@/lib/bioBlocks";
+import { corDoTopo } from "@/lib/bioPublico";
+import { BlocoPublico } from "@/components/bio/BlocoPublico";
+import { FormularioDePrevia } from "@/components/bio/FormParceria";
 import type { AparenciaModelo, BlocoDoModelo, PreviaDoModelo } from "@/lib/bioTemplates";
 import type { DadosBloco } from "@/lib/bioBlocks";
 
@@ -97,7 +102,58 @@ const RAIO: Record<AparenciaModelo["buttonStyle"], string> = {
 const pilha = (fonte: string) =>
   /serif|display/i.test(fonte) && !/sans/i.test(fonte) ? `'${fonte}', Georgia, serif` : `'${fonte}', system-ui, sans-serif`;
 
-export function PreviaModelo({ blocos, aparencia, escala: escalaFixa = 1, altura, foto = FOTO_EXEMPLO, previa, nome = "Seu nome", encaixar = false }: {
+/* ── A PRÉVIA DO CLÁSSICO (Walter, 30/12/2026: "escolher template com miniatura
+   fiel") ──
+   O Clássico era escolhido por três barrinhas coloridas e aplicado no clique,
+   sem ver. Aqui ele é desenhado com o MESMO BlocoPublico da página pública:
+   foto, nome, frase e os blocos com o exemplo do modelo. Duas trocas só no
+   desenho: o vídeo vira um quadro com play (um player do YouTube em cada
+   miniatura pesaria a tela) e o formulário é o de prévia, que não envia. */
+const RAIO_CLASSICO: Record<AparenciaModelo["buttonStyle"], string> = {
+  pill: "rounded-full", square: "rounded-md", rounded: "rounded-xl", outline: "rounded-xl",
+};
+function PaginaClassica({ blocos, aparencia, nome, frase, foto, cheia }: {
+  blocos: { id: string; kind: string; data: DadosBloco }[]; aparencia: AparenciaModelo; nome: string; frase?: string; foto: string;
+  /** Na janela do modelo a página enche a moldura do celular, senão sobrava branco embaixo. */
+  cheia?: boolean;
+}) {
+  const fundo = aparencia.bgType === "gradient" && aparencia.bgGradient
+    ? { backgroundImage: aparencia.bgGradient } : { backgroundColor: aparencia.bgColor };
+  const tinta = corDoTopo(aparencia);
+  const radius = RAIO_CLASSICO[aparencia.buttonStyle] ?? "rounded-xl";
+  const visual = {
+    buttonColor: aparencia.buttonColor, buttonTextColor: aparencia.buttonTextColor,
+    cardColor: aparencia.cardColor, cardTextColor: aparencia.cardTextColor,
+    radius, isOutline: aparencia.buttonStyle === "outline", tituloAuto: corAutoDoTitulo(aparencia),
+  };
+  return (
+    <div className={cn("px-5 pt-9 pb-8 flex flex-col items-center", cheia && "min-h-[720px]")} style={fundo}>
+      <div className="w-[104px] h-[104px] rounded-full p-[3px] mb-3.5 shadow-xl" style={{ backgroundColor: aparencia.buttonColor }}>
+        <img src={foto} alt="" loading="lazy" decoding="async" className="w-full h-full rounded-full object-cover bg-white" />
+      </div>
+      <p className="font-display font-extrabold text-[1.3rem] leading-tight text-center" style={{ color: tinta }}>{nome}</p>
+      {frase && <p className="text-[13px] leading-[1.45] text-center mt-1.5 opacity-90" style={{ color: tinta }}>{frase}</p>}
+      <div className="w-full mt-6 space-y-3">
+        {blocos.map((b) => b.kind === "video" ? (
+          <div key={b.id} className="w-full rounded-2xl shadow-md p-3" style={{ backgroundColor: aparencia.cardColor, color: aparencia.cardTextColor }}>
+            {txt(b.data, "titulo") && <p className="font-display font-bold text-[15px] mb-2.5">{txt(b.data, "titulo")}</p>}
+            <div className="w-full aspect-video rounded-xl bg-black/80 grid place-items-center">
+              <span className="w-12 h-12 rounded-full bg-white/90 grid place-items-center"><Play className="h-5 w-5 translate-x-px text-neutral-900" fill="currentColor" /></span>
+            </div>
+          </div>
+        ) : (
+          <BlocoPublico key={b.id} kind={b.kind} data={b.data} visual={visual}
+            captura={<FormularioDePrevia kind={b.kind} d={b.data} buttonColor={aparencia.buttonColor} buttonTextColor={aparencia.buttonTextColor}
+              radius={radius} cardColor={aparencia.cardColor} cardTextColor={aparencia.cardTextColor} />} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function PreviaModelo({ blocos, aparencia, escala: escalaFixa = 1, altura, foto = FOTO_EXEMPLO, previa, nome = "Seu nome", encaixar = false, classico }: {
+  /** Modelo do estilo Clássico: desenha a coluna de botões, não o site. */
+  classico?: { frase?: string };
   /** Ocupa a largura toda de quem está em volta (a moldura do celular na
    *  janela do modelo). Desenha em no mínimo 360px, a largura de um celular
    *  comum, e reduz só se a moldura for mais estreita: nada de faixa branca
@@ -163,6 +219,9 @@ export function PreviaModelo({ blocos, aparencia, escala: escalaFixa = 1, altura
         // inert: é desenho. Nada dentro dele recebe clique ou foco.
         {...{ inert: "" }}
         style={{ width: largura, transform: escala === 1 ? undefined : `scale(${escala})`, transformOrigin: "top left" }}>
+        {classico ? (
+          <PaginaClassica blocos={lite} aparencia={aparencia} nome={nome} frase={classico.frase} foto={foto} cheia={encaixar} />
+        ) : (
         <EmPreviaContext.Provider value={true}>
         <SiteBio
           blocos={lite}
@@ -175,6 +234,7 @@ export function PreviaModelo({ blocos, aparencia, escala: escalaFixa = 1, altura
           }}
           aoAbrirProduto={() => {}} aoAbrirPost={() => {}} alturaCheia={false} />
         </EmPreviaContext.Provider>
+        )}
       </div>
     </div>
   );

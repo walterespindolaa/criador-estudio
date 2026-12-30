@@ -207,7 +207,10 @@ export function SecaoMidiaKit({ d, marca, social, aoClicar }: {
   if (!barras.length && !numeros.length && !formatos.length && !marcas.length && !pdf) return null;
 
   return (
-    <section id="midiakit" className="mt-10 px-[18px] pt-8 pb-9 cq-md:py-14 scroll-mt-[52px]" style={{ backgroundColor: TINTA, color: "#fff" }}>
+    /* Walter, 30/12/2026: o respiro de cima era margem, e margem mostra o branco
+       da página: ficava uma faixa branca entre os cupons (papel) e esta seção.
+       Agora o respiro é uma borda na cor do papel. */
+    <section id="midiakit" className="border-t-[40px] px-[18px] pt-8 pb-9 cq-md:py-14 scroll-mt-[52px]" style={{ backgroundColor: TINTA, color: "#fff", borderTopColor: PAPEL }}>
       <div className="mx-auto max-w-3xl flex flex-col gap-[18px]">
         {txt(d, "rotulo").trim() && (
           <span className="self-start bg-[#D9CCFF] text-[#1A1A1A] text-[11px] font-extrabold tracking-[0.1em] uppercase px-2.5 py-1.5 rounded-full">{txt(d, "rotulo")}</span>

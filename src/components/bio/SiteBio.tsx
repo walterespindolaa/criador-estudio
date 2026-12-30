@@ -17,6 +17,7 @@ import { CapaCriadora, SecaoBotoes, SecaoCupons, SecaoMidiaKit, SecaoVideos } fr
 import type { SocialPublico } from "@/lib/bioCriadora";
 import { atendimentoPublico, resumoAtendimento } from "@/lib/bioEspecialista";
 import { cn } from "@/lib/utils";
+import { colunasPorQuantidade, telefoneLegivel } from "@/lib/bioPublico";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    O MODO SITE
@@ -331,7 +332,9 @@ function SecaoDepoimentos({ d, marca, visual }: { d: DadosBloco; marca: MarcaSit
     <Secao id="depoimentos" fundo={txt(d, "fundo", "creme")} marca={marca}>
       <Rotulo cor={marca.cor} herda={txt(d, "fundo", "creme") === "escuro" || txt(d, "fundo") === "marca"}>{txt(d, "rotulo")}</Rotulo>
       <h2 className="font-display font-extrabold text-[1.28rem] cq-md:text-[1.8rem] leading-[1.15] tracking-[-0.015em] [text-wrap:balance]">{txt(d, "titulo") || "Depoimentos"}</h2>
-      <div className="grid gap-3 cq-sm:grid-cols-2 cq-lg:grid-cols-3 mt-5">
+      {/* Walter, 30/12/2026: um depoimento sozinho numa grade de três deixava
+          dois terços da tela vazios no computador. A grade segue a quantidade. */}
+      <div className={cn("grid gap-3 mt-5", colunasPorQuantidade(itens.length))}>
         {itens.map((i, n) => (
           <figure key={n} className="rounded-2xl border border-black/[0.07] p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
             style={{ backgroundColor: visual.cardColor || "#fff", color: visual.cardTextColor || undefined }}>
@@ -371,7 +374,8 @@ function Rodape({ d, marca, aoClicar, comSelo }: { d: DadosBloco; marca: MarcaSi
             {tel && (
               <a href={linkWhatsapp(tel)} target="_blank" rel="noopener noreferrer" onClick={aoClicar}
                 className="flex items-center gap-2.5 text-[13.5px] opacity-85 py-1 min-h-[44px] -mx-1 px-1 rounded-lg hover:opacity-100 hover:bg-white/5 transition-colors">
-                <Phone className="h-3.5 w-3.5 shrink-0 opacity-70" /> {tel}
+                {/* Walter, 30/12/2026: o número saía cru (47999990000). */}
+                <Phone className="h-3.5 w-3.5 shrink-0 opacity-70" /> {telefoneLegivel(tel)}
               </a>
             )}
             {mail && (
@@ -477,6 +481,7 @@ export function SiteBio({
     const m: { id: string; nome: string }[] = [];
     for (const b of blocos) {
       if (b.kind === "sobre") m.push({ id: "sobre", nome: "Sobre" });
+      if (b.kind === "galeria" && !faltaNoBloco({ kind: b.kind, data: b.data })) m.push({ id: "galeria", nome: txt(b.data, "titulo").slice(0, 22) || "Galeria" });
       if (b.kind === "cardapio") m.push({ id: "cardapio", nome: txt(b.data, "titulo") || "Cardápio" });
       if (b.kind === "horarios") m.push({ id: "horarios", nome: "Horários" });
       if (b.kind === "produtos" && produtos.length > 0) m.push({ id: "servicos", nome: txt(b.data, "titulo") || "Serviços" });
@@ -545,7 +550,12 @@ export function SiteBio({
   const telefonePagina = telefoneDaPagina(blocos);
 
   return (
-    <div className={cn("bg-white [container-type:inline-size]", alturaCheia !== false && "min-h-[100dvh]")}>
+    /* Walter, 30/12/2026: o botão fixo é o último elemento e ocupa uma faixa
+       depois do rodapé; como a página é branca, sobrava uma tira branca embaixo
+       do rodapé preto. Quando a página termina no rodapé e tem botão fixo, o
+       fim do fundo acompanha a cor do rodapé. */
+    <div className={cn("[container-type:inline-size]", alturaCheia !== false && "min-h-[100dvh]")}
+      style={{ background: terminaNoRodape && acaoFixa ? "linear-gradient(#fff, #fff calc(100% - 140px), #101014 calc(100% - 140px))" : "#fff" }}>
       {!capaImersiva && <Topo marca={marca} secoes={secoes} aoIr={irPara} />}
       {blocos.map((b) => {
         const el = (() => {
@@ -591,8 +601,10 @@ export function SiteBio({
             // Os blocos comuns (vídeo, FAQ, mapa, captura) também servem no
             // Site: entram centralizados numa coluna de leitura confortável.
             return (
-              <Secao key={b.id} id={b.kind === "parceria" ? "parceria" : undefined} marca={marca} fundo={txt(b.data, "fundo", "claro")}>
-                <div className="mx-auto max-w-[620px]">
+              <Secao key={b.id} id={b.kind === "parceria" ? "parceria" : b.kind === "galeria" ? "galeria" : undefined} marca={marca} fundo={txt(b.data, "fundo", "claro")}>
+                {/* Walter, 30/12/2026: galeria numa coluna de 620px ficava miúda no
+                    computador; foto de trabalho pede a largura do site. */}
+                <div className={cn("mx-auto", b.kind === "galeria" ? "max-w-[960px]" : "max-w-[620px]")}>
                   <BlocoPublico kind={b.kind} data={b.data} visual={visual}
                     onClique={() => onClique?.(b.id)} captura={capturaDoBloco?.(b)} />
                 </div>

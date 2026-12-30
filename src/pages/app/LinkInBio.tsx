@@ -67,6 +67,8 @@ import { lerSocial, type SocialPublico } from "@/lib/bioCriadora";
 import { avisoDoSlug, erroDeSlugDoBanco, normalizarSlug, problemaDoSlug } from "@/lib/bioSlug";
 import { compressImage } from "@/lib/image-compress";
 import { corAutoDoTitulo, corDeDestaque, corSobre, nomeDaMarcaSite } from "@/lib/bioBlocks";
+import { corDoTopo } from "@/lib/bioPublico";
+import { compartilharLink, copiarTexto } from "@/lib/copiarECompartilhar";
 import type { BioBloco, EstiloBio } from "@/lib/bioBlocks";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -1329,25 +1331,25 @@ const LinkInBio = () => {
 
   const handleCopy = async () => {
     if (!linkCurto) return;
-    try {
-      await navigator.clipboard.writeText(linkCurto);
-      toast.success("Link copiado!");
-    } catch {
-      // Sem permissão de área de transferência (webview antigo): mostra o
-      // endereço pra pessoa copiar na mão, em vez de falhar calado.
-      toast.message(linkCurto);
-    }
+    /* Walter, 30/12/2026: copiarTexto tenta a área de transferência nova e o
+       jeito antigo (no app de loja o navigator.clipboard recusava calado). Só
+       diz "copiado" quando copiou; senão mostra o endereço pra copiar na mão. */
+    if (await copiarTexto(linkCurto)) toast.success("Link copiado!");
+    else toast.message("Não deu pra copiar sozinho. Copie daqui:", { description: linkCurto, duration: 12000 });
   };
 
   /* Walter, 29/12/2026: folha de compartilhar do aparelho (WhatsApp, story,
      AirDrop), como no Linktree e no Beacons. Onde não existe, copia. */
-  const podeCompartilhar = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  /* Walter, 30/12/2026: o botão só aparecia onde existe navigator.share, e no
+     app de loja (Capacitor) ele não existe: o botão sumia justo no celular.
+     compartilharLink abre a folha nativa no app, a do navegador na web e, sem
+     nenhuma das duas, copia o link. Então o botão aparece sempre. */
+  const podeCompartilhar = true;
   const handleShare = async () => {
     if (!linkCurto) return;
-    if (!podeCompartilhar) { await handleCopy(); return; }
-    try {
-      await navigator.share({ title: profile?.name ?? "Meu link", url: linkCurto });
-    } catch { /* fechou a folha sem escolher: nada a fazer */ }
+    const r = await compartilharLink({ titulo: profile?.name ?? "Meu link", url: linkCurto });
+    if (r === "copiou") toast.success("Link copiado!");
+    else if (r === "falhou") toast.message("Não deu pra compartilhar. Copie daqui:", { description: linkCurto, duration: 12000 });
   };
 
   /* Walter, 29/12/2026: fechar a aba ou recarregar com aparência não salva
@@ -2838,8 +2840,9 @@ const BioPreview = memo(function BioPreview({ profile, links, blocos = [], produ
             {/* Cor do cabeçalho e ícones ABAIXO da bio: espelho fiel da página
                 pública (estilo Hopp), senão a prévia mente. */}
             {(() => {
-              const inkAuto = corDaColunaPrev ? corSobre(corDaColunaPrev) : "#1A2420";
-              const ink = settings.headerColor || inkAuto;
+              // Walter, 30/12/2026: mesma conta da página pública (lib/bioPublico),
+              // senão a prévia mostrava nome escuro em fundo escuro e a pública não.
+              const ink = corDoTopo({ ...settings, columnColor: corDaColunaPrev });
               return (
                 <>
                   <h3 className="font-display font-extrabold text-[1.0625rem] text-center drop-shadow-sm" style={{ color: ink }}>

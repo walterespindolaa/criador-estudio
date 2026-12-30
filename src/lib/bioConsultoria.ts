@@ -110,6 +110,8 @@ const ANCORAS: Record<string, { id: string; nome: string }> = {
   apresentacao: { id: "topo", nome: "Topo" },
   perfil_criadora: { id: "topo", nome: "Topo" },
   sobre: { id: "sobre", nome: "Sobre" },
+  // Walter, 30/12/2026: a galeria virou âncora, pro botão "Ver trabalhos" do modelo Portfólio.
+  galeria: { id: "galeria", nome: "Galeria" },
   cardapio: { id: "cardapio", nome: "Cardápio" },
   horarios: { id: "horarios", nome: "Horários" },
   produtos: { id: "servicos", nome: "Serviços" },

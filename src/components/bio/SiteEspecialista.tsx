@@ -91,13 +91,16 @@ export function SecaoApresentacao({ d, nomePadrao, editavel }: {
     <section id="topo" className="relative overflow-hidden aspect-[3/4] cq-md:aspect-[16/8] max-h-[760px] w-full"
       style={{ backgroundColor: tema.fundo }}>
       {video && tocar && !videoFalhou ? (
-        <video key={video.fontes[0]} className="absolute inset-0 w-full h-full object-cover"
+        /* Walter, 30/12/2026: no computador a capa é deitada (16:8) e o corte
+           pelo meio tirava o rosto da foto em pé (ficava só o tronco). Em tela
+           larga o corte ancora no alto, onde o rosto está. */
+        <video key={video.fontes[0]} className="absolute inset-0 w-full h-full object-cover cq-md:object-[center_12%]"
           autoPlay muted loop playsInline preload="auto" poster={poster || undefined}
           aria-hidden="true" onError={() => setVideoFalhou(true)}>
           {video.fontes.map((s) => <source key={s} src={s} type="video/mp4" />)}
         </video>
       ) : poster ? (
-        <img src={poster} alt="" className="absolute inset-0 w-full h-full object-cover" fetchPriority="high" decoding="async" />
+        <img src={poster} alt="" className="absolute inset-0 w-full h-full object-cover cq-md:object-[center_12%]" fetchPriority="high" decoding="async" />
       ) : null}
       <div aria-hidden className="absolute inset-0"
         style={{ background: `linear-gradient(180deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 50%, ${tema.fundo} 100%)` }} />
@@ -261,6 +264,11 @@ export function SecaoAtendimento({ d, aoClicar }: { d: DadosBloco; aoClicar?: ()
       {a.regiao.trim() && <p className="text-[14px] leading-snug">Entrego em {a.regiao.trim()}.</p>}
       {a.entrega_texto.trim() && <p className="text-[13px] whitespace-pre-line" style={{ color: tema.suave }}>{a.entrega_texto}</p>}
       {a.retirada.trim() && <p className="text-[13px]" style={{ color: tema.suave }}>Retirada: {a.retirada}</p>}
+      {/* Walter, 30/12/2026: sem região nem detalhe o cartão saía só com a
+          palavra "Entrega" e um vazio embaixo. */}
+      {!a.regiao.trim() && !a.entrega_texto.trim() && !a.retirada.trim() && (
+        <p className="text-[14px] leading-snug">Fazemos entrega. Chame pra combinar.</p>
+      )}
     </div>,
   );
   if (a.online) cartoes.push(

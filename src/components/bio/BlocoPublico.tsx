@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check, Copy, MapPin, MessageCircle, Navigation, Play } from "lucide-react";
 import {
   bool, embedDeSpotify, embedDeVideo, faltaAte, linkAppleMaps, linkGoogleMaps,
@@ -10,6 +10,7 @@ import { iconeLucide } from "@/lib/bioIcones";
 import { TextoRico } from "@/lib/textoRico";
 import { classeDaForma } from "@/lib/bioFoto";
 import { cn } from "@/lib/utils";
+import { copiarTexto } from "@/lib/copiarECompartilhar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    COMO CADA BLOCO APARECE NA PÁGINA
@@ -61,7 +62,7 @@ function CartaoBase({ visual, className, children }: { visual: VisualBio; classN
 
 function TituloCartao({ children }: { children: React.ReactNode }) {
   if (!children) return null;
-  return <p className="font-display font-bold text-[15px] mb-2.5">{children}</p>;
+  return <h3 className="font-display font-bold text-[15px] leading-snug mb-2.5">{children}</h3>;
 }
 
 /** Botão grande, mesma casca pro link, pro WhatsApp e pra rota. */
@@ -77,8 +78,15 @@ function BotaoGrande({
       rel="noopener noreferrer"
       onClick={onClique}
       className={cn(
-        "block w-full font-body font-semibold text-[15px] shadow-md overflow-hidden transition active:scale-[.985]",
-        visual.radius, visual.isOutline && "border-2 bg-transparent",
+        /* Walter, 30/12/2026: resposta leve ao passar o mouse e ao tocar, só pra
+           quem não pediu menos movimento no aparelho (motion-safe). */
+        "block w-full font-body font-semibold text-[15px] shadow-md overflow-hidden transition duration-200",
+        "hover:shadow-lg motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[.985]",
+        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current",
+        /* Walter, 30/12/2026: botão com foto de capa e formato pílula virava um
+           oval que cortava a foto nos cantos. Com capa, o canto é de cartão. */
+        capa && visual.radius === "rounded-full" ? "rounded-3xl" : visual.radius,
+        visual.isOutline && "border-2 bg-transparent",
       )}
       style={{
         backgroundColor: visual.isOutline ? "transparent" : visual.buttonColor,
@@ -88,7 +96,7 @@ function BotaoGrande({
     >
       {capa && (
         <span className="block w-full aspect-video overflow-hidden">
-          <img src={capa} alt="" loading="lazy" className="w-full h-full object-cover" />
+          <img src={capa} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
         </span>
       )}
       {/* min-h-[52px]: alvo de toque confortável mesmo com rótulo de uma linha.
@@ -122,9 +130,10 @@ function Contagem({ data, visual }: { data: DadosBloco; visual: VisualBio }) {
   if (f.acabou) return null;
 
   const caixa = (v: number, r: string) => (
-    <div className="rounded-xl px-3 py-2 text-center min-w-[58px]" style={{ backgroundColor: visual.buttonColor, color: visual.buttonTextColor }}>
-      <b className="block font-display text-lg leading-none tabular-nums">{String(v).padStart(2, "0")}</b>
-      <span className="text-[9px] uppercase tracking-wider opacity-85">{r}</span>
+    <div className="rounded-xl px-3 py-2.5 text-center min-w-[64px]" style={{ backgroundColor: visual.buttonColor, color: visual.buttonTextColor }}>
+      <b className="block font-display text-[1.35rem] leading-none tabular-nums">{String(v).padStart(2, "0")}</b>
+      {/* Walter, 30/12/2026: era 9px; nada de letra abaixo de 11px na página. */}
+      <span className="block text-[11px] uppercase tracking-wider opacity-90 mt-1">{r}</span>
     </div>
   );
   return (
@@ -144,24 +153,34 @@ function Contagem({ data, visual }: { data: DadosBloco; visual: VisualBio }) {
 function Faq({ data, visual }: { data: DadosBloco; visual: VisualBio }) {
   const itens = lista<{ p?: string; r?: string }>(data, "itens").filter((i) => (i.p || "").trim());
   const [aberto, setAberto] = useState<number | null>(null);
+  const idBase = useId();
   if (itens.length === 0) return null;
   return (
     <CartaoBase visual={visual} className="p-4">
       <TituloCartao>{txt(data, "titulo")}</TituloCartao>
       <div>
         {itens.map((i, n) => (
-          <div key={n} className={cn("border-t first:border-t-0", visual.cardColor ? "border-current/15" : "border-gray-200")}>
-            <button
-              type="button"
-              onClick={() => setAberto(aberto === n ? null : n)}
-              aria-expanded={aberto === n}
-              className="w-full flex items-start justify-between gap-3 text-left py-3 min-h-[44px]"
-            >
-              <span className="text-[14px] font-medium leading-snug">{i.p}</span>
-              <span className="text-lg leading-none shrink-0 opacity-60" aria-hidden>{aberto === n ? "−" : "+"}</span>
-            </button>
+          /* Walter, 30/12/2026: "border-current/15" não existe no Tailwind e a
+             linha saía na cor cheia do texto (branca forte em cartão escuro).
+             Agora é a cor do texto a 16%. Pergunta sem resposta não finge que
+             abre: fica como linha simples, sem o sinal de mais. */
+          <div key={n} className={cn("border-t first:border-t-0", visual.cardColor ? "border-[color:color-mix(in_srgb,currentColor_16%,transparent)]" : "border-gray-200")}>
+            {(i.r || "").trim() ? (
+              <button
+                type="button"
+                onClick={() => setAberto(aberto === n ? null : n)}
+                aria-expanded={aberto === n}
+                aria-controls={`${idBase}-${n}`}
+                className="w-full flex items-start justify-between gap-3 text-left py-3 min-h-[44px]"
+              >
+                <span className="text-[14px] font-medium leading-snug">{i.p}</span>
+                <span className={cn("text-lg leading-none shrink-0 opacity-60 motion-safe:transition-transform", aberto === n && "rotate-45")} aria-hidden>+</span>
+              </button>
+            ) : (
+              <p className="py-3 min-h-[44px] flex items-center text-[14px] font-medium leading-snug">{i.p}</p>
+            )}
             {aberto === n && (i.r || "").trim() && (
-              <p className={cn("text-[13.5px] leading-relaxed pb-3 whitespace-pre-line", visual.cardColor ? "opacity-85" : "text-gray-600")}>
+              <p id={`${idBase}-${n}`} className={cn("text-[13.5px] leading-relaxed pb-3 whitespace-pre-line", visual.cardColor ? "opacity-85" : "text-gray-600")}>
                 {i.r}
               </p>
             )}
@@ -179,18 +198,18 @@ function Mapa({ data, visual, onClique }: { data: DadosBloco; visual: VisualBio;
   if (!endereco) return null;
 
   const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(endereco);
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 2000);
-    } catch { /* sem permissão de área de transferência: ignora */ }
+    // Walter, 30/12/2026: copiarTexto também funciona em navegador de dentro do
+    // Instagram e em WebView antigo, onde o navigator.clipboard falha calado.
+    if (!(await copiarTexto(endereco))) return;
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2000);
   };
 
   // Três apps porque o celular de cada pessoa tem o seu. Abrir tudo em aba
   // nova deixa o app decidir: no celular o link do Waze e do Maps é capturado
   // pelo aplicativo instalado; no computador cai no site, que também serve.
-  const chip = "flex items-center justify-center gap-1.5 h-10 rounded-xl text-[12.5px] font-body font-semibold border transition active:scale-[.98]";
-  const chipNeutro = visual.cardColor ? "border-current/25" : "border-gray-200 text-gray-800";
+  const chip = "flex items-center justify-center gap-1.5 h-11 rounded-xl text-[12.5px] font-body font-semibold border transition active:scale-[.98]";
+  const chipNeutro = visual.cardColor ? "border-[color:color-mix(in_srgb,currentColor_28%,transparent)]" : "border-gray-200 text-gray-800";
 
   /* REDESENHO (pedido do Walter, 01/09: "feio e esticado"). O que era uma torre
      de botões cheios de altura virou UM cartão enxuto: endereço em cima, uma
@@ -252,7 +271,7 @@ function Mapa({ data, visual, onClique }: { data: DadosBloco; visual: VisualBio;
             className={cn(chip, chipNeutro)}>
             Apple Maps
           </a>
-          <button type="button" onClick={copiar} className={cn(chip, chipNeutro)}>
+          <button type="button" onClick={copiar} aria-live="polite" className={cn(chip, chipNeutro)}>
             {copiado ? <><Check className="h-3.5 w-3.5" /> Copiado</> : <><Copy className="h-3.5 w-3.5" /> Copiar</>}
           </button>
         </div>
@@ -267,7 +286,8 @@ export function BlocoPublico({ kind, data, visual, onClique, captura }: Props) {
       const t = txt(data, "titulo");
       if (!t.trim()) return null;
       const cor = corDoTitulo(data, visual.tituloAuto, visual.buttonColor);
-      return <p className="w-full text-center font-display font-bold text-[17px] pt-4 pb-1 drop-shadow-sm" style={cor ? { color: cor } : undefined}>{t}</p>;
+      // h2 de verdade: leitor de tela navega pelos títulos da página.
+      return <h2 className="w-full text-center font-display font-bold text-[17px] leading-snug pt-4 pb-1 [text-wrap:balance]" style={cor ? { color: cor } : undefined}>{t}</h2>;
     }
 
     case "link": {
@@ -399,7 +419,7 @@ export function BlocoPublico({ kind, data, visual, onClique, captura }: Props) {
             : txt(data, "formato") === "deitada" ? "grid grid-cols-1 cq-sm:grid-cols-2 gap-1.5"
             : "grid grid-cols-2 cq-sm:grid-cols-3 gap-1.5"}>
             {fotos.map((src, i) => (
-              <img key={i} src={src} alt="" loading="lazy"
+              <img key={i} src={src} alt="" loading="lazy" decoding="async"
                 className={`w-full object-cover rounded-lg ${txt(data, "formato") === "retangular" ? "aspect-[4/5]" : txt(data, "formato") === "deitada" ? "aspect-video" : "aspect-square"}`} />
             ))}
           </div>

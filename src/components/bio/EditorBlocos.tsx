@@ -16,7 +16,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ICONES_BLOCO, iconeLucide } from "@/lib/bioIcones";
 import { CampoTextoRico } from "@/lib/textoRico";
-import { aparenciaDoNicho, modelosDoEstilo, type AparenciaModelo, type BlocoDoModelo } from "@/lib/bioTemplates";
+import { aparenciaDoNicho, modelosDoEstilo, FOTO_EXEMPLO_CRIADORA, type AparenciaModelo, type BlocoDoModelo } from "@/lib/bioTemplates";
 import { cn } from "@/lib/utils";
 import { confirmar } from "@/components/shared/Confirm";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -1639,15 +1639,13 @@ export function EditorBlocos({ estilo, aoAplicarAparencia, slugPublico, numero, 
      de lá se aplica. O de especialista troca de ramo dentro da própria prévia. */
   const [verModelo, setVerModelo] = useState<string | null>(null);
   const [nichoVer, setNichoVer] = useState("saude");
-  /* Página que já tem bloco no ar: antes de trocar, pergunta. Trocar sem
-     perguntar tiraria do ar o que a pessoa já divulgou. */
-  const [pendente, setPendente] = useState<{ nome: string; blocos: BlocoDoModelo[]; aparencia: AparenciaModelo } | null>(null);
+  /* Página que já tem bloco no ar: a janela da prévia pergunta se troca ou
+     junta. Trocar sem perguntar tiraria do ar o que a pessoa já divulgou. */
   const temNoAr = blocos.some((b) => b.is_active);
   const aplicar = async (m: { blocos: BlocoDoModelo[]; aparencia: AparenciaModelo }, modo: "trocar" | "juntar") => {
     // O erro já vira aviso no próprio gancho; aqui só não segue adiante.
     try { await aplicarModelo.mutateAsync({ novos: m.blocos, modo }); } catch { return; }
     aoAplicarAparencia?.(m.aparencia);
-    setPendente(null);
     setVerModelo(null);
     setModelosAbertos(false);
     setAberto(null);
@@ -1666,10 +1664,6 @@ export function EditorBlocos({ estilo, aoAplicarAparencia, slugPublico, numero, 
     if (!ok) return;
     setAberto(null);
     excluirTodos.mutate(blocos.map((b) => b.id));
-  };
-  const escolher = (m: { nome: string; blocos: BlocoDoModelo[]; aparencia: AparenciaModelo }) => {
-    if (temNoAr) { setPendente(m); return; }
-    void aplicar(m, "trocar");
   };
   const disponiveis = useMemo(() => blocosDoEstilo(estilo), [estilo]);
   const modelos = useMemo(() => modelosDoEstilo(estilo), [estilo]);
@@ -1752,35 +1746,20 @@ export function EditorBlocos({ estilo, aoAplicarAparencia, slugPublico, numero, 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {modelos.map((m) => (
               <button key={m.id} type="button" disabled={aplicarModelo.isPending}
-                onClick={() => {
-                  if (estilo === "site") { setVerModelo(m.id); setPendente(null); return; }
-                  escolher({ nome: m.nome, blocos: m.blocos, aparencia: m.aparencia });
-                }}
+                /* Walter, 30/12/2026: o Clássico aplicava no clique, sem mostrar
+                   como ficava. Agora os dois estilos abrem a prévia montada e só
+                   aplicam no botão de lá. */
+                onClick={() => setVerModelo(m.id)}
                 className="text-left rounded-xl border border-border bg-card p-3 hover:border-primary/50 transition-all disabled:opacity-60">
                 <span className="flex items-start gap-2.5">
-                  {estilo === "site" ? (
-                    /* O site de verdade, em miniatura: com as barrinhas de antes
-                       os quatro modelos pareciam o mesmo. */
-                    <span className="w-[90px] h-[150px] rounded-lg shrink-0 border border-border overflow-hidden bg-white">
-                      <PreviaModelo blocos={m.blocos} aparencia={m.aparencia} escala={0.3} altura={150} nome={m.nomeExemplo}
-                        previa={m.id === "site-especialista" ? previaDoNicho(m.blocos) : m.previa}
-                        foto={m.id === "site-especialista" ? fotoDoRamo("saude") : m.fotoExemplo} />
-                    </span>
-                  ) : (
-                    /* Clássico: miniatura com as cores e o formato de botão. */
-                    <span aria-hidden className="w-14 h-[74px] rounded-lg shrink-0 border border-border overflow-hidden p-1.5 flex flex-col gap-1"
-                      style={m.aparencia.bgType === "gradient" && m.aparencia.bgGradient
-                        ? { background: m.aparencia.bgGradient }
-                        : { backgroundColor: m.aparencia.bgColor }}>
-                      <span className="w-4 h-4 rounded-full mx-auto shrink-0" style={{ backgroundColor: m.aparencia.buttonColor, opacity: .5 }} />
-                      {[0, 1, 2].map((i) => (
-                        <span key={i} className={cn("block h-2.5 w-full shrink-0",
-                          m.aparencia.buttonStyle === "pill" ? "rounded-full"
-                            : m.aparencia.buttonStyle === "square" ? "rounded-none" : "rounded-[3px]")}
-                          style={{ backgroundColor: m.aparencia.buttonColor }} />
-                      ))}
-                    </span>
-                  )}
+                  {/* A página de verdade, em miniatura, nos dois estilos: com as
+                      barrinhas de antes os modelos pareciam o mesmo. */}
+                  <span className="w-[90px] h-[150px] rounded-lg shrink-0 border border-border overflow-hidden bg-white">
+                    <PreviaModelo blocos={m.blocos} aparencia={m.aparencia} escala={0.3} altura={150} nome={m.nomeExemplo}
+                      classico={estilo === "classico" ? { frase: m.fraseExemplo } : undefined}
+                      previa={m.id === "site-especialista" ? previaDoNicho(m.blocos) : m.previa}
+                      foto={m.id === "site-especialista" ? fotoDoRamo("saude") : (m.fotoExemplo ?? (estilo === "classico" ? FOTO_EXEMPLO_CRIADORA : undefined))} />
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
                       <m.Icone className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -1788,37 +1767,14 @@ export function EditorBlocos({ estilo, aoAplicarAparencia, slugPublico, numero, 
                     </span>
                     <span className="block text-[11.5px] font-body text-muted-foreground leading-snug mt-0.5">{m.paraQuem}</span>
                     <span className="block text-[10px] font-body text-muted-foreground mt-1">
-                      {m.blocos.length} seções · fonte {m.aparencia.fontFamily}
+                      {m.blocos.length} {estilo === "site" ? "seções" : "blocos"} · fonte {m.aparencia.fontTitulos ? `${m.aparencia.fontTitulos} e ${m.aparencia.fontFamily}` : m.aparencia.fontFamily}
                     </span>
-                    {estilo === "site" && (
-                      <span className="inline-block mt-2 text-[11.5px] font-body font-semibold text-primary">Ver como fica →</span>
-                    )}
+                    <span className="inline-block mt-2 text-[11.5px] font-body font-semibold text-primary">Ver como fica →</span>
                   </span>
                 </span>
               </button>
             ))}
           </div>
-          {pendente && (
-            <div className="mt-3 rounded-xl border border-primary/40 bg-card p-3" role="group" aria-label="Como aplicar o modelo">
-              <p className="text-xs font-body font-semibold text-foreground">Sua página já tem blocos no ar</p>
-              <p className="text-[11.5px] font-body text-muted-foreground mb-2.5">
-                {pendente.nome}: quer trocar a página inteira ou só juntar as seções no fim, desligadas, pra preencher com calma?
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                <button type="button" disabled={aplicarModelo.isPending} onClick={() => void aplicar(pendente, "trocar")}
-                  className="text-left rounded-lg border border-primary bg-primary/5 px-3 py-2.5 min-h-[44px] disabled:opacity-60">
-                  <span className="block text-[13px] font-body font-semibold">Trocar a página</span>
-                  <span className="block text-[11px] font-body text-muted-foreground leading-snug">O modelo entra no ar. O que existe desliga e vai pro fim, sem apagar.</span>
-                </button>
-                <button type="button" disabled={aplicarModelo.isPending} onClick={() => void aplicar(pendente, "juntar")}
-                  className="text-left rounded-lg border border-border px-3 py-2.5 min-h-[44px] hover:border-primary/50 disabled:opacity-60">
-                  <span className="block text-[13px] font-body font-semibold">Juntar no fim</span>
-                  <span className="block text-[11px] font-body text-muted-foreground leading-snug">A página no ar não muda. As seções novas entram desligadas.</span>
-                </button>
-              </div>
-              <Button type="button" size="sm" variant="ghost" className="mt-2" onClick={() => setPendente(null)}>Cancelar</Button>
-            </div>
-          )}
         </div>
       )}
 
@@ -1834,7 +1790,7 @@ export function EditorBlocos({ estilo, aoAplicarAparencia, slugPublico, numero, 
           ? { nome: `${m.nome} (${nicho.nome})`, blocos: blocosDoNicho(nicho) as BlocoDoModelo[], aparencia: aparenciaDoNicho(nicho) }
           : { nome: m.nome, blocos: m.blocos, aparencia: m.aparencia, foto: m.fotoExemplo, previa: m.previa };
         const nomes = Array.from(new Set(alvo.blocos.map((b) => metaDoBloco(b.kind).nome)));
-        const fotoDaPrevia = nicho ? fotoDoRamo(nicho.id) : ("foto" in alvo && alvo.foto) || FOTO_EXEMPLO;
+        const fotoDaPrevia = nicho ? fotoDoRamo(nicho.id) : ("foto" in alvo && alvo.foto) || (m.estilo === "classico" ? FOTO_EXEMPLO_CRIADORA : FOTO_EXEMPLO);
         // Ramo do especialista: os marcadores ("[anos]", "CRN [número]") viram
         // exemplo de verdade só aqui. A página aplicada continua com eles, pra
         // a pessoa ver o que falta preencher, e a pública nunca mostra.
@@ -1850,6 +1806,7 @@ export function EditorBlocos({ estilo, aoAplicarAparencia, slugPublico, numero, 
                 <div className="h-full sm:h-[min(660px,80dvh)] w-[min(320px,100%)] sm:w-[404px] rounded-[30px] border-[7px] border-gray-800 bg-white overflow-hidden shadow-xl">
                   <PreviaRolando chave={alvo.nome} className="h-full overflow-y-auto overflow-x-hidden overscroll-contain">
                     <PreviaModelo blocos={alvo.blocos} aparencia={alvo.aparencia} foto={fotoDaPrevia} encaixar
+                      classico={m.estilo === "classico" ? { frase: m.fraseExemplo } : undefined}
                       previa={previaDoAlvo} nome={nicho ? nomeDoRamo(nicho.id) : m.nomeExemplo} />
                   </PreviaRolando>
                 </div>
@@ -1894,7 +1851,7 @@ export function EditorBlocos({ estilo, aoAplicarAparencia, slugPublico, numero, 
                   </p>
                 </div>
                 <p className="sm:hidden text-[11.5px] font-body text-muted-foreground leading-snug">
-                  {nomes.length} seções. Fotos e números são só exemplo e não vão pra sua página.
+                  {nomes.length} {m.estilo === "site" ? "seções" : "tipos de bloco"}. Fotos e números são só exemplo e não vão pra sua página.
                 </p>
 
                 <div className="sm:mt-auto sm:pt-1 space-y-1.5 sm:space-y-2">

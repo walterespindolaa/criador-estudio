@@ -120,7 +120,9 @@ export function SecaoServicos({ d, marca, telefonePadrao, temChamada, aoClicar }
       {txt(d, "titulo").trim() && (
         <h2 className="font-display text-[1.9rem] cq-md:text-[2.5rem] leading-[1.08] [text-wrap:balance]">{txt(d, "titulo")}</h2>
       )}
-      <div className="grid gap-3.5 cq-md:grid-cols-2 cq-lg:grid-cols-3 mt-5 items-start">
+      {/* Walter, 30/12/2026: com um ou dois serviços a terceira coluna ficava
+          vazia no computador; a grade só abre a terceira quando tem três. */}
+      <div className={cn("grid gap-3.5 mt-5 items-start", itens.length === 1 ? "max-w-[560px]" : itens.length === 2 ? "cq-md:grid-cols-2 max-w-[860px]" : "cq-md:grid-cols-2 cq-lg:grid-cols-3")}>
         {itens.map((s) => {
           const escuro = s.destaque;
           const href = destinoDoServico(s.nome, tel, temChamada);
