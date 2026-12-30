@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AVISO_MODELO } from "@/lib/contratoPrestador";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -131,8 +132,12 @@ export function ContractGeneratorDialog({ open, onOpenChange }: Props) {
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle className="font-display">Gerar contrato</DialogTitle>
-            <DialogDescription className="font-body text-sm">Modelo de apoio de gestão de redes sociais: não substitui a orientação de um advogado. Revise os campos antes de enviar.</DialogDescription>
+            <DialogDescription className="font-body text-sm">Contrato de gestão de redes sociais. Revise os campos antes de enviar.</DialogDescription>
           </DialogHeader>
+          {/* Walter, 30/12/2026: aviso visível de que é só um modelo de apoio. */}
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 dark:border-amber-500/40 dark:bg-amber-500/10">
+            <p className="text-xs leading-snug text-amber-900 dark:text-amber-200">{AVISO_MODELO}</p>
+          </div>
 
           {(!company.legalName) && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 text-amber-800 px-3 py-2.5 text-xs flex items-center gap-2">

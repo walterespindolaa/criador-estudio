@@ -20,8 +20,10 @@ import {
   type ClausulaContrato, type DocumentoContrato, type ParteContrato,
 } from "@/lib/contratoModelos";
 
+// Walter, 30/12/2026: "precisa deixar um disclaimer que aquilo são só modelos de
+// contratos para auxiliar e que não descarta a necessidade de um advogado".
 export const AVISO_MODELO =
-  "Modelo de apoio do Cria. Não substitui a orientação de um advogado: revise as cláusulas com um profissional antes de usar em trabalhos de maior valor ou risco.";
+  "Este é só um modelo de contrato pra te ajudar. Não é assessoria jurídica e não dispensa a orientação de um advogado: revise as cláusulas com um profissional antes de usar. O Cria não é parte do contrato e não responde pelo que for combinado nele.";
 
 /* ── Plano (Parceiro Pro) ───────────────────────────────────────────────────
    Walter, 29/12/2026: gostou do Parceiro Pro (R$ 29,90 por mês) com o contrato
