@@ -61,6 +61,38 @@ end $$;
 create index if not exists idx_crm_contracts_fim on public.crm_contracts (end_date) where end_date is not null and status = 'fechado';
 create index if not exists idx_crm_contracts_renovado_de on public.crm_contracts (renovado_de) where renovado_de is not null;
 
+-- Revisão de segurança, 29/12/2026: os dois elos novos são gravados pela tela
+-- (RLS de crm_contracts), e a FK sozinha aceita o id de QUALQUER conta. Sem esta
+-- trava, uma conta apontava renovado_de pro contrato de outra (e calava o aviso
+-- de vencimento dela) ou se ligava à conta recorrente de outra. Confere que o
+-- alvo é da mesma conta do contrato.
+create or replace function public.crm_contracts_guarda_vinculos()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.fin_recurring_id is not null
+     and (tg_op = 'INSERT' or new.fin_recurring_id is distinct from old.fin_recurring_id
+          or new.manager_id is distinct from old.manager_id)
+     and not exists (select 1 from public.fin_recurring f
+                      where f.id = new.fin_recurring_id and f.manager_id = new.manager_id) then
+    raise exception 'Conta recorrente não encontrada nesta conta.' using errcode = '42501';
+  end if;
+  if new.renovado_de is not null
+     and (tg_op = 'INSERT' or new.renovado_de is distinct from old.renovado_de
+          or new.manager_id is distinct from old.manager_id)
+     and (new.renovado_de = new.id or not exists (
+            select 1 from public.crm_contracts c
+             where c.id = new.renovado_de and c.manager_id = new.manager_id)) then
+    raise exception 'Contrato original não encontrado nesta conta.' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke all on function public.crm_contracts_guarda_vinculos() from public, anon, authenticated;
+
+drop trigger if exists trg_crm_contracts_guarda_vinculos on public.crm_contracts;
+create trigger trg_crm_contracts_guarda_vinculos
+  before insert or update of fin_recurring_id, renovado_de, manager_id on public.crm_contracts
+  for each row execute function public.crm_contracts_guarda_vinculos();
+
 -- ───────────────────────── aviso de vencimento ─────────────────────────
 -- Espelho de etapaDoVencimento() em src/lib/contratoVigencia.ts. Mudou aqui,
 -- muda lá. A etapa é uma FAIXA (30: de 30 a 16 dias, 15: de 15 a 4, 3: de 3 a 1,
@@ -82,7 +114,8 @@ begin
        and c.end_date is not null
        and c.end_date between _hoje and _hoje + 30
        -- Já renovado: o contrato novo é que passa a avisar.
-       and not exists (select 1 from public.crm_contracts r where r.renovado_de = c.id)
+       -- Revisão de segurança, 29/12/2026: só renovação da MESMA conta conta.
+       and not exists (select 1 from public.crm_contracts r where r.renovado_de = c.id and r.manager_id = c.manager_id)
   ), novo as (
     insert into public.notifications (user_id, type, title, description, link, chave)
     select a.manager_id, 'renovacao_cliente',

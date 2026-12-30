@@ -72,6 +72,12 @@ begin
   if new.assignee_id is null or coalesce(new.revisoes, 0) <= coalesce(old.revisoes, 0) then
     return new;
   end if;
+  -- Revisão de segurança, 29/12/2026: o próprio parceiro nunca gera o extra dele.
+  -- Hoje ele só mexe na peça por parceiro_marcar (que não aceita "ajuste"), mas
+  -- se um dia uma policy deixar ele gravar em posts, o cachê não infla sozinho.
+  if coalesce(auth.uid() = new.assignee_id, false) then
+    return new;
+  end if;
 
   -- Vale o contrato ACEITO mais novo da peça, da mesma agência e com o parceiro
   -- que está com a peça agora (se a peça trocou de mão, o contrato antigo não cobra).
@@ -169,6 +175,7 @@ declare
   _titulo text;
   _ext uuid;
   _outro uuid;
+  _piso numeric;
   _m text := left(btrim(coalesce(_motivo, '')), 300);
 begin
   if _eu is null then raise exception 'Entre na sua conta.' using errcode = '42501'; end if;
@@ -194,10 +201,17 @@ begin
          dispensado_por_lado = _lado, dispensa_motivo = _m
    where id = _id;
 
+  select p.title, p.external_client_id into _titulo, _ext from public.posts p where p.id = _a.post_id;
+  -- Revisão de segurança, 29/12/2026: a dispensa só devolve o que o extra somou.
+  --   * A peça trocou de parceiro: o cachê agora é de outra pessoa, não desconta.
+  --   * Nunca desce abaixo do cachê de antes do primeiro extra (o piso), nem se
+  --     alguém já tinha tirado o valor na mão. E nunca sobe o cachê.
+  select min(x.cache_antes) into _piso from public.contrato_ajustes_extras x
+   where x.post_id = _a.post_id and x.contrato_id = _a.contrato_id;
   update public.posts
-     set cache_parceiro = greatest(0, coalesce(cache_parceiro, 0) - _a.valor_centavos / 100.0)
-   where id = _a.post_id
-  returning title, external_client_id into _titulo, _ext;
+     set cache_parceiro = least(coalesce(cache_parceiro, 0),
+           greatest(coalesce(_piso, 0), coalesce(cache_parceiro, 0) - _a.valor_centavos / 100.0))
+   where id = _a.post_id and assignee_id = _a.parceiro_id;
 
   _outro := case when _lado = 'parceiro' then _a.manager_id else _a.parceiro_id end;
   insert into public.notifications (user_id, type, title, description, link)
