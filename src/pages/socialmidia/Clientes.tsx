@@ -17,6 +17,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FaixaModulo, AroInsta, Etiqueta } from "@/components/visual/Criador";
 import { cn } from "@/lib/utils";
+import { useClientesComCadeado } from "@/hooks/useParceiroPro";
+import { semLimiteDeClientes } from "@/lib/parceiroPro";
+import { ClienteComCadeado } from "@/components/parceiro/ClienteComCadeado";
 
 const initial = (n?: string | null) => (n ? n.trim().charAt(0).toUpperCase() : "?");
 // Situação derivada: encerramento em data FUTURA ainda conta como ativo
@@ -46,7 +49,7 @@ export default function Clientes() {
   // Mesma importação do Cria Gestão: puxa as contas Cria vinculadas pra cá,
   // sem duplicar (o hook ignora quem já tem cria_owner_id no CRM).
   const importCria = useImportCriaClients();
-  const { managedAccounts } = useActiveAccount();
+  const { managedAccounts, agencyOwnerId } = useActiveAccount();
   // Foto da conta CRIA do cliente sempre atual: avatar do profile → logo manual → inicial.
   const { data: criaProfiles } = useCriaClientProfiles();
   const avatarOf = (c: CrmClient) => {
@@ -84,7 +87,13 @@ export default function Clientes() {
   const buyPacks = useBuyClientPacks();
   const [packOpen, setPackOpen] = useState(false);
   const [packs, setPacks] = useState(1);
-  const carteiraCheia = !!lim && lim.usados >= lim.teto;
+  /* PARCEIRO PRO (Walter, 31/12/2026). Pro tem carteira sem limite: o banco
+     devolve um teto enorme e a tela escreve "sem limite" em vez do número.
+     Quem saiu do Pro com clientes a mais vê os excedentes com cadeado. */
+  const semLimite = semLimiteDeClientes(lim?.teto);
+  const comCadeado = useClientesComCadeado(agencyOwnerId);
+  const [cadeadoDe, setCadeadoDe] = useState<string | null>(null);
+  const carteiraCheia = !!lim && !semLimite && lim.usados >= lim.teto;
   // Quantos pacotes PAGOS a pessoa teria ao todo se comprar o que está no stepper.
   // No app de loja não se vende pacote (ver compraPorFora): só avisa.
   const abrirAmpliar = () => {
@@ -147,11 +156,11 @@ export default function Clientes() {
         sub={<>
           Todos os seus clientes num lugar só, usem o Cria ou aprovem por link.
           {lim && (
-            <button onClick={abrirAmpliar} title="Ampliar carteira"
+            <button onClick={semLimite ? undefined : abrirAmpliar} title={semLimite ? "Parceiro Pro: clientes sem limite" : "Ampliar carteira"}
               className={cn("mt-3 flex w-max max-w-full flex-wrap items-center gap-1 rounded-full px-3 py-1.5 text-[0.78125rem] font-body font-extrabold transition-colors",
                 carteiraCheia ? "bg-amber-500 text-white" : "bg-card text-foreground hover:brightness-95")}>
-              <span>{lim.usados} de {lim.teto} clientes na carteira</span>
-              {!compraPorFora() ? null : carteiraCheia ? <span>· ampliar</span> : <span className="text-primary">· +10 por R$ 19,90/mês</span>}
+              <span>{semLimite ? `${lim.usados} ${lim.usados === 1 ? "cliente" : "clientes"} · sem limite no Pro` : `${lim.usados} de ${lim.teto} clientes na carteira`}</span>
+              {!compraPorFora() || semLimite ? null : carteiraCheia ? <span>· ampliar</span> : <span className="text-primary">· +10 por R$ 19,90/mês</span>}
             </button>
           )}
         </>}>
@@ -222,7 +231,8 @@ export default function Clientes() {
                 cor={cor} corTexto={textOn(accent)} aguardando={aguardando} temLink={!!extc}
                 status={ajustes > 0 ? `${ajustes} ${ajustes > 1 ? "ajustes" : "ajuste"} pra você` : aguardando > 0 ? `${aguardando} ${aguardando > 1 ? "posts" : "post"} com o cliente` : extc ? "Aprovações em dia" : c.segment || "Sem posts na fila"}
                 usaCria={!!c.cria_owner_id} inativo={inactive}
-                onAbrir={() => open(c.id)}
+                travado={comCadeado.has(c.id)}
+                onAbrir={() => (comCadeado.has(c.id) ? setCadeadoDe(nameOf(c) || "Este cliente") : open(c.id))}
                 onCopiarLink={extc ? () => void copyLink(extc.id) : undefined}
                 onPosts={() => navigate(`/socialmidia/clientes/${c.id}/posts`)} />
             );
@@ -255,6 +265,17 @@ export default function Clientes() {
             {buyPacks.isPending ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
             Ampliar por R$ {(packs * 19.9).toFixed(2).replace(".", ",")}/mês
           </Button>
+        </DialogContent>
+      </Dialog>
+
+      {/* Cadeado do Parceiro Pro: o toque no cliente travado explica como destravar. */}
+      <Dialog open={cadeadoDe !== null} onOpenChange={(o) => { if (!o) setCadeadoDe(null); }}>
+        <DialogContent className="max-w-md rounded-[22px] p-0">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Cliente com cadeado</DialogTitle>
+            <DialogDescription>Como destravar este cliente</DialogDescription>
+          </DialogHeader>
+          <ClienteComCadeado nome={cadeadoDe} aoVoltar={() => setCadeadoDe(null)} />
         </DialogContent>
       </Dialog>
 

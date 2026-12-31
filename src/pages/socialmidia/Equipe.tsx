@@ -28,6 +28,8 @@ import { useHasModule } from "@/hooks/useModules";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { clienteInativo } from "@/lib/cliente-status";
 import { useExternalClients } from "@/hooks/useCriaPost";
+import { SeloPro } from "@/components/parceiro/SeloPro";
+import { useParceiroProIds } from "@/hooks/useParceiroPro";
 import { useConversasComParceiros, useMeusParceiros, useContatosParceiros, linkWhatsApp } from "@/hooks/useParceiro";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -194,6 +196,8 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
   /* Cartão de visita do parceiro (onboarding do prestador, 25/10/2026): foto,
      WhatsApp, cidade e portfólio. Só na própria conta: a RPC filtra pela dona. */
   const { data: contatos } = useContatosParceiros(!managerId && !comoGerente);
+  // Selo Pro (Walter, 31/12/2026): a agência vê quem da equipe assina o Parceiro Pro.
+  const idsPro = useParceiroProIds();
   const [editId, setEditId] = useState<string | null>(null);
   const editando = members.find((m) => m.id === editId) ?? null;
   // Portal do Stripe: é onde a pessoa vê TODAS as assinaturas dela (inclusive
@@ -411,7 +415,7 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-body font-semibold text-foreground truncate">{m.name || m.email || "(sem nome)"}</p>
+                  <p className="flex min-w-0 items-center gap-1.5 text-sm font-body font-semibold text-foreground"><span className="truncate">{m.name || m.email || "(sem nome)"}</span>{papelParc && idsPro.has(m.member_id) && <SeloPro />}</p>
                   <p className="text-[0.75rem] font-body text-muted-foreground truncate">{resumo}{contato?.cidade ? ` · ${contato.cidade}` : ""}</p>
                   {papelParc && (zap || portfolio || insta) && (
                     <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.75rem] font-body">

@@ -85,11 +85,11 @@ function planFromPrice(priceId: string): string | null {
 /* E-MAIL DE PAGAMENTO FALHOU (pente fino 23/09/2026, B6). Antes o cliente
    inadimplente descobria quando a IA parava. Vai pela mesma fila dos outros
    transacionais. Falha aqui nunca derruba o webhook. */
-async function avisarPagamentoFalhou(email: string, nome: string | null, valorCents: number, moeda: string) {
+async function avisarPagamentoFalhou(email: string, nome: string | null, valorCents: number, moeda: string, caminho = "/app/assinar") {
   try {
     const valor = (valorCents / 100).toLocaleString("pt-BR", { style: "currency", currency: (moeda || "brl").toUpperCase() });
     const appUrl = Deno.env.get("APP_URL") ?? "https://app.criasocialclub.com.br";
-    const link = `${appUrl}/app/assinar`;
+    const link = `${appUrl}${caminho}`;
     const html = molduraCria({
       tag: "Pagamento", tema: "amarelo", titulo: "O pagamento não passou",
       corpoHtml: `<p style="margin:0 0 14px;">Oi${nome ? `, ${nome.split(" ")[0]}` : ""}.</p>`
@@ -195,6 +195,71 @@ Deno.serve(async (req) => {
           break;
         }
         // ── DESTAQUE DO CRIAKUT (Walter, 14/10/2026): liga o selo e o topo da busca ──
+        /* ── PARCEIRO PRO (Walter, 31/12/2026): plano pago do prestador ──
+           Três compras, todas com o dono em `pro_user` (nunca em `user_id`, que
+           este webhook trata como plano-base do criador).
+           Só chega aqui o que já foi pago (ver o filtro de payment_status acima). */
+        if (s.metadata?.kind === "parceiro_pro_avulso") {
+          // Mais 15 dias de anúncio no Criakut, pagamento único. A função do
+          // banco usa a sessão como chave: reentrega do Stripe não soma de novo.
+          const uid = s.metadata?.pro_user;
+          if (uid) {
+            must(await supabase.rpc("parceiro_destaque_creditar_avulso", {
+              _user: uid, _sessao: s.id, _dias: Math.floor(Number(s.metadata?.dias) || 15),
+            }), "parceiro_pro avulso");
+          }
+          break;
+        }
+        if (s.metadata?.kind === "parceiro_pro_pix") {
+          // 3 meses à vista: soma 90 dias ao que a pessoa já tem.
+          const uid = s.metadata?.pro_user;
+          if (uid) {
+            const { data: atual } = await supabase.from("parceiro_pro")
+              .select("pix_inicio, pix_ate, pix_ultima_sessao").eq("user_id", uid).maybeSingle();
+            const a = atual as { pix_inicio: string | null; pix_ate: string | null; pix_ultima_sessao: string | null } | null;
+            if (a?.pix_ultima_sessao !== s.id) {
+              const vivo = !!a?.pix_ate && new Date(a.pix_ate) > new Date();
+              const base = vivo ? new Date(a!.pix_ate!) : new Date();
+              base.setDate(base.getDate() + 90);
+              must(await supabase.from("parceiro_pro").upsert({
+                user_id: uid, origem: "pix",
+                // Renovação antes de acabar mantém o começo: os ciclos de 30 dias
+                // do Destaque seguem contando do primeiro pagamento.
+                pix_inicio: vivo && a?.pix_inicio ? a.pix_inicio : new Date().toISOString(),
+                pix_ate: base.toISOString(), pix_ultima_sessao: s.id,
+                stripe_customer_id: s.customer as string,
+                preco_centavos: Math.round((s.amount_total ?? 0) / 3),
+                atualizado_em: new Date().toISOString(),
+              }, { onConflict: "user_id" }), "parceiro_pro pix");
+            }
+          }
+          break;
+        }
+        if (s.metadata?.kind === "parceiro_pro") {
+          const uid = s.metadata?.pro_user;
+          if (uid) {
+            // Período e preço vêm da assinatura; se a leitura falhar, ativa do
+            // mesmo jeito e o `subscription.updated` completa depois.
+            let inicio: string | null = null, fim: string | null = null, preco: number | null = null;
+            try {
+              const sub = await stripe.subscriptions.retrieve(s.subscription as string);
+              inicio = sub.current_period_start ? new Date(sub.current_period_start * 1000).toISOString() : null;
+              fim = sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null;
+              preco = sub.items?.data?.[0]?.price?.unit_amount ?? null;
+            } catch (e) { console.error("[webhook] parceiro_pro: ler assinatura", e); }
+            must(await supabase.from("parceiro_pro").upsert({
+              user_id: uid, status: "active", origem: "cartao",
+              stripe_customer_id: s.customer as string,
+              stripe_subscription_id: s.subscription as string,
+              ...(inicio ? { periodo_inicio: inicio } : {}),
+              ...(fim ? { periodo_fim: fim } : {}),
+              ...(preco != null ? { preco_centavos: preco } : {}),
+              cancela_no_fim: false,
+              atualizado_em: new Date().toISOString(),
+            }, { onConflict: "user_id" }), "parceiro_pro activate");
+          }
+          break;
+        }
         if (s.metadata?.kind === "criakut_destaque") {
           const uid = s.metadata?.destaque_user;
           if (uid) {
@@ -390,6 +455,27 @@ Deno.serve(async (req) => {
 
       case "customer.subscription.updated": {
         const sub = event.data.object as Stripe.Subscription;
+        /* ── PARCEIRO PRO: renovação, falha de pagamento e cancelamento marcado ──
+           O status do Stripe é a verdade: active e past_due mantêm o plano
+           (past_due é o Stripe ainda tentando cobrar), unpaid e canceled tiram.
+           A renovação chega aqui com o período novo, que é o que zera o saldo
+           de dias de Destaque do mês. */
+        if (sub.metadata?.kind === "parceiro_pro") {
+          const uid = sub.metadata?.pro_user;
+          if (uid) {
+            must(await supabase.from("parceiro_pro").upsert({
+              user_id: uid, status: sub.status, origem: "cartao",
+              stripe_customer_id: sub.customer as string,
+              stripe_subscription_id: sub.id,
+              periodo_inicio: sub.current_period_start ? new Date(sub.current_period_start * 1000).toISOString() : null,
+              periodo_fim: sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null,
+              cancela_no_fim: sub.cancel_at_period_end === true,
+              ...(sub.items?.data?.[0]?.price?.unit_amount != null ? { preco_centavos: sub.items.data[0].price.unit_amount } : {}),
+              atualizado_em: new Date().toISOString(),
+            }, { onConflict: "user_id" }), "parceiro_pro status update");
+          }
+          break;
+        }
         // ── DESTAQUE DO CRIAKUT: acompanha o status (past_due/unpaid tira o selo) ──
         if (sub.metadata?.kind === "criakut_destaque") {
           const uid = sub.metadata?.destaque_user;
@@ -511,6 +597,16 @@ Deno.serve(async (req) => {
 
       case "customer.subscription.deleted": {
         const sub = event.data.object as Stripe.Subscription;
+        /* ── PARCEIRO PRO: acabou a assinatura ──
+           Nada é apagado: a linha fica como 'canceled' (é ela que diz "já foi
+           Pro" pro cadeado dos clientes excedentes). Se a pessoa também tinha
+           Pix vigente, continua Pro até o Pix acabar. */
+        if (sub.metadata?.kind === "parceiro_pro") {
+          must(await supabase.from("parceiro_pro")
+            .update({ status: "canceled", cancela_no_fim: false, atualizado_em: new Date().toISOString() })
+            .eq("stripe_subscription_id", sub.id), "parceiro_pro cancel");
+          break;
+        }
         // ── DESTAQUE DO CRIAKUT: acabou a assinatura, sai o selo ──
         if (sub.metadata?.kind === "criakut_destaque") {
           await supabase.from("criakut_destaques")
@@ -683,8 +779,8 @@ Deno.serve(async (req) => {
           }
         }
 
-        // módulo pago e Destaque do Criakut não geram comissão de parceira
-        if (md.kind === "module" || md.kind === "criakut_destaque") break;
+        // módulo pago, Destaque do Criakut e Parceiro Pro não geram comissão de parceira
+        if (md.kind === "module" || md.kind === "criakut_destaque" || md.kind === "parceiro_pro") break;
         const partnerId = md.partner_id;
         const referredUserId = md.user_id;
         const selfSub = md.self_subscribe === "1";
@@ -869,13 +965,50 @@ Deno.serve(async (req) => {
         const email = (inv.customer_email ?? "").toLowerCase();
         if (!email) break;
         const nome = (inv.customer_name ?? "").split(" ")[0] || null;
-        await avisarPagamentoFalhou(email, nome, inv.amount_due ?? 0, inv.currency ?? "brl");
+        /* Parceiro Pro (Walter, 31/12/2026): o botão do e-mail leva pra tela do
+           plano do prestador. /app/assinar é a tela do criador, e o prestador é
+           mandado embora dela. Se a consulta falhar, vale o caminho de sempre. */
+        let caminho = "/app/assinar";
+        if (typeof inv.subscription === "string") {
+          const { data: ehPro } = await supabase.from("parceiro_pro")
+            .select("user_id").eq("stripe_subscription_id", inv.subscription).maybeSingle();
+          if (ehPro) caminho = "/socialmidia/parceiro-pro";
+        }
+        await avisarPagamentoFalhou(email, nome, inv.amount_due ?? 0, inv.currency ?? "brl", caminho);
         break;
       }
 
       case "charge.refunded": {
         // estorno total → anula comissão pending OU payable. Não toca em 'paid' (já transferimos).
         const charge = event.data.object as Stripe.Charge;
+        /* PARCEIRO PRO, estorno total de pagamento avulso (Pix de 3 meses ou
+           mais 15 dias de anúncio): desfaz o que aquele pagamento liberou.
+           Estorno da mensalidade no cartão segue o caminho geral, mais abaixo:
+           cancela a assinatura no Stripe e o `subscription.deleted` tira o plano. */
+        if ((charge.metadata?.kind === "parceiro_pro_pix" || charge.metadata?.kind === "parceiro_pro_avulso")
+            && charge.metadata?.pro_user
+            && (charge.refunded === true || charge.amount_refunded >= charge.amount)) {
+          const uid = charge.metadata.pro_user;
+          if (charge.metadata.kind === "parceiro_pro_pix") {
+            const { data: atual } = await supabase.from("parceiro_pro").select("pix_ate").eq("user_id", uid).maybeSingle();
+            const ate = (atual as { pix_ate: string | null } | null)?.pix_ate;
+            if (ate) {
+              const novo = new Date(ate); novo.setDate(novo.getDate() - 90);
+              must(await supabase.from("parceiro_pro")
+                .update({ pix_ate: novo > new Date() ? novo.toISOString() : null, atualizado_em: new Date().toISOString() })
+                .eq("user_id", uid), "parceiro_pro pix estorno");
+            }
+          } else {
+            // A compra avulsa é achada pela sessão do checkout daquele pagamento.
+            const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+            if (pi) {
+              const sessoes = await stripe.checkout.sessions.list({ payment_intent: pi, limit: 1 });
+              const sid = sessoes.data[0]?.id;
+              if (sid) must(await supabase.rpc("parceiro_destaque_estornar_avulso", { _sessao: sid }), "parceiro_pro avulso estorno");
+            }
+          }
+          break;
+        }
         // Pix do Destaque estornado inteiro: tira os 90 dias que ele somou.
         if (charge.metadata?.kind === "criakut_destaque_pix" && charge.metadata?.destaque_user
             && (charge.refunded === true || charge.amount_refunded >= charge.amount)) {

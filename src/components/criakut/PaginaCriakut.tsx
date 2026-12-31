@@ -20,6 +20,8 @@ import { EditarPerfil } from "./EditarPerfil";
 import { PedirOrcamento } from "./PedirOrcamento";
 import { AtividadeMinha, CartaoDestaque, ComunidadesDaPagina, Recados } from "./BlocosPagina";
 import { Avatar, DenunciarDialog, MenuAcoes, RegrasCriakut, SeloDestaque, compartilharPaginaCriakut, useBloquearComAviso, type AlvoDenuncia, type ItemMenu } from "./Pecas";
+import { SeloPro } from "@/components/parceiro/SeloPro";
+import { useParceiroProIds } from "@/hooks/useParceiroPro";
 import { PecasDoCriaDialog } from "./PecasDoCriaDialog";
 import { usePortfolioPublico } from "@/hooks/usePortfolioCria";
 import { cn } from "@/lib/utils";
@@ -40,6 +42,8 @@ type DepoimentoComId = NonNullable<PaginaCriakutDados["reputacao"]>["depoimentos
 type Aba = "servicos" | "portfolio" | "instagram" | "busco" | "recados" | "depoimentos";
 
 export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
+  // Selo Pro (Walter, 31/12/2026): assinante do Parceiro Pro leva o selo ao lado do nome.
+  const idsPro = useParceiroProIds();
   const navigate = useNavigate();
   const base = useBaseCriakut();
   const { user } = useAuth();
@@ -295,7 +299,7 @@ export function PaginaCriakut({ dados }: { dados: PaginaCriakutDados }) {
           <input ref={fotoInput} type="file" accept="image/*" className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) setFotoBruta(URL.createObjectURL(f)); e.target.value = ""; }} />
           <div className="min-w-0 max-md:flex-1">
-          <h2 className="mt-2.5 font-display text-[1.1875rem] font-bold leading-tight max-md:mt-0">{dados.nome} {dados.destaque && <SeloDestaque className="ml-0.5" />}</h2>
+          <h2 className="mt-2.5 font-display text-[1.1875rem] font-bold leading-tight max-md:mt-0">{dados.nome} {idsPro.has(dados.user_id) && <SeloPro className="ml-0.5" />} {dados.destaque && <SeloDestaque className="ml-0.5" />}</h2>
           <p className="mt-0.5 text-[0.75rem] text-muted-foreground">
             {[nomesFuncoes(dados.funcao, dados.outras_funcoes), dados.cidade, !contratante && dados.atende_remoto ? "atende remoto" : null].filter(Boolean).join(" · ")}
           </p>

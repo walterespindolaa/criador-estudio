@@ -12,6 +12,9 @@ import { corSeguraEmFundoClaro, readableFgHex } from "@/lib/cor-legivel";
 type AnyRpc = (fn: string, args?: Record<string, unknown>) => ReturnType<typeof supabase.rpc>;
 const sbRpc = supabase.rpc.bind(supabase) as unknown as AnyRpc;
 
+/** Marca do prestador Parceiro Pro dono deste link (RPC entrega_marca_por_token). */
+type MarcaDoPrestador = { nome: string | null; logo_url: string | null };
+
 type ClientHeader = { client_name: string; client_logo: string | null; manager_name: string | null; brand_color?: string | null };
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -39,6 +42,21 @@ export default function MateriaisPortal() {
     },
   });
 
+  /* COM A LOGO DO PRESTADOR (Walter, 31/12/2026: "pode fazer no lancamento").
+     Quando o dono do link é Parceiro Pro, a marca DELE abre a página no lugar
+     da faixa do Cria, e o Cria fica só no "feito com Cria" do rodapé. Quem
+     decide se é Pro é o banco: sem Pro (ou antes da migration) a RPC devolve
+     vazio e a página fica como sempre foi. Erro aqui nunca derruba a página. */
+  const marcaQ = useQuery({
+    queryKey: ["portal-marca-prestador", token], enabled: !!token, retry: false, staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<MarcaDoPrestador | null> => {
+      const { data, error } = await sbRpc("entrega_marca_por_token", { _token: token });
+      if (error) return null;
+      const linha = Array.isArray(data) ? (data as MarcaDoPrestador[])[0] : (data as MarcaDoPrestador | null);
+      return linha && (linha.nome || linha.logo_url) ? linha : null;
+    },
+  });
+
   if (clientQ.isLoading) {
     return <div className="min-h-screen grid place-items-center bg-background"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
   }
@@ -58,17 +76,26 @@ export default function MateriaisPortal() {
   // número, o texto em cima precisa ser branco ou escuro conforme a marca.
   const brandTexto = corSeguraEmFundoClaro(brand);
   const brandFg = readableFgHex(brand);
+  const marca = marcaQ.data ?? null;
 
   return (
     <div className="min-h-screen bg-background">
-      <AssinaturaCria variante="topo" tom="claro" />
+      {marca ? (
+        <div className="flex items-center justify-center gap-2.5 border-b border-border bg-card px-4 py-3">
+          <LogoMarca src={marca.logo_url} nome={marca.nome ?? ""} tamanho="sm" comFallback formato="avatar" fundo="#ffffff" />
+          {marca.nome && <p className="min-w-0 truncate font-display text-[0.9375rem] font-extrabold text-foreground">{marca.nome}</p>}
+        </div>
+      ) : (
+        <AssinaturaCria variante="topo" tom="claro" />
+      )}
       <header className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-20">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
           <LogoMarca src={c.client_logo} nome={c.client_name} tamanho="sm" comFallback formato="avatar" cor={brand} fundo="#ffffff" />
           <div className="min-w-0 flex-1">
             <p className="font-display font-bold text-foreground truncate leading-tight">{c.client_name}</p>
             <p className="text-[0.6875rem] text-muted-foreground font-body truncate">
-              Pedidos de material{c.manager_name ? ` · conteúdo por ${c.manager_name}` : ""}
+              {/* Com a marca do prestador no topo, o nome dele não se repete aqui. */}
+              Pedidos de material{c.manager_name && !marca ? ` · conteúdo por ${c.manager_name}` : ""}
             </p>
           </div>
         </div>
@@ -113,7 +140,14 @@ export default function MateriaisPortal() {
           ))}
         </div>
       </main>
-      <AssinaturaCria variante="rodape" tom="claro" style={{ paddingTop: 16, paddingBottom: 40 }} />
+      {marca ? (
+        /* Discreto de propósito: a página é do prestador, o Cria só assina. */
+        <p className="pb-10 pt-4 text-center font-body text-[0.6875rem] text-muted-foreground">
+          feito com <a href="https://criasocialclub.com.br" target="_blank" rel="noreferrer" className="font-bold underline-offset-2 hover:underline">Cria</a>
+        </p>
+      ) : (
+        <AssinaturaCria variante="rodape" tom="claro" style={{ paddingTop: 16, paddingBottom: 40 }} />
+      )}
     </div>
   );
 }

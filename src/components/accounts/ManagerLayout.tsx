@@ -10,8 +10,9 @@ import { NotificationNudge } from "@/components/NotificationNudge";
 import { FeedbackButton, FeedbackDialog } from "@/components/FeedbackButton";
 import {
   Home, Boxes, Briefcase, Handshake, DollarSign, Users, Layers, ListChecks, Gift, PackageCheck, CalendarCheck, FileText,
-  Settings as SettingsIcon, LogOut, Lock, Contact, Sparkles, CalendarDays, Trash2, UserPlus, Search, BarChart3, PlayCircle, type LucideIcon, UsersRound, Maximize2, Minimize2, Bot, Building2, MessageCircle } from "lucide-react";
+  Settings as SettingsIcon, LogOut, Lock, Contact, Sparkles, CalendarDays, Trash2, UserPlus, Search, BarChart3, PlayCircle, type LucideIcon, UsersRound, Maximize2, Minimize2, Bot, Building2, MessageCircle, Star, Link2 } from "lucide-react";
 import { useCriandoNaTela } from "@/lib/criandoNaTela";
+import { useSouParceiroPro } from "@/hooks/useParceiroPro";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useActiveAccount } from "@/contexts/AccountContext";
@@ -108,6 +109,8 @@ const HERO_TITLES: Record<string, string> = {
   "/socialmidia/entregues": "Entregues",
   "/socialmidia/extrato": "Extrato do mês",
   "/socialmidia/combinados": "Contratos",
+  "/socialmidia/parceiro-pro": "Parceiro Pro",
+  "/socialmidia/minha-bio": "Link in Bio",
   "/socialmidia/marcas": "Marcas que atendo",
   "/socialmidia/caches": "Meus cachês",
   "/socialmidia/equipe": "Equipe",
@@ -228,6 +231,8 @@ export default function ManagerLayout() {
   // seção do menu, não outro mundo (toque do Walter, 31/08: "ele já está no
   // modo gestão, só que para parceiros"). Fila alimenta o badge vermelho.
   const { data: souParceiro, isFetched: parceiroConferido } = useSouParceiro();
+  // Parceiro Pro (Walter, 31/12/2026): muda o texto da porta do plano e libera o Link in Bio no menu.
+  const souPro = useSouParceiroPro() === true;
   const { data: filaParceiro = [] } = useFilaDoParceiro();
   /* MENSAGENS DO PRESTADOR (Walter, 29/12/2026): falas das agências e do
      Criakut que ele ainda não leu. Só consulta pra quem é parceiro. */
@@ -412,6 +417,8 @@ export default function ManagerLayout() {
     tutoriais: "ajuda videos aprender como usar suporte",
     lixeira: "excluidos apagados recuperar restaurar",
     configuracoes: "perfil visual tema cor senha integracoes instagram ajustes conta",
+    "parceiro-pro": "plano assinatura pro selo destaque anuncio pagar cancelar premium",
+    "minha-bio": "link in bio linktree portfolio qr code pagina",
   };
   const tela = (id: string, label: string, icon: LucideIcon, to: string, desc?: string, extra?: Partial<Entrada>): Entrada =>
     ({ id, label, icon, to, desc, ativo: isActive(to), busca: SINONIMOS[id], ...extra });
@@ -489,6 +496,11 @@ export default function ManagerLayout() {
     tela("combinados", "Contratos", FileText, "/socialmidia/combinados", "O combinado por escrito, com aceite"),
     tela("marcas", "Marcas que atendo", Layers, "/socialmidia/marcas", "As marcas de cada agência"),
     tela("caches", "Meus cachês", DollarSign, "/socialmidia/caches", "O que você tem a receber, entrega por entrega"),
+    /* PARCEIRO PRO (Walter, 31/12/2026): a porta do plano pago do prestador.
+       Quem não é Pro cai nas vantagens; quem é, no plano dele. O Link in Bio
+       próprio só aparece pra quem é Pro (o banco também confere). */
+    tela("parceiro-pro", "Parceiro Pro", Star, "/socialmidia/parceiro-pro", souPro ? "Seu plano, o anúncio do mês e o que está liberado" : "Selo, anúncio no Criakut e entrega com a sua marca"),
+    ...(souPro ? [tela("minha-bio", "Link in Bio", Link2, "/socialmidia/minha-bio", "Sua página de portfólio, com QR pra imprimir")] : []),
   ] : [];
 
   /* MÓDULOS. Cada módulo é um item (Walter, 09/09/2026: ninguém descobre um

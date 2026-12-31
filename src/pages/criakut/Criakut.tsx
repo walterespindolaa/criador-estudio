@@ -13,6 +13,8 @@ import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAcessoCriakut, useBaseCriakut, useDestaquesIds, useMeuPerfilCriakut, useMinhasPropostas, usePaginaCriakut, useRenovarCriakut, useSalvarPerfilCriakut } from "@/hooks/useCriakut";
 import { Comunidades } from "@/components/criakut/Comunidades";
+import { SeloPro } from "@/components/parceiro/SeloPro";
+import { useParceiroProIds } from "@/hooks/useParceiroPro";
 import { ErroComRetry, RegrasCriakut, SeloDestaque, chipTom } from "@/components/criakut/Pecas";
 import { TituloTela } from "@/components/TituloTela";
 import { tomDaRota, tomVars } from "@/lib/visualCriador";
@@ -229,6 +231,8 @@ function Buscar() {
   });
   const destaques = destaquesQ.data ?? [];
   const idsDestaque = useDestaquesIds();
+  // Selo Pro (Walter, 31/12/2026): quem assina o Parceiro Pro leva o selo no nome, na busca.
+  const idsPro = useParceiroProIds();
   const resto = achados.filter((p) => !destaques.some((d) => d.user_id === p.user_id));
   const chip = chipTom;
 
@@ -288,7 +292,7 @@ function Buscar() {
                   {p.foto_url ? <img src={p.foto_url} alt="" loading="lazy" className="h-14 w-14 rounded-full object-cover" />
                     : <span className="grid h-14 w-14 place-items-center rounded-full bg-primary font-display text-lg font-extrabold text-primary-foreground">{iniciais(p.nome)}</span>}
                   <span className="min-w-0">
-                    <b className="block font-display text-[1.0625rem]">{p.nome}{!p._dest && idsDestaque.has(p.user_id) && <SeloDestaque curto className="ml-1.5" />}
+                    <b className="block font-display text-[1.0625rem]">{p.nome}{idsPro.has(p.user_id) && <SeloPro className="ml-1.5" />}{!p._dest && idsDestaque.has(p.user_id) && <SeloDestaque curto className="ml-1.5" />}
                       {p.user_id === user?.id && <span className="ml-1.5 rounded-md bg-muted px-1.5 py-0.5 align-middle font-body text-[0.6875rem] font-bold text-muted-foreground">você</span>}</b>
                     <span className="block text-[0.78125rem] text-muted-foreground">{[nomesFuncoes(p.funcao, p.outras_funcoes), p.cidade, p.atende_remoto ? "remoto" : null].filter(Boolean).join(" · ")}</span>
                     <span className="mt-1.5 flex flex-wrap gap-1">{[...p.estilos, ...p.nichos].slice(0, 5).map((t) => <span key={t} className="rounded-md bg-muted px-2 py-0.5 text-[0.6875rem]">{t}</span>)}</span>

@@ -616,7 +616,17 @@ serve(async (req) => {
       _temModuloPago = !!(ent && ent.length > 0);
     }
 
+    /* PARCEIRO PRO LIBERA A IA (Walter, 31/12/2026: "o Pro da o mesmo que o
+       essencial"). O prestador não tem plano de criador nem módulo, então
+       parava aqui antes de chegar na cota. Quem responde "é Pro?" é o banco
+       (eh_parceiro_pro), a mesma função que a cota usa. */
+    let _ehParceiroPro = false;
     if (!_isAdmin && !_isActive && !_trialOk && !_temModuloPago) {
+      const { data: pro } = await supabase.rpc("eh_parceiro_pro", { _u: contaId });
+      _ehParceiroPro = pro === true;
+    }
+
+    if (!_isAdmin && !_isActive && !_trialOk && !_temModuloPago && !_ehParceiroPro) {
       return new Response(
         JSON.stringify({ error: "subscription_required", message: _outraConta
           ? "A conta aberta não tem plano ativo, então a IA fica fechada aqui. Quem libera é a dona da conta."
@@ -648,7 +658,8 @@ serve(async (req) => {
     }
     const _minTier = OP_MIN_TIER[operation]
     if (_minTier && !_isAdmin) {
-      const _callerTier = _trialOk ? 'studio' : (_isActive ? String(accessRow.plan ?? 'none') : (_temModuloPago ? 'pro' : 'none'))
+      // Parceiro Pro entra como Essencial: não abre o que é de Pro ou Studio do criador.
+      const _callerTier = _trialOk ? 'studio' : (_isActive ? String(accessRow.plan ?? 'none') : (_temModuloPago ? 'pro' : (_ehParceiroPro ? 'essencial' : 'none')))
       if ((TIER_RANK[_callerTier] ?? 0) < TIER_RANK[_minTier]) {
         const _label = _minTier === 'studio' ? 'Studio' : 'Pro'
         return new Response(

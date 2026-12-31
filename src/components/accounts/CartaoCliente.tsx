@@ -1,4 +1,4 @@
-import { Link2, Send } from "lucide-react";
+import { Link2, Lock, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AroInsta, Etiqueta } from "@/components/visual/Criador";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,9 @@ export type CartaoClienteProps = {
   status: string;
   usaCria: boolean;
   inativo: boolean;
+  /** Walter, 31/12/2026: cliente excedente de quem saiu do Parceiro Pro. Fica
+   *  na lista, com cadeado, sem abrir; o toque explica como destravar. */
+  travado?: boolean;
   onAbrir: () => void;
   onCopiarLink?: () => void;
   onPosts?: () => void;
@@ -38,7 +41,7 @@ export function CartaoCliente(p: CartaoClienteProps) {
        e o selo Usa o Cria em amarelo claro. Mesmas informações e botões. */
     <div role="button" tabIndex={0} onClick={p.onAbrir}
       onKeyDown={(e) => { if (e.key === "Enter") p.onAbrir(); }}
-      className={cn("cartao-criador group flex cursor-pointer flex-col transition-transform hover:-translate-y-0.5", p.inativo && "opacity-70")}>
+      className={cn("cartao-criador group flex cursor-pointer flex-col transition-transform hover:-translate-y-0.5", (p.inativo || p.travado) && "opacity-70")}>
       {/* MESMA ALTURA EM TODOS (Gabriela, 01/12/2026: "ficou desconfigurado os
           primeiros" e "a logo poderia ser maior"). Foto de 52px; toda linha
           existe sempre (sem @ vira "sem @", cada selo na sua linha, os três
@@ -64,6 +67,16 @@ export function CartaoCliente(p: CartaoClienteProps) {
             {p.inativo && <Etiqueta tom="areia" className="px-2 py-0.5 text-[0.6875rem]">Inativo</Etiqueta>}
           </span>
         </div>
+        {p.travado ? (
+          /* Com cadeado: um botão só, que explica. Os atalhos (link, posts) saem,
+             porque levariam pra dentro de um cliente que não abre. */
+          <div className="mt-auto pt-1.5">
+            <Button size="sm" variant="outline" className="h-11 w-full rounded-full border-[var(--borda-criador)] bg-background px-2 text-xs font-extrabold text-foreground"
+              onClick={(e) => { e.stopPropagation(); p.onAbrir(); }}>
+              <Lock className="mr-1 h-3.5 w-3.5" /> Com cadeado
+            </Button>
+          </div>
+        ) : (
         <div className="mt-auto flex items-center gap-1 pt-1.5">
           {/* Fundo na cor do cliente a ~15% (sufixo 26 no hex), texto do modo. */}
           <Button size="sm" variant="outline" className="h-8 min-w-0 flex-1 rounded-full px-2 text-xs font-extrabold text-foreground hover:brightness-95"
@@ -83,6 +96,7 @@ export function CartaoCliente(p: CartaoClienteProps) {
             <Send className="h-3.5 w-3.5" />
           </Button>
         </div>
+        )}
       </div>
     </div>
   );

@@ -26,12 +26,14 @@ export const AVISO_MODELO =
   "Este é só um modelo de contrato pra te ajudar. Não é assessoria jurídica e não dispensa a orientação de um advogado: revise as cláusulas com um profissional antes de usar. O Cria não é parte do contrato e não responde pelo que for combinado nele.";
 
 /* ── Plano (Parceiro Pro) ───────────────────────────────────────────────────
-   Walter, 29/12/2026: gostou do Parceiro Pro (R$ 29,90 por mês) com o contrato
-   editável como recurso pago. O plano ainda NÃO existe, então a trava nasce
-   DESLIGADA: todo mundo edita e usa a própria logo. No dia em que o plano
-   existir, basta virar esta constante pra true e passar `ehPro` de verdade.
-   Grátis = aceitar o modelo padrão. Pro = cláusulas editáveis e logo própria. */
-export const TRAVA_PARCEIRO_PRO_LIGADA = false;
+   Walter, 29/12/2026: gostou do Parceiro Pro com o contrato editável como
+   recurso pago, e a trava nasceu desligada porque o plano não existia.
+   Walter, 31/12/2026: o plano existe (R$ 14,90 por mês) e a decisão é "trava
+   para o modelo do parceiro pro somente". Trava LIGADA:
+   Grátis = aceitar o modelo padrão. Pro = cláusulas editáveis e logo própria.
+   Contrato já feito continua como está. Quem diz quem é Pro é o banco
+   (eh_parceiro_pro), e ele repete esta regra num gatilho de contratos_aceite. */
+export const TRAVA_PARCEIRO_PRO_LIGADA = true;
 
 export function podeEditarClausulas(ehPro: boolean): boolean {
   return !TRAVA_PARCEIRO_PRO_LIGADA || ehPro;

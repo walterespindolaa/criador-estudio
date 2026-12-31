@@ -302,10 +302,13 @@ describe("modelos do prestador", () => {
     expect(relacaoDaOrigem(null)).toBe("cliente_proprio");
   });
 
-  it("trava do Parceiro Pro nasce desligada: todo mundo edita cláusula e usa logo", () => {
-    expect(TRAVA_PARCEIRO_PRO_LIGADA).toBe(false);
-    expect(podeEditarClausulas(false)).toBe(true);
-    expect(podeUsarLogoPropria(false)).toBe(true);
+  // Walter, 31/12/2026: "trava para o modelo do parceiro pro somente".
+  it("trava do Parceiro Pro ligada: só o Pro edita cláusula e usa a própria logo", () => {
+    expect(TRAVA_PARCEIRO_PRO_LIGADA).toBe(true);
+    expect(podeEditarClausulas(false)).toBe(false);
+    expect(podeUsarLogoPropria(false)).toBe(false);
+    expect(podeEditarClausulas(true)).toBe(true);
+    expect(podeUsarLogoPropria(true)).toBe(true);
   });
 
   it("aviso de modelo fala em advogado e não tem travessão", () => {

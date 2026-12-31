@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { compraPorFora } from "@/lib/nativo";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useMeuParceiroPro } from "@/hooks/useParceiroPro";
 import { ArrowRight, Flag, Loader2, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { confirmar } from "@/components/shared/Confirm";
@@ -184,7 +185,28 @@ export function CartaoDestaque() {
      completo abre no "Ver". */
   const [aberto, setAberto] = useState(false);
   const d = q.data;
+  /* PARCEIRO PRO (Walter, 31/12/2026): o Pro dá 15 dias de anúncio por mês.
+     Quem é Pro não precisa do Destaque à parte: aqui vira uma linha que leva
+     pro plano, onde ele liga o anúncio e vê os dias. Quem já assina o Destaque
+     contínuo continua vendo o cartão de sempre (d.ativo vem antes). */
+  const pro = useMeuParceiroPro().data;
   if (!d) return null;
+  if (!d.ativo && pro?.eh_pro) {
+    const ligado = pro.destaque.ligado;
+    return (
+      <Link to="/socialmidia/parceiro-pro"
+        className="flex w-full items-center gap-3 rounded-[18px] border border-primary/25 bg-primary/5 p-3.5 text-left hover:border-primary/50">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><Star className="h-4 w-4 fill-current" /></span>
+        <span className="min-w-0 flex-1 leading-snug">
+          <b className="block text-[0.875rem]">{ligado ? "Seu anúncio está ligado" : "Ligue o seu anúncio do mês"}</b>
+          <span className="text-[0.75rem] text-muted-foreground">
+            {ligado && pro.destaque.ligado_ate ? `Você aparece primeiro até ${new Date(pro.destaque.ligado_ate).toLocaleDateString("pt-BR")}` : `${pro.destaque.restantes} de ${pro.destaque.dias_do_ciclo} dias do Parceiro Pro`}
+          </span>
+        </span>
+        <span className="shrink-0 text-[0.78125rem] font-bold text-primary">Ver <ArrowRight className="inline h-3 w-3" /></span>
+      </Link>
+    );
+  }
   if (d.ativo) {
     const pix = d.via === "pix";
     return (

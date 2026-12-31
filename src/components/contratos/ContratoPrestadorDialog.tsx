@@ -24,6 +24,7 @@ import { ContratoDocumento } from "@/components/contratos/ContratoDocumento";
 import { linkDoContrato, useEnviarContrato, useSalvarContrato, type ContratoAberto, type OrigemContrato } from "@/hooks/useContratos";
 import { compartilharLink } from "@/lib/copiarECompartilhar";
 import { cn } from "@/lib/utils";
+import { useSouParceiroPro } from "@/hooks/useParceiroPro";
 import { formatarDocumento, temLacuna, type ClausulaContrato, type DocumentoContrato } from "@/lib/contratoModelos";
 import {
   AVISO_MODELO, ROTULO_FUNCAO, chaveDoModelo, montarContratoPrestador, podeEditarClausulas, podeUsarLogoPropria,
@@ -49,7 +50,7 @@ export type ContextoDoContrato = {
   valor_centavos?: number | null;
   /** Logo de quem emite (foto da página do Criakut, logo da agência). */
   logo_url?: string | null;
-  /** Assinante do Parceiro Pro. Só importa quando a trava do plano for ligada. */
+  /** Assinante do Parceiro Pro. Sem valor, o diálogo descobre sozinho pelo plano de quem está logado. */
   ehPro?: boolean;
 };
 
@@ -106,8 +107,15 @@ export function ContratoPrestadorDialog({ aberto, aoFechar, contexto, rascunho }
   const [idSalvo, setIdSalvo] = useState<string | null>(null);
   const [tokenEnviado, setTokenEnviado] = useState<string | null>(null);
 
-  const editavel = podeEditarClausulas(!!contexto.ehPro);
-  const logoLiberada = podeUsarLogoPropria(!!contexto.ehPro) && !!contexto.logo_url;
+  /* Walter, 31/12/2026: "trava para o modelo do parceiro pro somente". A trava
+     vale pro PRESTADOR emitindo o contrato dele. A agência que emite (lado
+     contratante) não é o público do Parceiro Pro e segue editando. O banco
+     repete esta regra (gatilho trg_contratos_parceiro_pro). Enquanto o plano
+     carrega conta como não Pro: travar por um instante é melhor que liberar. */
+  const souPro = useSouParceiroPro();
+  const ehPro = contexto.ehPro ?? (contexto.euSou === "contratante" ? true : souPro === true);
+  const editavel = podeEditarClausulas(ehPro);
+  const logoLiberada = podeUsarLogoPropria(ehPro) && !!contexto.logo_url;
 
   // Cada abertura começa do contexto atual (a peça pode ter mudado de cachê).
   useEffect(() => {
@@ -417,7 +425,10 @@ export function ContratoPrestadorDialog({ aberto, aoFechar, contexto, rascunho }
                     <Button variant="outline" className="h-11 rounded-xl" onClick={() => { setManual(doc.clausulas); setEditando(true); }}>Editar cláusulas</Button>
                   )
                 ) : (
-                  <p className="max-w-[16rem] text-xs leading-snug text-muted-foreground">Editar as cláusulas e usar a própria logo faz parte do Parceiro Pro.</p>
+                  <p className="max-w-[16rem] text-xs leading-snug text-muted-foreground">
+                    Editar as cláusulas e usar a própria logo faz parte do{" "}
+                    <a href="/socialmidia/parceiro-pro" className="font-bold text-foreground underline underline-offset-2">Parceiro Pro</a>.
+                  </p>
                 )}
                 {!editando && <Button className="h-11 rounded-xl" onClick={() => void irPraAssinatura()}>Assinar e enviar <ArrowRight className="ml-1.5 h-4 w-4" /></Button>}
               </div>

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import { useClientesComCadeado, useSouParceiroPro } from "@/hooks/useParceiroPro";
+import { ClienteComCadeado } from "@/components/parceiro/ClienteComCadeado";
 import { motion } from "framer-motion";
 import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Link2, Loader2, Plus, Settings2, Trash2, Wallet, Send, Check, Pencil, LogIn, Home, Layers, CalendarDays, BarChart3, BookOpen, Lightbulb, Search, Compass, Instagram, ArrowRight, Lock, FolderOpen, Package, File as FileIcon, RefreshCw, Kanban, StickyNote, ListTodo, IdCard, Activity, Target } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -197,6 +199,13 @@ export default function ClienteHub() {
   const { allowed: hasCrm } = useHasModule("crm");
   const [notesOpen, setNotesOpen] = useState(false);
   const { data: client, isLoading } = useCrmClient(id);
+  /* PARCEIRO PRO (Walter, 31/12/2026).
+     Cadeado: cliente excedente de quem saiu do Pro não abre (quem diz é o banco).
+     Só entrega: o Pro sem o módulo Cria Post ganha a página de entrega do
+     cliente (aba Materiais, com a logo dele), e SÓ ela. Posts, cronograma e
+     aprovação de postagem continuam sendo do Cria Post. */
+  const comCadeado = useClientesComCadeado((client as { manager_id?: string | null } | null | undefined)?.manager_id);
+  const souPro = useSouParceiroPro() === true;
   const { setActiveAccount, teamLoading } = useActiveAccount();
   // Cidades atendidas pela social mídia: viram sugestão (datalist) no card Cidade
   // da Visão geral. Leitura defensiva no hook: sem a coluna/config, vem [].
@@ -401,6 +410,12 @@ export default function ClienteHub() {
   // "módulo inativo"). Agora, sem o módulo, abre a vitrine: o que ela ganha,
   // com o nome do cliente na chamada.
   const [upsell, setUpsell] = useState<string | null>(null);
+  const soEntrega = souPro && !hasPost;
+  const criarPaginaDeEntrega = async () => {
+    if (!client || createExt.isPending) return;
+    if (!extClient) await createExt.mutateAsync({ name: client.name, crm_client_id: id, instagram_handle: client.instagram });
+    goTab("materiais");
+  };
   const enableCriaPost = async () => {
     if (!client) return;
     if (!hasPost) { setUpsell("aprovapost_externo"); return; }
@@ -437,6 +452,10 @@ export default function ClienteHub() {
       <Button variant="outline" className="mt-4" onClick={() => navigate("/socialmidia/clientes")}>Voltar</Button>
     </div>
   );
+  // Cliente com cadeado não abre nem pelo endereço direto.
+  if (comCadeado.has(client.id)) {
+    return <ClienteComCadeado nome={nomeExibidoCliente(client, null)} aoVoltar={() => navigate("/socialmidia/clientes")} />;
+  }
 
   // Situação EXIBIDA no seletor: deriva do encerramento (regra em cliente-status.ts).
   // Encerramento futuro = mostra "ativo" mesmo que o banco ainda tenha "inativo"
@@ -514,7 +533,7 @@ export default function ClienteHub() {
               {/* SELOS linha própria abaixo do nome, sem sobrepor. */}
               <div className="flex gap-1.5 mt-1.5 flex-wrap">
                 {extClient
-                  ? <span className="text-[0.75rem] px-2.5 py-1 rounded-full bg-[#01A652] text-white font-body font-extrabold leading-none">Link de aprovação ativo</span>
+                  ? <span className="text-[0.75rem] px-2.5 py-1 rounded-full bg-[#01A652] text-white font-body font-extrabold leading-none">{soEntrega ? "Página de entrega ativa" : "Link de aprovação ativo"}</span>
                   : <span className="text-[0.75rem] px-2.5 py-1 rounded-full bg-card text-muted-foreground font-body font-bold leading-none">Cria Post não ativado</span>}
                 {/* Selo clicável: leva pra Produção (kanban) do Cria Post, onde ficam
                     os posts aguardando o cliente. Atalho direto do cabeçalho. */}
@@ -775,6 +794,23 @@ export default function ClienteHub() {
             hasGestao={hasCrm} hasPost={hasPost} goTab={goTab}
             temLogo={!!avatarUrl}
             onEditarCadastro={() => setCadastroOpen(true)} />
+          {/* ENTREGA DO PARCEIRO PRO (Walter, 31/12/2026: "pode fazer no
+              lancamento"). Um link por cliente, com a logo do prestador no
+              topo, onde o cliente vê e aprova as PEÇAS (material), não posts. */}
+          {soEntrega && (
+            <div className="flex flex-wrap items-center gap-3 rounded-[22px] border border-border bg-card px-5 py-4">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-primary/10 text-primary"><Package className="h-5 w-5" /></span>
+              <div className="min-w-0 flex-1 basis-48">
+                <p className="font-display text-[1.0625rem] font-extrabold leading-tight text-foreground">Página de entrega</p>
+                <p className="mt-0.5 text-[0.8125rem] font-body leading-snug text-muted-foreground">
+                  {extClient ? "Envie as peças e copie o link. O cliente abre e vê a sua logo no topo." : "Um link com a sua logo pra este cliente ver e aprovar as peças."}
+                </p>
+              </div>
+              <Button onClick={() => void criarPaginaDeEntrega()} disabled={createExt.isPending} className="min-h-11 rounded-full px-5 font-extrabold">
+                {createExt.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{extClient ? "Abrir entregas" : "Criar página de entrega"}
+              </Button>
+            </div>
+          )}
           {/* CADASTRO DA MARCA (22/10/2026). O passo "Completar" mandava pra aba
               de links (cliente sem Cria Post) ou pro cadastro do Cria Post, que
               não grava logo, @ e cor da ficha: o passo nunca ficava feito.
@@ -941,7 +977,8 @@ export default function ClienteHub() {
           </div>
         </div>
       ) : OPERACIONAIS.has(activeTab) && (
-        extClient ? (
+        // soEntrega: o portal do Pro existe só pra entrega; as abas de post seguem pedindo o Cria Post.
+        extClient && !soEntrega ? (
           <ClientDetail client={extClient} embedded activeTab={activeTab} onTabChange={goTab} />
         ) : aindaCarregando ? (
           <div className="py-16 text-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground mx-auto" /></div>

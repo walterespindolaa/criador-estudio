@@ -101,6 +101,9 @@ const ParceiroAgenda = tela(() => import("./pages/parceiro/MinhaAgenda"), "/soci
 const ParceiroExtrato = tela(() => import("./pages/parceiro/Extrato"), "/socialmidia/extrato");
 // Contratos com aceite (Walter, 29/12/2026): a lista do prestador e a página pública do link.
 const ParceiroCombinados = tela(() => import("./pages/parceiro/Combinados"), "/socialmidia/combinados");
+// Parceiro Pro (Walter, 31/12/2026): o plano pago do prestador e o Link in Bio que ele libera.
+const ParceiroPro = tela(() => import("./pages/parceiro/ParceiroPro"), "/socialmidia/parceiro-pro");
+const ParceiroMinhaBio = tela(() => import("./pages/parceiro/MinhaBio"), "/socialmidia/minha-bio");
 const ContratoPublico = lazy(() => import("./pages/ContratoPublico"));
 const Collabs = tela(() => import("./pages/app/Collabs"), "/app/collabs");
 const Insights = tela(() => import("./pages/app/Insights"), "/app/insights");
@@ -534,6 +537,8 @@ const App = () => (
                     e por contratante, com PDF. */}
                 <Route path="extrato" element={<ErrorBoundary><ParceiroExtrato /></ErrorBoundary>} />
                 <Route path="combinados" element={<ErrorBoundary><ParceiroCombinados /></ErrorBoundary>} />
+                <Route path="parceiro-pro" element={<ErrorBoundary><ParceiroPro /></ErrorBoundary>} />
+                <Route path="minha-bio" element={<ErrorBoundary><ParceiroMinhaBio /></ErrorBoundary>} />
                 <Route path="marcas" element={<ErrorBoundary><ParceiroMarcas /></ErrorBoundary>} />
                 {/* Cachê saiu de dentro de "Marcas que atendo": dinheiro tem tela própria. */}
                 <Route path="caches" element={<ErrorBoundary><ParceiroCaches /></ErrorBoundary>} />

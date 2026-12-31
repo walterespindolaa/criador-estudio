@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
+import { SeloPro } from "@/components/parceiro/SeloPro";
+import { useParceiroProIds } from "@/hooks/useParceiroPro";
 import { ROTULO_PAPEL, useConversaDoCard, useDelegarPost, useMeusParceiros, useParceirosAptos, usePedirAjuste, useUrgenteDoPost, useObsDoPost, salvarObsDoPost } from "@/hooks/useParceiro";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -53,6 +55,8 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
   agenciaId?: string | null;
 }) {
   const { data: parceiros = [] } = useMeusParceiros();
+  // Selo Pro (Walter, 31/12/2026): aparece na hora de escolher pra quem mandar a peça.
+  const idsPro = useParceiroProIds();
   /* PARCEIRO POR CLIENTE (Gabriela, 19/10/2026): na lista só entra quem atende
      o cliente deste post (Equipe > Pessoas > Editar). Quem já está no card
      continua aparecendo, pra dar pra ver e tirar. */
@@ -152,7 +156,7 @@ export function EnviarParaParceiro({ postId, assigneeId: assigneeIdProp, produca
                 {p.nome.charAt(0).toUpperCase()}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[0.8125rem] font-body font-bold text-foreground truncate">{p.nome}</span>
+                <span className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] font-body font-bold text-foreground"><span className="truncate">{p.nome}</span>{idsPro.has(p.member_id) && <SeloPro />}</span>
                 <span className="block text-[0.6875rem] font-body text-muted-foreground">{ROTULO_PAPEL[p.role] ?? p.role}</span>
               </span>
               {escolhido === p.member_id && <Check className="h-4 w-4 text-violet-600 shrink-0" />}
