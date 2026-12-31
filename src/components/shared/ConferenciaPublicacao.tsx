@@ -1,3 +1,4 @@
+import { textoEspera } from "@/lib/publicarSegundoPlano";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Check, Film, Images, Instagram, Loader2, Send } from "lucide-react";
@@ -119,7 +120,7 @@ export function ConferenciaPublicacao({
 
   const liberar = () => {
     if (!pronto) return;
-    conferir.mutate({ motivo: semAprovacao ? motivoFinal : null, agora }, {
+    conferir.mutate({ motivo: semAprovacao ? motivoFinal : null, agora, formato: d?.format ?? null }, {
       onSuccess: () => { onOpenChange(false); onConcluido?.(); },
     });
   };
@@ -247,6 +248,13 @@ export function ConferenciaPublicacao({
               </span>
             </button>
 
+            {/* Espera honesta (Walter, 31/12/2026): a publicação segue em segundo
+                plano, este popup fecha na hora e o aviso chega quando sair. */}
+            {agora && (
+              <p className="text-xs text-muted-foreground leading-snug">
+                {textoEspera(d.format)} Este aviso fecha na hora e você pode continuar usando o Cria: ele avisa quando sair.
+              </p>
+            )}
             <div className="flex gap-2 pt-1">
               <Button type="button" variant="outline" className="flex-1 h-12 rounded-full" onClick={() => onOpenChange(false)}>Voltar</Button>
               <Button type="button" onClick={liberar} disabled={!pronto}

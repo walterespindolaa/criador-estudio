@@ -14,6 +14,10 @@ import { normalizarFormato, prepararMidiaDoPost, trocarOriginalPorBunny } from '
 
 const API = 'https://graph.instagram.com/v23.0';
 const MAX_TENTATIVAS_ROBO = 3;
+/* Quantas vezes o post pode voltar pra fila esperando processamento (vídeo no
+   Cria, vídeo ou carrossel no Instagram) antes de parar e avisar a pessoa
+   (Walter, 31/12/2026). Com esperas de 2 a 3 min, dá cerca de meia hora. */
+const MAX_ESPERAS = 12;
 
 export type ResultadoPublicacao = {
   estado: 'publicado' | 'erro' | 'aguardando' | 'ocupado';
@@ -68,7 +72,12 @@ async function chamar(metodo: 'GET' | 'POST', caminho: string, params: Record<st
 }
 
 // Espera o contêiner ficar pronto. Devolve false se o tempo acabou (continua depois).
+/* Espera crescente (Walter, 31/12/2026): antes eram 4 s fixos entre uma olhada
+   e outra, e foto (que fica pronta em 1 ou 2 s) pagava 4 s à toa em cada
+   espera. Agora olha em 1 s, 1,5 s, 2 s, 3 s e daí em diante de 4 em 4 s. */
+const ESPERAS_CONTAINER_MS = [1000, 1500, 2000, 3000];
 async function esperarContainer(id: string, token: string, ateMs: number): Promise<boolean> {
+  let volta = 0;
   while (Date.now() < ateMs) {
     const s = await chamar('GET', id, { fields: 'status_code,status' }, token, 'Checando processamento');
     const code = String(s.status_code ?? '');
@@ -78,9 +87,26 @@ async function esperarContainer(id: string, token: string, ateMs: number): Promi
         ? 'O Instagram descartou a mídia preparada (passou de 24 h). Tente de novo.'
         : `O Instagram recusou a mídia ao processar${s.status ? ` (${String(s.status).slice(0, 120)})` : ''}. Confira o formato do vídeo.`);
     }
-    await new Promise((res) => setTimeout(res, 4000));
+    await new Promise((res) => setTimeout(res, ESPERAS_CONTAINER_MS[volta] ?? 4000));
+    volta++;
   }
   return false;
+}
+
+/* Roda a lista com no máximo `juntos` ao mesmo tempo e devolve na MESMA ordem
+   (a ordem do carrossel depende disso). O primeiro erro derruba tudo. */
+export async function emLotes<T, R>(itens: T[], juntos: number, f: (item: T, k: number) => Promise<R>): Promise<R[]> {
+  const saida: R[] = new Array(itens.length);
+  let proximo = 0;
+  const operario = async () => {
+    for (;;) {
+      const k = proximo++;
+      if (k >= itens.length) return;
+      saida[k] = await f(itens[k], k);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(juntos, itens.length)) }, operario));
+  return saida;
 }
 
 /* CONFERE SE O POST JÁ SAIU ANTES DE REPETIR (Walter, 29/12/2026).
@@ -351,6 +377,17 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
   const inicio = Date.now();
   const limite = inicio + 110_000; // folga antes do teto de tempo da função
 
+  /* ERRO DA TENTATIVA ANTERIOR, LIDO ANTES DA TRAVA (Walter, 31/12/2026).
+     A trava (ig_travar_publicacao) zera o publish_error. A conferência "já
+     saiu?" de 29/12 lia o erro DEPOIS da trava, então via sempre vazio e nunca
+     rodava: o robô podia repetir um post que saiu com atraso. Agora o erro é
+     lido antes, e a conferência também roda em toda tentativa a partir da 2ª. */
+  let erroAntes = '';
+  {
+    const { data: ea } = await admin.from('posts').select('publish_error').eq('id', postId).maybeSingle();
+    erroAntes = String((ea as { publish_error?: string | null } | null)?.publish_error ?? '');
+  }
+
   // Trava: só um publica por vez.
   const { data: trava, error: travaErr } = await admin.rpc('ig_travar_publicacao', { _post_id: postId, _actor: actor });
   if (travaErr) return { estado: 'erro', mensagem: travaErr.message };
@@ -392,6 +429,24 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
         `"${String(p?.title ?? 'Post').slice(0, 60)}": ${e.message}`, linkPost);
     }
     return { estado: 'erro', mensagem: e.message };
+  };
+
+  /* VOLTA PRA FILA ESPERANDO PROCESSAR (Walter, 31/12/2026). Caso da Anna em
+     29/12: carrossel de 15 fotos grandes, o tempo da função acabou antes de o
+     Instagram processar tudo, o post morreu em "erro" e ninguém tentou de
+     novo. Demora de processamento não é erro: o post volta pra fila e o robô
+     continua sozinho (do contêiner guardado, quando já existe). Nada foi
+     publicado nesse ponto, então repetir não duplica. Tem teto (MAX_ESPERAS):
+     passou dele, para e avisa no sino quem publicou e a dona da conta. */
+  const adiar = async (msg: string, minutos: number): Promise<ResultadoPublicacao> => {
+    const tentativas = Number(p?.publish_attempts ?? 1);
+    if (!esperaNaFila) return await falhar(new ErroIg(`${msg} Tente de novo em alguns minutos.`, false, true), false);
+    if (tentativas >= MAX_ESPERAS) {
+      return await falhar(new ErroIg(`${msg} O Cria tentou ${tentativas} vezes e parou. Confira a mídia e publique de novo.`, false, true), false);
+    }
+    await admin.from('posts').update({ publish_status: 'na_fila', publish_error: `${msg} Tente de novo em alguns minutos.`,
+      publicar_em: new Date(Date.now() + minutos * 60_000).toISOString() } as never).eq('id', postId);
+    return { estado: 'aguardando', mensagem: `${msg} O Cria tenta de novo sozinho em alguns minutos.` };
   };
 
   try {
@@ -471,21 +526,18 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
     /* Antes de repetir (Walter, 29/12/2026): se a tentativa anterior terminou
        em erro de verdade (não em "ainda processando"), confere se o post já
        está no perfil. Janela de 48 h, só por legenda igual. */
-    const erroAnterior = String(p.publish_error ?? '');
-    if (erroAnterior && !/processando/i.test(erroAnterior) && Number(p.publish_attempts ?? 0) >= 1) {
+    const erroDeVerdade = !!erroAntes && !/processando/i.test(erroAntes);
+    if (erroDeVerdade || Number(p.publish_attempts ?? 0) >= 2) {
       const conf = await conferirSeSaiu(admin, postId, igUser, token, containerId, caption, ehStoryDoPost, Date.now() - 48 * 3600_000, false);
       if (conf.saiu === 'sim') return await fecharPublicado(conf.mediaId ?? null, conf.permalink ?? null, conf.quando ?? null);
-      if (conf.saiu === 'incerto') return await pararSemRepetir();
+      // Só para quando a tentativa anterior deu erro de verdade. Depois de um
+      // "ainda processando" o media_publish nem foi chamado: pode seguir.
+      if (conf.saiu === 'incerto' && erroDeVerdade) return await pararSemRepetir();
     }
     if (containerId) {
       try {
         const pronto = await esperarContainer(containerId, token, Math.min(limite, Date.now() + 20_000));
-        if (!pronto) {
-          await admin.from('posts').update({ publish_status: esperaNaFila ? 'na_fila' : 'erro',
-            publish_error: 'O Instagram ainda está processando o vídeo. Tente de novo em alguns minutos.',
-            ...(esperaNaFila ? { publicar_em: new Date(Date.now() + 3 * 60_000).toISOString() } : {}) } as never).eq('id', postId);
-          return { estado: 'aguardando', mensagem: 'O Instagram ainda está processando o vídeo. Tente de novo em alguns minutos.' };
-        }
+        if (!pronto) return await adiar('O Instagram ainda está processando a mídia.', 3);
       } catch {
         containerId = null; // venceu ou deu erro: cria de novo
       }
@@ -552,12 +604,16 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
         if (itens.length > 20) {
           throw new ErroIg(`O carrossel tem ${itens.length} mídias e o Instagram aceita até 20. Tire ${itens.length - 20} e publique de novo.`);
         }
-        const filhos: string[] = [];
         // Texto alternativo e marcação vão na PRIMEIRA imagem (é o que a social
         // mídia vê na tela de opções); collab vai no carrossel inteiro.
         const primeiraImagem = itens.findIndex((i) => i.tipo !== 'VIDEO');
-        for (let k = 0; k < itens.length; k++) {
-          const it = itens[k];
+        /* QUATRO DE CADA VEZ (Walter, 31/12/2026). Era uma mídia por vez, e o
+           Instagram baixa o arquivo dentro de cada pedido: perto de 7 s por
+           foto grande. Com 15 fotos (post da Anna, 29/12) só criar já comia os
+           110 s da função e o post morria em "demorou demais". Em lotes de 4,
+           as mesmas 15 levam perto de 30 s. A ordem do carrossel é a da lista
+           (emLotes devolve na mesma ordem). */
+        const filhos = await emLotes(itens, 4, async (it, k) => {
           const params: Record<string, string> = it.tipo === 'VIDEO'
             ? { media_type: 'VIDEO', video_url: it.url!, is_carousel_item: 'true' }
             : { image_url: it.url!, is_carousel_item: 'true' };
@@ -566,10 +622,11 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
           const c = await criarComExtras(igUser, token, params,
             ehPrimeira ? { user_tags: extrasDe(op, 'foto').user_tags } : {},
             `Criando a mídia ${it.posicao + 1} do carrossel`, avisos);
-          filhos.push(String(c.id));
-        }
+          return String(c.id);
+        });
         for (const f of filhos) {
-          if (!(await esperarContainer(f, token, limite))) throw new ErroIg('O Instagram demorou demais processando o carrossel. Tente de novo.');
+          // Não deu tempo: volta pra fila e o robô refaz (nada foi publicado).
+          if (!(await esperarContainer(f, token, limite))) return await adiar('O Instagram ainda está processando o carrossel.', 2);
         }
         const pai = await criarComExtras(igUser, token, { media_type: 'CAROUSEL', children: filhos.join(','), caption },
           { collaborators: extrasDe(op, 'carrossel').collaborators }, 'Montando o carrossel', avisos);
@@ -578,12 +635,7 @@ export async function publicarPost(admin: SupabaseClient, postId: string, actor:
       await admin.from('posts').update({ ig_container_id: containerId } as never).eq('id', postId);
 
       const pronto = await esperarContainer(containerId, token, limite);
-      if (!pronto) {
-        await admin.from('posts').update({ publish_status: esperaNaFila ? 'na_fila' : 'erro',
-          publish_error: 'O Instagram ainda está processando o vídeo. Tente de novo em alguns minutos.',
-          ...(esperaNaFila ? { publicar_em: new Date(Date.now() + 3 * 60_000).toISOString() } : {}) } as never).eq('id', postId);
-        return { estado: 'aguardando', mensagem: 'O Instagram ainda está processando o vídeo. Tente de novo em alguns minutos.' };
-      }
+      if (!pronto) return await adiar('O Instagram ainda está processando a mídia.', 3);
     }
 
     // Última conferência antes de publicar: as mídias são as mesmas do começo

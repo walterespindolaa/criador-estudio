@@ -1,7 +1,8 @@
 // Publica no Instagram (ciclos 4 e 6 do plano de publicar, 28/09/2026).
 //
 // Dois jeitos de chamar:
-//   { post_id }  com o JWT de quem clicou em "Publicar agora";
+//   { post_id }  com o JWT de quem clicou em "Publicar agora" (com
+//                segundo_plano: true responde na hora e segue publicando);
 //   { fila: true } com x-internal-secret: o robô de cada minuto, que publica
 //                  os posts com publicação automática cujo horário chegou.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -151,6 +152,28 @@ Deno.serve(async (req) => {
     // Direito ao post ANTES da trava: estranho não pode nem marcar tentativa.
     const { error: permErr } = await admin.rpc('ig_conexao_do_post', { _post_id: postId, _actor: actor });
     if (permErr) return json({ error: permErr.message }, 403);
+
+    /* SEGUNDO PLANO (Walter, 31/12/2026: "ta demorando mt pra fazer as
+       postagens"). O app novo manda segundo_plano: a função responde na hora
+       e a publicação segue rodando (EdgeRuntime.waitUntil, tarefa de segundo
+       plano do Supabase). Assim a publicação não depende de o celular ficar
+       com a conexão aberta por 1 ou 2 minutos, e a tela acompanha pelo banco.
+       A trava contra post repetido é a mesma de sempre, dentro do publicarPost
+       (ig_travar_publicacao): responder antes não muda quem pode publicar.
+       App antigo não manda o campo e continua esperando a resposta inteira. */
+    if (body?.segundo_plano === true) {
+      const tarefa = publicarPost(admin, postId, actor, false)
+        .then(() => undefined)
+        .catch((e) => console.error('[instagram-publish] segundo plano', String(e)));
+      const rt = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+      if (rt?.waitUntil) {
+        rt.waitUntil(tarefa);
+        return json({ estado: 'iniciado', mensagem: 'Publicando no Instagram.' });
+      }
+      // Sem suporte a segundo plano (ambiente local): espera, como antes.
+      await tarefa;
+      return json({ estado: 'iniciado', mensagem: 'Publicando no Instagram.' });
+    }
 
     const r = await publicarPost(admin, postId, actor, false);
     return json(r);

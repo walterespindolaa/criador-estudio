@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { hojeBR } from "@/lib/date-br";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { useExternalClients, type ExternalClient } from "@/hooks/useCriaPost";
+import { textoEspera } from "@/lib/publicarSegundoPlano";
 import { useDesfazerConferencia, usePublicarAgora, ehStory, saindoAgora, textoProcessando, type OpcoesIg } from "@/hooks/usePublicarInstagram";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -376,7 +377,7 @@ function CardPublicacao({ previa, p, s, cli, st, numeros, onConferir, onAbrir, o
   onConferir: (agora: boolean, semAprovacao: boolean) => void; onAbrir: () => void; onConvite: () => void;
 }) {
   const desfazer = useDesfazerConferencia(p.id);
-  const publicar = usePublicarAgora(p.id);
+  const publicar = usePublicarAgora(p.id, p.format);
   const selo = SELO[s];
   const f = (p.format ?? "").toLowerCase();
   const rotuloFmt = f === "carrossel" ? "CARROSSEL" : f === "foto" ? "FOTO" : ehStory(f) ? "STORY" : "REELS";
@@ -473,7 +474,8 @@ function CardPublicacao({ previa, p, s, cli, st, numeros, onConferir, onAbrir, o
               : "Na fila pra sair. O horário chegou e este post sai em instantes."}
           </p>
         )}
-        {s === "publicando" && <p className="text-[0.71875rem] text-violet-800 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Publicando agora.</p>}
+        {/* Espera honesta (Walter, 31/12/2026): diz quanto leva e que dá pra seguir. */}
+        {s === "publicando" && <p className="text-[0.71875rem] text-violet-800 flex items-start gap-1"><Loader2 className="h-3 w-3 animate-spin shrink-0 mt-0.5" /> Publicando agora. {textoEspera(p.format)} Pode continuar usando o Cria.</p>}
         {s === "celular" && <p className="text-[0.71875rem] text-muted-foreground flex items-center gap-1"><Smartphone className="h-3 w-3" /> {p.ig_opcoes?.pelo_celular ? "Tem figurinha" : "Vai com música do Instagram"}: baixe a mídia e publique pelo app.</p>}
         {s === "sem_conexao" && (
           <>
