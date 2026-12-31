@@ -491,12 +491,17 @@ export function PublicarPelaAgenda({ post, cliente, onClose, onAbrirCliente: abr
             {REDES_DESTINO.map((r) => {
               const d = destinos[r];
               return (
-                <button key={r} type="button" role="tab" aria-selected={rede === r} title={d.motivo ?? undefined} onClick={() => setRede(r)}
-                  className={cn("flex h-10 min-w-0 items-center justify-center gap-1 rounded-full border px-1.5 text-[0.65625rem] font-body font-bold transition-colors",
+                <button key={r} type="button" role="tab" aria-selected={rede === r} aria-label={NOME_DESTINO[r]} title={d.motivo ?? NOME_DESTINO[r]} onClick={() => setRede(r)}
+                  className={cn("flex h-11 min-w-0 items-center justify-center gap-1 rounded-full border px-1.5 sm:h-10 text-[0.65625rem] font-body font-bold transition-colors",
                     rede === r ? "border-foreground bg-muted/60 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground",
                     !d.ok && "opacity-45")}>
-                  <LogoRede marca={r} tamanho={16} />
-                  <span className="min-w-0 truncate">{NOME_DESTINO[r]}</span>
+                  {/* Walter, 31/12/2026: "aqui poderia deixar só as logos das
+                      empresas no mobile". No celular o nome cortava ("Instag...");
+                      fica só a logo, maior. O nome segue no computador e pro
+                      leitor de tela (aria-label no botão). */}
+                  <span className="sm:hidden"><LogoRede marca={r} tamanho={22} /></span>
+                  <span className="hidden sm:inline-flex"><LogoRede marca={r} tamanho={16} /></span>
+                  <span className="hidden min-w-0 truncate sm:inline">{NOME_DESTINO[r]}</span>
                 </button>
               );
             })}
