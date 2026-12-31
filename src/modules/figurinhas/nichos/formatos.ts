@@ -45,7 +45,11 @@ export interface Desenhavel {
 }
 
 /** Uma figurinha do catálogo: o desenho mais o nome e as palavras da busca. */
-export interface FigNicho extends Desenhavel { id: string; nome: string; palavras: string; grupo?: string }
+export interface FigNicho extends Desenhavel {
+  id: string; nome: string; palavras: string; grupo?: string;
+  /** tags de busca escritas à mão (ocasião, tema), somadas às automáticas pelo gerador do catálogo */
+  tags?: string[];
+}
 /** Atalho dos arquivos de segmento. `palavras`: termos da busca (e do conector de IA), separados por espaço.
     `grupo`: subconjunto dentro do segmento (na Gastronomia: restaurante, cafeteria, bar). */
 export const fig = (id: string, nome: string, palavras: string, d: Desenhavel, grupo?: string): FigNicho => ({ id, nome, palavras, ...d, ...(grupo ? { grupo } : {}) });
@@ -123,19 +127,37 @@ function falha(d: Desenho, [x, y, w, h]: Caixa, corPapel: string, n = 70) {
   c.restore();
 }
 
+/* CONTORNO BRANCO DE FORA, OPCIONAL (Walter, 31/12/2026: "acho que pode tirar todas que tem a borda branca").
+   O padrão continua igual (com o contorno de adesivo), pra quem desenhar um formato direto não mudar nada.
+   A aba Por nicho desenha por dentro de `semContornoDeFora` (ver catalogo.ts): a placa sai só com a
+   sombra curta, sem o anel branco em volta. O desenho é síncrono (canvas), então a chave liga e desliga
+   em volta de cada desenho sem vazar pra outro. */
+let contornoDeFora = true;
+export function semContornoDeFora<T>(fn: () => T): T {
+  const antes = contornoDeFora;
+  contornoDeFora = false;
+  try { return fn(); } finally { contornoDeFora = antes; }
+}
+
 /** Forma cheia com borda branca de adesivo e sombra curta (adesivo colado, não botão flutuando).
     Com `caixa`, ganha o grão de papel. */
 function solido(d: Desenho, caminho: string, cor: string, borda = 8, caixa?: Caixa) {
   const c = d.ctx, p = new Path2D(caminho);
   c.save();
   c.lineJoin = "round";
-  if (borda) {
+  if (borda && contornoDeFora) {
     const k = escala(c);
     c.shadowColor = "rgba(0,0,0,.3)"; c.shadowBlur = 7 * k; c.shadowOffsetY = 3 * k;
     c.lineWidth = borda * 2; c.strokeStyle = "#FFFFFF"; c.fillStyle = "#FFFFFF";
     c.stroke(p); c.fill(p);
     c.shadowColor = "transparent";
     c.stroke(p);
+  } else if (borda) {
+    // sem o anel: a forma segura a leitura só com a sombra curta por baixo
+    const k = escala(c);
+    c.shadowColor = "rgba(0,0,0,.34)"; c.shadowBlur = 8 * k; c.shadowOffsetY = 3 * k;
+    c.fillStyle = cor; c.fill(p);
+    c.shadowColor = "transparent";
   }
   c.fillStyle = cor; c.fill(p);
   // forma branca sumiria na própria borda branca: ganha um fio de tinta
@@ -490,7 +512,7 @@ export function plaquinha(grande: string, baixo = "", tom: Tom = "cor"): Desenha
         const corda = `M${x0 + 44} ${y0 + 24}L0 ${y0 - 76}L${-x0 - 44} ${y0 + 24}`;
         c.save(); c.lineJoin = "round"; c.lineCap = "round"; const k = escala(c);
         c.shadowColor = "rgba(0,0,0,.3)"; c.shadowBlur = 7 * k; c.shadowOffsetY = 3 * k;
-        c.strokeStyle = "#FFFFFF"; c.lineWidth = 20; c.stroke(new Path2D(corda)); c.restore();
+        c.strokeStyle = "#FFFFFF"; c.lineWidth = 20; if (contornoDeFora) c.stroke(new Path2D(corda)); c.restore();
         solido(d, E(0, y0 - 76, 9), TINTA, 7);
         d.traco(corda, BARBANTE, 6);
         const f = R(x0, y0, W, H, 14);
@@ -754,7 +776,7 @@ export function etiqueta(titulo: string, valor: string, tom: Tom = "cor"): Desen
         const corda = `M${fx} 0C${fx - 40} -30 ${fx - 96} -8 ${fx - 120} -58C${fx - 132} -86 ${fx - 96} -104 ${fx - 84} -80`;
         c.save(); c.lineCap = "round"; const k = escala(c);
         c.shadowColor = "rgba(0,0,0,.3)"; c.shadowBlur = 7 * k; c.shadowOffsetY = 3 * k;
-        c.strokeStyle = "#FFFFFF"; c.lineWidth = 19; c.stroke(new Path2D(corda)); c.restore();
+        c.strokeStyle = "#FFFFFF"; c.lineWidth = 19; if (contornoDeFora) c.stroke(new Path2D(corda)); c.restore();
         const f = `M${x0} 0L${bico} ${-H / 2}H${x1 - r}a${r} ${r} 0 0 1 ${r} ${r}V${H / 2 - r}a${r} ${r} 0 0 1 -${r} ${r}H${bico}z`;
         solido(d, f, t.base, 8, [x0, -H / 2, W, H]);
         fio(d, `M${x0 + 26} 0L${bico + 6} ${-H / 2 + 13}H${x1 - 13}V${H / 2 - 13}H${bico + 6}z`, t.sobre, 2, 0.5, [7, 6]);
@@ -811,8 +833,8 @@ export function seta(texto: string, direcao: "baixo" | "cima" | "direita" = "bai
       const k = escala(c);
       c.shadowColor = "rgba(0,0,0,.3)"; c.shadowBlur = 7 * k; c.shadowOffsetY = 3 * k;
       c.strokeStyle = "#FFFFFF"; c.lineWidth = 28;
-      for (const s of curva) c.stroke(new Path2D(s));
-      c.shadowColor = "transparent";
+      // sem o contorno de fora, a sombra fica na própria seta
+      if (contornoDeFora) { for (const s of curva) c.stroke(new Path2D(s)); c.shadowColor = "transparent"; }
       c.strokeStyle = tom === "cor" ? TINTA : t.acento; c.lineWidth = 13;
       for (const s of curva) c.stroke(new Path2D(s));
       c.restore();

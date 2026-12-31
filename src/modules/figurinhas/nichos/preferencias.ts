@@ -19,12 +19,12 @@ export interface PrefsNicho {
   ocultos: string[];
   /** pintar tudo com a cor da marca da pessoa */
   minhaCor: boolean;
-  /** borda branca de adesivo nas figurinhas pintadas (Walter, 31/12/2026: "nao pode ter essa borda
-      branca em todas... tem q ser opcional"). Desligada por padrão. */
-  borda: boolean;
 }
+/* Walter, 31/12/2026: a preferência `borda` (borda branca opcional nas pintadas) existiu por algumas horas e saiu
+   ("acho que pode tirar todas que tem a borda branca"). Quem tem o campo guardado não quebra: limparPrefs só copia
+   os campos que conhece, então o antigo é ignorado e some na próxima gravação. */
 
-export const PREFS_VAZIAS: PrefsNicho = { favoritas: [], recentes: [], fixos: [], ordem: [], ocultos: [], minhaCor: false, borda: false };
+export const PREFS_VAZIAS: PrefsNicho = { favoritas: [], recentes: [], fixos: [], ordem: [], ocultos: [], minhaCor: false };
 export const LIMITE_RECENTES = 24;
 export const LIMITE_FAVORITAS = 120;
 
@@ -42,7 +42,6 @@ export function limparPrefs(bruto: unknown, idsFigurinhas: Iterable<string>, ids
     ordem: textos(o.ordem, segs, 50),
     ocultos: textos(o.ocultos, segs, 50),
     minhaCor: o.minhaCor === true,
-    borda: o.borda === true,
   };
 }
 
@@ -107,7 +106,10 @@ export function moverSegmento(mostrados: string[], de: number, para: number, nFi
 /** Filtro da gaveta: segmento, subgrupo e tipo de peça (vazio = todos). */
 export interface FiltroNicho { seg: string; grupo: string | null; fams: string[] }
 export function filtrar(fichas: Ficha[], f: FiltroNicho): Ficha[] {
-  return fichas.filter((x) => x.seg === f.seg && (!f.grupo || x.grupo === f.grupo) && (!f.fams.length || f.fams.includes(x.fam)));
+  // Walter, 31/12/2026: a peça que mora em outro nicho e aparece aqui também (mascote) entra no fim, sem subgrupo
+  const donas = fichas.filter((x) => x.seg === f.seg);
+  const visitas = fichas.filter((x) => x.seg !== f.seg && x.tambem?.includes(f.seg)).map(({ grupo: _g, ...x }): Ficha => x);
+  return [...donas, ...visitas].filter((x) => (!f.grupo || x.grupo === f.grupo) && (!f.fams.length || f.fams.includes(x.fam)));
 }
 /** Quantos filtros estão ligados além do segmento (o número no botão Filtros). */
 export const filtrosAtivos = (f: FiltroNicho) => (f.grupo ? 1 : 0) + f.fams.length;

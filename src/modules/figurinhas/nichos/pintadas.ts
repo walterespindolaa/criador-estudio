@@ -1,9 +1,9 @@
 /* FIGURINHAS PINTADAS (Walter, 31/12/2026: "ficaram bem melhor essas figurinhas, é assim que
    eu quero as de engenheiro, de cozinha e tal").
    São as peças de OBJETO de cada segmento: ilustração pintada, feita pro Cria e sem marca de
-   ninguém. O arquivo é guardado SEM o anel branco de adesivo (Walter, 31/12/2026: "nao pode ter
-   essa borda branca em todas... tem q ser opcional"); a borda, quando ligada, é desenhada por
-   código (ver borda.ts). Entraram no lugar dos objetos desenhados em código, que ele
+   ninguém. O arquivo é guardado SEM anel branco de adesivo, e a borda opcional que existiu por
+   código saiu de vez (Walter, 31/12/2026: "acho que pode tirar todas que tem a borda branca por
+   favor"; "sem borda branca po"). Entraram no lugar dos objetos desenhados em código, que ele
    reprovou ("ta mt zoado esses... ta mt generico todos").
 
    Diferente das peças de texto, a pintada é uma imagem pronta: não troca de cor e não tem
@@ -25,7 +25,12 @@
    branco de uma marca de celular). O carro amarelo do Brasil fica, por decisão dele.
    Terceira leva (Walter, 31/12/2026: "falta mais nichos, cade o de academia, o de direito,
    nutrição, psicologa"): dez nichos novos. Ficou de fora a câmera no tripé da folha de eventos
-   (anel vermelho na lente e detalhe vermelho no punho lembram duas marcas de câmera). */
+   (anel vermelho na lente e detalhe vermelho no punho lembram duas marcas de câmera).
+   Quarta leva (Walter, 31/12/2026: "tem como fazer um pra mercado financeiro tambem? um cristao
+   tambem, e outro tipo o da imagem 3 em diante"): patches de mercado, ilustrações de fé cristã,
+   mascotes, doodles e as partes do "Monte o seu" (carinhas, braços e pernas). Ficaram de fora o
+   maço de notas dos patches (retrato oval no meio, lembra cédula de dólar) e a câmera instantânea
+   dos mascotes (a faixa de arco-íris é marca registrada de um fabricante). */
 
 export interface Pintada {
   /** "pin-" + nome do arquivo: estável, é o que fica guardado em favoritas e recentes */
@@ -37,10 +42,17 @@ export interface Pintada {
   palavras: string;
   /** nome do arquivo, sem pasta e sem extensão */
   arq: string;
+  /** "mascote": objeto com carinha, braços e pernas. Na gaveta vira o grupo Mascotes, ao lado de Lettering e Ilustradas. */
+  estilo?: "mascote";
+  /** outros nichos em que a mesma peça aparece (o mascote de dente na Odontologia). Mesmo arquivo, sem imagem duplicada. */
+  tambem?: string[];
 }
 
 const p = (seg: string, arq: string, nome: string, palavras: string, grupo?: string): Pintada =>
   ({ id: `pin-${arq}`, nome, seg, palavras, arq, ...(grupo ? { grupo } : {}) });
+/** Mascote do nicho Divertidas; `tambem` repete a mesma peça dentro do nicho do ofício dela. */
+const m = (arq: string, nome: string, palavras: string, grupo: string, tambem?: string[]): Pintada =>
+  ({ ...p("divertidas", `mascote-${arq}`, nome, `${palavras} mascote carinha personagem`, grupo), estilo: "mascote", ...(tambem ? { tambem } : {}) });
 
 export const urlPintada = (arq: string) => `/figurinhas/pintadas/${arq}.webp`;
 export const urlMiniPintada = (arq: string) => `/figurinhas/pintadas/mini/${arq}.webp`;
@@ -379,12 +391,132 @@ export const PINTADAS: Pintada[] = [
   p("educacao", "educacao-caderno", "Caderno", "caderno anotacao licao materia"),
   p("educacao", "educacao-lampada", "Lâmpada de ideia", "lampada ideia aprender descoberta"),
   // Finanças e contabilidade
-  p("financas", "financas-calculadora", "Calculadora", "calculadora conta calculo numeros"),
-  p("financas", "financas-cofrinho", "Cofrinho", "cofrinho porquinho poupar economia"),
-  p("financas", "financas-moedas-e-notas", "Moedas e notas", "moedas notas dinheiro caixa"),
-  p("financas", "financas-grafico", "Gráfico subindo", "grafico subindo resultado crescimento"),
-  p("financas", "financas-pasta", "Pasta de documentos", "pasta documentos arquivo fiscal"),
-  p("financas", "financas-carteira", "Carteira", "carteira dinheiro bolso"),
-  p("financas", "financas-cartao", "Cartão", "cartao credito debito pagamento"),
-  p("financas", "financas-calendario", "Calendário de prazos", "calendario prazo vencimento data"),
+  p("financas", "financas-calculadora", "Calculadora", "calculadora conta calculo numeros", "contabilidade"),
+  p("financas", "financas-cofrinho", "Cofrinho", "cofrinho porquinho poupar economia", "contabilidade"),
+  p("financas", "financas-moedas-e-notas", "Moedas e notas", "moedas notas dinheiro caixa", "contabilidade"),
+  p("financas", "financas-grafico", "Gráfico subindo", "grafico subindo resultado crescimento", "contabilidade"),
+  p("financas", "financas-pasta", "Pasta de documentos", "pasta documentos arquivo fiscal", "contabilidade"),
+  p("financas", "financas-carteira", "Carteira", "carteira dinheiro bolso", "contabilidade"),
+  p("financas", "financas-cartao", "Cartão", "cartao credito debito pagamento", "contabilidade"),
+  p("financas", "financas-calendario", "Calendário de prazos", "calendario prazo vencimento data", "contabilidade"),
+
+  /* Mercado financeiro, subgrupo Investimentos (Walter, 31/12/2026). Patches bordados em verde, rosa e
+     dourado, com o bordado até a beirada e acabamento escuro ("sem borda branca po"). O nicho é um só:
+     "mas coloca dentro do mercado financeiro e tal pra nao ficar varios nichos". */
+  p("financas", "mercado-velas", "Gráfico de velas", "grafico velas candles tela pregao bolsa trader", "investimentos"),
+  p("financas", "mercado-touro", "Touro", "touro alta bull market bolsa", "investimentos"),
+  p("financas", "mercado-urso", "Urso", "urso baixa bear market bolsa", "investimentos"),
+  p("financas", "mercado-foguete", "Foguete", "foguete subida decolou alta", "investimentos"),
+  p("financas", "mercado-diamante", "Diamante", "diamante diamond hands segurar joia", "investimentos"),
+  p("financas", "mercado-saco-de-moedas", "Saco de moedas", "saco moedas reserva patrimonio aporte", "investimentos"),
+  p("financas", "mercado-pizza", "Gráfico de pizza", "grafico pizza carteira alocacao diversificacao", "investimentos"),
+  p("financas", "mercado-alvo", "Alvo", "alvo meta objetivo flecha", "investimentos"),
+  p("financas", "mercado-barras", "Barras com seta", "grafico barras seta crescimento evolucao", "investimentos"),
+  p("financas", "mercado-notebook", "Notebook com gráfico", "notebook home broker tela grafico trabalho", "investimentos"),
+  p("financas", "mercado-celular", "Celular com gráfico", "celular aplicativo grafico cotacao", "investimentos"),
+  p("financas", "mercado-alerta", "Alerta", "alerta atencao risco cuidado aviso", "investimentos"),
+  p("financas", "mercado-escudo", "Escudo", "escudo protecao seguranca gerenciamento risco", "investimentos"),
+  p("financas", "mercado-duas-velas", "Vela de alta e de baixa", "velas candle alta baixa verde vermelha", "investimentos"),
+  p("financas", "mercado-ampulheta", "Ampulheta de moedas", "ampulheta tempo longo prazo juros compostos paciencia", "investimentos"),
+
+  /* Fé cristã (Walter, 31/12/2026: "um cristao tambem"). Traço retrô, sem denominação. */
+  p("fe", "fe-cruz", "Cruz", "cruz fe cristao igreja"),
+  p("fe", "fe-biblia", "Bíblia", "biblia palavra leitura devocional"),
+  p("fe", "fe-pomba", "Pomba", "pomba paz espirito santo"),
+  p("fe", "fe-maos-em-oracao", "Mãos em oração", "maos oracao orar rezar prece"),
+  p("fe", "fe-vela", "Vela acesa", "vela chama luz oracao"),
+  p("fe", "fe-capela", "Capela", "capela igreja templo culto missa"),
+  p("fe", "fe-coracao-com-cruz", "Coração com cruz", "coracao cruz amor de deus fe"),
+  p("fe", "fe-sol-nascendo", "Sol nascendo", "sol nascendo manha novo dia esperanca"),
+  p("fe", "fe-peixe", "Peixe", "peixe simbolo cristao"),
+  p("fe", "fe-coroa", "Coroa", "coroa rei realeza gloria"),
+  p("fe", "fe-lamparina", "Lamparina", "lamparina lampada luz caminho"),
+  p("fe", "fe-trigo", "Ramo de trigo", "trigo colheita pao fartura"),
+  p("fe", "fe-pao-e-calice", "Pão e cálice", "pao calice ceia comunhao"),
+  p("fe", "fe-ancora", "Âncora", "ancora esperanca firmeza"),
+  p("fe", "fe-lirio", "Lírio", "lirio flor pureza pascoa"),
+  p("fe", "fe-globo-com-coracao", "Mundo com coração", "mundo globo coracao missoes amor"),
+
+  /* Divertidas (Walter, 31/12/2026: "outro tipo o da imagem 3 em diante"): mascotes, doodles e as
+     partes do "Monte o seu". O mascote de comida repete na Gastronomia, e o de cada ofício no nicho dele. */
+  m("cafe", "Xícara de café", "xicara cafe bom dia manha acenando", "mascotes-comida", ["gastronomia"]),
+  m("copo-de-cafe", "Copo de café", "copo cafe pra viagem manha", "mascotes-comida", ["gastronomia"]),
+  m("donut", "Donut", "donut rosquinha doce", "mascotes-comida", ["gastronomia"]),
+  m("croissant", "Croissant", "croissant padaria folhado", "mascotes-comida", ["gastronomia"]),
+  m("hamburguer", "Hambúrguer", "hamburguer lanche burger", "mascotes-comida", ["gastronomia"]),
+  m("pizza", "Fatia de pizza", "pizza fatia pizzaria", "mascotes-comida", ["gastronomia"]),
+  m("sorvete", "Sorvete", "sorvete casquinha gelado verao", "mascotes-comida", ["gastronomia"]),
+  m("pipoca", "Pipoca", "pipoca cinema filme", "mascotes-comida", ["gastronomia"]),
+  m("caixa-de-leite", "Caixa de leite", "leite caixa caixinha", "mascotes-comida", ["gastronomia"]),
+  m("batata-frita", "Batata frita", "batata frita fritas lanche", "mascotes-comida", ["gastronomia"]),
+  m("cachorro-quente", "Cachorro-quente", "cachorro quente hot dog lanche", "mascotes-comida", ["gastronomia"]),
+  m("bolo", "Fatia de bolo", "bolo fatia aniversario festa", "mascotes-comida", ["gastronomia"]),
+  m("taco", "Taco", "taco mexicano lanche", "mascotes-comida", ["gastronomia"]),
+  m("refrigerante", "Copo de refrigerante", "refrigerante copo canudo bebida", "mascotes-comida", ["gastronomia"]),
+  m("abacate", "Abacate", "abacate fruta saudavel", "mascotes-comida", ["gastronomia"]),
+  m("ovo-frito", "Ovo frito", "ovo frito cafe da manha", "mascotes-comida", ["gastronomia"]),
+  m("televisao", "Televisão", "televisao tv antiga programa", "mascotes-oficio"),
+  m("radio", "Rádio", "radio musica som antigo", "mascotes-oficio"),
+  m("celular-antigo", "Celular antigo", "celular antigo telefone ligacao", "mascotes-oficio"),
+  m("claquete", "Claquete", "claquete video gravacao cinema filmagem", "mascotes-oficio", ["eventos"]),
+  m("ingresso", "Ingresso", "ingresso entrada evento show", "mascotes-oficio", ["eventos"]),
+  m("microfone", "Microfone", "microfone podcast voz show cantar", "mascotes-oficio", ["eventos"]),
+  m("lampada", "Lâmpada", "lampada ideia dica luz", "mascotes-oficio"),
+  m("dente", "Dente", "dente dentista sorriso odontologia", "mascotes-oficio", ["odontologia"]),
+  m("halter", "Halter", "halter peso treino academia", "mascotes-oficio", ["fitness"]),
+  m("casinha", "Casinha", "casa casinha imovel lar", "mascotes-oficio", ["imoveis"]),
+  m("calculadora", "Calculadora", "calculadora conta contador numeros", "mascotes-oficio", ["financas"]),
+  m("tesoura", "Tesoura", "tesoura corte cabelo salao", "mascotes-oficio", ["beleza"]),
+  m("capacete", "Capacete de obra", "capacete obra engenharia seguranca", "mascotes-oficio", ["engenharia"]),
+  m("livro", "Livro", "livro leitura estudo aula", "mascotes-oficio", ["educacao"]),
+  m("lapis", "Lápis", "lapis escrever escola aula", "mascotes-oficio", ["educacao"]),
+  p("divertidas", "doodle-coracao", "Coração", "coracao amor carinho doodle", "doodles"),
+  p("divertidas", "doodle-sol", "Sol", "sol dia calor doodle", "doodles"),
+  p("divertidas", "doodle-picole", "Picolé", "picole sorvete verao doodle", "doodles"),
+  p("divertidas", "doodle-margarida", "Margarida", "margarida flor primavera doodle", "doodles"),
+  p("divertidas", "doodle-passarinho", "Passarinho", "passarinho passaro cantando doodle", "doodles"),
+  p("divertidas", "doodle-cacto", "Cacto", "cacto planta vaso doodle", "doodles"),
+  p("divertidas", "doodle-nuvem", "Nuvem", "nuvem ceu chuva doodle", "doodles"),
+  p("divertidas", "doodle-cogumelo", "Cogumelo", "cogumelo floresta doodle", "doodles"),
+  p("divertidas", "doodle-olhos", "Olhos", "olhos olhar de olho doodle", "doodles"),
+  p("divertidas", "doodle-boca", "Boca", "boca sorriso beijo doodle", "doodles"),
+  p("divertidas", "doodle-paz-e-amor", "Paz e amor", "mao paz amor dois dedos doodle", "doodles"),
+  p("divertidas", "doodle-ok", "Mão de ok", "mao ok certo combinado doodle", "doodles"),
+  p("divertidas", "doodle-toca-discos", "Toca-discos", "toca discos vinil musica doodle", "doodles"),
+  p("divertidas", "doodle-vaso-bravo", "Vaso bravo", "vaso planta bravo humor doodle", "doodles"),
+  p("divertidas", "doodle-estrela", "Estrela", "estrela brilho destaque doodle", "doodles"),
+  p("divertidas", "doodle-raio", "Raio", "raio energia rapido doodle", "doodles"),
+  // Monte o seu: carinha, braços e pernas pra pôr em cima de qualquer figurinha
+  p("divertidas", "rosto-feliz", "Carinha feliz", "rosto carinha feliz sorriso monte", "monte"),
+  p("divertidas", "rosto-gargalhada", "Carinha gargalhando", "rosto carinha gargalhada risada monte", "monte"),
+  p("divertidas", "rosto-piscando", "Carinha piscando", "rosto carinha piscando piscadinha monte", "monte"),
+  p("divertidas", "rosto-surpreso", "Carinha surpresa", "rosto carinha surpreso espanto uau monte", "monte"),
+  p("divertidas", "rosto-sonolento", "Carinha com sono", "rosto carinha sono sonolento cansado monte", "monte"),
+  p("divertidas", "rosto-bravo", "Carinha brava", "rosto carinha bravo raiva monte", "monte"),
+  p("divertidas", "rosto-apaixonado", "Carinha apaixonada", "rosto carinha apaixonado amor coracao monte", "monte"),
+  p("divertidas", "rosto-lingua", "Carinha de língua", "rosto carinha lingua brincadeira monte", "monte"),
+  p("divertidas", "rosto-timido", "Carinha tímida", "rosto carinha timido vergonha monte", "monte"),
+  p("divertidas", "rosto-oculos-escuros", "Carinha de óculos escuros", "rosto carinha oculos escuros estilo monte", "monte"),
+  p("divertidas", "rosto-assobiando", "Carinha assobiando", "rosto carinha assobio disfarce monte", "monte"),
+  p("divertidas", "rosto-chorando", "Carinha chorando", "rosto carinha choro triste monte", "monte"),
+  p("divertidas", "rosto-sorrisao", "Carinha de sorrisão", "rosto carinha sorrisao dentes monte", "monte"),
+  p("divertidas", "rosto-desconfiado", "Carinha desconfiada", "rosto carinha desconfiado suspeita monte", "monte"),
+  p("divertidas", "rosto-encantado", "Carinha encantada", "rosto carinha encantado brilho olhos monte", "monte"),
+  p("divertidas", "rosto-bigode", "Carinha de bigode", "rosto carinha bigode senhor monte", "monte"),
+  p("divertidas", "braco-acenando", "Braços acenando", "bracos luva acenando oi tchau monte", "monte"),
+  p("divertidas", "braco-joinha", "Braços de joinha", "bracos luva joinha positivo monte", "monte"),
+  p("divertidas", "braco-paz", "Braços de paz e amor", "bracos luva paz amor monte", "monte"),
+  p("divertidas", "braco-apontando", "Braços apontando", "bracos luva apontando olha aqui monte", "monte"),
+  p("divertidas", "braco-ok", "Braços de ok", "bracos luva ok certo monte", "monte"),
+  p("divertidas", "braco-punho", "Braços de punho fechado", "bracos luva punho forca monte", "monte"),
+  p("divertidas", "braco-rock", "Braços de rock", "bracos luva rock chifrinho monte", "monte"),
+  p("divertidas", "braco-pare", "Braços de pare", "bracos luva pare espera monte", "monte"),
+  p("divertidas", "pernas-paradas", "Pernas paradas", "pernas tenis parado em pe monte", "monte"),
+  p("divertidas", "pernas-cruzadas", "Pernas cruzadas", "pernas tenis cruzadas monte", "monte"),
+  p("divertidas", "pernas-correndo", "Pernas correndo", "pernas tenis correndo corrida monte", "monte"),
+  p("divertidas", "pernas-chutando", "Pernas chutando", "pernas tenis chute monte", "monte"),
+  p("divertidas", "pernas-tortas", "Pernas tortas", "pernas tenis tortas joelho monte", "monte"),
+  p("divertidas", "pernas-andando", "Pernas andando", "pernas tenis andando caminhando monte", "monte"),
+  p("divertidas", "pernas-juntas", "Pernas juntas", "pernas tenis juntas monte", "monte"),
+  p("divertidas", "pernas-marchando", "Pernas marchando", "pernas tenis marchando desfile monte", "monte"),
 ];

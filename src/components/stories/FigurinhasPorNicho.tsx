@@ -1,11 +1,11 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import { Activity, Apple, Brain, Calculator, Camera, Check, ChevronLeft, Clock, DraftingCompass, Dumbbell, GraduationCap, HardHat, Heart, Home, Palmtree, Paperclip, PawPrint, Scale, Scissors, Search, Shirt, SlidersHorizontal, Smile, Sparkles, Stethoscope, Sun, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
+import { Activity, Apple, Brain, Calculator, Camera, Check, ChevronLeft, Church, Clock, DraftingCompass, Dumbbell, GraduationCap, HardHat, Heart, Home, Laugh, Palmtree, Paperclip, PawPrint, Scale, Scissors, Search, Shirt, SlidersHorizontal, Smile, Sparkles, Stethoscope, Sun, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { acharPaleta, paraPng, renderizar, type Modelo } from "@/modules/figurinhas/nucleo";
 import { FAMILIAS, FICHAS_NICHO, SEGMENTOS, acharSegmento, carregarFigurinhas, fichasDoSegmento, type Familia, type Ficha } from "@/modules/figurinhas/nichos/catalogo";
-import { buscar, favoritasPrimeiro, filtrar, filtrosAtivos, nichosDaBusca, ordenarSegmentos, segmentoDoNicho, segmentosVisiveis, type FiltroNicho } from "@/modules/figurinhas/nichos/preferencias";
-import { comBorda, filtroBorda, podeTerBorda } from "@/modules/figurinhas/nichos/borda";
+import { SUGESTOES_DE_BUSCA, criarIndice, procurar, type Indice } from "@/modules/figurinhas/nichos/busca";
+import { favoritasPrimeiro, filtrar, filtrosAtivos, nichosDaBusca, ordenarSegmentos, segmentoDoNicho, segmentosVisiveis, type FiltroNicho } from "@/modules/figurinhas/nichos/preferencias";
 import { usePrefsNicho, type PrefsNichoApi } from "@/hooks/usePrefsNicho";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { urlMiniPintada, urlPintada } from "@/modules/figurinhas/nichos/pintadas";
@@ -32,7 +32,38 @@ const ICONES: Record<string, LucideIcon> = {
   fitness: Dumbbell, saude: Stethoscope, direito: Scale, beleza: Scissors, diaadia: Sun, brasil: Palmtree, papelaria: Paperclip,
   // terceira leva (Walter, 31/12/2026)
   nutricao: Apple, psicologia: Brain, odontologia: Smile, fisio: Activity, imoveis: Home, pet: PawPrint, moda: Shirt, eventos: Camera, educacao: GraduationCap, financas: Calculator,
+  // quarta leva (Walter, 31/12/2026)
+  fe: Church, divertidas: Laugh,
 };
+
+/* Busca por palavra (Walter, 31/12/2026: "ela pesquisa bom dia e vem todos que tem bom dia"). O índice é montado
+   uma vez, na primeira busca, e fica na memória: sem rede e sem refazer a cada letra. */
+let indiceDaBusca: Indice<Ficha> | null = null;
+const pegarIndice = () => (indiceDaBusca ??= criarIndice(FICHAS_NICHO, SEGMENTOS));
+/** Espera curta depois da última letra: a lista não pisca enquanto a pessoa digita. */
+function useTermoCalmo(termo: string, ms = 140): string {
+  const [calmo, setCalmo] = useState(termo);
+  useEffect(() => {
+    if (!termo) { setCalmo(""); return; }
+    const t = setTimeout(() => setCalmo(termo), ms);
+    return () => clearTimeout(t);
+  }, [termo, ms]);
+  return termo ? calmo : "";
+}
+
+/** Atalhos de busca: aparecem com a barra vazia e quando a busca não acha nada. */
+function SugestoesDeBusca({ onBuscar, titulo }: { onBuscar: (t: string) => void; titulo: string }) {
+  return (
+    <div role="group" aria-label={titulo}>
+      <p className="mb-1.5 text-[0.75rem] font-bold uppercase tracking-wide text-muted-foreground">{titulo}</p>
+      <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4">
+        {SUGESTOES_DE_BUSCA.map((t) => (
+          <button key={t} type="button" onClick={() => onBuscar(t)} className={cn(CHIP, SOLTO)}>{t}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
 const QUANTOS = new Map(SEGMENTOS.map((s) => [s.id, fichasDoSegmento(s.id).length]));
 const quantos = (seg: string) => QUANTOS.get(seg) ?? 0;
 
@@ -60,11 +91,9 @@ function Miniatura({ m, minhaCor, prontas }: { m: Modelo; minhaCor: boolean; pro
 
 /* Figurinha pintada (Walter, 31/12/2026: "é assim que eu quero as de engenheiro, de cozinha e tal").
    É imagem pronta: a gaveta mostra a miniatura leve (256 px) e só baixa quando a célula aparece. */
-function MiniaturaPintada({ arq, borda }: { arq: string; borda?: boolean }) {
-  // Walter, 31/12/2026: a borda branca é opcional e a miniatura mostra como a figurinha vai sair.
-  // 132 px é o lado da imagem dentro do cartão no celular; a versão leve usa quatro sombras só.
+function MiniaturaPintada({ arq }: { arq: string }) {
+  // Walter, 31/12/2026: "acho que pode tirar todas que tem a borda branca". Pintada é sempre sem borda.
   return <img src={urlMiniPintada(arq)} alt="" loading="lazy" decoding="async" draggable={false}
-    style={borda && podeTerBorda(arq) ? { filter: filtroBorda(132, true) } : undefined}
     className="h-full w-full object-contain select-none pointer-events-none" />;
 }
 
@@ -82,12 +111,10 @@ function fundoLettering(chave: string) {
   return { background: FUNDOS_LETTERING[Math.abs(h) % FUNDOS_LETTERING.length] };
 }
 
-/** Copia a figurinha pintada como PNG transparente (a área de transferência não aceita WebP).
-    `borda`: com a borda branca de adesivo ligada (Walter, 31/12/2026), a cópia sai com ela. */
-export async function copiarPintada(f: Pick<Ficha, "id" | "nome" | "img">, borda = false): Promise<Resultado> {
+/** Copia a figurinha pintada como PNG transparente (a área de transferência não aceita WebP). */
+export async function copiarPintada(f: Pick<Ficha, "id" | "nome" | "img">): Promise<Resultado> {
   const r = await copiarImagem(async () => {
     const img = await carregarImagem(urlPintada(f.img!));
-    if (borda && podeTerBorda(f.img)) return paraPng(comBorda(img));
     const c = document.createElement("canvas");
     c.width = img.naturalWidth; c.height = img.naturalHeight;
     c.getContext("2d")!.drawImage(img, 0, 0);
@@ -233,13 +260,6 @@ function PopupFiltros({ aberto, onFechar, vista, onAplicar, ordem, visiveis, pad
                 </span>
                 <span aria-hidden className="h-6 w-6 shrink-0 rounded-full border border-border" style={{ background: lerCorMarca() }} />
               </label>
-              {/* Walter, 31/12/2026: "nao pode ter essa borda branca em todas... tem q ser opcional" */}
-              <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card px-3">
-                <input type="checkbox" checked={api.prefs.borda} onChange={(e) => api.setBorda(e.target.checked)} className="h-5 w-5 shrink-0 accent-[hsl(var(--primary))]" />
-                <span className="min-w-0 flex-1 text-[0.8125rem] font-bold">Borda branca nas ilustradas
-                  <span className="block text-[0.6875rem] font-normal text-muted-foreground">Recorte de adesivo em volta. Patch bordado e papelaria ficam sem.</span>
-                </span>
-              </label>
             </div>
           )}
         </div>
@@ -304,8 +324,9 @@ export function FiltrosNicho({ g }: { g: GavetaNichos }) {
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Buscar figurinha ou nicho</span>
           <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input type="search" value={g.busca} onChange={(e) => g.setBusca(e.target.value)} placeholder="Buscar: academia, advogado, café"
-            className="h-11 w-full rounded-2xl border border-border bg-card pl-9 pr-9 text-[0.9375rem] outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-search-cancel-button]:hidden" />
+          {/* Walter, 31/12/2026, "mobile first": letra de 16px, senão o iPhone dá zoom ao focar no campo */}
+          <input type="search" value={g.busca} onChange={(e) => g.setBusca(e.target.value)} placeholder="Buscar: bom dia, café, advogado" enterKeyHint="search" autoComplete="off" autoCorrect="off"
+            className="h-11 w-full rounded-2xl border border-border bg-card pl-9 pr-11 text-base outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-search-cancel-button]:hidden" />
           {g.busca && (
             <button type="button" onClick={() => g.setBusca("")} aria-label="Limpar a busca" className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted-foreground">
               <X className="h-4 w-4" />
@@ -321,7 +342,9 @@ export function FiltrosNicho({ g }: { g: GavetaNichos }) {
         </button>
       </div>
       {!g.busca && vista.tipo !== "inicio" && (
-        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Onde você está">
+        /* Walter, 31/12/2026, "mobile first": os subgrupos ficam numa fileira só, que rola de lado com o dedo, em vez de
+           quebrar em várias linhas e empurrar a grade pra baixo */
+        <div className="scrollbar-none -mx-4 mt-2 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Onde você está">
           <button type="button" onClick={g.voltarAosNichos} className={cn(CHIP, SOLTO, "pl-2.5")}>
             <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2.4} /> Todos os nichos
           </button>
@@ -371,8 +394,17 @@ function GradeDeNichos({ nichos, doPerfil, onAbrir, titulo }: { nichos: typeof S
 /** Os três grupos de dentro de um nicho, na ordem da tela (Walter, 31/12/2026: lettering primeiro). */
 const GRUPOS_DE_PECA: { id: string; nome: string; dica: string; tem: (f: Ficha) => boolean }[] = [
   { id: "lettering", nome: "Lettering", dica: "Texto solto por cima da foto", tem: (f) => f.fam === "lettering" },
-  { id: "ilustradas", nome: "Ilustradas", dica: "Entram como são", tem: (f) => !!f.img },
+  // Walter, 31/12/2026: o mascote (objeto com carinha, braços e pernas) é um grupo à parte, ao lado de Lettering e Ilustradas
+  { id: "mascotes", nome: "Mascotes", dica: "Objeto com carinha, braços e pernas", tem: (f) => f.estilo === "mascote" },
+  { id: "ilustradas", nome: "Ilustradas", dica: "Entram como são", tem: (f) => !!f.img && f.estilo !== "mascote" },
   { id: "placas", nome: "Placas e selos", dica: "Você troca o texto e a cor", tem: (f) => !f.img && f.fam !== "lettering" },
+];
+
+/** Resultado da busca agrupado por tipo (Walter, 31/12/2026). */
+const GRUPOS_DA_BUSCA: { id: string; nome: string; dica: string; tem: (f: Ficha) => boolean }[] = [
+  { id: "escritas", nome: "Escritas", dica: "Você troca o texto e a cor", tem: (f) => !f.img },
+  { id: "ilustradas", nome: "Ilustradas", dica: "Entram como são", tem: (f) => !!f.img && f.estilo !== "mascote" },
+  { id: "mascotes", nome: "Mascotes", dica: "Objeto com carinha, braços e pernas", tem: (f) => f.estilo === "mascote" },
 ];
 
 /** A grade: tocar numa figurinha de texto abre o editor (texto e cor); tocar numa pintada usa ela
@@ -380,16 +412,18 @@ const GRUPOS_DE_PECA: { id: string; nome: string; dica: string; tem: (f: Ficha) 
 export function GradeNicho({ g, onEscolher, onPintada }: { g: GavetaNichos; onEscolher: (m: Modelo, minhaCor: boolean) => void; onPintada: (f: Ficha) => void }) {
   const { vista, api } = g;
   const prontas = useFontesFigurinhas();
-  const termo = g.busca.trim();
+  const termo = useTermoCalmo(g.busca.trim());
   const inicio = !termo && vista.tipo === "inicio";
   const fichas: Ficha[] = useMemo(() => {
-    if (termo) return buscar(FICHAS_NICHO, SEGMENTOS, termo).filter((x) => !api.prefs.ocultos.includes(x.seg));
+    // nicho do perfil, fixados e o nicho aberto sobem no empate
+    if (termo) return procurar(pegarIndice(), termo, { preferidos: [g.doPerfil ?? "", ...api.prefs.fixos, vista.tipo === "seg" ? vista.filtro.seg : ""].filter(Boolean) })
+      .filter((x) => !api.prefs.ocultos.includes(x.seg));
     const porIds = (ids: string[]) => ids.map((id) => FICHAS_NICHO.find((x) => x.id === id)).filter((x): x is Ficha => !!x);
     if (vista.tipo === "inicio") return [];
     if (vista.tipo === "favoritas") return porIds(api.prefs.favoritas);
     if (vista.tipo === "recentes") return porIds(api.prefs.recentes);
     return favoritasPrimeiro(filtrar(FICHAS_NICHO, vista.filtro), api.prefs.favoritas);
-  }, [termo, vista, api.prefs.favoritas, api.prefs.recentes, api.prefs.ocultos]);
+  }, [termo, vista, api.prefs.favoritas, api.prefs.recentes, api.prefs.ocultos, api.prefs.fixos, g.doPerfil]);
   const nichosAchados = useMemo(() => (termo ? nichosDaBusca(g.visiveis, termo) : []), [termo, g.visiveis]);
   // só as de texto têm desenho em código pra baixar; a pintada é imagem e aparece na hora
   const { modelos, carregando, erro, tentar } = useModelos(fichas.filter((x) => !x.img).map((x) => x.id));
@@ -397,12 +431,12 @@ export function GradeNicho({ g, onEscolher, onPintada }: { g: GavetaNichos; onEs
   const seg = vista.tipo === "seg" ? acharSegmento(vista.filtro.seg) : undefined;
   const titulo = termo ? `Busca: ${termo}` : vista.tipo === "favoritas" ? "Favoritas" : vista.tipo === "recentes" ? "Usadas recentemente" : seg?.nome ?? "";
   // dentro de um nicho a grade vem em três grupos; busca, favoritas e recentes são uma lista só
-  const emGrupos = !termo && vista.tipo === "seg";
-  const grupos = emGrupos ? GRUPOS_DE_PECA.map((gr) => ({ ...gr, itens: fichas.filter(gr.tem) })).filter((gr) => gr.itens.length) : [{ id: "tudo", nome: "", dica: "", itens: fichas }];
-  const borda = api.prefs.borda;
+  const emGrupos = !!termo || vista.tipo === "seg";
+  const grupos = emGrupos ? (termo ? GRUPOS_DA_BUSCA : GRUPOS_DE_PECA).map((gr) => ({ ...gr, itens: fichas.filter(gr.tem) })).filter((gr) => gr.itens.length) : [{ id: "tudo", nome: "", dica: "", itens: fichas }];
 
   if (inicio) return (
     <div className="pt-3">
+      <div className="mb-4"><SugestoesDeBusca onBuscar={g.setBusca} titulo="Busque por palavra" /></div>
       <GradeDeNichos nichos={g.visiveis} doPerfil={g.doPerfil} onAbrir={g.abrirNicho} titulo="Escolha o nicho" />
       <p className="pt-5 text-center text-[0.75rem] text-muted-foreground">Não achou o seu? Busca pelo nome da profissão, ou abre o Geral.</p>
     </div>
@@ -415,10 +449,10 @@ export function GradeNicho({ g, onEscolher, onPintada }: { g: GavetaNichos; onEs
     return (
       <li key={f.id} className="relative">
         {/* Walter, 31/12/2026: todos os cartões do mesmo tamanho (quadrado) e a figurinha inteira dentro, sem cortar (peça alta ou larga encolhe pra caber) */}
-        <button type="button" onClick={() => (m ? onEscolher(m, api.prefs.minhaCor) : onPintada(f))} aria-label={`Usar figurinha ${f.nome}`} style={f.fam === "lettering" ? fundoLettering(f.id) : fundoFigurinha(f.id)}
+        <button type="button" onClick={() => (m ? onEscolher(m, api.prefs.minhaCor) : onPintada(f))} aria-label={`Usar figurinha ${f.nome}`} title={f.descricao} style={f.fam === "lettering" ? fundoLettering(f.id) : fundoFigurinha(f.id)}
           className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[20px] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)] transition-transform active:scale-95">
           <span className="flex h-full w-full min-h-0 min-w-0 items-center justify-center">
-            {m ? <Miniatura m={m} minhaCor={api.prefs.minhaCor} prontas={prontas} /> : <MiniaturaPintada arq={f.img!} borda={borda} />}
+            {m ? <Miniatura m={m} minhaCor={api.prefs.minhaCor} prontas={prontas} /> : <MiniaturaPintada arq={f.img!} />}
           </span>
         </button>
         {/* alvo de 44px com a bolinha de 28px dentro: o dedo acerta sem o coração tampar a figurinha */}
@@ -429,12 +463,15 @@ export function GradeNicho({ g, onEscolher, onPintada }: { g: GavetaNichos; onEs
             <Heart className={cn("h-4 w-4", fav && "fill-current")} strokeWidth={2.2} />
           </span>
         </button>
+        {/* na busca vem peça de todo nicho: o nome dele fica embaixo, em letra pequena */}
+        {termo && <p className="truncate px-1 pt-1 text-center text-[0.6875rem] text-muted-foreground">{acharSegmento(f.seg)?.curto}</p>}
       </li>
     );
   };
 
   return (
-    <section aria-label={titulo} className="pt-3">
+    /* rolou a lista com o dedo: o teclado da busca fecha e o resultado ocupa a tela toda (Walter, 31/12/2026, "mobile first") */
+    <section aria-label={titulo} className="pt-3" onTouchMove={() => { const a = document.activeElement; if (a instanceof HTMLInputElement && a.type === "search") a.blur(); }}>
       {nichosAchados.length > 0 && (
         <div className="mb-4"><GradeDeNichos nichos={nichosAchados} doPerfil={g.doPerfil} onAbrir={g.abrirNicho} titulo={nichosAchados.length === 1 ? "Nicho encontrado" : "Nichos encontrados"} /></div>
       )}
@@ -454,13 +491,23 @@ export function GradeNicho({ g, onEscolher, onPintada }: { g: GavetaNichos; onEs
           {Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-square animate-pulse rounded-[20px] bg-muted" />)}
         </div>
       ) : fichas.length === 0 ? (
+        termo ? (
+          <div className="rounded-[22px] border border-border bg-card px-4 py-5">
+            <p className="mb-3 text-sm text-muted-foreground">{nichosAchados.length ? "Toca no nicho aí em cima pra ver as figurinhas dele." : `Nada com "${termo}". Tenta outra palavra.`}</p>
+            <SugestoesDeBusca onBuscar={g.setBusca} titulo="Tenta uma destas" />
+          </div>
+        ) :
         <p className="px-6 pt-8 text-center text-sm text-muted-foreground">
-          {termo ? (nichosAchados.length ? "Toca no nicho aí em cima pra ver as figurinhas dele." : "Nada com esse nome. Tenta outra palavra ou volta pra Todos os nichos.")
-            : vista.tipo === "favoritas" ? "Toca no coração de uma figurinha pra ela morar aqui."
+          {vista.tipo === "favoritas" ? "Toca no coração de uma figurinha pra ela morar aqui."
             : vista.tipo === "recentes" ? "As figurinhas que você usar aparecem aqui."
             : "Nenhuma figurinha com esses filtros. Abre os Filtros e toca em Limpar."}
         </p>
-      ) : grupos.map((gr) => (
+      ) : <>
+        {/* Walter, 31/12/2026, "Monte o seu": uma linha só dizendo pra que servem as partes */}
+        {!termo && vista.tipo === "seg" && vista.filtro.grupo === "monte" && (
+          <p className="mb-3 rounded-2xl border border-border bg-card px-3 py-2.5 text-[0.8125rem]">Ponha carinha, braços e pernas em qualquer figurinha. No story, o botão Espelhar vira o braço pro outro lado.</p>
+        )}
+        {grupos.map((gr) => (
         <div key={gr.id} className={emGrupos ? "mb-5" : undefined}>
           {emGrupos && (
             <div className="mb-1.5 flex min-h-[44px] items-center justify-between gap-2">
@@ -468,22 +515,14 @@ export function GradeNicho({ g, onEscolher, onPintada }: { g: GavetaNichos; onEs
                 <h4 className="text-[0.8125rem] font-bold leading-tight">{gr.nome} <span className="font-normal text-muted-foreground">{gr.itens.length}</span></h4>
                 <p className="truncate text-[0.6875rem] text-muted-foreground">{gr.dica}</p>
               </div>
-              {/* Walter, 31/12/2026: "nao pode ter essa borda branca em todas... tem q ser opcional". O interruptor fica
-                  à vista, no grupo das ilustradas, e só aparece se alguma delas aceita borda (patch e papelaria não aceitam). */}
-              {gr.id === "ilustradas" && gr.itens.some((x) => podeTerBorda(x.img)) && (
-                <button type="button" role="switch" aria-checked={borda} onClick={() => api.setBorda(!borda)}
-                  className="flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-border bg-card pl-3 pr-2 text-[0.8125rem] font-bold active:scale-[0.97]">
-                  Borda branca
-                  <span aria-hidden className={cn("relative h-6 w-10 rounded-full transition-colors", borda ? "bg-primary" : "bg-muted-foreground/30")}>
-                    <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", borda ? "left-[18px]" : "left-0.5")} />
-                  </span>
-                </button>
-              )}
             </div>
           )}
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">{gr.itens.map(cartao)}</ul>
+          {/* Walter, 31/12/2026, "mobile first": ilustrada e mascote cabem em três por linha no celular (mais peças por tela);
+              a escrita fica em duas, senão a frase não dá pra ler */}
+          <ul className={cn("grid gap-2", gr.id === "ilustradas" || gr.id === "mascotes" ? "grid-cols-3 sm:grid-cols-4" : "grid-cols-2 sm:grid-cols-3")}>{gr.itens.map(cartao)}</ul>
         </div>
-      ))}
+        ))}
+      </>}
       {/* Walter, 31/12/2026: dizer de forma clara e curta que a pintada não recolore */}
       <p className="pt-3 text-center text-[0.75rem] text-muted-foreground">Feitas pelo Cria. As ilustradas entram como são, sem troca de cor. No lettering e nas placas, você troca o texto e a cor.</p>
     </section>

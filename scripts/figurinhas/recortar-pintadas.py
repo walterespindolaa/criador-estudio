@@ -146,6 +146,49 @@ FOLHAS = {
         "educacao-mochila", "educacao-globo", "educacao-caderno", "educacao-lampada",
         "financas-calculadora", "financas-cofrinho", "financas-moedas-e-notas", "financas-grafico",
         "financas-pasta", "financas-carteira", "financas-cartao", "financas-calendario"]),
+    # Walter, 31/12/2026: quarta leva ("tem como fazer um pra mercado financeiro tambem? um cristao
+    # tambem, e outro tipo o da imagem 3 em diante"). Folhas já SEM anel branco: modo "traco" (peça de
+    # traço escuro por fora em fundo cinza claro liso, separada pela célula da grade 4x4, porque
+    # carinha e par de pernas são pedaços soltos).
+    # Walter, 31/12/2026: "sem borda branca po". A primeira folha de mercado tinha borda creme no patch e foi
+    # trocada pela v2: o bordado vai até a beirada, só com acabamento escuro, em fundo cinza claro liso.
+    "mercado-patches-v2": ("tecido", "mercado", [
+        "velas", "touro", "urso", "foguete",
+        "diamante", "saco-de-moedas", "pizza", "alvo",
+        # o maço de notas ficou de fora: nota verde com cinta lembra cédula de dólar
+        "barras", "notebook", "celular", None,
+        "alerta", "escudo", "duas-velas", "ampulheta"]),
+    "cristao": ("traco", "fe", [
+        "cruz", "biblia", "pomba", "maos-em-oracao",
+        "vela", "capela", "coracao-com-cruz", "sol-nascendo",
+        "peixe", "coroa", "lamparina", "trigo",
+        "pao-e-calice", "ancora", "lirio", "globo-com-coracao"]),
+    "mascotes-comida": ("traco", "mascote", [
+        "cafe", "copo-de-cafe", "donut", "croissant",
+        "hamburguer", "pizza", "sorvete", "pipoca",
+        "caixa-de-leite", "batata-frita", "cachorro-quente", "bolo",
+        "taco", "refrigerante", "abacate", "ovo-frito"]),
+    "mascotes-oficios": ("traco", "mascote", [
+        # a câmera instantânea ficou de fora: a faixa de arco-íris na frente é marca registrada de uma fabricante
+        "televisao", "radio", None, "celular-antigo",
+        "claquete", "ingresso", "microfone", "lampada",
+        "dente", "halter", "casinha", "calculadora",
+        "tesoura", "capacete", "livro", "lapis"]),
+    "doodles": ("traco", "doodle", [
+        "coracao", "sol", "picole", "margarida",
+        "passarinho", "cacto", "nuvem", "cogumelo",
+        "olhos", "boca", "paz-e-amor", "ok",
+        "toca-discos", "vaso-bravo", "estrela", "raio"]),
+    "rostos": ("traco", "rosto", [
+        "feliz", "gargalhada", "piscando", "surpreso",
+        "sonolento", "bravo", "apaixonado", "lingua",
+        "timido", "oculos-escuros", "assobiando", "chorando",
+        "sorrisao", "desconfiado", "encantado", "bigode"]),
+    "bracos-pernas": ("traco", "", [
+        "braco-acenando", "braco-joinha", "braco-paz", "braco-apontando",
+        "braco-ok", "braco-punho", "braco-rock", "braco-pare",
+        "pernas-paradas", "pernas-cruzadas", "pernas-correndo", "pernas-chutando",
+        "pernas-tortas", "pernas-andando", "pernas-juntas", "pernas-marchando"]),
 }
 
 # Folhas em que nenhuma peça tem vão de verdade (Walter, 31/12/2026). Nelas o "buraco fechado" não é
@@ -396,8 +439,133 @@ def recortar_folha(caminho, modo, sem_vao=False, com_vaos=(), folga=0):
     return pecas
 
 
+def recortar_tecido(caminho):
+    """Patch bordado fotografado sobre TECIDO cinza (Walter, 31/12/2026, quarta leva). O fundo tem a
+    trama do tecido, então o modo "bordado" (que conta com fundo liso) não serve. Aqui a imagem é
+    alisada antes: tecido e sombra são cinza sem cor, e a borda bordada do patch é creme (tem cor).
+    O fundo sai a partir da borda da folha e para na borda creme; o miolo do patch não é tocado."""
+    img = Image.open(caminho).convert("RGB")
+    rgb = np.asarray(img).astype(np.int16)
+    liso = np.asarray(img.filter(ImageFilter.GaussianBlur(2.2))).astype(np.int16)
+    h, w, _ = rgb.shape
+    mn, mx = liso.min(axis=2), liso.max(axis=2)
+    cand = ((mx - mn) <= TECIDO_SAT) & (mn >= 105)
+    mapa, info = rotular(cand)
+    da_borda = set(np.unique(np.concatenate([mapa[0], mapa[-1], mapa[:, 0], mapa[:, -1]])).tolist()) - {0}
+    frente = ~np.isin(mapa, list(da_borda))
+    # tira farelo e fecha furinho: o patch é uma peça só, sem vão
+    frente = dilatar(~dilatar(~frente, 3), 3)
+    mapa, info = rotular(frente)
+    # cada peça é o que cai na célula dela da grade 4x4 (pelo centro do pedaço): "duas velas" são dois
+    # pedaços soltos na mesma célula
+    celulas = {}
+    for rot, (area, x0, y0, x1, y1) in info.items():
+        if area > 3000:
+            celulas.setdefault((min(3, int((y0 + y1) / 2 * 4 / h)), min(3, int((x0 + x1) / 2 * 4 / w))), []).append((rot, x0, y0, x1, y1))
+    if len(celulas) != 16:
+        raise SystemExit(f"{caminho}: esperava 16 células com patch, achei {len(celulas)}")
+    pecas = []
+    for chave in sorted(celulas):
+        ps = celulas[chave]
+        x0, y0, x1, y1 = min(q[1] for q in ps), min(q[2] for q in ps), max(q[3] for q in ps), max(q[4] for q in ps)
+        a0, b0, a1, b1 = max(0, x0 - MARGEM), max(0, y0 - MARGEM), min(w, x1 + MARGEM), min(h, y1 + MARGEM)
+        dentro = np.isin(mapa[b0:b1, a0:a1], [q[0] for q in ps])
+        # preenche qualquer buraco de dentro (miolo cinza bordado que o alisamento deixou passar)
+        mp, inf = rotular(~dentro)
+        borda_local = set(np.unique(np.concatenate([mp[0], mp[-1], mp[:, 0], mp[:, -1]])).tolist()) - {0}
+        # ...menos o vão que é fundo de verdade (liso e claro, como o da folha): entre a seta e as barras
+        # do gráfico o fundo aparece, e fechado ali viraria uma mancha clara (Walter: "sem borda branca po")
+        dentro = ~np.isin(mp, list(borda_local))
+        bruto = rgb[b0:b1, a0:a1].min(axis=2)
+        mv, iv = rotular(cand[b0:b1, a0:a1] & dentro)
+        for r2, (ar, c0, d0, c1, d1) in iv.items():
+            if ar < 300:
+                continue
+            miolo = ~dilatar(~(mv == r2), 3)
+            gr = float(np.abs(bruto - liso[b0:b1, a0:a1].min(axis=2))[miolo].mean()) if miolo.any() else 99
+            # bordado tem textura de fio (fica acima de 15); fundo de folha é liso, mesmo com sombra (fica abaixo de 7)
+            if gr <= 9:
+                dentro &= ~dilatar(mv == r2, 2)
+        dentro = ~dilatar(~dentro, 2)
+        alfa = np.asarray(Image.fromarray((dentro * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.9))).astype(np.float32) / 255
+        alfa = np.where(dentro, alfa, alfa * 0.5)
+        pecas.append(Image.fromarray(np.dstack([rgb[b0:b1, a0:a1].astype(np.uint8), (alfa * 255).round().astype(np.uint8)])))
+    return pecas
+
+
+TECIDO_SAT = 13  # até aqui é cinza de tecido ou de sombra; a linha creme da borda do patch passa disso
+
+
+def recortar_traco(caminho):
+    """Folha SEM anel branco (Walter, 31/12/2026, quarta leva): peça de traço escuro por fora, fundo
+    cinza claro liso. O fundo sai a partir da borda da folha; o branco de olho, dente, luva e tênis é
+    fechado pelo traço, então fica opaco. Cada pedaço solto vai pra célula da grade 4x4 em que cai o
+    centro dele (carinha e par de pernas são vários pedaços)."""
+    rgb = np.asarray(Image.open(caminho).convert("RGB")).astype(np.int16)
+    h, w, _ = rgb.shape
+    mn, mx = rgb.min(axis=2), rgb.max(axis=2)
+    # o fundo clareia e escurece de leve ao longo da folha: o tom é medido por região (borrão largo do
+    # que parece fundo), não um número só
+    plano = ((mx - mn) <= 9) & (mn >= 185)
+    cz = Image.fromarray(np.where(plano, mn, 0).astype(np.uint8)).filter(ImageFilter.GaussianBlur(40))
+    peso = Image.fromarray((plano * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(40))
+    local = np.asarray(cz).astype(np.float32) / np.maximum(np.asarray(peso).astype(np.float32) / 255, 0.05)
+    # folga larga pro lado escuro (a folha das carinhas tem manchas de fundo mais escuro) e teto em 246:
+    # o branco de olho e de dente passa de 248, então nunca entra, mesmo se o traço tiver uma fresta
+    cand = ((mx - mn) <= 12) & (mn >= local - 22) & (mn <= np.minimum(local + 14, 246))
+    mapa, info = rotular(cand)
+    da_borda = set(np.unique(np.concatenate([mapa[0], mapa[-1], mapa[:, 0], mapa[:, -1]])).tolist()) - {0}
+    apagado = np.isin(mapa, list(da_borda))
+    # vão fechado (entre o braço e o corpo, entre as pernas): fundo liso que a borda não alcança.
+    # Só sai se for bem do tom do fundo e liso; branco de olho e de luva é mais claro que isso.
+    for rot, (area, x0, y0, x1, y1) in info.items():
+        if rot in da_borda or area < 120:
+            continue
+        zona = mapa[y0:y1, x0:x1] == rot
+        v = mn[y0:y1, x0:x1][zona].astype(np.float32)
+        if abs(float(v.mean()) - float(local[y0:y1, x0:x1][zona].mean())) <= 6 and float(v.std()) <= 3.5:
+            apagado[y0:y1, x0:x1] |= zona
+    # come 1 px pra dentro: a beirada é mistura do traço com o fundo
+    fica = ~apagado
+    lum = rgb.mean(axis=2).astype(np.float32)
+    beira = fica & dilatar(apagado, 2)
+    escuro = np.asarray(Image.fromarray(np.where(fica, lum, 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5))).astype(np.float32)
+    # observado = a * traço + (1 - a) * fundo: desfaz a mistura, a cor volta a ser a do traço
+    a = np.clip((local - lum) / np.maximum(local - escuro, 1.0), 0, 1)
+    a = np.where(escuro > local - 30, 1.0, a)  # beirada clara sem traço (brilho, vapor): fica cheia
+    a = np.where(a < 0.15, 0.0, a)
+    alfa = np.where(beira, a, fica.astype(np.float32)).astype(np.float32)
+    seguro = np.maximum(alfa, 0.15)[..., None]
+    cor = rgb.astype(np.float32)
+    cor = np.where(beira[..., None], local[..., None] - (local[..., None] - cor) / seguro, cor)
+    cor = np.clip(cor, 0, 255).astype(np.uint8)
+    # pedaços por célula
+    mapa, info = rotular(alfa > 0)
+    cw, ch = w / 4, h / 4
+    caixas = [None] * 16
+    dono = np.zeros(max(info) + 1 if info else 1, np.int32) - 1
+    for rot, (area, x0, y0, x1, y1) in info.items():
+        if area < 30:
+            continue
+        i = min(3, int(((y0 + y1) / 2) // ch)) * 4 + min(3, int(((x0 + x1) / 2) // cw))
+        dono[rot] = i
+        c = caixas[i]
+        caixas[i] = [x0, y0, x1, y1] if c is None else [min(c[0], x0), min(c[1], y0), max(c[2], x1), max(c[3], y1)]
+    celula = dono[mapa]
+    celula[mapa == 0] = -1
+    pecas = []
+    for i, c in enumerate(caixas):
+        if c is None:
+            raise SystemExit(f"{caminho}: célula {i} vazia")
+        x0, y0, x1, y1 = max(0, c[0] - 2), max(0, c[1] - 2), min(w, c[2] + 2), min(h, c[3] + 2)
+        al = np.where(celula[y0:y1, x0:x1] == i, alfa[y0:y1, x0:x1], 0)
+        pecas.append(Image.fromarray(np.dstack([cor[y0:y1, x0:x1], (al * 255).round().astype(np.uint8)])))
+    return pecas
+
+
 def redimensionar(img, lado):
-    k = lado / max(img.size)
+    # peça pequena na folha (carinha, par de pernas) não é ampliada: seria só peso
+    k = min(1.0, lado / max(img.size))
     tam = (max(1, round(img.width * k)), max(1, round(img.height * k)))
     # com a cor multiplicada pela opacidade a beirada não escurece na troca de tamanho
     return img.convert("RGBa").resize(tam, Image.LANCZOS).convert("RGBA")
@@ -426,12 +594,13 @@ def main():
         if not os.path.exists(caminho):
             print(f"(folha {folha}.png não está na pasta: pulada)")
             continue
-        pecas = recortar_folha(caminho, modo, folha in SEM_VAO, {i for i, n in enumerate(nomes) if n and (f"{prefixo}-{n}" if prefixo else n) in VAOS_BRANCOS}, FOLGA_FUNDO.get(folha, 0))
+        pecas = recortar_tecido(caminho) if modo == "tecido" else recortar_traco(caminho) if modo == "traco" else recortar_folha(caminho, modo, folha in SEM_VAO, {i for i, n in enumerate(nomes) if n and (f"{prefixo}-{n}" if prefixo else n) in VAOS_BRANCOS}, FOLGA_FUNDO.get(folha, 0))
         for peca, nome in zip(pecas, nomes):
             if not nome:
                 continue
             arq = f"{prefixo}-{nome}.webp" if prefixo else f"{nome}.webp"
-            kb, q = salvar(redimensionar(peca, LADO), os.path.join(saida, arq), ALVO_KB)
+            # quarta leva: traço chapado comprime melhor que aquarela, então o alvo é menor (a pasta tem teto de 14 MB)
+            kb, q = salvar(redimensionar(peca, LADO if modo in ("borda", "bordado") else 440), os.path.join(saida, arq), ALVO_KB if modo in ("borda", "bordado") else 26)
             kbm, _ = salvar(redimensionar(peca, LADO_MINI), os.path.join(saida, "mini", arq), 9, 78)
             total += kb
             total_mini += kbm

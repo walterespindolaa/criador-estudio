@@ -95,8 +95,7 @@ function useGaleria() {
   // Walter, 31/12/2026: a figurinha pintada do nicho copia direto, igual às prontas (não abre editor: não tem texto nem cor pra trocar)
   const tocar = async (fig: Pick<Figurinha, "id" | "nome">, pintada?: Ficha) => {
     try {
-      // Walter, 31/12/2026: a cópia respeita o interruptor "Borda branca" da gaveta
-      const r = pintada ? await copiarPintada(pintada, nichos.api.prefs.borda) : await copiarFigurinha(fig, cor);
+      const r = pintada ? await copiarPintada(pintada) : await copiarFigurinha(fig, cor);
       if (pintada && r !== "cancelada") nichos.api.usar(pintada.id);
       if (r === "copiada") {
         toast.success("Copiada, cola no story", { description: "No story, toca em Aa, segura na tela e escolhe Colar." });

@@ -20,7 +20,9 @@ import { fig, type Desenhavel, type FigNicho } from "./formatos";
 import { misturar } from "./icones";
 import { pintadaPronta } from "./imagens";
 
-export type Clima = "elegante" | "clean" | "divertido";
+/* "retro" (anos 70, nasceu pro nicho Fé cristã) e "doodle" (letra de balão com contorno grosso) entraram
+   na quarta leva (Walter, 31/12/2026: "um cristao tambem, e outro tipo o da imagem 3 em diante"). */
+export type Clima = "elegante" | "clean" | "divertido" | "retro" | "doodle";
 export interface Lettering extends Desenhavel {
   clima: Clima;
   /** nome da composição (pra contar quantas diferentes existem) */
@@ -170,7 +172,7 @@ function ramo(d: Desenho, x: number, y: number, h: number, lado: 1 | -1, cor: st
 
 function criar(comp: string, clima: Clima, leitura: string, campos: Campo[], desenhar: (d: Desenho, ler: Ler, c: Cores) => void, extra: { imagens?: string[]; paleta?: string } = {}): Lettering {
   // o elegante abre em dourado (o nude e a cor da marca ficam a um toque no editor)
-  const paleta = extra.paleta ?? (clima === "elegante" ? "ouro" : undefined);
+  const paleta = extra.paleta ?? (clima === "elegante" || clima === "retro" ? "ouro" : clima === "doodle" ? "rosa" : undefined);
   return {
     fam: "lettering", comp, clima, leitura: leitura.replace(/\s+/g, " ").trim(), campos,
     ...(paleta ? { paleta } : {}), ...(extra.imagens ? { imagens: extra.imagens } : {}),
@@ -512,9 +514,281 @@ export const raios = (ic: IconeTraco, l1: string, l2: string) => criar("raios", 
   });
 });
 
+/* ── RETRÔ ANOS 70 (Walter, 31/12/2026: nicho Fé cristã) ───────────────────── */
+/* Letra gordinha arredondada, selo redondo com frase em círculo, sol com raios atrás da palavra.
+   Cores fixas de época (mostarda, azul, terracota e creme); a cor da paleta entra no lugar da mostarda. */
+const CREME = "#F6E7C8", AZUL70 = "#2F5D8A", TERRA = "#C8553D", MARROM = "#3B2A22";
+
+/** Texto gordinho com contorno e sombra chapada deslocada (sem desfoque): a base do retrô e do doodle. */
+function gordo(d: Desenho, s: string, o: OpTexto, v: { cor: string; traco?: string; w?: number; sombra?: string; dx?: number; dy?: number }) {
+  const w = v.w ?? 10, traco = v.traco ?? MARROM;
+  if (v.sombra) d.texto(s, { ...o, x: (o.x ?? 0) + (v.dx ?? 9), y: (o.y ?? 0) + (v.dy ?? 10), cor: v.sombra, borda: w, corBorda: v.sombra });
+  semSombra(d, () => d.texto(s, { ...o, cor: v.cor, borda: w, corBorda: traco }));
+}
+/** Meio disco (de cima) cheio. */
+function meioDisco(d: Desenho, cy: number, r: number, cor: string) {
+  const g = d.ctx;
+  g.save(); g.fillStyle = cor; g.beginPath(); g.arc(0, cy, r, Math.PI, Math.PI * 2); g.closePath(); g.fill(); g.restore();
+}
+
+/** Meio sol em faixas com raios, e a palavra gordinha atravessando a base dele. */
+export const retroSol = (palavra: string, sub: string) => criar("retroSol", "retro", `${palavra} ${sub}`, [campo("a", "Palavra", palavra), campo("b", "Linha de baixo", sub)], (d, ler, c) => {
+  const cy = 10;
+  for (let i = 0; i < 13; i++) {
+    const a = Math.PI + (i / 12) * Math.PI, a0 = a - 0.07, a1 = a + 0.07, r = i % 2 ? 330 : 372;
+    forma(d, `M${Math.cos(a0) * 262} ${cy + Math.sin(a0) * 262}L${Math.cos(a) * r} ${cy + Math.sin(a) * r}L${Math.cos(a1) * 262} ${cy + Math.sin(a1) * 262}Z`, i % 2 ? CREME : c.ac);
+  }
+  meioDisco(d, cy, 236, TERRA);
+  semSombra(d, () => { meioDisco(d, cy, 176, c.ac); meioDisco(d, cy, 116, CREME); });
+  const o: OpTexto = { fonte: F.nunito, peso: 800, tam: 170 };
+  const t = (o.tam = caber(d, ler("a"), o, 1000));
+  gordo(d, ler("a"), { ...o, y: cy + t * 0.42 }, { cor: CREME, sombra: AZUL70, w: Math.max(7, t * 0.06) });
+  d.texto(up(ler("b")), { fonte: F.sora, peso: 700, tam: 40, espaco: 9, y: cy + t * 0.98 + 44, cor: CREME });
+});
+
+/** Selo redondo de época: frase em círculo no anel e uma palavra gordinha no meio. */
+export const retroSelo = (emCirculo: string, centro: string) => criar("retroSelo", "retro", `${emCirculo} ${centro}`, [campo("a", "Frase em círculo", emCirculo), campo("b", "Palavra do meio", centro)], (d, ler, c) => {
+  const R = 268;
+  d.bola(0, 0, R, AZUL70);
+  semSombra(d, () => {
+    d.bola(0, 0, R - 12, CREME); d.bola(0, 0, R - 20, AZUL70); d.bola(0, 0, R - 92, CREME); d.bola(0, 0, R - 102, TERRA);
+    const oa: OpTexto = { fonte: F.sora, peso: 700, tam: 44, espaco: 7, cor: CREME }, sa = up(ler("a"));
+    oa.tam = caber(d, sa, oa, (R - 56) * 4.6);
+    d.textoNoArco(sa, 0, 0, R - 56, -Math.PI / 2, oa);
+    for (const a of [0.5, 0.38, 0.62]) d.brilho(Math.cos(a * Math.PI) * (R - 56), Math.sin(a * Math.PI) * (R - 56), a === 0.5 ? 17 : 11, c.ac);
+    const o: OpTexto = { fonte: F.nunito, peso: 800, tam: 104 };
+    o.tam = caber(d, ler("b"), o, (R - 102) * 1.7);
+    gordo(d, ler("b"), { ...o, y: 2 }, { cor: CREME, traco: MARROM, w: 6, sombra: MARROM, dx: 5, dy: 6 });
+  });
+});
+
+/** Linha miúda em cima e a palavra gordinha com eco de três cores atrás (cartaz de 1970). */
+export const retroEco = (l1: string, palavra: string) => criar("retroEco", "retro", `${l1} ${palavra}`, [campo("a", "Linha de cima", l1), campo("b", "Palavra", palavra)], (d, ler, c) => {
+  const o: OpTexto = { fonte: F.nunito, peso: 800, tam: 190 };
+  const t = (o.tam = caber(d, ler("b"), o, 1000)), passo = Math.max(9, t * 0.075);
+  d.texto(ler("b"), { ...o, x: passo * 3, y: passo * 3 + 30, cor: AZUL70, borda: 4, corBorda: AZUL70 });
+  semSombra(d, () => {
+    d.texto(ler("b"), { ...o, x: passo * 2, y: passo * 2 + 30, cor: TERRA, borda: 4, corBorda: TERRA });
+    d.texto(ler("b"), { ...o, x: passo, y: passo + 30, cor: c.ac, borda: 4, corBorda: c.ac });
+    d.texto(ler("b"), { ...o, y: 30, cor: CREME, borda: 4, corBorda: CREME });
+  });
+  d.texto(up(ler("a")), { fonte: F.sora, peso: 700, tam: 44, espaco: 10, y: 30 - t * 0.5 - 50, cor: CREME });
+});
+
+/** Arco-íris de três faixas por cima e a palavra serifada pesada embaixo, com legenda. */
+export const retroArco = (palavra: string, sub: string) => criar("retroArco", "retro", `${palavra} ${sub}`, [campo("a", "Palavra", palavra), campo("b", "Legenda", sub)], (d, ler, c) => {
+  const g = d.ctx, o: OpTexto = { fonte: F.fraunces, peso: 800, tam: 160 };
+  const t = (o.tam = caber(d, ler("a"), o, 1000)), cy = -t * 0.5 - 16;
+  ([[190, TERRA], [146, c.ac], [102, AZUL70]] as [number, string][]).forEach(([r, cor], i) => {
+    g.save(); g.lineWidth = 34; g.lineCap = "butt"; g.strokeStyle = cor;
+    if (i) g.shadowColor = "transparent";
+    g.beginPath(); g.arc(0, cy, r, Math.PI, Math.PI * 2); g.stroke(); g.restore();
+  });
+  d.texto(ler("a"), { ...o, y: t * 0.12, cor: CREME });
+  const yb = t * 0.66 + 44, lw = d.texto(up(ler("b")), { fonte: F.sora, peso: 700, tam: 40, espaco: 9, y: yb, cor: CREME });
+  if (lw) { d.bola(-lw / 2 - 30, yb, 7, c.ac); d.bola(lw / 2 + 30, yb, 7, c.ac); }
+});
+
+/** Cursiva grande com uma fita de pontas cortadas embaixo. */
+export const retroFita = (cursiva: string, naFita: string) => criar("retroFita", "retro", `${cursiva} ${naFita}`, [campo("a", "Cursiva", cursiva), campo("b", "Na fita", naFita)], (d, ler, c) => {
+  const ot: OpTexto = { fonte: F.sora, peso: 700, tam: 46, espaco: 7 }, s = up(ler("b")), w = d.medir(s, ot) + 130, h = 92, y = 110, dobra = misturar(TERRA, "#000000", 0.28);
+  if (s.trim()) {
+    forma(d, `M${-w / 2 - 44} ${y - h / 2 + 16}H${-w / 2 + 6}V${y + h / 2 + 16}H${-w / 2 - 44}L${-w / 2 - 18} ${y + 16}Z`, dobra);
+    forma(d, `M${w / 2 + 44} ${y - h / 2 + 16}H${w / 2 - 6}V${y + h / 2 + 16}H${w / 2 + 44}L${w / 2 + 18} ${y + 16}Z`, dobra);
+    forma(d, capsula(0, y, w, h, 8), TERRA);
+    semSombra(d, () => d.texto(s, { ...ot, y: y + 2, cor: CREME }));
+  }
+  const o: OpTexto = { fonte: F.vibes, peso: 400, tam: 210, cor: CREME };
+  o.tam = caber(d, ler("a"), o, 1000);
+  const W = d.texto(ler("a"), { ...o, y: -50 });
+  d.brilho(-W / 2 - 30, -120, 22, c.ac); d.brilho(W / 2 + 26, -30, 15, c.ac);
+});
+
+/** Três linhas empilhadas dentro de uma placa arredondada de dois fios, com estrelinhas: placa de coreto. */
+export const retroPlaca = (l1: string, l2: string, l3: string) => criar("retroPlaca", "retro", `${l1} ${l2} ${l3}`, [campo("a", "Linha de cima", l1), campo("b", "Palavra", l2), campo("c", "Linha de baixo", l3)], (d, ler, c) => {
+  const o: OpTexto = { fonte: F.nunito, peso: 800, tam: 150 };
+  const t = (o.tam = caber(d, ler("b"), o, 820)), W = Math.max(d.medir(ler("b"), o), 420) + 150, H = t + 250;
+  forma(d, capsula(0, 0, W, H, 60), AZUL70);
+  semSombra(d, () => {
+    d.traco(capsula(0, 0, W - 26, H - 26, 48), CREME, 4);
+    d.texto(up(ler("a")), { fonte: F.sora, peso: 700, tam: 40, espaco: 9, y: -t * 0.5 - 50, cor: c.ac });
+    gordo(d, ler("b"), { ...o, y: 0 }, { cor: CREME, traco: MARROM, w: 5, sombra: TERRA, dx: 6, dy: 7 });
+    d.texto(up(ler("c")), { fonte: F.sora, peso: 700, tam: 38, espaco: 8, y: t * 0.5 + 54, cor: CREME });
+    d.brilho(-W / 2 + 62, -t * 0.5 - 50, 14, CREME); d.brilho(W / 2 - 62, -t * 0.5 - 50, 14, CREME);
+  });
+});
+
+/* ── DOODLE: letra de balão (Walter, 31/12/2026: "outro tipo o da imagem 3 em diante") ── */
+/* Letra gordinha da fonte mais redonda da casa (Nunito 800) com traço grosso escuro por fora e sombra
+   chapada deslocada, bem colorida. A cor da paleta é uma das cores; as outras são fixas. */
+const TRACO_D = "#22192B", D_AMARELO = "#FFC83D", D_AZUL = "#4CC9F0", D_VERDE = "#7BD88F", D_LILAS = "#B388FF", D_LARANJA = "#FF8A3D";
+
+/** Cada letra de uma cor, pulando, com contorno grosso e sombra chapada. */
+export const doodleLetras = (palavra: string) => criar("doodleLetras", "doodle", palavra, [campo("a", "Palavra", palavra)], (d, ler, c) => {
+  const o: OpTexto = { fonte: F.nunito, peso: 800, tam: 230 }, letras = [...ler("a")];
+  const t = (o.tam = caber(d, ler("a"), o, 860)), esp = t * 0.07, larg = letras.map((l) => d.medir(l, o) + esp), total = larg.reduce((a, b) => a + b, 0) - esp;
+  const tons = [c.ac, D_AMARELO, D_AZUL, D_VERDE, D_LILAS, D_LARANJA], w = Math.max(9, t * 0.07);
+  let x = -total / 2, n = 0;
+  const pos = letras.map((l, i) => {
+    const lw = larg[i] ?? 0, vale = !!l.trim();
+    const q = { l, vale, x: x + (lw - esp) / 2, y: vale ? (n % 2 ? 1 : -1) * t * 0.06 : 0, g: vale ? (n % 2 ? 5 : -5) : 0, cor: tons[n % tons.length] ?? c.ac };
+    if (vale) n++;
+    x += lw;
+    return q;
+  });
+  // primeiro todas as sombras, depois as letras: a sombra de uma não passa por cima da vizinha
+  for (const q of pos) if (q.vale) girar(d, q.x + w, q.y + w * 1.1, q.g, () => d.texto(q.l, { ...o, cor: TRACO_D, borda: w, corBorda: TRACO_D }));
+  semSombra(d, () => { for (const q of pos) if (q.vale) girar(d, q.x, q.y, q.g, () => d.texto(q.l, { ...o, cor: q.cor, borda: w, corBorda: TRACO_D })); });
+});
+
+/** Palavra de uma cor só, com sombra chapada de outra cor e legenda em cápsula. */
+export const doodleSombra = (palavra: string, sub: string) => criar("doodleSombra", "doodle", `${palavra} ${sub}`, [campo("a", "Palavra", palavra), campo("b", "Na cápsula", sub)], (d, ler, c) => {
+  const o: OpTexto = { fonte: F.nunito, peso: 800, tam: 240, espaco: 6 };
+  const t = (o.tam = caber(d, ler("a"), o, 900)), W = d.medir(ler("a"), o), w = Math.max(9, t * 0.07);
+  gordo(d, ler("a"), { ...o, y: -30 }, { cor: c.ac, traco: TRACO_D, w, sombra: D_AZUL, dx: w * 1.3, dy: w * 1.5 });
+  semSombra(d, () => {
+    const ot: OpTexto = { fonte: F.sora, peso: 700, tam: 44 }, s = ler("b"), pw = d.medir(s, ot) + 80, y = -30 + t * 0.5 + 76;
+    if (s.trim()) { forma(d, capsula(5, y + 7, pw, 84), TRACO_D); forma(d, capsula(0, y, pw, 84), D_AMARELO); d.traco(capsula(0, y, pw, 84), TRACO_D, 6); d.texto(s, { ...ot, y: y + 2, cor: TRACO_D }); }
+  });
+  risquinhos(d, W / 2 + 34, -30 - t * 0.42, 46, BR, -45);
+});
+
+/** Explosão de pontas atrás e a palavra branca de contorno grosso por cima. */
+export const doodleExplosao = (palavra: string) => criar("doodleExplosao", "doodle", palavra, [campo("a", "Palavra", palavra)], (d, ler, c) => {
+  const o: OpTexto = { fonte: F.nunito, peso: 800, tam: 210 }, s = up(ler("a")), g = d.ctx;
+  const t = (o.tam = caber(d, s, o, 620)), W = d.medir(s, o), rx = W / 2 + 140, ry = t * 0.5 + 140, n = 14;
+  const estrela = (dx: number, dy: number) => {
+    let e = "";
+    for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2 - 0.2, k = i % 2 ? 0.74 : 1; e += `${i ? "L" : "M"}${dx + Math.cos(a) * rx * k} ${dy + Math.sin(a) * ry * k}`; }
+    return `${e}Z`;
+  };
+  forma(d, estrela(10, 12), TRACO_D);
+  semSombra(d, () => {
+    const pp = new Path2D(estrela(0, 0));
+    g.save(); g.fillStyle = D_AMARELO; g.strokeStyle = TRACO_D; g.lineWidth = 9; g.lineJoin = "round"; g.fill(pp); g.stroke(pp); g.restore();
+    gordo(d, s, { ...o, y: 2 }, { cor: BR, traco: TRACO_D, w: Math.max(8, t * 0.065), sombra: c.ac, dx: 8, dy: 9 });
+  });
+});
+
+/** Balão de fala colorido com contorno grosso e a palavra dentro. O balão é nosso, genérico. */
+export const doodleBalao = (palavra: string) => criar("doodleBalao", "doodle", palavra, [campo("a", "Palavra", palavra)], (d, ler, c) => {
+  const o: OpTexto = { fonte: F.nunito, peso: 800, tam: 190 }, g = d.ctx;
+  const t = (o.tam = caber(d, ler("a"), o, 720)), W = d.medir(ler("a"), o) + 170, H = t + 130, r = Math.min(110, H / 2);
+  const rabo = (dx: number, dy: number) => `M${-W * 0.2 + dx} ${H / 2 - 6 + dy}L${-W * 0.3 + dx} ${H / 2 + 86 + dy}L${-W * 0.02 + dx} ${H / 2 - 6 + dy}Z`;
+  forma(d, `${capsula(12, 14, W, H, r)}${rabo(12, 14)}`, TRACO_D);
+  semSombra(d, () => {
+    const corpo = new Path2D(capsula(0, 0, W, H, r)), rb = new Path2D(rabo(0, 0));
+    g.save(); g.lineJoin = "round"; g.lineWidth = 18; g.strokeStyle = TRACO_D; g.stroke(corpo); g.stroke(rb); g.fillStyle = c.ac; g.fill(corpo); g.fill(rb); g.restore();
+    gordo(d, ler("a"), { ...o, y: 2 }, { cor: BR, traco: TRACO_D, w: Math.max(7, t * 0.055), sombra: TRACO_D, dx: 6, dy: 7 });
+    d.brilho(W / 2 - 60, -H / 2 + 44, 16, BR);
+  });
+});
+
+/** Palavra de duas cores (metade de cima e metade de baixo) com estrelas em volta. */
+export const doodleDuasCores = (palavra: string, sub: string) => criar("doodleDuasCores", "doodle", `${palavra} ${sub}`, [campo("a", "Palavra", palavra), campo("b", "Linha de baixo", sub)], (d, ler, c) => {
+  const o: OpTexto = { fonte: F.nunito, peso: 800, tam: 240, espaco: 4 }, s = up(ler("a")), g = d.ctx;
+  const t = (o.tam = caber(d, s, o, 860)), W = d.medir(s, o), w = Math.max(9, t * 0.07);
+  d.texto(s, { ...o, x: w * 1.2, y: w * 1.4, cor: TRACO_D, borda: w, corBorda: TRACO_D });
+  semSombra(d, () => {
+    d.texto(s, { ...o, cor: D_AMARELO, borda: w, corBorda: TRACO_D });
+    g.save(); g.beginPath(); g.rect(-W, 0, W * 2, t); g.clip(); d.texto(s, { ...o, cor: c.ac }); g.restore();
+    d.texto(ler("b"), { fonte: F.sora, peso: 700, tam: 48, y: t * 0.5 + 66, cor: BR, borda: 7, corBorda: TRACO_D });
+    for (const [x, y, r, cor] of [[-W / 2 - 50, -t * 0.42, 26, D_AZUL], [W / 2 + 54, -t * 0.3, 30, D_VERDE], [W / 2 + 30, t * 0.5, 18, D_LILAS]] as [number, number, number, string][]) { d.brilho(x + 3, y + 4, r + 6, TRACO_D); d.brilho(x, y, r, cor); }
+  });
+});
+
+/** Palavra em relevo (camadas escuras empilhadas pra baixo) com uma figurinha doodle do lado. */
+export const doodleRelevo = (palavra: string, arq: string) => criar("doodleRelevo", "doodle", palavra, [campo("a", "Palavra", palavra)], (d, ler, c) => {
+  const o: OpTexto = { fonte: F.nunito, peso: 800, tam: 220, espaco: 4 };
+  const t = (o.tam = caber(d, ler("a"), o, 680)), W = d.medir(ler("a"), o), S = t * 1.25, total = W + S * 0.92, x0 = -total / 2 + W / 2, w = Math.max(8, t * 0.065);
+  d.texto(ler("a"), { ...o, x: x0 + 18, y: 24, cor: TRACO_D, borda: w, corBorda: TRACO_D });
+  semSombra(d, () => {
+    for (let i = 6; i >= 1; i--) d.texto(ler("a"), { ...o, x: x0 + i * 2.6, y: i * 3.4, cor: TRACO_D, borda: w, corBorda: TRACO_D });
+    d.texto(ler("a"), { ...o, x: x0, cor: c.ac, borda: w, corBorda: TRACO_D });
+  });
+  objeto(d, arq, x0 + W / 2 + S * 0.5, -t * 0.06, S, 8);
+}, { imagens: [arq] });
+
+/* ── BORDADO DE PATCH (Walter, 31/12/2026: mercado financeiro, "pra ter variaveis escritas") ── */
+/* Etiqueta bordada escura com fio verde, rosa ou dourado, combinando com os patches pintados do nicho.
+   Sem borda branca: o acabamento de fora é o overloque escuro, como no patch de verdade. */
+const P_FUNDO = "#26272B", P_BEIRA = "#131316", P_VERDE = "#1F9E6E", P_ROSA = "#C73A63", P_OURO = "#D9A441";
+export type FioPatch = "verde" | "rosa" | "ouro";
+const fioDe = (f: FioPatch) => (f === "verde" ? P_VERDE : f === "rosa" ? P_ROSA : P_OURO);
+/** Hachura fina na diagonal, só dentro da forma: sugere o fio do bordado. */
+function tramaPatch(d: Desenho, caminho: string, x: number, y: number, w: number, h: number) {
+  const g = d.ctx;
+  g.save(); g.clip(new Path2D(caminho)); g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 2;
+  g.beginPath();
+  for (let i = -h; i < w; i += 7) { g.moveTo(x + i, y + h); g.lineTo(x + i + h, y); }
+  g.stroke(); g.restore();
+}
+/** Forma de patch: beira escura de overloque, miolo cinza chumbo com trama e pesponto colorido por dentro. */
+function patch(d: Desenho, caminho: string, dentro: string, cx: [number, number, number, number], fio: string) {
+  const g = d.ctx;
+  g.save(); g.lineJoin = "round"; g.lineWidth = 16; g.strokeStyle = P_BEIRA; g.fillStyle = P_FUNDO; const p = new Path2D(caminho); g.stroke(p); g.fill(p); g.restore();
+  semSombra(d, () => {
+    g.save(); g.lineJoin = "round"; g.lineWidth = 16; g.strokeStyle = P_BEIRA; g.stroke(new Path2D(caminho)); g.restore();
+    tramaPatch(d, caminho, ...cx);
+    g.save(); g.lineWidth = 5; g.strokeStyle = fio; g.lineJoin = "round"; g.stroke(new Path2D(dentro)); g.restore();
+  });
+}
+/** Texto "bordado": cor do fio com um relevo escuro por baixo. */
+function bordado(d: Desenho, s: string, o: OpTexto, cor: string) {
+  semSombra(d, () => { d.texto(s, { ...o, y: (o.y ?? 0) + 3, cor: P_BEIRA }); d.texto(s, { ...o, cor }); });
+}
+
+/** Etiqueta retangular bordada: linha miúda em cima e a frase pesada embaixo. */
+export const patchEtiqueta = (l1: string, l2: string, fio: FioPatch = "verde") => criar("patchEtiqueta", "clean", `${l1} ${l2}`, [campo("a", "Linha de cima", l1), campo("b", "Frase", l2)], (d, ler) => {
+  const cor = fioDe(fio), o: OpTexto = { fonte: F.bric, peso: 800, tam: 120 }, oa: OpTexto = { fonte: F.sora, peso: 700, tam: 40, espaco: 8 };
+  const t = (o.tam = caber(d, up(ler("b")), o, 860)), W = Math.max(d.medir(up(ler("b")), o), d.medir(up(ler("a")), oa)) + 130, H = t + 170;
+  patch(d, capsula(0, 0, W, H, 34), capsula(0, 0, W - 34, H - 34, 22), [-W / 2, -H / 2, W, H], cor);
+  bordado(d, up(ler("a")), { ...oa, y: -t * 0.5 - 12 }, CREME);
+  bordado(d, up(ler("b")), { ...o, y: 30 }, cor);
+});
+
+/** Patch redondo: frase em círculo e palavra no meio. */
+export const patchRedondo = (emCirculo: string, centro: string, fio: FioPatch = "ouro") => criar("patchRedondo", "clean", `${emCirculo} ${centro}`, [campo("a", "Frase em círculo", emCirculo), campo("b", "Palavra do meio", centro)], (d, ler) => {
+  const cor = fioDe(fio), R = 262, g = d.ctx;
+  const circ = (r: number) => `M${-r} 0A${r} ${r} 0 1 0 ${r} 0A${r} ${r} 0 1 0 ${-r} 0Z`;
+  patch(d, circ(R), circ(R - 18), [-R, -R, R * 2, R * 2], cor);
+  semSombra(d, () => {
+    g.save(); g.lineWidth = 4; g.strokeStyle = cor; g.stroke(new Path2D(circ(R - 88))); g.restore();
+    const oa: OpTexto = { fonte: F.sora, peso: 700, tam: 42, espaco: 6, cor: CREME }, sa = up(ler("a"));
+    oa.tam = caber(d, sa, oa, (R - 53) * 4.4);
+    d.textoNoArco(sa, 0, 0, R - 53, -Math.PI / 2, oa);
+    d.brilho(0, R - 53, 15, cor);
+  });
+  const o: OpTexto = { fonte: F.bric, peso: 800, tam: 110 };
+  o.tam = caber(d, up(ler("b")), o, (R - 98) * 1.88);
+  bordado(d, up(ler("b")), { ...o, y: 2 }, cor);
+});
+
+/** Faixa bordada inclinada com pontas em V. */
+export const patchFaixa = (frase: string, fio: FioPatch = "rosa") => criar("patchFaixa", "clean", frase, [campo("a", "Frase", frase)], (d, ler) => {
+  const cor = fioDe(fio), o: OpTexto = { fonte: F.bric, peso: 800, tam: 104 };
+  const t = (o.tam = caber(d, up(ler("a")), o, 820)), W = d.medir(up(ler("a")), o) + 190, H = t + 84, k = 40;
+  const f = (w: number, h: number, q: number) => `M${-w / 2} ${-h / 2}H${w / 2}L${w / 2 - q} 0L${w / 2} ${h / 2}H${-w / 2}L${-w / 2 + q} 0Z`;
+  girar(d, 0, 0, -4, () => {
+    patch(d, f(W, H, k), f(W - 44, H - 30, k - 8), [-W / 2, -H / 2, W, H], cor);
+    bordado(d, up(ler("a")), { ...o, y: 3 }, CREME);
+  });
+});
+
+/** Escudo bordado com duas linhas. */
+export const patchEscudo = (l1: string, l2: string, fio: FioPatch = "verde") => criar("patchEscudo", "clean", `${l1} ${l2}`, [campo("a", "Linha de cima", l1), campo("b", "Linha de baixo", l2)], (d, ler) => {
+  const cor = fioDe(fio), o: OpTexto = { fonte: F.bric, peso: 800, tam: 118 };
+  const t = (o.tam = Math.min(caber(d, up(ler("a")), o, 370), caber(d, up(ler("b")), o, 340)));
+  const e = (w: number, h: number) => `M${-w / 2} ${-h / 2}H${w / 2}V${h * 0.08}C${w / 2} ${h * 0.34} ${w * 0.2} ${h * 0.46} 0 ${h / 2}C${-w * 0.2} ${h * 0.46} ${-w / 2} ${h * 0.34} ${-w / 2} ${h * 0.08}Z`;
+  patch(d, e(460, 470), e(424, 434), [-230, -235, 460, 470], cor);
+  d.brilho(0, -176, 16, cor);
+  bordado(d, up(ler("a")), { ...o, y: -62 - t * 0.1 }, CREME);
+  bordado(d, up(ler("b")), { ...o, y: -62 + t * 1.02 }, cor);
+});
+
 /* ── Atalho dos arquivos de segmento ─────────────────────────────────────── */
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 /** Uma peça de lettering do catálogo. O nome e as palavras da busca saem da própria frase. */
-export const lt = (id: string, l: Lettering, grupo?: string): FigNicho =>
-  fig(id, l.leitura, `${semAcento(l.leitura)} lettering ${l.clima}`, l, grupo);
+export const lt = (id: string, l: Lettering, grupo?: string, tags?: string[]): FigNicho =>
+  ({ ...fig(id, l.leitura, `${semAcento(l.leitura)} lettering ${l.clima}`, l, grupo), ...(tags ? { tags } : {}) });

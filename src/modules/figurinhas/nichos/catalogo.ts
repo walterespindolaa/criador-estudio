@@ -11,7 +11,8 @@
    (mais o tipo de peça e o subgrupo)
    servem pra busca e pro filtro de hoje e pro conector de IA sugerir figurinha depois. */
 import type { Modelo } from "../nucleo/tipos";
-import type { FigNicho } from "./formatos";
+import { semContornoDeFora, type FigNicho } from "./formatos";
+import { enriquecer } from "./busca";
 import { FICHAS } from "./fichas.gerado";
 import { carregarPintadas } from "./imagens";
 import { PINTADAS } from "./pintadas";
@@ -49,6 +50,17 @@ export interface Ficha {
   id: string; nome: string; seg: string; palavras: string; fam: Familia; grupo?: string; pilula?: boolean;
   /** figurinha pintada (imagem pronta): nome do arquivo em public/figurinhas/pintadas. Não troca de cor nem tem texto. */
   img?: string;
+  /* Busca por palavra (Walter, 31/12/2026: "tagear as palavras tambem, ou descrever as imagens"). Ver busca.ts. */
+  /** o que aparece na peça, em uma linha: é o texto alternativo e o dado pro conector de IA */
+  descricao: string;
+  /** sinônimos, tema e ocasião, sem acento */
+  tags: string[];
+  /** o texto escrito na peça (lettering, placa e selo) */
+  texto?: string;
+  /** "mascote": objeto com carinha, braços e pernas (grupo Mascotes da gaveta) */
+  estilo?: "mascote";
+  /** outros nichos em que a mesma peça aparece, sem duplicar arquivo */
+  tambem?: string[];
 }
 
 /* A ordem daqui é a ordem padrão da tela, depois do segmento do nicho da pessoa e do Geral.
@@ -74,15 +86,24 @@ export const SEGMENTOS: Segmento[] = [
   { id: "psicologia", capa: "psicologia-cerebro-de-flores", nome: "Psicologia", curto: "Psicologia", paleta: "lilas", termos: ["psico", "psicolog", "psiquiatr", "terapia", "psicanal", "saude mental"] },
   { id: "fisio", capa: "fisio-bola", nome: "Fisioterapia e Pilates", curto: "Fisio e pilates", paleta: "esmeralda", termos: ["fisio", "fisioterap", "pilates", "quiropra", "osteopat", "reabilitacao", "rpg"] },
   { id: "direito", capa: "direito-balanca", nome: "Direito", curto: "Direito", paleta: "vinho", termos: ["direito", "advog", "advocacia", "juridic", "previdenciar", "trabalhista"] },
-  { id: "financas", capa: "financas-calculadora", nome: "Finanças e Contabilidade", curto: "Finanças", paleta: "esmeralda", termos: ["financ", "contab", "contad", "investiment", "imposto", "fiscal", "bpo", "economista"] },
+  /* Walter, 31/12/2026: "mas coloca dentro do mercado financeiro e tal pra nao ficar varios nichos". Um nicho só de
+     dinheiro, com subgrupos como os da Gastronomia. O id continua "financas" (favorito e ordem guardada não se perdem). */
+  { id: "financas", capa: "mercado-touro", nome: "Mercado financeiro", curto: "Mercado financeiro", paleta: "esmeralda",
+    termos: ["financ", "mercado financeiro", "contab", "contad", "investiment", "investidor", "imposto", "fiscal", "bpo", "economista", "bolsa", "trader", "day trade", "cripto", "acoes", "assessor de investimentos", "planejador financeiro", "consultor financeiro", "educacao financeira", "orcamento", "aposentadoria", "previdencia"],
+    grupos: [{ id: "investimentos", nome: "Investimentos" }, { id: "planejamento", nome: "Planejamento financeiro" }, { id: "contabilidade", nome: "Contabilidade" }] },
   { id: "imoveis", capa: "imoveis-casa", nome: "Imobiliário", curto: "Imóveis", paleta: "marinho", termos: ["imobiliari", "imovel", "imoveis", "corretor", "corretora de imoveis", "aluguel"] },
   { id: "beleza", capa: "beleza-secador", nome: "Beleza", curto: "Beleza", paleta: "rosa", termos: ["beleza", "salao", "cabelo", "cabeleir", "manicure", "unhas", "nail", "estetica", "esteticista", "maquiagem", "maquiador", "sobrancelha", "cilios", "lash", "trancista"] },
   { id: "moda", capa: "moda-vestido", nome: "Moda e Loja", curto: "Moda e loja", paleta: "vinho", termos: ["moda", "loja", "boutique", "roupa", "vestuario", "brecho", "atelie", "costura", "varejo", "calcado", "acessorio"] },
   { id: "pet", capa: "pet-cachorro", nome: "Pet", curto: "Pet", paleta: "laranja", termos: ["pet", "veterinar", "vet", "banho e tosa", "petshop", "pet shop", "cachorro", "gato", "adestra"] },
   { id: "eventos", capa: "eventos-baloes", nome: "Fotografia e Eventos", curto: "Foto e eventos", paleta: "ouro", termos: ["fotograf", "evento", "festa", "casamento", "cerimonial", "filmmaker", "videomaker", "buffet", "decoracao de festa", "aniversario", "dj"] },
   { id: "educacao", capa: "educacao-livros", nome: "Educação", curto: "Educação", paleta: "azul", termos: ["educacao", "professor", "escola", "curso", "aula", "pedagog", "idioma", "ingles", "reforco", "mentoria", "ensino"] },
+  /* Quarta leva (Walter, 31/12/2026: "um cristao tambem"). Tom respeitoso, sem denominação. */
+  { id: "fe", capa: "fe-pomba", nome: "Fé cristã", curto: "Fé cristã", paleta: "ouro", termos: ["cristao", "cristianismo", "igreja", "gospel", "evangelic", "catolic", "culto", "missa", "devocional", "louvor", "pastor", "ministerio", "biblia", "celula de igreja"] },
   { id: "diaadia", capa: "rotina-cafe-gelado", nome: "Dia a dia", curto: "Dia a dia", paleta: "rosa", termos: ["lifestyle", "estilo de vida", "blog", "influenc", "criador", "criadora", "rotina", "maternidade", "viagem"],
     grupos: [{ id: "rotina", nome: "Rotina" }, { id: "patches", nome: "Patches" }, { id: "verao", nome: "Verão e praia" }] },
+  /* Quarta leva (Walter, 31/12/2026: "outro tipo o da imagem 3 em diante"): mascotes, doodles e o "Monte o seu". */
+  { id: "divertidas", capa: "mascote-cafe", nome: "Divertidas", curto: "Divertidas", paleta: "rosa", termos: ["mascote", "doodle", "divertid", "humor", "personagem", "carinha", "meme"],
+    grupos: [{ id: "mascotes-comida", nome: "Mascotes de comida" }, { id: "mascotes-oficio", nome: "Mascotes de ofício" }, { id: "doodles", nome: "Doodles" }, { id: "monte", nome: "Monte o seu" }] },
   { id: "brasil", capa: "brasil-tucano", nome: "Brasil", curto: "Brasil", paleta: "esmeralda", termos: ["brasil", "brasilidade", "artesanato", "turismo", "regional"],
     grupos: [{ id: "comida", nome: "Comida e bebida" }, { id: "jeito", nome: "Casa, praia e bicho" }, { id: "expressoes", nome: "Expressões" }] },
   { id: "papelaria", capa: "papelaria-clipe-rosa", nome: "Papelaria", curto: "Papelaria", paleta: "rosa", termos: ["papelaria", "planner", "scrapbook", "encadern"] },
@@ -91,13 +112,24 @@ export const SEGMENTOS: Segmento[] = [
 /* Walter, 31/12/2026: em cada segmento as pintadas vêm primeiro (são os objetos) e depois as de texto.
    No filtro "Tipo de peça" elas são "Objetos". */
 export const FICHAS_NICHO: Ficha[] = SEGMENTOS.flatMap((s) => [
-  ...PINTADAS.filter((x) => x.seg === s.id).map((x): Ficha => ({ id: x.id, nome: x.nome, seg: x.seg, palavras: x.palavras, fam: "objeto", img: x.arq, ...(x.grupo ? { grupo: x.grupo } : {}) })),
+  // as pintadas seguem a ordem dos subgrupos do nicho (no Mercado financeiro, Investimentos vem antes de Contabilidade)
+  ...PINTADAS.filter((x) => x.seg === s.id).sort((a, b) => (s.grupos?.findIndex((g) => g.id === a.grupo) ?? 0) - (s.grupos?.findIndex((g) => g.id === b.grupo) ?? 0)).map((x): Ficha => ({
+    id: x.id, nome: x.nome, seg: x.seg, palavras: x.palavras, fam: "objeto", img: x.arq, ...(x.grupo ? { grupo: x.grupo } : {}),
+    ...(x.estilo ? { estilo: x.estilo } : {}), ...(x.tambem ? { tambem: x.tambem } : {}),
+    // a pintada não passa pelo gerador (não tem desenho em código): descrição e tags saem da mesma regra, aqui
+    ...enriquecer({ id: x.id, nome: x.nome, palavras: x.palavras, fam: "objeto", img: x.arq }),
+  })),
   ...FICHAS.filter((f) => f.seg === s.id),
 ]);
 
 export const acharSegmento = (id: string) => SEGMENTOS.find((s) => s.id === id);
 export const acharFicha = (id: string) => FICHAS_NICHO.find((f) => f.id === id);
-export const fichasDoSegmento = (seg: string) => FICHAS_NICHO.filter((f) => f.seg === seg);
+/** As peças do nicho e, no fim, as que moram em outro nicho e aparecem aqui também (o mascote de dente na
+    Odontologia). A repetida é a MESMA ficha (mesmo id e arquivo), só sem o subgrupo do nicho de origem. */
+export function fichasDoSegmento(seg: string): Ficha[] {
+  const visitas = FICHAS_NICHO.filter((f) => f.seg !== seg && f.tambem?.includes(seg)).map(({ grupo: _g, ...f }): Ficha => f);
+  return [...FICHAS_NICHO.filter((f) => f.seg === seg), ...visitas];
+}
 
 /* Um arquivo por segmento, cada um no seu pedaço do pacote. A lista é escrita por extenso
    porque o Vite só separa em pedaços o import() que ele consegue ler aqui. */
@@ -123,11 +155,15 @@ const CARGAS: Record<string, () => Promise<{ figurinhas: FigNicho[] }>> = {
   eventos: () => import("./segmentos/eventos"),
   educacao: () => import("./segmentos/educacao"),
   financas: () => import("./segmentos/financas"),
+  fe: () => import("./segmentos/fe"),
+  divertidas: () => import("./segmentos/divertidas"),
 };
 
 /** A figurinha do nicho no formato do editor que já existe (texto e cor editáveis). */
 function paraModelo(f: FigNicho, seg: Segmento): Modelo {
-  return { id: f.id, nome: f.nome, familia: "quadro", nichos: [seg.id], campos: f.campos, paleta: f.paleta ?? seg.paleta, desenhar: f.desenhar };
+  // Walter, 31/12/2026: "acho que pode tirar todas que tem a borda branca". Na aba Por nicho a placa e o selo saem sem o
+  // contorno branco de adesivo em volta (só a sombra curta). O formato em si continua com o contorno por padrão.
+  return { id: f.id, nome: f.nome, familia: "quadro", nichos: [seg.id], campos: f.campos, paleta: f.paleta ?? seg.paleta, desenhar: (d, ler, p) => semContornoDeFora(() => f.desenhar(d, ler, p)) };
 }
 
 const carregados = new Map<string, Modelo>();
