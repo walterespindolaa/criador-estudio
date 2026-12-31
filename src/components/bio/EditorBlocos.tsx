@@ -1591,7 +1591,7 @@ export function EditorBlocos({ estilo, aoAplicarAparencia, slugPublico, numero, 
   estilo: EstiloBio;
   /** Modelo não é só estrutura: leva cor, fonte e formato de botão junto. Quem
    *  guarda a aparência é a tela de cima, então ela recebe por aqui. */
-  aoAplicarAparencia?: (a: AparenciaModelo) => void;
+  aoAplicarAparencia?: (a: AparenciaModelo) => void | Promise<void>;
   /** Só pra montar o endereço de cada item cadastrado dentro do bloco. */
   slugPublico?: string | null;
   /** Numeração do caminho da aba Conteúdo ("2" no Clássico, "1" no Site). */
@@ -1642,10 +1642,20 @@ export function EditorBlocos({ estilo, aoAplicarAparencia, slugPublico, numero, 
   /* Página que já tem bloco no ar: a janela da prévia pergunta se troca ou
      junta. Trocar sem perguntar tiraria do ar o que a pessoa já divulgou. */
   const temNoAr = blocos.some((b) => b.is_active);
+  const [aplicando, setAplicando] = useState<"trocar" | "juntar" | null>(null);
   const aplicar = async (m: { blocos: BlocoDoModelo[]; aparencia: AparenciaModelo }, modo: "trocar" | "juntar") => {
     // O erro já vira aviso no próprio gancho; aqui só não segue adiante.
-    try { await aplicarModelo.mutateAsync({ novos: m.blocos, modo }); } catch { return; }
-    aoAplicarAparencia?.(m.aparencia);
+    /* Walter, 31/12/2026 ("aplicar e salvar junto"): a tela de cima agora
+       grava a aparência na hora, então a janela espera esse salvar com os
+       botões travados e o indicador girando. Se o salvar falhar o aviso é
+       dela; a janela fecha do mesmo jeito porque os blocos já entraram. */
+    setAplicando(modo);
+    try {
+      try { await aplicarModelo.mutateAsync({ novos: m.blocos, modo }); } catch { return; }
+      try { await aoAplicarAparencia?.(m.aparencia); } catch { /* o aviso já saiu lá */ }
+    } finally {
+      setAplicando(null);
+    }
     setVerModelo(null);
     setModelosAbertos(false);
     setAberto(null);
@@ -1857,21 +1867,27 @@ export function EditorBlocos({ estilo, aoAplicarAparencia, slugPublico, numero, 
                 <div className="sm:mt-auto sm:pt-1 space-y-1.5 sm:space-y-2">
                   {temNoAr ? (
                     <div className="grid grid-cols-2 sm:grid-cols-1 gap-1.5">
-                      <button type="button" disabled={aplicarModelo.isPending} onClick={() => void aplicar(alvo, "trocar")}
+                      <button type="button" disabled={aplicarModelo.isPending || !!aplicando} onClick={() => void aplicar(alvo, "trocar")}
                         className="text-left rounded-lg border border-primary bg-primary/5 px-3 py-2 min-h-[44px] disabled:opacity-60">
-                        <span className="block text-[13px] font-body font-semibold">Trocar a página</span>
+                        <span className="flex items-center gap-1.5 text-[13px] font-body font-semibold">
+                          {aplicando === "trocar" && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
+                          {aplicando === "trocar" ? "Aplicando e salvando..." : "Trocar a página"}
+                        </span>
                         <span className="block text-[11px] font-body text-muted-foreground leading-snug">Entra no ar. O atual desliga, sem apagar.</span>
                       </button>
-                      <button type="button" disabled={aplicarModelo.isPending} onClick={() => void aplicar(alvo, "juntar")}
+                      <button type="button" disabled={aplicarModelo.isPending || !!aplicando} onClick={() => void aplicar(alvo, "juntar")}
                         className="text-left rounded-lg border border-border px-3 py-2 min-h-[44px] hover:border-primary/50 disabled:opacity-60">
-                        <span className="block text-[13px] font-body font-semibold">Juntar no fim</span>
+                        <span className="flex items-center gap-1.5 text-[13px] font-body font-semibold">
+                          {aplicando === "juntar" && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
+                          {aplicando === "juntar" ? "Aplicando e salvando..." : "Juntar no fim"}
+                        </span>
                         <span className="block text-[11px] font-body text-muted-foreground leading-snug">O que está no ar não muda.</span>
                       </button>
                     </div>
                   ) : (
-                    <Button type="button" className="w-full" disabled={aplicarModelo.isPending} onClick={() => void aplicar(alvo, "trocar")}>
-                      {aplicarModelo.isPending && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
-                      Usar este modelo
+                    <Button type="button" className="w-full" disabled={aplicarModelo.isPending || !!aplicando} onClick={() => void aplicar(alvo, "trocar")}>
+                      {(aplicarModelo.isPending || !!aplicando) && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
+                      {aplicando ? "Aplicando e salvando..." : "Usar este modelo"}
                     </Button>
                   )}
                   <Button type="button" variant="ghost" className="w-full h-9" onClick={() => setVerModelo(null)}>Ver os outros</Button>

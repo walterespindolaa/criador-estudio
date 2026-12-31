@@ -32,10 +32,11 @@ import {
   Check,
   X,
   Crop,
-  Eye, Link2, Share2 } from "lucide-react";
+  Eye, Link2, Share2, QrCode } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
 import { dentroDoAppDeLoja } from "@/lib/salvarArquivo";
+import { QrDoEndereco } from "@/components/bio/QrDoEndereco";
 import { sanitizeUrl } from "@/lib/sanitize";
 import { RichTextInput } from "@/lib/richText";
 import { Input } from "@/components/ui/input";
@@ -1272,18 +1273,30 @@ const LinkInBio = () => {
      modo Site, também montado por blocos. Os dados continuam no bio_settings
      salvo, mas quem escreve neles agora é o editor de blocos. */
 
-  const handleSaveAppearance = async () => {
-    const cleanSlug = normalizeSlug(slug);
+  /* Walter, 31/12/2026 ("aplicar e salvar junto"): o salvar virou uma função
+     que recebe O QUE gravar, porque aplicar um modelo grava na hora e o estado
+     novo ainda não chegou no `settings` desta renderização. Devolve se gravou,
+     e com `quieto` quem chamou escreve o próprio aviso.
+     `manterEndereco`: grava com o endereço que já está no ar, mesmo que a
+     pessoa tenha digitado outro e não salvado. Trocar o endereço tira o antigo
+     do ar, e isso só acontece quando ela mesma toca em Salvar. */
+  const salvarAparencia = async (
+    paraSalvar: BioSettings,
+    o: { quieto?: boolean; manterEndereco?: boolean } = {},
+  ): Promise<{ ok: true } | { ok: false; motivo: string }> => {
+    const settings = paraSalvar;
+    const noAr = (profile?.bio_slug ?? "").trim().toLowerCase();
+    const digitado = normalizeSlug(slug);
+    const seguraEndereco = !!o.manterEndereco && !!noAr && digitado !== noAr;
+    const cleanSlug = seguraEndereco ? noAr : digitado;
+    const falhou = (motivo: string) => {
+      if (!o.quieto) toast.error(motivo);
+      return { ok: false as const, motivo };
+    };
     const enderecoMudou = cleanSlug !== (profile?.bio_slug ?? "").trim().toLowerCase();
     const problema = enderecoMudou ? problemaDoSlug(cleanSlug) : (cleanSlug ? null : "vazio" as const);
-    if (problema) {
-      toast.error(avisoDoSlug(problema));
-      return;
-    }
-    if (enderecoMudou && slugStatus === "taken") {
-      toast.error("Esse nome de link já está em uso. Escolha outro.");
-      return;
-    }
+    if (problema) return falhou(avisoDoSlug(problema));
+    if (enderecoMudou && slugStatus === "taken") return falhou("Esse nome de link já está em uso. Escolha outro.");
     try {
       if (daFicha) {
         setSavingAppearance(true);
@@ -1316,18 +1329,31 @@ const LinkInBio = () => {
         if (error) throw error;
         queryClient.invalidateQueries({ queryKey: managedProfileKey });
       }
-      setSlug(cleanSlug);
-      setAppearanceDirty(false);
-      toast.success("Aparência salva!");
+      // Endereço segurado: o que a pessoa digitou continua no campo e a tela
+      // continua avisando que falta salvar.
+      if (!seguraEndereco) {
+        setSlug(cleanSlug);
+        setAppearanceDirty(false);
+      }
+      if (!o.quieto) toast.success("Aparência salva!");
+      return { ok: true };
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro ao salvar.";
       // Walter, 29/12/2026: o gatilho do banco responde "endereco_em_uso: nome"
       // e isso aparecia cru na tela (só "duplicate" era traduzido).
-      toast.error(erroDeSlugDoBanco(msg) ?? msg);
+      return falhou(erroDeSlugDoBanco(msg) ?? msg);
     } finally {
       setSavingAppearance(false);
     }
   };
+  const handleSaveAppearance = () => { void salvarAparencia(settings); };
+  /* O editor de blocos chama o aplicar depois de um await (gravar os blocos).
+     Sem estas referências ele usaria o `settings` e o salvar da renderização
+     em que o botão foi tocado. */
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const salvarAparenciaRef = useRef(salvarAparencia);
+  salvarAparenciaRef.current = salvarAparencia;
 
   const handleCopy = async () => {
     if (!linkCurto) return;
@@ -1345,6 +1371,9 @@ const LinkInBio = () => {
      compartilharLink abre a folha nativa no app, a do navegador na web e, sem
      nenhuma das duas, copia o link. Então o botão aparece sempre. */
   const podeCompartilhar = true;
+  /* Walter, 31/12/2026: QR code do endereço, pra imprimir em cardápio, cartão,
+     embalagem e placa de balcão. Só do endereço salvo e no ar. */
+  const [qrAberto, setQrAberto] = useState(false);
   const handleShare = async () => {
     if (!linkCurto) return;
     const r = await compartilharLink({ titulo: profile?.name ?? "Meu link", url: linkCurto });
@@ -1363,18 +1392,48 @@ const LinkInBio = () => {
 
   /** Modelo aplicado: a aparência dele substitui a atual. Estrutura acrescenta,
    *  aparência troca, porque duas cores ao mesmo tempo não existe. */
-  const aplicarAparenciaDoModelo = (a: AparenciaModelo) => {
-    setSettings((x) => ({
-      ...x,
+  /* Walter, 31/12/2026: respondeu "sim" pra aplicar e salvar junto. Antes o
+     modelo ficava só na tela e a pessoa ainda precisava achar o Salvar; quem
+     saía sem tocar nele via os blocos novos no ar com as cores antigas.
+     Agora grava na hora. Três cuidados:
+     1. O que já estava pendente (cor, foto, redes) vai junto, e o aviso diz.
+     2. Troca de endereço pendente NÃO vai junto: ela tira o endereço antigo do
+        ar, então continua esperando o Salvar da pessoa (o aviso também diz).
+     3. Se o salvar falhar, nada se perde: o modelo fica aplicado na tela, a
+        tela continua marcada como não salva e o botão Salvar segue disponível. */
+  const aplicarAparenciaDoModelo = async (a: AparenciaModelo) => {
+    const tinhaPendencia = dirtyRef.current;
+    const proximo: BioSettings = {
+      ...settingsRef.current,
       bgType: a.bgType, bgColor: a.bgColor, bgGradient: a.bgGradient,
       buttonColor: a.buttonColor, buttonTextColor: a.buttonTextColor,
       buttonStyle: a.buttonStyle,
       cardColor: a.cardColor, cardTextColor: a.cardTextColor,
       fontFamily: a.fontFamily,
       fontTitulos: a.fontTitulos ?? "",
-    }));
+    };
+    const noAr = (profile?.bio_slug ?? "").trim().toLowerCase();
+    const enderecoFicaEsperando = !!noAr && !!normalizeSlug(slug) && normalizeSlug(slug) !== noAr;
+    setSettings(proximo);
     setAppearanceDirty(true);
-    toast.success("Modelo aplicado. Confira a prévia e clique em Salvar aparência.");
+    const r = await salvarAparenciaRef.current(proximo, { quieto: true, manterEndereco: true });
+    if (r.ok === false) {
+      toast.error("Modelo aplicado, mas ainda não salvo.", {
+        description: `${r.motivo} O modelo continua na tela: toque em Salvar pra tentar de novo.`,
+        duration: 12000,
+      });
+      return;
+    }
+    if (enderecoFicaEsperando) {
+      toast.success("Modelo aplicado e salvo.", {
+        description: "A troca de endereço que você digitou ainda não foi salva. Toque em Salvar quando quiser trocar.",
+        duration: 9000,
+      });
+    } else if (tinhaPendencia) {
+      toast.success("Modelo aplicado e salvo.", { description: "As alterações que estavam pendentes foram salvas junto." });
+    } else {
+      toast.success("Modelo aplicado e salvo.");
+    }
   };
 
   const patchSettings = (patch: Partial<BioSettings>) => {
@@ -1536,6 +1595,10 @@ const LinkInBio = () => {
                     <Button variant="outline" size="sm" onClick={handleCopy} className="h-8 px-2.5" title="Copiar o endereço">
                       <Copy className="h-3.5 w-3.5" />
                       <span className="ml-1.5 hidden sm:inline text-xs">Copiar</span>
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setQrAberto(true)} className="h-8 px-2.5" aria-label="QR code da página" title="QR code pra imprimir">
+                      <QrCode className="h-3.5 w-3.5" />
+                      <span className="ml-1.5 hidden sm:inline text-xs">QR code</span>
                     </Button>
                     {/* Um link só (botão dentro de link é HTML inválido e ficava sem nome
                         pro leitor de tela), 29/11/2026. */}
@@ -2232,11 +2295,19 @@ const LinkInBio = () => {
                     celular que a pessoa quer conferir a página antes de colar
                     o link. Aqui ele fica junto do endereço, sempre visível. */}
                 {publicPath && (
-                  <Button asChild variant="outline" size="sm" className="mt-2.5 inline-flex">
-                    <a href={abrirPublica ?? undefined} target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="h-4 w-4 mr-1.5" /> Abrir a página pública
-                    </a>
-                  </Button>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <Button asChild variant="outline" size="sm" className="inline-flex h-11">
+                      <a href={abrirPublica ?? undefined} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="h-4 w-4 mr-1.5" /> Abrir a página pública
+                      </a>
+                    </Button>
+                    {/* Walter, 31/12/2026: QR code junto de copiar e compartilhar.
+                        Fica nesta linha porque na de cima, em 390px, um quarto
+                        botão espremia o campo do endereço. */}
+                    <Button type="button" variant="outline" size="sm" className="h-11" onClick={() => setQrAberto(true)}>
+                      <QrCode className="h-4 w-4 mr-1.5" /> QR code
+                    </Button>
+                  </div>
                 )}
                 {slug.trim() && (
                   <p className="mt-1.5 text-[0.6875rem] font-body flex items-center gap-1">
@@ -2421,6 +2492,7 @@ const LinkInBio = () => {
           className="lg:hidden fixed bottom-24 right-4 z-40 flex items-center gap-1.5 rounded-full bg-foreground text-background pl-3.5 pr-4 py-2.5 shadow-lg text-[0.8125rem] font-body font-semibold">
           <Eye className="h-4 w-4" /> Ver prévia
         </button>
+        <QrDoEndereco aberto={qrAberto} aoFechar={() => setQrAberto(false)} slug={slugNoAr || null} titulo={profile?.name ?? undefined} />
         <Sheet open={previaCelular} onOpenChange={setPreviaCelular}>
           <SheetContent side="bottom" className="lg:hidden h-[92dvh] rounded-t-3xl p-0 flex flex-col">
             <SheetHeader className="px-4 pt-4 pb-2 shrink-0">
