@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { copiarImagem, fundoFigurinha, recolorir, registrarCopia, usePessoal, useRecolorida, type Resultado } from "./figurinhasApoio";
 import { BotaoFavorita, Chips, EditorFigurinha, GradeEditaveis, LinhaCores, type FiltroEditaveis } from "./FigurinhaEditavel";
+import { FiltrosNicho, GradeNicho, useGavetaNichos, useNichoDoPerfil } from "./FigurinhasPorNicho";
 import { MontarStory, aquecerCamera } from "./MontarStory";
 import { COLECOES, FAMILIAS, type Modelo } from "@/modules/figurinhas/nucleo";
 import {
@@ -60,10 +61,13 @@ function useGaleria() {
   };
   // Walter, 26/12/2026: além das prontas, figurinhas com o texto da pessoa e o montador de story.
   // "?abrir=montar" (atalho do Início, 27/12/2026) já abre no montador; "?abrir=texto", nas de texto.
-  const [kit, setKit] = useState<"prontas" | "texto" | "montar">(() => {
+  // Walter, 31/12/2026: terceira coleção, "Por nicho" (figurinhas do ofício da pessoa); "?abrir=nicho" já abre nela.
+  const [kit, setKit] = useState<"prontas" | "texto" | "nicho" | "montar">(() => {
     const a = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("abrir");
-    return a === "montar" || a === "texto" ? a : "prontas";
+    return a === "montar" || a === "texto" || a === "nicho" ? a : "prontas";
   });
+  const nichos = useGavetaNichos(useNichoDoPerfil());
+  const [corNicho, setCorNicho] = useState(false);
   const [familia, setFamilia] = useState<FiltroEditaveis>("todas");
   const pessoal = usePessoal();
   const [modelo, setModelo] = useState<Modelo | null>(null);
@@ -106,7 +110,7 @@ function useGaleria() {
     }
   };
 
-  return { estilo, setEstilo, categoria, setCategoria, genero, setGenero, grupos, tocar, copiada, kit, setKit, familia, setFamilia, modelo, setModelo, cor, setCor };
+  return { estilo, setEstilo, categoria, setCategoria, genero, setGenero, grupos, tocar, copiada, kit, setKit, familia, setFamilia, modelo, setModelo, cor, setCor, nichos, corNicho, setCorNicho };
 }
 
 type Galeria = ReturnType<typeof useGaleria>;
@@ -115,7 +119,7 @@ const GENEROS: { id: GeneroFigurinha | "todos"; nome: string }[] = [{ id: "todos
 
 const PESSOAIS: { id: Pessoal; nome: string }[] = [{ id: "recentes", nome: "Recentes" }, { id: "favoritas", nome: "Favoritas" }];
 
-const KITS: { id: "prontas" | "texto"; nome: string }[] = [{ id: "prontas", nome: "Prontas" }, { id: "texto", nome: "Com seu texto" }];
+const KITS: { id: "prontas" | "texto" | "nicho"; nome: string }[] = [{ id: "prontas", nome: "Prontas" }, { id: "texto", nome: "Com seu texto" }, { id: "nicho", nome: "Por nicho" }];
 
 /* Filtros enxutos (Walter, 27/12/2026: os quatro andares de filtro empurravam a grade e
    sumiam atrás do topo no app). Agora: as duas coleções num seletor só, uma linha de
@@ -129,15 +133,16 @@ function Filtros({ g }: { g: Galeria }) {
   );
   return (
     <>
-      <div role="tablist" aria-label="Coleção" className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
+      {/* 44px de altura: com três coleções o alvo de 32px ficava apertado pro dedo (Walter, 31/12/2026) */}
+      <div role="tablist" aria-label="Coleção" className="mt-2 grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1">
         {KITS.map((k) => (
           <button key={k.id} type="button" role="tab" aria-selected={g.kit === k.id} onClick={() => g.setKit(k.id)}
-            className={cn("h-8 rounded-full text-[0.8125rem] font-bold transition-colors", g.kit === k.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
+            className={cn("h-11 rounded-xl px-1 text-[0.8125rem] font-bold leading-tight transition-colors", g.kit === k.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
             {k.nome}
           </button>
         ))}
       </div>
-      {g.kit === "texto" ? (
+      {g.kit === "nicho" ? <FiltrosNicho g={g.nichos} /> : g.kit === "texto" ? (
         <Chips<FiltroEditaveis> rotulo="Tipo" valor={g.familia} onChange={g.setFamilia}
           opcoes={[{ id: "todas" as const, nome: "Todos" }, ...PESSOAIS, ...COLECOES, ...FAMILIAS]} />
       ) : (
@@ -184,6 +189,13 @@ export function BotaoMontar({ g, className }: { g: Galeria; className?: string }
 
 function Grade({ g }: { g: Galeria }) {
   if (g.kit === "montar") return <MontarStory onFechar={() => g.setKit("prontas")} />;
+  if (g.kit === "nicho") return (
+    <>
+      <GradeNicho g={g.nichos} onEscolher={(m, minhaCor) => { g.setCorNicho(minhaCor); g.setModelo(m); }} />
+      <EditorFigurinha modelo={g.modelo} onFechar={() => g.setModelo(null)} onUsada={g.nichos.api.usar}
+        inicial={g.corNicho ? { valores: {}, paletaId: "marca" } : null} />
+    </>
+  );
   if (g.kit === "texto") return (
     <>
       <GradeEditaveis filtro={g.familia} onEscolher={g.setModelo} />

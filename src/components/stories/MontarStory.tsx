@@ -26,6 +26,8 @@ import {
 } from "@/lib/figurinhas";
 import { COLECOES, FAMILIAS, acharModelo, paraPng, type Modelo } from "@/modules/figurinhas/nucleo";
 import { BotaoFavorita, Chips, LinhaCores, EditorFigurinha, GradeEditaveis, OpcaoLogo, useMarca, type Ajuste, type FiltroEditaveis } from "./FigurinhaEditavel";
+import { FiltrosNicho, GradeNicho, useGavetaNichos, useNichoDoPerfil } from "./FigurinhasPorNicho";
+import { carregarFigurinhas, modeloNichoCarregado } from "@/modules/figurinhas/nichos/catalogo";
 import { recolorir, carregarImagem, copiarImagem, entregarImagem, registrarCopia, fundoFigurinha, marcarRecente, usePessoal } from "./figurinhasApoio";
 
 const STORY_W = 1080, STORY_H = 1920;
@@ -211,7 +213,10 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
   const [frente, setFrente] = useState(false);
   const [itens, setItens] = useState<Item[]>(memoria.itens);
   const [sel, setSel] = useState<string | null>(null);
-  const [escolhendo, setEscolhendo] = useState<null | "prontas" | "texto">(null);
+  const [escolhendo, setEscolhendo] = useState<null | "prontas" | "texto" | "nicho">(null);
+  // Walter, 31/12/2026: figurinhas por nicho também dentro do montador, com a mesma gaveta da galeria.
+  const nichos = useGavetaNichos(useNichoDoPerfil());
+  const [corNicho, setCorNicho] = useState(false);
   // Walter, 27/12/2026: "cade os filtros na hora de colocar as figurinhas montando o stories?".
   // Os mesmos da galeria: recentes, favoritas, estilo e tema (prontas); coleção e tipo (com texto).
   const [filtroPronta, setFiltroPronta] = useState<EstiloFigurinha | "todos" | "recentes" | "favoritas">("todos");
@@ -272,6 +277,8 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
   }, [cam.video, frente]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const atual = itens.find((i) => i.uid === sel) ?? null;
+  // figurinha de nicho: desenho de várias cores, guardado com o modelo dela (o id não existe nos modelos "Com seu texto")
+  const ehNicho = !!atual?.texto && !acharModelo(atual.texto.modeloId);
   const mudar = (uid: string, p: Partial<Item>) => setItens((v) => v.map((i) => (i.uid === uid ? { ...i, ...p } : i)));
 
   const adicionar = (src: string, razao: number, larg = 0.42, texto?: Item["texto"]) => {
@@ -464,7 +471,11 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
           onPointerMove={(e) => { if (atual) mover(e, atual.uid); }}
           onPointerUp={(e) => { if (atual && toques.current.has(e.pointerId)) soltar(e, atual.uid); }}
           onPointerCancel={(e) => { if (atual && toques.current.has(e.pointerId)) soltar(e, atual.uid); }}
-          className="relative h-full max-w-full aspect-[9/16] overflow-hidden rounded-[22px] bg-neutral-900 touch-none">
+          // Walter, 31/12/2026 (validação das figurinhas): com h-full + max-w-full o palco esticava em tela alta
+          // (390x844 dava 390x764, proporção 1,96 em vez de 1,78) e o story salvo em 1080x1920 saía diferente do
+          // que a pessoa via. A altura agora é a menor entre o espaço livre e a que cabe na largura da tela.
+          style={{ height: "min(100%, calc(100vw * 16 / 9))" }}
+          className="relative max-w-full aspect-[9/16] overflow-hidden rounded-[22px] bg-neutral-900 touch-none">
           {etapa === "camera" ? (
             <>
               <video ref={cam.video} playsInline muted autoPlay onPlaying={cam.aoQuadro} onLoadedData={cam.aoQuadro} onResize={cam.aoMudarTamanho}
@@ -507,7 +518,7 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
           {!arrastando && (
             <button type="button" aria-label={etapa === "editar" ? "Sair do story" : "Fechar"} onPointerDown={(e) => e.stopPropagation()}
               onClick={() => (etapa === "editar" && foto ? setPerguntaSair(true) : onFechar())}
-              className={cn(vidro, "absolute left-3 top-3 h-10 w-10")}>
+              className={cn(vidro, "absolute left-3 top-3 h-11 w-11")}>
               <X className="h-6 w-6" strokeWidth={2} />
             </button>
           )}
@@ -528,19 +539,27 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
           {etapa === "editar" && atual && !arrastando && (
             <div className="absolute left-1/2 top-3 -translate-x-1/2 flex gap-1.5 rounded-full bg-black/45 p-1 backdrop-blur-md" onPointerDown={(e) => e.stopPropagation()}>
               {atual.texto && (
-                <button type="button" onClick={() => { const m = acharModelo(atual.texto!.modeloId); if (m) { setEditando(atual.uid); setModelo(m); } }}
-                  className="flex h-8 items-center gap-1 rounded-full px-3 text-[0.8125rem] font-bold active:bg-white/15"><Pencil className="h-4 w-4" /> Texto</button>
+                <button type="button" onClick={() => {
+                  // a figurinha de nicho mora num pedaço baixado sob demanda: se o story foi remontado depois de recarregar, baixa antes de abrir
+                  const id = atual.texto!.modeloId, uid = atual.uid, m = acharModelo(id) ?? modeloNichoCarregado(id);
+                  if (m) { setEditando(uid); setModelo(m); }
+                  else void carregarFigurinhas([id]).then(([n]) => { if (n) { setEditando(uid); setModelo(n); } }).catch(() => toast.error("Não deu pra abrir essa figurinha. Confere a internet."));
+                }}
+                  className="flex h-11 items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-bold active:bg-white/15"><Pencil className="h-4 w-4" /> {ehNicho ? "Texto e cor" : "Texto"}</button>
               )}
-              <button type="button" onClick={() => duplicar(atual)} className="flex h-8 items-center gap-1 rounded-full px-3 text-[0.8125rem] font-bold active:bg-white/15"><CopyPlus className="h-4 w-4" /> Duplicar</button>
+              <button type="button" onClick={() => duplicar(atual)} className="flex h-11 items-center gap-1 rounded-full px-3 text-[0.8125rem] font-bold active:bg-white/15"><CopyPlus className="h-4 w-4" /> Duplicar</button>
             </div>
           )}
 
           {/* figurinha selecionada: cores e lixeira embaixo */}
           {etapa === "editar" && atual && !arrastando && (
             <div className="absolute inset-x-3 bottom-4 flex items-center gap-2 rounded-full bg-black/45 py-1.5 pl-4 pr-1.5 backdrop-blur-md" onPointerDown={(e) => e.stopPropagation()}>
-              <div className="min-w-0 flex-1"><LinhaCores escuro valor={atual.cor ?? null} onChange={(c) => void pintar(atual, c)} /></div>
+              {/* figurinha de nicho tem várias cores: pintar de uma cor só achatava o desenho numa silhueta. A cor dela troca no editor. */}
+              <div className="min-w-0 flex-1">{ehNicho
+                ? <p className="text-[0.8125rem] font-semibold text-white/90">Pra trocar a cor, toca em Texto e cor.</p>
+                : <LinhaCores escuro valor={atual.cor ?? null} onChange={(c) => void pintar(atual, c)} />}</div>
               <button type="button" aria-label="Tirar a figurinha" onClick={() => tirar(atual.uid)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white/10 active:bg-white/25"><Trash2 className="h-5 w-5" /></button>
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white/10 active:bg-white/25"><Trash2 className="h-5 w-5" /></button>
             </div>
           )}
 
@@ -611,18 +630,18 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
       <Dialog open={!!escolhendo} onOpenChange={(v) => { if (!v) setEscolhendo(null); }}>
         <DialogContent className="flex flex-col gap-0 p-0 max-w-lg h-[80dvh] w-full">
           <DialogHeader className="px-4 pt-4 pb-2 text-left space-y-1 border-b">
-            <DialogTitle className="font-display text-lg">{escolhendo === "texto" ? "Figurinha com o seu texto" : "Figurinha pronta"}</DialogTitle>
-            <DialogDescription className="text-[0.8125rem]">{escolhendo === "texto" ? "Escolhe o modelo e escreve. Depois arrasta no story." : "Toca numa e ela entra no story."}</DialogDescription>
+            <DialogTitle className="font-display text-lg">{escolhendo === "nicho" ? "Figurinha do seu nicho" : escolhendo === "texto" ? "Figurinha com o seu texto" : "Figurinha pronta"}</DialogTitle>
+            <DialogDescription className="text-[0.8125rem]">{escolhendo === "prontas" ? "Toca numa e ela entra no story." : "Escolhe o modelo e escreve. Depois arrasta no story."}</DialogDescription>
             {!marca.logoSrc && <OpcaoLogo marca={marca} compacta />}
-            <div role="tablist" aria-label="Coleção" className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
-              {(["prontas", "texto"] as const).map((k) => (
+            <div role="tablist" aria-label="Coleção" className="mt-2 grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1">
+              {(["prontas", "texto", "nicho"] as const).map((k) => (
                 <button key={k} type="button" role="tab" aria-selected={escolhendo === k} onClick={() => setEscolhendo(k)}
-                  className={cn("h-8 rounded-full text-[0.8125rem] font-bold transition-colors", escolhendo === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
-                  {k === "prontas" ? "Prontas" : "Com seu texto"}
+                  className={cn("h-11 rounded-xl px-1 text-[0.8125rem] font-bold leading-tight transition-colors", escolhendo === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
+                  {k === "prontas" ? "Prontas" : k === "texto" ? "Com seu texto" : "Por nicho"}
                 </button>
               ))}
             </div>
-            {escolhendo === "texto" ? (
+            {escolhendo === "nicho" ? <FiltrosNicho g={nichos} /> : escolhendo === "texto" ? (
               <Chips<FiltroEditaveis> rotulo="Tipo" valor={filtroTexto} onChange={setFiltroTexto}
                 opcoes={[{ id: "todas" as const, nome: "Todos" }, { id: "recentes" as const, nome: "Recentes" }, { id: "favoritas" as const, nome: "Favoritas" }, ...COLECOES, ...FAMILIAS]} />
             ) : (
@@ -637,7 +656,8 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
             )}
           </DialogHeader>
           <div className="flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {escolhendo === "texto" ? <GradeEditaveis filtro={filtroTexto} onEscolher={(m) => { setModelo(m); }} /> : (
+            {escolhendo === "nicho" ? <GradeNicho g={nichos} onEscolher={(m, minhaCor) => { setCorNicho(minhaCor); setModelo(m); }} />
+              : escolhendo === "texto" ? <GradeEditaveis filtro={filtroTexto} onEscolher={(m) => { setCorNicho(false); setModelo(m); }} /> : (
               <>
                 {prontasVisiveis.length === 0 && (
                   <p className="pt-10 px-6 text-center text-sm text-muted-foreground">
@@ -665,7 +685,8 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
       </Dialog>
 
       <EditorFigurinha modelo={modelo} onFechar={() => { setModelo(null); setEditando(null); }}
-        inicial={editando ? itens.find((i) => i.uid === editando)?.texto : null}
+        inicial={editando ? itens.find((i) => i.uid === editando)?.texto : corNicho && escolhendo === "nicho" ? { valores: {}, paletaId: "marca" } : null}
+        onUsada={(id) => { if (modeloNichoCarregado(id)) nichos.api.usar(id); }}
         rotuloAdicionar={editando ? "Trocar no story" : "Pôr no story"}
         onAdicionar={(c, id, ajuste) => {
           const src = c.toDataURL("image/png"), razao = c.height / c.width, texto = { modeloId: id, ...ajuste };

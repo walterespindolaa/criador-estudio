@@ -221,19 +221,24 @@ function Cores({ paletaId, onPaleta, marca }: { paletaId: string; onPaleta: (id:
 /** O que o montador guarda de cada figurinha de texto, pra reabrir e editar depois. */
 export interface Ajuste { valores: Valores; paletaId: string }
 
-export function EditorFigurinha({ modelo, onFechar, onAdicionar, inicial, rotuloAdicionar = "Pôr no story" }: {
+export function EditorFigurinha({ modelo, onFechar, onAdicionar, inicial, rotuloAdicionar = "Pôr no story", onUsada }: {
   modelo: Modelo | null; onFechar: () => void;
   onAdicionar?: (img: HTMLCanvasElement, id: string, ajuste: Ajuste) => void;
   /** reabrir uma figurinha já posta no story, com o texto e a cor dela */
   inicial?: Ajuste | null;
   rotuloAdicionar?: string;
+  /** Walter, 31/12/2026: as figurinhas por nicho guardam as "usadas recentemente" por usuário; avisa quando copiou ou pôs no story */
+  onUsada?: (id: string) => void;
 }) {
   const prontas = useFontesFigurinhas();
   const marca = useMarca();
   const [valores, setValores] = useState<Valores>({});
   const [paletaId, setPaletaId] = useState("branco");
   const [ok, setOk] = useState(false);
-  const previa = useRef<HTMLDivElement>(null);
+  // Walter, 31/12/2026 (validação): a caixa da prévia entra na tela um instante depois do editor abrir (a janela é um
+  // portal). Com ref comum, reabrir uma figurinha já posta no story com o mesmo texto deixava a prévia vazia até a pessoa
+  // digitar, porque nada mais mudava pra redesenhar. Guardando a caixa em estado, a prévia desenha quando ela aparece.
+  const [previa, setPrevia] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (modelo) { setValores(inicial?.valores ?? {}); setPaletaId(inicial?.paletaId ?? modelo.paleta ?? "branco"); setOk(false); setFundo("auto"); }
@@ -249,17 +254,17 @@ export function EditorFigurinha({ modelo, onFechar, onAdicionar, inicial, rotulo
 
   // prévia redesenhada a cada mudança (desenho leve: escala 0.8)
   useEffect(() => {
-    if (!modelo || !prontas || !previa.current) return;
+    if (!modelo || !prontas || !previa) return;
     const id = requestAnimationFrame(() => {
       try {
         const c = renderizar(modelo, valores, paleta, { escala: 0.8, logo });
         c.className = "max-h-full max-w-full object-contain";
         c.style.maxHeight = "100%"; c.style.maxWidth = "100%";
-        previa.current?.replaceChildren(c);
+        previa.replaceChildren(c);
       } catch (e) { console.warn("[figurinhas] prévia", e); }
     });
     return () => cancelAnimationFrame(id);
-  }, [modelo, valores, paleta, logo, prontas]);
+  }, [modelo, valores, paleta, logo, prontas, previa]);
 
   if (!modelo) return null;
   const editada = Object.keys(valores).length > 0 || paletaId !== (modelo.paleta ?? "branco") || !!logo;
@@ -269,6 +274,7 @@ export function EditorFigurinha({ modelo, onFechar, onAdicionar, inicial, rotulo
       const r = await copiarImagem(() => paraPng(renderizar(modelo, valores, paleta, { escala: 2.5, logo })), `figurinha-${modelo.id}.png`, modelo.nome);
       if (r === "cancelada") return;
       registrarCopia(modelo.id, editada);
+      onUsada?.(modelo.id);
       setOk(true); window.setTimeout(() => setOk(false), 1600);
       if (r === "copiada") toast.success("Copiada, cola no story", { description: "No story, toca em Aa, segura na tela e escolhe Colar." });
       else if (r === "baixada") toast.success("Figurinha baixada", { description: "Esse aparelho não deixa copiar imagem. Usa o arquivo no story." });
@@ -289,7 +295,7 @@ export function EditorFigurinha({ modelo, onFechar, onAdicionar, inicial, rotulo
           {/* prévia presa no topo: com o teclado aberto, a pessoa vê a figurinha mudando enquanto digita */}
           <div className="sticky top-0 z-[1] -mx-4 bg-background px-4 pb-1 pt-1">
             <div className="relative">
-              <div ref={previa} style={fundoEscuro ? FUNDO_PREVIA : undefined} className={cn("h-48 rounded-[22px] p-4 flex items-center justify-center",
+              <div ref={setPrevia} style={fundoEscuro ? FUNDO_PREVIA : undefined} className={cn("h-48 rounded-[22px] p-4 flex items-center justify-center",
                 !fundoEscuro && "bg-gradient-to-br from-[#FBF8F4] to-[#EEE7DE]")}>
                 {!prontas && <span className="text-sm text-muted-foreground">Carregando as letras…</span>}
               </div>
@@ -316,7 +322,7 @@ export function EditorFigurinha({ modelo, onFechar, onAdicionar, inicial, rotulo
         <div className="border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {onAdicionar ? (
             <Button type="button" className="w-full h-12 rounded-full text-base font-bold" disabled={!prontas}
-              onClick={() => { onAdicionar(renderizar(modelo, valores, paleta, { escala: 2.5 }), modelo.id, { valores, paletaId }); onFechar(); }}>
+              onClick={() => { onAdicionar(renderizar(modelo, valores, paleta, { escala: 2.5 }), modelo.id, { valores, paletaId }); onUsada?.(modelo.id); onFechar(); }}>
               <Plus className="h-5 w-5 mr-1.5" /> {rotuloAdicionar}
             </Button>
           ) : (

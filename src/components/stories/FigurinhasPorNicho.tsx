@@ -1,0 +1,346 @@
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Check, Clock, DraftingCompass, Dumbbell, HardHat, Heart, Palmtree, Paperclip, Search, SlidersHorizontal, Sparkles, Sun, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import { acharPaleta, renderizar, type Modelo } from "@/modules/figurinhas/nucleo";
+import { FAMILIAS, FICHAS_NICHO, SEGMENTOS, acharSegmento, carregarFigurinhas, fichasDoSegmento, type Familia, type Ficha } from "@/modules/figurinhas/nichos/catalogo";
+import { buscar, favoritasPrimeiro, filtrar, filtrosAtivos, ordenarSegmentos, segmentoDoNicho, segmentosVisiveis, type FiltroNicho } from "@/modules/figurinhas/nichos/preferencias";
+import { usePrefsNicho, type PrefsNichoApi } from "@/hooks/usePrefsNicho";
+import { useActiveProfile } from "@/hooks/useActiveProfile";
+import { fundoFigurinha, lerCorMarca } from "./figurinhasApoio";
+import { useFontesFigurinhas } from "./FigurinhaEditavel";
+
+/* FIGURINHAS POR NICHO (Walter, 31/12/2026: "valide figurinhas por nicho, por exemplo
+   gastronomia... a pessoa pode organizar a ordem e/ou favoritar os que ela quer deixar
+   primeiro, em segmento, além das figurinhas").
+   A gaveta mostra uma linha só: busca, o botão Filtros e até quatro segmentos de atalho
+   (Walter, mesma data: "lapide melhor o filtro pra não ficar muito grande, um botão que
+   clica, abre um pop up com os filtros mais alinhadinhos... pode ajustar a ordem das
+   páginas"). O resto mora no popup: segmento, subgrupo, tipo de peça, favoritas,
+   recentes e a aba Organizar (ordem, fixar, esconder).
+   Cada segmento baixa os desenhos só quando é aberto (ver catalogo.ts). */
+
+const OrganizarSegmentos = lazy(() => import("./OrganizarSegmentos"));
+
+const ICONES: Record<string, LucideIcon> = {
+  geral: Sparkles, arquitetura: DraftingCompass, engenharia: HardHat, gastronomia: UtensilsCrossed,
+  fitness: Dumbbell, diaadia: Sun, brasil: Palmtree, papelaria: Paperclip,
+};
+const QUANTOS = new Map(SEGMENTOS.map((s) => [s.id, fichasDoSegmento(s.id).length]));
+const quantos = (seg: string) => QUANTOS.get(seg) ?? 0;
+
+/** O que a grade está mostrando: um segmento (com filtros) ou uma lista pessoal. */
+type Vista = { tipo: "seg"; filtro: FiltroNicho } | { tipo: "favoritas" } | { tipo: "recentes" };
+
+const CHIP = "flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border px-3.5 text-[0.8125rem] font-bold transition-colors active:scale-[0.97]";
+const LIGADO = "border-foreground bg-foreground text-background";
+const SOLTO = "border-border bg-card text-foreground";
+
+/** Paleta em que a figurinha é pintada: a do segmento, ou a cor da marca se a pessoa ligou. */
+const paletaDe = (m: Modelo, minhaCor: boolean) => (minhaCor ? acharPaleta("marca", lerCorMarca()) : acharPaleta(m.paleta ?? "branco"));
+
+function Miniatura({ m, minhaCor, prontas }: { m: Modelo; minhaCor: boolean; prontas: boolean }) {
+  const src = useMemo(() => {
+    if (!prontas) return "";
+    try { return renderizar(m, {}, paletaDe(m, minhaCor), { escala: 0.5 }).toDataURL("image/png"); }
+    catch (e) { console.warn("[figurinhas] miniatura", m.id, e); return ""; }
+  }, [m, minhaCor, prontas]);
+  return src ? <img src={src} alt="" className="max-h-full max-w-full object-contain select-none pointer-events-none" draggable={false} />
+    : <span className="h-8 w-16 rounded bg-white/20 animate-pulse" />;
+}
+
+/** Baixa os desenhos da lista pedida (um ou mais segmentos) e diz em que pé está. */
+function useModelos(ids: string[]) {
+  const chave = ids.join(",");
+  const [estado, setEstado] = useState<{ chave: string; modelos: Modelo[]; erro: boolean } | null>(null);
+  const [tentativa, setTentativa] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    carregarFigurinhas(chave ? chave.split(",") : [])
+      .then((modelos) => { if (vivo) setEstado({ chave, modelos, erro: false }); })
+      .catch((e) => { console.warn("[figurinhas] segmento", e); if (vivo) setEstado({ chave, modelos: [], erro: true }); });
+    return () => { vivo = false; };
+  }, [chave, tentativa]);
+  const pronto = estado?.chave === chave;
+  return { modelos: pronto ? estado!.modelos : [], carregando: !pronto, erro: pronto && estado!.erro, tentar: () => { setEstado(null); setTentativa((n) => n + 1); } };
+}
+
+/* ── O popup de filtros ───────────────────────────────────────────────────── */
+
+function PopupFiltros({ aberto, onFechar, vista, onAplicar, ordem, visiveis, padrao, api }: {
+  aberto: boolean; onFechar: () => void; vista: Vista; onAplicar: (v: Vista) => void;
+  /** todos, na ordem da pessoa (pra aba Organizar) */
+  ordem: typeof SEGMENTOS;
+  /** só os que não estão escondidos (pra escolher) */
+  visiveis: typeof SEGMENTOS;
+  padrao: string; api: PrefsNichoApi;
+}) {
+  const [aba, setAba] = useState<"filtrar" | "organizar">("filtrar");
+  const [rascunho, setRascunho] = useState<Vista>(vista);
+  // cada abertura começa do que está valendo: fechar sem Aplicar descarta o rascunho
+  useEffect(() => { if (aberto) { setRascunho(vista); setAba("filtrar"); } }, [aberto]); // eslint-disable-line react-hooks/exhaustive-deps -- só na abertura
+
+  const f = rascunho.tipo === "seg" ? rascunho.filtro : null;
+  const seg = f ? acharSegmento(f.seg) : undefined;
+  const escolherSeg = (id: string) => setRascunho({ tipo: "seg", filtro: { seg: id, grupo: null, fams: [] } });
+  const alternarFam = (id: Familia) => f && setRascunho({ tipo: "seg", filtro: { ...f, fams: f.fams.includes(id) ? f.fams.filter((x) => x !== id) : [...f.fams, id] } });
+  const resultado = f ? filtrar(FICHAS_NICHO, f).length : rascunho.tipo === "favoritas" ? api.prefs.favoritas.length : api.prefs.recentes.length;
+
+  return (
+    <Dialog open={aberto} onOpenChange={(v) => { if (!v) onFechar(); }}>
+      {/* popup central (Walter pediu popup, não painel lateral): no celular o padrão dos modais do Cria gruda no topo;
+          este fica no meio da tela, estreito e com a altura presa, porque não tem campo de texto pra o teclado cobrir */}
+      <DialogContent className="top-[50%] flex max-h-[86dvh] w-[calc(100vw-1.5rem)] max-w-md translate-y-[-50%] flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="space-y-2 border-b px-4 pb-3 pt-4 text-left">
+          <DialogTitle className="font-display text-lg">Filtros das figurinhas</DialogTitle>
+          <DialogDescription className="sr-only">Escolha o segmento, o tipo de peça e a ordem em que os segmentos aparecem.</DialogDescription>
+          <div role="tablist" aria-label="O que ajustar" className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
+            {([["filtrar", "Filtrar"], ["organizar", "Organizar"]] as const).map(([id, nome]) => (
+              <button key={id} type="button" role="tab" id={`aba-fig-${id}`} aria-selected={aba === id} aria-controls={`painel-fig-${id}`} onClick={() => setAba(id)}
+                className={cn("h-11 rounded-xl text-[0.875rem] font-bold transition-colors", aba === id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>
+                {nome}
+              </button>
+            ))}
+          </div>
+        </DialogHeader>
+
+        <div role="tabpanel" id={`painel-fig-${aba}`} aria-labelledby={`aba-fig-${aba}`} className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-3">
+          {aba === "organizar" ? (
+            <Suspense fallback={<p className="py-8 text-center text-sm text-muted-foreground">Carregando…</p>}>
+              <OrganizarSegmentos ordem={ordem} api={api} quantos={quantos} />
+            </Suspense>
+          ) : (
+            <div className="space-y-4">
+              <section aria-labelledby="fig-f-meus">
+                <h3 id="fig-f-meus" className="mb-1.5 text-[0.75rem] font-bold uppercase tracking-wide text-muted-foreground">Minhas</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {([["favoritas", "Favoritas", Heart, api.prefs.favoritas.length], ["recentes", "Recentes", Clock, api.prefs.recentes.length]] as const).map(([id, nome, Icone, n]) => (
+                    <button key={id} type="button" aria-pressed={rascunho.tipo === id} onClick={() => setRascunho({ tipo: id })}
+                      className={cn(CHIP, "w-full justify-start", rascunho.tipo === id ? LIGADO : SOLTO)}>
+                      <Icone className="h-4 w-4 shrink-0" strokeWidth={2} /> <span className="min-w-0 flex-1 truncate text-left">{nome}</span>
+                      <span className="text-[0.75rem] font-bold opacity-70">{n}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section aria-labelledby="fig-f-seg">
+                <h3 id="fig-f-seg" className="mb-1.5 text-[0.75rem] font-bold uppercase tracking-wide text-muted-foreground">Segmento</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {visiveis.map((s) => {
+                    const Icone = ICONES[s.id] ?? Sparkles, ligado = f?.seg === s.id;
+                    return (
+                      <button key={s.id} type="button" aria-pressed={ligado} onClick={() => escolherSeg(s.id)}
+                        className={cn("flex min-h-[52px] items-center gap-2.5 rounded-2xl border px-3 text-left transition-colors active:scale-[0.98]", ligado ? LIGADO : SOLTO)}>
+                        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", ligado ? "bg-background/15" : "bg-muted")}>
+                          <Icone className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[0.8125rem] font-bold leading-tight">{s.curto}</span>
+                          <span className="block text-[0.6875rem] opacity-70">{quantos(s.id)} figurinhas</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {seg?.grupos && f && (
+                <section aria-labelledby="fig-f-grupo">
+                  <h3 id="fig-f-grupo" className="mb-1.5 text-[0.75rem] font-bold uppercase tracking-wide text-muted-foreground">Dentro de {seg.curto}</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {[{ id: null as string | null, nome: "Tudo" }, ...seg.grupos].map((g) => (
+                      <button key={g.id ?? "tudo"} type="button" aria-pressed={f.grupo === g.id} onClick={() => setRascunho({ tipo: "seg", filtro: { ...f, grupo: g.id } })}
+                        className={cn(CHIP, f.grupo === g.id ? LIGADO : SOLTO)}>{g.nome}</button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {f && (
+                <section aria-labelledby="fig-f-tipo">
+                  <h3 id="fig-f-tipo" className="mb-1.5 text-[0.75rem] font-bold uppercase tracking-wide text-muted-foreground">Tipo de peça</h3>
+                  <div className="grid grid-cols-2 gap-2">
+                    {FAMILIAS.map((t) => {
+                      const ligado = f.fams.includes(t.id);
+                      return (
+                        <button key={t.id} type="button" aria-pressed={ligado} onClick={() => alternarFam(t.id)} className={cn(CHIP, "w-full justify-start", ligado ? LIGADO : SOLTO)}>
+                          <span className={cn("flex h-4 w-4 shrink-0 items-center justify-center rounded border", ligado ? "border-background" : "border-muted-foreground/50")}>
+                            {ligado && <Check className="h-3 w-3" strokeWidth={3} />}
+                          </span>
+                          <span className="truncate">{t.nome}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card px-3">
+                <input type="checkbox" checked={api.prefs.minhaCor} onChange={(e) => api.setMinhaCor(e.target.checked)} className="h-5 w-5 shrink-0 accent-[hsl(var(--primary))]" />
+                <span className="min-w-0 flex-1 text-[0.8125rem] font-bold">Pintar com a cor da minha marca
+                  <span className="block text-[0.6875rem] font-normal text-muted-foreground">Comida, bichos e placas de rua mantêm a cor natural.</span>
+                </span>
+                <span aria-hidden className="h-6 w-6 shrink-0 rounded-full border border-border" style={{ background: lerCorMarca() }} />
+              </label>
+            </div>
+          )}
+        </div>
+
+        {aba === "filtrar" ? (
+          <div className="flex gap-2 border-t px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+            <button type="button" onClick={() => setRascunho({ tipo: "seg", filtro: { seg: padrao, grupo: null, fams: [] } })}
+              className="h-11 flex-1 rounded-2xl border border-border bg-card text-[0.875rem] font-bold active:scale-[0.98]">Limpar</button>
+            <button type="button" onClick={() => { onAplicar(rascunho); onFechar(); }}
+              className="h-11 flex-[2] rounded-2xl bg-primary text-[0.875rem] font-bold text-primary-foreground active:scale-[0.98]">
+              Aplicar ({resultado})
+            </button>
+          </div>
+        ) : (
+          <div className="border-t px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+            <button type="button" onClick={onFechar} className="h-11 w-full rounded-2xl bg-primary text-[0.875rem] font-bold text-primary-foreground active:scale-[0.98]">Pronto</button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ── A gaveta ─────────────────────────────────────────────────────────────── */
+
+/** Estado da gaveta, separado pra a linha de filtros e a grade morarem em lugares diferentes da tela. */
+export function useGavetaNichos(nicho: string | null | undefined) {
+  const api = usePrefsNicho();
+  const doPerfil = useMemo(() => segmentoDoNicho(nicho, SEGMENTOS), [nicho]);
+  const ordem = useMemo(() => ordenarSegmentos(SEGMENTOS, api.prefs, doPerfil), [api.prefs, doPerfil]);
+  const visiveis = useMemo(() => segmentosVisiveis(SEGMENTOS, api.prefs, doPerfil), [api.prefs, doPerfil]);
+  const padrao = visiveis[0]!.id;
+  const [escolha, setVista] = useState<Vista | null>(null);
+  const [busca, setBusca] = useState("");
+  const [popup, setPopup] = useState(false);
+  // sem escolha, vale o primeiro da ordem da pessoa; se ela esconder o segmento aberto, volta pro primeiro
+  const vista: Vista = escolha && (escolha.tipo !== "seg" || visiveis.some((s) => s.id === escolha.filtro.seg)) ? escolha : { tipo: "seg", filtro: { seg: padrao, grupo: null, fams: [] } };
+  return { api, ordem, visiveis, padrao, vista, setVista, busca, setBusca, popup, setPopup };
+}
+export type GavetaNichos = ReturnType<typeof useGavetaNichos>;
+
+/** O nicho escrito no perfil da conta ativa (põe o segmento dele em primeiro). */
+export function useNichoDoPerfil(): string | null {
+  return useActiveProfile().profile?.niche ?? null;
+}
+
+/** A linha enxuta: busca, botão Filtros e até quatro segmentos de atalho. */
+export function FiltrosNicho({ g }: { g: GavetaNichos }) {
+  const { vista, visiveis, api } = g;
+  const seg = vista.tipo === "seg" ? acharSegmento(vista.filtro.seg) : undefined;
+  const ativos = vista.tipo === "seg" ? filtrosAtivos(vista.filtro) : 0;
+  const rotulo = vista.tipo === "favoritas" ? "Favoritas" : vista.tipo === "recentes" ? "Recentes" : seg?.curto ?? "Filtros";
+  // atalhos: os fixados; quem não fixou nada vê os quatro primeiros da ordem dela
+  const fixados = visiveis.filter((s) => api.prefs.fixos.includes(s.id));
+  const atalhos = (fixados.length ? fixados : visiveis).slice(0, 4);
+  return (
+    <div className="pt-2">
+      <div className="flex gap-2">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Buscar figurinha por nicho</span>
+          <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input type="search" value={g.busca} onChange={(e) => g.setBusca(e.target.value)} placeholder="Buscar: café, obra, treino"
+            className="h-11 w-full rounded-2xl border border-border bg-card pl-9 pr-9 text-[0.9375rem] outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-search-cancel-button]:hidden" />
+          {g.busca && (
+            <button type="button" onClick={() => g.setBusca("")} aria-label="Limpar a busca" className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted-foreground">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </label>
+        <button type="button" onClick={() => g.setPopup(true)} aria-haspopup="dialog"
+          aria-label={`Filtros. Mostrando ${rotulo}${ativos ? `, ${ativos} ${ativos === 1 ? "filtro ligado" : "filtros ligados"}` : ""}`}
+          className={cn(CHIP, "max-w-[46%]", ativos || vista.tipo !== "seg" ? LIGADO : SOLTO)}>
+          <SlidersHorizontal className="h-4 w-4 shrink-0" strokeWidth={2} />
+          <span className="truncate">{rotulo}</span>
+          {ativos > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] font-bold text-primary-foreground">{ativos}</span>}
+        </button>
+      </div>
+      {!g.busca && (
+        <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 scrollbar-none" role="group" aria-label="Segmentos de atalho">
+          {atalhos.map((s) => {
+            const ligado = vista.tipo === "seg" && vista.filtro.seg === s.id;
+            return (
+              <button key={s.id} type="button" aria-pressed={ligado} onClick={() => g.setVista({ tipo: "seg", filtro: { seg: s.id, grupo: null, fams: [] } })}
+                className={cn(CHIP, ligado ? LIGADO : SOLTO)}>{s.curto}</button>
+            );
+          })}
+        </div>
+      )}
+      <PopupFiltros aberto={g.popup} onFechar={() => g.setPopup(false)} vista={vista} onAplicar={g.setVista}
+        ordem={g.ordem} visiveis={visiveis} padrao={g.padrao} api={api} />
+    </div>
+  );
+}
+
+/** A grade: tocar numa figurinha abre o editor (texto e cor), o coração favorita. */
+export function GradeNicho({ g, onEscolher }: { g: GavetaNichos; onEscolher: (m: Modelo, minhaCor: boolean) => void }) {
+  const { vista, api } = g;
+  const prontas = useFontesFigurinhas();
+  const termo = g.busca.trim();
+  const fichas: Ficha[] = useMemo(() => {
+    if (termo) return buscar(FICHAS_NICHO, SEGMENTOS, termo).filter((x) => !api.prefs.ocultos.includes(x.seg));
+    const porIds = (ids: string[]) => ids.map((id) => FICHAS_NICHO.find((x) => x.id === id)).filter((x): x is Ficha => !!x);
+    if (vista.tipo === "favoritas") return porIds(api.prefs.favoritas);
+    if (vista.tipo === "recentes") return porIds(api.prefs.recentes);
+    return favoritasPrimeiro(filtrar(FICHAS_NICHO, vista.filtro), api.prefs.favoritas);
+  }, [termo, vista, api.prefs.favoritas, api.prefs.recentes, api.prefs.ocultos]);
+  const { modelos, carregando, erro, tentar } = useModelos(fichas.map((x) => x.id));
+  const seg = vista.tipo === "seg" ? acharSegmento(vista.filtro.seg) : undefined;
+  const titulo = termo ? `Busca: ${termo}` : vista.tipo === "favoritas" ? "Favoritas" : vista.tipo === "recentes" ? "Usadas recentemente" : seg?.nome ?? "";
+
+  return (
+    <section aria-label={titulo} className="pt-3">
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <h3 className="font-display text-[0.9375rem] font-bold">{titulo}</h3>
+        <p role="status" aria-live="polite" className="text-[0.75rem] text-muted-foreground">
+          {carregando ? "Carregando…" : `${fichas.length} ${fichas.length === 1 ? "figurinha" : "figurinhas"}`}
+        </p>
+      </div>
+      {erro ? (
+        <div className="rounded-[22px] border border-border bg-card px-4 py-6 text-center">
+          <p className="text-sm text-muted-foreground">Não deu pra baixar essas figurinhas. Confere a internet.</p>
+          <button type="button" onClick={tentar} className="mt-3 h-11 rounded-2xl bg-primary px-5 text-[0.875rem] font-bold text-primary-foreground">Tentar de novo</button>
+        </div>
+      ) : carregando ? (
+        <div aria-hidden className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[4/3] animate-pulse rounded-[20px] bg-muted" />)}
+        </div>
+      ) : fichas.length === 0 ? (
+        <p className="px-6 pt-8 text-center text-sm text-muted-foreground">
+          {termo ? "Nada com esse nome. Tenta outra palavra ou abre os Filtros."
+            : vista.tipo === "favoritas" ? "Toca no coração de uma figurinha pra ela morar aqui."
+            : vista.tipo === "recentes" ? "As figurinhas que você usar aparecem aqui."
+            : "Nenhuma figurinha com esses filtros. Abre os Filtros e toca em Limpar."}
+        </p>
+      ) : (
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {modelos.map((m) => {
+            const fav = api.prefs.favoritas.includes(m.id);
+            return (
+              <li key={m.id} className="relative">
+                <button type="button" onClick={() => onEscolher(m, api.prefs.minhaCor)} aria-label={`Usar figurinha ${m.nome}`} style={fundoFigurinha(m.id)}
+                  className="relative flex aspect-[4/3] w-full items-center justify-center rounded-[20px] p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)] transition-transform active:scale-95">
+                  <Miniatura m={m} minhaCor={api.prefs.minhaCor} prontas={prontas} />
+                </button>
+                {/* alvo de 44px com a bolinha de 28px dentro: o dedo acerta sem o coração tampar a figurinha */}
+                <button type="button" aria-pressed={fav} onClick={() => api.alternarFavorita(m.id)}
+                  aria-label={fav ? `Tirar ${m.nome} das favoritas` : `Favoritar ${m.nome}`}
+                  className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center active:scale-90">
+                  <span className={cn("flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-sm", fav ? "bg-white text-rose-500" : "bg-black/25 text-white")}>
+                    <Heart className={cn("h-4 w-4", fav && "fill-current")} strokeWidth={2.2} />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="pt-5 text-center text-[0.75rem] text-muted-foreground">Desenhadas pelo Cria. Toca numa, troca o texto e a cor, e usa.</p>
+    </section>
+  );
+}
