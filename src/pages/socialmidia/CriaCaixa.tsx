@@ -4,10 +4,12 @@ import { Plus, ChevronLeft, ChevronRight, ArrowUpRight, ArrowDownRight, Trash2, 
 import { toast } from "sonner";
 import {
   useFinRecords, useCreateFinRecord, useUpdateFinRecord, useDeleteFinRecord, useFinRecurring, useCreateFinRecurring, useGenerateRecurring, useDeleteFinByGroup,
-  useFinMonthly, useEnsureMonthly, useConfirmMonthly, useUndoMonthly, useSkipMonthly,
+  useFinMonthly, useEnsureMonthly, useConfirmMonthly, useUndoMonthly, useSkipMonthly, dueDateFor,
   type FinRecord, type FinType, type FinStatus, type FinContext, type FinRecordInput, type FinMonthly, type FinRecurring,
 } from "@/hooks/useFinance";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { useFimDasMensalidades } from "@/hooks/useContratoCaixa";
+import { fraseCurtaDoFimDaMensalidade, venceDepoisDoFim } from "@/lib/contratoVigencia";
 import { PAYMENT_METHODS, taxOfMonth, taxOfClient, regimeLabel, isPctRegime, mensalidadeAtivaNoMes, receitaDoMesPJ, billablePendingMonthlies } from "@/lib/finance";
 import { useCrmClients, useCrmContracts, type CrmClient } from "@/hooks/useCrm";
 import { useManagerProfile, useHasModule, type FinSettings } from "@/hooks/useModules";
@@ -96,6 +98,10 @@ function CaixaInner() {
   const { data: contratosCrm = [] } = useCrmContracts();
   const contratoDoCliente = (clienteId: string | null) =>
     contratosCrm.find((c) => c.crm_client_id === clienteId && c.status === "fechado" && c.caixa_vinculo === "mensalidade_cliente") ?? null;
+  /* FIM DO CONTRATO PARA A MENSALIDADE (Walter, 31/12/2026: "sim"). O banco já
+     ignora lançamento com vencimento depois do fim (migration 20261231000230);
+     aqui o Caixa nem tenta, e diz na linha quando ela para. */
+  const { data: fimMens } = useFimDasMensalidades();
   const { profile, save, isLoading: profileLoading } = useManagerProfile();
   const del = useDeleteFinRecord();
   const upd = useUpdateFinRecord();   // status editável direto na lista
@@ -190,8 +196,9 @@ function CaixaInner() {
   // mês do encerramento; a partir do mês seguinte sai da carteira e do MRR.
   const viewedMonth = `${ym.y}-${pad0(ym.m + 1)}`;
   const activeClients = useMemo(
-    () => clients.filter((c) => mensalidadeAtivaNoMes(c, viewedMonth)),
-    [clients, viewedMonth],
+    () => clients.filter((c) => mensalidadeAtivaNoMes(c, viewedMonth)
+      && !venceDepoisDoFim(dueDateFor(`${viewedMonth}-01`, c.payment_day), fimMens?.clientes[c.id])),
+    [clients, viewedMonth, fimMens],
   );
 
   // Cria as instâncias do mês (idempotente, não sobrescreve o que já foi pago/pulado).
@@ -360,6 +367,8 @@ function CaixaInner() {
     const st = new Date(t.start_date + "T00:00:00");
     if (st > monthEnd) return false;
     if (t.end_date) { const en = new Date(t.end_date + "T00:00:00"); if (en < monthStart) return false; }
+    // Ligada a contrato que já terminou: o vencimento deste mês cai depois do fim.
+    if (venceDepoisDoFim(`${ym.y}-${pad0(ym.m + 1)}-${pad0(Math.min(t.due_day, 28))}`, fimMens?.recorrentes[t.id])) return false;
     // Lançado pelo botão "Lançar do mês": o registro carrega o recurring_id.
     if (monthCtx.some((r) => r.recurring_id === t.id)) return false;
     // Lançado À MÃO: a pessoa cadastra o recorrente e registra o gasto do mês
@@ -370,6 +379,28 @@ function CaixaInner() {
     const desc = t.description.trim().toLowerCase();
     return !monthCtx.some((r) => r.type === t.type && (r.description ?? "").trim().toLowerCase() === desc);
   });
+  /* O QUE PAROU PELO FIM DO CONTRATO NESTE MÊS (Walter, 31/12/2026: "precisa
+     explicar pro usuario o que vai acontecer"). Sem isto a mensalidade só
+     sumiria da lista e a pessoa não saberia por quê. */
+  const paradasPeloContrato = useMemo(() => {
+    if (!isPj || !fimMens) return [] as { chave: string; nome: string; fim: string }[];
+    const saida: { chave: string; nome: string; fim: string }[] = [];
+    for (const c of clients) {
+      const fim = fimMens.clientes[c.id];
+      if (fim && mensalidadeAtivaNoMes(c, viewedMonth) && venceDepoisDoFim(dueDateFor(`${viewedMonth}-01`, c.payment_day), fim)) {
+        saida.push({ chave: `c-${c.id}`, nome: c.display_name?.trim() || c.name, fim });
+      }
+    }
+    for (const t of recurring) {
+      const fim = fimMens.recorrentes[t.id];
+      if (fim && t.active && (t.context ?? "pj") === ctx
+        && venceDepoisDoFim(`${viewedMonth}-${pad0(Math.min(t.due_day, 28))}`, fim)) {
+        saida.push({ chave: `r-${t.id}`, nome: t.description, fim });
+      }
+    }
+    return saida;
+  }, [isPj, fimMens, clients, recurring, viewedMonth, ctx]);
+
   const lancarRecorrentes = async () => {
     const rows: FinRecordInput[] = pendingRecurring.map((t) => ({
       context: ctx, type: t.type, description: t.description, category: t.category, subcategory: t.subcategory,
@@ -529,6 +560,24 @@ function CaixaInner() {
           <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
           <p className="text-[0.8125rem] font-body text-amber-900/80 leading-relaxed">
             Você vê só o financeiro <strong>da empresa</strong>. O <strong>Pessoal</strong> é privado do dono da conta e não aparece aqui.
+          </p>
+        </div>
+      )}
+
+      {paradasPeloContrato.length > 0 && (
+        <div className="w-full mb-5 rounded-2xl border border-border bg-card px-4 py-3">
+          <p className="text-sm font-body font-semibold text-foreground">
+            {paradasPeloContrato.length === 1 ? "Uma mensalidade não é mais lançada" : `${paradasPeloContrato.length} mensalidades não são mais lançadas`} em {MONTHS[ym.m]}: o contrato terminou.
+          </p>
+          <ul className="mt-1.5 space-y-0.5">
+            {paradasPeloContrato.map((x) => (
+              <li key={x.chave} className="text-[0.8125rem] font-body text-muted-foreground">
+                {x.nome}: {fraseCurtaDoFimDaMensalidade(x.fim)}.
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-xs font-body text-muted-foreground">
+            O que já foi lançado continua no Caixa. Pra voltar a lançar, renove o contrato em Gestão de clientes, Contratos.
           </p>
         </div>
       )}
@@ -729,7 +778,11 @@ function CaixaInner() {
                       <p className="text-sm font-body font-semibold text-foreground truncate">{nome}</p>
                       <p className="text-[0.6875rem] font-body text-muted-foreground truncate">
                         vence {venc}
-                        {(() => { const k = contratoDoCliente(m.crm_client_id); return k ? (k.end_date ? ` · contrato até ${k.end_date.split("-").reverse().join("/")}` : " · com contrato") : ""; })()}
+                        {(() => {
+                          const fim = m.crm_client_id ? fimMens?.clientes[m.crm_client_id] : null;
+                          if (fim) return ` · ${fraseCurtaDoFimDaMensalidade(fim)}`;
+                          return contratoDoCliente(m.crm_client_id) ? " · com contrato" : "";
+                        })()}
                         {m.status === "pulado" && m.skip_reason ? ` · pulado: ${m.skip_reason}` : ""}
                       </p>
                     </div>

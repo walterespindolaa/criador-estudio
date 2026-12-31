@@ -25,7 +25,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { copiarImagem, fundoFigurinha, recolorir, registrarCopia, usePessoal, useRecolorida, type Resultado } from "./figurinhasApoio";
 import { BotaoFavorita, Chips, EditorFigurinha, GradeEditaveis, LinhaCores, type FiltroEditaveis } from "./FigurinhaEditavel";
-import { FiltrosNicho, GradeNicho, useGavetaNichos, useNichoDoPerfil } from "./FigurinhasPorNicho";
+import { FiltrosNicho, GradeNicho, copiarPintada, useGavetaNichos, useNichoDoPerfil } from "./FigurinhasPorNicho";
+import type { Ficha } from "@/modules/figurinhas/nichos/catalogo";
 import { MontarStory, aquecerCamera } from "./MontarStory";
 import { COLECOES, FAMILIAS, type Modelo } from "@/modules/figurinhas/nucleo";
 import {
@@ -91,9 +92,11 @@ function useGaleria() {
     return porTema;
   }, [categoria, estilo, genero, pessoal]);
 
-  const tocar = async (fig: Figurinha) => {
+  // Walter, 31/12/2026: a figurinha pintada do nicho copia direto, igual às prontas (não abre editor: não tem texto nem cor pra trocar)
+  const tocar = async (fig: Pick<Figurinha, "id" | "nome">, pintada?: Ficha) => {
     try {
-      const r = await copiarFigurinha(fig, cor);
+      const r = pintada ? await copiarPintada(pintada) : await copiarFigurinha(fig, cor);
+      if (pintada && r !== "cancelada") nichos.api.usar(pintada.id);
       if (r === "copiada") {
         toast.success("Copiada, cola no story", { description: "No story, toca em Aa, segura na tela e escolhe Colar." });
       } else if (r === "baixada") {
@@ -191,7 +194,7 @@ function Grade({ g }: { g: Galeria }) {
   if (g.kit === "montar") return <MontarStory onFechar={() => g.setKit("prontas")} />;
   if (g.kit === "nicho") return (
     <>
-      <GradeNicho g={g.nichos} onEscolher={(m, minhaCor) => { g.setCorNicho(minhaCor); g.setModelo(m); }} />
+      <GradeNicho g={g.nichos} onEscolher={(m, minhaCor) => { g.setCorNicho(minhaCor); g.setModelo(m); }} onPintada={(f) => void g.tocar(f, f)} />
       <EditorFigurinha modelo={g.modelo} onFechar={() => g.setModelo(null)} onUsada={g.nichos.api.usar}
         inicial={g.corNicho ? { valores: {}, paletaId: "marca" } : null} />
     </>

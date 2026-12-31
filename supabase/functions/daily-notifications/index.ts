@@ -622,8 +622,22 @@ Deno.serve(async (req) => {
       atrasoPorCliente.set(r.crm_client_id, a);
     }
     const em15 = fmtBR.format(new Date(now + 15 * dayMs));
-    const renovLista = ((renovacoes.data ?? []) as { id: string; manager_id: string; name: string | null; display_name: string | null; renewal_date: string; monthly_value: number | null }[])
+    let renovLista = ((renovacoes.data ?? []) as { id: string; manager_id: string; name: string | null; display_name: string | null; renewal_date: string; monthly_value: number | null }[])
       .filter((c) => c.renewal_date === hojeBR || c.renewal_date === em15);
+    /* UM AVISO DE RENOVAÇÃO POR CONTRATO (Walter, 31/12/2026). O cliente que
+       tem contrato em vigor com data de fim já é avisado pelo robô do banco
+       (contratos_avisar_vencimento: 30, 15, 3 dias e no dia, com chave única
+       por contrato e por etapa). Este aviso aqui, pela renewal_date do
+       cliente, saía junto e a pessoa recebia dois pelo mesmo vencimento.
+       Com contrato datado, vale só o do contrato. Sem contrato datado, segue
+       este. Se a consulta falhar, mantém o aviso (melhor dois que nenhum). */
+    if (renovLista.length) {
+      const { data: comContrato } = await svc.from("crm_contracts").select("crm_client_id")
+        .eq("status", "fechado").not("end_date", "is", null).gte("end_date", hojeBR)
+        .in("crm_client_id", renovLista.map((c) => c.id));
+      const datados = new Set(((comContrato ?? []) as { crm_client_id: string | null }[]).map((c) => c.crm_client_id));
+      renovLista = renovLista.filter((c) => !datados.has(c.id));
+    }
 
     const idsClientes = [...new Set([...atrasoPorCliente.keys(), ...renovLista.map((c) => c.id)])];
     if (idsClientes.length) {

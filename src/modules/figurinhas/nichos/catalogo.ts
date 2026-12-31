@@ -13,6 +13,7 @@
 import type { Modelo } from "../nucleo/tipos";
 import type { FigNicho } from "./formatos";
 import { FICHAS } from "./fichas.gerado";
+import { PINTADAS } from "./pintadas";
 
 export interface Grupo { id: string; nome: string }
 
@@ -39,7 +40,11 @@ export const FAMILIAS: { id: Familia; nome: string }[] = [
 ];
 
 /** Ficha leve de uma figurinha. */
-export interface Ficha { id: string; nome: string; seg: string; palavras: string; fam: Familia; grupo?: string; pilula?: boolean }
+export interface Ficha {
+  id: string; nome: string; seg: string; palavras: string; fam: Familia; grupo?: string; pilula?: boolean;
+  /** figurinha pintada (imagem pronta): nome do arquivo em public/figurinhas/pintadas. Não troca de cor nem tem texto. */
+  img?: string;
+}
 
 /* A ordem daqui é a ordem padrão da tela, depois do segmento do nicho da pessoa e do Geral.
    Walter, 31/12/2026: primeira leva com poucos segmentos bem feitos em vez de dezessete mornos.
@@ -53,13 +58,18 @@ export const SEGMENTOS: Segmento[] = [
     grupos: [{ id: "restaurante", nome: "Restaurante e delivery" }, { id: "cafeteria", nome: "Cafeteria e confeitaria" }, { id: "bar", nome: "Bar e drinques" }] },
   { id: "fitness", nome: "Fitness e Academia", curto: "Fitness", paleta: "laranja", termos: ["fitness", "personal", "academia", "treino", "crossfit", "pilates", "yoga", "corrida", "musculacao", "esporte", "educacao fisica"] },
   { id: "diaadia", nome: "Dia a dia", curto: "Dia a dia", paleta: "rosa", termos: ["lifestyle", "estilo de vida", "blog", "influenc", "criador", "criadora", "rotina", "maternidade", "viagem"],
-    grupos: [{ id: "rotina", nome: "Patches do dia a dia" }, { id: "verao", nome: "Verão e praia" }] },
+    grupos: [{ id: "rotina", nome: "Patches" }, { id: "verao", nome: "Verão e praia" }] },
   { id: "brasil", nome: "Brasil", curto: "Brasil", paleta: "esmeralda", termos: ["brasil", "brasilidade", "artesanato", "turismo", "regional"],
     grupos: [{ id: "comida", nome: "Comida e bebida" }, { id: "jeito", nome: "Casa, praia e bicho" }, { id: "expressoes", nome: "Expressões" }] },
   { id: "papelaria", nome: "Papelaria", curto: "Papelaria", paleta: "rosa", termos: ["papelaria", "planner", "scrapbook", "encadern"] },
 ];
 
-export const FICHAS_NICHO: Ficha[] = FICHAS;
+/* Walter, 31/12/2026: em cada segmento as pintadas vêm primeiro (são os objetos) e depois as de texto.
+   No filtro "Tipo de peça" elas são "Objetos". */
+export const FICHAS_NICHO: Ficha[] = SEGMENTOS.flatMap((s) => [
+  ...PINTADAS.filter((x) => x.seg === s.id).map((x): Ficha => ({ id: x.id, nome: x.nome, seg: x.seg, palavras: x.palavras, fam: "objeto", img: x.arq, ...(x.grupo ? { grupo: x.grupo } : {}) })),
+  ...FICHAS.filter((f) => f.seg === s.id),
+]);
 
 export const acharSegmento = (id: string) => SEGMENTOS.find((s) => s.id === id);
 export const acharFicha = (id: string) => FICHAS_NICHO.find((f) => f.id === id);
@@ -102,9 +112,10 @@ export function carregarSegmento(id: string): Promise<Modelo[]> {
 /** Modelo já baixado nesta sessão (o montador usa pra reabrir a figurinha no editor). */
 export const modeloNichoCarregado = (id: string) => carregados.get(id);
 
-/** Baixa só os segmentos necessários pra uma lista de ids (favoritas, recentes, busca). */
+/** Baixa só os segmentos necessários pra uma lista de ids (favoritas, recentes, busca).
+    Figurinha pintada não tem desenho em código: é ignorada aqui (a tela mostra a imagem dela direto). */
 export async function carregarFigurinhas(ids: string[]): Promise<Modelo[]> {
-  const segs = [...new Set(ids.map((id) => acharFicha(id)?.seg).filter((s): s is string => !!s))];
+  const segs = [...new Set(ids.map((id) => acharFicha(id)).filter((f): f is Ficha => !!f && !f.img).map((f) => f.seg))];
   await Promise.all(segs.map(carregarSegmento));
   return ids.map((id) => carregados.get(id)).filter((m): m is Modelo => !!m);
 }

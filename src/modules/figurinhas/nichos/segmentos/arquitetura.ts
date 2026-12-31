@@ -1,16 +1,14 @@
 /* Figurinhas do segmento Arquitetura (Walter, 31/12/2026). Arte e frases próprias do Cria:
    as referências do Pinterest serviram só de régua de estilo, nada foi copiado.
    Depois de mexer aqui, rode: npx vite-node scripts/figurinhas/gerar-catalogo-nichos.ts */
-import { arquivo, aviso, balao, carregando, duplo, faixa, fig, frase, icoFrase, objeto, pilula, placa, selo, teclas, type FigNicho } from "../formatos";
+/* Walter, 31/12/2026: as peças de OBJETO desenhadas em código saíram daqui ("ta mt zoado esses...
+   assim como vc fez ta mt generico todos"). Os objetos deste segmento agora são as figurinhas
+   pintadas, cadastradas em ../pintadas.ts. Aqui ficam só as peças de texto (frase, placa, selo,
+   utilitário), em que a pessoa troca o texto e a cor. */
+import { arquivo, aviso, balao, carregando, duplo, faixa, fig, frase, icoFrase, pilula, placa, selo, teclas, type FigNicho } from "../formatos";
 import { I } from "../icones";
 
 export const figurinhas: FigNicho[] = [
-  // objetos do ofício
-  fig("arq-maquete", "Maquete", "maquete casa volumetria modelo", objeto(I.maquete)),
-  fig("arq-amostras", "Leque de amostras", "amostras cores paleta acabamento leque", objeto(I.leque, "Paleta definida")),
-  fig("arq-prancheta", "Mesa de desenho", "mesa desenho prancheta luminaria", objeto(I.mesaDesenho)),
-  fig("arq-planta", "Planta enrolada", "planta projeto blueprint rolo", objeto(I.plantaRolo, "Projeto novo")),
-  fig("arq-compasso", "Compasso", "compasso desenho tecnico", objeto(I.compassoArq)),
   // humor e orgulho da área
   fig("arq-render", "Não é pausa, é render", "render pausa humor computador", frase("preto", ["Não é pausa,", "é render"])),
   fig("arq-progresso", "Arquiteta em progresso", "progresso carregando loading estudante", carregando("Arquiteta em progresso", "carregando...", "70")),

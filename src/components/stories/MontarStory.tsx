@@ -27,7 +27,8 @@ import {
 import { COLECOES, FAMILIAS, acharModelo, paraPng, type Modelo } from "@/modules/figurinhas/nucleo";
 import { BotaoFavorita, Chips, LinhaCores, EditorFigurinha, GradeEditaveis, OpcaoLogo, useMarca, type Ajuste, type FiltroEditaveis } from "./FigurinhaEditavel";
 import { FiltrosNicho, GradeNicho, useGavetaNichos, useNichoDoPerfil } from "./FigurinhasPorNicho";
-import { carregarFigurinhas, modeloNichoCarregado } from "@/modules/figurinhas/nichos/catalogo";
+import { carregarFigurinhas, modeloNichoCarregado, type Ficha } from "@/modules/figurinhas/nichos/catalogo";
+import { urlPintada } from "@/modules/figurinhas/nichos/pintadas";
 import { recolorir, carregarImagem, copiarImagem, entregarImagem, registrarCopia, fundoFigurinha, marcarRecente, usePessoal } from "./figurinhasApoio";
 
 const STORY_W = 1080, STORY_H = 1920;
@@ -49,6 +50,8 @@ interface Item {
   /** imagem sem cor trocada (a src pode ser a recolorida) e a cor escolhida */
   base?: string;
   cor?: string | null;
+  /** figurinha pintada do nicho (Walter, 31/12/2026): imagem pronta, não troca de cor */
+  pintada?: boolean;
 }
 
 /* Walter, 27/12/2026 (revisão): trocar de aba apagava o story montado. A montagem fica
@@ -281,8 +284,8 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
   const ehNicho = !!atual?.texto && !acharModelo(atual.texto.modeloId);
   const mudar = (uid: string, p: Partial<Item>) => setItens((v) => v.map((i) => (i.uid === uid ? { ...i, ...p } : i)));
 
-  const adicionar = (src: string, razao: number, larg = 0.42, texto?: Item["texto"]) => {
-    const it: Item = { uid: novoUid(), src, razao, x: 0.5, y: 0.42 + (itens.length % 4) * 0.06, larg, rot: 0, texto };
+  const adicionar = (src: string, razao: number, larg = 0.42, texto?: Item["texto"], pintada?: boolean) => {
+    const it: Item = { uid: novoUid(), src, razao, x: 0.5, y: 0.42 + (itens.length % 4) * 0.06, larg, rot: 0, texto, ...(pintada ? { pintada } : {}) };
     setItens((v) => [...v, it]);
     setSel(it.uid);
   };
@@ -306,6 +309,20 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
       const img = await carregarImagem(urlFigurinha(id));
       adicionar(urlFigurinha(id), img.height / img.width, img.width / img.height > 2.1 ? 0.6 : 0.36);
     } finally { window.setTimeout(() => { pondo.current = false; }, 350); }
+  };
+
+  /* Figurinha pintada do nicho (Walter, 31/12/2026): entra direto no story, como as prontas, sem passar
+     pelo editor (não tem texto nem cor pra trocar). Mesma trava do toque duplo. */
+  const adicionarPintada = async (f: Ficha) => {
+    if (pondo.current || !f.img) return;
+    pondo.current = true;
+    setEscolhendo(null);
+    try {
+      const src = urlPintada(f.img), img = await carregarImagem(src);
+      adicionar(src, img.height / img.width, 0.4, undefined, true);
+      nichos.api.usar(f.id);
+    } catch { toast.error("Não deu pra abrir essa figurinha. Tenta de novo."); }
+    finally { window.setTimeout(() => { pondo.current = false; }, 350); }
   };
 
   /* Cor da figurinha selecionada (Walter, 27/12/2026: "quando selecionar e segurar a figurinha
@@ -555,7 +572,10 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
           {etapa === "editar" && atual && !arrastando && (
             <div className="absolute inset-x-3 bottom-4 flex items-center gap-2 rounded-full bg-black/45 py-1.5 pl-4 pr-1.5 backdrop-blur-md" onPointerDown={(e) => e.stopPropagation()}>
               {/* figurinha de nicho tem várias cores: pintar de uma cor só achatava o desenho numa silhueta. A cor dela troca no editor. */}
-              <div className="min-w-0 flex-1">{ehNicho
+              {/* a pintada é imagem pronta: pintar de uma cor só achatava a ilustração (Walter, 31/12/2026: não mostrar cor pra ela) */}
+              <div className="min-w-0 flex-1">{atual.pintada
+                ? <p className="text-[0.8125rem] font-semibold text-white/90">Figurinha pintada: não troca de cor.</p>
+                : ehNicho
                 ? <p className="text-[0.8125rem] font-semibold text-white/90">Pra trocar a cor, toca em Texto e cor.</p>
                 : <LinhaCores escuro valor={atual.cor ?? null} onChange={(c) => void pintar(atual, c)} />}</div>
               <button type="button" aria-label="Tirar a figurinha" onClick={() => tirar(atual.uid)}
@@ -631,7 +651,7 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
         <DialogContent className="flex flex-col gap-0 p-0 max-w-lg h-[80dvh] w-full">
           <DialogHeader className="px-4 pt-4 pb-2 text-left space-y-1 border-b">
             <DialogTitle className="font-display text-lg">{escolhendo === "nicho" ? "Figurinha do seu nicho" : escolhendo === "texto" ? "Figurinha com o seu texto" : "Figurinha pronta"}</DialogTitle>
-            <DialogDescription className="text-[0.8125rem]">{escolhendo === "prontas" ? "Toca numa e ela entra no story." : "Escolhe o modelo e escreve. Depois arrasta no story."}</DialogDescription>
+            <DialogDescription className="text-[0.8125rem]">{escolhendo === "prontas" ? "Toca numa e ela entra no story." : escolhendo === "nicho" ? "A pintada entra direto. Na de texto, você escreve antes." : "Escolhe o modelo e escreve. Depois arrasta no story."}</DialogDescription>
             {!marca.logoSrc && <OpcaoLogo marca={marca} compacta />}
             <div role="tablist" aria-label="Coleção" className="mt-2 grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1">
               {(["prontas", "texto", "nicho"] as const).map((k) => (
@@ -656,7 +676,7 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
             )}
           </DialogHeader>
           <div className="flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {escolhendo === "nicho" ? <GradeNicho g={nichos} onEscolher={(m, minhaCor) => { setCorNicho(minhaCor); setModelo(m); }} />
+            {escolhendo === "nicho" ? <GradeNicho g={nichos} onEscolher={(m, minhaCor) => { setCorNicho(minhaCor); setModelo(m); }} onPintada={(f) => void adicionarPintada(f)} />
               : escolhendo === "texto" ? <GradeEditaveis filtro={filtroTexto} onEscolher={(m) => { setCorNicho(false); setModelo(m); }} /> : (
               <>
                 {prontasVisiveis.length === 0 && (

@@ -1,7 +1,11 @@
 /* Figurinhas do segmento Dia a dia (Walter, 31/12/2026). Arte e frases próprias do Cria:
    as referências do Pinterest serviram só de régua de estilo, nada foi copiado.
    Depois de mexer aqui, rode: npx vite-node scripts/figurinhas/gerar-catalogo-nichos.ts */
-import { fig, mancha, objeto, patch, patchCoracao, tag, type FigNicho } from "../formatos";
+/* Walter, 31/12/2026: as peças de OBJETO desenhadas em código saíram daqui ("ta mt zoado esses...
+   assim como vc fez ta mt generico todos"). Os objetos deste segmento agora são as figurinhas
+   pintadas, cadastradas em ../pintadas.ts. Aqui ficam só as peças de texto (frase, placa, selo,
+   utilitário), em que a pessoa troca o texto e a cor. */
+import { fig, mancha, patch, patchCoracao, tag, type FigNicho } from "../formatos";
 import { I } from "../icones";
 
 /* Acabamento de patch bordado (pesponto na borda e fio sugerido por hachura) e, no grupo
@@ -22,9 +26,4 @@ export const figurinhas: FigNicho[] = [
   fig("dia-ferias", "Modo férias", "ferias praia guarda sol patch", patch(I.guardaSol, "Modo férias", "Ativado"), "verao"),
   fig("dia-partiu-praia", "Partiu praia", "partiu praia verao lettering", mancha("partiu", "praia"), "verao"),
   fig("dia-verao", "Verão", "verao etiqueta palavra", tag("verão", "branco"), "verao"),
-  fig("dia-laranja", "Fatia de laranja", "laranja fatia fruta citrico", objeto(I.laranjaFatia), "verao"),
-  fig("dia-melancia", "Melancia", "melancia fatia fruta verao", objeto(I.melancia), "verao"),
-  fig("dia-limao", "Limão", "limao rodela fruta citrico", objeto(I.limao), "verao"),
-  fig("dia-oculos", "Óculos de sol", "oculos sol praia verao", objeto(I.oculos), "verao"),
-  fig("dia-cafe-gelado", "Café gelado", "cafe gelado copo canudo verao", objeto(I.cafeGelado), "verao"),
 ];

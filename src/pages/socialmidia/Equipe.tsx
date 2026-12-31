@@ -536,6 +536,16 @@ function PessoasDaEquipe({ managerId = null, comoGerente = false }: { managerId?
                   );
                 })}
               </div>
+              {/* Walter, 31/12/2026 ("restringe sendo opcional"): a opção já é este
+                  botão. O banco só entrega crm_clients, e as tabelas filhas do
+                  CRM, pra dona e pra quem tem cria_gestao (policies
+                  crm_clients_team e afins, conferido em produção). A linha
+                  abaixo diz isso pra dona na hora de escolher. */}
+              <p className="mt-2 text-[0.71875rem] font-body text-muted-foreground leading-relaxed">
+                {mods.has("cria_gestao")
+                  ? <>Com <strong>Gestão de clientes (CRM)</strong> ligada, a pessoa vê e edita a ficha dos clientes (contato, valores, contratos e tarefas).</>
+                  : <>Sem <strong>Gestão de clientes (CRM)</strong>, a pessoa não vê nem edita a ficha de nenhum cliente. Ela só enxerga o nome do cliente nos posts e na agenda que você liberou.</>}
+              </p>
               {mods.has("cria_caixa") && (
                 <div className="mt-2 flex items-start gap-2 rounded-xl bg-amber-500/[0.08] border border-amber-500/25 px-3 py-2">
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-600 mt-0.5 shrink-0" />

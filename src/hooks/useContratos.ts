@@ -291,19 +291,44 @@ export function useAjustesExtras(postIds: string[], ativo = true) {
 export function useDispensarAjuste() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { id: string; motivo: string }) => {
+    mutationFn: async (v: { id: string; motivo: string; lado?: "prestador" | "agencia" }) => {
       const { error } = await sbRpc("contrato_ajuste_dispensar", { _id: v.id, _motivo: v.motivo });
+      if (error) throw error;
+      return v.lado ?? "agencia";
+    },
+    onSuccess: (lado) => {
+      invalidar(qc);
+      invalidarCacheDosCards(qc);
+      toast.success(lado === "prestador"
+        ? "Você abriu mão deste ajuste. A agência foi avisada."
+        : "Este ajuste não será cobrado. O parceiro foi avisado.");
+    },
+    onError: (e: unknown) => toast.error(mensagemHumana(e, "Não consegui tirar a cobrança deste ajuste.")),
+  });
+}
+
+// O cachê do card mudou nos dois lados (e o "a receber" do parceiro).
+function invalidarCacheDosCards(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: ["pecas-com-parceiros"] });
+  void qc.invalidateQueries({ queryKey: ["parceiro-card"] });
+  void qc.invalidateQueries({ queryKey: ["parceiro-fila"] });
+}
+
+/** Confirmar o extra que ficou aguardando (Walter, 31/12/2026): pedido de
+ *  ajuste de quem não cobra pela agência só soma ao cachê depois deste OK. */
+export function useConfirmarAjuste() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id: string }) => {
+      const { error } = await sbRpc("contrato_ajuste_confirmar", { _id: v.id });
       if (error) throw error;
     },
     onSuccess: () => {
       invalidar(qc);
-      // O cachê do card mudou nos dois lados.
-      void qc.invalidateQueries({ queryKey: ["pecas-com-parceiros"] });
-      void qc.invalidateQueries({ queryKey: ["parceiro-card"] });
-      void qc.invalidateQueries({ queryKey: ["parceiro-fila"] });
-      toast.success("Este ajuste não será cobrado. O outro lado foi avisado.");
+      invalidarCacheDosCards(qc);
+      toast.success("Ajuste extra confirmado. O cachê subiu e o parceiro foi avisado.");
     },
-    onError: (e: unknown) => toast.error(mensagemHumana(e, "Não consegui tirar a cobrança deste ajuste.")),
+    onError: (e: unknown) => toast.error(mensagemHumana(e, "Não consegui confirmar este ajuste extra.")),
   });
 }
 

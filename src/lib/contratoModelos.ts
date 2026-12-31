@@ -289,6 +289,12 @@ export function situacaoDasRodadas(revisoes: number | null | undefined, regra: R
   };
 }
 
+/** O que conta como rodada, dito igual pros dois lados onde o contador aparece
+ *  (Walter, 31/12/2026: "ok combinado"). No banco é assim desde sempre: o
+ *  contador (posts.revisoes) só sobe quando a peça volta pra "ajuste"
+ *  (carimbar_entregue_em). Subir arquivo e marcar como entregue não mexem nele. */
+export const O_QUE_CONTA_COMO_RODADA = "Rodada é cada pedido de mudança. Entregar o arquivo, inclusive o final, não conta.";
+
 /** Frase curta pro card, igual dos dois lados. */
 export function fraseDasRodadas(s: SituacaoRodadas): string {
   const preco = s.valorExtraCentavos > 0 ? reaisDoContrato(s.valorExtraCentavos) : "valor a combinar";

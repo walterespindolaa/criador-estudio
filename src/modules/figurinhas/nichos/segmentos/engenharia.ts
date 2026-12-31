@@ -1,16 +1,14 @@
 /* Figurinhas do segmento Engenharia (Walter, 31/12/2026). Arte e frases próprias do Cria:
    as referências do Pinterest serviram só de régua de estilo, nada foi copiado.
    Depois de mexer aqui, rode: npx vite-node scripts/figurinhas/gerar-catalogo-nichos.ts */
-import { aviso, balao, checklist, duplo, escudo, fig, frase, icoFrase, listrada, objeto, placa, selo, teclas, triangulo, type FigNicho } from "../formatos";
+/* Walter, 31/12/2026: as peças de OBJETO desenhadas em código saíram daqui ("ta mt zoado esses...
+   assim como vc fez ta mt generico todos"). Os objetos deste segmento agora são as figurinhas
+   pintadas, cadastradas em ../pintadas.ts. Aqui ficam só as peças de texto (frase, placa, selo,
+   utilitário), em que a pessoa troca o texto e a cor. */
+import { aviso, balao, checklist, duplo, escudo, fig, frase, icoFrase, listrada, placa, selo, teclas, triangulo, type FigNicho } from "../formatos";
 import { I } from "../icones";
 
 export const figurinhas: FigNicho[] = [
-  // objetos do ofício
-  fig("eng-capacete", "Capacete de obra", "capacete epi obra seguranca", objeto(I.capaceteObra)),
-  fig("eng-colete", "Colete refletivo", "colete refletivo epi visita", objeto(I.colete, "Dia de obra")),
-  fig("eng-cone", "Cone", "cone sinalizacao obra", objeto(I.cone)),
-  fig("eng-trena", "Trena", "trena medida medir", objeto(I.trena, "Medindo tudo")),
-  fig("eng-guindaste", "Guindaste", "guindaste grua torre construcao", objeto(I.guindaste)),
   // humor e orgulho da área
   fig("eng-planilha", "Na planilha fechou", "planilha calculo orcamento humor", frase("preto", ["Na planilha", "fechou"])),
   fig("eng-confia", "Confia, sou engenheiro", "confia engenheiro orgulho", icoFrase(I.capaceteObra, "branco", "Confia,", "sou engenheiro")),

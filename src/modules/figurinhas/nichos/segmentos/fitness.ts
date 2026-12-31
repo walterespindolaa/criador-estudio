@@ -1,16 +1,14 @@
 /* Figurinhas do segmento Fitness (Walter, 31/12/2026). Arte e frases próprias do Cria:
    as referências do Pinterest serviram só de régua de estilo, nada foi copiado.
    Depois de mexer aqui, rode: npx vite-node scripts/figurinhas/gerar-catalogo-nichos.ts */
-import { aviso, bateria, carimbo, checklist, cursiva, escudo, fig, frase, icoFrase, objeto, quadrinhos, selo, triangulo, type FigNicho } from "../formatos";
+/* Walter, 31/12/2026: as peças de OBJETO desenhadas em código saíram daqui ("ta mt zoado esses...
+   assim como vc fez ta mt generico todos"). Os objetos deste segmento agora são as figurinhas
+   pintadas, cadastradas em ../pintadas.ts. Aqui ficam só as peças de texto (frase, placa, selo,
+   utilitário), em que a pessoa troca o texto e a cor. */
+import { aviso, bateria, carimbo, checklist, cursiva, escudo, fig, frase, icoFrase, quadrinhos, selo, triangulo, type FigNicho } from "../formatos";
 import { I } from "../icones";
 
 export const figurinhas: FigNicho[] = [
-  // objetos do ofício
-  fig("fit-halter", "Halter", "halter peso musculacao", objeto(I.halter)),
-  fig("fit-kettlebell", "Kettlebell", "kettlebell peso funcional", objeto(I.kettlebell)),
-  fig("fit-coqueteleira", "Coqueteleira", "coqueteleira shake pos treino", objeto(I.coqueteleira, "Pós-treino")),
-  fig("fit-whey", "Pote de proteína", "pote proteina whey suplemento", objeto(I.whey)),
-  fig("fit-mascote", "Gato fortão", "gato fortao mascote treino humor", objeto(I.gatoForte, "Hoje tem")),
   // humor e orgulho da área
   fig("fit-bateria", "Bateria: falta proteína", "bateria energia proteina cansado humor", bateria("Bateria", "falta proteína")),
   fig("fit-so-mais-uma", "Só mais uma", "so mais uma repeticao serie humor", icoFrase(I.biceps, "preto", "Só mais", "uma")),

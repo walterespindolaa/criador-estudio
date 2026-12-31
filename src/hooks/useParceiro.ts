@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useActiveAccount } from "@/contexts/AccountContext";
 import { ritmoDaFila, useAoVivo, useSincroniaAoVivo } from "@/hooks/useSincroniaAoVivo";
 import { confirmar } from "@/components/shared/Confirm";
-import { proximoAjusteCobrado, textoDaConfirmacao } from "@/lib/contratoAjusteExtra";
+import { proximoAjusteCobrado, textoDaConfirmacao, textoDaConfirmacaoSemCobrar } from "@/lib/contratoAjusteExtra";
 import type { RegraRodadas } from "@/lib/contratoModelos";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1276,7 +1276,17 @@ export function usePedirAjuste() {
       const { data: combinado } = await sbRpc("contratos_das_pecas", { _posts: [v.postId] });
       const peca = ((combinado ?? []) as { revisoes?: number; cache?: number | null; aceito?: RegraRodadas | null }[])[0];
       const extra = peca ? proximoAjusteCobrado(peca.revisoes, peca.aceito, peca.cache) : null;
-      if (extra && !(await confirmar({ ...textoDaConfirmacao(extra), destrutivo: false }))) throw new PedidoCancelado();
+      if (extra) {
+        /* QUEM COBRA (Walter, 31/12/2026). Só a dona, ou quem tem a chave
+           "Gerenciar produção com parceiros" com editar ou total, dispara a
+           cobrança. Os outros pedem o ajuste e o extra fica aguardando a
+           confirmação: a tela diz isso ANTES, em vez de prometer um cachê que
+           não vai subir. Banco sem a migration 20261231000210 devolve erro e
+           cai no texto antigo, que é o comportamento antigo. */
+        const { data: euCobro, error: eCobro } = await sbRpc("contrato_ajuste_eu_cobro", { _post: v.postId });
+        const texto = !eCobro && euCobro === false ? textoDaConfirmacaoSemCobrar(extra) : textoDaConfirmacao(extra);
+        if (!(await confirmar({ ...texto, destrutivo: false }))) throw new PedidoCancelado();
+      }
 
       /* O COMENTÁRIO VEM PRIMEIRO (Walter, 14/09/2026).
          O gatilho `notify_parceiro_fluxo` monta o aviso de ajuste lendo o

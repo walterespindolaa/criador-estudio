@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { FAMILIAS, FICHAS_NICHO, SEGMENTOS, carregarFigurinhas, carregarSegmento, fichasDoSegmento, modeloNichoCarregado } from "./catalogo";
+import { PINTADAS, urlMiniPintada, urlPintada } from "./pintadas";
 import { PALETAS } from "../nucleo/paletas";
 import { MODELOS } from "../nucleo/modelos";
 import { FIGURINHAS } from "@/lib/figurinhas";
@@ -58,7 +59,8 @@ describe("catálogo por nicho", () => {
   it("a ficha leve está em dia com os desenhos de cada segmento (rodar o gerador se falhar)", async () => {
     for (const s of SEGMENTOS) {
       const modelos = await carregarSegmento(s.id);
-      expect(ids(modelos), s.id).toEqual(ids(fichasDoSegmento(s.id)));
+      // a pintada é imagem, não tem desenho em código: fica fora desta conferência
+      expect(ids(modelos), s.id).toEqual(ids(fichasDoSegmento(s.id).filter((f) => !f.img)));
       for (const m of modelos) {
         expect(m.nome).toBe(FICHAS_NICHO.find((f) => f.id === m.id)?.nome);
         for (const c of m.campos) expect(c.padrao.length, `${m.id}.${c.id}`).toBeLessThanOrEqual(c.max);
@@ -67,10 +69,12 @@ describe("catálogo por nicho", () => {
   });
 
   it("carrega só o que foi pedido e acha o modelo depois", async () => {
-    const [m] = await carregarFigurinhas(["bra-coxinha"]);
-    expect(m?.id).toBe("bra-coxinha");
-    expect(modeloNichoCarregado("bra-coxinha")).toBe(m);
+    const [m] = await carregarFigurinhas(["bra-bora"]);
+    expect(m?.id).toBe("bra-bora");
+    expect(modeloNichoCarregado("bra-bora")).toBe(m);
     expect(await carregarFigurinhas(["nao-existe"])).toEqual([]);
+    // pintada não tem modelo pra baixar
+    expect(await carregarFigurinhas(["pin-brasil-chope"])).toEqual([]);
   });
 
   it("nenhum texto com travessão e nenhum nome de programa registrado", async () => {
@@ -80,6 +84,46 @@ describe("catálogo por nicho", () => {
       const texto = [m.nome, ...m.campos.map((c) => c.padrao)].join(" ");
       expect(marca.test(texto), `${m.id}: ${texto}`).toBe(false);
     }
+  });
+});
+
+/* Walter, 31/12/2026: as figurinhas pintadas são os objetos de cada segmento, no lugar dos
+   objetos desenhados em código que ele reprovou. */
+describe("figurinhas pintadas", () => {
+  const PUBLICO = path.resolve(PASTA, "../../../../public");
+  it("todo objeto do catálogo é pintado (nenhum objeto desenhado em código sobrou)", () => {
+    const objetos = FICHAS_NICHO.filter((f) => f.fam === "objeto");
+    expect(objetos.length).toBe(PINTADAS.length);
+    expect(objetos.every((f) => !!f.img)).toBe(true);
+    expect(FICHAS_NICHO.filter((f) => f.img).every((f) => f.fam === "objeto")).toBe(true);
+  });
+  it("em cada segmento as pintadas vêm antes das de texto", () => {
+    for (const s of SEGMENTOS) {
+      const l = fichasDoSegmento(s.id), primeiraDeTexto = l.findIndex((f) => !f.img);
+      if (primeiraDeTexto >= 0) expect(l.slice(primeiraDeTexto).some((f) => f.img), s.id).toBe(false);
+    }
+    for (const seg of ["arquitetura", "engenharia", "gastronomia", "fitness", "diaadia", "brasil", "papelaria"]) expect(fichasDoSegmento(seg)[0]?.img, seg).toBeTruthy();
+  });
+  it("cada pintada tem o arquivo e a miniatura em public, leves e com nome sem acento", () => {
+    for (const x of PINTADAS) {
+      expect(x.arq, x.id).toMatch(/^[a-z0-9-]+$/);
+      for (const [url, teto] of [[urlPintada(x.arq), 64], [urlMiniPintada(x.arq), 18]] as const) {
+        const arq = path.join(PUBLICO, url);
+        expect(existsSync(arq), url).toBe(true);
+        expect(statSync(arq).size / 1024, url).toBeLessThan(teto);
+      }
+    }
+  });
+  it("não sobra arquivo de pintada sem ficha", () => {
+    const usados = new Set(PINTADAS.map((x) => `${x.arq}.webp`));
+    for (const pasta of ["figurinhas/pintadas", "figurinhas/pintadas/mini"]) {
+      const soltos = readdirSync(path.join(PUBLICO, pasta)).filter((a) => a.endsWith(".webp") && !usados.has(a));
+      expect(soltos, pasta).toEqual([]);
+    }
+  });
+  it("Gastronomia divide as pintadas entre restaurante, cafeteria e bar", () => {
+    const por = (g: string) => FICHAS_NICHO.filter((f) => f.seg === "gastronomia" && f.img && f.grupo === g).length;
+    expect([por("restaurante"), por("cafeteria"), por("bar")]).toEqual([16, 10, 6]);
   });
 });
 
@@ -150,7 +194,9 @@ describe("filtro da gaveta", () => {
     const objetos = filtrar(FICHAS_NICHO, { seg: "gastronomia", grupo: "bar", fams: ["objeto"] });
     expect(objetos.every((f) => f.fam === "objeto" && f.grupo === "bar")).toBe(true);
     const dois = filtrar(FICHAS_NICHO, { seg: "engenharia", grupo: null, fams: ["objeto", "placa"] });
-    expect(dois).toHaveLength(10);
+    // 16 pintadas (objetos) + 5 placas e selos
+    expect(dois).toHaveLength(21);
+    expect(dois.slice(0, 16).every((f) => !!f.img)).toBe(true);
   });
   it("conta os filtros ligados além do segmento", () => {
     expect(filtrosAtivos({ seg: "geral", grupo: null, fams: [] })).toBe(0);
@@ -174,8 +220,9 @@ describe("favoritas e recentes", () => {
     expect(comRecente(cheia, "novo")).toHaveLength(LIMITE_RECENTES);
   });
   it("limpa o que veio estragado do armazenamento (inclusive id do catálogo antigo)", () => {
-    const p = limparPrefs({ favoritas: ["bra-coxinha", "pet-pata", "bra-coxinha", 3], fixos: ["brasil", "pet"], ocultos: ["geral", 7], ordem: "x", minhaCor: "sim" }, ids(FICHAS_NICHO), ids(SEGMENTOS));
-    expect(p).toEqual({ favoritas: ["bra-coxinha"], recentes: [], fixos: ["brasil"], ordem: [], ocultos: ["geral"], minhaCor: false });
+    // "bra-coxinha" e "eng-capacete" eram objetos desenhados em código, tirados em 31/12/2026: favorito antigo some sem quebrar a tela
+    const p = limparPrefs({ favoritas: ["bra-coxinha", "pin-brasil-chope", "pet-pata", "pin-brasil-chope", 3], recentes: ["eng-capacete", "bra-bora"], fixos: ["brasil", "pet"], ocultos: ["geral", 7], ordem: "x", minhaCor: "sim" }, ids(FICHAS_NICHO), ids(SEGMENTOS));
+    expect(p).toEqual({ favoritas: ["pin-brasil-chope"], recentes: ["bra-bora"], fixos: ["brasil"], ordem: [], ocultos: ["geral"], minhaCor: false });
     expect(limparPrefs(null, [], [])).toEqual(PREFS_VAZIAS);
   });
 });
@@ -186,7 +233,9 @@ describe("busca", () => {
     expect(ids(buscar(FICHAS_NICHO, SEGMENTOS, "PROMOCAO"))).toContain("ger-promo");
   });
   it("acha pelo nome, pela palavra-chave e pelo segmento", () => {
-    expect(ids(buscar(FICHAS_NICHO, SEGMENTOS, "coxinha"))[0]).toBe("bra-coxinha");
+    expect(ids(buscar(FICHAS_NICHO, SEGMENTOS, "chope"))[0]).toBe("pin-brasil-chope");
+    expect(ids(buscar(FICHAS_NICHO, SEGMENTOS, "boteco"))).toEqual(expect.arrayContaining(["pin-brasil-chope", "pin-cafebar-chope", "pin-brasil-mesa-de-bar"]));
+    expect(ids(buscar(FICHAS_NICHO, SEGMENTOS, "capacete"))[0]).toBe("pin-engenharia-capacete");
     expect(ids(buscar(FICHAS_NICHO, SEGMENTOS, "link bio"))).toContain("ger-link-na-bio");
     expect(buscar(FICHAS_NICHO, SEGMENTOS, "papelaria", 100).length).toBeGreaterThanOrEqual(12);
   });

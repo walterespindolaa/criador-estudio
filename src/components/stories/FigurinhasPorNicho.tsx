@@ -2,12 +2,13 @@ import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { Check, Clock, DraftingCompass, Dumbbell, HardHat, Heart, Palmtree, Paperclip, Search, SlidersHorizontal, Sparkles, Sun, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { acharPaleta, renderizar, type Modelo } from "@/modules/figurinhas/nucleo";
+import { acharPaleta, paraPng, renderizar, type Modelo } from "@/modules/figurinhas/nucleo";
 import { FAMILIAS, FICHAS_NICHO, SEGMENTOS, acharSegmento, carregarFigurinhas, fichasDoSegmento, type Familia, type Ficha } from "@/modules/figurinhas/nichos/catalogo";
 import { buscar, favoritasPrimeiro, filtrar, filtrosAtivos, ordenarSegmentos, segmentoDoNicho, segmentosVisiveis, type FiltroNicho } from "@/modules/figurinhas/nichos/preferencias";
 import { usePrefsNicho, type PrefsNichoApi } from "@/hooks/usePrefsNicho";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
-import { fundoFigurinha, lerCorMarca } from "./figurinhasApoio";
+import { urlMiniPintada, urlPintada } from "@/modules/figurinhas/nichos/pintadas";
+import { carregarImagem, copiarImagem, fundoFigurinha, lerCorMarca, registrarCopia, type Resultado } from "./figurinhasApoio";
 import { useFontesFigurinhas } from "./FigurinhaEditavel";
 
 /* FIGURINHAS POR NICHO (Walter, 31/12/2026: "valide figurinhas por nicho, por exemplo
@@ -47,6 +48,26 @@ function Miniatura({ m, minhaCor, prontas }: { m: Modelo; minhaCor: boolean; pro
   }, [m, minhaCor, prontas]);
   return src ? <img src={src} alt="" className="max-h-full max-w-full object-contain select-none pointer-events-none" draggable={false} />
     : <span className="h-8 w-16 rounded bg-white/20 animate-pulse" />;
+}
+
+/* Figurinha pintada (Walter, 31/12/2026: "é assim que eu quero as de engenheiro, de cozinha e tal").
+   É imagem pronta: a gaveta mostra a miniatura leve (256 px) e só baixa quando a célula aparece. */
+function MiniaturaPintada({ arq }: { arq: string }) {
+  return <img src={urlMiniPintada(arq)} alt="" loading="lazy" decoding="async" draggable={false}
+    className="max-h-full max-w-full object-contain select-none pointer-events-none" />;
+}
+
+/** Copia a figurinha pintada como PNG transparente (a área de transferência não aceita WebP). */
+export async function copiarPintada(f: Pick<Ficha, "id" | "nome" | "img">): Promise<Resultado> {
+  const r = await copiarImagem(async () => {
+    const img = await carregarImagem(urlPintada(f.img!));
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext("2d")!.drawImage(img, 0, 0);
+    return paraPng(c);
+  }, `figurinha-${f.id}.png`, f.nome);
+  if (r !== "cancelada") registrarCopia(f.id);
+  return r;
 }
 
 /** Baixa os desenhos da lista pedida (um ou mais segmentos) e diz em que pé está. */
@@ -179,7 +200,8 @@ function PopupFiltros({ aberto, onFechar, vista, onAplicar, ordem, visiveis, pad
               <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card px-3">
                 <input type="checkbox" checked={api.prefs.minhaCor} onChange={(e) => api.setMinhaCor(e.target.checked)} className="h-5 w-5 shrink-0 accent-[hsl(var(--primary))]" />
                 <span className="min-w-0 flex-1 text-[0.8125rem] font-bold">Pintar com a cor da minha marca
-                  <span className="block text-[0.6875rem] font-normal text-muted-foreground">Comida, bichos e placas de rua mantêm a cor natural.</span>
+                  {/* Walter, 31/12/2026: a pintada é imagem pronta, então a cor da marca só vale pras de texto */}
+                  <span className="block text-[0.6875rem] font-normal text-muted-foreground">Vale só pras figurinhas de texto. As pintadas não mudam de cor.</span>
                 </span>
                 <span aria-hidden className="h-6 w-6 shrink-0 rounded-full border border-border" style={{ background: lerCorMarca() }} />
               </label>
@@ -277,8 +299,9 @@ export function FiltrosNicho({ g }: { g: GavetaNichos }) {
   );
 }
 
-/** A grade: tocar numa figurinha abre o editor (texto e cor), o coração favorita. */
-export function GradeNicho({ g, onEscolher }: { g: GavetaNichos; onEscolher: (m: Modelo, minhaCor: boolean) => void }) {
+/** A grade: tocar numa figurinha de texto abre o editor (texto e cor); tocar numa pintada usa ela
+    direto (`onPintada`: copia na galeria, entra no story no montador). O coração favorita. */
+export function GradeNicho({ g, onEscolher, onPintada }: { g: GavetaNichos; onEscolher: (m: Modelo, minhaCor: boolean) => void; onPintada: (f: Ficha) => void }) {
   const { vista, api } = g;
   const prontas = useFontesFigurinhas();
   const termo = g.busca.trim();
@@ -289,7 +312,9 @@ export function GradeNicho({ g, onEscolher }: { g: GavetaNichos; onEscolher: (m:
     if (vista.tipo === "recentes") return porIds(api.prefs.recentes);
     return favoritasPrimeiro(filtrar(FICHAS_NICHO, vista.filtro), api.prefs.favoritas);
   }, [termo, vista, api.prefs.favoritas, api.prefs.recentes, api.prefs.ocultos]);
-  const { modelos, carregando, erro, tentar } = useModelos(fichas.map((x) => x.id));
+  // só as de texto têm desenho em código pra baixar; a pintada é imagem e aparece na hora
+  const { modelos, carregando, erro, tentar } = useModelos(fichas.filter((x) => !x.img).map((x) => x.id));
+  const porId = useMemo(() => new Map(modelos.map((m) => [m.id, m])), [modelos]);
   const seg = vista.tipo === "seg" ? acharSegmento(vista.filtro.seg) : undefined;
   const titulo = termo ? `Busca: ${termo}` : vista.tipo === "favoritas" ? "Favoritas" : vista.tipo === "recentes" ? "Usadas recentemente" : seg?.nome ?? "";
 
@@ -319,17 +344,19 @@ export function GradeNicho({ g, onEscolher }: { g: GavetaNichos; onEscolher: (m:
         </p>
       ) : (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {modelos.map((m) => {
-            const fav = api.prefs.favoritas.includes(m.id);
+          {fichas.map((f) => {
+            const m = f.img ? undefined : porId.get(f.id);
+            if (!f.img && !m) return null;
+            const fav = api.prefs.favoritas.includes(f.id);
             return (
-              <li key={m.id} className="relative">
-                <button type="button" onClick={() => onEscolher(m, api.prefs.minhaCor)} aria-label={`Usar figurinha ${m.nome}`} style={fundoFigurinha(m.id)}
-                  className="relative flex aspect-[4/3] w-full items-center justify-center rounded-[20px] p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)] transition-transform active:scale-95">
-                  <Miniatura m={m} minhaCor={api.prefs.minhaCor} prontas={prontas} />
+              <li key={f.id} className="relative">
+                <button type="button" onClick={() => (m ? onEscolher(m, api.prefs.minhaCor) : onPintada(f))} aria-label={`Usar figurinha ${f.nome}`} style={fundoFigurinha(f.id)}
+                  className={cn("relative flex aspect-[4/3] w-full items-center justify-center rounded-[20px] shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)] transition-transform active:scale-95", f.img ? "p-2" : "p-3")}>
+                  {m ? <Miniatura m={m} minhaCor={api.prefs.minhaCor} prontas={prontas} /> : <MiniaturaPintada arq={f.img!} />}
                 </button>
                 {/* alvo de 44px com a bolinha de 28px dentro: o dedo acerta sem o coração tampar a figurinha */}
-                <button type="button" aria-pressed={fav} onClick={() => api.alternarFavorita(m.id)}
-                  aria-label={fav ? `Tirar ${m.nome} das favoritas` : `Favoritar ${m.nome}`}
+                <button type="button" aria-pressed={fav} onClick={() => api.alternarFavorita(f.id)}
+                  aria-label={fav ? `Tirar ${f.nome} das favoritas` : `Favoritar ${f.nome}`}
                   className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center active:scale-90">
                   <span className={cn("flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-sm", fav ? "bg-white text-rose-500" : "bg-black/25 text-white")}>
                     <Heart className={cn("h-4 w-4", fav && "fill-current")} strokeWidth={2.2} />
@@ -340,7 +367,8 @@ export function GradeNicho({ g, onEscolher }: { g: GavetaNichos; onEscolher: (m:
           })}
         </ul>
       )}
-      <p className="pt-5 text-center text-[0.75rem] text-muted-foreground">Desenhadas pelo Cria. Toca numa, troca o texto e a cor, e usa.</p>
+      {/* Walter, 31/12/2026: dizer de forma clara e curta que a pintada não recolore */}
+      <p className="pt-5 text-center text-[0.75rem] text-muted-foreground">Feitas pelo Cria. As pintadas entram como são, sem troca de cor. Nas de texto, você troca o texto e a cor.</p>
     </section>
   );
 }

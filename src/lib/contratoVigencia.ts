@@ -26,6 +26,8 @@ export type ContratoComVigencia = {
   fin_recurring_id?: string | null;
   renovado_de?: string | null;
   notes?: string | null;
+  /** Data em que o contrato foi encerrado antes da hora (status "encerrado"). */
+  ended_date?: string | null;
 };
 
 const DIA = 86_400_000;
@@ -241,6 +243,55 @@ export function planoDoCaixa(
   }
   const via = cliente ? "cliente" : "recorrente";
   return { tipo: "criar", via, valor: Number(c.monthly_value), dia: diaNoCaixa(c.due_day, via), inicio: c.start_date ?? null, fim: c.end_date ?? null };
+}
+
+/* ── Fim do contrato para a mensalidade (Walter, 31/12/2026: "sim") ──────
+   Espelho de public.crm_fim_da_mensalidade (migration 20261231000230). Mudou
+   lá, muda aqui. O banco é quem trava; isto serve pra tela explicar antes
+   ("precisa explicar pro usuario o que vai acontecer") e não tentar lançar o
+   que o banco vai ignorar. */
+
+/** Qual mensalidade: a do cliente da carteira ou uma conta recorrente. */
+export type AlvoDaMensalidade = { clienteId: string } | { recorrenteId: string };
+
+/** Até quando a mensalidade é lançada: o MAIOR fim entre os contratos ligados
+ *  a ela. A renovação herda a ligação, então o fim passa a ser o dela.
+ *  null = sem limite (nenhum contrato ligado, ou algum ligado sem data de fim). */
+export function fimDaMensalidade(contratos: ContratoComVigencia[], alvo: AlvoDaMensalidade): string | null {
+  const fins: (string | null)[] = [];
+  for (const c of contratos) {
+    const ligado = "recorrenteId" in alvo
+      ? c.caixa_vinculo === "recorrente" && c.fin_recurring_id === alvo.recorrenteId
+      : c.caixa_vinculo === "mensalidade_cliente" && c.crm_client_id === alvo.clienteId;
+    if (!ligado) continue;
+    const fim = c.status === "encerrado" ? (c.ended_date ?? c.end_date ?? null) : (c.end_date ?? null);
+    // Encerrado sem data nenhuma não diz quando parar: fica de fora da conta.
+    if (c.status === "encerrado" && !fim) continue;
+    fins.push(fim && ISO.test(fim.slice(0, 10)) ? fim.slice(0, 10) : null);
+  }
+  if (fins.length === 0 || fins.some((f) => f === null)) return null;
+  return (fins as string[]).reduce((a, b) => (a > b ? a : b));
+}
+
+/** O lançamento com este vencimento fica DEPOIS do fim? Então não é lançado. */
+export function venceDepoisDoFim(vencimento: string | null | undefined, fim: string | null | undefined): boolean {
+  if (!vencimento || !fim) return false;
+  return vencimento.slice(0, 10) > fim.slice(0, 10);
+}
+
+const dataPorExtenso = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
+
+/** A frase que explica, na tela do contrato e no Caixa. null = sem fim marcado. */
+export function fraseDoFimDaMensalidade(fim: string | null | undefined, hoje: string): string | null {
+  if (!fim || !ISO.test(fim.slice(0, 10))) return null;
+  return fim.slice(0, 10) >= hoje
+    ? `A mensalidade para de ser lançada em ${dataPorExtenso(fim)}, quando o contrato termina. Renove para continuar.`
+    : `A mensalidade parou de ser lançada em ${dataPorExtenso(fim)}, quando o contrato terminou. Renove para voltar a lançar.`;
+}
+
+/** Versão de uma linha, pra lista de mensalidades do Caixa. */
+export function fraseCurtaDoFimDaMensalidade(fim: string | null | undefined): string {
+  return fim && ISO.test(fim.slice(0, 10)) ? `para em ${dataPorExtenso(fim)}, no fim do contrato` : "";
 }
 
 /** "R$ 1.500,00, todo dia 10" */

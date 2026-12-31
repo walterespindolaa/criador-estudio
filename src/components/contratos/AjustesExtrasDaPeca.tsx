@@ -4,13 +4,21 @@
    inteira numa linha ("Incluídas: 2 rodadas. Usadas: 3. Ajuste extra: 1 x
    R$ 20,00 = R$ 20,00. Cachê: R$ 120,00.") e o registro de cada cobrança, com
    a opção de não cobrar um deles dizendo o motivo. Quem soma e quem desconta é
-   o banco (migration 20261229000910); aqui só se lê e se pede. */
+   o banco (migration 20261229000910); aqui só se lê e se pede.
+
+   Walter, 31/12/2026: abrir mão vale pros dois lados ("pode os 2"), só enquanto
+   o extra não foi pago; o prestador lê quanto está abrindo mão antes de
+   confirmar. Extra pedido por quem não cobra pela agência aparece como
+   "aguardando" e ganha o botão de confirmar pra dona ou quem gerencia a
+   produção com parceiros (migration 20261231000210). */
 import { Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { perguntar } from "@/components/shared/Confirm";
-import { useDispensarAjuste } from "@/hooks/useContratos";
-import { linhaDoAjuste, resumoNoCard, type AjusteExtra } from "@/lib/contratoAjusteExtra";
-import type { SituacaoRodadas } from "@/lib/contratoModelos";
+import { confirmar } from "@/components/shared/Confirm";
+import { useConfirmarAjuste, useDispensarAjuste } from "@/hooks/useContratos";
+import { linhaDoAjuste, podeAbrirMao, resumoNoCard, textoDeAbrirMao, type AjusteExtra } from "@/lib/contratoAjusteExtra";
+import { O_QUE_CONTA_COMO_RODADA, type SituacaoRodadas } from "@/lib/contratoModelos";
+import { brlReais } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export function AjustesExtrasDaPeca({ ajustes, rodadas, cacheReais, lado, className }: {
@@ -22,20 +30,26 @@ export function AjustesExtrasDaPeca({ ajustes, rodadas, cacheReais, lado, classN
   className?: string;
 }) {
   const dispensar = useDispensarAjuste();
+  const confirmarExtra = useConfirmarAjuste();
   if (!rodadas || ajustes.length === 0) return null;
+  const ocupado = dispensar.isPending || confirmarExtra.isPending;
 
   const naoCobrar = async (a: AjusteExtra) => {
-    const motivo = await perguntar({
-      titulo: `Não cobrar o ajuste extra ${a.numero}?`,
-      descricao: lado === "agencia"
-        ? "O valor sai do cachê desta peça e o parceiro é avisado, com o motivo. Fica registrado no card dos dois."
-        : "O valor sai do seu cachê nesta peça e a agência é avisada, com o motivo. Fica registrado no card dos dois.",
-      placeholder: "Ex.: o erro foi no briefing, combinamos de não cobrar",
-      acao: "Não cobrar este",
-    });
+    const t = textoDeAbrirMao(a, lado);
+    const motivo = await perguntar({ titulo: t.titulo, descricao: t.descricao, placeholder: t.placeholder, acao: t.acao });
     if (motivo == null) return;
-    if (motivo.trim().length < 3) { void naoCobrar(a); return; }
-    dispensar.mutate({ id: a.id, motivo: motivo.trim() });
+    // A agência sempre diz o motivo. O prestador pode abrir mão sem justificar.
+    if (t.motivoObrigatorio && motivo.trim().length < 3) { void naoCobrar(a); return; }
+    dispensar.mutate({ id: a.id, motivo: motivo.trim(), lado });
+  };
+
+  const confirmarCobranca = async (a: AjusteExtra) => {
+    if (!(await confirmar({
+      titulo: `Confirmar o ajuste extra ${a.numero}?`,
+      descricao: `${brlReais(a.valor_centavos / 100)} entram no cachê desta peça agora e o parceiro é avisado do valor. Se a peça já foi paga, o extra entra no Caixa como um pagamento à parte.`,
+      acao: "Confirmar e somar ao cachê", cancelar: "Voltar", destrutivo: false,
+    }))) return;
+    confirmarExtra.mutate({ id: a.id });
   };
 
   return (
@@ -52,17 +66,27 @@ export function AjustesExtrasDaPeca({ ajustes, rodadas, cacheReais, lado, classN
             <span className={cn("min-w-0 flex-1 basis-48 text-xs leading-snug", a.status === "dispensado" ? "text-muted-foreground" : "text-foreground")}>
               {linhaDoAjuste(a)}
             </span>
-            {a.status === "cobrado" && (
-              <Button type="button" variant="outline" size="sm" className="h-11 shrink-0 rounded-xl px-3 text-xs"
-                disabled={dispensar.isPending} onClick={() => void naoCobrar(a)}>
-                Não cobrar este
-              </Button>
+            {(a.posso_confirmar || podeAbrirMao(a)) && (
+              <span className="flex shrink-0 flex-wrap gap-2">
+                {a.posso_confirmar && lado === "agencia" && (
+                  <Button type="button" size="sm" className="h-11 rounded-xl px-3 text-xs"
+                    disabled={ocupado} onClick={() => void confirmarCobranca(a)}>
+                    Confirmar cobrança
+                  </Button>
+                )}
+                {podeAbrirMao(a) && (
+                  <Button type="button" variant="outline" size="sm" className="h-11 rounded-xl px-3 text-xs"
+                    disabled={ocupado} onClick={() => void naoCobrar(a)}>
+                    {textoDeAbrirMao(a, lado).botao}
+                  </Button>
+                )}
+              </span>
             )}
           </li>
         ))}
       </ul>
       <p className="mt-2.5 text-xs leading-snug text-muted-foreground">
-        Somado sozinho pelo contrato aceito: cada ajuste além das rodadas incluídas entra no cachê na hora do pedido.
+        Somado pelo contrato aceito: cada ajuste além das rodadas incluídas entra no cachê quando a dona da conta, ou quem gerencia a produção com parceiros, pede ou confirma. {O_QUE_CONTA_COMO_RODADA}
       </p>
     </div>
   );

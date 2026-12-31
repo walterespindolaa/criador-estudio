@@ -10,7 +10,7 @@ import { ContratoAbertoDialog } from "@/components/contratos/ContratoAbertoDialo
 import { ContratoPrestadorDialog, type ContextoDoContrato } from "@/components/contratos/ContratoPrestadorDialog";
 import { SeloStatusContrato } from "@/components/contratos/SeloStatusContrato";
 import { useContrato } from "@/hooks/useContratos";
-import { fraseDasRodadas, type SituacaoRodadas, type StatusContrato } from "@/lib/contratoModelos";
+import { fraseDasRodadas, O_QUE_CONTA_COMO_RODADA, type SituacaoRodadas, type StatusContrato } from "@/lib/contratoModelos";
 
 export type ContratoNoCartao = {
   id: string;
@@ -86,6 +86,10 @@ export function CartaoContrato({ contrato, contexto, rodadas, carregando, compac
             )}
           </p>
           <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{apoio}</p>
+          {/* Walter, 31/12/2026: onde o contador aparece, uma linha diz o que conta. */}
+          {!compacto && rodadas && vivo?.status === "aceito" && (
+            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{O_QUE_CONTA_COMO_RODADA}</p>
+          )}
         </div>
         <Button size="sm" variant={pedeResposta || !vivo ? "default" : "outline"} className="h-11 shrink-0 rounded-xl px-3" onClick={abrir}>
           {acao}<ChevronRight className="ml-0.5 h-4 w-4" />

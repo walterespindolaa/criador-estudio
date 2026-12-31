@@ -21,7 +21,10 @@ export type AjusteExtra = {
   /** Valor de posts.revisoes quando foi pedido. */
   revisao: number;
   valor_centavos: number;
-  status: "cobrado" | "dispensado";
+  /** "aguardando" = pedido por quem não pode cobrar pela agência: só entra no
+   *  cachê quando a dona, ou quem gerencia a produção com parceiros, confirmar
+   *  (Walter, 31/12/2026). */
+  status: "aguardando" | "cobrado" | "dispensado";
   criado_em: string;
   cache_antes: number | null;
   cache_depois: number | null;
@@ -30,6 +33,13 @@ export type AjusteExtra = {
   dispensado_em: string | null;
   dispensado_por_lado: "agencia" | "parceiro" | null;
   dispensa_motivo: string | null;
+  /** O extra já foi pago (junto com a peça ou no lançamento só dele). Pago não
+   *  dá mais pra abrir mão. Ausente = banco ainda sem a migration 20261231000210. */
+  pago?: boolean;
+  /** Peça já estava paga: o extra virou um lançamento à parte no Caixa. */
+  tem_lancamento_proprio?: boolean;
+  /** Quem está olhando pode confirmar este extra que aguarda. */
+  posso_confirmar?: boolean;
 };
 
 const reais = (centavos: number) => brlReais(centavos / 100);
@@ -93,6 +103,43 @@ export function aplicarPedidoDeAjuste(
 }
 
 export const cobrados = (lista: AjusteExtra[]) => lista.filter((a) => a.status === "cobrado");
+export const aguardando = (lista: AjusteExtra[]) => lista.filter((a) => a.status === "aguardando");
+
+/* ── Abrir mão, dos dois lados (Walter, 31/12/2026: "pode os 2") ────────── */
+
+/** Dá pra abrir mão deste extra? Só enquanto não foi pago e ainda vale. */
+export function podeAbrirMao(a: AjusteExtra): boolean {
+  return a.status !== "dispensado" && a.pago !== true;
+}
+
+/** O que cada lado lê ANTES de abrir mão: o efeito, com o valor. */
+export function textoDeAbrirMao(a: AjusteExtra, lado: "prestador" | "agencia"): {
+  titulo: string; descricao: string; acao: string; botao: string; motivoObrigatorio: boolean; placeholder: string;
+} {
+  const valor = reais(a.valor_centavos);
+  if (lado === "prestador") {
+    return {
+      botao: "Abrir mão deste extra",
+      titulo: `Abrir mão do ajuste extra ${a.numero}?`,
+      descricao: a.status === "aguardando"
+        ? `Você abre mão de ${valor} deste ajuste. Ele ainda aguardava a confirmação da agência, então seu cachê não muda. A agência é avisada e fica registrado no card dos dois. Não dá pra desfazer.`
+        : `Você abre mão de ${valor} deste ajuste. O valor sai do seu cachê nesta peça, que volta ao que era antes dele. A agência é avisada e fica registrado no card dos dois. Não dá pra desfazer.`,
+      acao: `Abrir mão de ${valor}`,
+      motivoObrigatorio: false,
+      placeholder: "Motivo (opcional). Ex.: foi um ajuste rápido",
+    };
+  }
+  return {
+    botao: "Não cobrar este",
+    titulo: `Não cobrar o ajuste extra ${a.numero}?`,
+    descricao: a.status === "aguardando"
+      ? `O extra de ${valor} não entra no cachê desta peça. O parceiro é avisado, com o motivo. Fica registrado no card dos dois.`
+      : `${valor} saem do cachê desta peça e o parceiro é avisado, com o motivo. Fica registrado no card dos dois.`,
+    acao: "Não cobrar este",
+    motivoObrigatorio: true,
+    placeholder: "Ex.: o erro foi no briefing, combinamos de não cobrar",
+  };
+}
 export const totalCobradoCentavos = (lista: AjusteExtra[]) => cobrados(lista).reduce((s, a) => s + a.valor_centavos, 0);
 
 /* ── As frases (o que a pessoa lê em cada momento) ──────────────────────── */
@@ -123,6 +170,18 @@ export function textoDaConfirmacao(p: ProximoAjuste): { titulo: string; descrica
   };
 }
 
+/** (b2) Quem pede o ajuste NÃO pode cobrar pela agência (Walter, 31/12/2026):
+ *  o pedido vai, mas o extra fica aguardando a confirmação. */
+export function textoDaConfirmacaoSemCobrar(p: ProximoAjuste): { titulo: string; descricao: string; acao: string; cancelar: string } {
+  return {
+    titulo: `Este é o ajuste extra ${p.numero}`,
+    descricao: `${p.incluidas === 0 ? "O contrato aceito não inclui rodada de ajuste" : `As ${rodadas(p.incluidas)} do contrato aceito já foram usadas`}. `
+      + `Seu pedido vai pro parceiro agora, mas o extra de ${reais(p.valorCentavos)} não entra no cachê sozinho: fica aguardando a confirmação da dona da conta ou de quem gerencia a produção com parceiros.`,
+    acao: "Pedir o ajuste",
+    cancelar: "Cancelar",
+  };
+}
+
 /** (d) A linha do card, igual pros dois lados. */
 export function resumoNoCard(a: { incluidas: number; usadas: number; ajustes: AjusteExtra[]; cacheReais: number | null | undefined }): string {
   const cob = cobrados(a.ajustes);
@@ -135,7 +194,10 @@ export function resumoNoCard(a: { incluidas: number; usadas: number; ajustes: Aj
       ? `Ajuste extra: ${cob.length} x ${reais(cob[0].valor_centavos)} = ${total}.`
       : `Ajuste extra: ${cob.length}, total ${total}.`);
   }
-  if (disp > 0) partes.push(`${disp} não ${disp === 1 ? "cobrado" : "cobrados"}.`);
+  const esp = aguardando(a.ajustes).length;
+  const disp2 = disp - esp;
+  if (esp > 0) partes.push(`${esp} aguardando confirmação.`);
+  if (disp2 > 0) partes.push(`${disp2} não ${disp2 === 1 ? "cobrado" : "cobrados"}.`);
   if (a.cacheReais != null) partes.push(`Cachê: ${brlReais(a.cacheReais)}.`);
   return partes.join(" ");
 }
@@ -146,8 +208,15 @@ export function linhaDoAjuste(a: AjusteExtra): string {
     const quem = a.dispensado_por_lado === "parceiro" ? "pelo parceiro" : "pela agência";
     return `Ajuste extra ${a.numero}: não cobrado ${quem} em ${ddmm(a.dispensado_em)}.${a.dispensa_motivo ? ` Motivo: ${a.dispensa_motivo}` : ""}`;
   }
-  return `Ajuste extra ${a.numero}: ${reais(a.valor_centavos)} em ${ddmm(a.criado_em)}`
-    + (a.caixa_ja_pago ? ". A peça já estava paga: a diferença fica a acertar." : "");
+  if (a.status === "aguardando") {
+    return `Ajuste extra ${a.numero}: ${reais(a.valor_centavos)} pedido em ${ddmm(a.criado_em)}. Aguardando a confirmação da agência: ainda não entrou no cachê.`;
+  }
+  const base = `Ajuste extra ${a.numero}: ${reais(a.valor_centavos)} em ${ddmm(a.criado_em)}`;
+  if (a.tem_lancamento_proprio) {
+    return `${base}. A peça já estava paga: este extra entrou no Caixa como um pagamento à parte${a.pago ? ", já pago." : ", ainda em aberto."}`;
+  }
+  if (a.caixa_ja_pago) return `${base}. A peça já estava paga: a diferença fica a acertar.`;
+  return base + (a.pago ? ". Já pago junto com a peça." : "");
 }
 
 /** (e) No extrato do prestador, ao lado da peça. Vazio quando não há extra cobrado. */

@@ -8,17 +8,23 @@
 
    A decisão do que mostrar é pura (planoDoCaixa, em src/lib/contratoVigencia);
    a gravação reaproveita os dois caminhos que o Caixa já tem
-   (src/hooks/useContratoCaixa). */
+   (src/hooks/useContratoCaixa).
+
+   Walter, 31/12/2026: a mensalidade para sozinha no fim do contrato ("sim"), e
+   a tela diz isso antes de ligar e depois de ligado, com a data. */
 import { useNavigate } from "react-router-dom";
 import { Link2, Loader2, Unlink, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { confirmar } from "@/components/shared/Confirm";
-import type { CrmClient, CrmContract } from "@/hooks/useCrm";
+import { useCrmContracts, type CrmClient, type CrmContract } from "@/hooks/useCrm";
 import { useFinRecurring } from "@/hooks/useFinance";
 import { useContratoNoCaixa } from "@/hooks/useContratoCaixa";
 import { brlReais } from "@/lib/money";
-import { diaNoCaixa, planoDoCaixa, resumoDaMensalidade, type MensalidadeExistente } from "@/lib/contratoVigencia";
+import { hojeBR } from "@/lib/date-br";
+import { diaNoCaixa, fimDaMensalidade, fraseDoFimDaMensalidade, planoDoCaixa, resumoDaMensalidade, type MensalidadeExistente } from "@/lib/contratoVigencia";
+
+const SEM_DATA_DE_FIM = "Este contrato não tem data de fim: a mensalidade segue sendo lançada até você encerrar o contrato ou marcar uma data.";
 
 const dataBR = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
 
@@ -30,7 +36,19 @@ export function ContratoNoCaixa({ contrato, cliente, aoFechar }: {
   const navigate = useNavigate();
   const { data: recorrentes = [] } = useFinRecurring();
   const gravar = useContratoNoCaixa();
+  const { data: contratos = [] } = useCrmContracts();
   if (!contrato) return null;
+
+  // Depois de ligado vale o maior fim entre os contratos da mesma mensalidade
+  // (a renovação herda a ligação). Antes de ligar, vale o fim deste contrato.
+  const hoje = hojeBR();
+  const fimLigado = contrato.caixa_vinculo === "recorrente" && contrato.fin_recurring_id
+    ? fimDaMensalidade(contratos, { recorrenteId: contrato.fin_recurring_id })
+    : contrato.caixa_vinculo === "mensalidade_cliente" && contrato.crm_client_id
+      ? fimDaMensalidade(contratos, { clienteId: contrato.crm_client_id })
+      : null;
+  const fraseLigado = fraseDoFimDaMensalidade(fimLigado, hoje) ?? SEM_DATA_DE_FIM;
+  const fraseAntes = fraseDoFimDaMensalidade(contrato.end_date, hoje) ?? SEM_DATA_DE_FIM;
 
   const nomeCliente = cliente ? (cliente.display_name?.trim() || cliente.name) : null;
   const plano = planoDoCaixa(contrato, cliente ? { id: cliente.id, name: nomeCliente ?? cliente.name, monthly_value: cliente.monthly_value, payment_day: cliente.payment_day, contract_date: cliente.contract_date } : null, recorrentes);
@@ -80,11 +98,12 @@ export function ContratoNoCaixa({ contrato, cliente, aoFechar }: {
                     ? `${plano.existente.descricao}: ${resumoDaMensalidade(plano.existente)}.`
                     : "A mensalidade que estava ligada não existe mais no Caixa. Solte a ligação pra criar outra."}
                 </p>
+                {plano.existente && <p className="mt-2 text-sm leading-snug text-foreground">{fraseLigado}</p>}
               </div>
               <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                 <Button variant="ghost" className="h-11 rounded-xl text-muted-foreground" disabled={gravar.isPending}
                   onClick={async () => {
-                    if (!(await confirmar({ titulo: "Soltar este contrato do Caixa?", descricao: "Só a ligação sai. A mensalidade continua no Caixa como está, e você pode ligar de novo depois.", acao: "Soltar", cancelar: "Voltar", destrutivo: false }))) return;
+                    if (!(await confirmar({ titulo: "Soltar este contrato do Caixa?", descricao: "Só a ligação sai. A mensalidade continua no Caixa como está e deixa de parar no fim deste contrato. Você pode ligar de novo depois.", acao: "Soltar", cancelar: "Voltar", destrutivo: false }))) return;
                     fazer({ tipo: "desligar" });
                   }}>
                   <Unlink className="mr-1.5 h-4 w-4" /> Soltar do Caixa
@@ -100,6 +119,7 @@ export function ContratoNoCaixa({ contrato, cliente, aoFechar }: {
                 {plano.existentes.length === 1 ? "Já existe uma mensalidade no Caixa pra este contrato" : "Já existem mensalidades no Caixa pra este contrato"}.
                 Não criei outra pra não entrar em dobro. Ligue o contrato à que já existe.
               </p>
+              <p className="text-sm leading-snug text-muted-foreground">Depois de ligar: {fraseAntes}</p>
               {plano.existentes.map((e) => (
                 <div key={e.origem + (e.origem === "cliente" ? e.clienteId : e.recorrenteId)} className="rounded-[22px] border border-border bg-card p-4">
                   <p className="font-display text-sm font-bold text-foreground">{e.descricao}</p>
@@ -136,9 +156,8 @@ export function ContratoNoCaixa({ contrato, cliente, aoFechar }: {
                     : `Este contrato não está ligado a um cliente da carteira. Entra no Caixa uma conta recorrente de entrada: ${resumoDaMensalidade({ valor: plano.valor, dia: plano.dia })}${plano.inicio ? `, a partir de ${dataBR(plano.inicio)}` : ""}${plano.fim ? `, até ${dataBR(plano.fim)}` : ""}.`}
                 </p>
                 <p className="mt-2 text-xs leading-snug text-muted-foreground">
-                  {plano.via === "cliente"
-                    ? "No fim do contrato a mensalidade não para sozinha: o Cria avisa antes de vencer e você decide renovar ou encerrar."
-                    : "Dia de vencimento acima de 28 entra como 28, que é o limite da conta recorrente."}
+                  {fraseAntes} O Cria avisa 30, 15 e 3 dias antes e no dia. O que já foi lançado não é apagado.
+                  {plano.via === "cliente" ? "" : " Dia de vencimento acima de 28 entra como 28, que é o limite da conta recorrente."}
                 </p>
               </div>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
