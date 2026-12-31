@@ -369,20 +369,26 @@ export default function AgendaCriacao() {
     if (id === null) return new Set();
     const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n;
   });
-  /* Etapa e Formato começam com TODOS marcados e a pessoa vai tirando
-     (Walter, 17/12/2026: "deixar selecionado todos como padrão e a pessoa vai
-     tirando conforme ela quer, mais fácil"). Por isso os dois Sets guardam o
-     que foi DESMARCADO: vazio = tudo aparece. Não persiste: é filtro de momento. */
+  /* Etapa e Formato começam mostrando TUDO. Tocar num chip passa a mostrar SÓ
+     ele; tocar em outro soma (ex.: Carrossel + Reels); o X ao lado volta ao
+     padrão. Walter, 31/12/2026: "o certo seria, quando ela clicar no formato
+     reels, aparecer somente o reels. Não é um resta 1, e sim uma seleção".
+     Substitui o "vai tirando" de 17/12/2026, que escondia o chip tocado.
+     Os dois Sets continuam guardando o que está ESCONDIDO (vazio = tudo
+     aparece), porque todo o filtro da agenda lê assim. Não persiste. */
   const [etapas, setEtapas] = useState<Set<string>>(new Set());
   const [formatos, setFormatos] = useState<Set<string>>(new Set());
-  const toggleFormato = (k: string | null) => setFormatos((prev) => {
+  const focarNoChip = (todas: string[], k: string | null) => (prev: Set<string>): Set<string> => {
     if (k === null) return new Set();
-    const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n;
-  });
-  const toggleEtapa = (k: string | null) => setEtapas((prev) => {
-    if (k === null) return new Set();
-    const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n;
-  });
+    // Nada filtrado ainda: o primeiro toque isola o chip.
+    if (prev.size === 0) return new Set(todas.filter((x) => x !== k));
+    const n = new Set(prev);
+    if (n.has(k)) n.delete(k); else n.add(k);
+    // Tirou o último selecionado: volta a mostrar tudo, nunca fica vazio.
+    return todas.every((x) => n.has(x)) ? new Set() : n;
+  };
+  const toggleFormato = (k: string | null) => setFormatos(focarNoChip(FORMATOS_FILTRO.map(([x]) => x), k));
+  const toggleEtapa = (k: string | null) => setEtapas(focarNoChip(ETAPAS_FILTRO.map(([x]) => x), k));
   // Faixa "Posts de:" (chips de cliente) minimizável, persistida. Com muitos
   // clientes ela ocupa a tela toda, então dá pra recolher.
   const [postChipsOpen, setPostChipsOpen] = useState<boolean>(() => {
@@ -1687,14 +1693,14 @@ export default function AgendaCriacao() {
             {ETAPAS_FILTRO.map(([k, label, cor]) => (
               <button key={k} type="button" onClick={() => toggleEtapa(k)}
                 className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6875rem] font-body font-semibold transition-colors",
-                  !etapas.has(k) ? "bg-card border-border text-foreground" : "bg-transparent border-dashed border-border text-muted-foreground/60 line-through opacity-60 hover:opacity-100")} aria-pressed={!etapas.has(k)}>
+                  etapas.size === 0 ? "bg-card border-border text-foreground" : !etapas.has(k) ? "bg-primary/10 border-primary text-foreground" : "bg-transparent border-border text-muted-foreground/70 hover:text-foreground")} aria-pressed={etapas.size > 0 && !etapas.has(k)}>
                 <span className="h-2 w-2 rounded-full" style={{ background: cor }} />{label}
               </button>
             ))}
             {etapas.size > 0 && (
               <>
-                <button type="button" onClick={() => toggleEtapa(null)}
-                  className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground">Marcar todos</button>
+                <button type="button" onClick={() => toggleEtapa(null)} aria-label="Limpar filtro de etapa e mostrar tudo" title="Mostrar tudo"
+                  className="shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border text-muted-foreground hover:text-foreground hover:bg-muted"><X className="h-3.5 w-3.5" /></button>
                 <span className="shrink-0 text-[0.65625rem] font-body text-muted-foreground">mostrando só posts</span>
               </>
             )}
@@ -1706,14 +1712,14 @@ export default function AgendaCriacao() {
             {FORMATOS_FILTRO.map(([k, label]) => (
               <button key={k} type="button" onClick={() => toggleFormato(k)} style={formatColorVars(k)}
                 className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6875rem] font-body font-semibold transition-colors",
-                  !formatos.has(k) ? "bg-card border-border text-foreground" : "bg-transparent border-dashed border-border text-muted-foreground/60 line-through opacity-60 hover:opacity-100")} aria-pressed={!formatos.has(k)}>
+                  formatos.size === 0 ? "bg-card border-border text-foreground" : !formatos.has(k) ? "bg-primary/10 border-primary text-foreground" : "bg-transparent border-border text-muted-foreground/70 hover:text-foreground")} aria-pressed={formatos.size > 0 && !formatos.has(k)}>
                 <span className={cn("h-2 w-2 rounded-full", FORMAT_DOT_CLASS)} />{label}
               </button>
             ))}
             {formatos.size > 0 && (
               <>
-                <button type="button" onClick={() => toggleFormato(null)}
-                  className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-foreground">Marcar todos</button>
+                <button type="button" onClick={() => toggleFormato(null)} aria-label="Limpar filtro de formato e mostrar tudo" title="Mostrar tudo"
+                  className="shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border text-muted-foreground hover:text-foreground hover:bg-muted"><X className="h-3.5 w-3.5" /></button>
                 <span className="shrink-0 text-[0.65625rem] font-body text-muted-foreground">mostrando só posts</span>
               </>
             )}
