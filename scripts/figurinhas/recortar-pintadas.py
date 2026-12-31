@@ -19,7 +19,8 @@ Uso:
 
 Pra entrar folha nova: ponha o PNG na pasta, acrescente a linha em FOLHAS com os 16 nomes de
 arquivo (sem acento) na ordem de leitura e None onde a peça fica de fora, e cadastre a peça em
-src/modules/figurinhas/nichos/pintadas.ts.
+src/modules/figurinhas/nichos/pintadas.ts. Folha que não está na pasta é pulada (com aviso), então
+dá pra rodar só com as folhas novas sem refazer as antigas.
 """
 import os
 import sys
@@ -76,7 +77,45 @@ FOLHAS = {
         "clipe-prata", "clipe-rosa", "clipe-dourado", "prendedor-preto",
         "prendedor-rosa", "clipe-jacare", "alfinete", "pregador",
         "fita-crepe", "washi-xadrez", "etiqueta-kraft", "post-it"]),
+    # Walter, 31/12/2026: segunda leva ("agora vc ta no caminho certo com as referencias").
+    "brasil-comida": ("borda", "brasil", [
+        "coxinha", "pao-de-queijo", "acai", "brigadeiro",
+        "pastel", "cafe-coado", "bolo-de-milho", "tapioca",
+        "espetinho", "feijoada", "cafe-com-leite", "cerveja",
+        "melancia", "mamao", "laranjas", "pipoca"]),
+    "rotina": ("borda", "rotina", [
+        "cafe-gelado", "matcha", "tulipas", "batom",
+        # o perfume ficou de fora: o frasco quadrado com tampa lapidada é a silhueta de um perfume famoso.
+        # o fone ficou de fora: é o desenho do fone branco com haste de uma marca de celular.
+        None, "serum", "piranha", "oculos-de-sol",
+        "ecobag", None, "planner", "notebook",
+        "vela", "sapatilhas", "camera", "laco"]),
+    # folha com dois segmentos: prefixo vazio e o nome já vem inteiro
+    "saude-direito": ("borda", "", [
+        "saude-estetoscopio", "saude-jaleco", "saude-maleta", "saude-seringa",
+        "saude-remedio", "saude-coracao", "saude-dente", "saude-escova-de-dente",
+        "direito-balanca", "direito-martelo", "direito-livros", "direito-documento",
+        "direito-assinatura", "direito-pasta", "direito-forum", "direito-placa-de-mesa"]),
+    "beleza": ("borda", "beleza", [
+        "secador", "tesoura-e-pente", "escova", "modelador",
+        "esmalte", "unhas", "lixa", "pinceis",
+        "sombras", "rimel", "mascara-facial", "rolo-de-jade",
+        "creme", "cadeira", "espelho", "borrifador"]),
+    "fitas": ("borda", "papelaria", [
+        "fita-amarela", "fita-rosa", "fita-verde-agua", "fita-preta",
+        "fita-bolinha-vermelha", "fita-bolinha-azul", "fita-listrada", "fita-floral",
+        "fita-transparente", "papel-pautado", "papel-quadriculado", "papel-kraft",
+        "lacre-de-cera", "etiqueta-branca", "coracao-de-papel", "tira-de-filme"]),
+    "verao": ("borda", "verao", [
+        "sol", "guarda-sol", "picole", "sorvete",
+        "protetor-solar", "chapeu-de-palha", "oculos-de-sol", "prancha",
+        "bola-de-praia", "concha", "coqueiro", "boia-flamingo",
+        "onda", "bolsa-de-praia", "abacaxi", "limonada"]),
 }
+
+# Folhas em que nenhuma peça tem vão de verdade (Walter, 31/12/2026). Nelas o "buraco fechado" não é
+# apagado: o miolo da fita transparente e a tampa cinza da bola de praia têm o tom do fundo e seriam furados.
+SEM_VAO = {"fitas", "verao"}
 
 
 def dilatar(m, r):
@@ -140,7 +179,7 @@ def rotular(m):
     return mapa, info
 
 
-def recortar_folha(caminho, modo):
+def recortar_folha(caminho, modo, sem_vao=False):
     """Devolve a lista das 16 peças (RGBA, tamanho da folha), na ordem de leitura."""
     rgb = np.asarray(Image.open(caminho).convert("RGB")).astype(np.int16)
     h, w, _ = rgb.shape
@@ -174,7 +213,7 @@ def recortar_folha(caminho, modo):
     # buraco fechado (o vão entre os cabos da cereja, o miolo de uma alça): fundo liso que a borda da folha
     # não alcança. Só conta se for grande e do tom do fundo.
     for rot, (area, x0, y0, x1, y1) in info.items():
-        if rot in da_borda or area < 400:
+        if sem_vao or rot in da_borda or area < 400:
             continue
         zona = mapa[y0:y1, x0:x1] == rot
         media = float(mn[y0:y1, x0:x1][zona].mean())
@@ -254,11 +293,15 @@ def main():
     os.makedirs(os.path.join(saida, "mini"), exist_ok=True)
     total = total_mini = n = 0
     for folha, (modo, prefixo, nomes) in FOLHAS.items():
-        pecas = recortar_folha(os.path.join(entrada, f"{folha}.png"), modo)
+        caminho = os.path.join(entrada, f"{folha}.png")
+        if not os.path.exists(caminho):
+            print(f"(folha {folha}.png não está na pasta: pulada)")
+            continue
+        pecas = recortar_folha(caminho, modo, folha in SEM_VAO)
         for peca, nome in zip(pecas, nomes):
             if not nome:
                 continue
-            arq = f"{prefixo}-{nome}.webp"
+            arq = f"{prefixo}-{nome}.webp" if prefixo else f"{nome}.webp"
             kb, q = salvar(redimensionar(peca, LADO), os.path.join(saida, arq), ALVO_KB)
             kbm, _ = salvar(redimensionar(peca, LADO_MINI), os.path.join(saida, "mini", arq), 14, 78)
             total += kb

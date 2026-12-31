@@ -1,29 +1,22 @@
 /* Figurinhas do segmento Dia a dia (Walter, 31/12/2026). Arte e frases próprias do Cria:
    as referências do Pinterest serviram só de régua de estilo, nada foi copiado.
    Depois de mexer aqui, rode: npx vite-node scripts/figurinhas/gerar-catalogo-nichos.ts */
-/* Walter, 31/12/2026: as peças de OBJETO desenhadas em código saíram daqui ("ta mt zoado esses...
-   assim como vc fez ta mt generico todos"). Os objetos deste segmento agora são as figurinhas
-   pintadas, cadastradas em ../pintadas.ts. Aqui ficam só as peças de texto (frase, placa, selo,
-   utilitário), em que a pessoa troca o texto e a cor. */
-import { fig, mancha, patch, patchCoracao, tag, type FigNicho } from "../formatos";
-import { I } from "../icones";
+/* Os OBJETOS deste segmento são as figurinhas pintadas (../pintadas.ts). Aqui ficam só as peças
+   de texto, em que a pessoa troca o texto e a cor.
+   Walter, 31/12/2026 (segunda leva): revisão peça a peça pra não destoar das pintadas. Saiu o que
+   era genérico, repetido ou com forma de botão; o que ficou virou coisa impressa de verdade
+   (cartaz, carimbo, selo, plaquinha, etiqueta, ingresso, folha de caderno). */
+import { cursiva, fig, lista, mancha, patchCoracao, tag, type FigNicho } from "../formatos";
 
-/* Acabamento de patch bordado (pesponto na borda e fio sugerido por hachura) e, no grupo
-   de verão, recortes de fruta e bebida no clima de colagem. */
 export const figurinhas: FigNicho[] = [
-  // patches do dia a dia
-  fig("dia-amor-proprio", "Amor próprio", "amor proprio coracao patch", patchCoracao("amor", "próprio"), "rotina"),
-  fig("dia-cafe-primeiro", "Café primeiro", "cafe primeiro manha rotina patch", patch(I.xicara, "Café primeiro", "Depois o mundo"), "rotina"),
-  fig("dia-bom-dia", "Bom dia, sol", "bom dia sol manha patch", patch(I.solSorriso, "Bom dia", "Sol na cara", "branco"), "rotina"),
-  fig("dia-flor", "Flor do dia", "flor do dia florescer patch", patch(I.flor, "Flor do dia", "Florescendo", "preto"), "rotina"),
-  fig("dia-olho-grego", "Só coisa boa", "olho grego protecao coisa boa patch", patch(I.olhoGrego, "Só coisa boa", "Protegida", "branco"), "rotina"),
-  fig("dia-arco-iris", "Depois da chuva", "arco iris depois chuva esperanca patch", patch(I.arcoiris, "Depois da chuva", "", "branco"), "rotina"),
-  fig("dia-morango", "Doce rotina", "morango doce rotina patch", patch(I.morango, "Doce rotina", "Um dia de cada vez", "branco"), "rotina"),
-  fig("dia-estrela", "Você consegue", "estrela voce consegue incentivo patch", patch(I.estrela, "Você consegue", "", "preto"), "rotina"),
-  fig("dia-sorte", "Sorte", "sorte etiqueta palavra", tag("sorte"), "rotina"),
-  fig("dia-paz", "Modo paz", "modo paz calma etiqueta", tag("modo paz", "preto"), "rotina"),
+  // rotina
+  fig("dia-bom-dia", "Bom dia", "bom dia manha rotulo", cursiva("creme", "Pra você", "bom dia"), "rotina"),
+  fig("dia-lista", "Lista de hoje", "lista hoje rotina tarefas caderno", lista("Hoje", "Skincare", "Treino", "Ler dez páginas"), "rotina"),
+  // patches bordados, pra combinar com os pintados
+  fig("dia-amor-proprio", "Amor próprio", "amor proprio coracao patch", patchCoracao("amor", "próprio"), "patches"),
+  fig("dia-sorte", "Sorte", "sorte etiqueta palavra bordada", tag("sorte"), "patches"),
+  fig("dia-paz", "Modo paz", "modo paz calma etiqueta bordada", tag("modo paz", "preto"), "patches"),
   // verão e praia
-  fig("dia-ferias", "Modo férias", "ferias praia guarda sol patch", patch(I.guardaSol, "Modo férias", "Ativado"), "verao"),
   fig("dia-partiu-praia", "Partiu praia", "partiu praia verao lettering", mancha("partiu", "praia"), "verao"),
-  fig("dia-verao", "Verão", "verao etiqueta palavra", tag("verão", "branco"), "verao"),
+  fig("dia-verao", "Verão", "verao etiqueta palavra bordada", tag("verão", "branco"), "verao"),
 ];

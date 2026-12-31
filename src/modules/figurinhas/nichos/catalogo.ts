@@ -48,8 +48,8 @@ export interface Ficha {
 
 /* A ordem daqui é a ordem padrão da tela, depois do segmento do nicho da pessoa e do Geral.
    Walter, 31/12/2026: primeira leva com poucos segmentos bem feitos em vez de dezessete mornos.
-   Os outros ofícios (saúde, odonto, nutrição, direito, beleza, moda, imóveis, pet, educação,
-   psicologia, finanças, fotografia, eventos, e um Retrô) entram na próxima leva, no mesmo molde. */
+   Segunda leva (Walter, 31/12/2026): entraram Saúde, Direito e Beleza. Os outros ofícios (moda,
+   imóveis, pet, educação, finanças, fotografia, eventos, e um Retrô) ficam pra próxima, no mesmo molde. */
 export const SEGMENTOS: Segmento[] = [
   { id: "geral", nome: "Geral", curto: "Geral", paleta: "laranja", termos: [] },
   { id: "arquitetura", nome: "Arquitetura e Interiores", curto: "Arquitetura", paleta: "azul", termos: ["arquitet", "interiores", "decoracao de interiores", "design de interiores", "paisagis", "urbanis"] },
@@ -57,8 +57,11 @@ export const SEGMENTOS: Segmento[] = [
   { id: "gastronomia", nome: "Gastronomia", curto: "Gastronomia", paleta: "laranja", termos: ["gastronomia", "restaurante", "confeitaria", "cafe", "cafeteria", "doceria", "padaria", "pizzaria", "hamburgueria", "bar", "culinaria", "comida", "food", "delivery", "bolo", "doces", "chef", "cozinha", "marmita", "acai", "sorveteria"],
     grupos: [{ id: "restaurante", nome: "Restaurante e delivery" }, { id: "cafeteria", nome: "Cafeteria e confeitaria" }, { id: "bar", nome: "Bar e drinques" }] },
   { id: "fitness", nome: "Fitness e Academia", curto: "Fitness", paleta: "laranja", termos: ["fitness", "personal", "academia", "treino", "crossfit", "pilates", "yoga", "corrida", "musculacao", "esporte", "educacao fisica"] },
+  { id: "saude", nome: "Saúde", curto: "Saúde", paleta: "esmeralda", termos: ["saude", "medic", "clinica", "odonto", "dentista", "fisioterap", "nutri", "psicolog", "enfermag", "biomedic", "harmonizacao", "dermato", "farmac", "terapeut"] },
+  { id: "direito", nome: "Direito", curto: "Direito", paleta: "vinho", termos: ["direito", "advog", "advocacia", "juridic", "previdenciar", "trabalhista"] },
+  { id: "beleza", nome: "Beleza", curto: "Beleza", paleta: "rosa", termos: ["beleza", "salao", "cabelo", "cabeleir", "manicure", "unhas", "nail", "estetica", "esteticista", "maquiagem", "maquiador", "sobrancelha", "cilios", "lash", "trancista"] },
   { id: "diaadia", nome: "Dia a dia", curto: "Dia a dia", paleta: "rosa", termos: ["lifestyle", "estilo de vida", "blog", "influenc", "criador", "criadora", "rotina", "maternidade", "viagem"],
-    grupos: [{ id: "rotina", nome: "Patches" }, { id: "verao", nome: "Verão e praia" }] },
+    grupos: [{ id: "rotina", nome: "Rotina" }, { id: "patches", nome: "Patches" }, { id: "verao", nome: "Verão e praia" }] },
   { id: "brasil", nome: "Brasil", curto: "Brasil", paleta: "esmeralda", termos: ["brasil", "brasilidade", "artesanato", "turismo", "regional"],
     grupos: [{ id: "comida", nome: "Comida e bebida" }, { id: "jeito", nome: "Casa, praia e bicho" }, { id: "expressoes", nome: "Expressões" }] },
   { id: "papelaria", nome: "Papelaria", curto: "Papelaria", paleta: "rosa", termos: ["papelaria", "planner", "scrapbook", "encadern"] },
@@ -83,6 +86,9 @@ const CARGAS: Record<string, () => Promise<{ figurinhas: FigNicho[] }>> = {
   engenharia: () => import("./segmentos/engenharia"),
   gastronomia: () => import("./segmentos/gastronomia"),
   fitness: () => import("./segmentos/fitness"),
+  saude: () => import("./segmentos/saude"),
+  direito: () => import("./segmentos/direito"),
+  beleza: () => import("./segmentos/beleza"),
   diaadia: () => import("./segmentos/diaadia"),
   brasil: () => import("./segmentos/brasil"),
   papelaria: () => import("./segmentos/papelaria"),

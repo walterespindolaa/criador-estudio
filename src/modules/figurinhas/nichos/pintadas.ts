@@ -16,7 +16,10 @@
    Quem gera os arquivos: scripts/figurinhas/recortar-pintadas.py (a partir das folhas).
    O nome do arquivo é o `arq` daqui; o teste confere se todo arquivo existe.
 
-   Ficou de fora: o tênis da folha de fitness (as listras lembram o logotipo de uma marca). */
+   Ficou de fora: o tênis da folha de fitness (as listras lembram o logotipo de uma marca).
+   Segunda leva (Walter, 31/12/2026): ficaram de fora, da folha de rotina, o perfume (frasco
+   quadrado de tampa lapidada, silhueta de um perfume famoso) e o fone com fio (desenho do fone
+   branco de uma marca de celular). O carro amarelo do Brasil fica, por decisão dele. */
 
 export interface Pintada {
   /** "pin-" + nome do arquivo: estável, é o que fica guardado em favoritas e recentes */
@@ -129,22 +132,22 @@ export const PINTADAS: Pintada[] = [
   p("fitness", "fitness-pizza", "Pizza de óculos", "pizza oculos dia do lixo descanso humor"),
 
   // Dia a dia: patches bordados
-  p("diaadia", "patch-coracao", "Coração", "coracao amor patch bordado", "rotina"),
-  p("diaadia", "patch-arco-iris", "Arco-íris", "arco iris nuvem patch bordado", "rotina"),
-  p("diaadia", "patch-margarida", "Margarida", "margarida flor sorriso patch bordado", "rotina"),
-  p("diaadia", "patch-morango", "Morango", "morango fruta patch bordado", "rotina"),
-  p("diaadia", "patch-urso", "Urso", "urso ursinho bicho patch bordado", "rotina"),
-  p("diaadia", "patch-sol", "Sol", "sol sorriso bom dia patch bordado", "rotina"),
-  p("diaadia", "patch-olho-grego", "Olho grego", "olho grego protecao patch bordado", "rotina"),
-  p("diaadia", "patch-coracao-espelhado", "Coração espelhado", "coracao espelhado globo festa patch bordado", "rotina"),
-  p("diaadia", "patch-estrela-do-mar", "Estrela-do-mar", "estrela do mar praia patch bordado", "rotina"),
-  p("diaadia", "patch-maca", "Maçã", "maca fruta mordida patch bordado", "rotina"),
-  p("diaadia", "patch-cerejas", "Cerejas", "cerejas cereja fruta patch bordado", "rotina"),
-  p("diaadia", "patch-ganso", "Ganso no skate", "ganso skate bone humor patch bordado", "rotina"),
-  p("diaadia", "patch-taca", "Taça de drinque", "taca drinque azeitona patch bordado", "rotina"),
-  p("diaadia", "patch-peixinho", "Peixinho", "peixinho peixe dourado patch bordado", "rotina"),
-  p("diaadia", "patch-flor", "Flor felpuda", "flor felpuda sorriso patch bordado", "rotina"),
-  p("diaadia", "patch-borboleta", "Borboleta", "borboleta colorida patch bordado", "rotina"),
+  p("diaadia", "patch-coracao", "Coração", "coracao amor patch bordado", "patches"),
+  p("diaadia", "patch-arco-iris", "Arco-íris", "arco iris nuvem patch bordado", "patches"),
+  p("diaadia", "patch-margarida", "Margarida", "margarida flor sorriso patch bordado", "patches"),
+  p("diaadia", "patch-morango", "Morango", "morango fruta patch bordado", "patches"),
+  p("diaadia", "patch-urso", "Urso", "urso ursinho bicho patch bordado", "patches"),
+  p("diaadia", "patch-sol", "Sol", "sol sorriso bom dia patch bordado", "patches"),
+  p("diaadia", "patch-olho-grego", "Olho grego", "olho grego protecao patch bordado", "patches"),
+  p("diaadia", "patch-coracao-espelhado", "Coração espelhado", "coracao espelhado globo festa patch bordado", "patches"),
+  p("diaadia", "patch-estrela-do-mar", "Estrela-do-mar", "estrela do mar praia patch bordado", "patches"),
+  p("diaadia", "patch-maca", "Maçã", "maca fruta mordida patch bordado", "patches"),
+  p("diaadia", "patch-cerejas", "Cerejas", "cerejas cereja fruta patch bordado", "patches"),
+  p("diaadia", "patch-ganso", "Ganso no skate", "ganso skate bone humor patch bordado", "patches"),
+  p("diaadia", "patch-taca", "Taça de drinque", "taca drinque azeitona patch bordado", "patches"),
+  p("diaadia", "patch-peixinho", "Peixinho", "peixinho peixe dourado patch bordado", "patches"),
+  p("diaadia", "patch-flor", "Flor felpuda", "flor felpuda sorriso patch bordado", "patches"),
+  p("diaadia", "patch-borboleta", "Borboleta", "borboleta colorida patch bordado", "patches"),
 
   // Brasil
   p("brasil", "brasil-chope", "Chope", "chope cerveja bar boteco copo", "comida"),
@@ -181,4 +184,113 @@ export const PINTADAS: Pintada[] = [
   p("papelaria", "papelaria-washi-xadrez", "Fita washi xadrez", "fita washi xadrez adesiva colar"),
   p("papelaria", "papelaria-etiqueta-kraft", "Etiqueta kraft", "etiqueta kraft tag preco barbante"),
   p("papelaria", "papelaria-post-it", "Bilhete adesivo", "bilhete adesivo post it recado lembrete"),
+
+  // Segunda leva (Walter, 31/12/2026). Brasil: comida de todo dia
+  p("brasil", "brasil-coxinha", "Coxinha", "coxinha salgado lanche boteco padaria", "comida"),
+  p("brasil", "brasil-pao-de-queijo", "Pão de queijo", "pao de queijo mineiro lanche cafe", "comida"),
+  p("brasil", "brasil-acai", "Açaí na tigela", "acai tigela banana granola", "comida"),
+  p("brasil", "brasil-brigadeiro", "Brigadeiro", "brigadeiro doce festa granulado", "comida"),
+  p("brasil", "brasil-pastel", "Pastel de feira", "pastel feira salgado frito", "comida"),
+  p("brasil", "brasil-cafe-coado", "Café coado", "cafe coado coador pano bule", "comida"),
+  p("brasil", "brasil-bolo-de-milho", "Bolo de milho", "bolo milho fuba fatia cafe da tarde", "comida"),
+  p("brasil", "brasil-tapioca", "Tapioca", "tapioca goma recheio nordeste", "comida"),
+  p("brasil", "brasil-espetinho", "Espetinho", "espetinho churrasco carne rua", "comida"),
+  p("brasil", "brasil-feijoada", "Feijoada", "feijoada feijao panela almoco", "comida"),
+  p("brasil", "brasil-cafe-com-leite", "Café com leite", "cafe com leite copo americano pingado media", "comida"),
+  p("brasil", "brasil-cerveja", "Garrafa de cerveja", "cerveja garrafa gelada bar", "comida"),
+  p("brasil", "brasil-melancia", "Melancia", "melancia fatia fruta verao", "comida"),
+  p("brasil", "brasil-mamao", "Mamão", "mamao papaia fruta cafe da manha", "comida"),
+  p("brasil", "brasil-laranjas", "Laranjas", "laranjas laranja fruta suco feira", "comida"),
+  p("brasil", "brasil-pipoca", "Pipoca", "pipoca saquinho cinema carrinho", "comida"),
+
+  // Dia a dia: rotina
+  p("diaadia", "rotina-cafe-gelado", "Café gelado", "cafe gelado copo canudo iced", "rotina"),
+  p("diaadia", "rotina-matcha", "Matcha", "matcha cha verde latte copo", "rotina"),
+  p("diaadia", "rotina-tulipas", "Tulipas", "tulipas flores buque flor", "rotina"),
+  p("diaadia", "rotina-batom", "Batom", "batom maquiagem boca vermelho", "rotina"),
+  p("diaadia", "rotina-serum", "Sérum", "serum skincare frasco conta gotas pele", "rotina"),
+  p("diaadia", "rotina-piranha", "Piranha de cabelo", "piranha cabelo presilha prendedor", "rotina"),
+  p("diaadia", "rotina-oculos-de-sol", "Óculos de sol", "oculos de sol escuro acessorio", "rotina"),
+  p("diaadia", "rotina-ecobag", "Ecobag", "ecobag sacola bolsa pano feira", "rotina"),
+  p("diaadia", "rotina-planner", "Planner", "planner agenda caderno organizacao", "rotina"),
+  p("diaadia", "rotina-notebook", "Notebook", "notebook computador trabalho home office", "rotina"),
+  p("diaadia", "rotina-vela", "Vela", "vela aromatica aconchego casa", "rotina"),
+  p("diaadia", "rotina-sapatilhas", "Sapatilhas", "sapatilhas sapato bale laco", "rotina"),
+  p("diaadia", "rotina-camera", "Câmera", "camera fotografia foto analogica", "rotina"),
+  p("diaadia", "rotina-laco", "Laço", "laco fita cabelo enfeite", "rotina"),
+
+  // Dia a dia: verão e praia
+  p("diaadia", "verao-sol", "Sol de óculos", "sol oculos verao calor", "verao"),
+  p("diaadia", "verao-guarda-sol", "Guarda-sol", "guarda sol praia sombra areia", "verao"),
+  p("diaadia", "verao-picole", "Picolé", "picole sorvete palito gelado", "verao"),
+  p("diaadia", "verao-sorvete", "Sorvete", "sorvete casquinha gelado bola", "verao"),
+  p("diaadia", "verao-protetor-solar", "Protetor solar", "protetor solar filtro praia pele", "verao"),
+  p("diaadia", "verao-chapeu-de-palha", "Chapéu de palha", "chapeu palha praia sol", "verao"),
+  p("diaadia", "verao-oculos-de-sol", "Óculos de sol de praia", "oculos de sol praia verao", "verao"),
+  p("diaadia", "verao-prancha", "Prancha", "prancha surfe surf mar onda", "verao"),
+  p("diaadia", "verao-bola-de-praia", "Bola de praia", "bola praia piscina colorida", "verao"),
+  p("diaadia", "verao-concha", "Concha", "concha mar praia areia", "verao"),
+  p("diaadia", "verao-coqueiro", "Coqueiro", "coqueiro palmeira praia tropical", "verao"),
+  p("diaadia", "verao-boia-flamingo", "Boia de flamingo", "boia flamingo piscina rosa", "verao"),
+  p("diaadia", "verao-onda", "Onda", "onda mar surfe agua", "verao"),
+  p("diaadia", "verao-bolsa-de-praia", "Bolsa de praia", "bolsa praia palha sacola", "verao"),
+  p("diaadia", "verao-abacaxi", "Abacaxi", "abacaxi fruta tropical verao", "verao"),
+  p("diaadia", "verao-limonada", "Limonada", "limonada suco limao jarra gelada", "verao"),
+
+  // Saúde
+  p("saude", "saude-estetoscopio", "Estetoscópio", "estetoscopio medico consulta clinica"),
+  p("saude", "saude-jaleco", "Jaleco", "jaleco branco medico uniforme"),
+  p("saude", "saude-maleta", "Maleta de primeiros socorros", "maleta primeiros socorros kit emergencia"),
+  p("saude", "saude-seringa", "Seringa", "seringa vacina injecao aplicacao"),
+  p("saude", "saude-remedio", "Frasco de remédio", "remedio frasco comprimido medicamento"),
+  p("saude", "saude-coracao", "Coração com batimento", "coracao batimento cardio saude"),
+  p("saude", "saude-dente", "Dente", "dente odonto dentista sorriso"),
+  p("saude", "saude-escova-de-dente", "Escova de dente", "escova de dente pasta higiene bucal"),
+
+  // Direito
+  p("direito", "direito-balanca", "Balança da justiça", "balanca justica direito equilibrio"),
+  p("direito", "direito-martelo", "Martelo de juiz", "martelo juiz malhete sentenca tribunal"),
+  p("direito", "direito-livros", "Livros de lei", "livros lei codigo doutrina estudo"),
+  p("direito", "direito-documento", "Documento enrolado com lacre", "documento diploma rolo lacre certidao papel"),
+  p("direito", "direito-assinatura", "Contrato com caneta", "contrato assinatura firma caneta tinteiro papel"),
+  p("direito", "direito-pasta", "Pasta de couro", "pasta couro maleta advogado executivo"),
+  p("direito", "direito-forum", "Fórum", "forum tribunal predio colunas justica"),
+  p("direito", "direito-placa-de-mesa", "Placa de mesa", "placa de mesa nome escritorio advogado"),
+
+  // Beleza
+  p("beleza", "beleza-secador", "Secador", "secador cabelo escova salao"),
+  p("beleza", "beleza-tesoura-e-pente", "Tesoura e pente", "tesoura pente corte cabelo cabeleireiro"),
+  p("beleza", "beleza-escova", "Escova de cabelo", "escova cabelo pentear salao"),
+  p("beleza", "beleza-modelador", "Modelador de cachos", "modelador cachos babyliss ondas cabelo"),
+  p("beleza", "beleza-esmalte", "Esmalte", "esmalte unha manicure vidrinho"),
+  p("beleza", "beleza-unhas", "Unhas feitas", "unhas feitas mao manicure esmaltada"),
+  p("beleza", "beleza-lixa", "Lixa de unha", "lixa unha manicure"),
+  p("beleza", "beleza-pinceis", "Pincéis de maquiagem", "pinceis maquiagem make pincel"),
+  p("beleza", "beleza-sombras", "Paleta de sombras", "paleta sombras maquiagem make olhos"),
+  p("beleza", "beleza-rimel", "Rímel", "rimel mascara cilios maquiagem"),
+  p("beleza", "beleza-mascara-facial", "Máscara facial", "mascara facial skincare pele limpeza"),
+  p("beleza", "beleza-rolo-de-jade", "Rolo de jade", "rolo jade massagem facial skincare"),
+  p("beleza", "beleza-creme", "Pote de creme", "creme pote hidratante skincare"),
+  p("beleza", "beleza-cadeira", "Cadeira de salão", "cadeira salao cabeleireiro barbearia"),
+  p("beleza", "beleza-espelho", "Espelho de camarim", "espelho camarim luzes maquiagem"),
+  p("beleza", "beleza-borrifador", "Borrifador", "borrifador spray agua cabelo salao"),
+
+  // Papelaria: fitas e papéis pra prender e escrever por cima
+  p("papelaria", "papelaria-fita-amarela", "Fita amarela", "fita adesiva washi amarela colar"),
+  p("papelaria", "papelaria-fita-rosa", "Fita rosa", "fita adesiva washi rosa colar"),
+  p("papelaria", "papelaria-fita-verde-agua", "Fita verde-água", "fita adesiva washi verde agua colar"),
+  p("papelaria", "papelaria-fita-preta", "Fita preta", "fita adesiva isolante preta colar"),
+  p("papelaria", "papelaria-fita-bolinha-vermelha", "Fita de bolinha vermelha", "fita adesiva washi bolinha poa vermelha"),
+  p("papelaria", "papelaria-fita-bolinha-azul", "Fita de bolinha azul", "fita adesiva washi bolinha poa azul"),
+  p("papelaria", "papelaria-fita-listrada", "Fita listrada", "fita adesiva washi listrada vermelha"),
+  p("papelaria", "papelaria-fita-floral", "Fita floral", "fita adesiva washi floral flores"),
+  p("papelaria", "papelaria-fita-transparente", "Fita transparente", "fita adesiva transparente durex colar"),
+  p("papelaria", "papelaria-papel-pautado", "Papel pautado rasgado", "papel pautado caderno rasgado folha"),
+  p("papelaria", "papelaria-papel-quadriculado", "Papel quadriculado rasgado", "papel quadriculado rasgado folha"),
+  p("papelaria", "papelaria-papel-kraft", "Papel kraft rasgado", "papel kraft pardo rasgado"),
+  p("papelaria", "papelaria-lacre-de-cera", "Lacre de cera", "lacre cera selo carta vermelho"),
+  p("papelaria", "papelaria-etiqueta-branca", "Etiqueta branca", "etiqueta branca tag barbante preco"),
+  p("papelaria", "papelaria-coracao-de-papel", "Coração de papel", "coracao papel recorte vermelho amor"),
+  p("papelaria", "papelaria-tira-de-filme", "Tira de filme", "tira filme negativo fotografia analogico"),
 ];
+

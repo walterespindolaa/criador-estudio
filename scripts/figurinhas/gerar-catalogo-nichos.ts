@@ -9,7 +9,7 @@ import path from "node:path";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PASTA = path.join(RAIZ, "src/modules/figurinhas/nichos");
-const ORDEM = ["geral", "arquitetura", "engenharia", "gastronomia", "fitness", "diaadia", "brasil", "papelaria"];
+const ORDEM = ["geral", "arquitetura", "engenharia", "gastronomia", "fitness", "saude", "direito", "beleza", "diaadia", "brasil", "papelaria"];
 
 const linhas: string[] = [];
 for (const seg of ORDEM) {

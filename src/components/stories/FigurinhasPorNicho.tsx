@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import { Check, Clock, DraftingCompass, Dumbbell, HardHat, Heart, Palmtree, Paperclip, Search, SlidersHorizontal, Sparkles, Sun, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
+import { Check, Clock, DraftingCompass, Dumbbell, HardHat, Heart, Palmtree, Paperclip, Scale, Scissors, Search, SlidersHorizontal, Sparkles, Stethoscope, Sun, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { acharPaleta, paraPng, renderizar, type Modelo } from "@/modules/figurinhas/nucleo";
@@ -25,7 +25,7 @@ const OrganizarSegmentos = lazy(() => import("./OrganizarSegmentos"));
 
 const ICONES: Record<string, LucideIcon> = {
   geral: Sparkles, arquitetura: DraftingCompass, engenharia: HardHat, gastronomia: UtensilsCrossed,
-  fitness: Dumbbell, diaadia: Sun, brasil: Palmtree, papelaria: Paperclip,
+  fitness: Dumbbell, saude: Stethoscope, direito: Scale, beleza: Scissors, diaadia: Sun, brasil: Palmtree, papelaria: Paperclip,
 };
 const QUANTOS = new Map(SEGMENTOS.map((s) => [s.id, fichasDoSegmento(s.id).length]));
 const quantos = (seg: string) => QUANTOS.get(seg) ?? 0;
