@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarClock, Check, Copy, ExternalLink, FileImage, Loader2, Pencil, Play, RotateCcw, Send } from "lucide-react";
+import { AlertTriangle, CalendarClock, Check, ChevronDown, Copy, ExternalLink, FileImage, FolderOpen, Link2, Loader2, Pencil, Play, RotateCcw, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LogoRede } from "@/components/shared/LogoRede";
 import { PublicarNoInstagram } from "@/components/shared/PublicarNoInstagram";
@@ -16,10 +17,12 @@ import { BaixarMidiasDoPost } from "@/components/kanban/BaixarMidiasDoPost";
 import { copiarTexto } from "@/lib/copiarECompartilhar";
 import { useConexaoDoPost, usePublicacaoDoPost } from "@/hooks/usePublicarInstagram";
 import { useCriaPostMedia, type CriaMedia } from "@/hooks/useCriaPostMedia";
-import { useExternalPostCovers, type ExternalPostWithClient } from "@/hooks/useCriaPost";
+import { useExternalPostCovers, useUpdateExternalPost, type ExternalPostWithClient } from "@/hooks/useCriaPost";
 import { useAgendarEmLote, useConexoesIgDosPosts, type ResultadoDoLote } from "@/hooks/usePublicacaoAgenda";
-import { getThumbnailUrl, isVideoMedia, miniaturaLeve } from "@/lib/driveMedia";
+import { getThumbnailUrl, isDriveUrl, isVideoMedia, miniaturaLeve } from "@/lib/driveMedia";
 import { formatColorVars, FORMAT_CHIP_SOFT_CLASS } from "@/lib/format-colors";
+import { parseRefLinks, refLinkHref } from "@/lib/refLinks";
+import { contarLegenda, decidirSaida, ESPERA_GRAVAR_MS, ETAPAS_DA_AGENDA, oQueFaltaGravar, tituloPraGravar } from "@/lib/edicaoAgenda";
 import {
   acoesDoPost, elegivelProLote, NOME_DESTINO, quandoSai, redesDoFormato, REDES_DESTINO,
   type RedeDestino, type SeloDoCard, type TomDoSelo,
@@ -39,6 +42,13 @@ import {
    (PublicarNoInstagram, com a conferência final) e as outras redes usam o
    MESMO painel de lá (PublicarNaRede). O que este arquivo acrescenta é a
    prévia, a escolha do destino, a data na mão e o conserto quando algo impede.
+
+   UM POPUP SÓ (Walter, 31/12/2026): "tanto no da agência quanto no da social
+   media, ela clica num post e os dois estão vindo diferente, um dá para editar
+   legenda, o outro não. Precisa caminhar tudo na mesma direção." Este popup
+   passou a abrir pra QUALQUER post, em qualquer etapa, na Agenda e no
+   calendário do Cria Post, e também edita: título no lugar, etapa no seletor e
+   legenda num campo que grava sozinho. Os popups antigos "Editar post" saíram.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const TOM: Record<TomDoSelo, string> = {
@@ -115,18 +125,15 @@ export type ClienteDaAgenda = { name: string; crm_client_id: string | null; inst
 
 type PostsUpdate = { from: (t: string) => { update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: Error | null }> } } };
 
-export function PublicarPelaAgenda({ post, cliente, onClose, onEditar, onAbrirCliente, onAbrirInstagramDoCliente, onPedirAprovacao, pedindo, soVer }: {
+const ROTULO = "text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground";
+
+export function PublicarPelaAgenda({ post, cliente, onClose, onAbrirCliente: abrirCliente, onAbrirInstagramDoCliente: abrirInstagramDoCliente, soVer }: {
   post: ExternalPostWithClient | null;
   cliente: ClienteDaAgenda | null;
   onClose: () => void;
-  /** Abre o popup de edição (título, legenda, status). */
-  onEditar: () => void;
   onAbrirCliente: () => void;
   onAbrirInstagramDoCliente: () => void;
-  /** Manda o post pro cliente aprovar (mesmo caminho do seletor de status). */
-  onPedirAprovacao: () => void;
-  pedindo?: boolean;
-  /** Equipe com acesso só de ver na Agenda: enxerga, não age. */
+  /** Equipe com acesso só de ver: enxerga, não edita nem publica. */
   soVer?: boolean;
 }) {
   const open = !!post;
@@ -153,6 +160,27 @@ export function PublicarPelaAgenda({ post, cliente, onClose, onEditar, onAbrirCl
   const [gravando, setGravando] = useState(false);
   const pendente = useRef<Promise<void>>(Promise.resolve());
 
+  /* EDIÇÃO NO LUGAR (Walter, 31/12/2026). Título, legenda e etapa gravam pela
+     MESMA mutação que o popup antigo usava (useUpdateExternalPost), então o
+     kanban do cliente, a agenda e o calendário atualizam juntos.
+     `salvo` é o que já está no banco; `tela` é o que ela digitou. O que difere
+     grava sozinho depois de uma pausa curta, ao sair do campo, ao fechar e
+     antes de publicar (antesDeAgir), pra publicar usar a legenda nova. */
+  const atualizar = useUpdateExternalPost();
+  const [titulo, setTitulo] = useState("");
+  const [rascunhoTitulo, setRascunhoTitulo] = useState<string | null>(null);
+  const [legenda, setLegenda] = useState("");
+  const [textoEst, setTextoEst] = useState<"parado" | "salvando" | "salvo" | "erro">("parado");
+  const [etapaOtimista, setEtapaOtimista] = useState<string | null>(null);
+  const [pedindo, setPedindo] = useState(false);
+  const salvo = useRef<{ title: string | null; caption: string | null }>({ title: null, caption: null });
+  const tela = useRef({ title: "", caption: "" });
+  const idAberto = useRef<string | null>(null);
+  const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendenteTexto = useRef<Promise<void>>(Promise.resolve());
+  const avisouFalha = useRef(false);
+  const campoLegenda = useRef<HTMLTextAreaElement>(null);
+
   // Semeia a cada post que abre (não carrega data nem destino do anterior).
   useEffect(() => {
     if (!post) return;
@@ -161,8 +189,65 @@ export function PublicarPelaAgenda({ post, cliente, onClose, onEditar, onAbrirCl
     const p = (post.platform ?? "").toLowerCase() as RedeDestino;
     setRede(REDES_DESTINO.includes(p) ? p : "instagram");
     setLegendaInteira(false); setConvite(false);
+    // Trocou de post com texto ainda na espera: grava o do anterior antes de semear o novo.
+    if (espera.current) { clearTimeout(espera.current); espera.current = null; }
+    const sobra = idAberto.current && idAberto.current !== post.id && !soVer ? oQueFaltaGravar(salvo.current, tela.current) : null;
+    if (sobra && idAberto.current) atualizar.mutate({ id: idAberto.current, patch: sobra });
+    idAberto.current = post.id;
+    salvo.current = { title: post.title ?? null, caption: post.caption ?? null };
+    tela.current = { title: post.title ?? "", caption: post.caption ?? "" };
+    setTitulo(post.title ?? ""); setRascunhoTitulo(null); setLegenda(post.caption ?? "");
+    setTextoEst("parado"); setEtapaOtimista(null); setPedindo(false); avisouFalha.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post?.id]);
+
+  // O campo da legenda cresce com o texto; o teto (max-h) vem do CSS e rola por dentro.
+  useLayoutEffect(() => {
+    const el = campoLegenda.current;
+    if (!el) return;
+    el.style.height = "auto";
+    if (el.scrollHeight) el.style.height = `${el.scrollHeight + 2}px`;
+  }, [legenda, post?.id, soVer]);
+
+  // A etapa otimista sai de cena quando o banco confirma (ou quando o cliente muda a etapa pelo portal).
+  const etapaDoBanco = est?.approval_status ?? post?.approval_status ?? null;
+  useEffect(() => { if (etapaOtimista && etapaDoBanco === etapaOtimista) setEtapaOtimista(null); }, [etapaDoBanco, etapaOtimista]);
+
+  // Os painéis de publicar e a conferência leem o post salvo: depois de gravar, releem.
+  const relerPublicacao = (postId: string) => {
+    for (const k of [["ig-publicacao", postId], ["post-para-youtube", postId], ["conferencia", postId], ["publicacoes"]]) {
+      void qc.invalidateQueries({ queryKey: k });
+    }
+  };
+
+  /* Grava título e legenda pendentes, em fila (uma gravação por vez, na ordem).
+     Falhou: o texto fica no campo, o indicador vira "não salvou" e quem chamou
+     recebe o erro pra não fechar nem sair por cima. */
+  const gravarTexto = (): Promise<void> => {
+    if (espera.current) { clearTimeout(espera.current); espera.current = null; }
+    const alvo = idAberto.current;
+    if (!alvo || soVer) return Promise.resolve();
+    const anterior = pendenteTexto.current;
+    const p = (async () => {
+      await anterior.catch(() => undefined);
+      if (idAberto.current !== alvo) return;
+      const patch = oQueFaltaGravar(salvo.current, tela.current);
+      if (!patch) return;
+      setTextoEst("salvando");
+      try { await atualizar.mutateAsync({ id: alvo, patch }); }
+      catch (e) { setTextoEst("erro"); throw e; }
+      if (idAberto.current === alvo) salvo.current = { ...salvo.current, ...patch };
+      relerPublicacao(alvo);
+      setTextoEst("salvo");
+    })();
+    pendenteTexto.current = p;
+    void p.catch(() => undefined);
+    return p;
+  };
+  const gravarTextoRef = useRef(gravarTexto);
+  gravarTextoRef.current = gravarTexto;
+  // Popup desmontado com texto na espera (a tela em volta navegou): grava assim mesmo.
+  useEffect(() => () => { if (espera.current) void gravarTextoRef.current().catch(() => undefined); }, []);
 
   /* A DATA GRAVA NA HORA. Os painéis de publicar leem o post SALVO (a RPC de
      agendar usa a data do banco), então a data digitada aqui vai pro banco
@@ -177,42 +262,122 @@ export function PublicarPelaAgenda({ post, cliente, onClose, onEditar, onAbrirCl
       const { error } = await (supabase as unknown as PostsUpdate).from("posts")
         .update({ scheduled_date: d || null, scheduled_time: h || null }).eq("id", id);
       if (error) { toast.error("Não consegui salvar a data. Tente de novo."); throw error; }
-      for (const k of [["external-posts-all"], ["ig-publicacao", id], ["post-para-youtube", id], ["conferencia", id], ["publicacoes"]]) {
+      for (const k of [["external-posts-all"], ["manager-calendar"], ["ig-publicacao", id], ["post-para-youtube", id], ["conferencia", id], ["publicacoes"]]) {
         void qc.invalidateQueries({ queryKey: k });
       }
     })();
     void pendente.current.catch(() => undefined).finally(() => setGravando(false));
   };
-  const antesDeAgir = async () => { await pendente.current; };
+  // Antes de agendar ou publicar: a legenda e o título pendentes vão pro banco, junto com a data.
+  const antesDeAgir = async () => { await Promise.all([pendente.current, gravarTexto()]); };
   // Depois de agendar ou publicar numa rede, o card da agenda atualiza.
-  const atualizarAgenda = () => { void qc.invalidateQueries({ queryKey: ["external-posts-all"] }); };
+  const atualizarAgenda = () => { void qc.invalidateQueries({ queryKey: ["external-posts-all"] }); void qc.invalidateQueries({ queryKey: ["manager-calendar"] }); };
 
   if (!post) return null;
 
-  const estado = { ...post, ...(est ?? {}), scheduled_date: data || null, scheduled_time: hora || null };
+  const etapa = etapaOtimista ?? etapaDoBanco ?? "em_producao";
+  const estado = { ...post, ...(est ?? {}), approval_status: etapa as ExternalPostWithClient["approval_status"], scheduled_date: data || null, scheduled_time: hora || null };
   const cx = cxQ.isLoading ? undefined : (cxQ.data ?? null);
   const acoes = acoesDoPost(estado, { cx, midias: midiaQ.isLoading ? undefined : midias.length, soVer });
   const destinos = redesDoFormato(post.format, midiaQ.isLoading ? null : contagem);
   const destinoOk = destinos[rede].ok;
-  const aprov = APROVACAO[estado.approval_status ?? "em_producao"];
+  const aprov = APROVACAO[etapa];
   const temHistorico = !!estado.publish_status;
   const conserto = acoes.bloqueio?.conserto ?? null;
-  const legenda = (post.caption ?? "").trim();
+  const legendaLimpa = legenda.trim();
   const copiarLegenda = async () => {
-    if (await copiarTexto(legenda)) toast.success("Legenda copiada.");
-    else toast.error("Não consegui copiar. Abra a legenda inteira e copie na mão.");
+    if (await copiarTexto(legendaLimpa)) toast.success("Legenda copiada.");
+    else toast.error("Não consegui copiar. Selecione o texto da legenda e copie na mão.");
   };
+  const conta = contarLegenda(legenda);
+  // Já saiu na rede (pelo Cria) ou foi marcado como postado: editar aqui não muda o que está no ar.
+  const jaSaiu = estado.publish_status === "publicado" || etapa === "postado";
+  const pastaDrive = parseRefLinks(post.drive_folder_url)[0] ?? null;
+  const referencias = parseRefLinks(post.reference_url);
+
+  const digitarLegenda = (v: string) => {
+    setLegenda(v); tela.current.caption = v; avisouFalha.current = false;
+    if (textoEst !== "parado") setTextoEst("parado");
+    if (espera.current) clearTimeout(espera.current);
+    espera.current = setTimeout(() => { espera.current = null; void gravarTexto().catch(() => undefined); }, ESPERA_GRAVAR_MS);
+  };
+  const confirmarTitulo = () => {
+    if (rascunhoTitulo === null) return;
+    const novo = tituloPraGravar(rascunhoTitulo);
+    setRascunhoTitulo(null); setTitulo(novo); tela.current.title = novo;
+    void gravarTexto().catch(() => undefined);
+  };
+  /* Etapa: grava na hora, com a mesma gravação do popup antigo (etapa + quando
+     mudou). Nenhuma troca era barrada lá, então nenhuma é barrada aqui. */
+  const mudarEtapa = (nova: string, aviso?: string) => {
+    if (soVer || nova === etapa) return;
+    setEtapaOtimista(nova); setPedindo(true);
+    atualizar.mutate({ id: post.id, patch: { approval_status: nova, approval_updated_at: new Date().toISOString() } }, {
+      onSuccess: () => { relerPublicacao(post.id); if (aviso) toast.success(aviso); },
+      onError: () => setEtapaOtimista(null),
+      onSettled: () => setPedindo(false),
+    });
+  };
+  // "Pedir aprovação" do bloco de publicar: mesmo caminho do seletor de etapa.
+  const onPedirAprovacao = () => mudarEtapa("pendente", "Enviado pro cliente aprovar.");
+
+  /* Fechar ou sair pra outra tela: grava antes o que estiver pendente. Se não
+     gravar, o popup fica aberto com o texto no campo (regra em decidirSaida). */
+  const sairCom = async (f: () => void) => {
+    let gravou = true;
+    if (!soVer) {
+      if (rascunhoTitulo !== null) { tela.current.title = tituloPraGravar(rascunhoTitulo); setTitulo(tela.current.title); setRascunhoTitulo(null); }
+      try { await gravarTexto(); } catch { gravou = false; }
+    }
+    if (decidirSaida({ gravou, jaAvisou: avisouFalha.current }) === "sair") {
+      if (!gravou) toast.error("Saí sem salvar a última mudança de texto deste post.");
+      avisouFalha.current = false; f(); return;
+    }
+    avisouFalha.current = true;
+    toast.error("O texto não foi salvo e continua aqui. Tente de novo, ou copie a legenda antes de fechar.");
+  };
+  const onAbrirCliente = () => void sairCom(abrirCliente);
+  const onAbrirInstagramDoCliente = () => void sairCom(abrirInstagramDoCliente);
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="sm:max-w-lg gap-4 p-4 sm:p-6">
+    <Dialog open={open} onOpenChange={(o) => { if (!o) void sairCom(onClose); }}>
+      <DialogContent className="sm:max-w-lg gap-4 p-4 sm:p-6"
+        onEscapeKeyDown={(e) => { if (rascunhoTitulo !== null) { e.preventDefault(); setRascunhoTitulo(null); } }}>
         <DialogHeader className="space-y-1.5 pr-9 text-left">
-          <DialogTitle className="font-display text-lg leading-tight">{post.title || "Post"}</DialogTitle>
+          {/* Título editável no lugar: toque no título (ou no lápis), Enter ou sair do campo grava, Esc desiste. */}
+          <DialogTitle className="font-display text-lg leading-tight">
+            {soVer ? (titulo || "Post") : rascunhoTitulo !== null ? (
+              <Input autoFocus aria-label="Título do post" value={rascunhoTitulo} maxLength={200}
+                className="h-11 w-full min-w-0 rounded-xl px-3 font-display text-base"
+                onChange={(e) => setRascunhoTitulo(e.target.value)} onBlur={confirmarTitulo}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); confirmarTitulo(); } }} />
+            ) : (
+              <button type="button" aria-label="Editar o título" onClick={() => setRascunhoTitulo(titulo)}
+                className="group -my-1 flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg text-left">
+                <span className="min-w-0 break-words">{titulo || "Post"}</span>
+                <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
+              </button>
+            )}
+          </DialogTitle>
           <DialogDescription asChild>
             <div className="flex flex-wrap items-center gap-1.5">
               {cliente?.name && <span className="text-[0.8125rem] font-body font-bold text-foreground">{cliente.name}</span>}
               {post.format && <span style={formatColorVars(post.format)} className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-body font-bold capitalize", FORMAT_CHIP_SOFT_CLASS)}>{post.format}</span>}
-              {aprov && <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-body font-bold", aprov.cls)}>{aprov.txt}</span>}
+              {/* Etapa como seletor: o chip é o desenho, o select nativo fica por cima,
+                  invisível (abre a roda do celular) e com área de toque de 44px.
+                  Equipe só de ver: chip parado. */}
+              {aprov && (soVer ? (
+                <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-body font-bold", aprov.cls)}>{aprov.txt}</span>
+              ) : (
+                <span className={cn("relative inline-flex h-7 items-center gap-1 rounded-full pl-2.5 pr-1.5 text-[0.6875rem] font-body font-bold", aprov.cls)}>
+                  <span aria-hidden>{aprov.txt}</span>
+                  {pedindo ? <Loader2 aria-hidden className="h-3 w-3 animate-spin" /> : <ChevronDown aria-hidden className="h-3 w-3" />}
+                  <select aria-label="Etapa do post" value={etapa} disabled={pedindo} onChange={(e) => mudarEtapa(e.target.value)}
+                    className="absolute -inset-y-2 inset-x-0 h-11 w-full cursor-pointer appearance-none text-base opacity-0">
+                    {ETAPAS_DA_AGENDA.map((k) => <option key={k} value={k}>{APROVACAO[k].txt}</option>)}
+                  </select>
+                </span>
+              ))}
             </div>
           </DialogDescription>
         </DialogHeader>
@@ -224,28 +389,82 @@ export function PublicarPelaAgenda({ post, cliente, onClose, onEditar, onAbrirCl
             : <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">{midias.map((m) => <Miniatura key={m.id} m={m} />)}</div>}
           {/* Salvar a mídia (com a capa do vídeo) e copiar a legenda sem sair da
               agenda. No celular vai pra Galeria; no computador baixa o .zip. */}
-          {(midias.length > 0 || legenda) && (
-            <div className="flex flex-wrap items-center gap-2">
-              <BaixarMidiasDoPost chip postId={post.id} midias={midias} titulo={post.title ?? undefined} capa={capa} />
-              {legenda && (
-                <button type="button" onClick={() => void copiarLegenda()}
-                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2.5 text-[0.6875rem] font-body font-bold text-primary transition-colors hover:bg-primary/15">
-                  <Copy className="h-3.5 w-3.5" /> Copiar legenda
-                </button>
+          {/* Atalhos que o popup antigo tinha: pasta do Drive e links de referência do post. */}
+          {(midias.length > 0 || pastaDrive || referencias.length > 0) && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {midias.length > 0 && <BaixarMidiasDoPost chip postId={post.id} midias={midias} titulo={titulo || undefined} capa={capa} />}
+              {pastaDrive && (
+                <a href={refLinkHref(pastaDrive)} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex h-9 items-center gap-1 text-[0.75rem] font-body font-semibold text-muted-foreground hover:text-primary">
+                  <FolderOpen className="h-3.5 w-3.5" /> Abrir pasta no Drive
+                </a>
               )}
+              {referencias.map((url, i) => (
+                <a key={url} href={refLinkHref(url)} target="_blank" rel="noopener noreferrer" title={url}
+                  className="inline-flex h-9 items-center gap-1 text-[0.75rem] font-body font-semibold text-muted-foreground hover:text-primary">
+                  <Link2 className="h-3.5 w-3.5" /> {isDriveUrl(url) ? "Referência no Drive" : "Referência"}{referencias.length > 1 ? ` ${i + 1}` : ""}
+                </a>
+              ))}
             </div>
           )}
-          {legenda ? (
-            <div>
-              <p className={cn("select-text whitespace-pre-line text-[0.8125rem] font-body text-foreground/85", !legendaInteira && "line-clamp-3")}>{legenda}</p>
-              {legenda.length > 140 && (
-                <button type="button" onClick={() => setLegendaInteira((v) => !v)} className="mt-0.5 h-8 text-[0.75rem] font-body font-semibold text-primary">
-                  {legendaInteira ? "Mostrar menos" : "Ver legenda inteira"}
-                </button>
-              )}
-            </div>
-          ) : <p className="text-[0.8125rem] font-body text-muted-foreground">Sem legenda.</p>}
         </div>
+
+        {/* Legenda. Equipe só de ver lê; os demais editam aqui mesmo e o texto
+            grava sozinho (Walter, 31/12/2026: "um dá para editar legenda, o outro não"). */}
+        {soVer ? (
+          <div>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <p className={ROTULO}>Legenda</p>
+              {legendaLimpa && <BotaoCopiarLegenda onClick={() => void copiarLegenda()} />}
+            </div>
+            {legendaLimpa ? (
+              <>
+                <p className={cn("select-text whitespace-pre-line text-[0.8125rem] font-body text-foreground/85", !legendaInteira && "line-clamp-3")}>{legendaLimpa}</p>
+                {legendaLimpa.length > 140 && (
+                  <button type="button" onClick={() => setLegendaInteira((v) => !v)} className="mt-0.5 h-8 text-[0.75rem] font-body font-semibold text-primary">
+                    {legendaInteira ? "Mostrar menos" : "Ver legenda inteira"}
+                  </button>
+                )}
+              </>
+            ) : <p className="text-[0.8125rem] font-body text-muted-foreground">Sem legenda.</p>}
+          </div>
+        ) : (
+          <div>
+            <div className="mb-1 flex min-h-9 items-center justify-between gap-2">
+              <label htmlFor="legenda-da-agenda" className={cn(ROTULO, "flex items-center gap-1.5")}>
+                Legenda
+                <span aria-live="polite" className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold normal-case tracking-normal">
+                  {textoEst === "salvando" && <><Loader2 className="h-3 w-3 animate-spin" /> salvando</>}
+                  {textoEst === "salvo" && <><Check className="h-3 w-3 text-green-600" /> salvo</>}
+                </span>
+              </label>
+              <BotaoCopiarLegenda disabled={!legendaLimpa} onClick={() => void copiarLegenda()} />
+            </div>
+            {/* 16px no celular: abaixo disso o iPhone dá zoom ao focar o campo. */}
+            <Textarea id="legenda-da-agenda" ref={campoLegenda} value={legenda} rows={4} placeholder="Escreva a legenda do post"
+              className="max-h-[13.5rem] min-h-[6.5rem] resize-none overflow-y-auto rounded-xl px-3 py-2.5 text-base leading-snug sm:max-h-[38dvh] sm:text-[0.8125rem]"
+              onChange={(e) => digitarLegenda(e.target.value)} onBlur={() => void gravarTexto().catch(() => undefined)} />
+            <div className="mt-1 flex items-start justify-between gap-3 text-[0.71875rem] font-body text-muted-foreground">
+              <span className="min-w-0">
+                {textoEst === "erro" ? (
+                  <span className="text-amber-800 dark:text-amber-200">
+                    Não salvou, o texto continua aqui.{" "}
+                    <button type="button" className="font-bold underline" onClick={() => void gravarTexto().catch(() => undefined)}>Tentar de novo</button>
+                  </span>
+                ) : conta.passou ? (
+                  <span className="text-amber-800 dark:text-amber-200">Passou do limite do Instagram em {Math.abs(conta.sobra).toLocaleString("pt-BR")}. Ele recusa legenda maior.</span>
+                ) : jaSaiu ? "Este post já saiu. Mudar aqui muda o registro no Cria, não o que está publicado na rede." : null}
+              </span>
+              <span className={cn("shrink-0 tabular-nums", conta.passou && "font-bold text-amber-800 dark:text-amber-200")}>
+                {conta.n.toLocaleString("pt-BR")} / {conta.limite.toLocaleString("pt-BR")}
+              </span>
+            </div>
+            {/* Passou do limite ou deu erro num post que já saiu: o aviso honesto não some. */}
+            {jaSaiu && (textoEst === "erro" || conta.passou) && (
+              <p className="mt-1 text-[0.71875rem] font-body text-muted-foreground">Este post já saiu. Mudar aqui muda o registro no Cria, não o que está publicado na rede.</p>
+            )}
+          </div>
+        )}
 
         {/* Quando. grid-cols-2 trava cada coluna em 50% (o input de hora nativo
             transbordava no celular); abaixo de 390px empilha. */}
@@ -292,7 +511,7 @@ export function PublicarPelaAgenda({ post, cliente, onClose, onEditar, onAbrirCl
           ) : !destinoOk ? (
             <Aviso>{destinos[rede].motivo} Escolha outro destino ou troque a mídia no cliente.</Aviso>
           ) : rede !== "instagram" ? (
-            <PublicarNaRede postId={post.id} rede={rede} legenda={post.caption} titulo={post.title}
+            <PublicarNaRede postId={post.id} rede={rede} legenda={legendaLimpa || null} titulo={titulo || post.title}
               aoVivo={{ data: data || null, hora: hora || null }} antesDeAgir={antesDeAgir}
               onAgendou={atualizarAgenda} onPublicou={atualizarAgenda} />
           ) : cxQ.isLoading ? (
@@ -335,17 +554,21 @@ export function PublicarPelaAgenda({ post, cliente, onClose, onEditar, onAbrirCl
         </fieldset>
 
         <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-3">
-          {!soVer && (
-            <button type="button" onClick={onEditar} className="inline-flex h-9 items-center gap-1.5 text-[0.78125rem] font-body font-semibold text-muted-foreground hover:text-primary">
-              <Pencil className="h-3.5 w-3.5" /> Editar título, legenda e status
-            </button>
-          )}
-          <button type="button" onClick={onAbrirCliente} className="inline-flex h-9 items-center gap-1.5 text-[0.78125rem] font-body font-semibold text-muted-foreground hover:text-primary">
-            <ExternalLink className="h-3.5 w-3.5" /> Abrir no cliente
+          <button type="button" onClick={onAbrirCliente} className="inline-flex min-h-11 items-center gap-1.5 text-left text-[0.78125rem] font-body font-semibold text-muted-foreground hover:text-primary sm:min-h-9">
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" /> {soVer ? "Abrir no cliente" : "Abrir no cliente pra editar mídia e roteiro"}
           </button>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function BotaoCopiarLegenda({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled}
+      className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-primary/10 px-3 text-[0.6875rem] font-body font-bold text-primary transition-colors hover:bg-primary/15 disabled:pointer-events-none disabled:opacity-40">
+      <Copy className="h-3.5 w-3.5" /> Copiar legenda
+    </button>
   );
 }
 

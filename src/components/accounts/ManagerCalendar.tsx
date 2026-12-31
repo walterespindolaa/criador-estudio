@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   addDays, addMonths, format, isSameDay, isSameMonth,
@@ -6,33 +7,22 @@ import {
   endOfWeek, endOfMonth, startOfYear, endOfYear, subDays,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, CalendarDays, Clock, ChevronDown, Users, Loader2, Handshake, AlertTriangle, Check } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, Clock, ChevronDown, Users, Handshake, AlertTriangle, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveAccount } from "@/contexts/AccountContext";
-import { useExternalClients, invalidatePostsEverywhere } from "@/hooks/useCriaPost";
+import { useExternalClients, useAllExternalPosts, invalidatePostsEverywhere, type ExternalPostWithClient } from "@/hooks/useCriaPost";
+import { usePermissaoModulo } from "@/hooks/usePermissaoModulo";
+import { PublicarPelaAgenda } from "@/components/agenda/PublicarPelaAgenda";
 import { useClientesInativos } from "@/hooks/useClientesInativos";
 import { useMeusParceiros } from "@/hooks/useParceiro";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { CLIENT_COLORS } from "@/components/accounts/CriaPostBoard";
 import { toast } from "sonner";
-import { ROTULO_APROVACAO } from "@/lib/labels";
 import { ListaPorDia } from "@/components/shared/ListaPorDia";
 import { CalendarioMesCelular } from "@/components/shared/CalendarioMesCelular";
 import { hojeBR } from "@/lib/date-br";
-
-// Estados de aprovação (mesmos rótulos do Cria Post) pro popup editável do post.
-const STATUS_OPTS: { key: string; label: string }[] = [
-  { key: "em_producao", label: ROTULO_APROVACAO.em_producao },
-  { key: "pendente", label: ROTULO_APROVACAO.pendente },
-  { key: "ajuste_solicitado", label: ROTULO_APROVACAO.ajuste_solicitado },
-  { key: "aprovado", label: ROTULO_APROVACAO.aprovado },
-  { key: "postado", label: ROTULO_APROVACAO.postado },
-];
 
 // Lê um flag salvo em localStorage ("1"/"0"); usa o padrão quando não há nada.
 function readFlag(key: string, fallback: boolean): boolean {
@@ -133,8 +123,19 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
   const [aAgendarOpen, setAAgendarOpen] = useState(() => readFlag("cal_aagendar_open", false));
   // Legenda de clientes (chips coloridos): colapsável. Com muitos clientes (>8) começa oculta.
   const [chipsOpen, setChipsOpen] = useState(() => readFlag("cal_chips_open", clients.length <= 8));
-  // Post aberto no popup editável (clicar num card do calendário geral).
+  /* Post aberto no popup (clicar num card do calendário). Walter, 31/12/2026:
+     "tanto no da agência quanto no da social media tenham o mesmo formato".
+     O popup daqui é o MESMO da Agenda (PublicarPelaAgenda): edita título, etapa
+     e legenda e também agenda e publica. O "Editar post" próprio deste arquivo
+     saiu. Guarda o post clicado; a versão completa vem da lista viva abaixo. */
   const [editPost, setEditPost] = useState<CalPost | null>(null);
+  const navigate = useNavigate();
+  // Equipe com acesso só de ver no Cria Post enxerga o popup, mas não edita nem publica.
+  const soVerPost = usePermissaoModulo("cria_post").nivel === "ver";
+  /* O calendário busca poucas colunas (CalPost). O popup precisa do post
+     inteiro (etapa de publicação, pasta do Drive, referência): em vez de
+     duplicar a busca, usa a mesma lista da Agenda, que já fica em cache. */
+  const { data: postsCompletos } = useAllExternalPosts();
   // Filtro por período (Tudo/Hoje/Semana/Quinzenal/Mês/Ano/Personalizado).
   const [period, setPeriod] = useState<PeriodKey>("tudo");
   const [customFrom, setCustomFrom] = useState("");
@@ -228,21 +229,6 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
     // Propaga o remarcar pro kanban, agenda, aprovacoes, home e o proprio calendario.
     // O card ja esta no dia certo pelo update otimista, o refetch so confirma.
     onSettled: () => invalidatePostsEverywhere(qc, agencyOwnerId),
-  });
-
-  // Salva os campos editáveis do post pelo popup (título, data, horário, status, legenda).
-  // Reflete no calendário geral e no Cria Post do cliente (invalida as duas queries).
-  const savePost = useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: Record<string, unknown> }) => {
-      const { error } = await sbFrom("posts").update(patch).eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Post atualizado!");
-      invalidatePostsEverywhere(qc, agencyOwnerId);
-      setEditPost(null);
-    },
-    onError: () => toast.error("Não consegui salvar o post."),
   });
 
   const visible = (p: CalPost) => {
@@ -629,91 +615,36 @@ export function ManagerCalendar({ somenteParceiros = false, compacto = false }: 
         <span className="hidden [@media(hover:none)]:inline">Toque no post pra editar. Pra remarcar, use o ícone de calendário do lado do post.</span>
       </p>
 
-      {/* Popup editável do post, sem sair pro cliente: título, data, horário, status e legenda. */}
-      <PostEditPopup
-        post={editPost}
-        clientName={editPost ? (nameOf[editPost.external_client_id] ?? null) : null}
-        saving={savePost.isPending}
-        onClose={() => setEditPost(null)}
-        onSave={(patch) => { if (editPost) savePost.mutate({ id: editPost.id, patch }); }}
-      />
+      {/* O mesmo popup da Agenda, pra qualquer post em qualquer etapa. */}
+      {(() => {
+        const vivo = editPost ? (posts.find((x) => x.id === editPost.id) ?? editPost) : null;
+        const completo = vivo ? (postsCompletos?.find((x) => x.id === vivo.id) ?? null) : null;
+        // Post fora da lista da Agenda (rascunho, arquivado): abre com o que o calendário tem.
+        const post = vivo ? (completo ? { ...completo, ...vivo } as ExternalPostWithClient : paraPopup(vivo)) : null;
+        const cli = post ? todosClientes.find((c) => c.id === post.external_client_id) : undefined;
+        const irProCliente = (aba: string) => { setEditPost(null); navigate(cli?.crm_client_id ? `/socialmidia/clientes/${cli.crm_client_id}/${aba}` : "/socialmidia/criapost/aprovacoes"); };
+        return (
+          <PublicarPelaAgenda post={post} soVer={soVerPost}
+            cliente={cli ? { name: cli.name, crm_client_id: cli.crm_client_id ?? null, instagram_handle: cli.instagram_handle ?? null } : null}
+            onClose={() => setEditPost(null)}
+            onAbrirCliente={() => irProCliente("posts")}
+            onAbrirInstagramDoCliente={() => irProCliente("instagram")} />
+        );
+      })()}
     </div>
   );
 }
 
-// Edição rápida do post pelo calendário geral do gestor. Cobre o essencial (título,
-// data, horário, status, legenda); mídia/roteiro cheios ficam dentro do cliente.
-function PostEditPopup({ post, clientName, onClose, onSave, saving }: {
-  post: CalPost | null;
-  clientName: string | null;
-  onClose: () => void;
-  onSave: (patch: Record<string, unknown>) => void;
-  saving: boolean;
-}) {
-  const open = !!post;
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
-  const [caption, setCaption] = useState("");
-  const [status, setStatus] = useState("em_producao");
-  const [seeded, setSeeded] = useState("");
-  // Semeia os campos ao abrir um post novo (sem useEffect: roda no render quando o id muda).
-  if (open && post && seeded !== post.id) {
-    setSeeded(post.id);
-    setTitle(post.title ?? "");
-    setDate(post.scheduled_date ?? "");
-    setTime(post.scheduled_time?.slice(0, 5) ?? "");
-    setCaption(post.caption ?? "");
-    setStatus(post.approval_status ?? "em_producao");
-  }
-  if (!open && seeded) setSeeded("");
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="sm:max-w-lg rounded-2xl">
-        <DialogHeader><DialogTitle className="font-display">Editar post{clientName ? ` · ${clientName}` : ""}</DialogTitle></DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <Label className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">Título</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl mt-1" />
-          </div>
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <Label className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">Data</Label>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-xl mt-1" />
-            </div>
-            <div className="w-28">
-              <Label className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">Horário</Label>
-              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="rounded-xl mt-1" />
-            </div>
-          </div>
-          <div>
-            <Label className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">Status</Label>
-            <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full h-10 rounded-xl border border-border bg-card px-3 text-sm font-body mt-1">
-              {STATUS_OPTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-            </select>
-          </div>
-          <div>
-            <Label className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">Legenda</Label>
-            <Textarea rows={4} value={caption} onChange={(e) => setCaption(e.target.value)} className="rounded-xl text-sm mt-1" />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button
-            onClick={() => onSave({
-              title: title.trim() || "Post",
-              scheduled_date: date || null,
-              scheduled_time: time || null,
-              caption: caption.trim() || null,
-              approval_status: status,
-              approval_updated_at: new Date().toISOString(),
-            })}
-            disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
+/** O que o calendário sabe do post, no formato que o popup da Agenda recebe.
+ *  Só entra em uso quando o post não está na lista completa da Agenda. */
+function paraPopup(p: CalPost): ExternalPostWithClient {
+  return {
+    id: p.id, title: p.title, platform: p.platform, format: p.format, caption: p.caption, hook: null,
+    approval_status: p.approval_status as ExternalPostWithClient["approval_status"],
+    scheduled_date: p.scheduled_date, scheduled_time: p.scheduled_time, created_at: "",
+    approval_mode: "", script: null, approval_updated_at: null, last_comment: null, last_comment_role: null,
+    reference_url: null, drive_folder_url: null, notes: null,
+    assignee_id: p.assignee_id, producao_status: p.producao_status, prazo_producao: p.prazo_producao,
+    editorial_line_id: null, external_client_id: p.external_client_id,
+  } as ExternalPostWithClient;
 }

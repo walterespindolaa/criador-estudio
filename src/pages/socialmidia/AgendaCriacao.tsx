@@ -6,7 +6,7 @@ import { FaixaModulo } from "@/components/visual/Criador";
 import { DragDropContext, Droppable, Draggable, type DropResult, type DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarDays, Plus, X, Video, Loader2, Clock, MapPin, Users, ListChecks, ExternalLink, Send, Layers, Check, Copy, HardDrive, Download, Play, FileImage, Link2, Paperclip, GripVertical, FolderOpen, ChevronDown, Trash2, Cake, PartyPopper, Rows3, BarChart3, ChevronLeft, LayoutGrid } from "lucide-react";
+import { CalendarDays, Plus, X, Video, Loader2, Clock, MapPin, Users, ListChecks, ExternalLink, Send, Layers, Check, Copy, HardDrive, Link2, Paperclip, GripVertical, FolderOpen, ChevronDown, Trash2, Cake, PartyPopper, Rows3, BarChart3, ChevronLeft, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -32,13 +32,12 @@ import {
 } from "@/hooks/useAgenda";
 import { SeloPublicacaoIg } from "@/components/shared/PublicarNoInstagram";
 import { useAllExternalPosts, useExternalClients, useMoveExternalPostDate, useUpdateExternalPost, type ExternalPostWithClient, type ExternalClient } from "@/hooks/useCriaPost";
-import { useCriaPostMedia, type CriaMedia } from "@/hooks/useCriaPostMedia";
 import { useClientCriaAgendaPosts, useCriaClientProfiles, useManagerPublishClientPost, useManagerRescheduleClientPost, type ClientCriaAgendaPost, type ClientCriaLink } from "@/hooks/useManagerClientCria";
 import { useManagerMaterialsWithDue, useUpdateAgendaMaterial, type AgendaMaterial } from "@/hooks/useClientMaterials";
 // Relatório de produtividade da OPERAÇÃO (semana/mês): quantos posts, captações,
 // tarefas... É daqui da Agenda que a produção é tocada, então o botão mora aqui.
 import { RelatorioProdutividadeDialog } from "@/components/accounts/RelatorioProdutividadeDialog";
-import { isDriveMedia, isDriveUrl, isVideoMedia, getThumbnailUrl, getDriveImageFallbackUrl, downloadMediaFile, mediaDownloadName, miniaturaLeve } from "@/lib/driveMedia";
+import { isDriveUrl } from "@/lib/driveMedia";
 import { hojeBR, parseDateOnly } from "@/lib/date-br";
 import { clienteInativo, clientesParaEscolher } from "@/lib/cliente-status";
 // Data comemorativa cadastrada UMA vez aqui na agenda e espalhada pros clientes
@@ -54,10 +53,9 @@ import { PublicarPelaAgenda, AgendarVariosDialog, SelosPublicacaoAgenda } from "
 import { useEstadoPublicacaoAgenda } from "@/hooks/usePublicacaoAgenda";
 import { aprovadoSemAgendar, selosDoCard } from "@/lib/publicacaoAgenda";
 import { usePermissaoModulo } from "@/hooks/usePermissaoModulo";
-import { supabase } from "@/integrations/supabase/client";
 import { nomeExibidoCliente } from "@/lib/cliente-nome";
 import { useDragScroll } from "@/hooks/useDragScroll";
-import { parseRefLinks, refLinkHref } from "@/lib/refLinks";
+import { parseRefLinks } from "@/lib/refLinks";
 // Faixas do dia (manhã/tarde/noite). AS JANELAS DE HORÁRIO MORAM SÓ LÁ.
 import { FAIXAS, FAIXA_LABEL, FAIXA_HINT, faixaDoItem, type Faixa } from "@/lib/periodos-agenda";
 // Regra de cor compartilhada com a aba Tarefas do Cria Gestão (era daqui, virou util).
@@ -657,7 +655,6 @@ export default function AgendaCriacao() {
   const [editCap, setEditCap] = useState<Capture | null>(null);
   const [editTask, setEditTask] = useState<CrmTask | null>(null);
   const [editCreation, setEditCreation] = useState<Creation | null>(null);
-  const [editPost, setEditPost] = useState<ExternalPostWithClient | null>(null);
   /* Publicar pela agenda (Walter, 29/12/2026). Guarda só o id: o post vem
      sempre da lista viva, pra o popup não ficar com estado velho depois de
      agendar. soSemAgendar é a visão "Aprovados sem agendar" (a fila do dia). */
@@ -836,14 +833,13 @@ export default function AgendaCriacao() {
     }
     moverParaDia(draggableId, day);
   };
-  // Clicar num post abre o popup editável AQUI na agenda (sem navegar pro cliente).
-  /* Post APROVADO (ou que já entrou na fila de publicar) abre o popup de
-     publicar: é o que ela vai fazer com ele. Os outros seguem abrindo a edição.
-     Um popup leva ao outro por um botão (Walter, 29/12/2026). */
-  const openPost = (p: ExternalPostWithClient) => {
-    if (p.approval_status === "aprovado" || p.publish_status) setPubPostId(p.id);
-    else setEditPost(p);
-  };
+  // Clicar num post abre o popup AQUI na agenda (sem navegar pro cliente).
+  /* Walter, 31/12/2026: "os dois estão vindo diferente, um dá para editar
+     legenda, o outro não. Precisa caminhar tudo na mesma direção." Antes o post
+     aprovado abria o popup de publicar e os outros o "Editar post" antigo. Agora
+     é UM popup só (PublicarPelaAgenda) pra qualquer post, em qualquer etapa:
+     ele edita título, etapa e legenda e também agenda e publica. */
+  const openPost = (p: ExternalPostWithClient) => setPubPostId(p.id);
 
   // Estado de publicação dos posts do período, em lote (hora, link, motivo do erro, outras redes).
   const postsDoPeriodo = useMemo(
@@ -2845,19 +2841,11 @@ export default function AgendaCriacao() {
         return (
           <PublicarPelaAgenda post={pubPost} cliente={cli} soVer={soVerAgenda}
             onClose={() => setPubPostId(null)}
-            onEditar={() => { setEditPost(pubPost); setPubPostId(null); }}
             onAbrirCliente={() => irProCliente("posts")}
-            onAbrirInstagramDoCliente={() => irProCliente("instagram")}
-            pedindo={updateExtPost.isPending}
-            onPedirAprovacao={() => { if (pubPost) updateExtPost.mutate({ id: pubPost.id, patch: { approval_status: "pendente", approval_updated_at: new Date().toISOString() } }, { onSuccess: () => toast.success("Enviado pro cliente aprovar.") }); }} />
+            onAbrirInstagramDoCliente={() => irProCliente("instagram")} />
         );
       })()}
       <AgendarVariosDialog open={loteOpen} posts={filaSemAgendar} clientes={clientesPub} onClose={() => setLoteOpen(false)} />
-      <PostEditDialog post={editPost} clientName={editPost ? (extById.get(editPost.external_client_id)?.name ?? null) : null}
-        onPublicar={soVerAgenda ? undefined : async () => { const id = editPost?.id; await qc.invalidateQueries({ queryKey: ["external-posts-all"] }); setEditPost(null); if (id) setPubPostId(id); }}
-        onClose={() => setEditPost(null)} saving={updateExtPost.isPending}
-        onSave={(patch) => { if (editPost) updateExtPost.mutate({ id: editPost.id, patch }, { onSuccess: () => { toast.success("Post atualizado."); setEditPost(null); } }); }}
-        onOpenClient={() => { if (editPost) { const crm = extById.get(editPost.external_client_id)?.crm_client_id; setEditPost(null); navigate(crm ? `/socialmidia/clientes/${crm}/posts` : "/socialmidia/criapost/aprovacoes"); } }} />
 
       {/* Painel "Ver todos" de um dia cheio: lista tudo, cada item clicável pra editar. */}
       {/* ── A DATA COMEMORATIVA COM VÁRIOS CLIENTES ──
@@ -3592,261 +3580,6 @@ function TaskDialog({ task, clients, onClose, onOpenCrm, onSave, onDelete }: {
             <Button variant="outline" onClick={onClose}>Cancelar</Button>
             <Button onClick={() => onSave({ title: title.trim(), description: desc.trim() || null, priority: prio, status, due_date: due || null, due_time: dueTime || null, crm_client_id: isLead ? (task?.crm_client_id ?? null) : clientId, color })} disabled={!title.trim()}>Salvar</Button>
           </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// Copia a legenda inteira pro clipboard PRESERVANDO a formatação (quebras/parágrafos
-// exatamente como estão no textarea). Usa a Clipboard API e cai num fallback com
-// textarea + execCommand quando o navegador não expõe o clipboard (http, iOS antigo...).
-async function copiarLegenda(texto: string) {
-  const valor = texto ?? "";
-  if (!valor.trim()) { toast.error("Não há legenda pra copiar."); return; }
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(valor);
-    } else {
-      const ta = document.createElement("textarea");
-      ta.value = valor;
-      ta.style.position = "fixed";
-      ta.style.top = "-9999px";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.focus(); ta.select();
-      const ok = document.execCommand("copy");
-      ta.remove();
-      if (!ok) throw new Error("clipboard indisponível");
-    }
-    toast.success("Legenda copiada");
-  } catch {
-    toast.error("Não consegui copiar a legenda. Copie manualmente.");
-  }
-}
-
-// Miniatura de um anexo do post (read-only) pra grade "Mídia e anexos" do popup da agenda.
-// Drive: view_url é página, então usa o thumbnail exibível (com fallback pro lh3).
-// Vídeo: mostra o frame/ícone de play por cima.
-function AgendaMediaThumb({ m }: { m: CriaMedia }) {
-  const video = isVideoMedia(m);
-  const original = getThumbnailUrl(m, 480) || "";
-  // Versão pequena do storage (17/12/2026); se ela falhar, cai na original.
-  const src = video ? original : (miniaturaLeve(original) ?? original);
-  const onImgError = (e: React.SyntheticEvent<HTMLImageElement>) => {
-    const img = e.currentTarget;
-    if (src !== original && !img.dataset.orig) { img.dataset.orig = "1"; img.src = original; return; }
-    const fb = getDriveImageFallbackUrl(m, 800);
-    if (fb && !img.dataset.fb) { img.dataset.fb = "1"; img.src = fb; return; }
-    img.style.display = "none";
-  };
-  return (
-    <div className="relative w-full h-full bg-muted">
-      {src
-        ? <img src={src} alt="" draggable={false} loading="lazy" className="w-full h-full object-cover select-none" onError={onImgError} />
-        : <div className="w-full h-full flex items-center justify-center text-muted-foreground"><FileImage className="h-5 w-5" /></div>}
-      {video && <span className="absolute inset-0 flex items-center justify-center pointer-events-none"><Play className="h-6 w-6 text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,.7))]" /></span>}
-    </div>
-  );
-}
-
-// Edição rápida do POST direto da agenda, sem navegar pro cliente. Cobre o essencial
-// (título, data, horário, status, legenda). Mídia/roteiro cheios ficam no botão do cliente.
-function PostEditDialog({ post, clientName, onClose, onSave, onOpenClient, onPublicar, saving }: {
-  post: ExternalPostWithClient | null;
-  clientName: string | null;
-  /** Abre o popup de publicar deste post (some pra quem só pode ver). */
-  onPublicar?: () => void | Promise<void>;
-  onClose: () => void;
-  onSave: (patch: Record<string, unknown>) => void;
-  onOpenClient: () => void;
-  saving: boolean;
-}) {
-  const open = !!post;
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
-  const [caption, setCaption] = useState("");
-  const [status, setStatus] = useState<string>("em_producao");
-  const [seeded, setSeeded] = useState("");
-  /* AGENDAR PELA AGENDA (Gabriela, 17/12/2026: "queria conseguir agendar posts
-     pela agenda e não só por dentro do cliente. Não aparecer direto ali, mas um
-     botão que eu aperto e aparece as infos pra agendar"). Fechado por padrão; o
-     botão abre o mesmo painel de publicar do Cria Post. Antes de agir, grava a
-     data, a hora e a legenda que estão no popup, pra agendar o que ela vê. */
-  /* Walter, 29/12/2026: o painel de agendar saiu de dentro deste popup e virou
-     o popup de publicar (PublicarPelaAgenda), com a prévia e todas as redes.
-     Daqui fica o botão que leva pra lá, gravando antes o que está na tela. */
-  const [indoPublicar, setIndoPublicar] = useState(false);
-  const salvarAntesDeAgendar = async () => {
-    if (!post) return;
-    const { error } = await (supabase as unknown as { from: (t: string) => { update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: Error | null }> } } })
-      .from("posts").update({ title: title.trim() || "Post", scheduled_date: date || null, scheduled_time: time || null, caption: caption.trim() || null }).eq("id", post.id);
-    if (error) { toast.error("Não consegui salvar a data antes de agendar."); throw error; }
-  };
-  // Mídias do post só carregam quando o popup está aberto (postId null = query desabilitada).
-  // Como só existe 1 PostEditDialog por vez, a query fica naturalmente escopada ao post aberto.
-  const { list: media } = useCriaPostMedia(post?.id ?? null);
-  const attachments = media.data ?? [];
-  // Download por anexo (util compartilhado): storage baixa o blob, Drive vai pro link
-  // de download, vídeo abre o player em nova aba.
-  const [dlId, setDlId] = useState<string | null>(null);
-  const onDownloadOne = async (m: CriaMedia, index: number) => {
-    setDlId(m.id);
-    try {
-      const kind = await downloadMediaFile(m, mediaDownloadName(post?.title ?? undefined, index, m));
-      if (kind === "video") toast.info("Não achei o arquivo do vídeo: abri o player numa aba nova.");
-      else if (kind === "opened") toast.info(m.file_type?.startsWith("video") || m.provider === "bunny" ? "Abri o vídeo numa aba nova: é só salvar de lá." : "Abri a imagem, é só segurar pra salvar.");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não consegui baixar.");
-    } finally {
-      setDlId(null);
-    }
-  };
-  // O campo Ideia/Referência aceita VÁRIOS links (um por linha).
-  const refLinks = parseRefLinks(post?.reference_url);
-  // Link do Drive pra atalho "Abrir no Drive": prioriza o campo Ideia/Referência quando
-  // algum link for do Drive; senão pega a view_url do primeiro anexo do Drive do post.
-  const refDriveUrl = refLinks.find((u) => isDriveUrl(u)) ?? null;
-  const driveUrl = (() => {
-    if (refDriveUrl) return refDriveUrl;
-    const att = attachments.find((m) => isDriveMedia(m) && !!m.view_url);
-    return att?.view_url ?? null;
-  })();
-  if (open && post && seeded !== post.id) {
-    setSeeded(post.id);
-    setTitle(post.title ?? "");
-    setDate(post.scheduled_date ?? "");
-    setTime(((post as { scheduled_time?: string | null }).scheduled_time ?? "")?.slice(0, 5) ?? "");
-    setCaption(post.caption ?? "");
-    setStatus(post.approval_status ?? "em_producao");
-    setIndoPublicar(false);
-  }
-  if (!open && seeded) setSeeded("");
-  return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="sm:max-w-lg rounded-2xl">
-        <DialogHeader><DialogTitle className="font-display">Editar post{clientName ? ` · ${clientName}` : ""}</DialogTitle></DialogHeader>
-        <div className="space-y-3">
-          <div><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Título</p><Input value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl" /></div>
-          {/* Data e Horário lado a lado. grid-cols-2 (minmax(0,1fr)) trava cada coluna em
-              50% e impede o input nativo de "time" de transbordar no mobile. Alinhamento
-              à esquerda e valor não-cortado vêm da regra global de input[type=date/time]
-              no index.css (bug do iOS que centralizava/cortava). Altura h-10 igual aos
-              demais campos, largura total; abaixo de ~390px o grid empilha sozinho. */}
-          <div className="grid grid-cols-2 gap-2 max-[390px]:grid-cols-1">
-            <div className="min-w-0"><p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Data</p><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full h-10 rounded-lg px-3" /></div>
-            <HoraInput label="Horário" value={time} onChange={setTime} />
-          </div>
-          <div>
-            <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase mb-1">Status</p>
-            <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full h-10 rounded-xl border border-border bg-card px-3 text-sm font-body">
-              {Object.entries(POST_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-            </select>
-          </div>
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <p className="text-[0.6875rem] font-body font-semibold text-muted-foreground uppercase">Legenda</p>
-              <button type="button" onClick={() => copiarLegenda(caption)} disabled={!caption.trim()}
-                className="inline-flex items-center gap-1 h-9 px-2.5 rounded-lg text-[0.6875rem] font-body font-semibold text-muted-foreground hover:text-primary hover:bg-primary/[0.06] disabled:opacity-40 disabled:pointer-events-none transition-colors">
-                <Copy className="h-3.5 w-3.5" /> Copiar legenda
-              </button>
-            </div>
-            <Textarea rows={4} value={caption} onChange={(e) => setCaption(e.target.value)} className="rounded-xl text-sm" />
-          </div>
-          {/* Mídia e anexos (read-only): VER e PEGAR a mídia aqui, igual ao Trello, sem
-              precisar abrir o cliente. Grade de miniaturas + baixar por anexo + Drive +
-              link de referência. Upload/reordenar seguem só no editor completo do cliente. */}
-          <div className="rounded-2xl border border-border bg-muted/30 p-3 space-y-2.5">
-            <div className="flex items-center gap-1.5">
-              <Paperclip className="h-3.5 w-3.5 text-muted-foreground" />
-              <p className="text-[0.6875rem] font-body font-bold uppercase tracking-wide text-muted-foreground">Mídia e anexos</p>
-            </div>
-
-            {attachments.length === 0
-              ? <p className="text-[0.75rem] font-body text-muted-foreground">Sem mídia anexada.</p>
-              : (
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                  {attachments.map((m, i) => {
-                    const drive = isDriveMedia(m);
-                    return (
-                      <div key={m.id} className="relative rounded-xl overflow-hidden border border-border bg-muted aspect-square">
-                        {/* Clicar na miniatura abre a imagem cheia / página do Drive em nova aba. */}
-                        <button type="button" onClick={() => { if (m.view_url) window.open(m.view_url, "_blank", "noopener,noreferrer"); }}
-                          className="absolute inset-0" aria-label="Abrir mídia">
-                          <AgendaMediaThumb m={m} />
-                        </button>
-                        {/* Barra de ações por anexo (alvos de toque >=36px). */}
-                        <div className="absolute inset-x-0 bottom-0 flex items-center justify-end gap-1 bg-gradient-to-t from-black/70 to-transparent p-1">
-                          {drive && m.view_url && (
-                            <a href={m.view_url} target="_blank" rel="noopener noreferrer" title="Abrir no Drive"
-                              onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-black/40 text-white hover:bg-black/60 transition-colors">
-                              <HardDrive className="h-4 w-4" />
-                            </a>
-                          )}
-                          <button type="button" onClick={(e) => { e.stopPropagation(); onDownloadOne(m, i); }} disabled={dlId === m.id} title="Baixar este anexo"
-                            className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-black/40 text-white hover:bg-black/60 disabled:opacity-50 transition-colors">
-                            {dlId === m.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-            {/* Links de referência / ideia (podem ser do Drive ou qualquer link). */}
-            {refLinks.map((url, i) => (
-              <a key={`ref-${i}`} href={refLinkHref(url)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 group pt-0.5">
-                <span className="shrink-0 grid h-9 w-9 place-items-center rounded-lg border border-border bg-card text-muted-foreground">
-                  {isDriveUrl(url) ? <HardDrive className="h-4 w-4 text-primary" /> : <Link2 className="h-4 w-4" />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[0.75rem] font-body font-semibold text-primary group-hover:underline truncate">
-                    {isDriveUrl(url) ? "Abrir referência no Drive" : "Abrir referência"}{refLinks.length > 1 ? ` ${i + 1}` : ""}
-                  </span>
-                  <span className="block text-[0.625rem] font-body text-muted-foreground truncate">{url}</span>
-                </span>
-                <span className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border text-muted-foreground group-hover:text-primary transition-colors"><ExternalLink className="h-4 w-4" /></span>
-              </a>
-            ))}
-
-            {/* Atalho direto pro Drive do post quando não há reference_url do Drive mas há anexo do Drive. */}
-            {driveUrl && !refDriveUrl && (
-              <button type="button" onClick={() => window.open(driveUrl, "_blank", "noopener,noreferrer")}
-                className="inline-flex items-center gap-1.5 self-start rounded-lg border border-border px-2.5 py-1.5 text-[0.75rem] font-body font-semibold text-foreground hover:border-primary/50 hover:bg-primary/[0.06] transition-colors">
-                <HardDrive className="h-3.5 w-3.5 text-primary" /> Abrir no Drive
-              </button>
-            )}
-
-            {/* Item 5: PASTA do Drive do post (campo drive_folder_url, distinto da referência).
-                Abre o link direto em nova aba. */}
-            {post?.drive_folder_url && (
-              <button type="button" onClick={() => { const u = parseRefLinks(post?.drive_folder_url)[0]; if (u) window.open(u, "_blank", "noopener,noreferrer"); }}
-                className="inline-flex items-center gap-1.5 self-start rounded-lg border border-primary/40 px-2.5 py-1.5 text-[0.75rem] font-body font-semibold text-primary hover:bg-primary/[0.06] transition-colors">
-                <FolderOpen className="h-3.5 w-3.5" /> Abrir pasta no Drive
-              </button>
-            )}
-          </div>
-
-          {post && onPublicar && (
-            <button type="button" disabled={indoPublicar}
-              onClick={async () => { setIndoPublicar(true); try { await salvarAntesDeAgendar(); await onPublicar(); } catch { /* o aviso do erro já apareceu */ } finally { setIndoPublicar(false); } }}
-              className="w-full inline-flex items-center justify-center gap-1.5 h-11 rounded-xl border border-primary/40 text-[0.8125rem] font-body font-semibold text-primary hover:bg-primary/[0.06] disabled:opacity-60 transition-colors">
-              {indoPublicar ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publicar ou agendar nas redes
-            </button>
-          )}
-
-          <button type="button" onClick={onOpenClient} className="inline-flex items-center gap-1 text-[0.6875rem] font-body text-muted-foreground hover:text-primary transition-colors">
-            <ExternalLink className="h-3 w-3" /> Abrir no cliente pra editar mídia e roteiro
-          </button>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button onClick={() => onSave({ title: title.trim() || "Post", scheduled_date: date || null, scheduled_time: time || null, caption: caption.trim() || null, approval_status: status, approval_updated_at: new Date().toISOString() })} disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}
-          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
