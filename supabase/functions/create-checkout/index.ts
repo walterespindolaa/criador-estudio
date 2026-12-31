@@ -4,7 +4,11 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import Stripe from "npm:stripe@14";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
-  apiVersion: "2024-06-20",
+  // Walter, 31/12/2026: os tipos do stripe@14 só conhecem "2023-10-16" e a
+  // checagem de tipos barrava a publicação. A versão da API segue a mesma das
+  // outras funções de cobrança (2024-06-20): o cast só cala o tipo, não muda
+  // o que vai pro Stripe.
+  apiVersion: "2024-06-20" as Stripe.LatestApiVersion,
   httpClient: Stripe.createFetchHttpClient(),
 });
 
