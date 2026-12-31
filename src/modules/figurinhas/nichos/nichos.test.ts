@@ -132,7 +132,8 @@ describe("figurinhas pintadas", () => {
   });
   it("segunda leva: cada folha caiu no segmento e no subgrupo certos", () => {
     const pin = (seg: string, g?: string) => FICHAS_NICHO.filter((f) => f.seg === seg && f.img && (g === undefined || f.grupo === g)).length;
-    expect([pin("saude"), pin("direito"), pin("beleza"), pin("papelaria")]).toEqual([8, 8, 16, 32]);
+    // Walter, 31/12/2026: a fita transparente saiu (veio cinza opaca), por isso 31 na Papelaria.
+    expect([pin("saude"), pin("direito"), pin("beleza"), pin("papelaria")]).toEqual([8, 8, 16, 31]);
     // Brasil: 5 da primeira leva + 16 da folha de comida. Dia a dia: 14 de rotina (perfume e fone ficaram de fora), 16 patches, 16 de verão
     expect(pin("brasil", "comida")).toBe(21);
     expect([pin("diaadia", "rotina"), pin("diaadia", "patches"), pin("diaadia", "verao")]).toEqual([14, 16, 16]);

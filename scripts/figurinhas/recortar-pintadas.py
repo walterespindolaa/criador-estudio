@@ -104,7 +104,8 @@ FOLHAS = {
     "fitas": ("borda", "papelaria", [
         "fita-amarela", "fita-rosa", "fita-verde-agua", "fita-preta",
         "fita-bolinha-vermelha", "fita-bolinha-azul", "fita-listrada", "fita-floral",
-        "fita-transparente", "papel-pautado", "papel-quadriculado", "papel-kraft",
+        # Walter, 31/12/2026: a fita transparente saiu cinza opaca e ficou de fora ("tira").
+        None, "papel-pautado", "papel-quadriculado", "papel-kraft",
         "lacre-de-cera", "etiqueta-branca", "coracao-de-papel", "tira-de-filme"]),
     "verao": ("borda", "verao", [
         "sol", "guarda-sol", "picole", "sorvete",

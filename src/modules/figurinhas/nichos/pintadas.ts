@@ -284,7 +284,6 @@ export const PINTADAS: Pintada[] = [
   p("papelaria", "papelaria-fita-bolinha-azul", "Fita de bolinha azul", "fita adesiva washi bolinha poa azul"),
   p("papelaria", "papelaria-fita-listrada", "Fita listrada", "fita adesiva washi listrada vermelha"),
   p("papelaria", "papelaria-fita-floral", "Fita floral", "fita adesiva washi floral flores"),
-  p("papelaria", "papelaria-fita-transparente", "Fita transparente", "fita adesiva transparente durex colar"),
   p("papelaria", "papelaria-papel-pautado", "Papel pautado rasgado", "papel pautado caderno rasgado folha"),
   p("papelaria", "papelaria-papel-quadriculado", "Papel quadriculado rasgado", "papel quadriculado rasgado folha"),
   p("papelaria", "papelaria-papel-kraft", "Papel kraft rasgado", "papel kraft pardo rasgado"),
