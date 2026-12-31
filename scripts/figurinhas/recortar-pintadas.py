@@ -9,7 +9,12 @@ Cada folha é um PNG com 16 figurinhas em grade 4x4 sobre fundo cinza liso. O sc
   3. a beirada vira transparência suave em vez de serrilhado (sem halo cinza: o pixel da
      beirada é pintado de branco e só a opacidade varia);
   4. separa as peças por componentes ligados e confere se deu 16, na ordem da grade;
-  5. salva cada peça em WebP com transparência (lado maior 640 px) e uma miniatura (256 px).
+  5. tira o anel branco de adesivo (Walter, 31/12/2026: "nao pode ter essa borda branca em
+     todas... tem q ser opcional"): o anel é branco puro e a pintura é creme, então dá pra
+     separar. A peça é guardada SEM borda e a borda vira desenho do código (nichos/borda.ts).
+     Patch bordado e papelaria nunca tiveram anel. Vão branco dentro da peça só é apagado nas
+     peças listadas em VAOS_BRANCOS, pra não furar brilho de vidro e de metal;
+  6. salva cada peça em WebP com transparência (lado maior 480 px) e uma miniatura (224 px).
 
 Só PIL e numpy, que já vêm no python3 do sistema. Nada é instalado.
 
@@ -28,9 +33,9 @@ import sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-LADO = 640       # lado maior da peça
-LADO_MINI = 256  # lado maior da miniatura da gaveta
-ALVO_KB = 60     # peso alvo por peça
+LADO = 480       # lado maior da peça (a peça sai da folha com uns 300 a 430 px: mais que isso é só peso)
+LADO_MINI = 224  # lado maior da miniatura da gaveta
+ALVO_KB = 36     # peso alvo por peça
 MARGEM = 6       # folga em volta do recorte, em px da folha
 
 # modo "borda": figurinha com contorno branco. modo "bordado": patch sem contorno branco.
@@ -112,11 +117,64 @@ FOLHAS = {
         "protetor-solar", "chapeu-de-palha", "oculos-de-sol", "prancha",
         "bola-de-praia", "concha", "coqueiro", "boia-flamingo",
         "onda", "bolsa-de-praia", "abacaxi", "limonada"]),
+    # Walter, 31/12/2026: terceira leva ("falta mais nichos, cade o de academia, o de direito,
+    # nutrição, psicologa, etc etc"). Cada folha traz dois nichos: prefixo vazio, nome inteiro.
+    "nutricao-psicologia": ("borda", "", [
+        "nutricao-salada", "nutricao-suco-verde", "nutricao-maca-com-fita", "nutricao-marmita",
+        "nutricao-abacate", "nutricao-balanca", "nutricao-garrafa", "nutricao-cesta",
+        "psicologia-poltrona", "psicologia-lencos", "psicologia-cerebro-de-flores", "psicologia-coracao-com-curativo",
+        "psicologia-caderno-com-cha", "psicologia-planta", "psicologia-novelo", "psicologia-vela"]),
+    "odonto-fisio": ("borda", "", [
+        "odonto-dente", "odonto-espelho-e-sonda", "odonto-cadeira", "odonto-creme-dental",
+        "odonto-fio-dental", "odonto-alinhador", "odonto-aparelho", "odonto-mascara-e-luvas",
+        "fisio-tapete", "fisio-bola", "fisio-faixa-elastica", "fisio-rolo",
+        "fisio-halteres", "fisio-maca", "fisio-coluna", "fisio-bandagem"]),
+    "imoveis-pet": ("borda", "", [
+        "imoveis-casa", "imoveis-predio", "imoveis-chaves", "imoveis-placa",
+        "imoveis-caixa-de-mudanca", "imoveis-porta", "imoveis-planta", "imoveis-aperto-de-mao",
+        "pet-cachorro", "pet-gato-na-caixa", "pet-patas", "pet-osso",
+        "pet-pote-de-racao", "pet-estetoscopio", "pet-guia-e-coleira", "pet-escova"]),
+    "moda-eventos": ("borda", "", [
+        "moda-vestido", "moda-salto", "moda-bolsa", "moda-arara",
+        "moda-sacola", "moda-manequim", "moda-linha-e-tesoura", "moda-etiqueta",
+        # a câmera no tripé ficou de fora: o anel vermelho na lente e o detalhe vermelho no punho
+        # lembram as câmeras de duas marcas conhecidas.
+        None, "eventos-ring-light", "eventos-claquete", "eventos-baloes",
+        "eventos-bolo", "eventos-champanhe", "eventos-globo-de-espelhos", "eventos-presente"]),
+    "educacao-financas": ("borda", "", [
+        "educacao-livros", "educacao-lousa", "educacao-capelo", "educacao-lapis-e-borracha",
+        "educacao-mochila", "educacao-globo", "educacao-caderno", "educacao-lampada",
+        "financas-calculadora", "financas-cofrinho", "financas-moedas-e-notas", "financas-grafico",
+        "financas-pasta", "financas-carteira", "financas-cartao", "financas-calendario"]),
 }
 
 # Folhas em que nenhuma peça tem vão de verdade (Walter, 31/12/2026). Nelas o "buraco fechado" não é
 # apagado: o miolo da fita transparente e a tampa cinza da bola de praia têm o tom do fundo e seriam furados.
 SEM_VAO = {"fitas", "verao"}
+# Folga a mais no tom do fundo, por folha, pra folha em que o fundo clareia perto de uma peça.
+# Vazio hoje: testei na ring light (o miolo dela é pintado claro, não é fundo) e não mudou nada.
+FOLGA_FUNDO = {}
+
+
+# Peças em que sobra anel branco PRESO num vão fechado (entre os fios do fouet, dentro da alça).
+# A lista é à mão porque brilho pintado também é branco puro: nas outras peças o vão fechado fica.
+VAOS_BRANCOS = {
+    "arquitetura-compasso", "arquitetura-esquadro", "arquitetura-pendente", "arquitetura-luminaria", "arquitetura-chave",
+    "engenharia-grua", "engenharia-carrinho-de-mao", "engenharia-teodolito",
+    "cozinha-sacola", "cozinha-colher-e-fouet", "cafebar-donut", "cafebar-cappuccino",
+    "fitness-anilha", "fitness-kettlebell", "fitness-garrafa", "fitness-corda", "fitness-bolsa",
+    "brasil-engradado", "brasil-mesa-de-bar", "brasil-costela-de-adao", "brasil-cafe-coado",
+    "papelaria-clipe-prata", "papelaria-clipe-rosa", "papelaria-clipe-dourado", "papelaria-prendedor-preto",
+    "papelaria-prendedor-rosa", "papelaria-alfinete", "papelaria-clipe-jacare",
+    "rotina-matcha", "rotina-ecobag", "rotina-camera", "rotina-tulipas",
+    "saude-estetoscopio", "saude-maleta", "direito-balanca", "direito-pasta",
+    "beleza-tesoura-e-pente", "beleza-secador", "beleza-modelador", "beleza-cadeira",
+    "verao-boia-flamingo", "verao-bolsa-de-praia",
+    "nutricao-maca-com-fita", "nutricao-garrafa", "nutricao-cesta", "psicologia-planta", "psicologia-caderno-com-cha",
+    "odonto-mascara-e-luvas", "fisio-tapete", "fisio-faixa-elastica", "fisio-halteres", "fisio-maca",
+    "imoveis-chaves", "imoveis-placa", "pet-estetoscopio", "pet-guia-e-coleira", "educacao-mochila",
+    "moda-bolsa", "moda-arara", "moda-sacola", "moda-linha-e-tesoura", "eventos-ring-light", "eventos-baloes",
+}
 
 
 def dilatar(m, r):
@@ -180,7 +238,76 @@ def rotular(m):
     return mapa, info
 
 
-def recortar_folha(caminho, modo, sem_vao=False):
+BRANCO_ANEL = 250  # o anel de adesivo é branco puro (254 ou 255 nos três canais); branco pintado é
+                   # amarelado e manchado (canal mais baixo até uns 243), por isso o corte fica entre os dois
+
+
+LIMITE_ILHOTA = 1500
+
+
+def tirar_anel(dentro, pedaco, vaos=False):
+    """Tira o anel branco de adesivo de uma peça e devolve (opacidade, cor) sem ele.
+    O anel é branco PURO e liso; chapéu de chef, jaleco, dente, papel e prato são brancos PINTADOS
+    (aquarela amarelada), então não entram. O que sai:
+      1. a casca de fora (3 px), que é a mistura do anel com o fundo cinza da folha;
+      2. todo branco puro ligado a essa casca (o anel inteiro, por mais largo que fique num canto);
+      3. branco puro preso num vão fechado (entre os fios do fouet, dentro de uma alça), se for
+         grande o bastante pra não ser brilho pintado.
+    Na beirada que sobra, o pixel é mistura de branco com o traço da peça: a conta desfaz a mistura
+    (a cor volta a ser a do traço e o branco vira transparência), então não fica halo nem serrilhado."""
+    pmn, pmx = pedaco.min(axis=2), pedaco.max(axis=2)
+    puro = dentro & (pmn >= BRANCO_ANEL)
+    casca = dentro & dilatar(~dentro, 3) & ((pmx - pmn) <= 26)
+    fora = casca.copy()
+    while True:
+        mais = dilatar(fora, 1) & puro & ~fora
+        if not mais.any():
+            break
+        fora |= mais
+    # resto do anel que não é branco puro (o anel pega um tom perto de peça colorida e some do corte
+    # de cima): ilhota clara, pequena e encostada no que já saiu. Mancha clara GRANDE é objeto branco
+    # pintado (chapéu, papel, prato) e fica.
+    claro = dentro & ~fora & (pmn >= 242) & ((pmx - pmn) <= 14)
+    mapa, info = rotular(claro)
+    borda_fora = dilatar(fora, 1)
+    for rot, (area, x0, y0, x1, y1) in info.items():
+        if area >= LIMITE_ILHOTA:
+            continue
+        zona = mapa[y0:y1, x0:x1] == rot
+        if (zona & borda_fora[y0:y1, x0:x1]).any():
+            fora[y0:y1, x0:x1] |= zona
+    # vãos fechados de branco puro: só nas peças da lista (brilho pintado também é branco puro,
+    # o globo de espelhos e o cloche furavam)
+    if vaos:
+        mapa, info = rotular(dentro & (pmn >= 246) & ~fora)
+        for rot, (area, x0, y0, x1, y1) in info.items():
+            if area < 60:
+                continue
+            fora[y0:y1, x0:x1] |= mapa[y0:y1, x0:x1] == rot
+    fica = dentro & ~fora
+    # farelo: pedacinho solto que é só resto claro do anel
+    mapa, info = rotular(fica)
+    for rot, (area, x0, y0, x1, y1) in info.items():
+        zona = mapa[y0:y1, x0:x1] == rot
+        if area < 40 or (area < 400 and float(pmn[y0:y1, x0:x1][zona].mean()) > 232):
+            fica[y0:y1, x0:x1] &= ~zona
+    # desfaz a mistura na beirada (2 px): observado = a * traço + (1 - a) * branco
+    lum = pedaco.mean(axis=2)
+    lum_fica = np.where(fica, lum, 255).astype(np.uint8)
+    escuro = np.asarray(Image.fromarray(lum_fica).filter(ImageFilter.MinFilter(5))).astype(np.float32)
+    beira = fica & dilatar(~fica, 2)
+    a = np.clip((255.0 - lum) / np.maximum(255.0 - escuro, 1.0), 0, 1)
+    # peça branca sem traço na beirada (o vizinho mais escuro ainda é claro): não dá pra desfazer, fica cheia
+    a = np.where(escuro > 228, 1.0, a)
+    a = np.where(a < 0.12, 0.0, a)
+    alfa = np.where(beira, a, fica.astype(np.float32)).astype(np.float32)
+    cor = pedaco.astype(np.float32)
+    seguro = np.maximum(alfa, 0.12)[..., None]
+    cor = np.where(beira[..., None], 255.0 - (255.0 - cor) / seguro, cor)
+    return alfa, np.clip(cor, 0, 255).astype(np.int16)
+
+
+def recortar_folha(caminho, modo, sem_vao=False, com_vaos=(), folga=0):
     """Devolve a lista das 16 peças (RGBA, tamanho da folha), na ordem de leitura."""
     rgb = np.asarray(Image.open(caminho).convert("RGB")).astype(np.int16)
     h, w, _ = rgb.shape
@@ -194,7 +321,7 @@ def recortar_folha(caminho, modo, sem_vao=False):
         # fundo e sombra: cinza, do tom do fundo pra mais escuro (a sombra do canto dobrado do post-it é bem
         # escura). O branco da borda (acima de fundo+10) barra o apagamento, então o miolo não corre risco.
         # a sombra pega um pouco da cor da peça (a do post-it é amarelada), por isso a folga na saturação
-        cand = ((mx - mn) <= 34) & (mn >= fundo - 150) & (mx <= fundo + 10)
+        cand = ((mx - mn) <= 34) & (mn >= fundo - 150) & (mx <= fundo + 10 + folga)
         semente = cand
     else:
         # patch bordado não tem borda branca: o que separa o fundo do bordado branco é a textura.
@@ -219,7 +346,7 @@ def recortar_folha(caminho, modo, sem_vao=False):
         zona = mapa[y0:y1, x0:x1] == rot
         media = float(mn[y0:y1, x0:x1][zona].mean())
         # no bordado o vão pega a sombra do patch, então o tom médio pode ser bem mais escuro que o fundo
-        if fundo - (60 if modo == "bordado" else 5) <= media <= fundo + 5:
+        if fundo - (60 if modo == "bordado" else 5) <= media <= fundo + 5 + folga:
             print(f"  buraco fechado apagado em {os.path.basename(caminho)}: {area} px em ({x0},{y0})")
             apagado[y0:y1, x0:x1] |= zona
     if modo == "bordado":
@@ -242,20 +369,17 @@ def recortar_folha(caminho, modo, sem_vao=False):
         ordem += sorted(grandes[i:i + 4], key=lambda t: (t[0][1] + t[0][3]) / 2)
 
     pecas = []
-    for (area, x0, y0, x1, y1), rot in ordem:
+    for indice, ((area, x0, y0, x1, y1), rot) in enumerate(ordem):
         a0, b0, a1, b1 = max(0, x0 - MARGEM), max(0, y0 - MARGEM), min(w, x1 + MARGEM), min(h, y1 + MARGEM)
         dentro = mapa[b0:b1, a0:a1] == rot
         pedaco = rgb[b0:b1, a0:a1].copy()
         pmn = mn[b0:b1, a0:a1]
         alfa = dentro.astype(np.float32)
         if modo == "borda":
-            # beirada: faixa de 2 px pros dois lados do corte. Ali o pixel é mistura de branco com fundo,
-            # então a opacidade sai da conta (quanto de branco tem) e a cor vira branco puro: sem halo cinza.
-            faixa = dilatar(dentro, 2) & dilatar(~dentro, 2) & ((pedaco.max(axis=2) - pmn) <= 22)
-            piso = fundo + 5
-            a = np.clip((pmn.astype(np.float32) - piso) / (249 - piso), 0, 1)
-            alfa = np.where(faixa, a, alfa)
-            pedaco[faixa] = 255
+            # Walter, 31/12/2026: "nao pode ter essa borda branca em todas... tem q ser opcional".
+            # A peça passa a ser guardada SEM o anel branco de adesivo; a borda vira efeito desenhado
+            # por código quando a pessoa liga (ver src/modules/figurinhas/nichos/borda.ts).
+            alfa, pedaco = tirar_anel(dentro, pedaco, vaos=indice in com_vaos)
         else:
             # bordado: tira 1 px da beirada (resto de sombra) e amacia o corte
             dentro = ~dilatar(~dentro, 1)
@@ -263,8 +387,12 @@ def recortar_folha(caminho, modo, sem_vao=False):
             alfa = np.where(dentro, alfa, alfa * 0.6)
         # pedaço de outra peça que tenha entrado na folga não vem junto
         alfa[(mapa[b0:b1, a0:a1] != rot) & (mapa[b0:b1, a0:a1] != 0)] = 0
-        img = np.dstack([pedaco.astype(np.uint8), (alfa * 255).round().astype(np.uint8)])
-        pecas.append(Image.fromarray(img))
+        img = Image.fromarray(np.dstack([pedaco.astype(np.uint8), (alfa * 255).round().astype(np.uint8)]))
+        # sem o anel a peça encolhe: recorta justo de novo, com 2 px de folga pra beirada macia
+        cx = img.getchannel("A").getbbox()
+        if cx:
+            img = img.crop((max(0, cx[0] - 2), max(0, cx[1] - 2), min(img.width, cx[2] + 2), min(img.height, cx[3] + 2)))
+        pecas.append(img)
     return pecas
 
 
@@ -298,13 +426,13 @@ def main():
         if not os.path.exists(caminho):
             print(f"(folha {folha}.png não está na pasta: pulada)")
             continue
-        pecas = recortar_folha(caminho, modo, folha in SEM_VAO)
+        pecas = recortar_folha(caminho, modo, folha in SEM_VAO, {i for i, n in enumerate(nomes) if n and (f"{prefixo}-{n}" if prefixo else n) in VAOS_BRANCOS}, FOLGA_FUNDO.get(folha, 0))
         for peca, nome in zip(pecas, nomes):
             if not nome:
                 continue
             arq = f"{prefixo}-{nome}.webp" if prefixo else f"{nome}.webp"
             kb, q = salvar(redimensionar(peca, LADO), os.path.join(saida, arq), ALVO_KB)
-            kbm, _ = salvar(redimensionar(peca, LADO_MINI), os.path.join(saida, "mini", arq), 14, 78)
+            kbm, _ = salvar(redimensionar(peca, LADO_MINI), os.path.join(saida, "mini", arq), 9, 78)
             total += kb
             total_mini += kbm
             n += 1

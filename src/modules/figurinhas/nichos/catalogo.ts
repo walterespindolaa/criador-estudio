@@ -13,6 +13,7 @@
 import type { Modelo } from "../nucleo/tipos";
 import type { FigNicho } from "./formatos";
 import { FICHAS } from "./fichas.gerado";
+import { carregarPintadas } from "./imagens";
 import { PINTADAS } from "./pintadas";
 
 export interface Grupo { id: string; nome: string }
@@ -28,11 +29,15 @@ export interface Segmento {
   termos: string[];
   /** subconjuntos dentro do segmento (na Gastronomia: restaurante, cafeteria, bar) */
   grupos?: Grupo[];
+  /** pintada que faz a capa do nicho na primeira tela (nome do arquivo). Sem capa, vai o ícone. */
+  capa?: string;
 }
 
 /** Tipo de peça, pro filtro. */
-export type Familia = "objeto" | "humor" | "placa" | "util";
+export type Familia = "objeto" | "humor" | "placa" | "util" | "lettering";
 export const FAMILIAS: { id: Familia; nome: string }[] = [
+  // Walter, 31/12/2026: lettering é o texto solto por cima da foto (sem placa e sem borda)
+  { id: "lettering", nome: "Lettering" },
   { id: "objeto", nome: "Objetos" },
   { id: "humor", nome: "Frases" },
   { id: "placa", nome: "Placas e selos" },
@@ -50,21 +55,37 @@ export interface Ficha {
    Walter, 31/12/2026: primeira leva com poucos segmentos bem feitos em vez de dezessete mornos.
    Segunda leva (Walter, 31/12/2026): entraram Saúde, Direito e Beleza. Os outros ofícios (moda,
    imóveis, pet, educação, finanças, fotografia, eventos, e um Retrô) ficam pra próxima, no mesmo molde. */
+/* Terceira leva (Walter, 31/12/2026: "falta mais nichos, cade o de academia, o de direito, nutrição,
+   psicologa, etc"): dez nichos novos, cada um com o nome dele na primeira tela (Nutrição e Psicologia
+   não ficam escondidas dentro de Saúde, porque ele citou as duas como nicho). Saúde segue como o
+   segmento do médico e da clínica. "Fitness" virou "Academia e fitness" (o id continua `fitness`,
+   pra não perder favorito de ninguém).
+   Os `termos` também valem na busca da gaveta ("advogado", "dentista", "loja", "festa", "contador"). */
 export const SEGMENTOS: Segmento[] = [
   { id: "geral", nome: "Geral", curto: "Geral", paleta: "laranja", termos: [] },
-  { id: "arquitetura", nome: "Arquitetura e Interiores", curto: "Arquitetura", paleta: "azul", termos: ["arquitet", "interiores", "decoracao de interiores", "design de interiores", "paisagis", "urbanis"] },
-  { id: "engenharia", nome: "Engenharia e Obra", curto: "Engenharia", paleta: "obra", termos: ["engenh", "construcao", "construtora", "obra", "reforma", "empreiteir"] },
-  { id: "gastronomia", nome: "Gastronomia", curto: "Gastronomia", paleta: "laranja", termos: ["gastronomia", "restaurante", "confeitaria", "cafe", "cafeteria", "doceria", "padaria", "pizzaria", "hamburgueria", "bar", "culinaria", "comida", "food", "delivery", "bolo", "doces", "chef", "cozinha", "marmita", "acai", "sorveteria"],
-    grupos: [{ id: "restaurante", nome: "Restaurante e delivery" }, { id: "cafeteria", nome: "Cafeteria e confeitaria" }, { id: "bar", nome: "Bar e drinques" }] },
-  { id: "fitness", nome: "Fitness e Academia", curto: "Fitness", paleta: "laranja", termos: ["fitness", "personal", "academia", "treino", "crossfit", "pilates", "yoga", "corrida", "musculacao", "esporte", "educacao fisica"] },
-  { id: "saude", nome: "Saúde", curto: "Saúde", paleta: "esmeralda", termos: ["saude", "medic", "clinica", "odonto", "dentista", "fisioterap", "nutri", "psicolog", "enfermag", "biomedic", "harmonizacao", "dermato", "farmac", "terapeut"] },
-  { id: "direito", nome: "Direito", curto: "Direito", paleta: "vinho", termos: ["direito", "advog", "advocacia", "juridic", "previdenciar", "trabalhista"] },
-  { id: "beleza", nome: "Beleza", curto: "Beleza", paleta: "rosa", termos: ["beleza", "salao", "cabelo", "cabeleir", "manicure", "unhas", "nail", "estetica", "esteticista", "maquiagem", "maquiador", "sobrancelha", "cilios", "lash", "trancista"] },
-  { id: "diaadia", nome: "Dia a dia", curto: "Dia a dia", paleta: "rosa", termos: ["lifestyle", "estilo de vida", "blog", "influenc", "criador", "criadora", "rotina", "maternidade", "viagem"],
+  { id: "arquitetura", capa: "arquitetura-maquete", nome: "Arquitetura e Interiores", curto: "Arquitetura", paleta: "azul", termos: ["arquitet", "interiores", "decoracao de interiores", "design de interiores", "paisagis", "urbanis"] },
+  { id: "engenharia", capa: "engenharia-capacete", nome: "Engenharia e Obra", curto: "Engenharia", paleta: "obra", termos: ["engenh", "construcao", "construtora", "obra", "reforma", "empreiteir"] },
+  { id: "gastronomia", capa: "cozinha-chapeu-de-chef", nome: "Gastronomia", curto: "Gastronomia", paleta: "laranja", termos: ["gastronomia", "restaurante", "confeitaria", "cafe", "cafeteria", "doceria", "padaria", "pizzaria", "hamburgueria", "bar", "culinaria", "comida", "food", "delivery", "bolo", "doces", "chef", "cozinha", "marmita", "acai", "sorveteria"],
+    grupos: [{ id: "restaurante", nome: "Restaurante" }, { id: "delivery", nome: "Delivery" }, { id: "cafeteria", nome: "Cafeteria e confeitaria" }, { id: "bar", nome: "Bar e drinques" }] },
+  { id: "fitness", capa: "fitness-halter", nome: "Academia e fitness", curto: "Academia e fitness", paleta: "laranja", termos: ["fitness", "personal", "academia", "treino", "crossfit", "yoga", "corrida", "musculacao", "esporte", "educacao fisica"] },
+  { id: "nutricao", capa: "nutricao-salada", nome: "Nutrição", curto: "Nutrição", paleta: "esmeralda", termos: ["nutri", "dieta", "alimentacao", "reeducacao alimentar"] },
+  { id: "saude", capa: "saude-estetoscopio", nome: "Saúde", curto: "Saúde", paleta: "esmeralda", termos: ["saude", "medic", "clinica", "enfermag", "biomedic", "harmonizacao", "dermato", "farmac", "terapeut"] },
+  { id: "odontologia", capa: "odonto-dente", nome: "Odontologia", curto: "Odontologia", paleta: "azul", termos: ["odonto", "odontolog", "dentista", "dente", "ortodont", "sorriso"] },
+  { id: "psicologia", capa: "psicologia-cerebro-de-flores", nome: "Psicologia", curto: "Psicologia", paleta: "lilas", termos: ["psico", "psicolog", "psiquiatr", "terapia", "psicanal", "saude mental"] },
+  { id: "fisio", capa: "fisio-bola", nome: "Fisioterapia e Pilates", curto: "Fisio e pilates", paleta: "esmeralda", termos: ["fisio", "fisioterap", "pilates", "quiropra", "osteopat", "reabilitacao", "rpg"] },
+  { id: "direito", capa: "direito-balanca", nome: "Direito", curto: "Direito", paleta: "vinho", termos: ["direito", "advog", "advocacia", "juridic", "previdenciar", "trabalhista"] },
+  { id: "financas", capa: "financas-calculadora", nome: "Finanças e Contabilidade", curto: "Finanças", paleta: "esmeralda", termos: ["financ", "contab", "contad", "investiment", "imposto", "fiscal", "bpo", "economista"] },
+  { id: "imoveis", capa: "imoveis-casa", nome: "Imobiliário", curto: "Imóveis", paleta: "marinho", termos: ["imobiliari", "imovel", "imoveis", "corretor", "corretora de imoveis", "aluguel"] },
+  { id: "beleza", capa: "beleza-secador", nome: "Beleza", curto: "Beleza", paleta: "rosa", termos: ["beleza", "salao", "cabelo", "cabeleir", "manicure", "unhas", "nail", "estetica", "esteticista", "maquiagem", "maquiador", "sobrancelha", "cilios", "lash", "trancista"] },
+  { id: "moda", capa: "moda-vestido", nome: "Moda e Loja", curto: "Moda e loja", paleta: "vinho", termos: ["moda", "loja", "boutique", "roupa", "vestuario", "brecho", "atelie", "costura", "varejo", "calcado", "acessorio"] },
+  { id: "pet", capa: "pet-cachorro", nome: "Pet", curto: "Pet", paleta: "laranja", termos: ["pet", "veterinar", "vet", "banho e tosa", "petshop", "pet shop", "cachorro", "gato", "adestra"] },
+  { id: "eventos", capa: "eventos-baloes", nome: "Fotografia e Eventos", curto: "Foto e eventos", paleta: "ouro", termos: ["fotograf", "evento", "festa", "casamento", "cerimonial", "filmmaker", "videomaker", "buffet", "decoracao de festa", "aniversario", "dj"] },
+  { id: "educacao", capa: "educacao-livros", nome: "Educação", curto: "Educação", paleta: "azul", termos: ["educacao", "professor", "escola", "curso", "aula", "pedagog", "idioma", "ingles", "reforco", "mentoria", "ensino"] },
+  { id: "diaadia", capa: "rotina-cafe-gelado", nome: "Dia a dia", curto: "Dia a dia", paleta: "rosa", termos: ["lifestyle", "estilo de vida", "blog", "influenc", "criador", "criadora", "rotina", "maternidade", "viagem"],
     grupos: [{ id: "rotina", nome: "Rotina" }, { id: "patches", nome: "Patches" }, { id: "verao", nome: "Verão e praia" }] },
-  { id: "brasil", nome: "Brasil", curto: "Brasil", paleta: "esmeralda", termos: ["brasil", "brasilidade", "artesanato", "turismo", "regional"],
+  { id: "brasil", capa: "brasil-tucano", nome: "Brasil", curto: "Brasil", paleta: "esmeralda", termos: ["brasil", "brasilidade", "artesanato", "turismo", "regional"],
     grupos: [{ id: "comida", nome: "Comida e bebida" }, { id: "jeito", nome: "Casa, praia e bicho" }, { id: "expressoes", nome: "Expressões" }] },
-  { id: "papelaria", nome: "Papelaria", curto: "Papelaria", paleta: "rosa", termos: ["papelaria", "planner", "scrapbook", "encadern"] },
+  { id: "papelaria", capa: "papelaria-clipe-rosa", nome: "Papelaria", curto: "Papelaria", paleta: "rosa", termos: ["papelaria", "planner", "scrapbook", "encadern"] },
 ];
 
 /* Walter, 31/12/2026: em cada segmento as pintadas vêm primeiro (são os objetos) e depois as de texto.
@@ -92,6 +113,16 @@ const CARGAS: Record<string, () => Promise<{ figurinhas: FigNicho[] }>> = {
   diaadia: () => import("./segmentos/diaadia"),
   brasil: () => import("./segmentos/brasil"),
   papelaria: () => import("./segmentos/papelaria"),
+  nutricao: () => import("./segmentos/nutricao"),
+  psicologia: () => import("./segmentos/psicologia"),
+  odontologia: () => import("./segmentos/odontologia"),
+  fisio: () => import("./segmentos/fisio"),
+  imoveis: () => import("./segmentos/imoveis"),
+  pet: () => import("./segmentos/pet"),
+  moda: () => import("./segmentos/moda"),
+  eventos: () => import("./segmentos/eventos"),
+  educacao: () => import("./segmentos/educacao"),
+  financas: () => import("./segmentos/financas"),
 };
 
 /** A figurinha do nicho no formato do editor que já existe (texto e cor editáveis). */
@@ -108,7 +139,11 @@ export function carregarSegmento(id: string): Promise<Modelo[]> {
   if (ja) return ja;
   const seg = acharSegmento(id), carga = CARGAS[id];
   if (!seg || !carga) return Promise.resolve([]);
-  const p = carga().then((m) => m.figurinhas.map((f) => { const mod = paraModelo(f, seg); carregados.set(mod.id, mod); return mod; }));
+  // lettering com objeto (Walter, 31/12/2026): o desenho é síncrono, então as pintadas que ele usa são baixadas antes
+  const p = carga().then(async (m) => {
+    await carregarPintadas(m.figurinhas.flatMap((f) => f.imagens ?? []));
+    return m.figurinhas.map((f) => { const mod = paraModelo(f, seg); carregados.set(mod.id, mod); return mod; });
+  });
   // falhou (sem rede): deixa tentar de novo na próxima
   p.catch(() => pedidos.delete(id));
   pedidos.set(id, p);

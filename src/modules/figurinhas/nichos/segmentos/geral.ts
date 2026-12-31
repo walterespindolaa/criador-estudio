@@ -7,6 +7,8 @@
    era genérico, repetido ou com forma de botão; o que ficou virou coisa impressa de verdade
    (cartaz, carimbo, selo, plaquinha, etiqueta, ingresso, folha de caderno). */
 import { carimbo, duplo, etiqueta, faixa, fig, fitaTexto, pautado, placaRua, plaquinha, selo, seta, ticket, type FigNicho } from "../formatos";
+import * as L from "../lettering";
+import { lt } from "../lettering";
 
 /* O que serve pra qualquer ofício. Fica enxuto de propósito: o que tem cara de uma
    profissão mora no segmento dela. */
@@ -23,4 +25,21 @@ export const figurinhas: FigNicho[] = [
   fig("ger-endereco", "Onde estamos", "endereco local onde estamos mapa placa rua", placaRua("Onde estamos", "Rua Exemplo, 123")),
   fig("ger-link-na-bio", "Link na bio", "link bio perfil fita", fitaTexto("link na bio")),
   fig("ger-direct", "Chama no direct", "direct mensagem chama contato seta", seta("Chama no direct", "direita", "cor")),
+  /* LETTERING (Walter, 31/12/2026: "precisa ser umas mais bonitas e diferentes"): texto solto por cima
+     da foto, sem placa e sem borda, nos três climas (elegante, clean, divertido). Metade serviço e
+     agenda, metade humor do ofício; algumas levam uma pintada do próprio nicho junto do texto. */
+  lt("ger-l-novidade", L.italica("Novidade", "chegando por aqui")),
+  lt("ger-l-bastidores", L.sobreposta("Bastidores", "do dia")),
+  lt("ger-l-vem-ai", L.cursivaPesada("vem aí", "Novidade")),
+  lt("ger-l-promocao", L.pesadaCapsula("Promoção", "só até sexta")),
+  lt("ger-l-detalhe", L.linhaBolinha("Olha esse detalhe", "toque pra ver")),
+  lt("ger-l-me-conta", L.moldura("O que você quer ver por aqui?", "me conta")),
+  lt("ger-l-ultimas-vagas", L.marcaTexto("Últimas vagas", "garanta a sua")),
+  lt("ger-l-direct", L.botao("balao", "Chama no direct")),
+  lt("ger-l-sextou", L.pastel("Sextou", "bom fim de semana")),
+  lt("ger-l-bom-dia", L.neon("Bom dia", "bora trabalhar")),
+  lt("ger-l-importante", L.rabisco("isso aqui é", "importante")),
+  lt("ger-l-feito", L.aspas("Feito é melhor que perfeito.", "lembrete do dia")),
+  lt("ger-l-obrigada", L.oval("Obrigada", "por cada cliente")),
+  lt("ger-l-agenda", L.capsulaOuro("Agenda aberta", "garanta seu horário")),
 ];

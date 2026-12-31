@@ -29,7 +29,8 @@ import { F } from "../nucleo/fontes";
 import type { Campo, Ler, Paleta } from "../nucleo/tipos";
 import { E, R, TINTA, estrela, misturar } from "./icones";
 
-export type FamiliaNicho = "objeto" | "humor" | "placa" | "util";
+/* "lettering" (Walter, 31/12/2026): texto solto por cima da foto, sem placa e sem borda. Os desenhos ficam em lettering.ts. */
+export type FamiliaNicho = "objeto" | "humor" | "placa" | "util" | "lettering";
 
 export interface Desenhavel {
   fam: FamiliaNicho;
@@ -39,6 +40,8 @@ export interface Desenhavel {
   desenhar: (d: Desenho, ler: Ler, p: Paleta) => void;
   /** paleta sugerida (senão vale a do segmento) */
   paleta?: string;
+  /** figurinhas pintadas que o desenho usa (lettering com objeto): quem baixa o segmento baixa elas antes */
+  imagens?: string[];
 }
 
 /** Uma figurinha do catálogo: o desenho mais o nome e as palavras da busca. */

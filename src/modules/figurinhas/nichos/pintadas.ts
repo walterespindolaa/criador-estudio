@@ -1,14 +1,17 @@
 /* FIGURINHAS PINTADAS (Walter, 31/12/2026: "ficaram bem melhor essas figurinhas, é assim que
    eu quero as de engenheiro, de cozinha e tal").
-   São as peças de OBJETO de cada segmento: ilustração pintada, com recorte branco, feita pro
-   Cria e sem marca de ninguém. Entraram no lugar dos objetos desenhados em código, que ele
+   São as peças de OBJETO de cada segmento: ilustração pintada, feita pro Cria e sem marca de
+   ninguém. O arquivo é guardado SEM o anel branco de adesivo (Walter, 31/12/2026: "nao pode ter
+   essa borda branca em todas... tem q ser opcional"); a borda, quando ligada, é desenhada por
+   código (ver borda.ts). Entraram no lugar dos objetos desenhados em código, que ele
    reprovou ("ta mt zoado esses... ta mt generico todos").
 
    Diferente das peças de texto, a pintada é uma imagem pronta: não troca de cor e não tem
    texto. No story ela move, gira, aumenta, duplica e apaga como qualquer outra.
 
-   Os arquivos ficam em public/figurinhas/pintadas (WebP com transparência, 640 px) e a
-   miniatura da gaveta em public/figurinhas/pintadas/mini (256 px). É o mesmo caminho das
+   Os arquivos ficam em public/figurinhas/pintadas (WebP com transparência, 480 px: a peça
+   tem de 300 a 430 px na folha original, acima disso era só peso) e a miniatura da gaveta em
+   public/figurinhas/pintadas/mini (224 px). É o mesmo caminho das
    figurinhas Prontas (public/figurinhas): arquivo estático, que vai junto no app da loja
    (Capacitor) e não depende de servidor de fora. A imagem só é baixada quando aparece na
    tela (loading="lazy"), então abrir um segmento não puxa os outros.
@@ -19,7 +22,10 @@
    Ficou de fora: o tênis da folha de fitness (as listras lembram o logotipo de uma marca).
    Segunda leva (Walter, 31/12/2026): ficaram de fora, da folha de rotina, o perfume (frasco
    quadrado de tampa lapidada, silhueta de um perfume famoso) e o fone com fio (desenho do fone
-   branco de uma marca de celular). O carro amarelo do Brasil fica, por decisão dele. */
+   branco de uma marca de celular). O carro amarelo do Brasil fica, por decisão dele.
+   Terceira leva (Walter, 31/12/2026: "falta mais nichos, cade o de academia, o de direito,
+   nutrição, psicologa"): dez nichos novos. Ficou de fora a câmera no tripé da folha de eventos
+   (anel vermelho na lente e detalhe vermelho no punho lembram duas marcas de câmera). */
 
 export interface Pintada {
   /** "pin-" + nome do arquivo: estável, é o que fica guardado em favoritas e recentes */
@@ -84,8 +90,8 @@ export const PINTADAS: Pintada[] = [
   p("gastronomia", "cozinha-hamburguer", "Hambúrguer", "hamburguer lanche burger sanduiche", "restaurante"),
   p("gastronomia", "cozinha-pizza", "Fatia de pizza", "pizza fatia pizzaria pepperoni", "restaurante"),
   p("gastronomia", "cozinha-espaguete", "Espaguete", "espaguete macarrao massa molho italiano", "restaurante"),
-  p("gastronomia", "cozinha-sacola", "Sacola do delivery", "sacola delivery retirada pedido embalagem", "restaurante"),
-  p("gastronomia", "cozinha-moto-de-entrega", "Moto de entrega", "moto entrega motoboy delivery scooter", "restaurante"),
+  p("gastronomia", "cozinha-sacola", "Sacola do delivery", "sacola delivery retirada pedido embalagem", "delivery"),
+  p("gastronomia", "cozinha-moto-de-entrega", "Moto de entrega", "moto entrega motoboy delivery scooter", "delivery"),
   p("gastronomia", "cozinha-cloche", "Cloche", "cloche bandeja servido prato restaurante", "restaurante"),
   p("gastronomia", "cozinha-sal-e-pimenta", "Sal e pimenta", "sal pimenta saleiro tempero", "restaurante"),
   p("gastronomia", "cozinha-faca-e-tabua", "Faca e tábua", "faca tabua corte ervas preparo", "restaurante"),
@@ -291,5 +297,94 @@ export const PINTADAS: Pintada[] = [
   p("papelaria", "papelaria-etiqueta-branca", "Etiqueta branca", "etiqueta branca tag barbante preco"),
   p("papelaria", "papelaria-coracao-de-papel", "Coração de papel", "coracao papel recorte vermelho amor"),
   p("papelaria", "papelaria-tira-de-filme", "Tira de filme", "tira filme negativo fotografia analogico"),
+  // ── Terceira leva (Walter, 31/12/2026): dez nichos novos, 8 pintadas cada (eventos com 7) ──
+  // Nutrição
+  p("nutricao", "nutricao-salada", "Tigela de salada", "salada tigela bowl saudavel folhas"),
+  p("nutricao", "nutricao-suco-verde", "Suco verde", "suco verde detox copo bebida"),
+  p("nutricao", "nutricao-maca-com-fita", "Maçã com fita métrica", "maca fita metrica medida fruta"),
+  p("nutricao", "nutricao-marmita", "Marmita saudável", "marmita fit pote refeicao preparo"),
+  p("nutricao", "nutricao-abacate", "Abacate", "abacate fruta gordura boa"),
+  p("nutricao", "nutricao-balanca", "Balança de cozinha", "balanca cozinha pesar porcao gramas"),
+  p("nutricao", "nutricao-garrafa", "Garrafa de água", "garrafa agua hidratacao beber"),
+  p("nutricao", "nutricao-cesta", "Cesta de legumes", "cesta legumes verduras feira hortifruti"),
+  // Psicologia
+  p("psicologia", "psicologia-poltrona", "Poltrona do consultório", "poltrona consultorio terapia sessao"),
+  p("psicologia", "psicologia-lencos", "Caixa de lenços", "lencos caixa choro acolhimento"),
+  p("psicologia", "psicologia-cerebro-de-flores", "Mente em flor", "cerebro flores mente saude mental"),
+  p("psicologia", "psicologia-coracao-com-curativo", "Coração com curativo", "coracao curativo cura cuidado afeto"),
+  p("psicologia", "psicologia-caderno-com-cha", "Caderno e chá", "caderno cha diario escrita pausa"),
+  p("psicologia", "psicologia-planta", "Planta no vaso", "planta vaso crescer cuidado"),
+  p("psicologia", "psicologia-novelo", "Novelo desembaraçado", "novelo fio la pensamento desembaracar"),
+  p("psicologia", "psicologia-vela", "Vela acesa", "vela acesa calma pausa respirar"),
+  // Odontologia
+  p("odontologia", "odonto-dente", "Dente sorrindo", "dente sorriso branco saudavel"),
+  p("odontologia", "odonto-espelho-e-sonda", "Espelho e sonda", "espelho sonda instrumento consulta avaliacao"),
+  p("odontologia", "odonto-cadeira", "Cadeira do dentista", "cadeira dentista consultorio atendimento"),
+  p("odontologia", "odonto-creme-dental", "Escova e creme dental", "escova creme dental pasta higiene"),
+  p("odontologia", "odonto-fio-dental", "Fio dental", "fio dental higiene limpeza"),
+  p("odontologia", "odonto-alinhador", "Alinhador transparente", "alinhador transparente ortodontia"),
+  p("odontologia", "odonto-aparelho", "Aparelho fixo", "aparelho fixo ortodontia manutencao"),
+  p("odontologia", "odonto-mascara-e-luvas", "Máscara e luvas", "mascara luvas protecao biosseguranca"),
+  // Fisioterapia e pilates
+  p("fisio", "fisio-tapete", "Tapete de exercício", "tapete colchonete pilates yoga solo"),
+  p("fisio", "fisio-bola", "Bola de pilates", "bola pilates suica exercicio"),
+  p("fisio", "fisio-faixa-elastica", "Faixa elástica", "faixa elastica resistencia exercicio"),
+  p("fisio", "fisio-rolo", "Rolo de liberação", "rolo liberacao miofascial massagem"),
+  p("fisio", "fisio-halteres", "Halteres leves", "halteres leves peso fortalecimento"),
+  p("fisio", "fisio-maca", "Maca de atendimento", "maca atendimento fisioterapia sessao"),
+  p("fisio", "fisio-coluna", "Coluna vertebral", "coluna vertebral postura costas"),
+  p("fisio", "fisio-bandagem", "Bandagem elástica", "bandagem elastica fita tape"),
+  // Imobiliário
+  p("imoveis", "imoveis-casa", "Casa", "casa imovel lar moradia"),
+  p("imoveis", "imoveis-predio", "Prédio", "predio apartamento edificio lancamento"),
+  p("imoveis", "imoveis-chaves", "Molho de chaves", "chaves chaveiro entrega imovel"),
+  p("imoveis", "imoveis-placa", "Placa de imóvel", "placa imovel vende aluga jardim"),
+  p("imoveis", "imoveis-caixa-de-mudanca", "Caixa de mudança", "caixa mudanca papelao mudar"),
+  p("imoveis", "imoveis-porta", "Porta de entrada", "porta entrada casa nova"),
+  p("imoveis", "imoveis-planta", "Planta baixa", "planta baixa projeto metragem"),
+  p("imoveis", "imoveis-aperto-de-mao", "Aperto de mão", "aperto mao negocio fechado contrato"),
+  // Pet
+  p("pet", "pet-cachorro", "Cachorro", "cachorro cao dog filhote"),
+  p("pet", "pet-gato-na-caixa", "Gato na caixa", "gato caixa felino"),
+  p("pet", "pet-patas", "Patinhas", "patas patinhas pegadas"),
+  p("pet", "pet-osso", "Osso", "osso petisco brinquedo cachorro"),
+  p("pet", "pet-pote-de-racao", "Pote de ração", "pote racao comida comedouro"),
+  p("pet", "pet-estetoscopio", "Estetoscópio do vet", "estetoscopio veterinario consulta vet"),
+  p("pet", "pet-guia-e-coleira", "Guia e coleira", "guia coleira passeio"),
+  p("pet", "pet-escova", "Escova de banho e tosa", "escova banho tosa pelo"),
+  // Moda e loja
+  p("moda", "moda-vestido", "Vestido", "vestido roupa look colecao"),
+  p("moda", "moda-salto", "Sapato de salto", "sapato salto calcado scarpin"),
+  p("moda", "moda-bolsa", "Bolsa", "bolsa acessorio couro"),
+  p("moda", "moda-arara", "Arara de roupas", "arara roupas cabides loja colecao"),
+  p("moda", "moda-sacola", "Sacola de compras", "sacola compras loja presente"),
+  p("moda", "moda-manequim", "Manequim de costura", "manequim costura atelie busto"),
+  p("moda", "moda-linha-e-tesoura", "Linha e tesoura", "linha tesoura costura atelie ajuste"),
+  p("moda", "moda-etiqueta", "Etiqueta de preço", "etiqueta preco tag promocao"),
+  // Fotografia e eventos
+  p("eventos", "eventos-ring-light", "Ring light", "ring light iluminacao gravacao estudio"),
+  p("eventos", "eventos-claquete", "Claquete", "claquete video gravacao filmagem"),
+  p("eventos", "eventos-baloes", "Balões", "baloes bexigas festa aniversario"),
+  p("eventos", "eventos-bolo", "Bolo de festa", "bolo festa aniversario casamento"),
+  p("eventos", "eventos-champanhe", "Champanhe e taças", "champanhe tacas brinde comemoracao"),
+  p("eventos", "eventos-globo-de-espelhos", "Globo de espelhos", "globo espelhos pista danca festa"),
+  p("eventos", "eventos-presente", "Presente", "presente caixa laco lembranca"),
+  // Educação
+  p("educacao", "educacao-livros", "Pilha de livros", "livros pilha leitura estudo"),
+  p("educacao", "educacao-lousa", "Lousa", "lousa quadro aula giz"),
+  p("educacao", "educacao-capelo", "Capelo de formatura", "capelo formatura diploma formando"),
+  p("educacao", "educacao-lapis-e-borracha", "Lápis e borracha", "lapis borracha escrever escola"),
+  p("educacao", "educacao-mochila", "Mochila", "mochila escola volta as aulas"),
+  p("educacao", "educacao-globo", "Globo terrestre", "globo terrestre geografia mundo"),
+  p("educacao", "educacao-caderno", "Caderno", "caderno anotacao licao materia"),
+  p("educacao", "educacao-lampada", "Lâmpada de ideia", "lampada ideia aprender descoberta"),
+  // Finanças e contabilidade
+  p("financas", "financas-calculadora", "Calculadora", "calculadora conta calculo numeros"),
+  p("financas", "financas-cofrinho", "Cofrinho", "cofrinho porquinho poupar economia"),
+  p("financas", "financas-moedas-e-notas", "Moedas e notas", "moedas notas dinheiro caixa"),
+  p("financas", "financas-grafico", "Gráfico subindo", "grafico subindo resultado crescimento"),
+  p("financas", "financas-pasta", "Pasta de documentos", "pasta documentos arquivo fiscal"),
+  p("financas", "financas-carteira", "Carteira", "carteira dinheiro bolso"),
+  p("financas", "financas-cartao", "Cartão", "cartao credito debito pagamento"),
+  p("financas", "financas-calendario", "Calendário de prazos", "calendario prazo vencimento data"),
 ];
-

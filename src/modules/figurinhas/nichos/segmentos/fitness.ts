@@ -7,6 +7,8 @@
    era genérico, repetido ou com forma de botão; o que ficou virou coisa impressa de verdade
    (cartaz, carimbo, selo, plaquinha, etiqueta, ingresso, folha de caderno). */
 import { carimbo, carimboNome, cursiva, escudo, fig, frase, lista, mancha, quadrinhos, selo, triangulo, type FigNicho } from "../formatos";
+import * as L from "../lettering";
+import { lt } from "../lettering";
 
 export const figurinhas: FigNicho[] = [
   // humor e orgulho da área
@@ -23,4 +25,19 @@ export const figurinhas: FigNicho[] = [
   // utilitários do story
   fig("fit-treino-de-hoje", "Treino de hoje", "treino hoje lista exercicios ficha caderno", lista("Treino de hoje", "Agachamento", "Leg press", "Panturrilha")),
   fig("fit-identificacao", "Carimbo com CREF", "cref nome personal profissional carimbo", carimboNome("Nome Sobrenome", "Personal, CREF 000000-G/UF")),
+  /* LETTERING (Walter, 31/12/2026: "precisa ser umas mais bonitas e diferentes"): texto solto por cima
+     da foto, sem placa e sem borda, nos três climas (elegante, clean, divertido). Metade serviço e
+     agenda, metade humor do ofício; algumas levam uma pintada do próprio nicho junto do texto. */
+  lt("fit-l-treino-pago", L.contornoCheia("Treino", "pago")),
+  lt("fit-l-dia-de-perna", L.objetoMeio("Dia", "fitness-halter", "de", "perna")),
+  lt("fit-l-sem-desculpa", L.marcaTexto("Sem desculpa", "hoje")),
+  lt("fit-l-bora-treinar", L.neon("Bora treinar", "sem negociar com a preguiça")),
+  lt("fit-l-modo-treino", L.raios("haltere", "Modo treino", "ativado")),
+  lt("fit-l-dificil", L.aspas("O difícil de hoje é o aquecimento de amanhã.", "recado do treino")),
+  lt("fit-l-shake", L.arco("vim pelo treino, fiquei pelo pós", "fitness-coqueteleira", "Shake na mão")),
+  lt("fit-l-forca", L.gordinha("Força", "e constância")),
+  lt("fit-l-carga-nova", L.linhaBolinha("Carga nova", "progresso da semana")),
+  lt("fit-l-descanso", L.sobreposta("Descanso", "também é treino")),
+  lt("fit-l-cheguei", L.balao("Cheguei. Agora o corpo que lute.", "fitness-capivara")),
+  lt("fit-l-constancia", L.italica("Constância", "um treino por vez")),
 ];

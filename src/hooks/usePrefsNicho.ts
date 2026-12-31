@@ -60,6 +60,8 @@ export interface PrefsNichoApi {
   /** volta pra ordem automática: nicho do perfil, Geral e o resto; mostra todos e tira os fixados */
   ordemAutomatica: () => void;
   setMinhaCor: (v: boolean) => void;
+  /** liga ou desliga a borda branca de adesivo nas pintadas */
+  setBorda: (v: boolean) => void;
 }
 
 export function usePrefsNicho(): PrefsNichoApi {
@@ -81,5 +83,6 @@ export function usePrefsNicho(): PrefsNichoApi {
     ordenar: useCallback((ordem) => mudar((p) => ({ ...p, ordem })), [mudar]),
     ordemAutomatica: useCallback(() => mudar((p) => ({ ...p, ordem: [], fixos: [], ocultos: [] })), [mudar]),
     setMinhaCor: useCallback((v) => mudar((p) => ({ ...p, minhaCor: v })), [mudar]),
+    setBorda: useCallback((v) => mudar((p) => ({ ...p, borda: v })), [mudar]),
   };
 }

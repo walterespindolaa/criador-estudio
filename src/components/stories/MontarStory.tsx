@@ -29,6 +29,7 @@ import { BotaoFavorita, Chips, LinhaCores, EditorFigurinha, GradeEditaveis, Opca
 import { FiltrosNicho, GradeNicho, useGavetaNichos, useNichoDoPerfil } from "./FigurinhasPorNicho";
 import { carregarFigurinhas, modeloNichoCarregado, type Ficha } from "@/modules/figurinhas/nichos/catalogo";
 import { urlPintada } from "@/modules/figurinhas/nichos/pintadas";
+import { desenharComBorda, filtroBorda, podeTerBorda } from "@/modules/figurinhas/nichos/borda";
 import { recolorir, carregarImagem, copiarImagem, entregarImagem, registrarCopia, fundoFigurinha, marcarRecente, usePessoal } from "./figurinhasApoio";
 
 const STORY_W = 1080, STORY_H = 1920;
@@ -52,7 +53,13 @@ interface Item {
   cor?: string | null;
   /** figurinha pintada do nicho (Walter, 31/12/2026): imagem pronta, não troca de cor */
   pintada?: boolean;
+  /** borda branca de adesivo ligada nesta pintada (Walter, 31/12/2026: "nao pode ter essa borda branca em todas...
+      tem q ser opcional"). A imagem é guardada sem borda; a borda é desenhada na tela e no story exportado. */
+  borda?: boolean;
 }
+
+/** Nome do arquivo da pintada a partir do endereço dela (pra saber se aceita borda: patch e papelaria não aceitam). */
+const arqDaPintada = (src: string) => src.match(/\/pintadas\/([a-z0-9-]+)\.webp$/)?.[1] ?? null;
 
 /* Walter, 27/12/2026 (revisão): trocar de aba apagava o story montado. A montagem fica
    guardada aqui enquanto o app estiver aberto (a foto é um blob: local, nunca sobe). */
@@ -78,7 +85,9 @@ async function desenharStory(itens: Item[], foto: string | null): Promise<HTMLCa
     g.save();
     g.translate(it.x * STORY_W, it.y * STORY_H);
     g.rotate((it.rot * Math.PI) / 180);
-    g.drawImage(img, -w / 2, -h / 2, w, h);
+    // a mesma espessura relativa da tela (ver borda.ts), pra o exportado sair igual ao que a pessoa montou
+    if (it.borda) desenharComBorda(g, img, -w / 2, -h / 2, w, h);
+    else g.drawImage(img, -w / 2, -h / 2, w, h);
     g.restore();
   }
   return c;
@@ -248,6 +257,8 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
   const [guias, setGuias] = useState({ v: false, h: false, giro: false, y: 0.5 });
   const guiasAntes = useRef({ v: false, h: false, giro: false });
   const palco = useRef<HTMLDivElement>(null);
+  // largura do palco na tela: a borda branca da pintada é uma fração do tamanho dela, então precisa do tamanho em px
+  const [larguraPalco, setLarguraPalco] = useState(0);
   const lixeira = useRef<HTMLDivElement>(null);
   const inputFoto = useRef<HTMLInputElement>(null);
   // dedos na tela, por figurinha: um dedo arrasta, dois dedos aumentam e giram
@@ -256,6 +267,16 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
   const cam = useCamera(etapa === "camera", frente);
 
   useEffect(() => { memoria.itens = itens; }, [itens]);
+  useEffect(() => {
+    const el = palco.current;
+    if (!el) return;
+    const medir = () => setLarguraPalco(el.clientWidth);
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [etapa]);
   // tela cheia: a página de trás não rola enquanto monta
   useEffect(() => { const antes = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = antes; }; }, []);
 
@@ -284,8 +305,8 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
   const ehNicho = !!atual?.texto && !acharModelo(atual.texto.modeloId);
   const mudar = (uid: string, p: Partial<Item>) => setItens((v) => v.map((i) => (i.uid === uid ? { ...i, ...p } : i)));
 
-  const adicionar = (src: string, razao: number, larg = 0.42, texto?: Item["texto"], pintada?: boolean) => {
-    const it: Item = { uid: novoUid(), src, razao, x: 0.5, y: 0.42 + (itens.length % 4) * 0.06, larg, rot: 0, texto, ...(pintada ? { pintada } : {}) };
+  const adicionar = (src: string, razao: number, larg = 0.42, texto?: Item["texto"], pintada?: boolean, borda?: boolean) => {
+    const it: Item = { uid: novoUid(), src, razao, x: 0.5, y: 0.42 + (itens.length % 4) * 0.06, larg, rot: 0, texto, ...(pintada ? { pintada } : {}), ...(borda ? { borda } : {}) };
     setItens((v) => [...v, it]);
     setSel(it.uid);
   };
@@ -319,7 +340,8 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
     setEscolhendo(null);
     try {
       const src = urlPintada(f.img), img = await carregarImagem(src);
-      adicionar(src, img.height / img.width, 0.4, undefined, true);
+      // entra com a borda do jeito que está o interruptor da gaveta; no story dá pra trocar figurinha por figurinha
+      adicionar(src, img.height / img.width, 0.4, undefined, true, nichos.api.prefs.borda && podeTerBorda(f.img));
       nichos.api.usar(f.id);
     } catch { toast.error("Não deu pra abrir essa figurinha. Tenta de novo."); }
     finally { window.setTimeout(() => { pondo.current = false; }, 350); }
@@ -513,9 +535,16 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
                 <img key={it.uid} src={it.src} alt="" draggable={false}
                   onPointerDown={(e) => baixar(e, it)} onPointerMove={(e) => { e.stopPropagation(); mover(e, it.uid); }}
                   onPointerUp={(e) => { e.stopPropagation(); soltar(e, it.uid); }} onPointerCancel={(e) => { e.stopPropagation(); soltar(e, it.uid); }}
-                  className={cn("absolute touch-none cursor-grab transition-opacity", sel === it.uid && !arrastando && "outline outline-2 outline-dashed outline-white/90 outline-offset-4", sel === it.uid && naLixeira && "opacity-40")}
-                  style={{ left: `${it.x * 100}%`, top: `${it.y * 100}%`, width: `${it.larg * 100}%`, transform: `translate(-50%, -50%) rotate(${it.rot}deg) scale(${sel === it.uid && naLixeira ? 0.6 : 1})`, WebkitTouchCallout: "none", WebkitUserSelect: "none" }} />
+                  className={cn("absolute touch-none cursor-grab transition-opacity", sel === it.uid && !arrastando && !it.borda && "outline outline-2 outline-dashed outline-white/90 outline-offset-4", sel === it.uid && naLixeira && "opacity-40")}
+                  style={{ left: `${it.x * 100}%`, top: `${it.y * 100}%`, width: `${it.larg * 100}%`, transform: `translate(-50%, -50%) rotate(${it.rot}deg) scale(${sel === it.uid && naLixeira ? 0.6 : 1})`, WebkitTouchCallout: "none", WebkitUserSelect: "none",
+                    ...(it.borda && larguraPalco ? { filter: filtroBorda(it.larg * larguraPalco * Math.max(1, it.razao)) } : {}) }} />
               ))}
+              {/* figurinha com borda branca: o filtro da borda pegaria também o tracejado da seleção (virava um quadro branco),
+                  então o tracejado dela é desenhado à parte, por cima, sem pegar toque (Walter, 31/12/2026) */}
+              {atual?.borda && !arrastando && (
+                <div aria-hidden className="pointer-events-none absolute outline outline-2 outline-dashed outline-white/90 outline-offset-[10px]"
+                  style={{ left: `${atual.x * 100}%`, top: `${atual.y * 100}%`, width: `${atual.larg * 100}%`, aspectRatio: `1 / ${atual.razao}`, transform: `translate(-50%, -50%) rotate(${atual.rot}deg)` }} />
+              )}
             </>
           )}
 
@@ -574,7 +603,16 @@ export function MontarStory({ onFechar }: { onFechar: () => void }) {
               {/* figurinha de nicho tem várias cores: pintar de uma cor só achatava o desenho numa silhueta. A cor dela troca no editor. */}
               {/* a pintada é imagem pronta: pintar de uma cor só achatava a ilustração (Walter, 31/12/2026: não mostrar cor pra ela) */}
               <div className="min-w-0 flex-1">{atual.pintada
-                ? <p className="text-[0.8125rem] font-semibold text-white/90">Figurinha pintada: não troca de cor.</p>
+                ? (podeTerBorda(arqDaPintada(atual.src))
+                  /* Walter, 31/12/2026: a borda branca é opcional, e aqui troca só nesta figurinha */
+                  ? <button type="button" role="switch" aria-checked={!!atual.borda} onClick={() => mudar(atual.uid, { borda: !atual.borda })}
+                      className="flex h-11 items-center gap-2.5 rounded-full pr-3 text-[0.8125rem] font-bold text-white active:bg-white/15">
+                      <span aria-hidden className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", atual.borda ? "bg-white" : "bg-white/30")}>
+                        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full shadow transition-all", atual.borda ? "left-[18px] bg-black" : "left-0.5 bg-white")} />
+                      </span>
+                      Borda branca
+                    </button>
+                  : <p className="text-[0.8125rem] font-semibold text-white/90">Figurinha pintada: não troca de cor.</p>)
                 : ehNicho
                 ? <p className="text-[0.8125rem] font-semibold text-white/90">Pra trocar a cor, toca em Texto e cor.</p>
                 : <LinhaCores escuro valor={atual.cor ?? null} onChange={(c) => void pintar(atual, c)} />}</div>

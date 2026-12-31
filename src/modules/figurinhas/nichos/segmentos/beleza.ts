@@ -8,6 +8,8 @@
    (cartaz, carimbo, selo, plaquinha, etiqueta, ingresso, folha de caderno).
    Segmento novo da segunda leva: frases do jeito que salão, manicure e maquiadora falam. */
 import { cursiva, duplo, etiqueta, fig, frase, lista, mancha, plaquinha, selo, ticket, type FigNicho } from "../formatos";
+import * as L from "../lettering";
+import { lt } from "../lettering";
 
 export const figurinhas: FigNicho[] = [
   // humor e orgulho da área
@@ -22,4 +24,19 @@ export const figurinhas: FigNicho[] = [
   fig("bel-antes-depois", "Antes e depois", "antes depois transformacao resultado", duplo("Antes", "Depois", "seta")),
   fig("bel-preco", "Serviço com preço", "preco valor servico escova etiqueta", etiqueta("Escova", "R$ 60")),
   fig("bel-cuidados", "Cuidados em casa", "cuidados casa manutencao lista", lista("Cuidados em casa", "Hidratar", "Protetor térmico", "Voltar em 30 dias")),
+  /* LETTERING (Walter, 31/12/2026: "precisa ser umas mais bonitas e diferentes"): texto solto por cima
+     da foto, sem placa e sem borda, nos três climas (elegante, clean, divertido). Metade serviço e
+     agenda, metade humor do ofício; algumas levam uma pintada do próprio nicho junto do texto. */
+  lt("bel-l-agenda", L.capsulaOuro("Agenda aberta", "garanta seu horário")),
+  lt("bel-l-antes-depois", L.italica("Antes & depois", "transformação de hoje")),
+  lt("bel-l-cliente", L.tresLinhas("a", "Cliente", "do dia")),
+  lt("bel-l-unha-feita", L.objetoMeio("Dia", "beleza-esmalte", "de", "unha feita")),
+  lt("bel-l-glow", L.gordinha("Glow", "do salão pra vida")),
+  lt("bel-l-cabelo-pronto", L.balao("Cabelo pronto. Autoestima também.", "beleza-secador")),
+  lt("bel-l-escova", L.diaDe("dia de", "Escova")),
+  lt("bel-l-se-achando", L.pincelada("saiu daqui", "se achando")),
+  lt("bel-l-corte-novo", L.palavraIcone("tesoura", "Corte novo", "vida nova")),
+  lt("bel-l-cor-de-hoje", L.moldura("Qual a cor de hoje?", "esmaltaria")),
+  lt("bel-l-maos-feitas", L.selo("mãos feitas, humor em dia", "beleza-unhas")),
+  lt("bel-l-horario-vago", L.oval("Horário vago", "hoje à tarde")),
 ];

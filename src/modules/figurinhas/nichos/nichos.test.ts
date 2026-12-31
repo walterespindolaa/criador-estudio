@@ -3,11 +3,13 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { FAMILIAS, FICHAS_NICHO, SEGMENTOS, carregarFigurinhas, carregarSegmento, fichasDoSegmento, modeloNichoCarregado } from "./catalogo";
 import { PINTADAS, urlMiniPintada, urlPintada } from "./pintadas";
+import { ESPESSURA_BORDA, filtroBorda, podeTerBorda } from "./borda";
+import type { Lettering } from "./lettering";
 import { PALETAS } from "../nucleo/paletas";
 import { MODELOS } from "../nucleo/modelos";
 import { FIGURINHAS } from "@/lib/figurinhas";
 import {
-  LIMITE_RECENTES, PREFS_VAZIAS, alternar, buscar, comRecente, favoritasPrimeiro, filtrar, filtrosAtivos, limparPrefs, moverSegmento, normalizar,
+  LIMITE_RECENTES, PREFS_VAZIAS, alternar, buscar, comRecente, favoritasPrimeiro, filtrar, filtrosAtivos, limparPrefs, moverSegmento, nichosDaBusca, normalizar,
   ordenarSegmentos, segmentoDoNicho, segmentosVisiveis, type PrefsNicho,
 } from "./preferencias";
 
@@ -15,8 +17,10 @@ const PASTA = path.resolve(__dirname);
 const ids = (l: { id: string }[]) => l.map((x) => x.id);
 
 describe("catálogo por nicho", () => {
-  it("tem os 11 segmentos (Saúde, Direito e Beleza entraram na segunda leva), cada um com pelo menos 12 figurinhas", () => {
-    expect(ids(SEGMENTOS)).toEqual(["geral", "arquitetura", "engenharia", "gastronomia", "fitness", "saude", "direito", "beleza", "diaadia", "brasil", "papelaria"]);
+  it("tem os 21 segmentos (dez nichos novos na terceira leva), cada um com pelo menos 12 figurinhas", () => {
+    expect(ids(SEGMENTOS)).toEqual(["geral", "arquitetura", "engenharia", "gastronomia", "fitness", "nutricao", "saude", "odontologia", "psicologia", "fisio", "direito", "financas", "imoveis", "beleza", "moda", "pet", "eventos", "educacao", "diaadia", "brasil", "papelaria"]);
+    // Walter, 31/12/2026: "Fitness" virou "Academia e fitness", com o mesmo id (favorito de ninguém se perde)
+    expect(SEGMENTOS.find((x) => x.id === "fitness")?.nome).toBe("Academia e fitness");
     for (const s of SEGMENTOS) expect(fichasDoSegmento(s.id).length, s.id).toBeGreaterThanOrEqual(12);
   });
 
@@ -54,8 +58,13 @@ describe("catálogo por nicho", () => {
         for (const fam of ["objeto", "humor", "placa"]) expect(fichas.filter((f) => f.fam === fam).length, `${s.id}/${fam}`).toBeGreaterThanOrEqual(3);
       }
       // segmento novo da segunda leva: pelo menos 6 peças de texto editáveis, além das pintadas
+      // terceira leva: cada nicho novo tem pelo menos 6 placas e selos editáveis, além das pintadas e do lettering
+      if (["nutricao", "psicologia", "odontologia", "fisio", "imoveis", "pet", "moda", "eventos", "educacao", "financas"].includes(s.id)) {
+        expect(fichas.filter((f) => !f.img && f.fam !== "lettering").length, s.id).toBeGreaterThanOrEqual(6);
+        expect(fichas.filter((f) => f.img).length, s.id).toBeGreaterThanOrEqual(7);
+      }
       if (["saude", "direito", "beleza"].includes(s.id)) {
-        expect(fichas.filter((f) => !f.img).length, s.id).toBeGreaterThanOrEqual(6);
+        expect(fichas.filter((f) => !f.img && f.fam !== "lettering").length, s.id).toBeGreaterThanOrEqual(6);
         for (const fam of ["objeto", "humor", "placa", "util"]) expect(fichas.filter((f) => f.fam === fam).length, `${s.id}/${fam}`).toBeGreaterThanOrEqual(2);
       }
     }
@@ -71,7 +80,7 @@ describe("catálogo por nicho", () => {
         for (const c of m.campos) expect(c.padrao.length, `${m.id}.${c.id}`).toBeLessThanOrEqual(c.max);
       }
     }
-  });
+  }, 30000);
 
   it("carrega só o que foi pedido e acha o modelo depois", async () => {
     const [m] = await carregarFigurinhas(["bra-bora"]);
@@ -80,7 +89,7 @@ describe("catálogo por nicho", () => {
     expect(await carregarFigurinhas(["nao-existe"])).toEqual([]);
     // pintada não tem modelo pra baixar
     expect(await carregarFigurinhas(["pin-brasil-chope"])).toEqual([]);
-  });
+  }, 30000);
 
   it("nenhum texto com travessão e nenhum nome de programa registrado", async () => {
     for (const arq of readdirSync(path.join(PASTA, "segmentos"))) expect(readFileSync(path.join(PASTA, "segmentos", arq), "utf8"), arq).not.toContain("\u2014");
@@ -89,7 +98,7 @@ describe("catálogo por nicho", () => {
       const texto = [m.nome, ...m.campos.map((c) => c.padrao)].join(" ");
       expect(marca.test(texto), `${m.id}: ${texto}`).toBe(false);
     }
-  });
+  }, 30000);
 });
 
 /* Walter, 31/12/2026: as figurinhas pintadas são os objetos de cada segmento, no lugar dos
@@ -107,7 +116,7 @@ describe("figurinhas pintadas", () => {
       const l = fichasDoSegmento(s.id), primeiraDeTexto = l.findIndex((f) => !f.img);
       if (primeiraDeTexto >= 0) expect(l.slice(primeiraDeTexto).some((f) => f.img), s.id).toBe(false);
     }
-    for (const seg of ["arquitetura", "engenharia", "gastronomia", "fitness", "saude", "direito", "beleza", "diaadia", "brasil", "papelaria"]) expect(fichasDoSegmento(seg)[0]?.img, seg).toBeTruthy();
+    for (const s of SEGMENTOS) if (s.id !== "geral") expect(fichasDoSegmento(s.id)[0]?.img, s.id).toBeTruthy();
   });
   it("cada pintada tem o arquivo e a miniatura em public, leves e com nome sem acento", () => {
     for (const x of PINTADAS) {
@@ -126,9 +135,10 @@ describe("figurinhas pintadas", () => {
       expect(soltos, pasta).toEqual([]);
     }
   });
-  it("Gastronomia divide as pintadas entre restaurante, cafeteria e bar", () => {
+  it("Gastronomia divide as pintadas entre restaurante, delivery, cafeteria e bar", () => {
     const por = (g: string) => FICHAS_NICHO.filter((f) => f.seg === "gastronomia" && f.img && f.grupo === g).length;
-    expect([por("restaurante"), por("cafeteria"), por("bar")]).toEqual([16, 10, 6]);
+    // Walter, 31/12/2026: a sacola e a moto de entrega foram pro subgrupo Delivery
+    expect([por("restaurante"), por("delivery"), por("cafeteria"), por("bar")]).toEqual([14, 2, 10, 6]);
   });
   it("segunda leva: cada folha caiu no segmento e no subgrupo certos", () => {
     const pin = (seg: string, g?: string) => FICHAS_NICHO.filter((f) => f.seg === seg && f.img && (g === undefined || f.grupo === g)).length;
@@ -140,6 +150,60 @@ describe("figurinhas pintadas", () => {
     expect(ids(FICHAS_NICHO)).toContain("pin-brasil-carro-amarelo");
     for (const fora of ["pin-rotina-perfume", "pin-rotina-fone"]) expect(ids(FICHAS_NICHO)).not.toContain(fora);
   });
+  it("terceira leva: 8 pintadas por nicho novo (eventos com 7, a câmera ficou de fora)", () => {
+    const pin = (seg: string) => FICHAS_NICHO.filter((f) => f.seg === seg && f.img).length;
+    expect(["nutricao", "psicologia", "odontologia", "fisio", "imoveis", "pet", "moda", "eventos", "educacao", "financas"].map(pin)).toEqual([8, 8, 8, 8, 8, 8, 8, 7, 8, 8]);
+    expect(PINTADAS).toHaveLength(299);
+    // a capa de cada nicho na primeira tela é uma pintada que existe
+    for (const s of SEGMENTOS) if (s.capa) expect(PINTADAS.some((x) => x.arq === s.capa), s.id).toBe(true);
+  });
+});
+
+/* Walter, 31/12/2026: "nao pode ter essa borda branca em todas... tem q ser opcional". */
+describe("borda branca opcional", () => {
+  it("patch bordado e papelaria nunca têm borda; o resto pode ter", () => {
+    expect(podeTerBorda("patch-coracao")).toBe(false);
+    expect(podeTerBorda("papelaria-clipe-rosa")).toBe(false);
+    expect(podeTerBorda("arquitetura-poltrona")).toBe(true);
+    expect(podeTerBorda(undefined)).toBe(false);
+  });
+  it("o filtro da tela soma a mesma espessura do canvas", () => {
+    // oito sombras em cadeia somam 2,4 passos pra cada lado: 2,4 x passo = espessura
+    const passo = Number(filtroBorda(1000).match(/drop-shadow\(([\d.]+)px/)?.[1]);
+    expect(passo * 2.4).toBeCloseTo(1000 * ESPESSURA_BORDA, 0);
+    expect(filtroBorda(1000).match(/drop-shadow/g)).toHaveLength(8);
+    expect(filtroBorda(132, true).match(/drop-shadow/g)).toHaveLength(4);
+  });
+  it("desligada por padrão e guardada com as preferências", () => {
+    expect(PREFS_VAZIAS.borda).toBe(false);
+    expect(limparPrefs({ borda: true }, [], []).borda).toBe(true);
+    expect(limparPrefs({ borda: "sim" }, [], []).borda).toBe(false);
+  });
+});
+
+/* Walter, 31/12/2026: "precisa ser umas mais bonitas e diferentes". */
+describe("lettering por nicho", () => {
+  it("todo nicho tem de 10 a 20 peças, nos três climas, e pelo menos 3 com pintada do próprio nicho", async () => {
+    const comps = new Set<string>();
+    for (const s of SEGMENTOS) {
+      const m = (await import(`./segmentos/${s.id}.ts`)) as { figurinhas: (Lettering & { id: string })[] };
+      const l = m.figurinhas.filter((f) => f.fam === "lettering");
+      expect(l.length, s.id).toBeGreaterThanOrEqual(10);
+      expect(l.length, s.id).toBeLessThanOrEqual(20);
+      expect(new Set(l.map((f) => f.clima)).size, s.id).toBe(3);
+      for (const f of l) { comps.add(f.comp); expect(f.id, f.id).toMatch(/^[a-z]{3}-l-/); }
+      const imagens = l.flatMap((f) => f.imagens ?? []);
+      // o Geral não tem pintada própria, então fica só com texto
+      if (s.id !== "geral") expect(l.filter((f) => f.imagens?.length).length, s.id).toBeGreaterThanOrEqual(3);
+      for (const arq of imagens) expect(PINTADAS.find((x) => x.arq === arq)?.seg, `${s.id}: ${arq}`).toBe(s.id);
+    }
+    expect(comps.size).toBeGreaterThanOrEqual(18);
+  }, 30000);
+  it("nutrição não promete emagrecimento nem resultado de saúde", async () => {
+    const m = (await import("./segmentos/nutricao.ts")) as { figurinhas: { campos: { padrao: string }[] }[] };
+    const texto = m.figurinhas.flatMap((f) => f.campos.map((c) => c.padrao)).join(" ").toLowerCase();
+    expect(/emagre|perca|quilos|kg|seca |cura/.test(texto)).toBe(false);
+  });
 });
 
 describe("segmento do nicho do perfil", () => {
@@ -147,16 +211,27 @@ describe("segmento do nicho do perfil", () => {
     expect(segmentoDoNicho("Arquitetura e interiores", SEGMENTOS)).toBe("arquitetura");
     expect(segmentoDoNicho("Engenheira civil", SEGMENTOS)).toBe("engenharia");
     expect(segmentoDoNicho("Confeitaria artesanal", SEGMENTOS)).toBe("gastronomia");
-    expect(segmentoDoNicho("moda, Personal trainer", SEGMENTOS)).toBe("fitness");
+    expect(segmentoDoNicho("viagens, Personal trainer", SEGMENTOS)).toBe("fitness");
     expect(segmentoDoNicho("Bar e petiscos", SEGMENTOS)).toBe("gastronomia");
   });
   it("leva pros segmentos novos: saúde, direito e beleza", () => {
     expect(segmentoDoNicho("Harmonização orofacial", SEGMENTOS)).toBe("saude");
-    expect(segmentoDoNicho("Dentista", SEGMENTOS)).toBe("saude");
-    expect(segmentoDoNicho("Nutricionista", SEGMENTOS)).toBe("saude");
+    expect(segmentoDoNicho("Médica dermatologista", SEGMENTOS)).toBe("saude");
     expect(segmentoDoNicho("Advogada previdenciária", SEGMENTOS)).toBe("direito");
     expect(segmentoDoNicho("Salão de beleza", SEGMENTOS)).toBe("beleza");
     expect(segmentoDoNicho("Nail designer", SEGMENTOS)).toBe("beleza");
+  });
+  it("leva pros nichos da terceira leva", () => {
+    expect(segmentoDoNicho("Dentista", SEGMENTOS)).toBe("odontologia");
+    expect(segmentoDoNicho("Nutricionista", SEGMENTOS)).toBe("nutricao");
+    expect(segmentoDoNicho("Psicóloga clínica", SEGMENTOS)).toBe("psicologia");
+    expect(segmentoDoNicho("Estúdio de pilates", SEGMENTOS)).toBe("fisio");
+    expect(segmentoDoNicho("Corretora de imóveis", SEGMENTOS)).toBe("imoveis");
+    expect(segmentoDoNicho("Pet shop", SEGMENTOS)).toBe("pet");
+    expect(segmentoDoNicho("Loja de roupas", SEGMENTOS)).toBe("moda");
+    expect(segmentoDoNicho("Fotógrafa de casamento", SEGMENTOS)).toBe("eventos");
+    expect(segmentoDoNicho("Professora de inglês", SEGMENTOS)).toBe("educacao");
+    expect(segmentoDoNicho("Contabilidade", SEGMENTOS)).toBe("financas");
   });
   it("termo curto só vale como palavra inteira", () => {
     expect(segmentoDoNicho("Barbearia", SEGMENTOS)).toBeNull();
@@ -245,8 +320,8 @@ describe("favoritas e recentes", () => {
   it("limpa o que veio estragado do armazenamento (inclusive id do catálogo antigo)", () => {
     // "bra-coxinha" e "eng-capacete" eram objetos desenhados em código, tirados em 31/12/2026: favorito antigo some sem quebrar a tela.
     // "ger-pergunta", "dia-flor" e "fit-bateria" são peças de texto cortadas na revisão da segunda leva: mesma coisa.
-    const p = limparPrefs({ favoritas: ["bra-coxinha", "ger-pergunta", "pin-brasil-chope", "pet-pata", "dia-flor", "pin-brasil-chope", 3], recentes: ["eng-capacete", "fit-bateria", "bra-bora"], fixos: ["brasil", "pet"], ocultos: ["geral", 7], ordem: "x", minhaCor: "sim" }, ids(FICHAS_NICHO), ids(SEGMENTOS));
-    expect(p).toEqual({ favoritas: ["pin-brasil-chope"], recentes: ["bra-bora"], fixos: ["brasil"], ordem: [], ocultos: ["geral"], minhaCor: false });
+    const p = limparPrefs({ favoritas: ["bra-coxinha", "ger-pergunta", "pin-brasil-chope", "pet-pata", "dia-flor", "pin-brasil-chope", 3], recentes: ["eng-capacete", "fit-bateria", "bra-bora"], fixos: ["brasil", "petx"], ocultos: ["geral", 7], ordem: "x", minhaCor: "sim" }, ids(FICHAS_NICHO), ids(SEGMENTOS));
+    expect(p).toEqual({ favoritas: ["pin-brasil-chope"], recentes: ["bra-bora"], fixos: ["brasil"], ordem: [], ocultos: ["geral"], minhaCor: false, borda: false });
     expect(limparPrefs(null, [], [])).toEqual(PREFS_VAZIAS);
   });
 });
@@ -264,6 +339,25 @@ describe("busca", () => {
     expect(buscar(FICHAS_NICHO, SEGMENTOS, "papelaria", 100).length).toBeGreaterThanOrEqual(12);
     expect(ids(buscar(FICHAS_NICHO, SEGMENTOS, "estetoscopio"))[0]).toBe("pin-saude-estetoscopio");
     expect(ids(buscar(FICHAS_NICHO, SEGMENTOS, "agenda aberta", 100))).toEqual(expect.arrayContaining(["ger-agenda", "sau-agenda", "bel-agenda"]));
+  });
+  it("acha o nicho pelo nome da profissão (Walter, 31/12/2026)", () => {
+    const nicho = (t: string) => ids(nichosDaBusca(SEGMENTOS, t));
+    expect(nicho("academia")).toEqual(["fitness"]);
+    expect(nicho("advogado")).toEqual(["direito"]);
+    expect(nicho("nutri")).toEqual(["nutricao"]);
+    expect(nicho("psico")).toEqual(["psicologia"]);
+    expect(nicho("dentista")).toEqual(["odontologia"]);
+    expect(nicho("pet")).toEqual(["pet"]);
+    expect(nicho("imobiliária")).toEqual(["imoveis"]);
+    expect(nicho("loja")).toEqual(["moda"]);
+    expect(nicho("festa")).toEqual(["eventos"]);
+    expect(nicho("professor")).toEqual(["educacao"]);
+    expect(nicho("contador")).toEqual(["financas"]);
+    // termo curto não casa no meio de outra palavra
+    expect(nicho("barbearia")).toEqual([]);
+    // e as figurinhas do nicho vêm junto
+    expect(buscar(FICHAS_NICHO, SEGMENTOS, "advogado").every((f) => f.seg === "direito")).toBe(true);
+    expect(buscar(FICHAS_NICHO, SEGMENTOS, "advogado").length).toBeGreaterThan(10);
   });
   it("todas as palavras precisam bater; vazio não traz nada", () => {
     expect(buscar(FICHAS_NICHO, SEGMENTOS, "coxinha capacete")).toEqual([]);

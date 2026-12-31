@@ -9,7 +9,8 @@ import path from "node:path";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PASTA = path.join(RAIZ, "src/modules/figurinhas/nichos");
-const ORDEM = ["geral", "arquitetura", "engenharia", "gastronomia", "fitness", "saude", "direito", "beleza", "diaadia", "brasil", "papelaria"];
+// Walter, 31/12/2026: terceira leva, dez nichos novos (a ordem da tela é a de SEGMENTOS em catalogo.ts)
+const ORDEM = ["geral", "arquitetura", "engenharia", "gastronomia", "fitness", "nutricao", "saude", "odontologia", "psicologia", "fisio", "direito", "financas", "imoveis", "beleza", "moda", "pet", "eventos", "educacao", "diaadia", "brasil", "papelaria"];
 
 const linhas: string[] = [];
 for (const seg of ORDEM) {
@@ -21,7 +22,7 @@ for (const seg of ORDEM) {
 }
 const saida = `/* GERADO por scripts/figurinhas/gerar-catalogo-nichos.ts: não editar à mão.
    Ficha leve de cada figurinha por nicho (a fonte são os arquivos de segmentos/). */
-export const FICHAS: { id: string; nome: string; seg: string; fam: "objeto" | "humor" | "placa" | "util"; grupo?: string; pilula?: boolean; palavras: string }[] = [
+export const FICHAS: { id: string; nome: string; seg: string; fam: "objeto" | "humor" | "placa" | "util" | "lettering"; grupo?: string; pilula?: boolean; palavras: string }[] = [
 ${linhas.join("\n")}
 ];
 `;

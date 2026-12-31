@@ -19,9 +19,12 @@ export interface PrefsNicho {
   ocultos: string[];
   /** pintar tudo com a cor da marca da pessoa */
   minhaCor: boolean;
+  /** borda branca de adesivo nas figurinhas pintadas (Walter, 31/12/2026: "nao pode ter essa borda
+      branca em todas... tem q ser opcional"). Desligada por padrão. */
+  borda: boolean;
 }
 
-export const PREFS_VAZIAS: PrefsNicho = { favoritas: [], recentes: [], fixos: [], ordem: [], ocultos: [], minhaCor: false };
+export const PREFS_VAZIAS: PrefsNicho = { favoritas: [], recentes: [], fixos: [], ordem: [], ocultos: [], minhaCor: false, borda: false };
 export const LIMITE_RECENTES = 24;
 export const LIMITE_FAVORITAS = 120;
 
@@ -39,6 +42,7 @@ export function limparPrefs(bruto: unknown, idsFigurinhas: Iterable<string>, ids
     ordem: textos(o.ordem, segs, 50),
     ocultos: textos(o.ocultos, segs, 50),
     minhaCor: o.minhaCor === true,
+    borda: o.borda === true,
   };
 }
 
@@ -124,19 +128,40 @@ export function favoritasPrimeiro<T extends { id: string }>(itens: T[], favorita
   return [...fav, ...itens.filter((f) => !pos.has(f.id))];
 }
 
-/** Busca por palavra no nome, nas palavras-chave e no nome do segmento. Todas as palavras digitadas precisam bater. */
+/* Walter, 31/12/2026: "falta mais nichos, cade o de academia, o de direito, nutrição, psicologa".
+   A busca agora acha o NICHO também: "academia" traz Academia e fitness, "advogado" traz Direito,
+   "nutri", "psico", "dentista", "pet", "imobiliária", "loja", "festa", "professor", "contador".
+   Vale o nome do nicho e os termos dele. Termo curto ("bar", "pet", "obra") só casa se a palavra
+   digitada couber nele, senão "barbearia" caía em Gastronomia. */
+function bateNicho(s: Segmento, nome: string, p: string): boolean {
+  if (nome.includes(p)) return true;
+  if (p.length < 3) return false;
+  return s.termos.some((t) => t.startsWith(p) || (t.length > 4 && p.startsWith(t)));
+}
+const nomeDoNicho = (s: Segmento) => normalizar(`${s.nome} ${s.curto}`);
+
+/** Os nichos que combinam com o que foi digitado (todas as palavras precisam bater no mesmo nicho). */
+export function nichosDaBusca(segmentos: Segmento[], termo: string): Segmento[] {
+  const pedacos = normalizar(termo).split(/\s+/).filter(Boolean);
+  if (!pedacos.length) return [];
+  return segmentos.filter((s) => { const nome = nomeDoNicho(s); return pedacos.every((p) => bateNicho(s, nome, p)); });
+}
+
+/** Busca por palavra no nome, nas palavras-chave e no nicho (nome e termos). Todas as palavras digitadas precisam bater. */
 export function buscar(fichas: Ficha[], segmentos: Segmento[], termo: string, limite = 60): Ficha[] {
   const pedacos = normalizar(termo).split(/\s+/).filter(Boolean);
   if (!pedacos.length) return [];
-  const nomeSeg = new Map(segmentos.map((s) => [s.id, normalizar(`${s.nome} ${s.curto}`)]));
+  // pra cada palavra digitada, os nichos em que ela bate
+  const nichos = pedacos.map((p) => new Set(segmentos.filter((s) => bateNicho(s, nomeDoNicho(s), p)).map((s) => s.id)));
   const achados: { f: Ficha; nota: number }[] = [];
   for (const f of fichas) {
-    const nome = normalizar(f.nome), resto = `${normalizar(f.palavras)} ${nomeSeg.get(f.seg) ?? ""}`;
+    const nome = normalizar(f.nome), resto = normalizar(f.palavras);
     let nota = 0, bateu = true;
-    for (const p of pedacos) {
+    for (let i = 0; i < pedacos.length; i++) {
+      const p = pedacos[i]!;
       if (nome.startsWith(p)) nota += 4;
       else if (nome.includes(p)) nota += 3;
-      else if (resto.includes(p)) nota += 1;
+      else if (resto.includes(p) || nichos[i]!.has(f.seg)) nota += 1;
       else { bateu = false; break; }
     }
     if (bateu) achados.push({ f, nota });

@@ -7,6 +7,8 @@
    era genérico, repetido ou com forma de botão; o que ficou virou coisa impressa de verdade
    (cartaz, carimbo, selo, plaquinha, etiqueta, ingresso, folha de caderno). */
 import { carimboNome, escudo, fig, frase, lista, listrada, mancha, placa, selo, teclas, triangulo, type FigNicho } from "../formatos";
+import * as L from "../lettering";
+import { lt } from "../lettering";
 
 export const figurinhas: FigNicho[] = [
   // humor e orgulho da área
@@ -23,4 +25,19 @@ export const figurinhas: FigNicho[] = [
   // utilitários do story
   fig("eng-vistoria", "Vistoria de hoje", "vistoria lista inspecao caderno", lista("Vistoria de hoje", "Estrutura", "Elétrica", "Hidráulica")),
   fig("eng-identificacao", "Carimbo com CREA", "crea nome engenheiro responsavel tecnico carimbo", carimboNome("Nome Sobrenome", "Eng. civil, CREA 000000")),
+  /* LETTERING (Walter, 31/12/2026: "precisa ser umas mais bonitas e diferentes"): texto solto por cima
+     da foto, sem placa e sem borda, nos três climas (elegante, clean, divertido). Metade serviço e
+     agenda, metade humor do ofício; algumas levam uma pintada do próprio nicho junto do texto. */
+  lt("eng-l-obra-em-dia", L.contornoCheia("Obra", "em dia")),
+  lt("eng-l-concretagem", L.diaDe("dia de", "Concretagem")),
+  lt("eng-l-seguranca", L.raios("capacete", "Segurança", "em primeiro lugar")),
+  lt("eng-l-no-prumo", L.objetoMeio("Tá", "engenharia-nivel", "no", "prumo")),
+  lt("eng-l-etapa", L.linhaBolinha("Etapa concluída", "cronograma da semana")),
+  lt("eng-l-mediu", L.balao("Mediu duas vezes? Então corta.", "engenharia-trena")),
+  lt("eng-l-vistoria", L.italica("Vistoria", "laudo técnico")),
+  lt("eng-l-visita-tecnica", L.marcaTexto("Visita técnica", "hoje")),
+  lt("eng-l-bom-dia-obra", L.arco("café forte e projeto aprovado", "engenharia-caneca", "Bom dia, obra")),
+  lt("eng-l-orcamento", L.pesadaCapsula("Orçamento", "fale com o engenheiro")),
+  lt("eng-l-na-obra", L.tresLinhas("status", "Na obra", "volto com poeira")),
+  lt("eng-l-entregue", L.louro("Entregue", "no prazo")),
 ];
