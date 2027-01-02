@@ -758,8 +758,9 @@ export function ClientDetail({ client, onBack, embedded, activeTab, onTabChange 
     let postId: string | null = null;
     if (draftId) {
       // Rascunho → cria o post em PRODUÇÃO (ainda não vai pro cliente).
-      await update.mutateAsync({ id: draftId, publish: true, ...payload });
-      toast.success("Post criado! Está em produção. Libere pro cliente quando quiser.");
+      const gravou = await update.mutateAsync({ id: draftId, publish: true, ...payload });
+      // Só diz "criado" quando gravou de verdade (02/01/2027; o aviso de sem rede sai do hook).
+      if (gravou !== false) toast.success("Post criado! Está em produção. Libere pro cliente quando quiser.");
       postId = draftId;
       setDraftId(null);
       // Parceiro escolhido antes de salvar: agora que o post existe de verdade,

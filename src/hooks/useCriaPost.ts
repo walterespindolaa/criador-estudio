@@ -443,7 +443,8 @@ export function useExternalPosts(clientId: string | null) {
         { tabela: "posts", linha: id, patch, base: naTela?.updated_at ?? null, rotulo: `o post "${(input as { title?: string }).title ?? naTela?.title ?? ""}"` },
         async () => { const { error } = await sbFrom("posts").update(patch).eq("id", id); if (error) throw error; },
       );
-      if (!gravou) return;
+      // false = ficou guardada no aparelho (sem rede). Quem chamou decide o aviso.
+      if (!gravou) return false;
       // Reenvio após ajuste: grava um evento no histórico de aprovação pra não perder
       // o "vai e volta" com o cliente (cada pedido de ajuste dele + cada reenvio nosso
       // ficam registrados em post_approval_comments). Best-effort: se falhar, não trava
@@ -452,9 +453,13 @@ export function useExternalPosts(clientId: string | null) {
          "Ajustado e reenviado" no mesmo segundo (o save corre mais de uma vez
          no mesmo clique) e a cliente via o recado repetido no histórico. */
       if (resend) await registrarReenvio([id], user?.id);
+      return true;
     },
-    onSuccess: (_d, vars) => {
-      toast.success("Post atualizado!");
+    onSuccess: (gravou, vars) => {
+      /* Walter, 02/01/2027: sem rede o aviso dizia "Post atualizado!" e "Post
+         criado!" pra uma mudança que só estava guardada no aparelho. */
+      if (gravou === false) toast.warning("Sem internet agora", { description: "A mudança ficou guardada neste aparelho e sobe sozinha quando a rede voltar. Não limpe os dados do navegador até lá.", duration: 9000 });
+      else toast.success("Post atualizado!");
       invalidatePostsEverywhere(qc, agencyOwnerId, clientId);
       // Atualiza o histórico aberto no editor (a aba de Histórico lê essa chave).
       qc.invalidateQueries({ queryKey: ["approval-comments", vars.id] });

@@ -104,7 +104,11 @@ export async function gravarOuGuardar(m: Omit<Mudanca, "em" | "usuario">, execut
     if (!usuario) throw new Error("Sem sessão: não dá pra guardar a mudança.");
     guardarMudanca({ ...m, usuario });
   };
-  if (semRede()) { await guardar(); return false; }
+  /* NÃO confia no navigator.onLine (Walter, 02/01/2027: a Gabriela criava post,
+     via "Post criado!" e o post não aparecia). No Chrome do Mac o aparelho dizia
+     "sem rede" com a internet funcionando; a mudança ia calada pra fila e nunca
+     subia, porque a subida fazia a mesma pergunta. Agora tenta gravar sempre:
+     sem rede de verdade o pedido falha na hora e só aí a mudança é guardada. */
   try {
     await executar();
     return true;
@@ -141,7 +145,9 @@ export async function subirFila(usuario: string): Promise<ResultadoDaSubida> {
   const res: ResultadoDaSubida = { subiram: 0, substituiuOutro: [], ficouOutro: [], restam: 0 };
   const todas = ler();
   const minhas = todas.filter((m) => m.usuario === usuario);
-  if (!minhas.length || semRede()) { res.restam = minhas.length; return res; }
+  // Sem conferir navigator.onLine (02/01/2027, ver gravarOuGuardar): sem rede de
+  // verdade cada pedido falha e a mudança volta pra fila logo abaixo.
+  if (!minhas.length) { res.restam = 0; return res; }
   const sobra: Mudanca[] = todas.filter((m) => m.usuario !== usuario);
 
   for (const m of minhas) {

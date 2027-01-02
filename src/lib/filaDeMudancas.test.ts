@@ -14,7 +14,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { guardarMudanca, mudancasNaFila, subirFila } from "./filaDeMudancas";
+import { gravarOuGuardar, guardarMudanca, mudancasNaFila, subirFila } from "./filaDeMudancas";
 
 const base = (min: number) => new Date(Date.UTC(2026, 10, 29, 12, min)).toISOString();
 
@@ -58,5 +58,29 @@ describe("fila de mudanças sem internet", () => {
     const r = await subirFila("u1");
     expect(r.subiram).toBe(1);
     expect(gravados.map((g) => g.id)).toEqual(["rpc:parceiro_marcar:p9"]);
+  });
+
+  /* Walter, 02/01/2027: o Chrome do Mac dizia "sem rede" com internet e o post
+     novo ia calado pra fila, que nunca subia. */
+  it("grava direto mesmo com o aparelho dizendo que está sem rede", async () => {
+    const espiao = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    let chamou = 0;
+    const gravou = await gravarOuGuardar({ tabela: "posts", linha: "p9", patch: { title: "a" }, base: null, rotulo: "o post" }, async () => { chamou++; });
+    expect(gravou).toBe(true);
+    expect(chamou).toBe(1);
+    expect(mudancasNaFila("u1")).toBe(0);
+    espiao.mockRestore();
+  });
+
+  it("guarda só quando o envio falha por rede, e sobe mesmo com o aparelho dizendo sem rede", async () => {
+    const gravou = await gravarOuGuardar({ tabela: "posts", linha: "p9", patch: { title: "a" }, base: null, rotulo: "o post" }, async () => { throw new Error("Failed to fetch"); });
+    expect(gravou).toBe(false);
+    expect(mudancasNaFila("u1")).toBe(1);
+    servidor.p9 = base(0);
+    const espiao = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const r = await subirFila("u1");
+    espiao.mockRestore();
+    expect(r.subiram).toBe(1);
+    expect(mudancasNaFila("u1")).toBe(0);
   });
 });

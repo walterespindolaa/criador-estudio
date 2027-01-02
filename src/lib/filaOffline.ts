@@ -46,7 +46,9 @@ export function ideiasNaFila(): number {
    Devolve quantas subiram. */
 export async function subirFila(): Promise<number> {
   const fila = ler();
-  if (!fila.length || semInternet()) return 0;
+  // Não pergunta ao navigator.onLine (Walter, 02/01/2027): ele erra e a fila
+  // ficava parada. Sem rede de verdade o envio falha e a ideia continua guardada.
+  if (!fila.length) return 0;
   const sobra: IdeiaNaFila[] = [];
   let subiram = 0;
   for (const item of fila) {
